@@ -77,9 +77,11 @@ public sealed record AdministrativeResidentListViewModel(
     }
 }
 
-/// <summary>ADM-03: la ficha administrativa y la fecha de hoy, para la edad.</summary>
+/// <summary>ADM-03: la ficha administrativa y la fecha de hoy, para la edad. Suspension es null si no está suspendido; SuspensionUnread, que
+/// no se ha podido leer (no se sabe).</summary>
 public sealed record AdministrativeResidentViewModel(
-    AdministrativeResidentDetail Detail, DateOnly Today, ResidentSuspension? Suspension = null, ResidentPhotoEditorState? Photo = null);
+    AdministrativeResidentDetail Detail, DateOnly Today, ResidentSuspension? Suspension = null, ResidentPhotoEditorState? Photo = null,
+    bool SuspensionUnread = false);
 
 /// <summary>ADM-03 (0021): formulario de corrección de identidad. CorreccionesEsperadas es cuántas correcciones tenía el
 /// residente al abrirlo: si otra se adelanta, la corrección da conflicto y se conserva lo escrito.</summary>

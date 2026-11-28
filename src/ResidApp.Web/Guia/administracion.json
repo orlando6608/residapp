@@ -735,13 +735,15 @@
         { "para": "Administración", "texto": "Verás «Residente suspendido: no se puede actuar sobre él hasta que lo reanudes.» y, al volver, «Atención reanudada: ya se puede actuar sobre el residente.»." }
       ],
       "dudas": [
-        { "p": "«El residente no estaba suspendido.»", "r": "Ya se había reanudado: abre su ficha para ver su estado." }
+        { "p": "«El residente no estaba suspendido.»", "r": "Ya se había reanudado: abre su ficha para ver su estado." },
+        { "p": "En la ficha del residente sale «No se ha podido comprobar si el residente está suspendido por ingreso hospitalario. Vuelve a intentarlo.» y no están «Suspender (ingreso hospitalario)» ni «Reanudar atención».", "r": "No se ha podido leer, así que la ficha no dice si está suspendido o no. Vuelve a abrir la ficha. «Corregir identidad», «Trasladar» y «Dar de baja» siguen disponibles." }
       ],
       "rutas": ["Administracion/Residente", "Administracion/Suspender", "Administracion/Reanudar"],
       "mensajes": [
         "Residente suspendido: no se puede actuar sobre él hasta que lo reanudes.",
         "Atención reanudada: ya se puede actuar sobre el residente.",
-        "El residente no estaba suspendido."
+        "El residente no estaba suspendido.",
+        "No se ha podido comprobar si el residente está suspendido por ingreso hospitalario. Vuelve a intentarlo."
       ],
       "manual": { "id": "residentes-administracion", "titulo": "Residentes y ficha administrativa" },
       "flujo": { "id": "estancia", "titulo": "La estancia cambia: traslado, ingreso y baja" }

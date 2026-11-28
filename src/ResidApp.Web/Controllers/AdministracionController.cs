@@ -136,7 +136,7 @@ public sealed partial class AdministracionController(
 
         var suspension = await statuses.FindSuspensionAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), ct);
         var photo = await photos.ReadEditorAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), ct);
-        return View(new AdministrativeResidentViewModel(result.Value!, CenterTime.Today, suspension.Value, photo.Value));
+        return View(new AdministrativeResidentViewModel(result.Value!, CenterTime.Today, suspension.Value, photo.Value, SuspensionUnread: !suspension.Ok));
     }
 
     public async Task<IActionResult> CorregirIdentidad(Guid residenteId, CancellationToken ct)

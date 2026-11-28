@@ -1283,6 +1283,51 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.DoesNotContain("No se han podido cargar las citas externas.", failed);
     }
 
+    [Fact]
+    public async Task FichaAdministrativa_SiLaSuspensionNoSePuedeLeer_LoDice_YNoOfreceSuspenderNiReanudar_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Suspension Ilegible");
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IResidentStatusDirectory>(services, nameof(IResidentStatusDirectory.FindSuspensionAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.ExternalSubject)).EnsureSuccessStatusCode();
+        var url = $"/Administracion/Residente?residenteId={residentId}";
+        async Task<string> ReadAsync(HttpClient client) => WebUtility.HtmlDecode(await client.GetStringAsync(url));
+
+        var readableActive = await ReadAsync(admin);
+        var failedActive = await ReadAsync(failing);
+        var form = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
+        (await admin.PostAsync("/Administracion/Suspender", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(form, "__RequestVerificationToken"),
+            ["Form.ResidenteId"] = residentId,
+            ["Form.OperacionId"] = ExtractValue(form, "Form.OperacionId"),
+            ["Form.Nota"] = "Hospital de prueba.",
+        }))).EnsureSuccessStatusCode();
+        var readableSuspended = await ReadAsync(admin);
+        var failedSuspended = await ReadAsync(failing);
+
+        const string error = "No se ha podido comprobar si el residente está suspendido por ingreso hospitalario. Vuelve a intentarlo.";
+        const string suspend = "Suspender (ingreso hospitalario)";
+        const string warning = "Suspendido por ingreso hospitalario desde el";
+        const string resume = "Reanudar atención";
+        Assert.Contains(suspend, readableActive);
+        Assert.DoesNotContain(error, readableActive);
+        Assert.Contains(warning, readableSuspended);
+        Assert.Contains(resume, readableSuspended);
+        Assert.DoesNotContain(suspend, readableSuspended);
+        Assert.DoesNotContain(error, readableSuspended);
+        Assert.All(new[] { failedActive, failedSuspended }, page =>
+        {
+            Assert.Contains(error, page);
+            Assert.DoesNotContain(suspend, page);
+            Assert.DoesNotContain(warning, page);
+            Assert.DoesNotContain(resume, page);
+            Assert.Contains("Dar de baja", page);
+        });
+    }
+
     /// <summary>Sustituye un puerto por el de verdad con una sola consulta que falla (siempre, o solo cuando when dice que sí por sus argumentos).</summary>
     private static void FailMethod<T>(IServiceCollection services, string method, Func<object?[]?, bool>? when = null) where T : class
     {
