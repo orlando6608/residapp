@@ -1,12 +1,15 @@
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Dapper;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.SqlClient;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using ResidApp.Application.Ports;
 using ResidApp.Infrastructure.Persistence;
 using ResidApp.Shared;
 
@@ -944,6 +947,91 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("type=\"hidden\"", decisionInput);
         Assert.Contains("value=\"Preparar\"", decisionInput);
         Assert.DoesNotContain("type=\"radio\"", closePage);
+    }
+
+    [Theory]
+    [InlineData("Enfermeria")]
+    [InlineData("Medicina")]
+    public async Task Derivar_SiElBasalNoSePuedeLeer_ElInformeLoDiceYSePuedeFirmar_ConLaAppEntera(string area)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Basal Ilegible {area}");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        var doctorSubject = await GrantMedicineAsync(seed);
+        var doctor = await LoginAsync(doctorSubject);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        async Task<string> PostAsync(HttpClient client, string url, string page, Dictionary<string, string> fields)
+        {
+            fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+            return WebUtility.HtmlDecode(await (await client.PostAsync(url, new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        }
+
+        var registerPage = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
+        var detailPage = await PostAsync(nurse, "/Enfermeria/RegistrarEvento", registerPage, new()
+        {
+            ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Disnea brusca (prueba funcional).", ["Clasificacion"] = "Ordinario",
+        });
+        var eventId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+        async Task<Dictionary<string, string>> EventFields(params (string Name, string Value)[] fields)
+        {
+            var revision = await connection.ExecuteScalarAsync<int>("SELECT revision FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId });
+            var result = new Dictionary<string, string> { ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = revision.ToString() };
+            foreach (var (name, value) in fields)
+            {
+                result[name] = value;
+            }
+            return result;
+        }
+        async Task StartAsync(HttpClient client, string url, string page) => await PostAsync(client, url, page, new()
+        {
+            ["eventoId"] = eventId.ToString(),
+            ["revision"] = (await connection.ExecuteScalarAsync<int>("SELECT revision FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId })).ToString(),
+        });
+
+        await StartAsync(nurse, "/Enfermeria/EmpezarValoracion", detailPage);
+        await PostAsync(nurse, "/Enfermeria/Valoracion", await nurse.GetStringAsync($"/Enfermeria/Valoracion?eventoId={eventId}"),
+            await EventFields(("Form.Hallazgos", "Crepitantes.")));
+        if (area == "Medicina")
+        {
+            await PostAsync(nurse, "/Enfermeria/Escalar", await nurse.GetStringAsync($"/Enfermeria/Escalar?eventoId={eventId}"),
+                await EventFields(("Form.Motivo", "Desaturación.")));
+            await StartAsync(doctor, "/Medicina/EmpezarValoracion", await doctor.GetStringAsync($"/Medicina/Escalado?eventoId={eventId}"));
+            await PostAsync(doctor, "/Medicina/Valoracion", await doctor.GetStringAsync($"/Medicina/Valoracion?eventoId={eventId}"),
+                await EventFields(("Form.HallazgosExploracion", "Crepitantes bibasales.")));
+        }
+        var client = area == "Medicina" ? doctor : nurse;
+        await PostAsync(client, $"/{area}/ActivarProtocolo", await client.GetStringAsync($"/{area}/ActivarProtocolo?eventoId={eventId}"), await EventFields());
+
+        // Primero con la lectura bien (este residente no tiene basal) y después con la lectura del basal fallando.
+        async Task<string> PreviewAsync(HttpClient who)
+        {
+            var referralPage = await who.GetStringAsync($"/{area}/Derivar?eventoId={eventId}");
+            return await PostAsync(who, $"/{area}/Derivar", referralPage, await EventFields(
+                ("Form.OperacionId", ExtractValue(referralPage, "Form.OperacionId")), ("Form.Motivo", "Desaturación que no remonta."), ("Form.Accion", "VistaPrevia")));
+        }
+        var readable = await PreviewAsync(client);
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddScoped(_ => DispatchProxy.Create<IBaselineRepository, ClinicoFalloDeLecturaPagesTests.FailingPort>()))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, area == "Medicina" ? doctorSubject : nurseSubject)).EnsureSuccessStatusCode();
+        var preview = await PreviewAsync(failing);
+        var signed = await PostAsync(failing, $"/{area}/Derivar", preview, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = ExtractValue(preview, "Form.Revision"), ["Form.OperacionId"] = ExtractValue(preview, "Form.OperacionId"),
+            ["Form.Motivo"] = ExtractValue(preview, "Form.Motivo"), ["Form.InformacionAdicional"] = "", ["Form.Comunicaciones"] = "",
+            ["Form.Huella"] = ExtractValue(preview, "Form.Huella"), ["Form.Accion"] = "Firmar",
+        });
+
+        const string unread = "No se ha podido leer el basal: este dato no es fiable.";
+        Assert.Contains("Sin basal vigente registrado.", readable);
+        Assert.DoesNotContain(unread, readable);
+        Assert.Contains(unread, preview);
+        Assert.DoesNotContain("Sin basal vigente registrado.", preview);
+        Assert.Contains("Informe de derivación firmado.", signed);
+        Assert.Contains("No se ha podido leer el basal", await connection.ExecuteScalarAsync<string>(
+            "SELECT contenido_json FROM dbo.informes_derivacion WHERE evento_id = @eventId", new { eventId }));
     }
 
     [Fact]
