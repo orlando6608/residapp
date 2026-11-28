@@ -6,7 +6,11 @@
 <div class="card mb-3">
     <div class="card-body">
         <h2 class="h5 card-title d-flex align-items-center gap-2"><partial name="_Icono" model='"contacto"' />@(Model.Contacts?.Contacts.Count > 1 ? "Contactos urgentes" : "Contacto urgente")</h2>
-        @if (Model.Contacts is { Contacts.Count: > 0 } contactos)
+        @if (Model.Contacts is null)
+        {
+            <div class="alert alert-danger mb-0">No se han podido cargar los contactos urgentes. Vuelve a intentarlo.</div>
+        }
+        else if (Model.Contacts is { Contacts.Count: > 0 } contactos)
         {
             foreach (var contacto in contactos.Contacts)
             {
@@ -16,7 +20,7 @@
                 </p>
             }
         }
-        else if (Model.Contacts?.NoContactReason is { } motivo)
+        else if (Model.Contacts.NoContactReason is { } motivo)
         {
             <p class="mb-0">Sin contacto urgente: <span style="white-space: pre-line">@motivo</span></p>
         }

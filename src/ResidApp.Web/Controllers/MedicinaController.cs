@@ -1001,7 +1001,8 @@ public sealed class MedicinaController(
             resident, baselineResult.Ok ? baselineResult.Value : null, canManage.Ok && canManage.Value, openEvents.Ok ? openEvents.Value : null,
             contact.Ok ? contact.Value : null, HealthBackground: health.Ok ? health.Value : null,
             DraftCancelledByTransferAt: (await draftCancelledNotice.ExecuteAsync(
-                new ReadDraftCancelledNoticeCommand(scope.ProfileScopeId, centroId, resident.ResidentId), ct)).Value?.CancelledAt));
+                new ReadDraftCancelledNoticeCommand(scope.ProfileScopeId, centroId, resident.ResidentId), ct)).Value?.CancelledAt,
+            BaselineUnread: !baselineResult.Ok));
     }
 
     /// <summary>MED-22 (historia 9): eventos cerrados del residente que ve Medicina (escalados y propios), con el

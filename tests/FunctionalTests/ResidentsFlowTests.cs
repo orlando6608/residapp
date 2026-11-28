@@ -1034,6 +1034,78 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             "SELECT contenido_json FROM dbo.informes_derivacion WHERE evento_id = @eventId", new { eventId }));
     }
 
+    [Theory]
+    [InlineData("Enfermeria")]
+    [InlineData("Medicina")]
+    public async Task FichaDelResidente_SiUnBloqueNoSePuedeLeer_LoDice_YNoLoDaPorVacio(string area)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Ficha Ilegible {area}");
+        var subject = area == "Medicina" ? await GrantMedicineAsync(seed) : await GrantNursingAsync(seed);
+        if (area == "Medicina")
+        {
+            // Con permiso de basal, Medicina ve el mismo botón que Enfermería.
+            using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), p.id, p.centro_id, 'BASELINE_INITIAL_COMPLETE', SYSUTCDATETIME(), p.cuenta_id
+                  FROM dbo.ambitos_perfil p JOIN dbo.cuentas c ON c.id = p.cuenta_id WHERE c.sujeto_externo = @subject
+                """, new { subject });
+        }
+        var url = $"/{area}/Residente?residenteId={residentId}";
+        var failingClient = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            FailMethod<IBaselineRepository>(services, nameof(IBaselineRepository.ReadCurrentSummaryAsync));
+            FailMethod<IEnfermeriaResidentDirectory>(services, nameof(IEnfermeriaResidentDirectory.FindEmergencyContactAsync));
+            services.AddScoped(_ => DispatchProxy.Create<IHealthBackgroundRepository, ClinicoFalloDeLecturaPagesTests.FailingPort>());
+        })).CreateClient();
+        (await SesionTests.PostLoginAsync(failingClient, subject)).EnsureSuccessStatusCode();
+
+        var readable = WebUtility.HtmlDecode(await (await LoginAsync(subject)).GetStringAsync(url));
+        var failed = WebUtility.HtmlDecode(await failingClient.GetStringAsync(url));
+
+        string[] errors =
+        [
+            "No se ha podido cargar el estado basal. Vuelve a intentarlo.",
+            "No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo.",
+            "No se han podido cargar los contactos urgentes. Vuelve a intentarlo.",
+        ];
+        string[] contents = ["Sin basal vigente registrado.", "Crear borrador de basal", "Alergias e intolerancias a medicamentos", "Familiar Prueba"];
+        Assert.All(contents, text => Assert.Contains(text, readable));
+        Assert.All(errors, text => Assert.DoesNotContain(text, readable));
+        Assert.All(errors, text => Assert.Contains(text, failed));
+        Assert.All(contents, text => Assert.DoesNotContain(text, failed));
+        Assert.DoesNotContain("No hay contacto urgente designado", failed);
+        Assert.Contains("Eventos abiertos", failed);
+    }
+
+    /// <summary>Sustituye un puerto por el de verdad con una sola consulta que falla.</summary>
+    private static void FailMethod<T>(IServiceCollection services, string method) where T : class
+    {
+        var implementation = services.Last(d => d.ServiceType == typeof(T)).ImplementationType!;
+        services.AddScoped(provider =>
+        {
+            var proxy = DispatchProxy.Create<T, FailingMethod>();
+            var settings = (FailingMethod)(object)proxy;
+            settings.Target = ActivatorUtilities.CreateInstance(provider, implementation);
+            settings.Method = method;
+            return proxy;
+        });
+    }
+
+    /// <summary>Es público porque DispatchProxy hereda de él.</summary>
+    public class FailingMethod : DispatchProxy
+    {
+        public object Target { get; set; } = null!;
+
+        public string Method { get; set; } = "";
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod!.Name == Method
+            ? throw new InvalidOperationException("Fallo de prueba.")
+            : targetMethod.Invoke(Target, args);
+    }
+
     [Fact]
     public async Task BaselineSign_SinPantallaPropia_RedirigeAResidentes()
     {

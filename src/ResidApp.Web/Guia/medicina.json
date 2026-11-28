@@ -31,7 +31,7 @@
     "Dar de alta residentes: es un permiso aparte, que Medicina no tiene."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-19",
+  "revisado": "2026-11-28",
   "fichas": [
     {
       "codigo": "MED-01",
@@ -82,10 +82,13 @@
       "dudas": [
         { "p": "«No hay residentes en tu ámbito.»", "r": "No hay residentes activos en las unidades de tu ámbito. Si deberías ver alguno, pídeselo a Administración." },
         { "p": "El contacto urgente no sale o está desactualizado.", "r": "Lo designa y lo cambia Administración, no Medicina." },
-        { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya residentes. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." }
+        { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya residentes. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." },
+        { "p": "La ficha dice «No se ha podido cargar el estado basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que el residente no tenga basal. Mientras tanto no salen «Crear borrador de basal» ni «Iniciar reevaluación». Vuelve a abrir la ficha." },
+        { "p": "La ficha dice «No se han podido cargar los contactos urgentes. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya contacto urgente designado. Vuelve a abrir la ficha." },
+        { "p": "La ficha dice «No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tenga alergias, enfermedades ni medicación. Mientras tanto no se pueden rellenar ni cambiar. Vuelve a abrir la ficha." }
       ],
       "rutas": ["Medicina/Residentes", "Medicina/Residente"],
-      "mensajes": ["No hay residentes en tu ámbito.", "No se ha podido completar la operación.", "No se puede acceder a esta operación."],
+      "mensajes": ["No hay residentes en tu ámbito.", "No se ha podido completar la operación.", "No se puede acceder a esta operación.", "No se ha podido cargar el estado basal. Vuelve a intentarlo.", "No se han podido cargar los contactos urgentes. Vuelve a intentarlo.", "No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo."],
       "manual": { "id": "evento-propio-medicina", "titulo": "Residentes y evento propio" },
       "flujo": { "id": "episodio", "titulo": "Cuando algo cambia: el episodio" }
     },
@@ -460,7 +463,7 @@
         { "para": "Enfermería", "texto": "Ve el basal vigente y su historial de versiones." }
       ],
       "dudas": [
-        { "p": "No me sale el botón «Crear borrador de basal».", "r": "Tu ámbito no tiene el permiso de basal. Se lo pide a Administración, que es quien lo concede." },
+        { "p": "No me sale el botón «Crear borrador de basal».", "r": "Si la ficha dice «No se ha podido cargar el estado basal. Vuelve a intentarlo.», no se ha podido leer: no significa que el residente no tenga basal; vuelve a abrir la ficha. Si el residente ya tiene basal vigente, el botón se llama «Iniciar reevaluación». Si no es ninguno de los dos casos, tu ámbito no tiene el permiso de basal: pídeselo a Administración, que es quien lo concede." },
         { "p": "«Cancelar borrador»: ¿puedo anular un borrador?", "r": "Sí, antes de firmarlo: escribe el «Motivo de la cancelación» y pulsa «Cancelar borrador»." },
         { "p": "«No tienes un borrador activo para este residente.»", "r": "No hay borrador o ya se firmó o se canceló. Vuelve a la ficha y créalo de nuevo." },
         { "p": "No puedo firmar un borrador creado por otra persona.", "r": "Solo firma la cuenta que lo creó, con el mismo perfil: si lo empezó otra persona, que lo firme ella." },
@@ -473,7 +476,8 @@
         "Índice de Barthel guardado.",
         "No tienes un borrador activo para este residente.",
         "Has cambiado de perfil o de centro en otra pestaña, así que no se ha guardado nada. Vuelve a elegir el perfil con el que empezaste y repite el paso.",
-        "Indica un motivo para cancelar el borrador."
+        "Indica un motivo para cancelar el borrador.",
+        "No se ha podido cargar el estado basal. Vuelve a intentarlo."
       ],
       "manual": { "id": "firmar-basal", "titulo": "Crear, completar y firmar el estado basal" },
       "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }
@@ -506,13 +510,15 @@
         { "p": "«Otra persona ha guardado esta ficha mientras la editabas…»", "r": "Alguien guardó antes que tú. Te enseñamos la versión actual: revísala y, si hace falta, repite tu cambio." },
         { "p": "Me equivoqué al guardar.", "r": "No se borra: vuelve a pulsar «Cambiar las alergias», corrige y elige «Corrijo un error». La versión anterior se conserva." },
         { "p": "¿Puedo anotar una intolerancia aunque marque «No refiere»?", "r": "Sí: las intolerancias se anotan aunque el residente no refiera alergias." },
-        { "p": "El bloque dice «Ficha con error: este dato no es fiable».", "r": "La última versión guardada está incompleta: no se enseña ni se imprime. Contrasta con el residente o su familia y vuelve a rellenar las alergias: se guarda como una versión nueva que la corrige." }
+        { "p": "El bloque dice «Ficha con error: este dato no es fiable».", "r": "La última versión guardada está incompleta: no se enseña ni se imprime. Contrasta con el residente o su familia y vuelve a rellenar las alergias: se guarda como una versión nueva que la corrige." },
+        { "p": "El bloque dice «No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo.» y no salen los botones.", "r": "No se ha podido leer la ficha: no es lo mismo que «Pendiente» ni significa que no haya nada anotado. Vuelve a abrir la ficha del residente." }
       ],
       "rutas": ["Medicina/Residente", "FichaAntecedentes/Alergias"],
       "mensajes": [
         "Ficha de alergias guardada.",
         "Revisa la ficha: elige una opción",
-        "Otra persona ha guardado esta ficha mientras la editabas"
+        "Otra persona ha guardado esta ficha mientras la editabas",
+        "No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo."
       ],
       "manual": { "id": "ficha-antecedentes", "titulo": "Ficha de antecedentes de salud" },
       "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }
@@ -543,13 +549,15 @@
         { "p": "El bloque dice «Pendiente».", "r": "Nadie ha rellenado las enfermedades de este residente. No equivale a «sin enfermedades»: rellénalas con lo que conste." },
         { "p": "«Revisa la ficha: elige una opción…»", "r": "Falta elegir una de las tres opciones, o hay filas con «Sin enfermedades…» o «No se sabe o no consta», o un año que no es de cuatro cifras o es futuro, o un texto con saltos de línea o repetido." },
         { "p": "Me equivoqué al guardar.", "r": "No se borra: vuelve a pulsar «Cambiar las enfermedades e intervenciones», corrige y elige «Corrijo un error». La versión anterior se conserva." },
-        { "p": "El bloque dice «Ficha con error: este dato no es fiable».", "r": "La última versión guardada está incompleta: no se enseña ni se imprime. Contrasta con el residente o su familia y vuelve a rellenarla: se guarda como una versión nueva que la corrige." }
+        { "p": "El bloque dice «Ficha con error: este dato no es fiable».", "r": "La última versión guardada está incompleta: no se enseña ni se imprime. Contrasta con el residente o su familia y vuelve a rellenarla: se guarda como una versión nueva que la corrige." },
+        { "p": "El bloque dice «No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo.» y no salen los botones.", "r": "No se ha podido leer la ficha: no es lo mismo que «Pendiente» ni significa que no haya nada anotado. Vuelve a abrir la ficha del residente." }
       ],
       "rutas": ["Medicina/Residente", "FichaAntecedentes/Enfermedades"],
       "mensajes": [
         "Ficha de enfermedades e intervenciones guardada.",
         "Revisa la ficha: elige una opción",
-        "Otra persona ha guardado esta ficha mientras la editabas"
+        "Otra persona ha guardado esta ficha mientras la editabas",
+        "No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo."
       ],
       "manual": { "id": "ficha-antecedentes", "titulo": "Ficha de antecedentes de salud" },
       "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }
@@ -581,13 +589,15 @@
         { "p": "«Revisa la ficha: elige una opción…»", "r": "Falta elegir una de las tres opciones, o una fila sin dosis o sin pauta (o con un guion), o hay filas con «No refiere medicación habitual» o «No se sabe o no consta», o un texto con saltos de línea o repetido." },
         { "p": "«Otra persona ha guardado esta ficha mientras la editabas…»", "r": "Alguien guardó antes que tú. Te enseñamos la versión actual: revísala y, si hace falta, repite tu cambio." },
         { "p": "Me equivoqué al guardar.", "r": "No se borra: vuelve a pulsar «Cambiar la medicación habitual», corrige y elige «Corrijo un error». La versión anterior se conserva." },
-        { "p": "El bloque dice «Ficha con error: este dato no es fiable».", "r": "La última versión guardada está incompleta: no se enseña ni se imprime. Contrasta con la receta o la hoja de tratamiento y vuelve a rellenarla: se guarda como una versión nueva que la corrige." }
+        { "p": "El bloque dice «Ficha con error: este dato no es fiable».", "r": "La última versión guardada está incompleta: no se enseña ni se imprime. Contrasta con la receta o la hoja de tratamiento y vuelve a rellenarla: se guarda como una versión nueva que la corrige." },
+        { "p": "El bloque dice «No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo.» y no salen los botones.", "r": "No se ha podido leer la ficha: no es lo mismo que «Pendiente» ni significa que no haya nada anotado. Vuelve a abrir la ficha del residente." }
       ],
       "rutas": ["Medicina/Residente", "FichaAntecedentes/Medicacion"],
       "mensajes": [
         "Ficha de medicación habitual guardada.",
         "Revisa la ficha: elige una opción",
-        "Otra persona ha guardado esta ficha mientras la editabas"
+        "Otra persona ha guardado esta ficha mientras la editabas",
+        "No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo."
       ],
       "manual": { "id": "ficha-antecedentes", "titulo": "Ficha de antecedentes de salud" },
       "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }

@@ -175,7 +175,7 @@ public sealed class MedicationFormModel
 /// <summary>LastModified es la fecha y el perfil de la versión vigente, visibles antes de editar (revisión del DPO: la edad del dato no se esconde); null si está pendiente.</summary>
 public sealed record MedicationEditViewModel(ScopeResidentSummary Resident, MedicationFormModel Form, string? Error, string RecordController, string? LastModified = null);
 
-/// <summary>El bloque «Antecedentes de salud» de la ficha del residente. View es null si no se pudo leer (el bloque entonces no se enseña).</summary>
+/// <summary>El bloque «Antecedentes de salud» de la ficha del residente. Si no se pudo leer, la ficha lo dice en su lugar y no se usa este modelo.</summary>
 public sealed record HealthBackgroundCardModel(Guid ResidentId, HealthBackgroundView View);
 
 /// <summary>Los textos de la ficha. «Pendiente», «No refiere» y «No consta» se dicen distinto y ninguno equivale a «sin alergias» salvo «No refiere» (CJ,
