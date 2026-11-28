@@ -176,7 +176,7 @@ public sealed class MedicinaController(
 
         var baseline = await service.ReadCurrentBaselineAsync(
             new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.ResidentId), ct);
-        return View(new MedicinaEscaladoViewModel(detail, baseline.Ok ? baseline.Value : null, service.CorrectionWindow));
+        return View(new MedicinaEscaladoViewModel(detail, baseline.Ok ? baseline.Value : null, service.CorrectionWindow, !baseline.Ok));
     }
 
     /// <summary>MED-04 "iniciar valoración médica": registra profesional y hora en servidor. Si el evento

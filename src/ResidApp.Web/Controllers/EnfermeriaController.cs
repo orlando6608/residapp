@@ -339,7 +339,7 @@ public sealed partial class EnfermeriaController(
         var baselineResult = await service.ReadCurrentBaselineAsync(
             new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, centroId, detailResult.Value.ResidentId), ct);
         return View(new EnfermeriaChangeDetailViewModel(
-            detailResult.Value, baselineResult.Ok ? baselineResult.Value : null, service.CorrectionWindow));
+            detailResult.Value, baselineResult.Ok ? baselineResult.Value : null, service.CorrectionWindow, !baselineResult.Ok));
     }
 
     /// <summary>ENF-03 "empezar valoración": registra profesional y hora en servidor. Si el evento cambió
@@ -904,8 +904,7 @@ public sealed partial class EnfermeriaController(
             return RedirectToAction(nameof(DetalleCambio), new { eventoId });
         }
 
-        return View(new EscalarViewModel(detail, await ReadBaselineAsync(detail, ct),
-            new EscalarFormModel { EventoId = detail.EventId, Revision = detail.Revision }));
+        return View(await EscalarViewAsync(detail, new EscalarFormModel { EventoId = detail.EventId, Revision = detail.Revision }, ct));
     }
 
     /// <summary>ENF-09 "escalar a Medicina": la valoración se cierra y el evento pasa a la bandeja de
@@ -921,7 +920,7 @@ public sealed partial class EnfermeriaController(
         }
         if (!ModelState.IsValid)
         {
-            return View(new EscalarViewModel(detail, await ReadBaselineAsync(detail, ct), form));
+            return View(await EscalarViewAsync(detail, form, ct));
         }
 
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
@@ -940,15 +939,15 @@ public sealed partial class EnfermeriaController(
                 "Revisa los datos: el motivo del escalado es obligatorio. Para escalar hace falta una valoración guardada.",
             _ => result.Error.Message,
         });
-        return View(new EscalarViewModel(detail, await ReadBaselineAsync(detail, ct), form));
+        return View(await EscalarViewAsync(detail, form, ct));
     }
 
-    private async Task<CurrentBaselineSummary?> ReadBaselineAsync(PendingChangeDetail detail, CancellationToken ct)
+    private async Task<EscalarViewModel> EscalarViewAsync(PendingChangeDetail detail, EscalarFormModel form, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
         var result = await service.ReadCurrentBaselineAsync(
             new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.ResidentId), ct);
-        return result.Ok ? result.Value : null;
+        return new EscalarViewModel(detail, result.Ok ? result.Value : null, form, !result.Ok);
     }
 
     /// <summary>La ficha de alergias del residente para el informe de derivación; null si no se pudo leer (el informe lo dice y no la imprime como válida).</summary>

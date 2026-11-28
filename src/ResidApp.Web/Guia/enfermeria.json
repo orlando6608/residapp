@@ -144,10 +144,11 @@
       "dudas": [
         { "p": "«No hay eventos prioritarios abiertos.» / «No hay eventos ordinarios abiertos.»", "r": "No hay nada abierto en esa bandeja ahora mismo." },
         { "p": "Un evento ha desaparecido de la bandeja.", "r": "Se cerró, o pasó a seguimiento, a Medicina o al protocolo urgente: lo encuentras en la bandeja correspondiente o en el Historial del residente." },
-        { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que la bandeja esté vacía. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." }
+        { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que la bandeja esté vacía. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." },
+        { "p": "En el detalle del evento, «Basal vigente» dice «No se ha podido cargar el estado basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que el residente no tenga basal (entonces dice «Sin basal vigente registrado.»). No impide valorar, escalar ni hacer ninguna otra acción del evento. Vuelve a abrir el detalle." }
       ],
       "rutas": ["Enfermeria/Index", "Enfermeria/Prioritarios", "Enfermeria/Ordinarios", "Enfermeria/DetalleCambio"],
-      "mensajes": ["No hay eventos prioritarios abiertos.", "No hay eventos ordinarios abiertos.", "No se ha podido completar la operación.", "No se puede acceder a esta operación."],
+      "mensajes": ["No hay eventos prioritarios abiertos.", "No hay eventos ordinarios abiertos.", "No se ha podido completar la operación.", "No se puede acceder a esta operación.", "No se ha podido cargar el estado basal. Vuelve a intentarlo."],
       "manual": { "id": "bandejas-enfermeria", "titulo": "Bandejas, valoración y cierre de eventos" },
       "flujo": { "id": "dia", "titulo": "Un día cualquiera: el cierre de cada turno" }
     },
@@ -262,12 +263,14 @@
       ],
       "dudas": [
         { "p": "«Revisa los datos: el motivo del escalado es obligatorio. Para escalar hace falta una valoración guardada.»", "r": "Escribe el motivo, o guarda antes la valoración (ENF-05)." },
-        { "p": "¿Cuándo lo cierro?", "r": "El desenlace corresponde a Medicina. Si te da indicaciones, las cumples (ENF-11); cuando las cumplas todas, el episodio lo puedes cerrar tú o Medicina." }
+        { "p": "¿Cuándo lo cierro?", "r": "El desenlace corresponde a Medicina. Si te da indicaciones, las cumples (ENF-11); cuando las cumplas todas, el episodio lo puedes cerrar tú o Medicina." },
+        { "p": "En la pantalla de escalar, «Basal vigente» dice «No se ha podido cargar el estado basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que el residente no tenga basal. Puedes escalar igualmente. Si quieres reintentarlo, vuelve a abrir la pantalla antes de escribir el motivo." }
       ],
       "rutas": ["Enfermeria/Decision", "Enfermeria/Escalar", "Enfermeria/Escalados"],
       "mensajes": [
         "Evento escalado a Medicina.",
-        "Revisa los datos: el motivo del escalado es obligatorio. Para escalar hace falta una valoración guardada."
+        "Revisa los datos: el motivo del escalado es obligatorio. Para escalar hace falta una valoración guardada.",
+        "No se ha podido cargar el estado basal. Vuelve a intentarlo."
       ],
       "manual": { "id": "escalado-medicina", "titulo": "Escalar a Medicina y escalados recibidos" },
       "flujo": { "id": "episodio", "titulo": "Cuando algo cambia: el episodio" }
