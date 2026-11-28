@@ -30,7 +30,11 @@
 {
     <div class="alert alert-danger" role="alert">@errorMensaje</div>
 }
-@if (Model.Suspension is { } suspension)
+@if (Model.SuspensionUnread)
+{
+    <div class="alert alert-danger" role="alert">No se ha podido comprobar si el residente está suspendido por ingreso hospitalario. Vuelve a intentarlo.</div>
+}
+else if (Model.Suspension is { } suspension)
 {
     <div class="alert alert-warning" role="status">
         <p class="fw-semibold mb-1">Suspendido por ingreso hospitalario desde el @CenterTime.Local(suspension.Since).ToString("dd/MM/yyyy")</p>
@@ -63,7 +67,7 @@
         </dl>
         <a asp-action="CorregirIdentidad" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Corregir identidad</a>
         <a asp-action="Trasladar" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Trasladar</a>
-        @if (Model.Suspension is null)
+        @if (Model.Suspension is null && !Model.SuspensionUnread)
         {
             <a asp-action="Suspender" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Suspender (ingreso hospitalario)</a>
         }
