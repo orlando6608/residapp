@@ -1157,7 +1157,8 @@ public sealed partial class EnfermeriaController(
             OpenEvents: openEvents.Ok ? openEvents.Value : null, EmergencyContacts: contact.Ok ? contact.Value : null, Photo: photo.Value,
             HealthBackground: health.Ok ? health.Value : null, CanTransfer: await CanTransferAsync(activeScope, ct),
             DraftCancelledByTransferAt: (await draftCancelledNotice.ExecuteAsync(
-                new ReadDraftCancelledNoticeCommand(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId), ct)).Value?.CancelledAt));
+                new ReadDraftCancelledNoticeCommand(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId), ct)).Value?.CancelledAt,
+            BaselineUnread: !baselineResult.Ok));
     }
 
     /// <summary>ENF-23/ENF-24 (historia 11): eventos cerrados del residente, con el basal y la ubicación de su

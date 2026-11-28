@@ -1549,6 +1549,13 @@
         <strong>Citas externas</strong>, con sus próximas citas fuera del centro (ver «Citas externas de los residentes»); en Medicina y en la ficha
         administrativa de Administración hay el mismo bloque.
     </p>
+    <p class="mb-0">
+        Si ResidApp no puede leer alguno de estos datos, su bloque lo dice en vez de darlo por vacío: <strong>No se ha podido cargar el estado basal.
+        Vuelve a intentarlo.</strong> (y no salen «Crear borrador de basal» ni «Iniciar reevaluación»), <strong>No se han podido cargar los contactos
+        urgentes. Vuelve a intentarlo.</strong> o <strong>No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación).
+        Vuelve a intentarlo.</strong> (sin botones para rellenar o cambiar la ficha). No significa que el residente no tenga basal, contacto urgente ni
+        antecedentes: vuelve a abrir la ficha. En la ficha de Medicina pasa lo mismo.
+    </p>
 </section>
 
 <section id="ficha-antecedentes" class="mb-4">
@@ -1611,6 +1618,8 @@
         tú la editas, ResidApp no pisa su cambio: te enseña la versión actual para que revises y repitas el tuyo. Si la última versión
         guardada está incompleta, el bloque dice <strong>Ficha con error: este dato no es fiable</strong>: no se enseña ni se imprime en
         el informe (que lo dice), y quien tenga el permiso puede volver a rellenarla, y se guarda como una versión nueva que la corrige.
+        Si lo que no se puede leer es la ficha entera, el bloque dice <strong>No se han podido cargar los antecedentes de salud (alergias,
+        enfermedades y medicación). Vuelve a intentarlo.</strong> y no ofrece rellenar ni cambiar nada: no es lo mismo que «Pendiente».
     </p>
     <p class="mb-0">
         <strong>Quién la ve.</strong> Enfermería y Medicina, en su ámbito. No la ven Auxiliar, Administración, Dirección Clínica (por ahora), Plataforma
@@ -1808,6 +1817,7 @@
         <strong>eventos abiertos</strong> que ve Medicina: los escalados y los propios de Medicina, con su estado. Si un borrador de basal tuyo se
         cancela porque alguien traslada al residente de unidad, la ficha te lo avisa con la fecha (si el traslado saca al residente de tu ámbito, ya no abres su ficha y no lo ves).
         También ves el bloque <strong>Antecedentes de salud</strong> con las alergias, las enfermedades e intervenciones y la medicación habitual del residente (ver "Ficha de antecedentes de salud").
+        Si el basal, los contactos urgentes o los antecedentes no se pueden leer, la ficha lo dice en su bloque y eso no significa que no existan (ver "Residentes (Enfermería)").
     </p>
     <p class="mb-0">
         Indicas la observación, una clasificación (ordinario o prioritario) y, si procede, datos clínicos
