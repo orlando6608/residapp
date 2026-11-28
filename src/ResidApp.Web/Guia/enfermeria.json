@@ -429,7 +429,8 @@
       "dudas": [
         { "p": "«El informe ha cambiado desde la vista previa…»", "r": "Otro profesional registró algo mientras revisabas. Te muestra la vista previa actualizada: revísala antes de firmar." },
         { "p": "«Revisa los datos: el motivo de la derivación es obligatorio…»", "r": "Escribe el motivo y no te pases de la longitud máxima de cada texto." },
-        { "p": "«Para registrar la llamada indica a quién llamas, la hora (no puede ser futura) y el resultado.»", "r": "Rellena los tres campos. Si el residente no tiene contacto urgente, la pantalla lo dice y escribes tú a quién llamas." }
+        { "p": "«Para registrar la llamada indica a quién llamas, la hora (no puede ser futura) y el resultado.»", "r": "Rellena los tres campos. Si el residente no tiene contacto urgente, la pantalla lo dice y escribes tú a quién llamas." },
+        { "p": "En la vista previa, «Basal vigente» dice «No se ha podido leer el basal: este dato no es fiable…».", "r": "ResidApp no ha podido leerlo: no significa que el residente no tenga basal (entonces dice «Sin basal vigente registrado.»). Para reintentar, antes de firmar pulsa «Volver a editar» y «Ver la vista previa». Puedes firmar igualmente: contrasta con la documentación clínica del centro. El aviso queda en el PDF, que ya no se puede modificar." }
       ],
       "rutas": ["Enfermeria/Protocolo", "Enfermeria/Derivar", "Enfermeria/InformeDerivacion", "Enfermeria/IntentoLlamada"],
       "mensajes": [
@@ -437,7 +438,8 @@
         "Intento de llamada registrado.",
         "El informe ha cambiado desde la vista previa",
         "Revisa los datos: el motivo de la derivación es obligatorio",
-        "Para registrar la llamada indica a quién llamas, la hora (no puede ser futura) y el resultado."
+        "Para registrar la llamada indica a quién llamas, la hora (no puede ser futura) y el resultado.",
+        "No se ha podido leer el basal: este dato no es fiable."
       ],
       "manual": { "id": "derivacion-urgencias", "titulo": "Derivación a Urgencias" },
       "flujo": { "id": "urgencia", "titulo": "Si es urgente: protocolo y derivación" }

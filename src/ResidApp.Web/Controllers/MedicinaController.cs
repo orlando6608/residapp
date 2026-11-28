@@ -619,9 +619,10 @@ public sealed class MedicinaController(
         }
         var baseline = await service.ReadCurrentBaselineAsync(
             new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.ResidentId), ct);
-        // Si no se puede leer la ficha de alergias, el informe lo dice (no la imprime como válida).
+        // Si no se puede leer el basal o la ficha de alergias, el informe lo dice (no los da por ausentes ni por válidos).
         var health = await healthBackground.ReadAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.ResidentId, ct);
-        return ReferralReportBuilder.Build(detail, baseline.Ok ? baseline.Value : null, identification.Value!, health.Ok ? health.Value : null);
+        return ReferralReportBuilder.Build(detail, baseline.Ok ? baseline.Value : null, identification.Value!, health.Ok ? health.Value : null,
+            baselineUnread: !baseline.Ok);
     }
 
     /// <summary>MED-16/DER-06: registrar un intento de llamada al contacto familiar tras firmar el informe.</summary>

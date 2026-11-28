@@ -140,7 +140,8 @@ public static class ReferralReportBuilder
     private const string NoData = "Sin datos registrados.";
 
     public static IReadOnlyList<ReferralReportSection> Build(
-        PendingChangeDetail detail, CurrentBaselineSummary? baseline, ResidentIdentification identification, HealthBackgroundView? health) =>
+        PendingChangeDetail detail, CurrentBaselineSummary? baseline, ResidentIdentification identification, HealthBackgroundView? health,
+        bool baselineUnread = false) =>
     [
         Section("Identificación del residente y del centro",
         [
@@ -153,7 +154,7 @@ public static class ReferralReportBuilder
         Section(HealthBackgroundDisplay.AllergiesTitle, HealthBackgroundDisplay.ReportLines(health)),
         Section(HealthBackgroundDisplay.ConditionsTitle, HealthBackgroundDisplay.ConditionsReportLines(health)),
         Section(HealthBackgroundDisplay.MedicationTitle, HealthBackgroundDisplay.MedicationReportLines(health)),
-        Section("Basal vigente", BaselineLines(baseline)),
+        Section("Basal vigente", BaselineLines(baseline, baselineUnread)),
         Section("Observación de origen", ObservationLines(detail)),
         Section("Valoraciones", AssessmentLines(detail)),
         Section("Constantes y oxigenoterapia", VitalLines(detail)),
@@ -166,8 +167,13 @@ public static class ReferralReportBuilder
     private static ReferralReportSection Section(string title, IReadOnlyList<string> lines) =>
         new(title, true, lines.Count == 0 ? [NoData] : lines);
 
-    private static List<string> BaselineLines(CurrentBaselineSummary? baseline)
+    private static List<string> BaselineLines(CurrentBaselineSummary? baseline, bool unread)
     {
+        // Una lectura fallida no es un residente sin basal: se dice, como con las fichas de antecedentes, y no impide firmar.
+        if (unread)
+        {
+            return ["No se ha podido leer el basal: este dato no es fiable. Contrasta con la documentación clínica del centro."];
+        }
         if (baseline is null)
         {
             return ["Sin basal vigente registrado."];

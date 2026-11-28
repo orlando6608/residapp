@@ -284,6 +284,27 @@ public class ReferralReportBuilderTests
     }
 
     [Fact]
+    public void Build_SiElBasalNoSePuedeLeer_LoDice_YNoLoDaPorAusente()
+    {
+        var detail = new PendingChangeDetail(
+            Guid.NewGuid(), ClinicalEventOrigin.EventoEnfermeria, ResidentId.New(), "Residente", UnitId.New(), null,
+            DailyChangeClassification.Ordinario, [], null, "Caída.", null, SystemProfile.Enfermeria, null, null, At,
+            ClinicalEventStatus.ProtocoloUrgente, 3, true, At, null, [], null, null, null,
+            new MedicalDetail(null, null, null, [], null), null, null);
+        var identification = new ResidentIdentification("Residente", new DateOnly(1940, 1, 1), DocumentedSexCode.NoConsta, "Centro", null);
+
+        ReferralReportSection Basal(bool unread) => ReferralReportBuilder.Build(detail, null, identification, null, unread)
+            .Single(s => s.Title == "Basal vigente");
+
+        Assert.Equal("No se ha podido leer el basal: este dato no es fiable. Contrasta con la documentación clínica del centro.",
+            Assert.Single(Basal(true).Lines));
+        // La huella cambia: lo firmado es siempre lo que mostró la vista previa.
+        Assert.NotEqual(
+            ReferralReportContent.Compose([Basal(false)], new ReferralReportInput("Motivo.", null)).Hash(),
+            ReferralReportContent.Compose([Basal(true)], new ReferralReportInput("Motivo.", null)).Hash());
+    }
+
+    [Fact]
     public void Build_EventoPropioDeMedicina_SaleComoObservadoPorMedicina_SinEscaladoNiValoracionDeEnfermeria()
     {
         var detail = new PendingChangeDetail(

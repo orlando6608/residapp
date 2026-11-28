@@ -775,9 +775,14 @@ public sealed partial class EnfermeriaController(
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
         var identification = await service.FindResidentIdentificationAsync(
             new FindResidentIdentificationCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.EventId), ct);
-        return identification.Ok
-            ? ReferralReportBuilder.Build(detail, await ReadBaselineAsync(detail, ct), identification.Value!, await ReadHealthBackgroundAsync(detail, ct))
-            : null;
+        if (!identification.Ok)
+        {
+            return null;
+        }
+        var baseline = await service.ReadCurrentBaselineAsync(
+            new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.ResidentId), ct);
+        return ReferralReportBuilder.Build(detail, baseline.Ok ? baseline.Value : null, identification.Value!,
+            await ReadHealthBackgroundAsync(detail, ct), baselineUnread: !baseline.Ok);
     }
 
     /// <summary>ENF-14/DER-06: registrar un intento de llamada al contacto familiar tras firmar el informe.</summary>
