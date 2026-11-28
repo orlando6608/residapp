@@ -631,14 +631,16 @@
         { "p": "En la ficha del residente veo «La familia de esta persona ve sus citas externas».", "r": "Es solo informativo: dice si su familia ve esas citas en el Portal Familiar. Lo cambian Administración y la Enfermería de su unidad (ver ADM-49); tú solo lo miras." },
         { "p": "En la ficha del residente, el bloque dice «No se han podido cargar las citas externas. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tenga citas. «Ver todas sus citas externas» sigue en el bloque. Vuelve a abrir la ficha." },
         { "p": "En la ficha del residente sale «No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas con el día pasado que no estás viendo. Vuelve a abrir la ficha." },
-        { "p": "En la ficha del residente sale «No se ha podido cargar lo que ve la familia de esta persona. Vuelve a intentarlo.» y no está el enlace.", "r": "No se ha podido leer, así que la ficha no dice si su familia ve las citas. No se ha cambiado nada. Vuelve a abrir la ficha." }
+        { "p": "En la ficha del residente sale «No se ha podido cargar lo que ve la familia de esta persona. Vuelve a intentarlo.» y no está el enlace.", "r": "No se ha podido leer, así que la ficha no dice si su familia ve las citas. No se ha cambiado nada. Vuelve a abrir la ficha." },
+        { "p": "En una cita realizada o a la que no se acudió, «Siguiente cita» dice «No se ha podido cargar la siguiente cita. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya una siguiente cita registrada o prevista. Vuelve a abrir la cita." }
       ],
       "rutas": ["Medicina/Index", "Medicina/Residente", "CitasExternas/Index", "CitasExternas/Mes", "CitasExternas/Semana", "CitasExternas/Ver"],
       "mensajes": [
         "Aquí solo puedes ver las citas. Las registra Administración.",
         "No se han podido cargar las citas externas. Vuelve a intentarlo.",
         "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.",
-        "No se ha podido cargar lo que ve la familia de esta persona. Vuelve a intentarlo."
+        "No se ha podido cargar lo que ve la familia de esta persona. Vuelve a intentarlo.",
+        "No se ha podido cargar la siguiente cita. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },
@@ -664,11 +666,13 @@
       "dudas": [
         { "p": "Pone «Todavía no hay nota».", "r": "Enfermería aún no la ha anotado, o la retiró. Las versiones retiradas se ven en «Ver versiones anteriores»." },
         { "p": "«La nota «al terminar» la escribe Enfermería…»", "r": "Es lo normal en Medicina: lee la nota, no la escribe." },
-        { "p": "Quiero anotar yo una indicación tras la cita.", "r": "Las indicaciones clínicas las registra Medicina en sus indicaciones, no en esta nota." }
+        { "p": "Quiero anotar yo una indicación tras la cita.", "r": "Las indicaciones clínicas las registra Medicina en sus indicaciones, no en esta nota." },
+        { "p": "El bloque «Al terminar» dice «No se ha podido cargar la nota. Vuelve a intentarlo.»", "r": "No se ha podido leer: no es lo mismo que «Todavía no hay nota». «Ver versiones anteriores» sigue. Vuelve a abrir la cita." }
       ],
       "rutas": ["Medicina/Index", "CitasExternas/Ver", "CitasExternas/Versiones"],
       "mensajes": [
-        "La nota «al terminar» la escribe Enfermería"
+        "La nota «al terminar» la escribe Enfermería",
+        "No se ha podido cargar la nota. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },

@@ -826,7 +826,8 @@
         { "p": "Sale «Citas externas por cerrar».", "r": "Son citas abiertas cuyo día ya pasó. Ábrelas y pulsa **Dar por realizada** o **No se acudió**, o **Cancelar la cita**." },
         { "p": "Me equivoqué al registrarla.", "r": "Cámbiala. Si cambias el día o una hora ya puesta, elige el motivo «Error de registro»; el historial lo conserva." },
         { "p": "En la ficha del residente, el bloque dice «No se han podido cargar las citas externas. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tenga citas. Desde la ficha no se ofrece registrar una; «Ver todas sus citas externas» sigue en el bloque. Vuelve a abrir la ficha." },
-        { "p": "En la ficha del residente sale «No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas con el día pasado que no estás viendo. Vuelve a abrir la ficha." }
+        { "p": "En la ficha del residente sale «No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas con el día pasado que no estás viendo. Vuelve a abrir la ficha." },
+        { "p": "El bloque «Siguiente cita» dice «No se ha podido cargar la siguiente cita. Vuelve a intentarlo.» y no está el botón.", "r": "No se ha podido leer: no significa que no haya una siguiente cita registrada o prevista, y por eso no se ofrece registrarla. Si el aviso sale al pulsar **Registrar la siguiente cita**, vuelves a la cita sin que se abra el formulario. Vuelve a abrir la cita." }
       ],
       "rutas": ["Enfermeria/Index", "Enfermeria/Residente", "CitasExternas/Index", "CitasExternas/Mes", "CitasExternas/Semana", "CitasExternas/Nueva", "CitasExternas/Ver", "CitasExternas/Editar", "CitasExternas/Estado", "CitasExternas/Cancelar", "CitasExternas/SiguienteCita"],
       "mensajes": [
@@ -837,7 +838,8 @@
         "Revisa la cita:",
         "Otra persona ha cambiado esta cita",
         "No se han podido cargar las citas externas. Vuelve a intentarlo.",
-        "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo."
+        "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.",
+        "No se ha podido cargar la siguiente cita. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },
@@ -870,7 +872,8 @@
         { "p": "«Otra persona ha cambiado la nota…»", "r": "Alguien la guardó antes que tú. Mira cómo está ahora y, si hace falta, vuelve a anotar." },
         { "p": "«Revisa la nota:…»", "r": "Falta elegir «Qué cambia para el centro», la línea pasa de 150 caracteres o tiene saltos de línea, o la siguiente cita no es un día posterior a la cita ni un plazo de 1 a 36 meses." },
         { "p": "«La nota «al terminar» la escribe Enfermería…»", "r": "Solo Enfermería anota. Medicina y Administración no pueden." },
-        { "p": "Escribí algo que no debía.", "r": "Pulsa **Retirar la nota** con el motivo «Error de registro» o «Datos de otra persona». La versión anterior sigue guardada para Enfermería y Medicina: avisa a Administración del centro si contiene datos que no deben conservarse." }
+        { "p": "Escribí algo que no debía.", "r": "Pulsa **Retirar la nota** con el motivo «Error de registro» o «Datos de otra persona». La versión anterior sigue guardada para Enfermería y Medicina: avisa a Administración del centro si contiene datos que no deben conservarse." },
+        { "p": "El bloque «Al terminar» dice «No se ha podido cargar la nota. Vuelve a intentarlo.» y no sale «Anotar al terminar» ni «Cambiar la nota».", "r": "No se ha podido leer: no significa que no haya nota. No se ofrece escribirla sin ver la que pueda haber; **Ver versiones anteriores** sigue. Vuelve a abrir la cita." }
       ],
       "rutas": ["Enfermeria/Index", "CitasExternas/Ver", "CitasExternas/Anotar", "CitasExternas/RetirarNota", "CitasExternas/Versiones"],
       "mensajes": [
@@ -879,7 +882,8 @@
         "Revisa la nota:",
         "Otra persona ha cambiado la nota",
         "La nota «al terminar» la escribe Enfermería",
-        "La nota «al terminar» se anota cuando la cita está realizada."
+        "La nota «al terminar» se anota cuando la cita está realizada.",
+        "No se ha podido cargar la nota. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },

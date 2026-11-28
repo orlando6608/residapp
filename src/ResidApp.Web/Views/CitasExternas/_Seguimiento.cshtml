@@ -3,7 +3,8 @@
 @using ResidApp.Web.Models
 @model ExternalAppointmentDetailViewModel
 @* Citas externas, PR 4 (script 0103). Lo que se ve tras una cita realizada o a la que no se acudió. «Siguiente cita»: lo ven los tres perfiles (Administración solo ve esto de la nota: la fecha o el plazo
-   previstos, nunca el resultado ni la línea). El botón sale siempre que se pueda registrar, haya o no siguiente cita prevista, para que no delate nada de la nota (DPO). «Al terminar»: solo Enfermería y Medicina. *@
+   previstos, nunca el resultado ni la línea). El botón sale siempre que se pueda registrar, haya o no siguiente cita prevista, para que no delate nada de la nota (DPO). «Al terminar»: solo Enfermería y Medicina.
+   Lo que no se puede leer se dice, y entonces no se ofrece registrar la siguiente cita ni escribir la nota. *@
 @{
     var record = Model.Record;
     var appointment = record.Appointment;
@@ -11,7 +12,16 @@
     var isClinical = Model.Profile is SystemProfile.Enfermeria or SystemProfile.Medicina;
 }
 
-@if (closedForNext && Model.FollowUp is { } followUp)
+@if (closedForNext && Model.FollowUpUnread)
+{
+    <section class="card mb-3" aria-labelledby="siguiente-titulo">
+        <div class="card-body">
+            <h2 class="h5 card-title" id="siguiente-titulo">Siguiente cita</h2>
+            <div class="alert alert-danger mb-0">No se ha podido cargar la siguiente cita. Vuelve a intentarlo.</div>
+        </div>
+    </section>
+}
+else if (closedForNext && Model.FollowUp is { } followUp)
 {
     <section class="card mb-3" aria-labelledby="siguiente-titulo">
         <div class="card-body">
@@ -53,7 +63,11 @@
     <section class="card mb-3" aria-labelledby="nota-titulo">
         <div class="card-body">
             <h2 class="h5 card-title" id="nota-titulo">Al terminar</h2>
-            @if (Model.Note is { Retracted: false } note)
+            @if (Model.NoteUnread)
+            {
+                <div class="alert alert-danger">No se ha podido cargar la nota. Vuelve a intentarlo.</div>
+            }
+            else if (Model.Note is { Retracted: false } note)
             {
                 <dl class="row mb-2">
                     <dt class="col-sm-4">Qué cambia para el centro</dt>
@@ -77,7 +91,7 @@
                 <p class="text-muted">Todavía no hay nota.</p>
             }
             <div class="d-flex flex-wrap gap-2 align-items-center">
-                @if (Model.Profile == SystemProfile.Enfermeria)
+                @if (Model.Profile == SystemProfile.Enfermeria && !Model.NoteUnread)
                 {
                     <a asp-action="Anotar" asp-route-id="@record.Id" class="btn btn-outline-primary btn-lg">@(Model.Note is { Retracted: false } ? "Cambiar la nota" : "Anotar al terminar")</a>
                 }
