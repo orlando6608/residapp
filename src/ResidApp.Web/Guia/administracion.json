@@ -768,14 +768,16 @@
       ],
       "dudas": [
         { "p": "«Si el motivo es «Otro motivo», escribe cuál (hasta 500 caracteres).»", "r": "Rellena el detalle del motivo." },
-        { "p": "«El estado del residente ha cambiado mientras preparabas la baja. Revisa su ficha.»", "r": "Otra persona cambió su estado antes: abre la ficha y vuelve a empezar si sigue siendo lo que quieres." }
+        { "p": "«El estado del residente ha cambiado mientras preparabas la baja. Revisa su ficha.»", "r": "Otra persona cambió su estado antes: abre la ficha y vuelve a empezar si sigue siendo lo que quieres." },
+        { "p": "En la pantalla de la baja sale «No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo.» y no está el botón «Dar de baja».", "r": "No se ha podido leer, así que la pantalla no dice si hay citas o solicitudes y no deja confirmar, porque lo cancelado no se restaura. Pulsa «Cancelar» para volver a la ficha y abre de nuevo «Dar de baja»." }
       ],
       "rutas": ["Administracion/Residente", "Administracion/DarDeBaja"],
       "mensajes": [
         "se ha dado de baja. Sus datos se conservan",
         "Al dar de baja se cancelarán solas las citas externas abiertas",
         "Si el motivo es «Otro motivo», escribe cuál (hasta 500 caracteres).",
-        "El estado del residente ha cambiado mientras preparabas la baja. Revisa su ficha."
+        "El estado del residente ha cambiado mientras preparabas la baja. Revisa su ficha.",
+        "No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo."
       ],
       "manual": { "id": "residentes-administracion", "titulo": "Residentes y ficha administrativa" },
       "flujo": { "id": "estancia", "titulo": "La estancia cambia: traslado, ingreso y baja" }

@@ -1328,6 +1328,31 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         });
     }
 
+    [Fact]
+    public async Task DarDeBaja_SiLasCitasNoSePuedenComprobar_LoDice_YNoDejaConfirmar_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Baja Citas Ilegibles");
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IResidentStatusDirectory>(services, nameof(IResidentStatusDirectory.CountAppointmentLoadAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.ExternalSubject)).EnsureSuccessStatusCode();
+        var url = $"/Administracion/DarDeBaja?residenteId={residentId}";
+
+        var readable = WebUtility.HtmlDecode(await admin.GetStringAsync(url));
+        var failed = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+
+        const string error = "No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo.";
+        const string none = "No tiene citas futuras ni solicitudes de cita abiertas";
+        const string confirm = "<button type=\"submit\" class=\"btn btn-danger btn-lg\">Dar de baja</button>";
+        Assert.Contains(none, readable);
+        Assert.Contains(confirm, readable);
+        Assert.DoesNotContain(error, readable);
+        Assert.Contains(error, failed);
+        Assert.DoesNotContain(none, failed);
+        Assert.DoesNotContain(confirm, failed);
+    }
+
     /// <summary>Sustituye un puerto por el de verdad con una sola consulta que falla (siempre, o solo cuando when dice que sí por sus argumentos).</summary>
     private static void FailMethod<T>(IServiceCollection services, string method, Func<object?[]?, bool>? when = null) where T : class
     {
