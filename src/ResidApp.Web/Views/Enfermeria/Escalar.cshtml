@@ -22,7 +22,7 @@
 </p>
 <div asp-validation-summary="All" class="text-danger"></div>
 
-<partial name="_InformacionReunida" model="new InformacionReunidaViewModel(evento, Model.Baseline)" />
+<partial name="_InformacionReunida" model="new InformacionReunidaViewModel(evento, Model.Baseline, Model.BaselineUnread)" />
 
 <form asp-action="Escalar" method="post">
     <input type="hidden" asp-for="Form.EventoId" />

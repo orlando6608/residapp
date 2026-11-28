@@ -122,8 +122,9 @@ public sealed record CardFigure(int? Value, string One, string Many, bool Urgent
 
 /// <summary>ENF-04: detalle de un cambio recibido más el resumen del basal vigente del residente (null si
 /// todavía no tiene ninguno firmado), igual que EnfermeriaResidentDetailViewModel. CorrectionWindow decide si
-/// se ofrece corregir o rectificar la valoración (COR-01/COR-02).</summary>
-public sealed record EnfermeriaChangeDetailViewModel(PendingChangeDetail Change, CurrentBaselineSummary? Baseline, TimeSpan CorrectionWindow);
+/// se ofrece corregir o rectificar la valoración (COR-01/COR-02). BaselineUnread: el basal no se pudo leer, que no es lo mismo que no tenerlo.</summary>
+public sealed record EnfermeriaChangeDetailViewModel(
+    PendingChangeDetail Change, CurrentBaselineSummary? Baseline, TimeSpan CorrectionWindow, bool BaselineUnread = false);
 
 /// <summary>ENF-02/ENF-03 "antigüedad": tiempo transcurrido desde el registro, en la unidad más grande que
 /// tenga sentido (días, horas o minutos) — no hace falta más precisión para ordenar visualmente una
@@ -334,11 +335,11 @@ public sealed class EscalarFormModel
 /// <summary>ENF-10/MED-03: la información reunida de un evento que se envía a Medicina (observación
 /// original, basal vigente, valoración con constantes y actuaciones, y seguimiento si lo hubo), todo de
 /// solo lectura. La usa el parcial _InformacionReunida.</summary>
-public sealed record InformacionReunidaViewModel(PendingChangeDetail Event, CurrentBaselineSummary? Baseline);
+public sealed record InformacionReunidaViewModel(PendingChangeDetail Event, CurrentBaselineSummary? Baseline, bool BaselineUnread = false);
 
 /// <summary>ENF-10: el formulario más el evento, cuya información reunida se muestra antes de escalar, y el
-/// basal vigente del residente (null si no tiene).</summary>
-public sealed record EscalarViewModel(PendingChangeDetail Event, CurrentBaselineSummary? Baseline, EscalarFormModel Form);
+/// basal vigente del residente (null si no tiene o si no se pudo leer, y entonces BaselineUnread es true).</summary>
+public sealed record EscalarViewModel(PendingChangeDetail Event, CurrentBaselineSummary? Baseline, EscalarFormModel Form, bool BaselineUnread = false);
 
 /// <summary>ENF-07B: el formulario más el evento del que cuelga.</summary>
 public sealed record IniciarSeguimientoViewModel(PendingChangeDetail Event, IniciarSeguimientoFormModel Form);

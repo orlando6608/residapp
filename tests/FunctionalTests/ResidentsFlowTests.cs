@@ -1080,6 +1080,80 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("Eventos abiertos", failed);
     }
 
+    [Fact]
+    public async Task EventoAbierto_SiElBasalNoSePuedeLeer_ElDetalleEscalarYElEscaladoLoDicen_YSePuedeEscalar_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Detalle Ilegible");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        var doctorSubject = await GrantMedicineAsync(seed);
+        var doctor = await LoginAsync(doctorSubject);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        async Task<string> PostAsync(HttpClient client, string url, string page, Dictionary<string, string> fields)
+        {
+            fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+            return WebUtility.HtmlDecode(await (await client.PostAsync(url, new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        }
+        async Task<string> GetAsync(HttpClient client, string url) => WebUtility.HtmlDecode(await client.GetStringAsync(url));
+
+        var registerPage = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
+        var detailPage = await PostAsync(nurse, "/Enfermeria/RegistrarEvento", registerPage, new()
+        {
+            ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Disnea brusca (prueba funcional).", ["Clasificacion"] = "Ordinario",
+        });
+        var eventId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+        Task<int> RevisionAsync() => connection.ExecuteScalarAsync<int>("SELECT revision FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId });
+        await PostAsync(nurse, "/Enfermeria/EmpezarValoracion", detailPage, new() { ["eventoId"] = eventId.ToString(), ["revision"] = (await RevisionAsync()).ToString() });
+        await PostAsync(nurse, "/Enfermeria/Valoracion", await nurse.GetStringAsync($"/Enfermeria/Valoracion?eventoId={eventId}"), new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionAsync()).ToString(), ["Form.Hallazgos"] = "Crepitantes.",
+        });
+
+        var failingApp = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IBaselineRepository>(services, nameof(IBaselineRepository.ReadCurrentSummaryAsync))));
+        async Task<HttpClient> FailingAsync(string subject)
+        {
+            var client = failingApp.CreateClient();
+            (await SesionTests.PostLoginAsync(client, subject)).EnsureSuccessStatusCode();
+            return client;
+        }
+        var failingNurse = await FailingAsync(nurseSubject);
+        var detailUrl = $"/Enfermeria/DetalleCambio?eventoId={eventId}";
+        var escalateUrl = $"/Enfermeria/Escalar?eventoId={eventId}";
+
+        string[] readable = [await GetAsync(nurse, detailUrl), await GetAsync(nurse, escalateUrl)];
+        var escalatePage = await failingNurse.GetStringAsync(escalateUrl);
+        var failed = new List<string>
+        {
+            await GetAsync(failingNurse, detailUrl),
+            WebUtility.HtmlDecode(escalatePage),
+            // El formulario devuelto con un error también tiene que decirlo.
+            await PostAsync(failingNurse, "/Enfermeria/Escalar", escalatePage, new()
+            {
+                ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionAsync()).ToString(), ["Form.Motivo"] = "",
+            }),
+        };
+        var escalated = await PostAsync(failingNurse, "/Enfermeria/Escalar", escalatePage, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionAsync()).ToString(), ["Form.Motivo"] = "Desaturación.",
+        });
+        var medicalUrl = $"/Medicina/Escalado?eventoId={eventId}";
+        readable = [.. readable, await GetAsync(doctor, medicalUrl)];
+        failed.Add(await GetAsync(await FailingAsync(doctorSubject), medicalUrl));
+
+        const string error = "No se ha podido cargar el estado basal. Vuelve a intentarlo.";
+        const string none = "Sin basal vigente registrado.";
+        Assert.All(readable, page => Assert.Contains(none, page));
+        Assert.All(readable, page => Assert.DoesNotContain(error, page));
+        Assert.All(failed, page => Assert.Contains(error, page));
+        Assert.All(failed, page => Assert.DoesNotContain(none, page));
+        Assert.Contains("Escribe el motivo del escalado.", failed[2]);
+        Assert.Contains("Evento escalado a Medicina.", escalated);
+    }
+
     /// <summary>Sustituye un puerto por el de verdad con una sola consulta que falla.</summary>
     private static void FailMethod<T>(IServiceCollection services, string method) where T : class
     {
