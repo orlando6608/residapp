@@ -75,6 +75,10 @@
 {
     <partial name="_FotoResidenteEditar" model="new ResidentPhotoEditorViewModel(resident.ResidentId.Value, photo, Model.Today, DateTimeOffset.UtcNow)" />
 }
+else
+{
+    <partial name="_FotoResidenteSinLeer" />
+}
 
 @await Component.InvokeAsync("CitasExternasResidente", new { residenteId = resident.ResidentId.Value })
 

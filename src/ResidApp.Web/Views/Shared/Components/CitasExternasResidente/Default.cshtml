@@ -6,7 +6,11 @@
 <section class="card mb-3" aria-labelledby="citas-externas-titulo">
     <div class="card-body">
         <h2 class="h5 card-title d-flex align-items-center gap-2" id="citas-externas-titulo"><partial name="_Icono" model='"citas"' />Citas externas</h2>
-        @if (Model.Open.Count == 0)
+        @if (Model.Open is null)
+        {
+            <div class="alert alert-danger">No se han podido cargar las citas externas. Vuelve a intentarlo.</div>
+        }
+        else if (Model.Open.Count == 0)
         {
             <p class="mb-2">No hay citas externas abiertas en los próximos 60 días.</p>
         }
@@ -23,7 +27,15 @@
                 }
             </ul>
         }
-        @if (Model.Overdue.Count > 0)
+        @if (Model.Overdue is null)
+        {
+            @* Si tampoco se han leído las abiertas, basta con el aviso de arriba. *@
+            if (Model.Open is not null)
+            {
+                <div class="alert alert-danger">No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.</div>
+            }
+        }
+        else if (Model.Overdue.Count > 0)
         {
             <div class="alert alert-warning py-2" role="status">
                 <strong>Por cerrar:</strong> el día ya pasó y siguen abiertas.
@@ -35,7 +47,11 @@
                 </ul>
             </div>
         }
-        @if (Model.Family is { } family)
+        @if (Model.Family is null)
+        {
+            <div class="alert alert-danger">No se ha podido cargar lo que ve la familia de esta persona. Vuelve a intentarlo.</div>
+        }
+        else if (Model.Family is { } family)
         {
             <p class="mb-2">
                 @if (family.Restricted)

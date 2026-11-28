@@ -90,10 +90,12 @@
         { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya residentes. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." },
         { "p": "La ficha dice «No se ha podido cargar el estado basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que el residente no tenga basal. Mientras tanto no salen «Crear borrador de basal» ni «Iniciar reevaluación». Vuelve a abrir la ficha." },
         { "p": "La ficha dice «No se han podido cargar los contactos urgentes. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya contacto urgente designado. Vuelve a abrir la ficha." },
-        { "p": "La ficha dice «No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tenga alergias, enfermedades ni medicación. Mientras tanto no se pueden rellenar ni cambiar. Vuelve a abrir la ficha." }
+        { "p": "La ficha dice «No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tenga alergias, enfermedades ni medicación. Mientras tanto no se pueden rellenar ni cambiar. Vuelve a abrir la ficha." },
+        { "p": "En la ficha del residente, el bloque dice «No se han podido cargar las citas externas. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tenga citas. Desde la ficha no se ofrece registrar una; «Ver todas sus citas externas» sigue en el bloque. Vuelve a abrir la ficha." },
+        { "p": "En la ficha del residente sale «No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas con el día pasado que no estás viendo. Vuelve a abrir la ficha." }
       ],
       "rutas": ["Enfermeria/Residentes", "Enfermeria/Residente"],
-      "mensajes": ["No se ha podido completar la operación.", "No se puede acceder a esta operación.", "No se ha podido cargar el estado basal. Vuelve a intentarlo.", "No se han podido cargar los contactos urgentes. Vuelve a intentarlo.", "No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo."],
+      "mensajes": ["No se ha podido completar la operación.", "No se puede acceder a esta operación.", "No se ha podido cargar el estado basal. Vuelve a intentarlo.", "No se han podido cargar los contactos urgentes. Vuelve a intentarlo.", "No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación). Vuelve a intentarlo.", "No se han podido cargar las citas externas. Vuelve a intentarlo.", "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo."],
       "manual": { "id": "residentes-enfermeria", "titulo": "Residentes" },
       "flujo": { "id": "episodio", "titulo": "Cuando algo cambia: el episodio" }
     },
@@ -651,7 +653,8 @@
         { "p": "«Indica quién firmó el consentimiento y la fecha de la firma para guardar la foto.»", "r": "Falta el firmante o la fecha: son obligatorios." },
         { "p": "«La foto tiene que ser una imagen JPEG de 1 MB como máximo…»", "r": "Elige otra imagen; desde el móvil, la app la reduce sola." },
         { "p": "«Está anotado que no quiere foto: quita la marca antes, solo si ha firmado un consentimiento nuevo.»", "r": "Pulsa «Quitar la marca» solo con un consentimiento nuevo firmado; después podrás poner la foto." },
-        { "p": "La foto tiene más de un año.", "r": "La ficha avisa cuándo conviene renovarla para que siga sirviendo para identificarlo." }
+        { "p": "La foto tiene más de un año.", "r": "La ficha avisa cuándo conviene renovarla para que siga sirviendo para identificarlo." },
+        { "p": "El bloque dice «No se ha podido cargar la foto del residente. Vuelve a intentarlo.» y no salen los botones.", "r": "No se ha podido leer: no significa que el residente no tenga foto. Mientras tanto no se puede poner, cambiar ni quitar, ni anotar o quitar «No quiere foto». Vuelve a abrir la ficha." }
       ],
       "rutas": ["Enfermeria/Residente", "FotoResidente/Guardar", "FotoResidente/Quitar", "FotoResidente/AnotarNegativa", "FotoResidente/QuitarNegativa"],
       "mensajes": [
@@ -660,7 +663,8 @@
         "Anotado que no quiere foto.",
         "Indica quién firmó el consentimiento y la fecha de la firma para guardar la foto.",
         "La foto tiene que ser una imagen JPEG de 1 MB como máximo.",
-        "Está anotado que no quiere foto: quita la marca antes, solo si ha firmado un consentimiento nuevo."
+        "Está anotado que no quiere foto: quita la marca antes, solo si ha firmado un consentimiento nuevo.",
+        "No se ha podido cargar la foto del residente. Vuelve a intentarlo."
       ],
       "manual": { "id": "residentes-enfermeria", "titulo": "Residentes" },
       "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }
@@ -820,7 +824,9 @@
         { "p": "«Ese cambio de estado no es posible…»", "r": "«Dar por realizada» y «No se acudió» solo se pueden marcar desde el día de la cita (el de hoy cuenta): en una cita futura, los botones no salen. Si la cita futura está equivocada, cámbiala o cancélala. Una cita confirmada por el hospital no vuelve a programada." },
         { "p": "Pone «Residente suspendido».", "r": "Está ingresado en un hospital. La cita sigue viva; la familia no recibe avisos." },
         { "p": "Sale «Citas externas por cerrar».", "r": "Son citas abiertas cuyo día ya pasó. Ábrelas y pulsa **Dar por realizada** o **No se acudió**, o **Cancelar la cita**." },
-        { "p": "Me equivoqué al registrarla.", "r": "Cámbiala. Si cambias el día o una hora ya puesta, elige el motivo «Error de registro»; el historial lo conserva." }
+        { "p": "Me equivoqué al registrarla.", "r": "Cámbiala. Si cambias el día o una hora ya puesta, elige el motivo «Error de registro»; el historial lo conserva." },
+        { "p": "En la ficha del residente, el bloque dice «No se han podido cargar las citas externas. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tenga citas. Desde la ficha no se ofrece registrar una; «Ver todas sus citas externas» sigue en el bloque. Vuelve a abrir la ficha." },
+        { "p": "En la ficha del residente sale «No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas con el día pasado que no estás viendo. Vuelve a abrir la ficha." }
       ],
       "rutas": ["Enfermeria/Index", "Enfermeria/Residente", "CitasExternas/Index", "CitasExternas/Mes", "CitasExternas/Semana", "CitasExternas/Nueva", "CitasExternas/Ver", "CitasExternas/Editar", "CitasExternas/Estado", "CitasExternas/Cancelar", "CitasExternas/SiguienteCita"],
       "mensajes": [
@@ -829,7 +835,9 @@
         "Estado de la cita guardado.",
         "Cita externa cancelada.",
         "Revisa la cita:",
-        "Otra persona ha cambiado esta cita"
+        "Otra persona ha cambiado esta cita",
+        "No se han podido cargar las citas externas. Vuelve a intentarlo.",
+        "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },
@@ -898,14 +906,16 @@
       "dudas": [
         { "p": "«Otra persona ha cambiado esto mientras lo mirabas.»", "r": "Alguien lo cambió antes que tú. La pantalla muestra cómo está ahora; si hace falta, repite tu cambio." },
         { "p": "«Solo Administración y la Enfermería de la unidad de esta persona pueden cambiar lo que ve su familia.»", "r": "Ese residente no es de tus unidades, o has entrado con otro perfil." },
-        { "p": "Dice que el centro todavía no ha abierto las citas externas a las familias.", "r": "Es una decisión de Administración. Lo que dejes elegido aquí se aplicará cuando las abra." }
+        { "p": "Dice que el centro todavía no ha abierto las citas externas a las familias.", "r": "Es una decisión de Administración. Lo que dejes elegido aquí se aplicará cuando las abra." },
+        { "p": "En la ficha del residente sale «No se ha podido cargar lo que ve la familia de esta persona. Vuelve a intentarlo.» y no está el enlace.", "r": "No se ha podido leer, así que la ficha no dice si su familia ve las citas. No se ha cambiado nada. Vuelve a abrir la ficha." }
       ],
       "rutas": ["Enfermeria/Residente", "CitasExternas/FamiliaResidente"],
       "mensajes": [
         "La familia ya no ve las citas externas de esta persona.",
         "La familia vuelve a ver las citas externas de esta persona.",
         "Otra persona ha cambiado esto mientras lo mirabas.",
-        "Solo Administración y la Enfermería de la unidad de esta persona pueden cambiar lo que ve su familia."
+        "Solo Administración y la Enfermería de la unidad de esta persona pueden cambiar lo que ve su familia.",
+        "No se ha podido cargar lo que ve la familia de esta persona. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },

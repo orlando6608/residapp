@@ -26,7 +26,7 @@
     "Añadirte unidades a tu ámbito ni marcar a otra cuenta como principal, si no eres la Administración principal del centro."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-27",
+  "revisado": "2026-11-28",
   "fichas": [
     {
       "codigo": "ADM-01",
@@ -830,14 +830,16 @@
       ],
       "dudas": [
         { "p": "No me deja pulsar «Guardar foto» y el navegador me pide elegir una opción.", "r": "Falta marcar quién firmó el consentimiento («El residente» o «Su representante») o la fecha de la firma: son obligatorios y el navegador los pide antes de enviar." },
-        { "p": "«Está anotado que no quiere foto: quita la marca antes, solo si ha firmado un consentimiento nuevo.»", "r": "Pulsa «Quitar la marca» solo con un consentimiento nuevo firmado." }
+        { "p": "«Está anotado que no quiere foto: quita la marca antes, solo si ha firmado un consentimiento nuevo.»", "r": "Pulsa «Quitar la marca» solo con un consentimiento nuevo firmado." },
+        { "p": "El bloque dice «No se ha podido cargar la foto del residente. Vuelve a intentarlo.» y no salen los botones.", "r": "No se ha podido leer: no significa que el residente no tenga foto. Mientras tanto no se puede poner, cambiar ni quitar, ni anotar o quitar «No quiere foto». Vuelve a abrir la ficha." }
       ],
       "rutas": ["Administracion/Residente", "FotoResidente/Guardar", "FotoResidente/Quitar", "FotoResidente/AnotarNegativa", "FotoResidente/QuitarNegativa"],
       "mensajes": [
         "Foto guardada.",
         "Foto quitada.",
         "Anotado que no quiere foto.",
-        "Marca quitada: ya se puede poner la foto."
+        "Marca quitada: ya se puede poner la foto.",
+        "No se ha podido cargar la foto del residente. Vuelve a intentarlo."
       ],
       "manual": { "id": "residentes-administracion", "titulo": "Residentes y ficha administrativa" },
       "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }
@@ -1566,7 +1568,9 @@
         { "p": "Doy de baja al residente.", "r": "Sus citas externas abiertas de hoy en adelante se cancelan solas y la pantalla de la baja te dice cuántas son. No se restauran al reactivarlo. La familia no recibe aviso: avísala tú." },
         { "p": "El aviso del Inicio no sale.", "r": "Solo sale si hay una cita abierta en los próximos 7 días con el transporte o el acompañante sin confirmar. Si todo está «Cubierta», no hay aviso." },
         { "p": "En el aviso del Inicio sale «Ofrecido por un familiar, sin confirmar».", "r": "Un familiar pulsó «Me encargo yo» (ver FAM-10). No cuenta como cubierto: compruébalo con la familia y, si es cierto, marca el transporte o el acompañante como confirmado en la cita." },
-        { "p": "Sale «Citas externas por cerrar».", "r": "Son citas abiertas cuyo día ya pasó. Ábrelas y pulsa **Dar por realizada** o **No se acudió**, o **Cancelar la cita**. Salen en tu Inicio, arriba en la lista de citas y en la ficha del residente, con la marca «Por cerrar»." }
+        { "p": "Sale «Citas externas por cerrar».", "r": "Son citas abiertas cuyo día ya pasó. Ábrelas y pulsa **Dar por realizada** o **No se acudió**, o **Cancelar la cita**. Salen en tu Inicio, arriba en la lista de citas y en la ficha del residente, con la marca «Por cerrar»." },
+        { "p": "En la ficha del residente, el bloque dice «No se han podido cargar las citas externas. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tenga citas. Desde la ficha no se ofrece registrar una; «Ver todas sus citas externas» sigue en el bloque. Vuelve a abrir la ficha." },
+        { "p": "En la ficha del residente sale «No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas con el día pasado que no estás viendo. Vuelve a abrir la ficha." }
       ],
       "rutas": ["Administracion/Index", "Administracion/Residente", "CitasExternas/Index", "CitasExternas/Mes", "CitasExternas/Semana", "CitasExternas/Nueva", "CitasExternas/Ver", "CitasExternas/Editar", "CitasExternas/Estado", "CitasExternas/Cancelar", "CitasExternas/SiguienteCita"],
       "mensajes": [
@@ -1575,7 +1579,9 @@
         "Estado de la cita guardado.",
         "Cita externa cancelada.",
         "Revisa la cita:",
-        "Otra persona ha cambiado esta cita"
+        "Otra persona ha cambiado esta cita",
+        "No se han podido cargar las citas externas. Vuelve a intentarlo.",
+        "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },
@@ -1641,7 +1647,8 @@
         { "p": "«Para abrir las citas externas a las familias tienes que marcar las tres confirmaciones.»", "r": "Falta marcar alguna. Si la residencia aún no ha informado a las familias, no tiene el procedimiento de voluntad del residente o no ha actualizado su EIPD, no abras todavía." },
         { "p": "«Otra persona ha cambiado esto mientras lo mirabas.»", "r": "Alguien lo cambió antes que tú. La pantalla muestra cómo está ahora; si hace falta, repite tu cambio." },
         { "p": "Quiero que solo un familiar concreto no vea las citas.", "r": "El interruptor del residente es todo o nada: vale para todos sus familiares autorizados. Para uno solo, oculta una cita concreta («Qué ve la familia» → oculta) o retira a ese familiar del acceso al portal." },
-        { "p": "Un residente suspendido o de baja.", "r": "Su familia no ve ninguna cita mientras dure la suspensión, y tampoco tras la baja, sin tocar nada de lo anterior." }
+        { "p": "Un residente suspendido o de baja.", "r": "Su familia no ve ninguna cita mientras dure la suspensión, y tampoco tras la baja, sin tocar nada de lo anterior." },
+        { "p": "En la ficha del residente sale «No se ha podido cargar lo que ve la familia de esta persona. Vuelve a intentarlo.» y no está el enlace.", "r": "No se ha podido leer, así que la ficha no dice si su familia ve las citas. No se ha cambiado nada. Vuelve a abrir la ficha." }
       ],
       "rutas": ["Administracion/Index", "Administracion/Residente", "CitasExternas/Index", "CitasExternas/AjustesFamilia", "CitasExternas/FamiliaResidente"],
       "mensajes": [
@@ -1650,7 +1657,8 @@
         "La familia ya no ve las citas externas de esta persona.",
         "La familia vuelve a ver las citas externas de esta persona.",
         "Para abrir las citas externas a las familias tienes que marcar las tres confirmaciones.",
-        "Otra persona ha cambiado esto mientras lo mirabas."
+        "Otra persona ha cambiado esto mientras lo mirabas.",
+        "No se ha podido cargar lo que ve la familia de esta persona. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },

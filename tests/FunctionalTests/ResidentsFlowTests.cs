@@ -1192,8 +1192,99 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("Cierre registrado: sin cambios.", closed);
     }
 
-    /// <summary>Sustituye un puerto por el de verdad con una sola consulta que falla.</summary>
-    private static void FailMethod<T>(IServiceCollection services, string method) where T : class
+    [Theory]
+    [InlineData("Administracion")]
+    [InlineData("Enfermeria")]
+    public async Task FichaDelResidente_SiLaFotoNoSePuedeLeer_ElRecuadroLoDice_YNoOfreceCambiarla_ConLaAppEntera(string area)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Foto Ilegible {area}");
+        var subject = area == "Administracion" ? seed.ExternalSubject : await GrantNursingAsync(seed);
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IResidentPhotoRepository>(services, nameof(IResidentPhotoRepository.ReadStatusAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, subject)).EnsureSuccessStatusCode();
+        var url = $"/{area}/Residente?residenteId={residentId}";
+
+        var readable = WebUtility.HtmlDecode(await (await LoginAsync(subject)).GetStringAsync(url));
+        var failed = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+
+        const string error = "No se ha podido cargar la foto del residente. Vuelve a intentarlo.";
+        // Administración puede cambiar la foto; Enfermería sin el permiso lee la explicación de que le falta.
+        var card = area == "Administracion" ? "Guardar foto" : "Para poner o cambiar la foto hace falta el permiso";
+        Assert.Contains("Foto de identificación", readable);
+        Assert.Contains(card, readable);
+        Assert.DoesNotContain(error, readable);
+        Assert.Contains("Foto de identificación", failed);
+        Assert.Contains(error, failed);
+        Assert.DoesNotContain(card, failed);
+        Assert.DoesNotContain("No quiere foto", failed);
+    }
+
+    [Theory]
+    [InlineData("Administracion")]
+    [InlineData("Enfermeria")]
+    [InlineData("Medicina")]
+    public async Task FichaDelResidente_SiLasCitasNoSePuedenLeer_ElBloqueLoDice_YNoDesaparece_ConLaAppEntera(string area)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Citas Ilegibles {area}");
+        var subject = area switch
+        {
+            "Administracion" => seed.ExternalSubject,
+            "Medicina" => await GrantMedicineAsync(seed),
+            _ => await GrantNursingAsync(seed),
+        };
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            FailMethod<IExternalAppointmentRepository>(services, nameof(IExternalAppointmentRepository.ListAsync));
+            FailMethod<IExternalAppointmentFamilySettings>(services, nameof(IExternalAppointmentFamilySettings.ReadResidentAsync));
+        })).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, subject)).EnsureSuccessStatusCode();
+        var url = $"/{area}/Residente?residenteId={residentId}";
+
+        var readable = WebUtility.HtmlDecode(await (await LoginAsync(subject)).GetStringAsync(url));
+        var failed = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+
+        string[] errors =
+        [
+            "No se han podido cargar las citas externas. Vuelve a intentarlo.",
+            "No se ha podido cargar lo que ve la familia de esta persona. Vuelve a intentarlo.",
+        ];
+        string[] contents = ["No hay citas externas abiertas en los próximos 60 días.", "las citas externas a las familias", "Ver o cambiar lo que ve la familia"];
+        Assert.All(contents, text => Assert.Contains(text, readable));
+        Assert.All(errors, text => Assert.DoesNotContain(text, readable));
+        Assert.All(errors, text => Assert.Contains(text, failed));
+        Assert.All(contents, text => Assert.DoesNotContain(text, failed));
+        Assert.DoesNotContain("No se ha podido comprobar si hay citas por cerrar.", failed);
+        Assert.DoesNotContain("Registrar cita externa", failed);
+        Assert.Contains("Ver todas sus citas externas", failed);
+        // Solo Administración registra citas aquí (Enfermería sin permiso y Medicina, no).
+        Assert.Equal(area == "Administracion", readable.Contains("Registrar cita externa"));
+    }
+
+    [Fact]
+    public async Task FichaDelResidente_SiSoloFallanLasCitasPorCerrar_ElBloqueLoDice_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Por Cerrar Ilegible");
+        var today = ResidApp.Domain.Modules.CenterModuleRules.TodayInMadrid(DateTimeOffset.UtcNow);
+        // Las «por cerrar» son la consulta cuyo último día es anterior a hoy.
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => FailMethod<IExternalAppointmentRepository>(
+            services, nameof(IExternalAppointmentRepository.ListAsync), arguments => (DateOnly)arguments![2]! < today))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.ExternalSubject)).EnsureSuccessStatusCode();
+
+        var failed = WebUtility.HtmlDecode(await failing.GetStringAsync($"/Administracion/Residente?residenteId={residentId}"));
+
+        Assert.Contains("No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.", failed);
+        Assert.Contains("No hay citas externas abiertas en los próximos 60 días.", failed);
+        Assert.DoesNotContain("No se han podido cargar las citas externas.", failed);
+    }
+
+    /// <summary>Sustituye un puerto por el de verdad con una sola consulta que falla (siempre, o solo cuando when dice que sí por sus argumentos).</summary>
+    private static void FailMethod<T>(IServiceCollection services, string method, Func<object?[]?, bool>? when = null) where T : class
     {
         var implementation = services.Last(d => d.ServiceType == typeof(T)).ImplementationType!;
         services.AddScoped(provider =>
@@ -1202,6 +1293,7 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             var settings = (FailingMethod)(object)proxy;
             settings.Target = ActivatorUtilities.CreateInstance(provider, implementation);
             settings.Method = method;
+            settings.When = when;
             return proxy;
         });
     }
@@ -1213,7 +1305,9 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
 
         public string Method { get; set; } = "";
 
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod!.Name == Method
+        public Func<object?[]?, bool>? When { get; set; }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod!.Name == Method && (When?.Invoke(args) ?? true)
             ? throw new InvalidOperationException("Fallo de prueba.")
             : targetMethod.Invoke(Target, args);
     }

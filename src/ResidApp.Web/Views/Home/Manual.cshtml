@@ -437,7 +437,10 @@
         <strong>Poner, cambiar y quitar la foto del residente</strong> en su perfil (ver «Usuarios, perfiles y unidades»). La ven Auxiliar (solo de
         sus residentes asignados), Enfermería, Medicina y Administración; <strong>nunca se muestra a las familias</strong> ni a
         Dirección Clínica. Si la app no puede mostrar el recuadro (por ejemplo, en un navegador antiguo), solo acepta una foto JPEG
-        de 1 MB como máximo, que se guarda entera y en las listas se ve centrada.
+        de 1 MB como máximo, que se guarda entera y en las listas se ve centrada. Si ResidApp no puede leer los datos de la foto, el bloque
+        <strong>Foto de identificación</strong> sigue en la ficha y dice <strong>No se ha podido cargar la foto del residente. Vuelve a intentarlo.</strong>,
+        sin opciones para ponerla, cambiarla, quitarla ni anotar o quitar «No quiere foto» (tampoco muestra esa marca ni el aviso de renovarla). No significa
+        que el residente no tenga foto: vuelve a abrir la ficha.
     </p>
     <p class="mb-0">
         <strong>Corregir identidad</strong> sirve para arreglar un error en el nombre, la fecha de nacimiento o el sexo
@@ -711,6 +714,14 @@
         <strong>Dónde está.</strong> En el Inicio de Administración, de Enfermería y de Medicina, la tarjeta <strong>Citas externas</strong> abre la lista, con las citas de los próximos 60 días
         y un filtro «Desde» y «Hasta». En la ficha de cada residente hay un bloque <strong>Citas externas</strong> con sus próximas citas abiertas, «Ver todas sus citas externas» y, a quien puede
         registrar, <strong>Registrar cita externa</strong>. Arriba de la lista hay tres pestañas: <strong>Mes</strong>, <strong>Semana</strong> y <strong>Próximas</strong> (la lista). Mes y Semana se mueven con «‹ Mes anterior» y «Mes siguiente ›» o «‹ Semana anterior» y «Semana siguiente ›», y se filtran con «Unidad» (Todas) y «Mostrar solo las que tienen algo sin cubrir», con el botón «Aplicar». En escritorio, Mes es una cuadrícula de lunes a domingo con las iniciales del residente (hasta tres citas por día y «y N más», que lleva a la semana); en el móvil es una lista por días con el nombre. Semana muestra un bloque por día, con «Sin citas» si no hay ninguna. Cada cita lleva la hora o «Por confirmar» y una marca con palabra y color: «Cubierta», «Falta transporte», «Falta acompañante», «Falta transporte y acompañante», «Por confirmar» (todo resuelto, pero aún sin hora), «Por cerrar» (abierta con el día ya pasado) o su estado si está realizada, no acudida o cancelada. Cada perfil ve su ámbito, como en la lista.
+    </p>
+    <p>
+        <strong>Si el bloque de la ficha no se puede leer.</strong> El bloque <strong>Citas externas</strong> sigue en la ficha (en Administración,
+        Enfermería y Medicina) y dice qué ha fallado: <strong>No se han podido cargar las citas externas. Vuelve a intentarlo.</strong> (no sale «Registrar cita
+        externa»; «Ver todas sus citas externas» sigue), <strong>No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.</strong> o
+        <strong>No se ha podido cargar lo que ve la familia de esta persona. Vuelve a intentarlo.</strong> (no sale «Ver o cambiar lo que ve la familia»). Si
+        fallan a la vez las citas y la comprobación de las que quedan por cerrar, de esos dos avisos solo sale el primero. No significa que no tenga citas ni
+        citas por cerrar, y no cambia lo que ve su familia: vuelve a abrir la ficha.
     </p>
     <p>
         <strong>Qué se anota.</strong> El día (el del centro) y, si ya se sabe, la hora; sin hora, la cita sale como «Por confirmar». El tipo (prueba, consulta, tratamiento u otra) y, si se quiere,
@@ -1555,8 +1566,10 @@
         Si ResidApp no puede leer alguno de estos datos, su bloque lo dice en vez de darlo por vacío: <strong>No se ha podido cargar el estado basal.
         Vuelve a intentarlo.</strong> (y no salen «Crear borrador de basal» ni «Iniciar reevaluación»), <strong>No se han podido cargar los contactos
         urgentes. Vuelve a intentarlo.</strong> o <strong>No se han podido cargar los antecedentes de salud (alergias, enfermedades y medicación).
-        Vuelve a intentarlo.</strong> (sin botones para rellenar o cambiar la ficha). No significa que el residente no tenga basal, contacto urgente ni
-        antecedentes: vuelve a abrir la ficha. En la ficha de Medicina pasa lo mismo.
+        Vuelve a intentarlo.</strong> (sin botones para rellenar o cambiar la ficha). Los bloques <strong>Foto de identificación</strong> y
+        <strong>Citas externas</strong> también lo dicen (ver «Residentes y ficha administrativa» y «Citas externas de los residentes»). No significa que
+        el residente no tenga basal, contacto urgente, antecedentes, foto ni citas externas: vuelve a abrir la ficha. En la ficha de Medicina pasa lo mismo
+        con los bloques que tiene (el de la foto no está).
     </p>
 </section>
 
@@ -1823,7 +1836,7 @@
         <strong>eventos abiertos</strong> que ve Medicina: los escalados y los propios de Medicina, con su estado. Si un borrador de basal tuyo se
         cancela porque alguien traslada al residente de unidad, la ficha te lo avisa con la fecha (si el traslado saca al residente de tu ámbito, ya no abres su ficha y no lo ves).
         También ves el bloque <strong>Antecedentes de salud</strong> con las alergias, las enfermedades e intervenciones y la medicación habitual del residente (ver "Ficha de antecedentes de salud").
-        Si el basal, los contactos urgentes o los antecedentes no se pueden leer, la ficha lo dice en su bloque y eso no significa que no existan (ver "Residentes (Enfermería)").
+        Si el basal, los contactos urgentes, los antecedentes o las citas externas no se pueden leer, la ficha lo dice en su bloque y eso no significa que no existan (ver "Residentes (Enfermería)" y «Citas externas de los residentes»).
     </p>
     <p class="mb-0">
         Indicas la observación, una clasificación (ordinario o prioritario) y, si procede, datos clínicos

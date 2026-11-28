@@ -9,7 +9,7 @@ namespace ResidApp.Web.Controllers;
 
 /// <summary>
 /// El bloque «Citas externas» de la ficha de un residente (script 0101), común a Administración, Enfermería y Medicina: sus próximas citas abiertas y, a quien puede registrar, el botón. Lee con el
-/// mismo caso de uso que la lista; si no se puede leer, no dibuja nada (la ficha sigue funcionando sin el bloque).
+/// mismo caso de uso que la lista; lo que no se puede leer llega como null y el bloque lo dice (nunca desaparece ni se da por vacío).
 /// </summary>
 public sealed class CitasExternasResidenteViewComponent(
     ExternalAppointmentsApplicationService appointments, ExternalAppointmentFamilySettingsApplicationService familySettings) : ViewComponent
@@ -26,15 +26,11 @@ public sealed class CitasExternasResidenteViewComponent(
 
         var today = appointments.TodayAtCenter();
         var result = await appointments.ListAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), today, today.AddDays(Days), ResidentId.From(residenteId));
-        if (!result.Ok)
-        {
-            return Content(string.Empty);
-        }
-
-        var open = result.Value!.Appointments.Where(a => ExternalAppointmentRules.IsOpen(a.Status)).ToList();
+        var open = result.Ok ? result.Value!.Appointments.Where(a => ExternalAppointmentRules.IsOpen(a.Status)).ToList() : null;
         var overdue = await appointments.ListOverdueAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), ResidentId.From(residenteId));
-        // Lo que ve la familia de esta persona; si no se puede leer, el bloque sigue sin esa línea.
+        // Lo que ve la familia de esta persona.
         var family = await familySettings.ReadResidentAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), ResidentId.From(residenteId));
-        return View(new ExternalAppointmentResidentBlockViewModel(residenteId, open, result.Value.CanManage, overdue.Ok ? overdue.Value! : [], family.Ok ? family.Value : null));
+        return View(new ExternalAppointmentResidentBlockViewModel(
+            residenteId, open, result.Ok && result.Value!.CanManage, overdue.Ok ? overdue.Value : null, family.Ok ? family.Value : null));
     }
 }

@@ -170,9 +170,10 @@ public static class ExternalAppointmentDisplay
     };
 }
 
-/// <summary>El bloque de la ficha del residente: sus citas abiertas de los próximos días, las «por cerrar» (abiertas con el día pasado) y si quien mira puede registrar.</summary>
+/// <summary>El bloque de la ficha del residente: sus citas abiertas de los próximos días, las «por cerrar» (abiertas con el día pasado), si quien mira puede registrar y lo que ve la
+/// familia. Open, Overdue y Family son null solo si no se pudieron leer: el bloque lo dice.</summary>
 public sealed record ExternalAppointmentResidentBlockViewModel(
-    Guid ResidentId, IReadOnlyList<ExternalAppointmentRecord> Open, bool CanManage, IReadOnlyList<ExternalAppointmentRecord> Overdue, ExternalFamilyResidentState? Family = null);
+    Guid ResidentId, IReadOnlyList<ExternalAppointmentRecord>? Open, bool CanManage, IReadOnlyList<ExternalAppointmentRecord>? Overdue, ExternalFamilyResidentState? Family);
 
 /// <summary>
 /// Calendario del personal, mensual o semanal (PR 3). Items son las citas visibles entre From y To (ya filtradas por unidad y por «solo las que tienen algo sin cubrir»); Reference es el mes (su día 1)
