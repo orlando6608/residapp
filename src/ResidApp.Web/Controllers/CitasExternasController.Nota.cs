@@ -170,7 +170,14 @@ public sealed partial class CitasExternasController
         }
 
         var followUp = await appointments.FindFollowUpAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), id, ct);
-        if (followUp.Ok && followUp.Value!.RegisteredId is not null)
+        // Sin leerla no se sabe si ya hay una ni qué fecha estaba prevista: no se rellena el formulario con la de hoy.
+        if (!followUp.Ok)
+        {
+            TempData["Error"] = "No se ha podido cargar la siguiente cita. Vuelve a intentarlo.";
+            return RedirectToAction(nameof(Ver), new { id });
+        }
+
+        if (followUp.Value!.RegisteredId is not null)
         {
             TempData["Error"] = "Ya hay una siguiente cita registrada para esta.";
             return RedirectToAction(nameof(Ver), new { id });
@@ -178,7 +185,7 @@ public sealed partial class CitasExternasController
 
         var today = appointments.TodayAtCenter();
         var source = record.Appointment;
-        var suggested = followUp.Ok ? followUp.Value!.Planned.Suggested(source.Date) : null;
+        var suggested = followUp.Value.Planned.Suggested(source.Date);
         var form = ExternalAppointmentFormModel.ForNew(record.ResidentId.Value, suggested is { } day && day >= today ? day : today);
         form.CitaOrigenId = id;
         form.Tipo = source.Type.ToCode();

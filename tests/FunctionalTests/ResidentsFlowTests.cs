@@ -1353,6 +1353,87 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.DoesNotContain(confirm, failed);
     }
 
+    [Fact]
+    public async Task CitaExterna_SiLaNotaOLaSiguienteCitaNoSePuedenLeer_ElDetalleLoDice_YNoOfreceEscribirlas_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Nota Ilegible");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var doctorSubject = await GrantMedicineAsync(seed);
+        var today = ResidApp.Domain.Modules.CenterModuleRules.TodayInMadrid(DateTimeOffset.UtcNow);
+        var nueva = $"/CitasExternas/Nueva?residenteId={residentId}";
+
+        async Task<HttpResponseMessage> PostAsync(HttpClient client, string path, string formPath, Dictionary<string, string> fields)
+        {
+            fields["__RequestVerificationToken"] = ExtractValue(await client.GetStringAsync(formPath), "__RequestVerificationToken");
+            return (await client.PostAsync(path, new FormUrlEncodedContent(fields))).EnsureSuccessStatusCode();
+        }
+
+        var registered = await PostAsync(admin, "/CitasExternas/Nueva", nueva, new()
+        {
+            ["Form.ResidenteId"] = residentId, ["Form.Fecha"] = today.ToString("yyyy-MM-dd"), ["Form.Tipo"] = "CONSULTA", ["Form.Lugar"] = "Hospital de Prueba",
+            ["Form.TransporteModo"] = "FAMILIA", ["Form.AcompananteModo"] = "FAMILIAR", ["Form.Visibilidad"] = "SIN_ESPECIALIDAD",
+        });
+        var citaId = Regex.Match(registered.RequestMessage!.RequestUri!.PathAndQuery, "([0-9a-f]{8}-[0-9a-f-]{27})").Groups[1].Value;
+        var ver = $"/CitasExternas/Ver?id={citaId}";
+        await PostAsync(admin, "/CitasExternas/Estado", ver, new() { ["id"] = citaId, ["version"] = "1", ["estado"] = "REALIZADA" });
+        var nurse = await LoginAsync(nurseSubject);
+        await PostAsync(nurse, "/CitasExternas/Anotar", $"/CitasExternas/Anotar?id={citaId}", new()
+        {
+            ["Form.CitaId"] = citaId, ["Form.VersionVista"] = "0", ["Form.OperacionId"] = Guid.NewGuid().ToString(), ["Form.Resultado"] = "PENDIENTE_INFORME",
+            ["Form.Texto"] = "Recoger el informe el viernes", ["Form.Siguiente"] = "meses", ["Form.SiguienteMeses"] = "6",
+        });
+
+        async Task<HttpClient> FailingAsync(string method, string subject)
+        {
+            var client = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                FailMethod<IExternalAppointmentRepository>(services, method))).CreateClient();
+            (await SesionTests.PostLoginAsync(client, subject)).EnsureSuccessStatusCode();
+            return client;
+        }
+
+        async Task<string> ReadAsync(HttpClient client) => WebUtility.HtmlDecode(await client.GetStringAsync(ver));
+
+        const string noteError = "No se ha podido cargar la nota. Vuelve a intentarlo.";
+        const string nextError = "No se ha podido cargar la siguiente cita. Vuelve a intentarlo.";
+        const string register = "Registrar la siguiente cita";
+
+        var readableNurse = await ReadAsync(nurse);
+        var readableAdmin = await ReadAsync(admin);
+        Assert.Contains("Recoger el informe el viernes", readableNurse);
+        Assert.Contains("Cambiar la nota", readableNurse);
+        Assert.Contains(register, readableAdmin);
+        Assert.DoesNotContain(noteError, readableNurse);
+        Assert.DoesNotContain(nextError, readableAdmin);
+
+        foreach (var subject in new[] { nurseSubject, doctorSubject })
+        {
+            var page = await ReadAsync(await FailingAsync(nameof(IExternalAppointmentRepository.FindCurrentNoteAsync), subject));
+            Assert.Contains(noteError, page);
+            Assert.DoesNotContain("Todavía no hay nota", page);
+            Assert.DoesNotContain("Anotar al terminar", page);
+            Assert.DoesNotContain("Cambiar la nota", page);
+            Assert.Contains("Ver versiones anteriores", page);
+            Assert.Contains("Siguiente cita prevista", page);
+        }
+
+        var failingAdmin = await FailingAsync(nameof(IExternalAppointmentRepository.FindFollowUpAsync), seed.ExternalSubject);
+        var failedAdmin = await ReadAsync(failingAdmin);
+        var posted = WebUtility.HtmlDecode(await (await PostAsync(failingAdmin, "/CitasExternas/SiguienteCita", nueva, new() { ["id"] = citaId }))
+            .Content.ReadAsStringAsync());
+        Assert.Contains(nextError, failedAdmin);
+        Assert.DoesNotContain(register, failedAdmin);
+        Assert.DoesNotContain("Todavía no hay una siguiente cita", failedAdmin);
+        Assert.Contains(nextError, posted);
+        Assert.DoesNotContain("Es la siguiente cita de la del", posted);
+        Assert.DoesNotContain("name=\"Form.CitaOrigenId\"", posted);
+
+        var failedNurse = await ReadAsync(await FailingAsync(nameof(IExternalAppointmentRepository.FindFollowUpAsync), nurseSubject));
+        Assert.Contains(nextError, failedNurse);
+        Assert.Contains("Recoger el informe el viernes", failedNurse);
+    }
+
     /// <summary>Sustituye un puerto por el de verdad con una sola consulta que falla (siempre, o solo cuando when dice que sí por sus argumentos).</summary>
     private static void FailMethod<T>(IServiceCollection services, string method, Func<object?[]?, bool>? when = null) where T : class
     {

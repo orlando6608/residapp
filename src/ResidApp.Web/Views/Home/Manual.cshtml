@@ -747,8 +747,8 @@
     <p>
         <strong>Siguiente cita.</strong> En la ficha de una cita <strong>Realizada</strong> o a la que <strong>No se acudió</strong>, Administración, Enfermería y Medicina ven el bloque
         <strong>Siguiente cita</strong>. Dice «Siguiente cita prevista» (una fecha, o «en N meses» con la fecha aproximada) si Enfermería la dejó anotada, o «Siguiente cita registrada» con un enlace
-        si ya se registró. A quien puede registrar (Administración, o Enfermería con permiso) le sale el botón <strong>Registrar la siguiente cita</strong>, siempre, haya o no una siguiente cita
-        prevista. Abre el formulario de registrar con el tipo, la especialidad, el lugar y «qué ve la familia» de la cita anterior ya puestos, y la fecha prevista si la hay; no copia «qué
+        si ya se registró. A quien puede registrar (Administración, o Enfermería con permiso) le sale el botón <strong>Registrar la siguiente cita</strong> mientras no haya ya una registrada, haya o no una siguiente cita
+        prevista (salvo que no se haya podido leer; ver más abajo). Abre el formulario de registrar con el tipo, la especialidad, el lugar y «qué ve la familia» de la cita anterior ya puestos, y la fecha prevista si la hay; no copia «qué
         preparar», el transporte ni el acompañante, porque son de cada salida. No se guarda nada hasta que lo confirmas, y una cita solo tiene una siguiente viva (si la primera se cancela, se puede
         registrar otra).
     </p>
@@ -761,6 +761,13 @@
         cambio guarda una <strong>versión</strong> nueva (una copia de la nota con quién y cuándo la escribió): las anteriores no se pierden y se leen en <strong>Ver versiones anteriores</strong>, que
         deja constancia en la auditoría sin contenido. <strong>Retirar la nota</strong> (con un motivo: error de registro, datos de otra persona u otro) la deja de mostrar como la nota de la cita, pero
         tampoco borra nada; después se puede anotar otra. Si otra persona anotó antes que tú, la pantalla lo dice («Otra persona ha cambiado la nota») en vez de pisar su cambio.
+    </p>
+    <p>
+        <strong>Si la siguiente cita o la nota no se pueden leer.</strong> En la ficha de la cita, el bloque dice qué ha fallado. En <strong>Siguiente cita</strong>:
+        <strong>No se ha podido cargar la siguiente cita. Vuelve a intentarlo.</strong> (no sale <strong>Registrar la siguiente cita</strong>; si la lectura
+        falla justo al pulsarlo, vuelves a la ficha de la cita con ese mismo aviso y no se abre el formulario). En <strong>Al terminar</strong>:
+        <strong>No se ha podido cargar la nota. Vuelve a intentarlo.</strong> (a Enfermería no le sale <strong>Anotar al terminar</strong> ni
+        <strong>Cambiar la nota</strong>; <strong>Ver versiones anteriores</strong> sigue). No significa que no haya siguiente cita o nota: vuelve a abrir la cita.
     </p>
     <p>
         <strong>Aviso en el Inicio de Administración.</strong> Aparte de «Requiere atención», el Inicio de Administración muestra <strong>Citas externas con algo sin cubrir</strong>: las citas abiertas que

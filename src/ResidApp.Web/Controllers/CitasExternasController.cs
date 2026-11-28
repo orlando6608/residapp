@@ -94,21 +94,25 @@ public sealed partial class CitasExternasController(
         var record = loaded.Value.Record;
         Application.Ports.ExternalAppointmentFollowUp? followUp = null;
         Application.Ports.ExternalNoteVersion? note = null;
+        var followUpUnread = false;
+        var noteUnread = false;
         if (record.Status is ExternalAppointmentStatus.Realizada or ExternalAppointmentStatus.NoAcudida)
         {
             // La siguiente cita prevista y la ya registrada: lo único de la nota que ve Administración. La nota entera, solo Enfermería y Medicina (el caso de uso lo exige otra vez).
             var follow = await appointments.FindFollowUpAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), id, ct);
             followUp = follow.Ok ? follow.Value : null;
+            followUpUnread = !follow.Ok;
             if (record.Status == ExternalAppointmentStatus.Realizada && scope.Profile is SystemProfile.Enfermeria or SystemProfile.Medicina)
             {
                 var current = await appointments.FindNoteAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), id, ct);
                 note = current.Ok ? current.Value : null;
+                noteUnread = !current.Ok;
             }
         }
 
         // Lo que la familia ha ofrecido (PR 6): el nombre solo lo ven Administración y Enfermería con permiso; de «No puedo», solo el recuento.
         var offers = ExternalAppointmentRules.IsOpen(record.Status) ? await familySettings.ReadOffersAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), id, ct) : null;
-        return View(new ExternalAppointmentDetailViewModel(record, loaded.Value.CanManage, appointments.TodayAtCenter(), scope.Profile, followUp, note, offers is { Ok: true } ? offers.Value : null));
+        return View(new ExternalAppointmentDetailViewModel(record, loaded.Value.CanManage, appointments.TodayAtCenter(), scope.Profile, followUp, note, offers is { Ok: true } ? offers.Value : null, followUpUnread, noteUnread));
     }
 
     [HttpGet]

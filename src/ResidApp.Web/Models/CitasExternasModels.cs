@@ -118,7 +118,7 @@ public sealed record ExternalAppointmentFormViewModel(
 /// <summary>La ficha de una cita. FollowUp (la siguiente cita prevista y la ya registrada) y Note (la versión vigente de la nota «al terminar», solo Enfermería y Medicina) salen de consultas aparte: Administración no recibe la nota. Profile es quien mira.</summary>
 public sealed record ExternalAppointmentDetailViewModel(
     ExternalAppointmentRecord Record, bool CanManage, DateOnly Today, SystemProfile Profile = SystemProfile.Administracion, ExternalAppointmentFollowUp? FollowUp = null, ExternalNoteVersion? Note = null,
-    ExternalFamilyOffers? Offers = null);
+    ExternalFamilyOffers? Offers = null, bool FollowUpUnread = false, bool NoteUnread = false);
 
 public sealed record ExternalAppointmentCancelViewModel(ExternalAppointmentRecord Record, ExternalAppointmentFormModel Form, string? Error);
 
