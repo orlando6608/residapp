@@ -45,10 +45,13 @@ public sealed partial class AdministracionController
                 found, new DischargeResidentFormModel { ResidenteId = residenteId, OperacionId = Guid.NewGuid() }, await AppointmentLoadAsync(activeScope, residenteId, ct)));
     }
 
-    /// <summary>Lo que la baja cancelaría y cerraría (citas futuras y solicitudes abiertas); si no se puede leer, nada que avisar.</summary>
-    private async Task<ResidentAppointmentLoad> AppointmentLoadAsync(ActiveProfileScopeCookieValue activeScope, Guid residenteId, CancellationToken ct) =>
-        (await statuses.PreviewDischargeAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), ct)).Value
-        ?? new ResidentAppointmentLoad(0, 0);
+    /// <summary>Lo que la baja cancelaría y cerraría (citas futuras, solicitudes abiertas y citas externas). Null si no se puede leer: la
+    /// pantalla lo dice y no deja confirmar, porque lo cancelado no se restaura.</summary>
+    private async Task<ResidentAppointmentLoad?> AppointmentLoadAsync(ActiveProfileScopeCookieValue activeScope, Guid residenteId, CancellationToken ct)
+    {
+        var load = await statuses.PreviewDischargeAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), ct);
+        return load.Ok ? load.Value : null;
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
