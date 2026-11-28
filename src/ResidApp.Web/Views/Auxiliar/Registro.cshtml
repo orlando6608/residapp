@@ -83,7 +83,14 @@
 <div class="card">
     <div class="card-body">
         <h2 class="h5 card-title d-flex align-items-center gap-2"><partial name="_Icono" model='"basal"' />Estado basal vigente</h2>
-        <partial name="_ResumenBasal" model="Model.Baseline" />
+        @if (Model.BaselineUnread)
+        {
+            <div class="alert alert-danger mb-0">No se ha podido cargar el estado basal. Vuelve a intentarlo.</div>
+        }
+        else
+        {
+            <partial name="_ResumenBasal" model="Model.Baseline" />
+        }
         <a asp-action="Basal" asp-route-residenteId="@Model.Resident.ResidentId.Value" class="btn btn-outline-secondary btn-lg mt-3">
             Consultar estado basal
         </a>

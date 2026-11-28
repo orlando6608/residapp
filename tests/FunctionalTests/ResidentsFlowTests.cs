@@ -1154,6 +1154,44 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("Evento escalado a Medicina.", escalated);
     }
 
+    [Fact]
+    public async Task Auxiliar_SiElBasalNoSePuedeLeer_RegistroYBasalLoDicen_YSePuedeCerrarElTurno_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Auxiliar Basal Ilegible");
+        var subject = await GrantAuxiliarAsync(seed, residentId);
+        var auxiliar = await LoginAsync(subject);
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IBaselineRepository>(services, nameof(IBaselineRepository.ReadCurrentSummaryAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, subject)).EnsureSuccessStatusCode();
+        var registerUrl = $"/Auxiliar/Registro?residenteId={residentId}";
+        var baselineUrl = $"/Auxiliar/Basal?residenteId={residentId}";
+
+        string[] readable =
+        [
+            WebUtility.HtmlDecode(await auxiliar.GetStringAsync(registerUrl)),
+            WebUtility.HtmlDecode(await auxiliar.GetStringAsync(baselineUrl)),
+        ];
+        var registerPage = await failing.GetStringAsync(registerUrl);
+        string[] failed = [WebUtility.HtmlDecode(registerPage), WebUtility.HtmlDecode(await failing.GetStringAsync(baselineUrl))];
+        var closed = WebUtility.HtmlDecode(await (await failing.PostAsync("/Auxiliar/SinCambios", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(registerPage, "__RequestVerificationToken"),
+            ["residenteId"] = residentId,
+            ["operacionId"] = ExtractValue(registerPage, "operacionId"),
+        }))).Content.ReadAsStringAsync());
+
+        const string error = "No se ha podido cargar el estado basal. Vuelve a intentarlo.";
+        const string none = "Sin basal vigente registrado";
+        Assert.All(readable, page => Assert.Contains(none, page));
+        Assert.All(readable, page => Assert.DoesNotContain(error, page));
+        Assert.All(failed, page => Assert.Contains(error, page));
+        Assert.All(failed, page => Assert.DoesNotContain(none, page));
+        Assert.Contains("Consultar estado basal", failed[0]);
+        Assert.Contains("Cierre registrado: sin cambios.", closed);
+    }
+
     /// <summary>Sustituye un puerto por el de verdad con una sola consulta que falla.</summary>
     private static void FailMethod<T>(IServiceCollection services, string method) where T : class
     {

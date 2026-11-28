@@ -8,14 +8,15 @@ using ResidApp.Domain.Baseline.Answers;
 namespace ResidApp.Web.Models;
 
 /// <summary>AUX-03: identidad mínima del residente asignado más el resumen del basal vigente (null si
-/// todavía no tiene ninguno firmado).</summary>
-public sealed record AuxiliarResidentDetailViewModel(AssignedResidentSummary Resident, CurrentBaselineSummary? Baseline);
+/// todavía no tiene ninguno firmado o si no se pudo leer, y entonces BaselineUnread es true).</summary>
+public sealed record AuxiliarResidentDetailViewModel(AssignedResidentSummary Resident, CurrentBaselineSummary? Baseline, bool BaselineUnread = false);
 
 /// <summary>AUX-02: igual que AuxiliarResidentDetailViewModel, más un OperacionId propio por cada una de
 /// las dos acciones de cierre ya construidas (grupo A2) — cada formulario necesita el suyo para que un
 /// reenvío accidental no duplique el cierre.</summary>
 public sealed record AuxiliarRegistroViewModel(
-    AssignedResidentSummary Resident, CurrentBaselineSummary? Baseline, Guid SinCambiosOperacionId, Guid NoValorableOperacionId);
+    AssignedResidentSummary Resident, CurrentBaselineSummary? Baseline, Guid SinCambiosOperacionId, Guid NoValorableOperacionId,
+    bool BaselineUnread = false);
 
 /// <summary>AUX-05 "No valorable": el único campo del formulario es el motivo, obligatorio.</summary>
 public sealed class NoValorableFormModel
