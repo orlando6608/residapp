@@ -41,7 +41,7 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
         var detail = await LoadResidentDetailAsync(residenteId, ct);
         return detail is null
             ? RedirectToAction(nameof(Index))
-            : View(new AuxiliarRegistroViewModel(detail.Resident, detail.Baseline, Guid.NewGuid(), Guid.NewGuid()));
+            : View(new AuxiliarRegistroViewModel(detail.Resident, detail.Baseline, Guid.NewGuid(), Guid.NewGuid(), detail.BaselineUnread));
     }
 
     public async Task<IActionResult> Basal(Guid residenteId, CancellationToken ct)
@@ -268,6 +268,6 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
         var centroId = CenterId.From(activeScope.CenterId);
         var baselineResult = await service.ReadCurrentBaselineAsync(
             new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, centroId, resident.ResidentId), ct);
-        return new AuxiliarResidentDetailViewModel(resident, baselineResult.Ok ? baselineResult.Value : null);
+        return new AuxiliarResidentDetailViewModel(resident, baselineResult.Ok ? baselineResult.Value : null, !baselineResult.Ok);
     }
 }

@@ -23,7 +23,7 @@
     "Corregir o anular un cierre o un cambio ya registrado, ni ver qué ha pasado después con él."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-19",
+  "revisado": "2026-11-28",
   "fichas": [
     {
       "codigo": "AUX-01",
@@ -77,10 +77,11 @@
         { "para": "Auxiliar", "texto": "Es solo lectura: no hay ningún botón para cambiar nada. Solo ves el basal **vigente**; el historial de versiones, los borradores y la firma son de Enfermería y Medicina. La foto la ves, pero no puedes ponerla ni cambiarla." }
       ],
       "dudas": [
-        { "p": "«Sin basal vigente registrado para este residente.»", "r": "Todavía nadie lo ha firmado. Mientras tanto puedes cerrar el turno del residente con normalidad." }
+        { "p": "«Sin basal vigente registrado para este residente.»", "r": "Todavía nadie lo ha firmado. Mientras tanto puedes cerrar el turno del residente con normalidad." },
+        { "p": "En «Estado basal vigente» o en la consulta del basal sale «No se ha podido cargar el estado basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que el residente no tenga basal. No impide cerrar el turno del residente. Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Auxiliar/Registro", "Auxiliar/Basal"],
-      "mensajes": ["Sin basal vigente registrado para este residente."],
+      "mensajes": ["Sin basal vigente registrado para este residente.", "No se ha podido cargar el estado basal. Vuelve a intentarlo."],
       "manual": { "id": "mis-residentes-auxiliar", "titulo": "Mis residentes" },
       "flujo": { "id": "dia", "titulo": "Un día cualquiera: el cierre de cada turno" }
     },

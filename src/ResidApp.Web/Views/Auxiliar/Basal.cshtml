@@ -15,7 +15,11 @@
 
 <h1 class="h3 d-flex align-items-center gap-2"><partial name="_Icono" model='"basal"' />Estado basal — @Model.Resident.DisplayName</h1>
 
-@if (Model.Baseline is null)
+@if (Model.BaselineUnread)
+{
+    <div class="alert alert-danger">No se ha podido cargar el estado basal. Vuelve a intentarlo.</div>
+}
+else if (Model.Baseline is null)
 {
     <p class="estado-vacio">Sin basal vigente registrado para este residente.</p>
 }
