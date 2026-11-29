@@ -34,13 +34,29 @@
     <div class="alert alert-info" role="status">Es la siguiente cita de la del @ExternalAppointmentDisplay.Date(originDate). Se han puesto el tipo, la especialidad, el lugar y qué ve la familia de aquella; revísalo todo. No se copian qué preparar, el transporte ni el acompañante, que son de cada salida.</div>
 }
 
+@if (Model.ResidentsUnread)
+{
+    <div class="alert alert-danger" role="alert">No se han podido cargar los residentes. Vuelve a intentarlo.</div>
+}
+
+@* Sin los residentes no se puede comprobar de quién es la cita ni registrarla; el formulario solo sigue si ya se había enviado, para no perder lo escrito. *@
+@if (Model.ResidentsUnread && Context.Request.Method != "POST")
+{
+    <a asp-action="Index" class="btn btn-outline-secondary btn-lg">Volver a la lista</a>
+}
+else
+{
 <form asp-action="@(Model.IsNew ? "Nueva" : "Editar")" method="post" autocomplete="off">
     <input type="hidden" name="Form.CitaId" value="@form.CitaId" />
     <input type="hidden" name="Form.OperacionId" value="@form.OperacionId" />
     <input type="hidden" name="Form.CitaOrigenId" value="@form.CitaOrigenId" />
     <input type="hidden" name="Form.VersionVista" value="@form.VersionVista" />
 
-    @if (Model.Residents is not null)
+    @if (Model.ResidentsUnread)
+    {
+        <input type="hidden" name="Form.ResidenteId" value="@form.ResidenteId" />
+    }
+    else if (Model.Residents is not null)
     {
         <div class="mb-3">
             <label class="form-label" for="residente">Residente</label>
@@ -200,7 +216,10 @@
     }
 
     <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary btn-lg">@(Model.IsNew ? "Registrar la cita" : "Guardar los cambios")</button>
+        @if (!Model.ResidentsUnread)
+        {
+            <button type="submit" class="btn btn-primary btn-lg">@(Model.IsNew ? "Registrar la cita" : "Guardar los cambios")</button>
+        }
         @if (Model.IsNew)
         {
             <a asp-action="Index" class="btn btn-outline-secondary btn-lg">Volver a la lista</a>
@@ -211,3 +230,4 @@
         }
     </div>
 </form>
+}

@@ -53,8 +53,7 @@ public sealed partial class CitasExternasController
         var result = await appointments.ListAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), from, to, null, ct);
         if (!result.Ok)
         {
-            TempData["Error"] = result.Error!.Message;
-            return RedirectToAction("Index", "Home");
+            return ListUnread(result.Error!);
         }
 
         var all = result.Value!.Appointments;

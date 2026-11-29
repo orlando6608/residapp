@@ -106,15 +106,15 @@ public sealed class ExternalAppointmentFormModel
     };
 }
 
-/// <summary>La lista «Próximas»: las citas entre dos días, con quién la mira y si puede registrar. ResidentId y ResidentName, si se filtra por un residente. Overdue son las «por cerrar», o null si no se han podido leer.</summary>
+/// <summary>La lista «Próximas»: las citas entre dos días, con quién la mira y si puede registrar. ResidentId y ResidentName, si se filtra por un residente (ResidentNameUnread, si no se ha podido leer su nombre). Overdue son las «por cerrar», o null si no se han podido leer.</summary>
 public sealed record ExternalAppointmentListViewModel(
     IReadOnlyList<ExternalAppointmentRecord> Items, bool CanManage, DateOnly From, DateOnly To, DateOnly Today, SystemProfile Profile, Guid? ResidentId, string? ResidentName,
-    IReadOnlyList<ExternalAppointmentRecord>? Overdue);
+    IReadOnlyList<ExternalAppointmentRecord>? Overdue, bool ResidentNameUnread = false);
 
-/// <summary>El formulario de registrar o cambiar. Residents solo se rellena al registrar desde la lista (sin residente elegido); ResidentName, al registrar con residente o al cambiar. OffersUnread, al cambiar, si no se ha podido leer lo que ha ofrecido la familia.</summary>
+/// <summary>El formulario de registrar o cambiar. Residents solo se rellena al registrar desde la lista (sin residente elegido); ResidentName, al registrar con residente o al cambiar. OffersUnread, al cambiar, si no se ha podido leer lo que ha ofrecido la familia; ResidentsUnread, al registrar, si no se han podido leer los residentes.</summary>
 public sealed record ExternalAppointmentFormViewModel(
     bool IsNew, ExternalAppointmentFormModel Form, string? ResidentName, IReadOnlyList<ExternalAppointmentResidentOption>? Residents, string? Error, DateOnly? OriginDate = null,
-    bool OffersUnread = false);
+    bool OffersUnread = false, bool ResidentsUnread = false);
 
 /// <summary>La ficha de una cita. FollowUp (la siguiente cita prevista y la ya registrada) y Note (la versión vigente de la nota «al terminar», solo Enfermería y Medicina) salen de consultas aparte: Administración no recibe la nota. Profile es quien mira. CanManage es null si no se ha podido comprobar; OffersUnread, si no se ha podido leer lo que ha ofrecido la familia.</summary>
 public sealed record ExternalAppointmentDetailViewModel(
@@ -326,4 +326,4 @@ public sealed record ExternalFamilyCenterViewModel(ExternalFamilyCenterState Sta
 
 /// <summary>La pantalla del interruptor de un residente (PR 5): si su familia ve las citas externas, cuántas se abrirían o se ven, y si quien mira puede cambiarlo (Administración y Enfermería; Medicina solo mira).</summary>
 public sealed record ExternalFamilyResidentViewModel(
-    Guid ResidentId, ExternalFamilyResidentState State, bool CanChange, string? Error, IReadOnlyList<ExternalFamilyMember>? Members = null);
+    Guid ResidentId, ExternalFamilyResidentState State, bool CanChange, string? Error, IReadOnlyList<ExternalFamilyMember>? Members = null, bool MembersUnread = false);

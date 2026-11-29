@@ -33,6 +33,11 @@
     <div class="alert alert-danger" role="alert">@error</div>
 }
 
+@if (Model.ResidentNameUnread)
+{
+    <div class="alert alert-danger" role="alert">No se ha podido cargar el nombre del residente. La lista sigue filtrada por esa persona. Vuelve a intentarlo.</div>
+}
+
 @if (Model.CanManage)
 {
     <p><a asp-action="Nueva" asp-route-residenteId="@Model.ResidentId" class="btn btn-primary btn-lg">Registrar una cita externa</a></p>

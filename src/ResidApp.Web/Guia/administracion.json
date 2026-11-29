@@ -1626,7 +1626,10 @@
         { "p": "En la ficha de la cita, «Lo que ha ofrecido la familia» dice «No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que nadie se haya ofrecido ni que nadie haya dicho «No puedo». Los botones de la cita no cambian. Si pulsas «Cambiar la cita» y siguen sin leerse, el formulario lo avisa junto a «Transporte y acompañante»: puedes guardar, pero si confirmas el transporte o el acompañante, un ofrecimiento de la familia dejaría de contar. Vuelve a abrir la cita." },
         { "p": "Sale «No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.»", "r": "No significa que no puedas hacerlo: no se ha podido comprobar. En la ficha de la cita sale donde irían los botones. Si sale al intentar registrar, cambiar o cancelar una cita, no se abre el formulario; si sale al enviarlo, no se guarda nada. Vuelve a intentarlo." },
         { "p": "En el Inicio, «Citas externas con algo sin cubrir» dice «No se han podido cargar las citas externas con algo sin cubrir. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que esté todo cubierto. «Requiere atención» tampoco dice «No hay nada pendiente.». Vuelve a abrir el inicio." },
-        { "p": "En ese bloque del Inicio, encima de la lista, sale «No se ha podido comprobar si la familia se ha ofrecido a cubrir alguna de estas citas. Vuelve a intentarlo.»", "r": "La lista sale, pero que una cita no lleve «Ofrecido por un familiar, sin confirmar» no significa que nadie se haya ofrecido. Vuelve a abrir el inicio." }
+        { "p": "En ese bloque del Inicio, encima de la lista, sale «No se ha podido comprobar si la familia se ha ofrecido a cubrir alguna de estas citas. Vuelve a intentarlo.»", "r": "La lista sale, pero que una cita no lleve «Ofrecido por un familiar, sin confirmar» no significa que nadie se haya ofrecido. Vuelve a abrir el inicio." },
+        { "p": "Al abrir «Citas externas», «Mes» o «Semana» aparezco en «Inicio» con «No se han podido cargar las citas externas. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no haya citas. Es la pantalla general «Inicio»: entra en **Mi panel** y vuelve a abrir las citas externas." },
+        { "p": "En la lista de un solo residente sale «No se ha podido cargar el nombre del residente. La lista sigue filtrada por esa persona. Vuelve a intentarlo.»", "r": "El título sale sin su nombre, pero la lista sigue siendo solo la de esa persona, no la de todos. Vuelve a abrir la pantalla, o pulsa **Ver todos los residentes** si quieres quitar el filtro." },
+        { "p": "En «Registrar una cita externa» sale «No se han podido cargar los residentes. Vuelve a intentarlo.» y no está «Registrar la cita».", "r": "No se han podido leer: no significa que no haya residentes. Al abrir la pantalla solo salen el aviso y «Volver a la lista». Si sale después de enviar el formulario, lo escrito sigue a la vista, pero desde ahí no se puede registrar: apunta lo que necesites, pulsa **Volver a la lista** y empieza de nuevo." }
       ],
       "rutas": ["Administracion/Index", "Administracion/Residente", "CitasExternas/Index", "CitasExternas/Mes", "CitasExternas/Semana", "CitasExternas/Nueva", "CitasExternas/Ver", "CitasExternas/Editar", "CitasExternas/Estado", "CitasExternas/Cancelar", "CitasExternas/SiguienteCita"],
       "mensajes": [
@@ -1641,7 +1644,9 @@
         "No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.",
         "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.",
         "No se han podido cargar las citas externas con algo sin cubrir. Vuelve a intentarlo.",
-        "No se ha podido comprobar si la familia se ha ofrecido a cubrir alguna de estas citas. Vuelve a intentarlo."
+        "No se ha podido comprobar si la familia se ha ofrecido a cubrir alguna de estas citas. Vuelve a intentarlo.",
+        "No se han podido cargar los residentes. Vuelve a intentarlo.",
+        "No se ha podido cargar el nombre del residente. La lista sigue filtrada por esa persona. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },
@@ -1751,7 +1756,9 @@
         { "p": "«Los avisos por correo están apagados. Para poder encenderlos, abre primero las citas externas a las familias.»", "r": "Primero abre las citas externas a las familias en la misma pantalla (ver ADM-49)." },
         { "p": "Sale «Las citas externas están cerradas a las familias, así que ahora no sale ningún aviso.»", "r": "Los avisos estaban encendidos, pero cerraste las citas. Si las vuelves a abrir, los avisos se reanudan con este ajuste." },
         { "p": "Lo he encendido y no sale ningún correo.", "r": "Mira que el aviso esté encendido en la aplicación (por defecto está apagado), que la persona tenga la dirección confirmada (ver ADM-28), que no esté de baja y que haya una cita que avisar a 7, 2 o 1 días." },
-        { "p": "Una persona pide no recibir más estos avisos.", "r": "Dala de baja con **Dar de baja de los avisos**. Si no quiere ningún aviso sobre citas, dala de baja en «Avisos por correo», al editar sus datos en la ficha del residente (ver ADM-28)." }
+        { "p": "Una persona pide no recibir más estos avisos.", "r": "Dala de baja con **Dar de baja de los avisos**. Si no quiere ningún aviso sobre citas, dala de baja en «Avisos por correo», al editar sus datos en la ficha del residente (ver ADM-28)." },
+        { "p": "En «Ajustes para la familia», en «Avisos por correo de las citas externas», sale «No se han podido cargar los avisos por correo de las citas externas. Vuelve a intentarlo.»", "r": "No se han podido leer: no se sabe si están encendidos o apagados, y no salen los botones para cambiarlos. Vuelve a abrir la pantalla." },
+        { "p": "En «Lo que ve la familia» de un residente sale «No se han podido cargar las personas de la familia. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no tenga familiares, y no se cambia ninguna baja. No salen los botones de baja ni de alta. Vuelve a abrir la pantalla." }
       ],
       "rutas": ["CitasExternas/AjustesFamilia", "CitasExternas/AjustesCorreo", "CitasExternas/FamiliaResidente", "CitasExternas/FamiliaCorreo"],
       "mensajes": [
@@ -1759,7 +1766,9 @@
         "Los avisos por correo de citas externas quedan apagados.",
         "Esa persona deja de recibir los avisos por correo de citas externas.",
         "Esa persona vuelve a recibir los avisos por correo de citas externas.",
-        "Para encender los avisos por correo tienes que marcar la confirmación."
+        "Para encender los avisos por correo tienes que marcar la confirmación.",
+        "No se han podido cargar los avisos por correo de las citas externas. Vuelve a intentarlo.",
+        "No se han podido cargar las personas de la familia. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },
