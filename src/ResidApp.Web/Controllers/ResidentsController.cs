@@ -32,7 +32,7 @@ public sealed class ResidentsController(
             AmbitoPerfilId = activeScope.ProfileScopeId,
             CentroId = activeScope.CenterId,
             // Con una sola unidad no hay nada que elegir.
-            UnidadId = units.Count == 1 ? units[0].UnitId.Value : null,
+            UnidadId = units is { Count: 1 } ? units[0].UnitId.Value : null,
         });
     }
 
@@ -102,26 +102,31 @@ public sealed class ResidentsController(
         return View();
     }
 
-    private async Task<IReadOnlyList<ScopeUnit>> ShowActiveScopeAsync(ActiveProfileScopeCookieValue? activeScope, CancellationToken ct)
+    /// <summary>Deja en la vista lo que depende del ámbito activo y devuelve las unidades. Una lectura que falla queda en null: no es lo mismo que no
+    /// tener unidades, camas o permiso.</summary>
+    private async Task<IReadOnlyList<ScopeUnit>?> ShowActiveScopeAsync(ActiveProfileScopeCookieValue? activeScope, CancellationToken ct)
     {
         ViewBag.AmbitoCentroNombre = activeScope?.CenterName;
         ViewBag.AmbitoPerfilLabel = activeScope is null ? null : SystemProfileDisplay.Label(activeScope.Profile);
         var result = activeScope is null
             ? null
             : await listUnits.ExecuteAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
-        IReadOnlyList<ScopeUnit> units = result is { Ok: true } ? result.Value! : [];
-        ViewBag.Unidades = units.Select(u => new SelectListItem(u.Name, u.UnitId.Value.ToString())).ToList();
+        var units = result is { Ok: true } ? result.Value : null;
+        ViewBag.Unidades = units?.Select(u => new SelectListItem(u.Name, u.UnitId.Value.ToString())).ToList();
         var locations = activeScope is null
             ? null
             : await listLocations.ExecuteAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
-        ViewBag.Ubicaciones = locations is { Ok: true } ? locations.Value! : (IReadOnlyList<LocationOption>)[];
+        ViewBag.Ubicaciones = locations is { Ok: true } ? locations.Value : null;
         // Misma regla que ResidentBaselinePolicy: Administración siempre; Enfermería solo con el permiso. Solo orienta:
         // el alta vuelve a autorizarse al guardarla.
-        ViewBag.PuedeDarDeAlta = activeScope?.Profile == SystemProfile.Administracion
-            || (activeScope?.Profile == SystemProfile.Enfermeria
-                && await listPermissions.ExecuteAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct)
-                    is { Ok: true } permissions
-                && permissions.Value!.Contains(ProfilePermissions.ResidentIdentityCreate));
+        bool? canCreate = activeScope?.Profile == SystemProfile.Administracion;
+        if (activeScope?.Profile == SystemProfile.Enfermeria)
+        {
+            var permissions = await listPermissions.ExecuteAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
+            canCreate = permissions.Ok ? permissions.Value!.Contains(ProfilePermissions.ResidentIdentityCreate) : null;
+        }
+
+        ViewBag.PuedeDarDeAlta = canCreate;
         return units;
     }
 }

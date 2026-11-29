@@ -43,8 +43,9 @@ public sealed class ReactivateResidentFormModel
     public (Guid? RoomId, Guid? PlaceId)? ParseLocation() => CreateResidentFormModel.ParseLocation(Ubicacion);
 }
 
+/// <summary>Units o Locations a null: no se han podido leer (no es lo mismo que no tener ninguna).</summary>
 public sealed record ReactivateResidentViewModel(
-    DischargedResident Resident, ReactivateResidentFormModel Form, IReadOnlyList<SelectListItem> Units, IReadOnlyList<LocationOption> Locations);
+    DischargedResident Resident, ReactivateResidentFormModel Form, IReadOnlyList<SelectListItem>? Units, IReadOnlyList<LocationOption>? Locations);
 
 /// <summary>Suspensión por ingreso hospitalario prolongado: nota opcional.</summary>
 public sealed class SuspendResidentFormModel

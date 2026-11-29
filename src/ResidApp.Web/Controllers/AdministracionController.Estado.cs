@@ -239,7 +239,7 @@ public sealed partial class AdministracionController
         var locations = await listLocations.ExecuteAsync(activeScope.ProfileScopeId, centerId, ct);
         return new ReactivateResidentViewModel(
             resident, form,
-            units.Ok ? units.Value!.Select(u => new SelectListItem(u.Name, u.UnitId.Value.ToString())).ToList() : [],
-            locations.Ok ? locations.Value! : []);
+            units.Ok ? units.Value!.Select(u => new SelectListItem(u.Name, u.UnitId.Value.ToString())).ToList() : null,
+            locations.Ok ? locations.Value : null);
     }
 }

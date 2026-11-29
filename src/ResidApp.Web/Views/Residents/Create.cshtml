@@ -2,8 +2,11 @@
 @inject ResidApp.Application.Ports.FamilyAccessPolicy FamilyAccess
 @{
     ViewData["Title"] = "Alta de residente";
-    var units = (List<SelectListItem>?)ViewBag.Unidades ?? [];
-    var locations = (IReadOnlyList<ResidApp.Application.Ports.LocationOption>?)ViewBag.Ubicaciones ?? [];
+    // Null en cualquiera de las tres: no se ha podido leer.
+    var units = (List<SelectListItem>?)ViewBag.Unidades;
+    var locations = (IReadOnlyList<ResidApp.Application.Ports.LocationOption>?)ViewBag.Ubicaciones;
+    var allowed = (bool?)ViewBag.PuedeDarDeAlta;
+    var complete = allowed == true && units is not null && locations is not null;
 }
 
 <nav aria-label="breadcrumb">
@@ -27,13 +30,13 @@
             (<a asp-controller="ProfileScope" asp-action="Select" asp-route-returnUrl="@Url.Action("Create", "Residents")">Cambiar ámbito</a>)
         </p>
 
-        @if (ViewBag.PuedeDarDeAlta != true)
+        @if (allowed == false)
         {
             <div class="alert alert-warning" role="alert">
                 Tu ámbito activo no tiene permiso para dar de alta residentes. Si lo necesitas, pídeselo a Administración.
             </div>
         }
-        else if (units.Count == 0)
+        else if (units is { Count: 0 })
         {
             <div class="alert alert-warning" role="alert">
                 Tu ámbito activo no tiene ninguna unidad concedida, así que no puedes dar de alta residentes en él.
@@ -41,22 +44,40 @@
         }
         else
         {
+        if (allowed is null)
+        {
+            <div class="alert alert-danger" role="alert">No se ha podido comprobar si puedes dar de alta residentes. Vuelve a intentarlo.</div>
+        }
+        if (units is null)
+        {
+            <div class="alert alert-danger" role="alert">No se han podido cargar las unidades. Vuelve a intentarlo.</div>
+        }
+        if (locations is null)
+        {
+            <div class="alert alert-danger" role="alert">No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.</div>
+        }
+        @* Sin esas lecturas no se puede guardar; el formulario solo sigue si ya se había enviado, para no perder lo escrito. *@
+        if (complete || Context.Request.Method == "POST")
+        {
         <form asp-controller="Residents" asp-action="Create" method="post">
             <input type="hidden" asp-for="OperacionId" />
             <input type="hidden" asp-for="AmbitoPerfilId" />
             <input type="hidden" asp-for="CentroId" />
 
-            <div class="mb-3">
-                <label asp-for="UnidadId" class="form-label"></label>
-                <select asp-for="UnidadId" class="form-select form-select-lg" asp-items="units">
-                    @if (units.Count > 1)
-                    {
-                        <option value="">Elige una unidad</option>
-                    }
-                </select>
-                <span asp-validation-for="UnidadId" class="text-danger"></span>
-            </div>
-            @if (locations.Count > 0)
+            @if (units is not null)
+            {
+                <div class="mb-3">
+                    <label asp-for="UnidadId" class="form-label"></label>
+                    <select asp-for="UnidadId" class="form-select form-select-lg" asp-items="units">
+                        @if (units.Count > 1)
+                        {
+                            <option value="">Elige una unidad</option>
+                        }
+                    </select>
+                    <span asp-validation-for="UnidadId" class="text-danger"></span>
+                </div>
+            }
+            @if (locations is { Count: > 0 })
             {
                 <div class="mb-3">
                     <label asp-for="Ubicacion" class="form-label"></label>
@@ -171,10 +192,14 @@
                 </div>
             </fieldset>
 
-            <div class="d-grid d-md-flex justify-content-md-end">
-                <button type="submit" class="btn btn-primary btn-lg">Dar de alta</button>
-            </div>
+            @if (complete)
+            {
+                <div class="d-grid d-md-flex justify-content-md-end">
+                    <button type="submit" class="btn btn-primary btn-lg">Dar de alta</button>
+                </div>
+            }
         </form>
+        }
         }
     </div>
 </div>
