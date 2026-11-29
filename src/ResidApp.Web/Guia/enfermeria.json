@@ -576,7 +576,8 @@
         { "p": "«Revisa los familiares: marca al menos un contacto prioritario o, si el residente no tiene contacto urgente, escribe el motivo…»", "r": "Marca un contacto prioritario o escribe el motivo; y cada familiar necesita nombre, relación y un teléfono válido." },
         { "p": "«Esa cama ya está ocupada por otro residente. Elige otra o «Pendiente de asignar».»", "r": "Otra persona la ocupó mientras rellenabas el formulario. Elige otra cama. Para cambiarla después, el traslado lo hace Administración o, si tienes el permiso de trasladar, tú (ver ENF-26)." },
         { "p": "«No se ha podido comprobar si puedes dar de alta residentes. Vuelve a intentarlo.»", "r": "No se ha podido leer tu permiso: no significa que no lo tengas. No sale el botón «Dar de alta»; vuelve a abrir la pantalla." },
-        { "p": "En el alta sale «No se han podido cargar las unidades. Vuelve a intentarlo.» o «No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.» y no está el botón «Dar de alta».", "r": "No se ha podido leer: no significa que no tengas unidades ni que no haya camas. Vuelve a abrir la pantalla. Si el aviso sale después de enviar el formulario, lo escrito sigue a la vista, salvo la lista que no se haya podido cargar." }
+        { "p": "En el alta sale «No se han podido cargar las unidades. Vuelve a intentarlo.» o «No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.» y no está el botón «Dar de alta».", "r": "No se ha podido leer: no significa que no tengas unidades ni que no haya camas. Vuelve a abrir la pantalla. Si el aviso sale después de enviar el formulario, lo escrito sigue a la vista, salvo la lista que no se haya podido cargar." },
+        { "p": "En «Inicio» sale «No se han podido comprobar tus permisos, así que puede faltar alguna tarjeta. Vuelve a intentarlo.» y no está «Alta de residente».", "r": "No se ha podido leer: no significa que no tengas el permiso. Vuelve a abrir «Inicio»." }
       ],
       "rutas": ["Home/Index", "Residents/Create", "Residents/Confirmation"],
       "mensajes": [
@@ -585,7 +586,8 @@
         "Esa cama ya está ocupada por otro residente.",
         "No se ha podido comprobar si puedes dar de alta residentes. Vuelve a intentarlo.",
         "No se han podido cargar las unidades. Vuelve a intentarlo.",
-        "No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo."
+        "No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.",
+        "No se han podido comprobar tus permisos, así que puede faltar alguna tarjeta. Vuelve a intentarlo."
       ],
       "manual": { "id": "alta-residente", "titulo": "Dar de alta un residente" },
       "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }
@@ -620,7 +622,8 @@
         { "p": "No puedo firmar un borrador creado por otra persona.", "r": "Solo firma la cuenta que lo creó, con el mismo perfil: si lo empezó otra persona, que lo firme ella." },
         { "p": "«Has cambiado de perfil o de centro en otra pestaña, así que no se ha guardado nada…»", "r": "Cambiaste de perfil o de centro en otra pestaña del mismo navegador mientras tenías el basal abierto, y el perfil activo es uno solo para todas las pestañas. No se guardó nada. Elige otra vez, con «Cambiar ámbito», el perfil con el que empezaste y repite el paso." },
         { "p": "La ficha dice que mi borrador de basal se canceló por un traslado de unidad.", "r": "Alguien trasladó al residente de unidad mientras el borrador seguía a medias, y un borrador no pasa de una unidad a otra. Crea el basal de nuevo en la unidad de destino." },
-        { "p": "La ficha dice «No se ha podido cargar el estado basal. Vuelve a intentarlo.» y no sale el botón.", "r": "No se ha podido leer: no significa que el residente no tenga basal. Vuelve a abrir la ficha." }
+        { "p": "La ficha dice «No se ha podido cargar el estado basal. Vuelve a intentarlo.» y no sale el botón.", "r": "No se ha podido leer: no significa que el residente no tenga basal. Vuelve a abrir la ficha." },
+        { "p": "La ficha dice «No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no se haya cancelado ninguno. Vuelve a abrir la ficha." }
       ],
       "rutas": ["Enfermeria/Residente", "EnfermeriaBasal/Draft", "EnfermeriaBasal/Area", "EnfermeriaBasal/Barthel", "EnfermeriaBasal/Confirmar", "Baseline/Sign", "EnfermeriaBasal/CrearBorrador", "EnfermeriaBasal/CancelarBorrador"],
       "mensajes": [
@@ -629,7 +632,8 @@
         "No tienes un borrador activo para este residente.",
         "Has cambiado de perfil o de centro en otra pestaña, así que no se ha guardado nada. Vuelve a elegir el perfil con el que empezaste y repite el paso.",
         "Indica un motivo para cancelar el borrador.",
-        "No se ha podido cargar el estado basal. Vuelve a intentarlo."
+        "No se ha podido cargar el estado basal. Vuelve a intentarlo.",
+        "No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo."
       ],
       "manual": { "id": "firmar-basal", "titulo": "Crear, completar y firmar el estado basal" },
       "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }
@@ -962,7 +966,7 @@
         { "para": "Administración", "texto": "El traslado queda en la auditoría con el perfil Enfermería y la cuenta que lo hizo." }
       ],
       "dudas": [
-        { "p": "No veo el botón «Trasladar».", "r": "Tu ámbito no tiene el permiso de trasladar: pídeselo a Administración, que es quien lo concede. Si ya te lo ha concedido, puede que la app no haya podido comprobarlo: vuelve a abrir la ficha." },
+        { "p": "No veo el botón «Trasladar».", "r": "Si la ficha dice «No se ha podido comprobar si puedes trasladar a este residente. Vuelve a intentarlo.», no se ha podido leer tu permiso: no significa que no lo tengas; vuelve a abrir la ficha. Si no sale ese aviso, tu ámbito no tiene el permiso de trasladar: pídeselo a Administración, que es quien lo concede." },
         { "p": "«No tienes permiso para trasladar residentes. Pídeselo a Administración.»", "r": "Has abierto la pantalla de traslado sin el permiso. Pídeselo a Administración." },
         { "p": "«No se ha podido comprobar si puedes trasladar residentes. Vuelve a intentarlo.»", "r": "No se ha podido leer tu permiso: no significa que no lo tengas. Has vuelto a la ficha del residente; ábrela de nuevo y prueba otra vez." },
         { "p": "En la pantalla de traslado sale «No se han podido cargar las unidades. Vuelve a intentarlo.» o «No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.» y solo está «Cancelar».", "r": "No se ha podido leer: no significa que no haya unidades ni plazas libres. Pulsa «Cancelar» para volver a la ficha y abre de nuevo «Trasladar»." },
@@ -980,7 +984,8 @@
         "Tu ámbito activo no tiene ninguna unidad a la que trasladar.",
         "No se ha podido comprobar si puedes trasladar residentes. Vuelve a intentarlo.",
         "No se han podido cargar las unidades. Vuelve a intentarlo.",
-        "No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo."
+        "No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.",
+        "No se ha podido comprobar si puedes trasladar a este residente. Vuelve a intentarlo."
       ],
       "manual": { "id": "residentes-administracion", "titulo": "Residentes y ficha administrativa" },
       "flujo": { "id": "estancia", "titulo": "La estancia cambia: traslado, ingreso y baja" }
@@ -1046,7 +1051,9 @@
         { "p": "«No se ha guardado: hay un cambio programado y esta pauta lo sustituiría.»", "r": "Si quieres que el cambio programado deje de valer, marca **Sustituir el cambio programado**, vuelve a marcar tus días y guarda. Si quieres conservarlo, no guardes." },
         { "p": "«Esa persona ya tiene una ausencia programada que coincide con esas fechas.»", "r": "Acorta o anula la que ya tiene, o elige otras fechas. Si no sale en **Vigentes y próximas**, búscala en **Terminadas**." },
         { "p": "La ausencia no se deja registrar.", "r": "El último día no puede ser anterior al primero y no puede pasar de 90 días." },
-        { "p": "Sin pauta, ¿qué días se espera a la persona?", "r": "Todos. Fíjale la pauta para que los días que no tocan salgan marcados." }
+        { "p": "Sin pauta, ¿qué días se espera a la persona?", "r": "Todos. Fíjale la pauta para que los días que no tocan salgan marcados." },
+        { "p": "En «Ausencias programadas» sale «No se han podido cargar las personas, así que ahora no se puede registrar una ausencia. Vuelve a intentarlo.» y no está el formulario.", "r": "No se han podido leer: no significa que no haya personas. Vuelve a abrir la pantalla." },
+        { "p": "Bajo «Terminadas» sale «No se han podido cargar las ausencias terminadas. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no haya ninguna. Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Pauta", "Asistencia/Ausencias", "Asistencia/RegistrarAusencia", "Asistencia/AnularAusencia", "Asistencia/AcortarAusencia"],
       "mensajes": [
@@ -1054,7 +1061,9 @@
         "No hay cambios: los días son los mismos que los de la última pauta anotada. Para cambiar la fecha desde la que cuenta, cambia también algún día.",
         "No se ha guardado: hay un cambio programado y esta pauta lo sustituiría. Si es lo que quieres, marca «Sustituir el cambio programado» y guarda otra vez.",
         "Ausencia registrada. Esos días no saldrán como «sin anotar».",
-        "Esa persona ya tiene una ausencia programada que coincide con esas fechas."
+        "Esa persona ya tiene una ausencia programada que coincide con esas fechas.",
+        "No se han podido cargar las personas, así que ahora no se puede registrar una ausencia. Vuelve a intentarlo.",
+        "No se han podido cargar las ausencias terminadas. Vuelve a intentarlo."
       ],
       "manual": { "id": "asistencia", "titulo": "Asistencia (solo Centro de Día)" },
       "flujo": { "id": "asistencia", "titulo": "Asistencia del Centro de Día" }

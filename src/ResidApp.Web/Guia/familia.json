@@ -488,14 +488,16 @@
       "dudas": [
         { "p": "«No consta otra entrada.»", "r": "No hay otra anotada aparte de esta." },
         { "p": "Recibo «Cambio en tu cuenta de ResidApp».", "r": "El centro ha cambiado o quitado el correo al que llegan tus códigos. Si no lo has pedido, llama a tu centro." },
-        { "p": "Veo «Código del correo incorrecto».", "r": "Alguien escribió mal un código después de acertar tu contraseña. Si no fuiste tú, cambia la contraseña y avisa." }
+        { "p": "Veo «Código del correo incorrecto».", "r": "Alguien escribió mal un código después de acertar tu contraseña. Si no fuiste tú, cambia la contraseña y avisa." },
+        { "p": "«No se ha podido comprobar cuándo fue la última entrada en tu cuenta. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya habido otra entrada. Vuelve a abrir la pantalla y revisa en **Mi cuenta** «Últimos accesos a tu cuenta»." }
       ],
       "rutas": ["PortalFamiliar/Index", "PortalFamiliar/Residente", "Cuenta/Index", "Cuenta/CambiarContrasena"],
       "mensajes": [
         "Última entrada, sin contar esta",
         "No consta otra entrada.",
         "Cambio en tu cuenta de ResidApp",
-        "Código del correo incorrecto"
+        "Código del correo incorrecto",
+        "No se ha podido comprobar cuándo fue la última entrada en tu cuenta. Vuelve a intentarlo."
       ],
       "manual": { "id": "portal-familiar", "titulo": "Portal Familiar" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }

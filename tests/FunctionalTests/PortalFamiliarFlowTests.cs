@@ -86,6 +86,27 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
     }
 
     /// <summary>Un evento del residente registrado por Enfermería por la app, con un comunicado ya hecho a mano (las horas se eligen).</summary>
+    [Fact]
+    public async Task Autorizacion_DevueltaConUnError_SigueEnsenandoElAccesoDeLaCuenta_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.Admin);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Acceso Funcional", "Madre Acceso Funcional");
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var linkId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.residentes_familiares WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        var url = $"/Administracion/AutorizacionFamiliar?residenteId={residentId}&vinculoId={linkId}";
+        await PostAsync(admin, "/Administracion/AccesoPortalFamiliar", url, new() { ["residenteId"] = residentId, ["vinculoId"] = linkId.ToString(), ["usuario"] = $"familia-{Guid.NewGuid():N}"[..20] });
+
+        // Suspender una autorización que no se ha abierto se rechaza y el formulario vuelve.
+        var returned = await PostAsync(admin, "/Administracion/AutorizacionFamiliar", url, new()
+        {
+            ["Form.ResidenteId"] = residentId, ["Form.VinculoId"] = linkId.ToString(), ["Form.CambiosEsperados"] = "0", ["Form.Cambio"] = "Suspender",
+        });
+
+        Assert.Contains("Revisa los datos: suspender y revocar piden motivo", returned);
+        Assert.Contains("Entrar en ResidApp", returned);
+    }
+
     private static async Task<Guid> AddCommunicationAsync(
         HttpClient nurse, string nurseSubject, string residentId, string text, DateTime preparedAt, DateTime scheduledAt)
     {

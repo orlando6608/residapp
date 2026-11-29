@@ -251,14 +251,15 @@
         { "p": "En «Unidades del centro» no veo la lista ni «Añadir a mi ámbito», y la pantalla explica que mi perfil trabaja solo sobre las unidades concedidas.", "r": "Tu cuenta no es la Administración principal. Pídele a quien lo sea que te añada la unidad." },
         { "p": "En «Unidades del centro» sale «No se ha podido cargar el ámbito del centro. Vuelve a intentarlo.»", "r": "No se ha podido leer: la pantalla no muestra las unidades ni dice si eres o no la Administración principal. Vuelve a abrirla." },
         { "p": "«Esa unidad ya está en tu ámbito.»", "r": "No hace falta añadirla." },
-        { "p": "No veo «Marcar como Administración principal» ni «Quitar la marca de principal».", "r": "Solo la Administración principal los ve, y nunca en su propia cuenta: tu ficha se ve pero no se cambia. El centro conserva siempre al menos una principal." }
+        { "p": "No veo «Marcar como Administración principal» ni «Quitar la marca de principal».", "r": "Si en la ficha del perfil sale «No se ha podido comprobar si puedes marcar o quitar la Administración principal. Vuelve a intentarlo.», no se ha podido leer: no significa que no seas la principal; vuelve a abrir la ficha. Si no sale ese aviso: Solo la Administración principal los ve, y nunca en su propia cuenta: tu ficha se ve pero no se cambia. El centro conserva siempre al menos una principal." }
       ],
       "rutas": ["Administracion/AmbitoCentro", "Administracion/AnadirUnidadAlAmbito", "Administracion/MarcarPrincipal", "Administracion/PerfilUsuario"],
       "mensajes": [
         "Unidad añadida a tu ámbito. Queda en la auditoría.",
         "Esa unidad ya está en tu ámbito.",
         "Marcada como Administración principal.",
-        "No se ha podido cargar el ámbito del centro. Vuelve a intentarlo."
+        "No se ha podido cargar el ámbito del centro. Vuelve a intentarlo.",
+        "No se ha podido comprobar si puedes marcar o quitar la Administración principal. Vuelve a intentarlo."
       ],
       "manual": { "id": "usuarios-administracion", "titulo": "Usuarios, perfiles y unidades" }
     },
@@ -312,12 +313,14 @@
       ],
       "dudas": [
         { "p": "No hay plantillas de exportación.", "r": "«Aún no hay plantillas de exportación.» Crea una con un fichero de ejemplo de la otra aplicación." },
-        { "p": "Arriba y en «Con las columnas de otra aplicación» sale «No se han podido cargar las plantillas de exportación. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya plantillas. «Descargar la estructura» y «Descargar el censo de residentes» siguen disponibles; crear una plantilla nueva no se ofrece mientras tanto, porque guardar con el nombre de una existente la sustituiría. Vuelve a abrir la pantalla." }
+        { "p": "Arriba y en «Con las columnas de otra aplicación» sale «No se han podido cargar las plantillas de exportación. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya plantillas. «Descargar la estructura» y «Descargar el censo de residentes» siguen disponibles; crear una plantilla nueva no se ofrece mientras tanto, porque guardar con el nombre de una existente la sustituiría. Vuelve a abrir la pantalla." },
+        { "p": "Después de guardar una plantilla sale «No se ha podido comprobar la plantilla que acabas de guardar. Vuelve a intentarlo.»", "r": "No se ha podido leer la lista para confirmarla: no significa que se haya perdido. Vuelve a abrir **Exportar datos** y mira si está en «Con las columnas de otra aplicación» antes de crearla otra vez." }
       ],
       "rutas": ["Administracion/Exportar", "Administracion/ExportarDescargar", "Administracion/ExportarPlantillaAnalizar", "Administracion/ExportarPlantillaGuardar"],
       "mensajes": [
         "Aún no hay plantillas de exportación.",
-        "No se han podido cargar las plantillas de exportación. Vuelve a intentarlo."
+        "No se han podido cargar las plantillas de exportación. Vuelve a intentarlo.",
+        "No se ha podido comprobar la plantilla que acabas de guardar. Vuelve a intentarlo."
       ],
       "manual": { "id": "intercambio-administracion", "titulo": "Importar y exportar datos" }
     },
@@ -1699,7 +1702,8 @@
         { "p": "No veo si hay nota o qué dice.", "r": "Es así a propósito: Administración no lee la nota «al terminar». Solo ves la fecha o el plazo de la siguiente cita, si Enfermería la dejó." },
         { "p": "La familia ve la cita nueva como la anterior.", "r": "Se copia «Qué ve la familia» de la cita anterior para no mostrar más de lo decidido. Puedes cambiarlo en el formulario." },
         { "p": "El bloque «Siguiente cita» dice «No se ha podido cargar la siguiente cita. Vuelve a intentarlo.» y no está el botón.", "r": "No se ha podido leer: no significa que no haya una siguiente cita registrada o prevista, y por eso no se ofrece registrarla. Si el aviso sale al pulsar **Registrar la siguiente cita**, vuelves a la cita sin que se abra el formulario. Vuelve a abrir la cita." },
-        { "p": "En «Siguiente cita», donde iría el botón, sale «No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.»", "r": "No significa que no puedas registrarla. Si el aviso sale al pulsar **Registrar la siguiente cita**, vuelves a la cita sin que se abra el formulario; si sale al pulsar **Registrar la cita**, vuelves a la lista y no se guarda nada. Vuelve a intentarlo." }
+        { "p": "En «Siguiente cita», donde iría el botón, sale «No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.»", "r": "No significa que no puedas registrarla. Si el aviso sale al pulsar **Registrar la siguiente cita**, vuelves a la cita sin que se abra el formulario; si sale al pulsar **Registrar la cita**, vuelves a la lista y no se guarda nada. Vuelve a intentarlo." },
+        { "p": "Al pulsar **Registrar la cita** el formulario vuelve con un error y sale «No se ha podido cargar la cita de la que esta es la siguiente. Vuelve a intentarlo.»", "r": "No se ha podido leer la cita anterior, así que no sale el aviso «Es la siguiente cita de la del…». Lo escrito sigue en el formulario: corrige lo que diga el otro aviso, revisa los datos y vuelve a pulsar **Registrar la cita**." }
       ],
       "rutas": ["Administracion/Index", "CitasExternas/Ver", "CitasExternas/SiguienteCita", "CitasExternas/Nueva"],
       "mensajes": [
@@ -1707,7 +1711,8 @@
         "Ya hay una siguiente cita registrada para esta.",
         "La siguiente cita solo se registra desde una cita realizada o a la que no se acudió.",
         "No se ha podido cargar la siguiente cita. Vuelve a intentarlo.",
-        "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo."
+        "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.",
+        "No se ha podido cargar la cita de la que esta es la siguiente. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },
@@ -1854,7 +1859,9 @@
         { "p": "«No se ha guardado: hay un cambio programado y esta pauta lo sustituiría.»", "r": "Si quieres que el cambio programado deje de valer, marca **Sustituir el cambio programado**, vuelve a marcar tus días y guarda. Si quieres conservarlo, no guardes." },
         { "p": "«Esa persona ya tiene una ausencia programada que coincide con esas fechas.»", "r": "Acorta o anula la que ya tiene, o elige otras fechas. Si no sale en **Vigentes y próximas**, búscala en **Terminadas**." },
         { "p": "La ausencia no se deja registrar.", "r": "El último día no puede ser anterior al primero y no puede pasar de 90 días." },
-        { "p": "Sin pauta, ¿qué días se espera a la persona?", "r": "Todos. Fíjale la pauta para que los días que no tocan salgan marcados." }
+        { "p": "Sin pauta, ¿qué días se espera a la persona?", "r": "Todos. Fíjale la pauta para que los días que no tocan salgan marcados." },
+        { "p": "En «Ausencias programadas» sale «No se han podido cargar las personas, así que ahora no se puede registrar una ausencia. Vuelve a intentarlo.» y no está el formulario.", "r": "No se han podido leer: no significa que no haya personas. Vuelve a abrir la pantalla." },
+        { "p": "Bajo «Terminadas» sale «No se han podido cargar las ausencias terminadas. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no haya ninguna. Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Pauta", "Asistencia/Ausencias", "Asistencia/RegistrarAusencia", "Asistencia/AnularAusencia", "Asistencia/AcortarAusencia"],
       "mensajes": [
@@ -1862,7 +1869,9 @@
         "No hay cambios: los días son los mismos que los de la última pauta anotada. Para cambiar la fecha desde la que cuenta, cambia también algún día.",
         "No se ha guardado: hay un cambio programado y esta pauta lo sustituiría. Si es lo que quieres, marca «Sustituir el cambio programado» y guarda otra vez.",
         "Ausencia registrada. Esos días no saldrán como «sin anotar».",
-        "Esa persona ya tiene una ausencia programada que coincide con esas fechas."
+        "Esa persona ya tiene una ausencia programada que coincide con esas fechas.",
+        "No se han podido cargar las personas, así que ahora no se puede registrar una ausencia. Vuelve a intentarlo.",
+        "No se han podido cargar las ausencias terminadas. Vuelve a intentarlo."
       ],
       "manual": { "id": "asistencia", "titulo": "Asistencia (solo Centro de Día)" },
       "flujo": { "id": "asistencia", "titulo": "Asistencia del Centro de Día" }

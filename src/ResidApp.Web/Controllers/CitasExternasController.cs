@@ -408,14 +408,16 @@ public sealed partial class CitasExternasController(
         var chosen = residents?.FirstOrDefault(r => r.Id == form.ResidenteId);
         // Si es «la siguiente cita» de otra, el aviso de arriba se mantiene al volver a mostrar el formulario con un error.
         DateOnly? originDate = null;
+        var originUnread = false;
         if (form.CitaOrigenId is { } origin)
         {
             var found = await appointments.FindAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), origin, ct);
             originDate = found.Ok ? found.Value!.Appointment.Date : null;
+            originUnread = !found.Ok && found.Error!.Code != ApplicationFailureCode.AccessDenied;
         }
 
         return View("Formulario", new ExternalAppointmentFormViewModel(
-            true, form, chosen?.Name, chosen is null ? residents : null, error, originDate, ResidentsUnread: residents is null));
+            true, form, chosen?.Name, chosen is null ? residents : null, error, originDate, ResidentsUnread: residents is null, OriginUnread: originUnread));
     }
 
     /// <summary>Los residentes del ámbito, para elegirlos al registrar y para poner nombre a una lista filtrada; null si no se han podido leer. Cada perfil los lee con su propio caso de uso.</summary>

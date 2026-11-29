@@ -21,8 +21,9 @@ public sealed class PlazosProcesoController(ProcessDeadlinesApplicationService s
         var activeScope = ActiveProfileScopeCookie.Read(Request);
         var permissions = activeScope is null
             ? null
-            : (await listPermissions.ExecuteAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), context.HttpContext.RequestAborted)).Value;
-        ViewBag.PuedeVerCalidad = permissions?.Contains(ResidApp.Domain.Accounts.ProfilePermissions.QualityReview) == true;
+            : await listPermissions.ExecuteAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), context.HttpContext.RequestAborted);
+        ViewBag.PuedeVerCalidad = permissions?.Value?.Contains(ResidApp.Domain.Accounts.ProfilePermissions.QualityReview) == true;
+        ViewBag.CalidadSinComprobar = permissions is { Ok: false } && Unread(permissions.Error!);
         await next();
     }
 

@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Dapper;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Accounts;
 using ResidApp.Domain.Attendance;
@@ -289,6 +290,43 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         var after = await PostAndReadAsync("/Asistencia/AnularAusencia", ("ausenciaId", ExtractValue(ended, "ausenciaId")));
         Assert.Contains("Ausencia anulada.", after);
         Assert.DoesNotContain("<details", after);
+    }
+
+    [Theory]
+    [InlineData(nameof(IAttendanceStore.ListDayAsync), "No se han podido cargar las personas, así que ahora no se puede registrar una ausencia. Vuelve a intentarlo.", ">Registrar</button>")]
+    [InlineData(nameof(IAttendanceStore.ListEndedAbsencesAsync), "No se han podido cargar las ausencias terminadas. Vuelve a intentarlo.", null)]
+    public async Task Ausencias_si_una_lista_no_se_puede_leer_lo_dice_y_no_la_da_por_vacia(string method, string unread, string? notOffered)
+    {
+        var nurse = await LoginOfNewCenterAsync("CentroDeDia", "ENFERMERIA");
+        var (_, adminAccount, unit) = await AddResidentAsync("Persona con lista ilegible (ficticia)");
+        string subject;
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), id, centro_id, @unit, SYSUTCDATETIME(), @adminAccount FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ENFERMERIA';
+                INSERT INTO dbo.asistencia_centro (id, centro_id, numero, activa, confirma_informada, confirma_eipd, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                VALUES (NEWID(), @centerId, 1, 1, 1, 1, @adminAccount, 'ADMINISTRACION', SYSUTCDATETIME())
+                """, new { centerId = _centerId, unit, adminAccount });
+            subject = (await connection.ExecuteScalarAsync<string>(
+                "SELECT cuenta.sujeto_externo FROM dbo.cuentas cuenta JOIN dbo.ambitos_perfil perfil ON perfil.cuenta_id = cuenta.id WHERE perfil.centro_id = @centerId AND perfil.perfil_codigo = 'ENFERMERIA'",
+                new { centerId = _centerId }))!;
+        }
+
+        var readable = WebUtility.HtmlDecode(await nurse.GetStringAsync("/Asistencia/Ausencias"));
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => ResidentsFlowTests.FailMethod<IAttendanceStore>(services, method)))
+            .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(failing, subject)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await failing.GetAsync("/ProfileScope/Select")).StatusCode);
+        var page = WebUtility.HtmlDecode(await failing.GetStringAsync("/Asistencia/Ausencias"));
+
+        Assert.DoesNotContain(unread, readable);
+        Assert.Contains(unread, page);
+        if (notOffered is not null)
+        {
+            Assert.Contains(notOffered, readable);
+            Assert.DoesNotContain(notOffered, page);
+        }
     }
 
     [Fact]

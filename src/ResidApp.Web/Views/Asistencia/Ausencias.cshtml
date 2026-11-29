@@ -35,7 +35,11 @@
     }
 </p>
 
-@if (Model.CanManage)
+@if (Model.CanManage && Model.Residents is null)
+{
+    <div class="alert alert-danger" role="alert">No se han podido cargar las personas, así que ahora no se puede registrar una ausencia. Vuelve a intentarlo.</div>
+}
+else if (Model.CanManage)
 {
     <section aria-labelledby="registrar-titulo" class="mb-4">
         <h2 class="h5" id="registrar-titulo">Registrar una ausencia</h2>
@@ -44,7 +48,7 @@
                 <label class="form-label" for="residenteId">Persona</label>
                 <select class="form-select form-select-lg" id="residenteId" name="residenteId" required>
                     <option value="">Elige…</option>
-                    @foreach (var person in Model.Residents)
+                    @foreach (var person in Model.Residents!)
                     {
                         <option value="@person.ResidentId.Value" selected="@(Model.ResidentFilter == person.ResidentId.Value)">@person.ResidentName</option>
                     }
@@ -89,7 +93,12 @@ else
     <partial name="_ListaAusencias" model='new AsistenciaListaAusenciasViewModel(Model.Absences, Model.CanManage, Model.CanSeeReason, "vigentes-titulo")' />
 }
 
-@if (Model.Ended.Count > 0)
+@if (Model.Ended is null)
+{
+    <h2 class="h5">Terminadas</h2>
+    <div class="alert alert-danger" role="alert">No se han podido cargar las ausencias terminadas. Vuelve a intentarlo.</div>
+}
+else if (Model.Ended.Count > 0)
 {
     <details class="mb-3">
         <summary class="h5 py-2" id="terminadas-titulo">Terminadas (@Model.Ended.Count)</summary>

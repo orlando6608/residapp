@@ -40,5 +40,5 @@ public sealed class ExchangeFormModel
 }
 
 /// <summary>La pantalla de exportar: las plantillas de exportación del centro, por entidad y nombre, y la que se acaba de guardar (si
-/// está en la lista).</summary>
-public sealed record ExportViewModel(IReadOnlyList<ExchangeTemplate> Templates, string? SavedTemplate = null);
+/// está en la lista). SavedUnchecked: se venía de guardar una y no se ha podido leer la lista.</summary>
+public sealed record ExportViewModel(IReadOnlyList<ExchangeTemplate> Templates, string? SavedTemplate = null, bool SavedUnchecked = false);

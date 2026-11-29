@@ -34,6 +34,11 @@
     <div class="alert alert-info" role="status">Es la siguiente cita de la del @ExternalAppointmentDisplay.Date(originDate). Se han puesto el tipo, la especialidad, el lugar y qué ve la familia de aquella; revísalo todo. No se copian qué preparar, el transporte ni el acompañante, que son de cada salida.</div>
 }
 
+@if (Model.OriginUnread)
+{
+    <div class="alert alert-danger" role="alert">No se ha podido cargar la cita de la que esta es la siguiente. Vuelve a intentarlo.</div>
+}
+
 @if (Model.ResidentsUnread)
 {
     <div class="alert alert-danger" role="alert">No se han podido cargar los residentes. Vuelve a intentarlo.</div>

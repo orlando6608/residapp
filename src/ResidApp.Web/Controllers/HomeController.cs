@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ResidApp.Application.Errors;
 using ResidApp.Application.UseCases;
 using ResidApp.Shared;
 using ResidApp.Web.Models;
@@ -30,10 +31,13 @@ public class HomeController(ListActiveScopePermissions listPermissions) : Contro
 
         // Las fichas que dependen de un permiso solo se enseñan si el ámbito activo lo tiene (0024). Solo orienta: cada
         // pantalla vuelve a autorizar.
-        IReadOnlyList<string> permissions = activeScope is null
-            ? []
-            : (await listPermissions.ExecuteAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct)).Value ?? [];
-        ViewBag.Permisos = permissions;
+        var permissions = activeScope is null
+            ? null
+            : await listPermissions.ExecuteAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
+        ViewBag.Permisos = permissions?.Value ?? [];
+        // Solo Enfermería y Dirección Clínica tienen tarjetas que dependen de un permiso.
+        ViewBag.PermisosSinLeer = permissions is { Ok: false } && permissions.Error!.Code != ApplicationFailureCode.AccessDenied
+            && activeScope!.Profile is SystemProfile.Enfermeria or SystemProfile.DireccionClinica;
         return View();
     }
 

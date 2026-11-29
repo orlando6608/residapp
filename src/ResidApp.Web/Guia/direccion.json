@@ -54,10 +54,10 @@
         { "p": "Pone «No hay nada pendiente.» pero hay episodios abiertos.", "r": "Ese bloque solo mira cuatro cosas: protocolos urgentes, prioritarios sin valorar, seguimientos pendientes e indicaciones no realizadas. Los demás episodios abiertos salen en la tabla **Por unidad** y en **Supervisión de pendientes** (ver DIR-02)." },
         { "p": "No veo en «Requiere atención» los hitos fuera de plazo.", "r": "No salen ahí: se ven en **Calidad de proceso**, con su permiso (ver DIR-12)." },
         { "p": "No veo las tarjetas de Indicadores ni de Calidad de proceso.", "r": "Hace falta el permiso **Ver los indicadores y la calidad de proceso**, que concede Administración (ver DIR-11)." },
-        { "p": "No veo las tarjetas de Rangos ni de Plazos.", "r": "Están en la pantalla de **Inicio** (la de las migas de pan) y solo salen con el permiso correspondiente (ver DIR-13 y DIR-14)." }
+        { "p": "No veo las tarjetas de Rangos ni de Plazos.", "r": "Están en la pantalla de **Inicio** (la de las migas de pan) y solo salen con el permiso correspondiente (ver DIR-13 y DIR-14). Si allí dice «No se han podido comprobar tus permisos, así que puede faltar alguna tarjeta. Vuelve a intentarlo.», no se han podido leer: no significa que te falten; vuelve a abrir «Inicio»." }
       ],
-      "rutas": ["Direccion/Index"],
-      "mensajes": ["No hay nada pendiente.", "Ahora mismo no se pueden mostrar las cifras de lo que requiere atención."],
+      "rutas": ["Direccion/Index", "Home/Index"],
+      "mensajes": ["No hay nada pendiente.", "Ahora mismo no se pueden mostrar las cifras de lo que requiere atención.", "No se han podido comprobar tus permisos, así que puede faltar alguna tarjeta. Vuelve a intentarlo."],
       "manual": { "id": "supervision-direccion", "titulo": "Supervisión operativa por unidad" },
       "flujo": { "id": "direccion", "titulo": "Dirección Clínica mira el conjunto" }
     },
@@ -429,7 +429,8 @@
         { "p": "«Otra persona ha cambiado los plazos mientras tenías la pantalla abierta. Recarga…»", "r": "Para guardar, nadie más puede haber cambiado los plazos entre tanto. Recarga: lo que escribiste sigue en el formulario por si quieres copiarlo." },
         { "p": "«El plazo va de 1 minuto a 10080 (una semana).» (el navegador suele avisarlo antes) o «Revisa los plazos: van de 1 minuto a 10080 (una semana), o vacíos si el hito no se mide.»", "r": "Corrige el valor que se sale de ese rango." },
         { "p": "¿Cambiar un plazo cambia algún umbral clínico?", "r": "No. Los plazos solo sirven para medir y avisar: no cambian ninguna categoría ni umbral clínico." },
-        { "p": "«No se han podido cargar los plazos de los hitos. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que te falte el permiso. No salen «Guardar», «Ver los plazos sugeridos» ni el historial. Vuelve a abrir la pantalla. Si venías de un guardado que no ha salido adelante, lo que escribiste sigue a la vista para copiarlo." }
+        { "p": "«No se han podido cargar los plazos de los hitos. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que te falte el permiso. No salen «Guardar», «Ver los plazos sugeridos» ni el historial. Vuelve a abrir la pantalla. Si venías de un guardado que no ha salido adelante, lo que escribiste sigue a la vista para copiarlo." },
+        { "p": "«No se ha podido comprobar si puedes abrir «Calidad de proceso», así que no sale su enlace. Vuelve a intentarlo.»", "r": "No significa que te falte el permiso: falta solo el enlace de arriba, en las migas de pan. Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Home/Index", "Direccion/Calidad", "PlazosProceso/Index"],
       "mensajes": [
@@ -438,7 +439,8 @@
         "Revisa los plazos: van de 1 minuto a 10080 (una semana), o vacíos si el hito no se mide.",
         "El plazo va de 1 minuto a 10080 (una semana).",
         "No se pueden mostrar los plazos: tu perfil no tiene el permiso para gestionarlos.",
-        "No se han podido cargar los plazos de los hitos. Vuelve a intentarlo."
+        "No se han podido cargar los plazos de los hitos. Vuelve a intentarlo.",
+        "No se ha podido comprobar si puedes abrir «Calidad de proceso», así que no sale su enlace. Vuelve a intentarlo."
       ],
       "manual": { "id": "calidad-direccion", "titulo": "Calidad de proceso" },
       "flujo": { "id": "direccion", "titulo": "Dirección Clínica mira el conjunto" }
