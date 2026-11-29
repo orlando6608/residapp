@@ -435,44 +435,8 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
     [Fact]
     public async Task HuecosDeUnaCita_SiNoSePuedenLeer_ProponerYReprogramarLoDicen_YNoOfrecenEnviar_ConLaAppEntera()
     {
-        var seed = await SeedAsync();
-        var admin = await LoginAsync(seed.Admin);
-        var residentId = await CreateResidentAsync(admin, seed, "Residente Huecos Ilegibles", "Madre Huecos Ilegibles");
+        var (seed, admin, family, residentId, requestsUrl, requestId) = await PendingRequestAsync("Residente Huecos Ilegibles", "Madre Huecos Ilegibles");
         using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
-        var linkId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.residentes_familiares WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
-        var authorizationUrl = $"/Administracion/AutorizacionFamiliar?residenteId={residentId}&vinculoId={linkId}";
-        var subject = $"familia-{Guid.NewGuid():N}"[..20];
-        await PostAsync(admin, "/Administracion/AccesoPortalFamiliar", authorizationUrl, new() { ["residenteId"] = residentId, ["vinculoId"] = linkId.ToString(), ["usuario"] = subject });
-        foreach (var (change, expected) in new[] { ("Abrir", 0), ("Activar", 1) })
-        {
-            await PostAsync(admin, "/Administracion/AutorizacionFamiliar", authorizationUrl, new()
-            {
-                ["Form.ResidenteId"] = residentId, ["Form.VinculoId"] = linkId.ToString(), ["Form.CambiosEsperados"] = expected.ToString(), ["Form.Cambio"] = change,
-            });
-        }
-
-        await PostAsync(admin, "/Administracion/Citas", "/Administracion/Citas", new()
-        {
-            ["Servicio.Version"] = "0", ["Servicio.Modo"] = "SolicitudPrevia", ["Servicio.AntelacionHoras"] = "1", ["Servicio.HorizonteDias"] = "30",
-            ["Servicio.Modalidades"] = "MEDICO:PRESENCIAL",
-        });
-        for (var day = 1; day <= 7; day++)
-        {
-            await PostAsync(admin, "/Administracion/CitasFranja", "/Administracion/Citas", new()
-            {
-                ["Franja.Equipo"] = "Medico", ["Franja.DiaSemana"] = day.ToString(), ["Franja.Inicio"] = "08:00", ["Franja.Fin"] = "20:00", ["Franja.DuracionMinutos"] = "30",
-            });
-        }
-
-        var family = await LoginAsync(subject);
-        var requestsUrl = $"/Familia/Residente/{linkId}/Solicitudes";
-        var requestForm = await BodyAsync(await family.GetAsync($"{requestsUrl}/Nueva"));
-        await PostAsync(family, requestsUrl, $"{requestsUrl}/Nueva", new()
-        {
-            ["Form.OperacionId"] = ExtractValue(requestForm, "Form.OperacionId"), ["Form.Equipo"] = "Medico", ["Form.Modalidad"] = "Presencial",
-            ["Form.Motivo"] = "Resultados", ["Form.Dias"] = "2", ["Form.ParteDelDia"] = "Tarde",
-        });
-        var requestId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.citas_solicitudes WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
 
         var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
@@ -525,6 +489,101 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
             Assert.DoesNotContain(none, page);
             Assert.DoesNotContain(reschedule, page);
         });
+    }
+
+    [Fact]
+    public async Task CitaOSolicitudIlegible_AdministracionDiceQueNoSeHaPodidoCargar_YNoCambiaNada_ConLaAppEntera()
+    {
+        var (seed, admin, family, residentId, requestsUrl, requestId) = await PendingRequestAsync("Residente Cita Ilegible", "Madre Cita Ilegible");
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            FailMethod<IAppointmentRequestRepository>(services, nameof(IAppointmentRequestRepository.ReadAsync));
+            FailMethod<IAppointmentServiceRepository>(services, nameof(IAppointmentServiceRepository.ListAgendaAsync));
+        })).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.Admin)).EnsureSuccessStatusCode();
+        const string otherCenter = "no es de este centro";
+        const string tokenUrl = "/Administracion/Citas";
+
+        // El formulario se pide en otra pantalla porque la propia, sin la lectura, no llega a abrirse.
+        async Task AssertUnreadAsync(string action, string query, Dictionary<string, string> form, string thing, string notDone)
+        {
+            var opened = await BodyAsync(await failing.GetAsync($"/Administracion/{action}?{query}"));
+            Assert.Contains($"No se ha podido cargar {thing}. Vuelve a intentarlo.", opened);
+            Assert.DoesNotContain(otherCenter, opened);
+            var posted = await PostAsync(failing, $"/Administracion/{action}", tokenUrl, form);
+            Assert.Contains($"No se ha podido cargar {thing}, así que {notDone}. Vuelve a intentarlo.", posted);
+            Assert.DoesNotContain(otherCenter, posted);
+        }
+
+        await AssertUnreadAsync("ProponerCita", $"solicitudId={requestId}",
+            new() { ["Form.SolicitudId"] = requestId.ToString(), ["Form.Inicio"] = "" }, "la solicitud", "no se ha enviado la propuesta");
+        await AssertUnreadAsync("CerrarSolicitudCita", $"solicitudId={requestId}",
+            new() { ["Form.SolicitudId"] = requestId.ToString(), ["Form.Motivo"] = "Motivo de prueba" }, "la solicitud", "no se ha cerrado");
+        Assert.Equal("PENDIENTE", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.citas_solicitudes WHERE id = @requestId", new { requestId }));
+
+        // Leída bien y de ningún sitio: sigue el mensaje de siempre.
+        var unknownRequest = await BodyAsync(await admin.GetAsync($"/Administracion/CerrarSolicitudCita?solicitudId={Guid.NewGuid()}"));
+        Assert.Contains("Esa solicitud no se puede cerrar: ya no está abierta o no es de este centro.", unknownRequest);
+        var unknownAppointment = await BodyAsync(await admin.GetAsync($"/Administracion/CancelarCita?citaId={Guid.NewGuid()}"));
+        Assert.Contains("Esa cita no se puede cancelar: ya no está confirmada o no es de este centro.", unknownAppointment);
+
+        // Con la cita ya confirmada.
+        var proposeUrl = $"/Administracion/ProponerCita?solicitudId={requestId}";
+        var slot = Regex.Match(await BodyAsync(await admin.GetAsync(proposeUrl)), "name=\"Form\\.Inicio\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        await PostAsync(admin, "/Administracion/ProponerCita", proposeUrl, new() { ["Form.SolicitudId"] = requestId.ToString(), ["Form.Inicio"] = slot });
+        await PostAsync(family, $"{requestsUrl}/{requestId}/Aceptar", $"{requestsUrl}/{requestId}", new());
+        var appointmentId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.citas WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+
+        await AssertUnreadAsync("ReprogramarCita", $"citaId={appointmentId}",
+            new() { ["Form.CitaId"] = appointmentId.ToString(), ["Form.NuevoInicio"] = slot, ["Form.Motivo"] = "Motivo de prueba" }, "la cita", "no se ha reprogramado");
+        await AssertUnreadAsync("CancelarCita", $"citaId={appointmentId}",
+            new() { ["Form.CitaId"] = appointmentId.ToString(), ["Form.Motivo"] = "Motivo de prueba" }, "la cita", "no se ha cancelado");
+        Assert.Equal("CONFIRMADA", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.citas WHERE id = @appointmentId", new { appointmentId }));
+    }
+
+    /// <summary>Un residente con un familiar activado, el servicio de citas en solicitud previa con franjas todos los días y una solicitud pendiente.</summary>
+    private async Task<(Seed Seed, HttpClient Admin, HttpClient Family, string ResidentId, string RequestsUrl, Guid RequestId)> PendingRequestAsync(string resident, string relative)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.Admin);
+        var residentId = await CreateResidentAsync(admin, seed, resident, relative);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var linkId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.residentes_familiares WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        var authorizationUrl = $"/Administracion/AutorizacionFamiliar?residenteId={residentId}&vinculoId={linkId}";
+        var subject = $"familia-{Guid.NewGuid():N}"[..20];
+        await PostAsync(admin, "/Administracion/AccesoPortalFamiliar", authorizationUrl, new() { ["residenteId"] = residentId, ["vinculoId"] = linkId.ToString(), ["usuario"] = subject });
+        foreach (var (change, expected) in new[] { ("Abrir", 0), ("Activar", 1) })
+        {
+            await PostAsync(admin, "/Administracion/AutorizacionFamiliar", authorizationUrl, new()
+            {
+                ["Form.ResidenteId"] = residentId, ["Form.VinculoId"] = linkId.ToString(), ["Form.CambiosEsperados"] = expected.ToString(), ["Form.Cambio"] = change,
+            });
+        }
+
+        await PostAsync(admin, "/Administracion/Citas", "/Administracion/Citas", new()
+        {
+            ["Servicio.Version"] = "0", ["Servicio.Modo"] = "SolicitudPrevia", ["Servicio.AntelacionHoras"] = "1", ["Servicio.HorizonteDias"] = "30",
+            ["Servicio.Modalidades"] = "MEDICO:PRESENCIAL",
+        });
+        for (var day = 1; day <= 7; day++)
+        {
+            await PostAsync(admin, "/Administracion/CitasFranja", "/Administracion/Citas", new()
+            {
+                ["Franja.Equipo"] = "Medico", ["Franja.DiaSemana"] = day.ToString(), ["Franja.Inicio"] = "08:00", ["Franja.Fin"] = "20:00", ["Franja.DuracionMinutos"] = "30",
+            });
+        }
+
+        var family = await LoginAsync(subject);
+        var requestsUrl = $"/Familia/Residente/{linkId}/Solicitudes";
+        var requestForm = await BodyAsync(await family.GetAsync($"{requestsUrl}/Nueva"));
+        await PostAsync(family, requestsUrl, $"{requestsUrl}/Nueva", new()
+        {
+            ["Form.OperacionId"] = ExtractValue(requestForm, "Form.OperacionId"), ["Form.Equipo"] = "Medico", ["Form.Modalidad"] = "Presencial",
+            ["Form.Motivo"] = "Resultados", ["Form.Dias"] = "2", ["Form.ParteDelDia"] = "Tarde",
+        });
+        var requestId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.citas_solicitudes WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        return (seed, admin, family, residentId, requestsUrl, requestId);
     }
 
     [Fact]

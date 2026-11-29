@@ -33,7 +33,12 @@ public sealed partial class AdministracionController
     [HttpGet]
     public async Task<IActionResult> ProponerCita(Guid solicitudId, CancellationToken ct)
     {
-        var request = await FindRequestAsync(solicitudId, ct);
+        var (read, request) = await FindRequestAsync(solicitudId, ct);
+        if (!read)
+        {
+            TempData["Error"] = "No se ha podido cargar la solicitud. Vuelve a intentarlo.";
+            return RedirectToAction(nameof(SolicitudesCitas));
+        }
         if (request is null || request.Status != AppointmentRequestStatus.Pendiente)
         {
             TempData["Error"] = "A esa solicitud no se le puede proponer un horario: ya no está pendiente o no es de este centro.";
@@ -47,7 +52,12 @@ public sealed partial class AdministracionController
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ProponerCita([Bind(Prefix = "Form")] ProponerCitaFormModel form, CancellationToken ct)
     {
-        var request = await FindRequestAsync(form.SolicitudId, ct);
+        var (read, request) = await FindRequestAsync(form.SolicitudId, ct);
+        if (!read)
+        {
+            TempData["Error"] = "No se ha podido cargar la solicitud, así que no se ha enviado la propuesta. Vuelve a intentarlo.";
+            return RedirectToAction(nameof(SolicitudesCitas));
+        }
         if (request is null)
         {
             return RedirectToAction(nameof(SolicitudesCitas));
@@ -79,7 +89,12 @@ public sealed partial class AdministracionController
     [HttpGet]
     public async Task<IActionResult> CerrarSolicitudCita(Guid solicitudId, CancellationToken ct)
     {
-        var request = await FindRequestAsync(solicitudId, ct);
+        var (read, request) = await FindRequestAsync(solicitudId, ct);
+        if (!read)
+        {
+            TempData["Error"] = "No se ha podido cargar la solicitud. Vuelve a intentarlo.";
+            return RedirectToAction(nameof(SolicitudesCitas));
+        }
         if (request is null || request.Status is not (AppointmentRequestStatus.Pendiente or AppointmentRequestStatus.Propuesta))
         {
             TempData["Error"] = "Esa solicitud no se puede cerrar: ya no está abierta o no es de este centro.";
@@ -93,7 +108,12 @@ public sealed partial class AdministracionController
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CerrarSolicitudCita([Bind(Prefix = "Form")] CerrarSolicitudFormModel form, CancellationToken ct)
     {
-        var request = await FindRequestAsync(form.SolicitudId, ct);
+        var (read, request) = await FindRequestAsync(form.SolicitudId, ct);
+        if (!read)
+        {
+            TempData["Error"] = "No se ha podido cargar la solicitud, así que no se ha cerrado. Vuelve a intentarlo.";
+            return RedirectToAction(nameof(SolicitudesCitas));
+        }
         if (request is null)
         {
             return RedirectToAction(nameof(SolicitudesCitas));
@@ -122,16 +142,17 @@ public sealed partial class AdministracionController
         return View(new CerrarSolicitudViewModel(request, form));
     }
 
-    private async Task<AdministrationAppointmentRequest?> FindRequestAsync(Guid requestId, CancellationToken ct)
+    /// <summary>Una solicitud del centro; <c>Found</c> es null si no es de este centro. <c>Read</c> es false si no se ha podido leer, que no es lo mismo.</summary>
+    private async Task<(bool Read, AdministrationAppointmentRequest? Found)> FindRequestAsync(Guid requestId, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
         if (activeScope is null)
         {
-            return null;
+            return (true, null);
         }
 
         var result = await appointmentRequests.ReadAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), requestId, ct);
-        return result.Ok ? result.Value : null;
+        return result.Ok ? (true, result.Value) : (result.Error!.Code == ApplicationFailureCode.AccessDenied, null);
     }
 
     /// <summary>Los huecos libres, o null si no se han podido leer (no es lo mismo que no tener ninguno).</summary>

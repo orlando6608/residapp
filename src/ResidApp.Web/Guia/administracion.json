@@ -1302,6 +1302,7 @@
         { "p": "«Solo se puede finalizar una cita confirmada cuya hora de inicio ya ha pasado.»", "r": "Espera a que llegue su hora." },
         { "p": "«No hay huecos libres de este equipo dentro del horizonte del servicio. Revisa las franjas y los bloqueos.»", "r": "Añade franjas o retira un bloqueo (ver ADM-38)." },
         { "p": "«No se han podido cargar los huecos libres. Vuelve a intentarlo.» y no está el botón «Reprogramar la cita».", "r": "No se ha podido leer: no significa que no queden huecos. La cita sigue como estaba. Si ya habías escrito el motivo, sigue a la vista (cópialo si quieres conservarlo). Pulsa «Volver a la agenda» y entra otra vez en **Reprogramar**." },
+        { "p": "«No se ha podido cargar la cita. Vuelve a intentarlo.» al pulsar «Reprogramar» o «Cancelar», o «No se ha podido cargar la cita, así que no se ha reprogramado. Vuelve a intentarlo.» (o «…así que no se ha cancelado…») al enviar el formulario.", "r": "No se ha podido leer la cita: no significa que ya no esté confirmada ni que sea de otro centro. No se ha cambiado nada y vuelves a la agenda, en la semana actual; lo que hubieras escrito en el formulario se pierde. Busca la semana de la cita y pulsa otra vez **Reprogramar** o **Cancelar**. Si la agenda tampoco puede leer la semana, enseña además su propio error." },
         { "p": "«No se ha podido comprobar si hay citas pasadas sin cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas pasadas sin finalizar que no estás viendo. Vuelve a abrir la agenda." },
         { "p": "La agenda enseña un error (por ejemplo, «No se ha podido completar la operación.») y ninguna cita de la semana.", "r": "No se ha podido leer la semana: no significa que no haya citas, y por eso no dice «No hay citas esta semana.». Vuelve a abrir la agenda." }
       ],
@@ -1315,7 +1316,10 @@
         "Solo se puede finalizar una cita confirmada cuya hora de inicio ya ha pasado.",
         "Escribe el motivo de la cancelación.",
         "No se ha podido comprobar si hay citas pasadas sin cerrar. Vuelve a intentarlo.",
-        "No se han podido cargar los huecos libres. Vuelve a intentarlo."
+        "No se han podido cargar los huecos libres. Vuelve a intentarlo.",
+        "No se ha podido cargar la cita. Vuelve a intentarlo.",
+        "No se ha podido cargar la cita, así que no se ha reprogramado. Vuelve a intentarlo.",
+        "No se ha podido cargar la cita, así que no se ha cancelado. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-administracion", "titulo": "Citas con la familia" }
     },
@@ -1341,6 +1345,7 @@
         { "p": "«Elige el hueco que propones.» o «Escribe el motivo del cierre.»", "r": "Falta marcar el hueco (son botones de opción, agrupados por día) o escribir el motivo, que es obligatorio." },
         { "p": "«No hay huecos libres de este equipo dentro del horizonte del servicio. Revisa las franjas y los bloqueos.» al proponer un horario.", "r": "Añade franjas o retira un bloqueo (ver ADM-38)." },
         { "p": "«No se han podido cargar los huecos libres. Vuelve a intentarlo.» y no está el botón «Enviar la propuesta».", "r": "No se ha podido leer: no significa que no queden huecos. No se ha enviado la propuesta. Si ya habías escrito el profesional, sigue a la vista. Pulsa «Volver a las solicitudes» y entra otra vez en **Proponer un horario**." },
+        { "p": "«No se ha podido cargar la solicitud. Vuelve a intentarlo.» al pulsar «Proponer un horario» o «Cerrar la solicitud», o «No se ha podido cargar la solicitud, así que no se ha enviado la propuesta. Vuelve a intentarlo.» (o «…así que no se ha cerrado…») al enviar el formulario.", "r": "No se ha podido leer la solicitud: no significa que ya esté atendida ni que sea de otro centro. No se ha cambiado nada y vuelves a las solicitudes; lo que hubieras escrito en el formulario se pierde. Vuelve a abrir las solicitudes y pulsa otra vez **Proponer un horario** o **Cerrar la solicitud**. Si la lista tampoco se puede leer, enseña además su propio error: aunque debajo diga «No hay solicitudes abiertas.», no significa que no las haya." },
         { "p": "«Ese hueco ya no está libre o la solicitud ya no está pendiente. Elige otro hueco; lo que has escrito sigue aquí.»", "r": "Otra persona lo ocupó o ya atendió la solicitud: elige otro." },
         { "p": "«La solicitud ya no está abierta. Vuelve a la bandeja para ver su estado.»", "r": "Ya se cerró o se aceptó." },
         { "p": "«No hay solicitudes abiertas.»", "r": "No hay nada que atender: prueba con «Todas»." }
@@ -1352,7 +1357,10 @@
         "Ese hueco ya no está libre o la solicitud ya no está pendiente.",
         "La solicitud ya no está abierta. Vuelve a la bandeja para ver su estado.",
         "No hay solicitudes abiertas.",
-        "No se han podido cargar los huecos libres. Vuelve a intentarlo."
+        "No se han podido cargar los huecos libres. Vuelve a intentarlo.",
+        "No se ha podido cargar la solicitud. Vuelve a intentarlo.",
+        "No se ha podido cargar la solicitud, así que no se ha enviado la propuesta. Vuelve a intentarlo.",
+        "No se ha podido cargar la solicitud, así que no se ha cerrado. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-administracion", "titulo": "Citas con la familia" }
     },
