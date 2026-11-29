@@ -31,7 +31,7 @@
     "Deshacer el cierre excepcional de un episodio, ni la retirada de un comunicado."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-19",
+  "revisado": "2026-11-29",
   "fichas": [
     {
       "codigo": "DIR-01",
@@ -83,7 +83,7 @@
         { "p": "Un seguimiento escalado a Medicina no sale como seguimiento.", "r": "Aquí consta como escalado a Medicina. En **Indicadores e informe de actividad** sigue contando como seguimiento hasta que se cierra el episodio." },
         { "p": "«No hay episodios abiertos.»", "r": "No hay ninguno abierto en las unidades de tu ámbito, con filtro o sin él. Si los hay pero ninguno cumple el filtro, pone «Ningún episodio coincide con la búsqueda.»." },
         { "p": "«Ahora mismo no se puede mostrar la lista de pendientes.»", "r": "No se ha podido leer la lista, así que no se sabe si hay episodios abiertos. Mira el mensaje de arriba y vuelve a abrir la pantalla." },
-        { "p": "Abro un episodio y vuelvo a la lista de pendientes sin ningún aviso.", "r": "El episodio ya no está abierto, no existe o no es de tu ámbito: la pantalla no distingue el motivo ni lo explica." }
+        { "p": "Abro un episodio y vuelvo a la lista de pendientes sin ningún aviso.", "r": "El episodio ya no está abierto, no existe o no es de tu ámbito: la pantalla no distingue el motivo ni lo explica. Si en cambio sale arriba en rojo «No se ha podido cargar lo que ibas a abrir, así que ves esta otra pantalla. Vuelve a intentarlo.», ha fallado la lectura: vuelve a abrir el episodio." }
       ],
       "rutas": ["Direccion/Pendientes", "Direccion/Episodio"],
       "mensajes": ["No hay episodios abiertos.", "Ningún episodio coincide con la búsqueda.", "Ahora mismo no se puede mostrar la lista de pendientes."],

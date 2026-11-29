@@ -32,6 +32,7 @@ builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add<InvalidIdentifierFilter>();
+    options.Filters.Add<UnreadRedirectNoticeFilter>();
     // Mensajes de enlace del modelo en español (p. ej., un identificador mal escrito); por defecto salen en inglés.
     var messages = options.ModelBindingMessageProvider;
     messages.SetAttemptedValueIsInvalidAccessor((value, field) => $"«{value}» no es un valor válido para {field}.");
@@ -502,6 +503,13 @@ TechnicalFailureLog.Register(app.Services.GetRequiredService<ILoggerFactory>().C
     requestAccessor.HttpContext is { } http
         ? new TechnicalFailureLog.RequestContext(SessionAuthentication.SessionId(http.User), ActiveProfileScopeCookie.Read(http.Request)?.CenterId)
         : null);
+// Fallos de lectura: la petición recuerda que algo ha fallado, para que una vuelta a otra pantalla lo diga (UnreadRedirectNoticeFilter).
+var logFailure = ResidApp.Application.Errors.ApplicationResultRunner.FailureObserver;
+ResidApp.Application.Errors.ApplicationResultRunner.FailureObserver = (error, failure) =>
+{
+    UnreadRedirectNoticeFilter.Record(requestAccessor.HttpContext, failure);
+    logFailure?.Invoke(error, failure);
+};
 
 // La zona del servidor tiene que ser Europe/Madrid (la de Plataforma y la de los centros sin zona elegida): si no, en producción no arranca y en desarrollo avisa.
 ServerTimeZone.Verify(app.Environment, app.Logger);

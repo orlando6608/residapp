@@ -228,7 +228,7 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         var state = await attendance.ReadCenterAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), ct);
         if (!state.Ok)
         {
-            TempData["Error"] = state.Error!.Message;
+            // El Inicio no pinta «Error»: lo dice el aviso general de los fallos de lectura (UnreadRedirectNoticeFilter).
             return RedirectToAction("Index", "Home");
         }
 
