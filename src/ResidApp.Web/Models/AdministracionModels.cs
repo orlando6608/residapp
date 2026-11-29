@@ -190,9 +190,9 @@ public sealed class LinkFamilyFormModel
     public string? Q { get; set; }
 }
 
-/// <summary>Q es el texto buscado (null o corto: todavía no se busca); Candidates, los familiares del centro que lo contienen.</summary>
+/// <summary>Q es el texto buscado (null o corto: todavía no se busca); Candidates, los familiares del centro que lo contienen, o null si no se ha podido buscar.</summary>
 public sealed record LinkFamilyViewModel(
-    AdministrativeResidentSummary Resident, IReadOnlyList<LinkableFamilyMember> Candidates, LinkFamilyFormModel Form, string? Q = null)
+    AdministrativeResidentSummary Resident, IReadOnlyList<LinkableFamilyMember>? Candidates, LinkFamilyFormModel Form, string? Q = null)
 {
     public bool Searched => LinkableFamilySearch.Normalize(Q) is not null;
 }

@@ -330,12 +330,13 @@ public sealed partial class AdministracionController(
         return View(new LinkFamilyViewModel(detail.Resident, await LinkableFamilyAsync(activeScope, form.ResidenteId, form.Q, ct), form, form.Q));
     }
 
-    private async Task<IReadOnlyList<LinkableFamilyMember>> LinkableFamilyAsync(
+    /// <summary>Los familiares del centro que coinciden, o null si no se ha podido buscar (no es lo mismo que no encontrar a nadie).</summary>
+    private async Task<IReadOnlyList<LinkableFamilyMember>?> LinkableFamilyAsync(
         ActiveProfileScopeCookieValue activeScope, Guid residenteId, string? search, CancellationToken ct)
     {
         var result = await service.ListLinkableFamilyAsync(new LinkableFamilyQuery(
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), search), ct);
-        return result.Ok ? result.Value! : [];
+        return result.Ok ? result.Value : null;
     }
 
     /// <summary>ADM-08 (0022): editar nombre, relación, teléfono y correo de un familiar del residente.</summary>

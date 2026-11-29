@@ -870,7 +870,8 @@
       "dudas": [
         { "p": "«Ese familiar ya está vinculado a este residente.»", "r": "No hace falta repetirlo: está en la lista de la ficha." },
         { "p": "«Escribe la relación con el residente.»", "r": "La relación es obligatoria." },
-        { "p": "«Ese familiar ya no está disponible. Búscalo de nuevo.»", "r": "Pulsa Buscar otra vez y elígelo de nuevo." }
+        { "p": "«Ese familiar ya no está disponible. Búscalo de nuevo.»", "r": "Pulsa Buscar otra vez y elígelo de nuevo." },
+        { "p": "Al buscar sale «No se ha podido buscar entre los familiares del centro. Vuelve a intentarlo.» y no están la lista «Familiar» ni el botón «Vincular familiar».", "r": "No se ha podido leer: no significa que la persona no sea ya familiar en el centro, así que no la añadas de nuevo. Pulsa «Buscar» otra vez; «Volver a la ficha» sigue disponible." }
       ],
       "rutas": ["Administracion/Residente", "Administracion/AnadirFamiliar", "Administracion/VincularFamiliar"],
       "mensajes": [
@@ -878,7 +879,8 @@
         "Familiar vinculado. No tiene autorización de acceso hasta que la abras y la actives.",
         "Ese familiar ya está vinculado a este residente.",
         "No hay ningún familiar de contacto prioritario, referente ni tutor legal.",
-        "Escribe la relación con el residente."
+        "Escribe la relación con el residente.",
+        "No se ha podido buscar entre los familiares del centro. Vuelve a intentarlo."
       ],
       "manual": { "id": "familiares-administracion", "titulo": "Familiares, autorizaciones y contacto urgente" },
       "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }

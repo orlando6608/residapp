@@ -51,7 +51,12 @@
             <p class="estado-vacio mb-3">Busca al familiar para vincularlo.</p>
             <a asp-action="Residente" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-secondary btn-lg">Volver a la ficha</a>
         }
-        else if (Model.Candidates.Count == 0)
+        else if (Model.Candidates is not { } candidates)
+        {
+            <div class="alert alert-danger" role="alert">No se ha podido buscar entre los familiares del centro. Vuelve a intentarlo.</div>
+            <a asp-action="Residente" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-secondary btn-lg">Volver a la ficha</a>
+        }
+        else if (candidates.Count == 0)
         {
             <p class="estado-vacio mb-3">Ningún familiar del centro coincide con «@Model.Q», o ya está vinculado a este residente.</p>
             <a asp-action="Residente" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-secondary btn-lg">Volver a la ficha</a>
@@ -67,7 +72,7 @@
                     <label asp-for="Form.FamiliarId" class="form-label"></label>
                     <select asp-for="Form.FamiliarId" class="form-select form-select-lg">
                         <option value="">Elige un familiar</option>
-                        @foreach (var candidate in Model.Candidates)
+                        @foreach (var candidate in candidates)
                         {
                             <option value="@candidate.FamilyId" selected="@(Model.Form.FamiliarId == candidate.FamilyId)">@candidate.DisplayName · @candidate.Phone · @(candidate.ActiveLinks == 0 ? "sin residentes vinculados" : candidate.ActiveLinks == 1 ? "vinculado a 1 residente" : $"vinculado a {candidate.ActiveLinks} residentes")</option>
                         }
