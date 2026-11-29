@@ -22,10 +22,10 @@ public sealed partial class AdministracionController
         var result = await scopeAdmin.ReadAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
         if (!result.Ok)
         {
-            ModelState.AddModelError(string.Empty, result.Error!.Message);
+            ModelState.AddModelError(string.Empty, ReadFailure(result.Error!, "No se ha podido cargar el ámbito del centro. Vuelve a intentarlo."));
         }
 
-        return View(new AdministrationScopeViewModel(result.Value ?? new AdministrationScopeView(false, [])));
+        return View(new AdministrationScopeViewModel(result.Ok ? result.Value : null));
     }
 
     [HttpPost]

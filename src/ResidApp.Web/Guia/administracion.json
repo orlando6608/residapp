@@ -48,13 +48,18 @@
       "dudas": [
         { "p": "«Ahora mismo no se pueden mostrar las cifras de lo que requiere atención.»", "r": "Es un fallo momentáneo al calcularlas; el resto del inicio funciona. Vuelve a abrir el inicio." },
         { "p": "«Ahora mismo no se pueden mostrar algunas cifras de lo que requiere atención.»", "r": "Alguna de las líneas no se ha podido calcular, o no se han podido leer las citas externas sin cubrir o por cerrar (esos bloques lo dicen debajo; ver ADM-47). Puede faltar un aviso: vuelve a abrir el inicio." },
-        { "p": "No veo una tarjeta.", "r": "Las tarjetas del inicio son las del perfil con el que has entrado: comprueba tu ámbito en el menú. El **Panel de gestión** no está en esta pantalla: pulsa **Inicio**, en las migas de pan (ver ADM-55)." }
+        { "p": "No veo una tarjeta.", "r": "Las tarjetas del inicio son las del perfil con el que has entrado: comprueba tu ámbito en el menú. El **Panel de gestión** no está en esta pantalla: pulsa **Inicio**, en las migas de pan (ver ADM-55)." },
+        { "p": "En la tarjeta «Residentes» o «Usuarios», en lugar de la cifra, sale «No se ha podido cargar cuántos residentes hay. Vuelve a intentarlo.» o «No se ha podido cargar cuántas cuentas hay. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya ninguno. Vuelve a abrir el inicio." },
+        { "p": "En «Requiere atención», junto a las citas confirmadas, sale «No se han podido cargar los comunicados a la familia.»", "r": "No se ha podido leer: no significa que no haya comunicados programados ni publicados. Vuelve a abrir el inicio." }
       ],
       "rutas": ["Administracion/Index", "Administracion/Residentes"],
       "mensajes": [
         "No hay nada pendiente.",
         "Ahora mismo no se pueden mostrar las cifras de lo que requiere atención.",
-        "Ahora mismo no se pueden mostrar algunas cifras de lo que requiere atención."
+        "Ahora mismo no se pueden mostrar algunas cifras de lo que requiere atención.",
+        "No se ha podido cargar cuántos residentes hay. Vuelve a intentarlo.",
+        "No se ha podido cargar cuántas cuentas hay. Vuelve a intentarlo.",
+        "No se han podido cargar los comunicados a la familia."
       ],
       "manual": { "id": "residentes-administracion", "titulo": "Residentes y ficha administrativa" }
     },
@@ -243,7 +248,8 @@
         { "para": "Administración", "texto": "Cada ampliación queda en la auditoría con quién y cuándo. El centro tiene que conservar al menos una Administración principal. Si tu centro no tiene ninguna o necesitas recuperar una unidad, lo hace Plataforma (ver PLA-04 y PLA-05)." }
       ],
       "dudas": [
-        { "p": "En «Unidades del centro» no veo la lista ni «Añadir a mi ámbito».", "r": "Tu cuenta no es la Administración principal: la pantalla solo te lo explica. Pídele a quien lo sea que te añada la unidad." },
+        { "p": "En «Unidades del centro» no veo la lista ni «Añadir a mi ámbito», y la pantalla explica que mi perfil trabaja solo sobre las unidades concedidas.", "r": "Tu cuenta no es la Administración principal. Pídele a quien lo sea que te añada la unidad." },
+        { "p": "En «Unidades del centro» sale «No se ha podido cargar el ámbito del centro. Vuelve a intentarlo.»", "r": "No se ha podido leer: la pantalla no muestra las unidades ni dice si eres o no la Administración principal. Vuelve a abrirla." },
         { "p": "«Esa unidad ya está en tu ámbito.»", "r": "No hace falta añadirla." },
         { "p": "No veo «Marcar como Administración principal» ni «Quitar la marca de principal».", "r": "Solo la Administración principal los ve, y nunca en su propia cuenta: tu ficha se ve pero no se cambia. El centro conserva siempre al menos una principal." }
       ],
@@ -251,7 +257,8 @@
       "mensajes": [
         "Unidad añadida a tu ámbito. Queda en la auditoría.",
         "Esa unidad ya está en tu ámbito.",
-        "Marcada como Administración principal."
+        "Marcada como Administración principal.",
+        "No se ha podido cargar el ámbito del centro. Vuelve a intentarlo."
       ],
       "manual": { "id": "usuarios-administracion", "titulo": "Usuarios, perfiles y unidades" }
     },
@@ -304,11 +311,13 @@
         { "para": "Administración", "texto": "El censo incluye los residentes activos de tu ámbito. Cada exportación queda en la auditoría." }
       ],
       "dudas": [
-        { "p": "No hay plantillas de exportación.", "r": "«Aún no hay plantillas de exportación.» Crea una con un fichero de ejemplo de la otra aplicación." }
+        { "p": "No hay plantillas de exportación.", "r": "«Aún no hay plantillas de exportación.» Crea una con un fichero de ejemplo de la otra aplicación." },
+        { "p": "Arriba y en «Con las columnas de otra aplicación» sale «No se han podido cargar las plantillas de exportación. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya plantillas. «Descargar la estructura» y «Descargar el censo de residentes» siguen disponibles; crear una plantilla nueva no se ofrece mientras tanto, porque guardar con el nombre de una existente la sustituiría. Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Administracion/Exportar", "Administracion/ExportarDescargar", "Administracion/ExportarPlantillaAnalizar", "Administracion/ExportarPlantillaGuardar"],
       "mensajes": [
-        "Aún no hay plantillas de exportación."
+        "Aún no hay plantillas de exportación.",
+        "No se han podido cargar las plantillas de exportación. Vuelve a intentarlo."
       ],
       "manual": { "id": "intercambio-administracion", "titulo": "Importar y exportar datos" }
     },
@@ -335,7 +344,8 @@
         { "p": "«Ya existe una cuenta con ese identificador de acceso.»", "r": "Elige otro. Si la persona ya trabaja en otro centro, no se crea otra cuenta: ver ADM-17." },
         { "p": "«Tu ámbito no tiene unidades activas: no puedes conceder ninguna.»", "r": "Crea una unidad (ver ADM-03) o, si no eres la Administración principal, pídele a quien lo sea que te añada unidades (ver ADM-07)." },
         { "p": "«Elige al menos una unidad.»", "r": "Marca por lo menos una en «Unidades»." },
-        { "p": "En «Alta de usuario» sale «No se han podido cargar las unidades. Vuelve a intentarlo.» y no está el botón «Dar de alta».", "r": "No se ha podido leer: no significa que no tengas unidades. Vuelve a abrir la pantalla. Si el aviso sale después de enviar el formulario, lo escrito sigue a la vista, sin las casillas de unidades." }
+        { "p": "En «Alta de usuario» sale «No se han podido cargar las unidades. Vuelve a intentarlo.» y no está el botón «Dar de alta».", "r": "No se ha podido leer: no significa que no tengas unidades. Vuelve a abrir la pantalla. Si el aviso sale después de enviar el formulario, lo escrito sigue a la vista, sin las casillas de unidades." },
+        { "p": "En «Usuarios» sale «No se han podido cargar las cuentas. Vuelve a intentarlo.» y no hay ninguna cuenta.", "r": "No se ha podido leer: no significa que no haya cuentas, nada que revisar ni invitaciones sin usar, aunque llegues desde «Requiere atención». Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Administracion/Usuarios", "Administracion/NuevoUsuario"],
       "mensajes": [
@@ -343,7 +353,8 @@
         "Ya existe una cuenta con ese identificador de acceso.",
         "Tu ámbito no tiene unidades activas: no puedes conceder ninguna.",
         "Elige al menos una unidad.",
-        "No se han podido cargar las unidades. Vuelve a intentarlo."
+        "No se han podido cargar las unidades. Vuelve a intentarlo.",
+        "No se han podido cargar las cuentas. Vuelve a intentarlo."
       ],
       "manual": { "id": "usuarios-administracion", "titulo": "Usuarios, perfiles y unidades" },
       "acceso": { "id": "pedir", "titulo": "Cómo se pide el acceso" }
@@ -659,12 +670,16 @@
       "dudas": [
         { "p": "«No hay residentes en tu ámbito.»", "r": "Aún no hay ninguno dado de alta (ver ADM-19) o importado (ver ADM-08)." },
         { "p": "«Ningún residente coincide con la búsqueda.»", "r": "Quita el filtro con Limpiar o prueba con menos letras." },
-        { "p": "No veo a un residente que di de baja.", "r": "Las bajas no salen aquí: están en «Residentes dados de baja» (ver ADM-25)." }
+        { "p": "No veo a un residente que di de baja.", "r": "Las bajas no salen aquí: están en «Residentes dados de baja» (ver ADM-25)." },
+        { "p": "Sale «No se han podido cargar los residentes. Vuelve a intentarlo.» y no están la lista ni el filtro «Unidad».", "r": "No se ha podido leer: no significa que no haya residentes. Vuelve a abrir la lista." },
+        { "p": "Al filtrar por «Requiere atención» sale «No se ha podido comprobar qué residentes requieren atención. Vuelve a intentarlo.» y no sale ningún residente.", "r": "No se ha podido leer: no significa que nadie tenga nada pendiente. Pulsa «Buscar» otra vez, o «Limpiar» para quitar el filtro." }
       ],
       "rutas": ["Administracion/Residentes", "Administracion/Residente"],
       "mensajes": [
         "No hay residentes en tu ámbito.",
-        "Ningún residente coincide con la búsqueda."
+        "Ningún residente coincide con la búsqueda.",
+        "No se han podido cargar los residentes. Vuelve a intentarlo.",
+        "No se ha podido comprobar qué residentes requieren atención. Vuelve a intentarlo."
       ],
       "manual": { "id": "residentes-administracion", "titulo": "Residentes y ficha administrativa" }
     },
@@ -822,7 +837,8 @@
         { "p": "Una baja sale con «Plazo vencido» o «Vence en menos de 12 meses».", "r": "ResidApp no borra nada por sí sola: conservar la documentación o eliminarla lo decide la dirección médica del centro, que deja constancia de lo que elimine." },
         { "p": "«Esa plaza ya está ocupada, o el estado del residente ha cambiado. Revisa la lista de bajas.»", "r": "Elige otra plaza o vuelve a la lista." },
         { "p": "«Tu ámbito activo no tiene ninguna unidad en la que reactivar al residente.»", "r": "Pide que te añadan una unidad a tu ámbito (ver ADM-07)." },
-        { "p": "Al reactivar sale «No se han podido cargar las unidades. Vuelve a intentarlo.» o «No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.» y solo está «Cancelar».", "r": "No se ha podido leer: no significa que no haya unidades ni plazas libres. Pulsa «Cancelar» para volver a «Residentes dados de baja» y pulsa otra vez «Reactivar»." }
+        { "p": "Al reactivar sale «No se han podido cargar las unidades. Vuelve a intentarlo.» o «No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.» y solo está «Cancelar».", "r": "No se ha podido leer: no significa que no haya unidades ni plazas libres. Pulsa «Cancelar» para volver a «Residentes dados de baja» y pulsa otra vez «Reactivar»." },
+        { "p": "En «Residentes dados de baja» sale «No se han podido cargar los residentes dados de baja. Vuelve a intentarlo.» y no hay lista.", "r": "No se ha podido leer: no significa que no haya bajas ni plazos de conservación vencidos. Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Administracion/Bajas", "Administracion/Reactivar"],
       "mensajes": [
@@ -830,7 +846,8 @@
         "Esa plaza ya está ocupada, o el estado del residente ha cambiado. Revisa la lista de bajas.",
         "Tu ámbito activo no tiene ninguna unidad en la que reactivar al residente.",
         "No se han podido cargar las unidades. Vuelve a intentarlo.",
-        "No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo."
+        "No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.",
+        "No se han podido cargar los residentes dados de baja. Vuelve a intentarlo."
       ],
       "manual": { "id": "residentes-administracion", "titulo": "Residentes y ficha administrativa" },
       "flujo": { "id": "estancia", "titulo": "La estancia cambia: traslado, ingreso y baja" }
@@ -1368,10 +1385,11 @@
         { "p": "«Elige el hueco que propones.» o «Escribe el motivo del cierre.»", "r": "Falta marcar el hueco (son botones de opción, agrupados por día) o escribir el motivo, que es obligatorio." },
         { "p": "«No hay huecos libres de este equipo dentro del horizonte del servicio. Revisa las franjas y los bloqueos.» al proponer un horario.", "r": "Añade franjas o retira un bloqueo (ver ADM-38)." },
         { "p": "«No se han podido cargar los huecos libres. Vuelve a intentarlo.» y no está el botón «Enviar la propuesta».", "r": "No se ha podido leer: no significa que no queden huecos. No se ha enviado la propuesta. Si ya habías escrito el profesional, sigue a la vista. Pulsa «Volver a las solicitudes» y entra otra vez en **Proponer un horario**." },
-        { "p": "«No se ha podido cargar la solicitud. Vuelve a intentarlo.» al pulsar «Proponer un horario» o «Cerrar la solicitud», o «No se ha podido cargar la solicitud, así que no se ha enviado la propuesta. Vuelve a intentarlo.» (o «…así que no se ha cerrado…») al enviar el formulario.", "r": "No se ha podido leer la solicitud: no significa que ya esté atendida ni que sea de otro centro. No se ha cambiado nada y vuelves a las solicitudes; lo que hubieras escrito en el formulario se pierde. Vuelve a abrir las solicitudes y pulsa otra vez **Proponer un horario** o **Cerrar la solicitud**. Si la lista tampoco se puede leer, enseña además su propio error: aunque debajo diga «No hay solicitudes abiertas.», no significa que no las haya." },
+        { "p": "«No se ha podido cargar la solicitud. Vuelve a intentarlo.» al pulsar «Proponer un horario» o «Cerrar la solicitud», o «No se ha podido cargar la solicitud, así que no se ha enviado la propuesta. Vuelve a intentarlo.» (o «…así que no se ha cerrado…») al enviar el formulario.", "r": "No se ha podido leer la solicitud: no significa que ya esté atendida ni que sea de otro centro. No se ha cambiado nada y vuelves a las solicitudes; lo que hubieras escrito en el formulario se pierde. Vuelve a abrir las solicitudes y pulsa otra vez **Proponer un horario** o **Cerrar la solicitud**. Si la lista tampoco se puede leer, sale además «No se han podido cargar las solicitudes de cita. Vuelve a intentarlo.» y no se muestra ninguna: no significa que no las haya." },
         { "p": "«Ese hueco ya no está libre o la solicitud ya no está pendiente. Elige otro hueco; lo que has escrito sigue aquí.»", "r": "Otra persona lo ocupó o ya atendió la solicitud: elige otro." },
         { "p": "«La solicitud ya no está abierta. Vuelve a la bandeja para ver su estado.»", "r": "Ya se cerró o se aceptó." },
-        { "p": "«No hay solicitudes abiertas.»", "r": "No hay nada que atender: prueba con «Todas»." }
+        { "p": "«No hay solicitudes abiertas.»", "r": "No hay nada que atender: prueba con «Todas»." },
+        { "p": "En «Solicitudes de cita» sale «No se han podido cargar las solicitudes de cita. Vuelve a intentarlo.» y no hay ninguna solicitud.", "r": "No se ha podido leer: no significa que no las haya, y por eso no dice «No hay solicitudes abiertas.». Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Administracion/Citas", "Administracion/SolicitudesCitas", "Administracion/ProponerCita", "Administracion/CerrarSolicitudCita"],
       "mensajes": [
@@ -1383,7 +1401,8 @@
         "No se han podido cargar los huecos libres. Vuelve a intentarlo.",
         "No se ha podido cargar la solicitud. Vuelve a intentarlo.",
         "No se ha podido cargar la solicitud, así que no se ha enviado la propuesta. Vuelve a intentarlo.",
-        "No se ha podido cargar la solicitud, así que no se ha cerrado. Vuelve a intentarlo."
+        "No se ha podido cargar la solicitud, así que no se ha cerrado. Vuelve a intentarlo.",
+        "No se han podido cargar las solicitudes de cita. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-administracion", "titulo": "Citas con la familia" }
     },

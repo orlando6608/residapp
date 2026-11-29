@@ -20,7 +20,7 @@ namespace ResidApp.Web.Models;
 /// ámbito con el plazo de conservación vencido o a punto de vencer. Un null en cualquiera de las dos: no se pudo leer. ExternalAppointmentsOverdue son las «por cerrar» (null si no se pudieron leer) y
 /// ExternalAppointmentsOfferedUnread, que no se ha podido comprobar cuáles de las «sin cubrir» ha ofrecido la familia.</summary>
 public sealed record AdministracionInicioViewModel(
-    int Residents, int Accounts, AdministrationOverview? Attention = null, AdministrationCommunicationsSummary? Communications = null,
+    int? Residents, int? Accounts, AdministrationOverview? Attention = null, AdministrationCommunicationsSummary? Communications = null,
     int? AccountsToReview = null, IReadOnlyList<ResidApp.Application.Ports.ExternalAppointmentRecord>? ExternalAppointmentsUncovered = null, DateOnly ExternalAppointmentsToday = default,
     IReadOnlyList<ResidApp.Application.Ports.ExternalAppointmentRecord>? ExternalAppointmentsOverdue = null, IReadOnlySet<Guid>? ExternalAppointmentsOffered = null,
     int? OpenInvitations = null, int ExpiredInvitations = 0, int? RetentionDue = null, bool ExternalAppointmentsOfferedUnread = false)
@@ -476,7 +476,7 @@ public sealed record UnlinkFamilyViewModel(
     AdministrativeResidentSummary Resident, ResidentFamilyMember Member, UnlinkFamilyFormModel Form, bool OnlyEmergencyContact = false);
 
 /// <summary>CJ, 2026-10-07: las unidades del centro vistas por una Administración y si esta es la principal.</summary>
-public sealed record AdministrationScopeViewModel(ResidApp.Application.UseCases.AdministrationScopeView View);
+public sealed record AdministrationScopeViewModel(ResidApp.Application.UseCases.AdministrationScopeView? View);
 
 /// <summary>Hora de publicación y margen de los comunicados a la familia del centro (script 0051; CJ, 2026-10-10). Version es la leída: si otra
 /// persona cambió el horario entretanto, el guardado se rechaza.</summary>

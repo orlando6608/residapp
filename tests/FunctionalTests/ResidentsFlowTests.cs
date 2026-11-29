@@ -3312,6 +3312,66 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task ListasDeAdministracionIlegibles_NoDicenQueNoHayaNadaNiEnsenanCeros_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+
+        async Task<string> FailingPageAsync(Action<IServiceCollection> failure, string url)
+        {
+            var client = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(failure)).CreateClient();
+            (await SesionTests.PostLoginAsync(client, seed.ExternalSubject)).EnsureSuccessStatusCode();
+            return WebUtility.HtmlDecode(await client.GetStringAsync(url));
+        }
+
+        static Action<IServiceCollection> Failing<TPort>(string method) where TPort : class => services => FailMethod<TPort>(services, method);
+        // Los puertos del ámbito y de los comunicados se registran con una fábrica: se envuelven a mano.
+        static Action<IServiceCollection> Wrapped<TPort, TImplementation>(string method) where TPort : class where TImplementation : class, TPort =>
+            services => services.AddScoped(provider =>
+            {
+                var proxy = DispatchProxy.Create<TPort, FailingMethod>();
+                var settings = (FailingMethod)(object)proxy;
+                settings.Target = provider.GetRequiredService<TImplementation>();
+                settings.Method = method;
+                return proxy;
+            });
+
+        var residents = Failing<IAdministracionResidentDirectory>(nameof(IAdministracionResidentDirectory.ListAsync));
+        var accounts = Failing<IProfessionalAccountDirectory>(nameof(IProfessionalAccountDirectory.ListAsync));
+        var screens = new (string Url, Action<IServiceCollection> Failure, string Error, string[] NotSaid)[]
+        {
+            ("/Administracion/Residentes", residents, "No se han podido cargar los residentes. Vuelve a intentarlo.", ["No hay residentes en tu ámbito."]),
+            ("/Administracion/Residentes?atencion=SinContactoUrgente",
+                Failing<IAdministracionResidentDirectory>(nameof(IAdministracionResidentDirectory.ListAttentionAsync)),
+                "No se ha podido comprobar qué residentes requieren atención. Vuelve a intentarlo.", ["Ningún residente coincide", "No hay residentes en tu ámbito."]),
+            ("/Administracion/Usuarios", accounts, "No se han podido cargar las cuentas. Vuelve a intentarlo.", ["No hay cuentas con perfil"]),
+            ("/Administracion/Usuarios?invitacion=true", accounts, "No se han podido cargar las cuentas. Vuelve a intentarlo.", ["No hay ninguna invitación sin usar."]),
+            ("/Administracion/Usuarios?revisar=true", accounts, "No se han podido cargar las cuentas. Vuelve a intentarlo.", ["No hay ninguna cuenta que revisar."]),
+            ("/Administracion/Bajas", Failing<IResidentStatusDirectory>(nameof(IResidentStatusDirectory.ListDischargedAsync)),
+                "No se han podido cargar los residentes dados de baja. Vuelve a intentarlo.", ["No hay residentes dados de baja"]),
+            ("/Administracion/SolicitudesCitas", Failing<IAppointmentRequestRepository>(nameof(IAppointmentRequestRepository.ListAsync)),
+                "No se han podido cargar las solicitudes de cita. Vuelve a intentarlo.", ["No hay solicitudes"]),
+            ("/Administracion/Exportar", Failing<IExchangeDirectory>(nameof(IExchangeDirectory.ListTemplatesAsync)),
+                "No se han podido cargar las plantillas de exportación. Vuelve a intentarlo.", ["Aún no hay plantillas", "Analizar el fichero</button>"]),
+            ("/Administracion/AmbitoCentro", Wrapped<IAdministrationScopeDirectory, SqlAdministrationScope>(nameof(IAdministrationScopeDirectory.IsPrincipalAsync)),
+                "No se ha podido cargar el ámbito del centro. Vuelve a intentarlo.", ["trabaja solo sobre las unidades", "El centro no tiene unidades activas."]),
+            ("/Administracion", residents, "No se ha podido cargar cuántos residentes hay. Vuelve a intentarlo.", ["residentes en tu ámbito</span>"]),
+            ("/Administracion", accounts, "No se ha podido cargar cuántas cuentas hay. Vuelve a intentarlo.", ["cuentas con perfil en el centro</span>"]),
+            ("/Administracion", Wrapped<IFamilyCommunicationDirectory, SqlFamilyCommunicationPublication>(nameof(IFamilyCommunicationDirectory.ListAsync)),
+                "No se han podido cargar los comunicados a la familia.", ["Comunicados a la familia: 0 programados"]),
+        };
+        foreach (var screen in screens)
+        {
+            var readable = WebUtility.HtmlDecode(await admin.GetStringAsync(screen.Url));
+            Assert.DoesNotContain(screen.Error, readable);
+
+            var unread = await FailingPageAsync(screen.Failure, screen.Url);
+            Assert.Contains(screen.Error, unread);
+            Assert.All(screen.NotSaid, text => Assert.DoesNotContain(text, unread));
+        }
+    }
+
+    [Fact]
     public async Task CitasExternas_AdministracionRegistra_EnfermeriaConPermiso_MedicinaSoloVe_AuxiliarNo_ConLaAppEntera()
     {
         // Citas externas, PR 2 (script 0101): Administración registra y cambia siempre; Enfermería, solo con el permiso EXTERNAL_APPOINTMENT_MANAGE que le da Administración; Medicina

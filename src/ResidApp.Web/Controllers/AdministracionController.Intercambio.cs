@@ -96,7 +96,7 @@ public sealed partial class AdministracionController
         var templates = await intercambio.ListExportTemplatesAsync(Query(activeScope), ct);
         if (!templates.Ok)
         {
-            ModelState.AddModelError(string.Empty, templates.Error!.Message);
+            ModelState.AddModelError(string.Empty, ReadFailure(templates.Error!, "No se han podido cargar las plantillas de exportación. Vuelve a intentarlo."));
         }
 
         return View(new ExportViewModel(templates.Value ?? [],

@@ -52,7 +52,11 @@
 <section class="card mb-3" aria-labelledby="formato-otra">
     <div class="card-body">
         <h2 class="h5 card-title" id="formato-otra">Con las columnas de otra aplicación</h2>
-        @if (Model.Templates.Count == 0)
+        @if (Model.Templates.Count == 0 && !ViewData.ModelState.IsValid)
+        {
+            <p class="text-danger mb-0">No se han podido cargar las plantillas de exportación. Vuelve a intentarlo.</p>
+        }
+        else if (Model.Templates.Count == 0)
         {
             <p class="text-muted mb-0">Aún no hay plantillas de exportación. Crea una abajo con un fichero de ejemplo de la otra aplicación.</p>
         }
@@ -83,38 +87,45 @@
 <section class="card mb-3" aria-labelledby="nueva-plantilla">
     <div class="card-body">
         <h2 class="h5 card-title" id="nueva-plantilla">Nueva plantilla de exportación</h2>
-        <p class="text-body-secondary small">
-            Sube un fichero de ejemplo de la otra aplicación (por ejemplo, la plantilla que usa para importar): solo se leen los nombres de
-            sus columnas. Después elige qué dato de ResidApp va en cada una y guarda la plantilla.
-        </p>
-        <form asp-action="ExportarPlantillaAnalizar" method="post" enctype="multipart/form-data" data-intercambio>
-            <fieldset class="mb-3">
-                <legend class="form-label fs-6">Qué exporta</legend>
-                <div class="d-flex flex-wrap gap-2">
-                    @foreach (var entity in Enum.GetValues<ExchangeEntity>())
-                    {
-                        <span class="chip-par">
-                            <input class="btn-check" type="radio" name="Entidad" id="exportar-entidad-@entity" autocomplete="off" value="@entity"
-                                   checked="@(entity == ExchangeEntity.Residentes)" data-intercambio-reinicio />
-                            <label class="btn btn-outline-secondary chip" for="exportar-entidad-@entity">@EnumDisplay.Label(entity)</label>
-                        </span>
-                    }
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <p class="mb-0">Mientras no se puedan leer las plantillas no se puede crear ninguna: al guardar con el nombre de una que ya existe, la sustituiría.</p>
+        }
+        else
+        {
+            <p class="text-body-secondary small">
+                Sube un fichero de ejemplo de la otra aplicación (por ejemplo, la plantilla que usa para importar): solo se leen los nombres de
+                sus columnas. Después elige qué dato de ResidApp va en cada una y guarda la plantilla.
+            </p>
+            <form asp-action="ExportarPlantillaAnalizar" method="post" enctype="multipart/form-data" data-intercambio>
+                <fieldset class="mb-3">
+                    <legend class="form-label fs-6">Qué exporta</legend>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var entity in Enum.GetValues<ExchangeEntity>())
+                        {
+                            <span class="chip-par">
+                                <input class="btn-check" type="radio" name="Entidad" id="exportar-entidad-@entity" autocomplete="off" value="@entity"
+                                       checked="@(entity == ExchangeEntity.Residentes)" data-intercambio-reinicio />
+                                <label class="btn btn-outline-secondary chip" for="exportar-entidad-@entity">@EnumDisplay.Label(entity)</label>
+                            </span>
+                        }
+                    </div>
+                </fieldset>
+                <div class="mb-3">
+                    <label for="fichero-ejemplo" class="form-label">Fichero de ejemplo</label>
+                    <input type="file" id="fichero-ejemplo" name="Fichero" class="form-control form-control-lg" accept=".csv,.txt,.xls,.xlsx" required
+                           aria-describedby="ayuda-fichero-ejemplo" data-intercambio-reinicio />
+                    <div id="ayuda-fichero-ejemplo" class="form-text">CSV, XLS o XLSX con los nombres de las columnas en la primera fila.</div>
                 </div>
-            </fieldset>
-            <div class="mb-3">
-                <label for="fichero-ejemplo" class="form-label">Fichero de ejemplo</label>
-                <input type="file" id="fichero-ejemplo" name="Fichero" class="form-control form-control-lg" accept=".csv,.txt,.xls,.xlsx" required
-                       aria-describedby="ayuda-fichero-ejemplo" data-intercambio-reinicio />
-                <div id="ayuda-fichero-ejemplo" class="form-text">CSV, XLS o XLSX con los nombres de las columnas en la primera fila.</div>
-            </div>
-            <div class="d-grid d-md-flex justify-content-md-end">
-                @* Sin validar en el navegador: el nombre de la plantilla, obligatorio al guardar, todavía puede estar vacío. *@
-                <button type="submit" class="btn btn-primary btn-lg" formnovalidate>Analizar el fichero</button>
-            </div>
-            <p class="text-body-secondary mt-2" role="status" data-intercambio-estado></p>
-            <div data-intercambio-emparejamiento></div>
-            <div data-intercambio-informe></div>
-        </form>
+                <div class="d-grid d-md-flex justify-content-md-end">
+                    @* Sin validar en el navegador: el nombre de la plantilla, obligatorio al guardar, todavía puede estar vacío. *@
+                    <button type="submit" class="btn btn-primary btn-lg" formnovalidate>Analizar el fichero</button>
+                </div>
+                <p class="text-body-secondary mt-2" role="status" data-intercambio-estado></p>
+                <div data-intercambio-emparejamiento></div>
+                <div data-intercambio-informe></div>
+            </form>
+        }
     </div>
 </section>
 

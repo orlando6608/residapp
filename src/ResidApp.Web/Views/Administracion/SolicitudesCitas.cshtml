@@ -34,7 +34,11 @@
 }
 <div asp-validation-summary="All" class="text-danger"></div>
 
-@if (Model.Requests.Count == 0)
+@if (Model.Requests.Count == 0 && !ViewData.ModelState.IsValid)
+{
+    @* Con un fallo de lectura no se afirma que no haya nada: el motivo sale arriba. *@
+}
+else if (Model.Requests.Count == 0)
 {
     <p class="estado-vacio">@(Model.OnlyOpen ? "No hay solicitudes abiertas." : "No hay solicitudes.")</p>
 }

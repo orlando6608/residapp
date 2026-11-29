@@ -24,7 +24,7 @@ public sealed partial class AdministracionController
         var result = await statuses.ListDischargedAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
         if (!result.Ok)
         {
-            ModelState.AddModelError(string.Empty, result.Error!.Message);
+            ModelState.AddModelError(string.Empty, ReadFailure(result.Error!, "No se han podido cargar los residentes dados de baja. Vuelve a intentarlo."));
         }
 
         return View(new DischargedResidentsViewModel(result.Value ?? [], CenterTime.Today));
