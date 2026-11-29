@@ -15,14 +15,16 @@ public sealed class SoloCentroDeDiaAttribute : ActionFilterAttribute
 
     public override void OnActionExecuting(ActionExecutingContext context)
     {
-        if (CurrentCenterService.IsDayCenter)
+        var unread = UnreadCenterData.TypeUnread(context.HttpContext);
+        if (!unread && CurrentCenterService.IsDayCenter)
         {
             return;
         }
 
         if (context.Controller is Controller controller)
         {
-            controller.TempData["Error"] = Aviso;
+            // El Inicio solo pinta «ErrorInicio».
+            controller.TempData["ErrorInicio"] = unread ? UnreadCenterData.TypeBlocked : Aviso;
         }
 
         context.Result = new RedirectToActionResult("Index", "Home", null);

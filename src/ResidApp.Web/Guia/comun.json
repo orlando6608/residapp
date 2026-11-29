@@ -378,6 +378,28 @@
       "rutas": ["Home/Index"],
       "mensajes": [],
       "manual": { "id": "apariencia", "titulo": "Apariencia: colores, modo claro y modo oscuro" }
+    },
+    {
+      "codigo": "TOD-13",
+      "pregunta": "¿Cómo sigo si ResidApp no ha podido comprobar la hora o el tipo de mi centro?",
+      "palabras": ["aviso en rojo", "hora del centro", "zona horaria", "residencia", "centro de día", "no se ha podido comprobar"],
+      "permisos": [],
+      "antes": ["El aviso sale arriba, en rojo, en las pantallas del personal y de la familia, y también al imprimirlas."],
+      "pasos": [
+        { "texto": "Lee cuál de los dos avisos es: el de la hora o el del tipo de centro." },
+        { "texto": "Vuelve a abrir la pantalla." },
+        { "texto": "Si algo no se guardó, envíalo cuando el aviso ya no salga y revisa antes la hora." }
+      ],
+      "despues": [
+        { "para": "Tú", "texto": "Mientras no se pueda comprobar la hora, no se guarda lo que depende de ella. Mientras no se pueda comprobar el tipo, las habitaciones y las plazas y la asistencia no se abren." }
+      ],
+      "dudas": [
+        { "p": "«No se ha podido comprobar la hora de tu centro: las horas pueden no ser las del centro y algunas no se pueden guardar ahora. Vuelve a intentarlo.»", "r": "Las horas se enseñan con la de la península. No se guardan los bloqueos de citas, las propuestas, reservas y cambios de hora de una cita, ni los contactos y llamadas del protocolo urgente. Las horas que se guardan tal como se escriben (franjas, turnos, citas externas, hora prevista, horario de los comunicados) sí." },
+        { "p": "«No se ha podido comprobar si tu centro es una Residencia o un Centro de Día: pueden salir o faltar opciones. Vuelve a intentarlo.»", "r": "Las pantallas pueden salir como las de una Residencia. Habitaciones y plazas y la asistencia no se abren ni guardan nada, y el horario de los comunicados no enseña el sugerido. Lo demás funciona." }
+      ],
+      "rutas": ["Home/Index"],
+      "mensajes": [],
+      "manual": { "id": "apariencia", "titulo": "Apariencia: colores, modo claro y modo oscuro" }
     }
   ]
 }

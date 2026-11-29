@@ -153,7 +153,8 @@
         { "p": "«Ese hueco ya no está libre. Elige otro.»", "r": "Otra familia lo ocupó justo antes. Elige uno de los que quedan." },
         { "p": "«No se ha podido confirmar: el hueco ya no está libre, ya tienes una cita próxima con ese equipo o ya no se puede cambiar. Elige otro hueco o revisa tus citas.»", "r": "No se ha creado la cita. Mira «Mis citas»: si ya tienes una próxima con ese equipo, no se puede reservar otra." },
         { "p": "«Ahora mismo no hay huecos libres. Prueba otro día o llama por teléfono al centro.»", "r": "Vuelve a mirar más tarde o llama al centro." },
-        { "p": "«El centro todavía no ha habilitado ninguna modalidad de cita. Llama por teléfono al centro.»", "r": "El centro no ofrece citas desde el portal por ahora. Pídela por teléfono." }
+        { "p": "«El centro todavía no ha habilitado ninguna modalidad de cita. Llama por teléfono al centro.»", "r": "El centro no ofrece citas desde el portal por ahora. Pídela por teléfono." },
+        { "p": "«No se ha podido comprobar la hora de tu centro, así que no se ha confirmado la cita. Vuelve a intentarlo.»", "r": "No se ha reservado nada. Vuelve a intentarlo cuando ya no salga el aviso de la hora, o llama al centro." }
       ],
       "rutas": ["PortalFamiliar/Citas", "PortalFamiliar/NuevaCita", "PortalFamiliar/RevisarCita", "PortalFamiliar/ReservarCita", "PortalFamiliar/Cita"],
       "mensajes": [
@@ -161,7 +162,7 @@
         "Ese hueco ya no está libre. Elige otro.",
         "No se ha podido confirmar: el hueco ya no está libre, ya tienes una cita próxima con ese equipo o ya no se puede cambiar.",
         "Ahora mismo no hay huecos libres. Prueba otro día o llama por teléfono al centro.",
-        "El centro todavía no ha habilitado ninguna modalidad de cita. Llama por teléfono al centro."
+        "El centro todavía no ha habilitado ninguna modalidad de cita. Llama por teléfono al centro.", "No se ha podido comprobar la hora de tu centro, así que no se ha confirmado la cita."
       ],
       "manual": { "id": "portal-familiar", "titulo": "Portal Familiar" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }
@@ -264,7 +265,8 @@
         { "p": "El centro ha cambiado o cancelado mi cita y me llega un correo.", "r": "Puede llegarte un correo genérico, «Tienes un cambio en una cita en ResidApp», sin día ni hora: los ves al entrar en el portal. Sale de no-responder@avisos.residapp.es; si no lo ves, mira el correo no deseado. No sustituye a la llamada del centro." },
         { "p": "Me llega un correo «Tienes una cita mañana en ResidApp».", "r": "Es el recordatorio del día antes de una cita confirmada que reservaste. No dice la hora ni ningún detalle: los ves al entrar en el portal. Sale de no-responder@avisos.residapp.es; si no lo ves, mira el correo no deseado. No sustituye a la llamada del centro." },
         { "p": "«Ahora mismo el centro no ofrece reservar citas desde el portal.» al pulsar «Reprogramar».", "r": "Reprogramar solo funciona si el centro tiene la reserva directa activa. Cancelar sí puedes, y para cambiarla, llama por teléfono al centro." },
-        { "p": "El centro ha desactivado las citas del portal.", "r": "Ya no puedes reservar, pero las citas que ya tenías confirmadas se siguen viendo y se pueden cancelar." }
+        { "p": "El centro ha desactivado las citas del portal.", "r": "Ya no puedes reservar, pero las citas que ya tenías confirmadas se siguen viendo y se pueden cancelar." },
+        { "p": "«No se ha podido comprobar la hora de tu centro, así que no se ha cambiado la cita. Vuelve a intentarlo.»", "r": "La cita que tenías sigue como estaba. Cancelarla sí funciona; para cambiarla, vuelve a intentarlo o llama al centro." }
       ],
       "rutas": ["PortalFamiliar/Citas", "PortalFamiliar/Cita", "PortalFamiliar/NuevaCita", "PortalFamiliar/RevisarCita", "PortalFamiliar/ReservarCita", "PortalFamiliar/ConfirmarCancelarCita", "PortalFamiliar/CancelarCita"],
       "mensajes": [
@@ -275,7 +277,7 @@
         "Tienes un cambio en una cita en ResidApp",
         "Tienes una cita mañana en ResidApp",
         "no-responder@avisos.residapp.es",
-        "Ahora mismo el centro no ofrece reservar citas desde el portal."
+        "Ahora mismo el centro no ofrece reservar citas desde el portal.", "No se ha podido comprobar la hora de tu centro, así que no se ha cambiado la cita."
       ],
       "manual": { "id": "portal-familiar", "titulo": "Portal Familiar" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }

@@ -23,7 +23,7 @@
     "Corregir o anular un cierre o un cambio ya registrado, ni ver qué ha pasado después con él."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-28",
+  "revisado": "2026-11-29",
   "fichas": [
     {
       "codigo": "AUX-01",
@@ -323,7 +323,8 @@
         { "p": "Una persona que debería salir no sale.", "r": "Solo salen las personas de tus unidades. Una persona suspendida por un ingreso hospitalario no sale." },
         { "p": "Una persona tiene una ausencia programada y no sé si anotarla.", "r": "Sale como «Ausencia programada». Si ese día vino, anota **Vino**: lo anotado manda sobre la ausencia." },
         { "p": "No me deja anotar un día.", "r": "No se anotan días futuros. Tampoco un día anterior a aquel en que se creó la ficha de la persona en el centro, ni siquiera Enfermería o Medicina: su fila dice «Ese día todavía no tenía ficha en el centro: no se puede anotar.» y no tiene **Vino** ni **No vino**. Auxiliar solo puede anotar o corregir hasta 7 días atrás: para un día más antiguo en que la persona ya tenía ficha, pídelo a Enfermería o Medicina." },
-        { "p": "Una persona no tiene el enlace «Ver su pauta».", "r": "Todavía no tiene pauta: se la espera todos los días. La fijan Enfermería o Administración." }
+        { "p": "Una persona no tiene el enlace «Ver su pauta».", "r": "Todavía no tiene pauta: se la espera todos los días. La fijan Enfermería o Administración." },
+        { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha guardado nada y vuelves al Inicio. No significa que la asistencia esté desactivada: vuelve a intentarlo." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Anotar", "Asistencia/Pauta"],
       "mensajes": [

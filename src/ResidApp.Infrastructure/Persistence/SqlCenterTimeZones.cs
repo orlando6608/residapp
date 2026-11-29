@@ -97,6 +97,13 @@ public sealed class SqlCenterTimeZones(SqlConnectionFactory connections) : ICent
         transaction.Commit();
     }
 
+    /// <summary>La zona vigente del centro (sin fila, la de la península), leída en la transacción de quien va a guardar un instante calculado con ella: no vale la de la petición, que con un fallo
+    /// de lectura es la de la península. Si aquí no se puede leer, falla y no se guarda nada.</summary>
+    internal static async Task<TimeZoneInfo> ReadEffectiveAsync(IDbConnection connection, IDbTransaction transaction, CenterId centerId, CancellationToken ct) =>
+        TimeZoneInfo.FindSystemTimeZoneById(await connection.ExecuteScalarAsync<string?>(new CommandDefinition(
+            "SELECT TOP (1) zona_codigo FROM dbo.zonas_centro WHERE centro_id = @CenterId ORDER BY numero DESC",
+            new { CenterId = centerId.Value }, transaction, cancellationToken: ct)) ?? CenterTimeZoneRules.DefaultZoneCode);
+
     /// <summary>La fila de alta de un centro nuevo, dentro de la transacción de su creación.</summary>
     internal static Task<Guid> InsertCreationAsync(
         SqlConnection connection, SqlTransaction transaction, CenterId centerId, string zoneCode, PlatformAccess access, DateTimeOffset occurredAt, CancellationToken ct) =>

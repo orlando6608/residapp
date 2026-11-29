@@ -12,6 +12,8 @@ using Microsoft.Extensions.Hosting;
 using ResidApp.Application.Ports;
 using ResidApp.Infrastructure.Persistence;
 using ResidApp.Shared;
+using ResidApp.Web.Models;
+using ResidApp.Web.Security;
 
 namespace ResidApp.FunctionalTests;
 
@@ -1895,6 +1897,180 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains(notChecked, page);
         Assert.DoesNotContain("asp-action=\"MarcarPrincipal\"", page);
         Assert.DoesNotContain("/Administracion/MarcarPrincipal", page);
+    }
+
+    /// <summary>La zona horaria del centro no se puede leer. Su puerto se registra con una fábrica: se envuelve a mano.</summary>
+    internal static void BreakCenterZone(IServiceCollection services) =>
+        BreakWrapped<ICenterTimeZoneDirectory, SqlCenterTimeZones>(services, nameof(ICenterTimeZoneDirectory.FindZoneCodeForScopeAsync));
+
+    /// <summary>El tipo de servicio del centro no se puede leer.</summary>
+    internal static void BreakCenterType(IServiceCollection services) =>
+        BreakWrapped<ICenterServiceTypeDirectory, SqlCenterServiceTypes>(services, nameof(ICenterServiceTypeDirectory.FindForScopeAsync));
+
+    private static void BreakWrapped<TPort, TImplementation>(IServiceCollection services, string method) where TPort : class where TImplementation : class, TPort =>
+        services.AddScoped(provider =>
+        {
+            var proxy = DispatchProxy.Create<TPort, FailingMethod>();
+            var settings = (FailingMethod)(object)proxy;
+            settings.Target = provider.GetRequiredService<TImplementation>();
+            settings.Method = method;
+            return proxy;
+        });
+
+    [Theory]
+    [InlineData("Enfermeria")]
+    [InlineData("Medicina")]
+    public async Task SinLaZonaDelCentro_NoSeGuardanHorasEscritas_YElInformeDeDerivacionLoDice_ConLaAppEntera(string area)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Zona Ilegible {area}");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        var doctorSubject = await GrantMedicineAsync(seed);
+        var doctor = await LoginAsync(doctorSubject);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        async Task<string> PostAsync(HttpClient client, string url, string page, Dictionary<string, string> fields)
+        {
+            fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+            return WebUtility.HtmlDecode(await (await client.PostAsync(url, new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        }
+
+        var registerPage = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
+        var detailPage = await PostAsync(nurse, "/Enfermeria/RegistrarEvento", registerPage, new()
+        {
+            ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Disnea brusca (prueba funcional).", ["Clasificacion"] = "Ordinario",
+        });
+        var eventId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+        Task<int> RevisionNowAsync() => connection.ExecuteScalarAsync<int>("SELECT revision FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId });
+        async Task<Dictionary<string, string>> Fields(string prefix, params (string Name, string Value)[] fields)
+        {
+            var result = new Dictionary<string, string> { [$"{prefix}.EventoId"] = eventId.ToString(), [$"{prefix}.Revision"] = (await RevisionNowAsync()).ToString() };
+            foreach (var (name, value) in fields)
+            {
+                result[$"{prefix}.{name}"] = value;
+            }
+            return result;
+        }
+        async Task StartAsync(HttpClient client, string url, string page) => await PostAsync(client, url, page, new()
+        {
+            ["eventoId"] = eventId.ToString(), ["revision"] = (await RevisionNowAsync()).ToString(),
+        });
+
+        await StartAsync(nurse, "/Enfermeria/EmpezarValoracion", detailPage);
+        await PostAsync(nurse, "/Enfermeria/Valoracion", await nurse.GetStringAsync($"/Enfermeria/Valoracion?eventoId={eventId}"),
+            await Fields("Form", ("Hallazgos", "Crepitantes.")));
+        if (area == "Medicina")
+        {
+            await PostAsync(nurse, "/Enfermeria/Escalar", await nurse.GetStringAsync($"/Enfermeria/Escalar?eventoId={eventId}"), await Fields("Form", ("Motivo", "Desaturación.")));
+            await StartAsync(doctor, "/Medicina/EmpezarValoracion", await doctor.GetStringAsync($"/Medicina/Escalado?eventoId={eventId}"));
+            await PostAsync(doctor, "/Medicina/Valoracion", await doctor.GetStringAsync($"/Medicina/Valoracion?eventoId={eventId}"),
+                await Fields("Form", ("HallazgosExploracion", "Crepitantes bibasales.")));
+        }
+        var working = area == "Medicina" ? doctor : nurse;
+        await PostAsync(working, $"/{area}/ActivarProtocolo", await working.GetStringAsync($"/{area}/ActivarProtocolo?eventoId={eventId}"), await Fields("Form"));
+
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(BreakCenterZone)).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, area == "Medicina" ? doctorSubject : nurseSubject)).EnsureSuccessStatusCode();
+        var protocolUrl = $"/{area}/Protocolo?eventoId={eventId}";
+        Task<int> EntriesAsync() => connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.protocolo_urgente_registros registro JOIN dbo.protocolos_urgentes protocolo ON protocolo.id = registro.protocolo_id WHERE protocolo.evento_id = @eventId", new { eventId });
+        var now = DateTime.Now.AddMinutes(-5).ToString("yyyy-MM-ddTHH:mm");
+
+        Assert.DoesNotContain(UnreadCenterData.ZoneNotice, WebUtility.HtmlDecode(await working.GetStringAsync(protocolUrl)));
+        var protocol = await failing.GetStringAsync(protocolUrl);
+        Assert.Contains(UnreadCenterData.ZoneNotice, WebUtility.HtmlDecode(protocol));
+        // «Ahora» solo se precarga cuando se sabe la hora del centro.
+        const string prefilledContact = "name=\"Form\\.ContactadoEn\"[^>]*value=\"\\d";
+        Assert.Matches(prefilledContact, await working.GetStringAsync(protocolUrl));
+        Assert.DoesNotMatch(prefilledContact, protocol);
+        var contact = await PostAsync(failing, $"/{area}/Protocolo", protocol,
+            await Fields("Form", ("Tipo", "Contacto"), ("Servicio", "SEM"), ("ContactadoEn", now), ("Texto", "Aviso ya escrito")));
+        Assert.Contains(UnreadCenterData.TimeNotSaved, contact);
+        Assert.Contains("Aviso ya escrito", contact);
+        Assert.Equal(0, await EntriesAsync());
+        // Lo que no lleva hora se sigue anotando.
+        await PostAsync(failing, $"/{area}/Protocolo", protocol, await Fields("Form", ("Tipo", "Evolucion"), ("Texto", "Sigue igual.")));
+        Assert.Equal(1, await EntriesAsync());
+
+        // El informe se firma igual y lo dice.
+        var referral = await failing.GetStringAsync($"/{area}/Derivar?eventoId={eventId}");
+        var preview = await PostAsync(failing, $"/{area}/Derivar", referral, await Fields("Form",
+            ("OperacionId", ExtractValue(referral, "Form.OperacionId")), ("Motivo", "Desaturación que no remonta."), ("Accion", "VistaPrevia")));
+        Assert.Contains(ReferralDisplay.ZoneUnreadLine, preview);
+        var signed = await PostAsync(failing, $"/{area}/Derivar", preview, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = ExtractValue(preview, "Form.Revision"), ["Form.OperacionId"] = ExtractValue(preview, "Form.OperacionId"),
+            ["Form.Motivo"] = ExtractValue(preview, "Form.Motivo"), ["Form.InformacionAdicional"] = "", ["Form.Comunicaciones"] = "",
+            ["Form.Huella"] = ExtractValue(preview, "Form.Huella"), ["Form.Accion"] = "Firmar",
+        });
+        Assert.Contains("Informe de derivación firmado.", signed);
+        Assert.Contains("No se ha podido comprobar la hora del centro", await connection.ExecuteScalarAsync<string>(
+            "SELECT contenido_json FROM dbo.informes_derivacion WHERE evento_id = @eventId", new { eventId }));
+
+        const string prefilledCall = "name=\"Call\\.LlamadoEn\"[^>]*value=\"\\d";
+        Assert.Matches(prefilledCall, await working.GetStringAsync(protocolUrl));
+        var signedProtocol = await failing.GetStringAsync(protocolUrl);
+        Assert.DoesNotMatch(prefilledCall, signedProtocol);
+        var call = await PostAsync(failing, $"/{area}/IntentoLlamada", signedProtocol,
+            await Fields("Call", ("Contacto", "Familiar de prueba"), ("LlamadoEn", now), ("Resultado", "Contactado"), ("Nota", "Nota ya escrita")));
+        Assert.Contains(UnreadCenterData.TimeNotSaved, call);
+        Assert.Contains("Nota ya escrita", call);
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.intentos_llamada_familia llamada JOIN dbo.informes_derivacion informe ON informe.id = llamada.informe_id WHERE informe.evento_id = @eventId", new { eventId }));
+    }
+
+    [Fact]
+    public async Task SinLaZonaDelCentro_ElComunicadoSeProgramaConLaHoraDelCentro_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Comunicado Canarias");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.zonas_centro (id, centro_id, numero, zona_codigo, motivo_codigo, franjas_afectadas, citas_afectadas, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+            SELECT NEWID(), @CenterId, ISNULL(MAX(numero), 0) + 1, 'Atlantic/Canary', CASE WHEN MAX(numero) IS NULL THEN 'ALTA' ELSE 'CAMBIO_DE_UBICACION' END, 0, 0,
+                   (SELECT id FROM dbo.cuentas WHERE sujeto_externo = @ExternalSubject), 'PLATAFORMA', SYSUTCDATETIME()
+              FROM dbo.zonas_centro WHERE centro_id = @CenterId
+            """, new { seed.CenterId, seed.ExternalSubject });
+        async Task<string> PostAsync(HttpClient client, string url, string page, Dictionary<string, string> fields)
+        {
+            fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+            return WebUtility.HtmlDecode(await (await client.PostAsync(url, new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        }
+
+        var registerPage = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
+        var detailPage = await PostAsync(nurse, "/Enfermeria/RegistrarEvento", registerPage, new()
+        {
+            ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Febrícula (prueba funcional).", ["Clasificacion"] = "Ordinario",
+        });
+        var eventId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+        Task<int> RevisionNowAsync() => connection.ExecuteScalarAsync<int>("SELECT revision FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId });
+        await PostAsync(nurse, "/Enfermeria/EmpezarValoracion", detailPage, new() { ["eventoId"] = eventId.ToString(), ["revision"] = (await RevisionNowAsync()).ToString() });
+        await PostAsync(nurse, "/Enfermeria/Valoracion", await nurse.GetStringAsync($"/Enfermeria/Valoracion?eventoId={eventId}"), new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionNowAsync()).ToString(), ["Form.Hallazgos"] = "Febrícula.",
+        });
+
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(BreakCenterZone)).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, nurseSubject)).EnsureSuccessStatusCode();
+        var closePage = await failing.GetStringAsync($"/Enfermeria/Cerrar?eventoId={eventId}");
+        Assert.Contains(UnreadCenterData.ZoneNotice, WebUtility.HtmlDecode(closePage));
+        var closed = await PostAsync(failing, "/Enfermeria/Cerrar", closePage, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionNowAsync()).ToString(), ["Form.OperacionId"] = Guid.NewGuid().ToString(),
+            ["Form.Comunicacion"] = "Preparar", ["Form.TipoComunicacion"] = "Ordinaria", ["Form.TextoComunicacion"] = "Ha tenido algo de fiebre; la vigilamos.",
+        });
+
+        Assert.Contains("Evento cerrado.", closed);
+        var scheduled = await connection.ExecuteScalarAsync<DateTime>("SELECT publicacion_programada_en FROM dbo.comunicaciones_familiares WHERE evento_id = @eventId", new { eventId });
+        var chosen = await connection.ExecuteScalarAsync<TimeSpan?>("SELECT hora_publicacion FROM dbo.comunicados_horario_centro WHERE centro_id = @CenterId", new { seed.CenterId })
+            ?? ResidApp.Domain.Enfermeria.FamilyCommunicationSchedule.PublicationTime.ToTimeSpan();
+        Assert.Equal(chosen, TimeZoneInfo.ConvertTimeFromUtc(scheduled, TimeZoneInfo.FindSystemTimeZoneById("Atlantic/Canary")).TimeOfDay);
     }
 
     /// <summary>Sustituye un puerto por el de verdad con una sola consulta que falla (siempre, o solo cuando when dice que sí por sus argumentos).</summary>

@@ -403,7 +403,8 @@
       "dudas": [
         { "p": "«Revisa los datos: la nota es demasiado larga. Para activar el protocolo hace falta una valoración guardada.»", "r": "Acorta la nota, o guarda antes la valoración (ENF-05)." },
         { "p": "«Para registrar un contacto indica el servicio y la hora del contacto, que no puede ser futura.»", "r": "Rellena el servicio (por ejemplo, 112 o Urgencias del hospital) y una hora que no sea futura." },
-        { "p": "¿Los contactos con servicios salen en el informe de derivación?", "r": "No: quedan en la trazabilidad interna. Para el informe, usa su apartado «Comunicaciones» (ENF-13)." }
+        { "p": "¿Los contactos con servicios salen en el informe de derivación?", "r": "No: quedan en la trazabilidad interna. Para el informe, usa su apartado «Comunicaciones» (ENF-13)." },
+        { "p": "«No se ha podido comprobar la hora de tu centro, así que no se ha guardado. Vuelve a intentarlo.» al pulsar «Registrar contacto».", "r": "El contacto no se ha guardado y lo escrito sigue a la vista. Al volver a intentarlo, revisa la hora: sin la hora del centro no sale rellenada. «Registrar actuación» y «Registrar evolución» sí se guardan." }
       ],
       "rutas": ["Enfermeria/Decision", "Enfermeria/ActivarProtocolo", "Enfermeria/Protocolos", "Enfermeria/Protocolo"],
       "mensajes": [
@@ -436,10 +437,12 @@
       ],
       "dudas": [
         { "p": "«El informe ha cambiado desde la vista previa (…). Revisa esta vista previa actualizada antes de firmar.»", "r": "No se ha firmado. Puede que otro profesional registrara algo, que fuera otra pestaña o pulsación tuya, o que antes no se hubiera podido leer una parte. Revisa la vista previa actualizada antes de firmar." },
-        { "p": "«El informe ha cambiado desde la vista previa y ahora no se ha podido leer una parte.…»", "r": "No se ha firmado. La vista previa actualizada dice qué parte falta (el basal o los antecedentes de salud). Para reintentar, pulsa «Volver a editar» y «Ver la vista previa». Puedes firmar igualmente: contrasta con la documentación clínica del centro. El aviso queda en el PDF, que ya no se puede modificar." },
+        { "p": "«El informe ha cambiado desde la vista previa y ahora no se ha podido leer una parte.…»", "r": "No se ha firmado. La vista previa actualizada dice qué parte falta (el basal, los antecedentes de salud o la hora del centro). Para reintentar, pulsa «Volver a editar» y «Ver la vista previa». Puedes firmar igualmente: contrasta con la documentación clínica del centro. El aviso queda en el PDF, que ya no se puede modificar." },
         { "p": "«Revisa los datos: el motivo de la derivación es obligatorio…»", "r": "Escribe el motivo y no te pases de la longitud máxima de cada texto." },
         { "p": "«Para registrar la llamada indica a quién llamas, la hora (no puede ser futura) y el resultado.»", "r": "Rellena los tres campos. Si el residente no tiene contacto urgente, la pantalla lo dice y escribes tú a quién llamas." },
-        { "p": "En la vista previa, «Basal vigente» dice «No se ha podido leer el basal: este dato no es fiable…».", "r": "ResidApp no ha podido leerlo: no significa que el residente no tenga basal (entonces dice «Sin basal vigente registrado.»). Para reintentar, antes de firmar pulsa «Volver a editar» y «Ver la vista previa». Puedes firmar igualmente: contrasta con la documentación clínica del centro. El aviso queda en el PDF, que ya no se puede modificar." }
+        { "p": "En la vista previa, «Basal vigente» dice «No se ha podido leer el basal: este dato no es fiable…».", "r": "ResidApp no ha podido leerlo: no significa que el residente no tenga basal (entonces dice «Sin basal vigente registrado.»). Para reintentar, antes de firmar pulsa «Volver a editar» y «Ver la vista previa». Puedes firmar igualmente: contrasta con la documentación clínica del centro. El aviso queda en el PDF, que ya no se puede modificar." },
+        { "p": "En la vista previa: «No se ha podido comprobar la hora del centro: las horas de este informe pueden no ser las del centro.»", "r": "Puedes derivar y firmar. Para reintentar, pulsa «Volver a editar» y «Ver la vista previa». Si firmas así, el aviso queda en el PDF, que ya no se puede modificar." },
+        { "p": "«No se ha podido comprobar la hora de tu centro, así que no se ha guardado. Vuelve a intentarlo.» al pulsar «Registrar la llamada».", "r": "No se ha registrado y lo escrito sigue a la vista. Vuelve a intentarlo y revisa la hora. Habiendo contacto urgente, sin un intento registrado el evento no se puede cerrar." }
       ],
       "rutas": ["Enfermeria/Protocolo", "Enfermeria/Derivar", "Enfermeria/InformeDerivacion", "Enfermeria/IntentoLlamada"],
       "mensajes": [
@@ -449,7 +452,7 @@
         "El informe ha cambiado desde la vista previa y ahora no se ha podido leer una parte.",
         "Revisa los datos: el motivo de la derivación es obligatorio",
         "Para registrar la llamada indica a quién llamas, la hora (no puede ser futura) y el resultado.",
-        "No se ha podido leer el basal: este dato no es fiable."
+        "No se ha podido leer el basal: este dato no es fiable.", "No se ha podido comprobar la hora del centro: las horas de este informe pueden no ser las del centro."
       ],
       "manual": { "id": "derivacion-urgencias", "titulo": "Derivación a Urgencias" },
       "flujo": { "id": "urgencia", "titulo": "Si es urgente: protocolo y derivación" }
@@ -1014,7 +1017,8 @@
         { "p": "«La asistencia no está activada en este centro.»", "r": "Administración tiene que activarla en **Asistencia** → **Ajustes**." },
         { "p": "Una persona que debería salir no sale.", "r": "Solo salen las personas de tus unidades. Una persona suspendida por un ingreso hospitalario no sale." },
         { "p": "Una persona tiene una ausencia programada y no sé si anotarla.", "r": "Sale como «Ausencia programada». Si ese día vino, anota **Vino**: lo anotado manda sobre la ausencia." },
-        { "p": "No me deja anotar un día.", "r": "No se anotan días futuros. Tampoco un día anterior a aquel en que se creó la ficha de la persona en el centro: su fila dice «Ese día todavía no tenía ficha en el centro: no se puede anotar.» y no tiene **Vino** ni **No vino**. Fuera de eso, Enfermería puede anotar o corregir días anteriores sin tope." }
+        { "p": "No me deja anotar un día.", "r": "No se anotan días futuros. Tampoco un día anterior a aquel en que se creó la ficha de la persona en el centro: su fila dice «Ese día todavía no tenía ficha en el centro: no se puede anotar.» y no tiene **Vino** ni **No vino**. Fuera de eso, Enfermería puede anotar o corregir días anteriores sin tope." },
+        { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha guardado nada y vuelves al Inicio. No significa que la asistencia esté desactivada: vuelve a intentarlo." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Anotar"],
       "mensajes": [
