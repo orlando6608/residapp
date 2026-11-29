@@ -670,6 +670,11 @@ public sealed partial class EnfermeriaController(
         {
             return RedirectToAction(nameof(DetalleCambio), new { eventoId = form.EventoId });
         }
+        // Una anotación sin hora no depende de la zona y se guarda igual.
+        if (form.ContactadoEn is not null && UnreadCenterData.ZoneUnread(HttpContext))
+        {
+            ModelState.AddModelError(string.Empty, UnreadCenterData.TimeNotSaved);
+        }
         if (!ModelState.IsValid)
         {
             return View(new ProtocoloViewModel(detail, form));
@@ -782,8 +787,9 @@ public sealed partial class EnfermeriaController(
         var baseline = await service.ReadCurrentBaselineAsync(
             new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.ResidentId), ct);
         var health = await ReadHealthBackgroundAsync(detail, ct);
-        return (ReferralReportBuilder.Build(detail, baseline.Ok ? baseline.Value : null, identification.Value!, health, baselineUnread: !baseline.Ok),
-            !baseline.Ok || health is null);
+        var zoneUnread = UnreadCenterData.ZoneUnread(HttpContext);
+        return (ReferralReportBuilder.Build(detail, baseline.Ok ? baseline.Value : null, identification.Value!, health, baselineUnread: !baseline.Ok, zoneUnread: zoneUnread),
+            !baseline.Ok || health is null || zoneUnread);
     }
 
     /// <summary>ENF-14/DER-06: registrar un intento de llamada al contacto familiar tras firmar el informe.</summary>
@@ -799,6 +805,10 @@ public sealed partial class EnfermeriaController(
         if (detail.Status != ClinicalEventStatus.ProtocoloUrgente || detail.Referral is null)
         {
             return RedirectToAction(nameof(DetalleCambio), new { eventoId = form.EventoId });
+        }
+        if (UnreadCenterData.ZoneUnread(HttpContext))
+        {
+            ModelState.AddModelError(string.Empty, UnreadCenterData.TimeNotSaved);
         }
         if (!ModelState.IsValid)
         {

@@ -65,6 +65,10 @@ public sealed partial class AdministracionController
             return RedirectToAction(nameof(SolicitudesCitas));
         }
 
+        if (UnreadCenterData.ZoneUnread(HttpContext))
+        {
+            ModelState.AddModelError(string.Empty, UnreadCenterData.TimeNotSaved);
+        }
         if (!ModelState.IsValid)
         {
             return View(new ProponerCitaViewModel(request, await ProposalSlotsAsync(form.SolicitudId, ct), form));

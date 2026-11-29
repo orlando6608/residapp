@@ -195,6 +195,17 @@ public sealed partial class PortalFamiliarController(
             return ScopeRedirect(Url.Action(nameof(Citas), new { linkId }));
         }
 
+        if (UnreadCenterData.ZoneUnread(HttpContext))
+        {
+            return RedirectToAction(nameof(NuevaCita), new
+            {
+                linkId, equipo, modalidad, reprogramar,
+                aviso = reprogramar is null
+                    ? "No se ha podido comprobar la hora de tu centro, así que no se ha confirmado la cita. Vuelve a intentarlo."
+                    : "No se ha podido comprobar la hora de tu centro, así que no se ha cambiado la cita. Vuelve a intentarlo.",
+            });
+        }
+
         ApplicationResult<FamilyAppointment> result = reprogramar is { } appointmentId
             ? await appointments.RescheduleAsync(new RescheduleFamilyAppointmentCommand(scope.ProfileScopeId, CenterId.From(scope.CenterId), linkId, appointmentId, inicio), ct)
             : await appointments.BookAsync(new BookFamilyAppointmentCommand(scope.ProfileScopeId, CenterId.From(scope.CenterId), linkId, equipo, modalidad, inicio, operacionId), ct);

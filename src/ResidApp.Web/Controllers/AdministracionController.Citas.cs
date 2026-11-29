@@ -123,6 +123,12 @@ public sealed partial class AdministracionController
             return RedirectToAction(nameof(Citas));
         }
 
+        if (UnreadCenterData.ZoneUnread(HttpContext))
+        {
+            TempData["Error"] = UnreadCenterData.TimeNotSaved;
+            return RedirectToAction(nameof(Citas));
+        }
+
         var result = await appointmentService.AddBlockAsync(new AddAppointmentBlockCommand(
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), form.Equipo, form.Modalidad, LocalToOffset(form.Desde), LocalToOffset(form.Hasta), form.Motivo), ct);
         return Outcome(result, "Bloqueo añadido. Los huecos de ese rato dejan de ofrecerse; las citas ya confirmadas no se tocan.",
@@ -249,6 +255,10 @@ public sealed partial class AdministracionController
         if (appointment is null)
         {
             return RedirectToAction(nameof(AgendaCitas));
+        }
+        if (UnreadCenterData.ZoneUnread(HttpContext))
+        {
+            ModelState.AddModelError(string.Empty, UnreadCenterData.TimeNotSaved);
         }
         if (!ModelState.IsValid)
         {

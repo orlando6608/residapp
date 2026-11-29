@@ -22,6 +22,9 @@ public sealed partial class AdministracionController
             return RedirectToAction("Select", "ProfileScope", new { returnUrl = Url.Action(nameof(HorarioComunicados)) });
         }
 
+        // El sugerido depende del tipo de centro: si no se ha podido leer, saldría el de una Residencia.
+        sugeridos &= !UnreadCenterData.TypeUnread(HttpContext);
+
         var result = await communicationSchedule.ReadAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
         if (!result.Ok)
         {

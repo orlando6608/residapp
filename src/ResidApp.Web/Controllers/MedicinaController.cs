@@ -510,6 +510,11 @@ public sealed class MedicinaController(
         {
             return RedirectToAction(nameof(Escalado), new { eventoId = form.EventoId });
         }
+        // Una anotación sin hora no depende de la zona y se guarda igual.
+        if (form.ContactadoEn is not null && UnreadCenterData.ZoneUnread(HttpContext))
+        {
+            ModelState.AddModelError(string.Empty, UnreadCenterData.TimeNotSaved);
+        }
         if (!ModelState.IsValid)
         {
             return View(new ProtocoloViewModel(detail, form));
@@ -621,8 +626,9 @@ public sealed class MedicinaController(
             new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.ResidentId), ct);
         // Si no se puede leer el basal o la ficha de alergias, el informe lo dice (no los da por ausentes ni por válidos).
         var health = await healthBackground.ReadAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.ResidentId, ct);
+        var zoneUnread = UnreadCenterData.ZoneUnread(HttpContext);
         return (ReferralReportBuilder.Build(detail, baseline.Ok ? baseline.Value : null, identification.Value!, health.Ok ? health.Value : null,
-            baselineUnread: !baseline.Ok), !baseline.Ok || !health.Ok);
+            baselineUnread: !baseline.Ok, zoneUnread: zoneUnread), !baseline.Ok || !health.Ok || zoneUnread);
     }
 
     /// <summary>MED-16/DER-06: registrar un intento de llamada al contacto familiar tras firmar el informe.</summary>
@@ -638,6 +644,10 @@ public sealed class MedicinaController(
         if (detail.Status != ClinicalEventStatus.ProtocoloUrgenteMedico || detail.Referral is null)
         {
             return RedirectToAction(nameof(Escalado), new { eventoId = form.EventoId });
+        }
+        if (UnreadCenterData.ZoneUnread(HttpContext))
+        {
+            ModelState.AddModelError(string.Empty, UnreadCenterData.TimeNotSaved);
         }
         if (!ModelState.IsValid)
         {

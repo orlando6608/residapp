@@ -563,6 +563,71 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
         Assert.Equal("CONFIRMADA", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.citas WHERE id = @appointmentId", new { appointmentId }));
     }
 
+    [Fact]
+    public async Task SinLaZonaDelCentro_NoSeBloqueaNiSeProponeNiSeReprogramaNiSeReservaUnaHora_ConLaAppEntera()
+    {
+        var (seed, admin, family, residentId, requestsUrl, requestId) = await PendingRequestAsync("Residente Hora Ilegible", "Madre Hora Ilegible");
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var failingApp = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(BreakCenterZone));
+        var failing = failingApp.CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.Admin)).EnsureSuccessStatusCode();
+        const string notSaved = ResidApp.Web.Security.UnreadCenterData.TimeNotSaved;
+        Task<int> CountAsync(string table) => connection.ExecuteScalarAsync<int>($"SELECT COUNT(*) FROM dbo.{table} WHERE centro_id = @CenterId", new { seed.CenterId });
+
+        var day = DateTime.Today.AddDays(3).ToString("yyyy-MM-dd");
+        var block = await PostAsync(failing, "/Administracion/CitasBloqueo", "/Administracion/Citas", new()
+        {
+            ["Bloqueo.Equipo"] = "Medico", ["Bloqueo.Desde"] = $"{day}T09:00", ["Bloqueo.Hasta"] = $"{day}T10:00", ["Bloqueo.Motivo"] = "Motivo de prueba",
+        });
+        Assert.Contains(notSaved, block);
+        Assert.Contains(ResidApp.Web.Security.UnreadCenterData.ZoneNotice, block);
+        Assert.Equal(0, await CountAsync("citas_bloqueos"));
+
+        var proposeUrl = $"/Administracion/ProponerCita?solicitudId={requestId}";
+        var offered = await BodyAsync(await admin.GetAsync(proposeUrl));
+        var slot = Regex.Match(offered, "name=\"Form\\.Inicio\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        var proposal = await PostAsync(failing, "/Administracion/ProponerCita", proposeUrl, new() { ["Form.SolicitudId"] = requestId.ToString(), ["Form.Inicio"] = slot });
+        Assert.Contains(notSaved, proposal);
+        Assert.Equal("PENDIENTE", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.citas_solicitudes WHERE id = @requestId", new { requestId }));
+
+        await PostAsync(admin, "/Administracion/ProponerCita", proposeUrl, new() { ["Form.SolicitudId"] = requestId.ToString(), ["Form.Inicio"] = slot });
+        await PostAsync(family, $"{requestsUrl}/{requestId}/Aceptar", $"{requestsUrl}/{requestId}", new());
+        var appointmentId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.citas WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        var start = await connection.ExecuteScalarAsync<DateTime>("SELECT inicio_en FROM dbo.citas WHERE id = @appointmentId", new { appointmentId });
+        var rescheduleUrl = $"/Administracion/ReprogramarCita?citaId={appointmentId}";
+        var other = Regex.Match(await BodyAsync(await admin.GetAsync(rescheduleUrl)), "name=\"Form\\.NuevoInicio\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        var moved = await PostAsync(failing, "/Administracion/ReprogramarCita", rescheduleUrl, new()
+        {
+            ["Form.CitaId"] = appointmentId.ToString(), ["Form.NuevoInicio"] = other, ["Form.Motivo"] = "Motivo ya escrito",
+        });
+        Assert.Contains(notSaved, moved);
+        Assert.Contains("Motivo ya escrito", moved);
+        Assert.Equal(start, await connection.ExecuteScalarAsync<DateTime>("SELECT inicio_en FROM dbo.citas WHERE id = @appointmentId", new { appointmentId }));
+
+        var familySubject = await connection.ExecuteScalarAsync<string>(
+            "SELECT cuenta.sujeto_externo FROM dbo.cuentas cuenta JOIN dbo.ambitos_perfil perfil ON perfil.cuenta_id = cuenta.id WHERE perfil.centro_id = @CenterId AND perfil.perfil_codigo = 'FAMILIAR'",
+            new { seed.CenterId });
+        var failingFamily = failingApp.CreateClient();
+        (await SesionTests.PostLoginAsync(failingFamily, familySubject!)).EnsureSuccessStatusCode();
+        var portal = requestsUrl[..requestsUrl.LastIndexOf('/')];
+        var booked = await PostAsync(failingFamily, $"{portal}/Citas/Reservar", $"{requestsUrl}/Nueva", new()
+        {
+            ["equipo"] = "Medico", ["modalidad"] = "Presencial", ["inicio"] = other, ["operacionId"] = Guid.NewGuid().ToString(),
+        });
+        Assert.Contains("No se ha podido comprobar la hora de tu centro, así que no se ha confirmado la cita.", booked);
+        Assert.Contains(ResidApp.Web.Security.UnreadCenterData.ZoneNotice, booked);
+        Assert.Equal(1, await CountAsync("citas"));
+
+        // Cambiar de hora solo se ofrece con la reserva directa.
+        await connection.ExecuteAsync("UPDATE dbo.citas_configuracion_centro SET modo_codigo = 'RESERVA_DIRECTA' WHERE centro_id = @CenterId", new { seed.CenterId });
+        var changed = await PostAsync(failingFamily, $"{portal}/Citas/Reservar", $"{requestsUrl}/Nueva", new()
+        {
+            ["equipo"] = "Medico", ["modalidad"] = "Presencial", ["inicio"] = other, ["operacionId"] = Guid.NewGuid().ToString(), ["reprogramar"] = appointmentId.ToString(),
+        });
+        Assert.Contains("No se ha podido comprobar la hora de tu centro, así que no se ha cambiado la cita.", changed);
+        Assert.Equal(start, await connection.ExecuteScalarAsync<DateTime>("SELECT inicio_en FROM dbo.citas WHERE id = @appointmentId", new { appointmentId }));
+    }
+
     /// <summary>Un residente con un familiar activado, el servicio de citas en solicitud previa con franjas todos los días y una solicitud pendiente.</summary>
     private async Task<(Seed Seed, HttpClient Admin, HttpClient Family, string ResidentId, string RequestsUrl, Guid RequestId)> PendingRequestAsync(string resident, string relative)
     {

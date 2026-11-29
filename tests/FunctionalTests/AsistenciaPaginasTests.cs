@@ -103,6 +103,57 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         Assert.DoesNotContain("href=\"/Asistencia\"", await admin.GetStringAsync("/Administracion"));
     }
 
+    [Theory]
+    [InlineData("CentroDeDia")]
+    [InlineData("Residencia")]
+    public async Task Sin_el_tipo_del_centro_se_avisa_y_las_pantallas_de_un_solo_tipo_no_se_abren_ni_guardan(string type)
+    {
+        var working = await LoginAdminOfNewCenterAsync(type);
+        string subject;
+        Guid unit;
+        using (var connection = await Db.OpenAsync())
+        {
+            subject = (await connection.ExecuteScalarAsync<string>(
+                "SELECT cuenta.sujeto_externo FROM dbo.cuentas cuenta JOIN dbo.ambitos_perfil perfil ON perfil.cuenta_id = cuenta.id WHERE perfil.centro_id = @centerId AND cuenta.sujeto_externo LIKE 'asis-adm-%' AND cuenta.sujeto_externo NOT LIKE 'asis-admin-%'",
+                new { centerId = _centerId }))!;
+            unit = await connection.ExecuteScalarAsync<Guid>("SELECT TOP (1) id FROM dbo.unidades WHERE centro_id = @centerId", new { centerId = _centerId });
+        }
+
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(BreakCenterType)).CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(failing, subject)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await failing.GetAsync("/ProfileScope/Select")).StatusCode);
+        async Task<string> FollowAsync(HttpResponseMessage response, string target)
+        {
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Equal(target, response.Headers.Location!.OriginalString);
+            return WebUtility.HtmlDecode(await failing.GetStringAsync(target));
+        }
+
+        Assert.DoesNotContain(ResidApp.Web.Security.UnreadCenterData.TypeNotice, WebUtility.HtmlDecode(await working.GetStringAsync("/Administracion")));
+        var home = await failing.GetStringAsync("/Administracion");
+        Assert.Contains(ResidApp.Web.Security.UnreadCenterData.TypeNotice, WebUtility.HtmlDecode(home));
+
+        // El horario sugerido de los comunicados depende del tipo: ni se enseña ni se rellena.
+        Assert.Contains("Ver el horario sugerido", WebUtility.HtmlDecode(await working.GetStringAsync("/Administracion/HorarioComunicados")));
+        var schedule = WebUtility.HtmlDecode(await failing.GetStringAsync("/Administracion/HorarioComunicados?sugeridos=true"));
+        Assert.Contains("No se ha podido cargar el horario sugerido", schedule);
+        Assert.DoesNotContain("Ver el horario sugerido", schedule);
+        Assert.DoesNotContain("El horario de partida es el sugerido", schedule);
+        Assert.DoesNotContain("Aquí tienes el horario sugerido", schedule);
+
+        var attendance = await FollowAsync(await failing.GetAsync("/Asistencia"), "/");
+        Assert.Contains(ResidApp.Web.Security.UnreadCenterData.TypeBlocked, attendance);
+        Assert.DoesNotContain("solo existe en un Centro de Día", attendance);
+
+        var rooms = await FollowAsync(await failing.GetAsync($"/Administracion/Habitaciones?unidadId={unit}"), "/Administracion/Estructura");
+        Assert.Contains(ResidApp.Web.Security.UnreadCenterData.TypeBlocked, rooms);
+        var created = await failing.PostAsync("/Administracion/NuevaHabitacion", new FormUrlEncodedContent(
+            [new(Token, ExtractValue(home, Token)), new("Form.OperacionId", Guid.NewGuid().ToString()), new("Form.UnidadId", unit.ToString()), new("Form.Nombre", "Habitación inventada")]));
+        Assert.Contains(ResidApp.Web.Security.UnreadCenterData.TypeBlocked, await FollowAsync(created, "/Administracion/Estructura"));
+        using var check = await Db.OpenAsync();
+        Assert.Equal(0, await check.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.habitaciones WHERE centro_id = @centerId", new { centerId = _centerId }));
+    }
+
     [Fact]
     public async Task En_un_Centro_de_Dia_la_asistencia_viene_apagada_y_Administracion_la_activa_con_las_dos_confirmaciones()
     {

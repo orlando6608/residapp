@@ -3,6 +3,7 @@
 @model HorarioComunicadosViewModel
 @{
     ViewData["Title"] = "Horario de los comunicados";
+    var typeUnread = ResidApp.Web.Security.UnreadCenterData.TypeUnread(Context);
     var defaults = FamilyCommunicationScheduleSettings.SuggestedFor(ResidApp.Domain.Platform.CurrentCenterService.Type);
     string ResumenLabel(FamilyCommunicationSummaryFrequency frequency) => frequency == FamilyCommunicationSummaryFrequency.Diaria ? "diario" : "semanal";
 }
@@ -19,9 +20,16 @@
 <h1 class="h3">Horario de los comunicados a la familia</h1>
 <p class="text-muted">
     Quien prepara un comunicado lo aprueba al guardarlo. El comunicado se publica a la hora que fijes aquí, siempre que al guardarlo falte al menos el
-    margen (el tiempo mínimo para corregir errores); si no, se publica a esa hora del día siguiente. Hasta que se publica se puede corregir. El horario de
-    partida es el sugerido (@defaults.PublicationTime.ToString("HH:mm") y @defaults.MarginMinutes minutos). Un cambio de hora o de margen solo vale para
-    los comunicados que se guarden a partir de entonces: los que ya están guardados conservan su hora.
+    margen (el tiempo mínimo para corregir errores); si no, se publica a esa hora del día siguiente. Hasta que se publica se puede corregir.
+    @if (typeUnread)
+    {
+        <text>No se ha podido cargar el horario sugerido, que depende del tipo de centro. Vuelve a intentarlo.</text>
+    }
+    else
+    {
+        <text>El horario de partida es el sugerido (@defaults.PublicationTime.ToString("HH:mm") y @defaults.MarginMinutes minutos).</text>
+    }
+    Un cambio de hora o de margen solo vale para los comunicados que se guarden a partir de entonces: los que ya están guardados conservan su hora.
 </p>
 @if (TempData["Mensaje"] is string mensaje)
 {
@@ -66,7 +74,10 @@ else
             </div>
         </div>
         <div class="d-grid d-md-flex justify-content-md-end gap-2">
-            <a asp-action="HorarioComunicados" asp-route-sugeridos="true" class="btn btn-outline-secondary btn-lg">Ver el horario sugerido</a>
+            @if (!typeUnread)
+            {
+                <a asp-action="HorarioComunicados" asp-route-sugeridos="true" class="btn btn-outline-secondary btn-lg">Ver el horario sugerido</a>
+            }
             <button type="submit" class="btn btn-primary btn-lg">Guardar</button>
         </div>
     </form>

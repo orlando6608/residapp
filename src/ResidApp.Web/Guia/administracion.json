@@ -188,7 +188,8 @@
       ],
       "dudas": [
         { "p": "Quiero cambiar a un residente de habitación.", "r": "Crear o renombrar una habitación o una plaza no cambia dónde está ningún residente. Para moverlo, usa **Trasladar** en su ficha (ver ADM-22)." },
-        { "p": "«Ya existe una habitación con ese nombre en la unidad.»", "r": "Usa un nombre distinto; con las plazas ocurre igual dentro de su habitación («Ya existe una plaza con ese nombre en la habitación.»). Al renombrar, el aviso dice «Ya existe otra habitación…» u «otra plaza…»." }
+        { "p": "«Ya existe una habitación con ese nombre en la unidad.»", "r": "Usa un nombre distinto; con las plazas ocurre igual dentro de su habitación («Ya existe una plaza con ese nombre en la habitación.»). Al renombrar, el aviso dice «Ya existe otra habitación…» u «otra plaza…»." },
+        { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha podido leer el tipo del centro: no se ha guardado nada y vuelves a Estructura. Vuelve a intentarlo." }
       ],
       "rutas": ["Administracion/Habitaciones", "Administracion/NuevaHabitacion", "Administracion/NuevaPlaza", "Administracion/NombreHabitacion", "Administracion/NombrePlaza", "Administracion/EstadoHabitacion", "Administracion/EstadoPlaza"],
       "mensajes": [
@@ -1241,13 +1242,14 @@
       "dudas": [
         { "p": "«Otra persona ha cambiado el horario desde que abriste la pantalla. Recarga para ver el vigente; lo que has escrito sigue aquí.»", "r": "Recarga y vuelve a guardar si sigue siendo lo que quieres." },
         { "p": "«Revisa la hora, el margen (de 0 a 1440 minutos) y la frecuencia del resumen.»", "r": "Falta la hora, el margen se pasa del rango o no has elegido la frecuencia. Normalmente el navegador lo avisa antes de enviar el formulario." },
-        { "p": "«Este centro sigue con el horario sugerido.»", "r": "Aún no se ha cambiado nunca; abajo aparece el historial de cambios cuando los haya." }
+        { "p": "«Este centro sigue con el horario sugerido.»", "r": "Aún no se ha cambiado nunca; abajo aparece el historial de cambios cuando los haya." },
+        { "p": "«No se ha podido cargar el horario sugerido, que depende del tipo de centro. Vuelve a intentarlo.»", "r": "No sale «Ver el horario sugerido». El horario vigente se ve y se puede cambiar." }
       ],
       "rutas": ["Administracion/Comunicados", "Administracion/HorarioComunicados"],
       "mensajes": [
         "Horario de los comunicados guardado. La hora y el margen se aplican a los comunicados que se guarden a partir de ahora; la frecuencia del resumen, desde ya.",
         "Otra persona ha cambiado el horario desde que abriste la pantalla.",
-        "Revisa la hora, el margen (de 0 a 1440 minutos) y la frecuencia del resumen."
+        "Revisa la hora, el margen (de 0 a 1440 minutos) y la frecuencia del resumen.", "No se ha podido cargar el horario sugerido, que depende del tipo de centro. Vuelve a intentarlo."
       ],
       "manual": { "id": "familiares-administracion", "titulo": "Familiares, autorizaciones y contacto urgente" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }
@@ -1306,7 +1308,8 @@
         { "p": "«La franja se solapa con otra del mismo equipo y día.»", "r": "Cambia las horas o retira la otra franja." },
         { "p": "«Revisa la franja: la hora de fin debe ser posterior a la de inicio, la duración de 5 a 240 minutos y debe caber al menos una cita.»", "r": "Corrige las horas o la duración." },
         { "p": "«Revisa el bloqueo: Indica cuándo empieza el bloqueo. Indica cuándo termina el bloqueo. Escribe el motivo del bloqueo.»", "r": "Faltan el «Desde», el «Hasta» o el «Motivo» del bloqueo." },
-        { "p": "«No hay franjas. Sin franjas, la familia no ve ningún hueco.»", "r": "Añade al menos una franja." }
+        { "p": "«No hay franjas. Sin franjas, la familia no ve ningún hueco.»", "r": "Añade al menos una franja." },
+        { "p": "«No se ha podido comprobar la hora de tu centro, así que no se ha guardado. Vuelve a intentarlo.» al pulsar «Añadir el bloqueo».", "r": "No se ha creado el bloqueo y lo escrito se pierde: vuelve a escribirlo. Las franjas sí se guardan." }
       ],
       "rutas": ["Administracion/Citas", "Administracion/CitasFranja", "Administracion/CitasBloqueo", "Administracion/CitasFranjaRetirar", "Administracion/CitasBloqueoRetirar"],
       "mensajes": [
@@ -1347,7 +1350,8 @@
         { "p": "«No se han podido cargar los huecos libres. Vuelve a intentarlo.» y no está el botón «Reprogramar la cita».", "r": "No se ha podido leer: no significa que no queden huecos. La cita sigue como estaba. Si ya habías escrito el motivo, sigue a la vista (cópialo si quieres conservarlo). Pulsa «Volver a la agenda» y entra otra vez en **Reprogramar**." },
         { "p": "«No se ha podido cargar la cita. Vuelve a intentarlo.» al pulsar «Reprogramar» o «Cancelar», o «No se ha podido cargar la cita, así que no se ha reprogramado. Vuelve a intentarlo.» (o «…así que no se ha cancelado…») al enviar el formulario.", "r": "No se ha podido leer la cita: no significa que ya no esté confirmada ni que sea de otro centro. No se ha cambiado nada y vuelves a la agenda, en la semana actual; lo que hubieras escrito en el formulario se pierde. Busca la semana de la cita y pulsa otra vez **Reprogramar** o **Cancelar**. Si la agenda tampoco puede leer la semana, enseña además su propio error." },
         { "p": "«No se ha podido comprobar si hay citas pasadas sin cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas pasadas sin finalizar que no estás viendo. Vuelve a abrir la agenda." },
-        { "p": "La agenda enseña un error (por ejemplo, «No se ha podido completar la operación.») y ninguna cita de la semana.", "r": "No se ha podido leer la semana: no significa que no haya citas, y por eso no dice «No hay citas esta semana.». Vuelve a abrir la agenda." }
+        { "p": "La agenda enseña un error (por ejemplo, «No se ha podido completar la operación.») y ninguna cita de la semana.", "r": "No se ha podido leer la semana: no significa que no haya citas, y por eso no dice «No hay citas esta semana.». Vuelve a abrir la agenda." },
+        { "p": "«No se ha podido comprobar la hora de tu centro, así que no se ha guardado. Vuelve a intentarlo.» al pulsar «Reprogramar la cita».", "r": "No se ha reprogramado y lo escrito sigue a la vista. Vuelve a intentarlo y revisa el hueco. Cancelar y finalizar sí funcionan." }
       ],
       "rutas": ["Administracion/Citas", "Administracion/AgendaCitas", "Administracion/ReprogramarCita", "Administracion/CancelarCita", "Administracion/FinalizarCita"],
       "mensajes": [
@@ -1392,7 +1396,8 @@
         { "p": "«Ese hueco ya no está libre o la solicitud ya no está pendiente. Elige otro hueco; lo que has escrito sigue aquí.»", "r": "Otra persona lo ocupó o ya atendió la solicitud: elige otro." },
         { "p": "«La solicitud ya no está abierta. Vuelve a la bandeja para ver su estado.»", "r": "Ya se cerró o se aceptó." },
         { "p": "«No hay solicitudes abiertas.»", "r": "No hay nada que atender: prueba con «Todas»." },
-        { "p": "En «Solicitudes de cita» sale «No se han podido cargar las solicitudes de cita. Vuelve a intentarlo.» y no hay ninguna solicitud.", "r": "No se ha podido leer: no significa que no las haya, y por eso no dice «No hay solicitudes abiertas.». Vuelve a abrir la pantalla." }
+        { "p": "En «Solicitudes de cita» sale «No se han podido cargar las solicitudes de cita. Vuelve a intentarlo.» y no hay ninguna solicitud.", "r": "No se ha podido leer: no significa que no las haya, y por eso no dice «No hay solicitudes abiertas.». Vuelve a abrir la pantalla." },
+        { "p": "«No se ha podido comprobar la hora de tu centro, así que no se ha guardado. Vuelve a intentarlo.» al pulsar «Enviar la propuesta».", "r": "No se ha enviado la propuesta y lo escrito sigue a la vista. Vuelve a intentarlo y revisa el hueco. Cerrar la solicitud sí funciona." }
       ],
       "rutas": ["Administracion/Citas", "Administracion/SolicitudesCitas", "Administracion/ProponerCita", "Administracion/CerrarSolicitudCita"],
       "mensajes": [
@@ -1823,7 +1828,8 @@
       "dudas": [
         { "p": "«Para activar la asistencia tienes que marcar las dos confirmaciones.»", "r": "Marca las dos casillas antes de pulsar **Activar la asistencia**." },
         { "p": "No veo la nota de «Otro motivo» ni el motivo de una ausencia.", "r": "Es así a propósito: la nota y el motivo solo los ven quienes atienden a la persona (Enfermería y Medicina; la nota, también el Auxiliar que la anota)." },
-        { "p": "¿Puede la familia ver la asistencia?", "r": "No: por ahora la familia no ve nada de esta función." }
+        { "p": "¿Puede la familia ver la asistencia?", "r": "No: por ahora la familia no ve nada de esta función." },
+        { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha guardado nada y vuelves al Inicio. No significa que la asistencia esté desactivada: vuelve a intentarlo." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Ajustes"],
       "mensajes": [

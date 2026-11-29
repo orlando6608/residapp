@@ -18,8 +18,9 @@ public sealed class CenterZoneCache
 
     public void Clear() => entries.Clear();
 
+    /// <summary>La zona del centro; si no se puede leer, la de la península, avisando con <paramref name="unread"/>.</summary>
     public async Task<TimeZoneInfo> GetAsync(
-        string subject, Guid profileScopeId, ICenterTimeZoneDirectory directory, ILogger logger, TimeProvider clock, CancellationToken ct)
+        string subject, Guid profileScopeId, ICenterTimeZoneDirectory directory, ILogger logger, TimeProvider clock, CancellationToken ct, Action? unread = null)
     {
         var key = (subject, profileScopeId);
         var now = clock.GetUtcNow();
@@ -38,10 +39,11 @@ public sealed class CenterZoneCache
         }
         catch (Exception error) when (!ct.IsCancellationRequested)
         {
-            // Sin fila o con un fallo de lectura, las horas saldrían en la zona de la península sin que nadie lo note: se deja constancia (el fallo no se cachea). Una zona que el
+            // Las horas salen en la zona de la península: la pantalla lo dice (unread) y se deja constancia; el fallo no se cachea. Una zona que el
             // servidor no conoce es un error de verdad (con una zona lejana serían varias horas equivocadas); un fallo de lectura de la base de datos, un aviso.
             var level = error is TimeZoneNotFoundException or InvalidTimeZoneException ? LogLevel.Error : LogLevel.Warning;
             logger.Log(level, error, "No se pudo leer la zona horaria del centro del ámbito activo; se usa {Zone}.", CenterTimeZoneRules.DefaultZoneCode);
+            unread?.Invoke();
             return zone;
         }
 
@@ -69,7 +71,7 @@ public sealed class CenterTimeMiddleware(RequestDelegate next)
             return;
         }
 
-        var zone = await cache.GetAsync(subject, scope.ProfileScopeId, directory, logger, clock, context.RequestAborted);
+        var zone = await cache.GetAsync(subject, scope.ProfileScopeId, directory, logger, clock, context.RequestAborted, () => UnreadCenterData.MarkZone(context));
         using (CenterTime.Use(zone))
         {
             await next(context);

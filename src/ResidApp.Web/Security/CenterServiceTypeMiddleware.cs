@@ -18,7 +18,7 @@ public sealed class CenterServiceTypeCache
     public void Clear() => entries.Clear();
 
     public async Task<CenterServiceType?> GetAsync(
-        string subject, Guid profileScopeId, ICenterServiceTypeDirectory directory, ILogger logger, TimeProvider clock, CancellationToken ct)
+        string subject, Guid profileScopeId, ICenterServiceTypeDirectory directory, ILogger logger, TimeProvider clock, CancellationToken ct, Action? unread = null)
     {
         var key = (subject, profileScopeId);
         var now = clock.GetUtcNow();
@@ -34,8 +34,9 @@ public sealed class CenterServiceTypeCache
         }
         catch (Exception error) when (!ct.IsCancellationRequested)
         {
-            // Con un fallo de lectura la pantalla sale como la de una Residencia (lo de siempre) sin que nadie lo note: se deja constancia y no se cachea.
+            // Con un fallo de lectura la pantalla sale como la de una Residencia: lo dice (unread), se deja constancia y no se cachea.
             logger.LogWarning(error, "No se pudo leer el tipo de servicio del centro del ámbito activo; se muestra como una Residencia.");
+            unread?.Invoke();
             return null;
         }
 
@@ -63,7 +64,7 @@ public sealed class CenterServiceTypeMiddleware(RequestDelegate next)
             return;
         }
 
-        var type = await cache.GetAsync(subject, scope.ProfileScopeId, directory, logger, clock, context.RequestAborted);
+        var type = await cache.GetAsync(subject, scope.ProfileScopeId, directory, logger, clock, context.RequestAborted, () => UnreadCenterData.MarkType(context));
         using (CurrentCenterService.Use(type))
         {
             await next(context);

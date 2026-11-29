@@ -117,6 +117,9 @@ public static class ReferralDisplay
         "Con una derivación a Urgencias, al cerrar hay que preparar la actualización relevante para la familia y " +
         "antes tiene que constar al menos un intento de llamada (salvo que el residente no tenga contacto urgente).";
 
+    /// <summary>La línea del informe cuando no se ha podido leer la zona horaria del centro.</summary>
+    public const string ZoneUnreadLine = "No se ha podido comprobar la hora del centro: las horas de este informe pueden no ser las del centro.";
+
     public static string FileName(DateTimeOffset signedAt) =>
         $"informe-derivacion-{CenterTime.Local(signedAt):yyyyMMdd-HHmm}.pdf";
 
@@ -145,7 +148,7 @@ public static class ReferralReportBuilder
 
     public static IReadOnlyList<ReferralReportSection> Build(
         PendingChangeDetail detail, CurrentBaselineSummary? baseline, ResidentIdentification identification, HealthBackgroundView? health,
-        bool baselineUnread = false) =>
+        bool baselineUnread = false, bool zoneUnread = false) =>
     [
         Section("Identificación del residente y del centro",
         [
@@ -154,6 +157,7 @@ public static class ReferralReportBuilder
             $"Sexo documentado: {ReferralDisplay.Sex(identification.DocumentedSex)}",
             $"Centro: {identification.CenterName}",
             $"Unidad: {identification.UnitName ?? "Sin unidad"}",
+            .. zoneUnread ? new[] { ReferralDisplay.ZoneUnreadLine } : [],
         ]),
         Section(HealthBackgroundDisplay.AllergiesTitle, HealthBackgroundDisplay.ReportLines(health)),
         Section(HealthBackgroundDisplay.ConditionsTitle, HealthBackgroundDisplay.ConditionsReportLines(health)),
