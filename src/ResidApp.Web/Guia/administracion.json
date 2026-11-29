@@ -496,13 +496,15 @@
       ],
       "dudas": [
         { "p": "«No hay más residentes de sus unidades que se puedan asignar.»", "r": "Ya los tiene todos, o sus unidades no tienen más residentes." },
-        { "p": "El Auxiliar dice que no ve a nadie.", "r": "Comprueba aquí que tiene residentes asignados y que están en alguna de sus unidades." }
+        { "p": "El Auxiliar dice que no ve a nadie.", "r": "Comprueba aquí que tiene residentes asignados y que están en alguna de sus unidades." },
+        { "p": "En «Residentes asignados» sale «No se han podido cargar los residentes que se pueden asignar. Vuelve a intentarlo.» y no están la lista «Asignar residente» ni el botón «Asignar».", "r": "No se ha podido leer: no significa que no queden residentes por asignar. Los ya asignados se siguen viendo, con «Retirar». Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Administracion/Usuario", "Administracion/PerfilUsuario", "Administracion/ResidentePerfil"],
       "mensajes": [
         "Residente asignado.",
         "Residente retirado.",
-        "No hay más residentes de sus unidades que se puedan asignar."
+        "No hay más residentes de sus unidades que se puedan asignar.",
+        "No se han podido cargar los residentes que se pueden asignar. Vuelve a intentarlo."
       ],
       "manual": { "id": "usuarios-administracion", "titulo": "Usuarios, perfiles y unidades" }
     },
@@ -1435,7 +1437,8 @@
         { "p": "No hay más cuentas que se puedan añadir.", "r": "Tienen que estar activas y tener el perfil con la unidad del equipo: se concede en Usuarios (ver ADM-12 y ADM-13)." },
         { "p": "Un miembro sale con «Ya no tiene un perfil de equipo en esta unidad».", "r": "Se le quitó el perfil o la unidad: puedes darlo de baja del equipo." },
         { "p": "«Tu ámbito no tiene ninguna unidad activa: no se puede crear un equipo.»", "r": "Crea una unidad o pide que te añadan unidades (ver ADM-03 y ADM-07)." },
-        { "p": "En «Nuevo equipo» sale «No se han podido cargar las unidades. Vuelve a intentarlo.» y no está el botón «Crear equipo».", "r": "No se ha podido leer: no significa que no tengas unidades. Vuelve a abrir la pantalla. Si el aviso sale después de enviar el formulario, el nombre sigue a la vista, sin la lista «Unidad»." }
+        { "p": "En «Nuevo equipo» sale «No se han podido cargar las unidades. Vuelve a intentarlo.» y no está el botón «Crear equipo».", "r": "No se ha podido leer: no significa que no tengas unidades. Vuelve a abrir la pantalla. Si el aviso sale después de enviar el formulario, el nombre sigue a la vista, sin la lista «Unidad»." },
+        { "p": "En «Miembros», en «Añadir un miembro», sale «No se han podido cargar las cuentas que se pueden añadir. Vuelve a intentarlo.» y no están la lista «Cuenta» ni el botón «Añadir».", "r": "No se ha podido leer: no significa que no queden cuentas por añadir. Los miembros del equipo se siguen viendo, con «Dar de baja». Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Administracion/Equipos", "Administracion/NuevoEquipo", "Administracion/MiembrosEquipo", "Administracion/NombreEquipo", "Administracion/EstadoEquipo", "Administracion/MiembroEquipo"],
       "mensajes": [
@@ -1443,7 +1446,8 @@
         "Miembro añadido al equipo.",
         "Miembro dado de baja del equipo.",
         "Ya existe un equipo con ese nombre en la unidad.",
-        "No se han podido cargar las unidades. Vuelve a intentarlo."
+        "No se han podido cargar las unidades. Vuelve a intentarlo.",
+        "No se han podido cargar las cuentas que se pueden añadir. Vuelve a intentarlo."
       ],
       "manual": { "id": "turnos-equipos-administracion", "titulo": "Turnos, equipos y planificación" }
     },
@@ -1471,7 +1475,8 @@
         { "p": "«Todas esas fechas ya tienen planificado ese equipo en ese turno.»", "r": "No se guarda nada: ya estaba planificado. La pantalla dice cuántas fechas se planificarían, cuántas se saltan y cuántas se omiten." },
         { "p": "«Escribe por qué sigues adelante a pesar de los solapamientos.»", "r": "Con solapamientos, la «Justificación» es obligatoria." },
         { "p": "«Los solapamientos han cambiado. Revísalos de nuevo antes de confirmar.»", "r": "Mientras confirmabas, otra planificación cambió los solapamientos: vuelve a revisarlos." },
-        { "p": "Hacen falta al menos un equipo activo y un turno activo para planificar.", "r": "Crea o reactiva un equipo o un turno." }
+        { "p": "Hacen falta al menos un equipo activo y un turno activo para planificar.", "r": "Crea o reactiva un equipo o un turno." },
+        { "p": "En «Planificar un turno» sale «No se han podido cargar los equipos. Vuelve a intentarlo.» o «No se han podido cargar los turnos. Vuelve a intentarlo.» y no está el botón de planificar.", "r": "No se ha podido leer: no significa que no haya equipos o turnos activos. Al abrir la pantalla quedan los avisos y «Cancelar», que te devuelve a la planificación: abre de nuevo «Planificar un turno». Si el aviso sale después de enviar el formulario, lo escrito sigue a la vista, sin la lista que no se ha podido cargar." }
       ],
       "rutas": ["Administracion/Planificacion", "Administracion/PlanificarTurno"],
       "mensajes": [
@@ -1479,7 +1484,9 @@
         "No queda ninguna fecha: revisa el rango, los días de la semana y las fechas a saltar.",
         "Escribe por qué sigues adelante a pesar de los solapamientos.",
         "Los solapamientos han cambiado. Revísalos de nuevo antes de confirmar.",
-        "Hacen falta al menos un"
+        "Hacen falta al menos un",
+        "No se han podido cargar los equipos. Vuelve a intentarlo.",
+        "No se han podido cargar los turnos. Vuelve a intentarlo."
       ],
       "manual": { "id": "turnos-equipos-administracion", "titulo": "Turnos, equipos y planificación" }
     },

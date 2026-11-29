@@ -172,7 +172,11 @@
         }
         @if (Model.CanChange)
         {
-            @if (Model.AssignableResidents.Count == 0)
+            @if (Model.AssignableResidents is null)
+            {
+                <div class="alert alert-danger" role="alert">No se han podido cargar los residentes que se pueden asignar. Vuelve a intentarlo.</div>
+            }
+            else if (Model.AssignableResidents.Count == 0)
             {
                 <p class="text-muted">No hay más residentes de sus unidades que se puedan asignar.</p>
             }

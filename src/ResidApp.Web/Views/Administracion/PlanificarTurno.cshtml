@@ -27,7 +27,15 @@
 <div class="card">
     <div class="card-body">
         <div asp-validation-summary="All" class="text-danger"></div>
-        @if (Model.Teams.Count == 0 || Model.Shifts.Count == 0)
+        @if (Model.Teams is null)
+        {
+            <div class="alert alert-danger" role="alert">No se han podido cargar los equipos. Vuelve a intentarlo.</div>
+        }
+        @if (Model.Shifts is null)
+        {
+            <div class="alert alert-danger" role="alert">No se han podido cargar los turnos. Vuelve a intentarlo.</div>
+        }
+        @if (Model.Teams is not null && Model.Shifts is not null && (Model.Teams.Count == 0 || Model.Shifts.Count == 0))
         {
             @if (ViewData.ModelState.IsValid)
             {
@@ -36,39 +44,50 @@
                 </p>
             }
         }
+        else if ((Model.Teams is null || Model.Shifts is null) && Context.Request.Method != "POST")
+        {
+            <a asp-action="Planificacion" class="btn btn-outline-secondary btn-lg">Cancelar</a>
+        }
         else
         {
+            @* Sin equipos o turnos leídos no se puede planificar; lo ya escrito sigue a la vista. *@
             <form asp-action="PlanificarTurno" method="post">
                 <input type="hidden" name="Form.OperacionId" value="@Model.Form.OperacionId" />
                 <input type="hidden" name="Form.ConflictosVistos" value="@Model.Form.ConflictosVistos" />
                 <div class="row g-3 mb-3">
-                    <div class="col-12 col-md-6">
-                        <label asp-for="Form.EquipoId" class="form-label"></label>
-                        <select asp-for="Form.EquipoId" class="form-select form-select-lg">
-                            <option value="">Elige un equipo</option>
-                            @foreach (var unitGroup in Model.Teams.GroupBy(t => t.UnitName))
-                            {
-                                <optgroup label="@unitGroup.Key">
-                                    @foreach (var team in unitGroup)
-                                    {
-                                        <option value="@team.TeamId" selected="@(team.TeamId == Model.Form.EquipoId)">@team.Name (@team.Members.Count @(team.Members.Count == 1 ? "miembro" : "miembros"))</option>
-                                    }
-                                </optgroup>
-                            }
-                        </select>
-                        <span asp-validation-for="Form.EquipoId" class="text-danger"></span>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label asp-for="Form.TurnoId" class="form-label"></label>
-                        <select asp-for="Form.TurnoId" class="form-select form-select-lg">
-                            <option value="">Elige un turno</option>
-                            @foreach (var shift in Model.Shifts)
-                            {
-                                <option value="@shift.ShiftId" selected="@(shift.ShiftId == Model.Form.TurnoId)">@shift.Name · @SchedulingDisplay.Hours(shift)</option>
-                            }
-                        </select>
-                        <span asp-validation-for="Form.TurnoId" class="text-danger"></span>
-                    </div>
+                    @if (Model.Teams is not null)
+                    {
+                        <div class="col-12 col-md-6">
+                            <label asp-for="Form.EquipoId" class="form-label"></label>
+                            <select asp-for="Form.EquipoId" class="form-select form-select-lg">
+                                <option value="">Elige un equipo</option>
+                                @foreach (var unitGroup in Model.Teams.GroupBy(t => t.UnitName))
+                                {
+                                    <optgroup label="@unitGroup.Key">
+                                        @foreach (var team in unitGroup)
+                                        {
+                                            <option value="@team.TeamId" selected="@(team.TeamId == Model.Form.EquipoId)">@team.Name (@team.Members.Count @(team.Members.Count == 1 ? "miembro" : "miembros"))</option>
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                            <span asp-validation-for="Form.EquipoId" class="text-danger"></span>
+                        </div>
+                    }
+                    @if (Model.Shifts is not null)
+                    {
+                        <div class="col-12 col-md-6">
+                            <label asp-for="Form.TurnoId" class="form-label"></label>
+                            <select asp-for="Form.TurnoId" class="form-select form-select-lg">
+                                <option value="">Elige un turno</option>
+                                @foreach (var shift in Model.Shifts)
+                                {
+                                    <option value="@shift.ShiftId" selected="@(shift.ShiftId == Model.Form.TurnoId)">@shift.Name · @SchedulingDisplay.Hours(shift)</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Form.TurnoId" class="text-danger"></span>
+                        </div>
+                    }
                     <div class="col-12 col-md-6">
                         <label asp-for="Form.Desde" class="form-label"></label>
                         <input asp-for="Form.Desde" type="date" class="form-control form-control-lg" value="@Model.Form.Desde?.ToString("yyyy-MM-dd")" />
@@ -140,7 +159,10 @@
 
                 <div class="d-grid d-md-flex justify-content-md-end gap-2">
                     <a asp-action="Planificacion" class="btn btn-outline-secondary btn-lg">Cancelar</a>
-                    <button type="submit" class="btn btn-primary btn-lg">@(hasConflicts ? "Confirmar y planificar con estos solapamientos" : "Planificar")</button>
+                    @if (Model.Teams is not null && Model.Shifts is not null)
+                    {
+                        <button type="submit" class="btn btn-primary btn-lg">@(hasConflicts ? "Confirmar y planificar con estos solapamientos" : "Planificar")</button>
+                    }
                 </div>
             </form>
         }

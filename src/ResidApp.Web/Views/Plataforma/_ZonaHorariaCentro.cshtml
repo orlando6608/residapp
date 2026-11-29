@@ -11,9 +11,13 @@
     <p class="fw-semibold mb-3">Zona actual: <span data-zona-actual="@Model.State.Current.Code">@Model.State.Current.Label</span></p>
 
     @{
-        var others = Model.Zones.Where(zone => zone.Code != Model.State.Current.Code).ToList();
+        var others = Model.Zones?.Where(zone => zone.Code != Model.State.Current.Code).ToList();
     }
-    @if (others.Count == 0)
+    @if (others is null)
+    {
+        <div class="alert alert-danger" role="alert">No se han podido cargar las zonas horarias. Vuelve a intentarlo.</div>
+    }
+    else if (others.Count == 0)
     {
         <p class="estado-vacio">No hay otra zona disponible a la que cambiar.</p>
     }
