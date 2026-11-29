@@ -1,0 +1,171 @@
+INFORME DE LA PRUEBA DE VOZ
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36 EdgA/158.0.0.0
+Conexión segura (HTTPS): sí
+Micrófono: sí
+Grabación: sí
+Mantener la pantalla encendida: sí
+Voz del sistema: sí
+Botones multimedia: sí
+Nivel de batería: sí
+Voz elegida: ninguna
+
+¿Se grabó tu voz por el auricular y no por el micrófono del aparato? Sí
+¿Se entendía lo grabado con ruido alrededor? Sí
+¿La respuesta se oyó en el auricular? Sí
+¿Funcionó el botón del auricular? Sí
+¿Oíste «Sigo aquí» con la pantalla bloqueada? Sí
+¿Se te oye contar en la grabación con la pantalla bloqueada? No
+¿El modo bolsillo aguantó sin bloquearse ni salirse? Sí
+Notas: Auricular J500 Plus
+
+20:21:12  — Página cargada —
+20:22:11  Micro abierto en 13019 ms: Predeterminado (48000 Hz)
+20:22:12  Micrófonos: Predeterminado | Speakerphone | Headset earpiece | Bluetooth headset
+20:22:53  Micro abierto en 394 ms: Bluetooth headset (48000 Hz)
+20:22:53  Grabando (pantalla)
+20:23:08  Grabados 14.9 s, 224436 bytes, nivel máximo 100 %
+20:23:57  Micro abierto en 336 ms: Bluetooth headset (48000 Hz)
+20:23:57  Grabando (pantalla)
+20:24:09  Grabados 11.6 s, 170312 bytes, nivel máximo 100 %
+20:24:29  Voz «Datos de prueba. Hay…»: completa
+20:25:37  Micro abierto en 470 ms: Bluetooth headset (48000 Hz)
+20:25:39  Micrófonos: Predeterminado | Speakerphone | Headset earpiece | Bluetooth headset
+20:25:40  Micro abierto en 2303 ms: Bluetooth headset (48000 Hz)
+20:25:41  Micrófonos: Predeterminado | Speakerphone | Headset earpiece | Bluetooth headset
+20:25:47  Micro abierto en 484 ms: Bluetooth headset (48000 Hz)
+20:25:47  Grabando (pantalla)
+20:25:53  Grabados 5.1 s, 60536 bytes, nivel máximo 100 %
+20:27:39  Voz «Datos de prueba. Hay…»: completa
+20:29:08  Escucha del botón activada
+20:29:11  Botón recibido: pause (estado: libre)
+20:29:12  Micro abierto en 531 ms: Bluetooth headset (48000 Hz)
+20:29:12  Grabando (botón)
+20:29:23  Botón recibido: pause (estado: grabando)
+20:29:23  Grabados 11.6 s, 32276 bytes, nivel máximo 36 %
+20:29:32  Reproducción: completa
+20:29:32  Botón recibido: pause (estado: respondiendo)
+20:29:36  Voz «Datos de prueba. Hay…»: completa
+20:29:43  Botón recibido: nexttrack (estado: libre)
+20:29:43  Micro abierto en 544 ms: Bluetooth headset (48000 Hz)
+20:29:43  Grabando (botón)
+20:30:06  Voz «Datos de prueba. Hay…»: completa
+20:30:13  Grabados 30.0 s, 458180 bytes, nivel máximo 100 %
+20:30:24  Voz «Datos de prueba. Hay…»: completa
+20:30:42  Reproducción: completa
+20:30:43  Página OCULTA (pantalla bloqueada o cambio de app)
+20:30:44  Página visible
+20:30:47  Voz «Datos de prueba. Hay…»: completa
+20:31:17  Micro abierto en 576 ms: Bluetooth headset (48000 Hz)
+20:31:17  Prueba de pantalla bloqueada: empieza
+20:31:30  Voz «Datos de prueba. Hay…»: completa
+20:31:34  Voz «Sigo aquí…»: completa
+20:31:47  Página OCULTA (pantalla bloqueada o cambio de app)
+20:31:48  Voz «Sigo aquí…»: completa (página oculta)
+20:31:58  Página visible
+20:32:03  Voz «Sigo aquí…»: completa
+20:32:13  Pantalla bloqueada: Duró 56 s, 11 s con la página oculta. Audio recibido estando oculta: 11 trozos, 96411 bytes. Mayor parón de la página: 1 s. Micro al terminar: abierto. «Sigo aquí» completadas estando oculta: 1 de 3.
+20:34:39  Voz «Datos de prueba. Hay…»: completa
+20:34:46  Botón recibido: pause (estado: libre)
+20:34:46  Micro abierto en 553 ms: Bluetooth headset (48000 Hz)
+20:34:47  Grabando (botón)
+20:35:07  Grabados 20.9 s, 310396 bytes, nivel máximo 2 %
+20:36:10  Botón recibido: pause (estado: libre)
+20:36:10  Micro abierto en 430 ms: Bluetooth headset (48000 Hz)
+20:36:10  Grabando (botón)
+20:36:40  Grabados 30.0 s, 434424 bytes, nivel máximo 45 %
+20:37:08  Reproducción: completa
+20:37:13  Voz «Datos de prueba. Hay…»: completa
+20:37:41  Micro abierto en 485 ms: Bluetooth headset (48000 Hz)
+20:37:41  Prueba de pantalla bloqueada: empieza
+20:37:44  Página OCULTA (pantalla bloqueada o cambio de app)
+20:37:57  Voz «Sigo aquí…»: completa (página oculta)
+20:38:12  Voz «Sigo aquí…»: completa (página oculta)
+20:38:27  Voz «Sigo aquí…»: completa (página oculta)
+20:38:37  Página visible
+20:38:38  Pantalla bloqueada: Duró 58 s, 53 s con la página oculta. Audio recibido estando oculta: 52 trozos, 103859 bytes. Mayor parón de la página: 2 s. Micro al terminar: abierto. «Sigo aquí» completadas estando oculta: 3 de 3.
+20:41:55  Página OCULTA (pantalla bloqueada o cambio de app)
+20:42:25  Página visible
+20:43:08  Micro abierto en 522 ms: Bluetooth headset (48000 Hz)
+20:43:08  Prueba de pantalla bloqueada: empieza
+20:43:24  Voz «Sigo aquí…»: completa
+20:43:32  Página OCULTA (pantalla bloqueada o cambio de app)
+20:43:39  Voz «Sigo aquí…»: completa (página oculta)
+20:43:54  Voz «Sigo aquí…»: completa (página oculta)
+20:43:58  Página visible
+20:44:09  Voz «Sigo aquí…»: completa
+20:44:20  Pantalla bloqueada: Duró 72 s, 26 s con la página oculta. Audio recibido estando oculta: 25 trozos, 96507 bytes. Mayor parón de la página: 1 s. Micro al terminar: abierto. «Sigo aquí» completadas estando oculta: 2 de 4.
+20:45:59  Página OCULTA (pantalla bloqueada o cambio de app)
+20:46:08  Página visible
+20:50:05  Modo bolsillo: entra
+20:50:05  Escucha del botón activada
+20:50:05  Pantalla: encendido mantenido
+20:50:18  Voz «Habla ahora…»: completa
+20:50:19  Micro abierto en 600 ms: Bluetooth headset (48000 Hz)
+20:50:19  Grabando (ciclo)
+20:50:25  Grabados 6.0 s, 73398 bytes, nivel máximo 100 %
+20:50:30  Reproducción: completa
+20:50:34  Voz «Datos de prueba. Hay…»: completa
+20:50:54  Botón recibido: pause (estado: libre)
+20:50:54  Micro abierto en 487 ms: Bluetooth headset (48000 Hz)
+20:50:54  Grabando (botón)
+20:51:24  Grabados 30.0 s, 180187 bytes, nivel máximo 29 %
+20:51:36  Botón recibido: pause (estado: respondiendo)
+20:51:44  Botón recibido: pause (estado: respondiendo)
+20:51:50  Botón recibido: pause (estado: respondiendo)
+20:51:52  Reproducción: completa
+20:51:56  Voz «Datos de prueba. Hay…»: completa
+20:52:16  Voz «Habla ahora…»: completa
+20:52:16  Micro abierto en 574 ms: Bluetooth headset (48000 Hz)
+20:52:16  Grabando (ciclo)
+20:52:22  Grabados 6.0 s, 90176 bytes, nivel máximo 100 %
+20:52:29  Reproducción: completa
+20:52:33  Voz «Datos de prueba. Hay…»: completa
+20:52:54  Voz «Habla ahora…»: completa
+20:52:55  Micro abierto en 569 ms: Bluetooth headset (48000 Hz)
+20:52:55  Grabando (ciclo)
+20:53:01  Grabados 6.0 s, 72746 bytes, nivel máximo 100 %
+20:53:06  Reproducción: completa
+20:53:10  Voz «Datos de prueba. Hay…»: completa
+20:53:18  Botón recibido: pause (estado: libre)
+20:53:19  Micro abierto en 523 ms: Bluetooth headset (48000 Hz)
+20:53:19  Grabando (botón)
+20:53:34  Botón recibido: pause (estado: grabando)
+20:53:34  Grabados 15.6 s, 168217 bytes, nivel máximo 100 %
+20:53:49  Reproducción: completa
+20:53:53  Voz «Datos de prueba. Hay…»: completa
+20:54:12  Voz «Habla ahora…»: completa
+20:54:12  Micro abierto en 569 ms: Bluetooth headset (48000 Hz)
+20:54:12  Grabando (ciclo)
+20:54:18  Grabados 6.0 s, 72746 bytes, nivel máximo 100 %
+20:54:23  Reproducción: completa
+20:54:28  Voz «Datos de prueba. Hay…»: completa
+20:54:49  Voz «Habla ahora…»: completa
+20:54:50  Micro abierto en 540 ms: Bluetooth headset (48000 Hz)
+20:54:50  Grabando (ciclo)
+20:54:56  Grabados 6.0 s, 72114 bytes, nivel máximo 100 %
+20:55:01  Reproducción: completa
+20:55:05  Voz «Datos de prueba. Hay…»: completa
+20:55:26  Voz «Habla ahora…»: completa
+20:55:27  Micro abierto en 552 ms: Bluetooth headset (48000 Hz)
+20:55:27  Grabando (ciclo)
+20:55:33  Grabados 6.0 s, 75012 bytes, nivel máximo 100 %
+20:55:38  Reproducción: completa
+20:55:43  Voz «Datos de prueba. Hay…»: completa
+20:56:04  Voz «Habla ahora…»: completa
+20:56:05  Micro abierto en 545 ms: Bluetooth headset (48000 Hz)
+20:56:05  Grabando (ciclo)
+20:56:11  Grabados 6.0 s, 71466 bytes, nivel máximo 100 %
+20:56:16  Reproducción: completa
+20:56:20  Voz «Datos de prueba. Hay…»: completa
+20:56:41  Voz «Habla ahora…»: completa
+20:56:42  Micro abierto en 579 ms: Bluetooth headset (48000 Hz)
+20:56:42  Grabando (ciclo)
+20:56:48  Grabados 6.0 s, 65018 bytes, nivel máximo 100 %
+20:56:53  Reproducción: completa
+20:56:57  Voz «Datos de prueba. Hay…»: completa
+20:57:07  Modo bolsillo: Duró 7.0 min. Toques ignorados: 0. Veces que la página quedó oculta: 0. Pérdidas del encendido: 0. Turnos completados: 10. Pulsaciones del auricular: 6. Batería: 100 % → 100 %.
+20:57:52  Página OCULTA (pantalla bloqueada o cambio de app)
+20:58:52  El sistema: freeze
+21:00:45  Página visible
+21:00:45  El sistema: resume
+21:00:45  El sistema pausó el silencio de fondo
