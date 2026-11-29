@@ -72,4 +72,5 @@ public sealed class UnitLocationFormModel
     }
 }
 
-public sealed record UnitLocationViewModel(StructureUnit Unit, IReadOnlyList<LayoutBuilding> Buildings, UnitLocationFormModel Form);
+/// <summary>Buildings: null si no se han podido leer. La pantalla lo dice y no deja guardar, porque se quitaría el edificio a la unidad.</summary>
+public sealed record UnitLocationViewModel(StructureUnit Unit, IReadOnlyList<LayoutBuilding>? Buildings, UnitLocationFormModel Form);

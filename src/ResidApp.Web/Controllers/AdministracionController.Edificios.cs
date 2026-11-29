@@ -225,7 +225,7 @@ public sealed partial class AdministracionController
             return RedirectToAction(nameof(Estructura));
         }
 
-        var buildings = (await estructura.ListBuildingsAsync(Query(activeScope), ct)).Value ?? [];
+        var buildings = await ReadBuildingsAsync(activeScope, ct);
         var current = unit.FloorId is { } floor ? $"f:{unit.BuildingId}:{floor}" : unit.BuildingId is { } building ? $"b:{building}" : "";
         return View(new UnitLocationViewModel(unit, buildings, new UnitLocationFormModel { UnidadId = unidadId, Ubicacion = current }));
     }
@@ -246,7 +246,7 @@ public sealed partial class AdministracionController
             return RedirectToAction(nameof(Estructura));
         }
 
-        var buildings = (await estructura.ListBuildingsAsync(Query(activeScope), ct)).Value ?? [];
+        var buildings = await ReadBuildingsAsync(activeScope, ct);
         if (form.Parse() is { } target)
         {
             var result = await estructura.SetUnitLocationAsync(new SetUnitLocationCommand(
@@ -270,6 +270,13 @@ public sealed partial class AdministracionController
         }
 
         return View(new UnitLocationViewModel(unit, buildings, form));
+    }
+
+    /// <summary>Los edificios del centro, o null si no se han podido leer (no es lo mismo que no tener ninguno).</summary>
+    private async Task<IReadOnlyList<LayoutBuilding>?> ReadBuildingsAsync(ActiveProfileScopeCookieValue activeScope, CancellationToken ct)
+    {
+        var result = await estructura.ListBuildingsAsync(Query(activeScope), ct);
+        return result.Ok ? result.Value : null;
     }
 
     /// <summary>Tras crear, renombrar o cambiar el estado de un edificio o planta: el mensaje o el error vuelven con TempData a la lista.</summary>

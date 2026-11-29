@@ -26,7 +26,7 @@
     "Añadirte unidades a tu ámbito ni marcar a otra cuenta como principal, si no eres la Administración principal del centro."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-28",
+  "revisado": "2026-11-29",
   "fichas": [
     {
       "codigo": "ADM-01",
@@ -214,13 +214,15 @@
       "dudas": [
         { "p": "No hay edificios activos.", "r": "Créalos antes en «Edificios y plantas» (ver ADM-04)." },
         { "p": "«La unidad ya está en esa ubicación.»", "r": "Elige otra o pulsa «Cancelar»." },
-        { "p": "«Elige un edificio y una planta activos.»", "r": "El edificio o la planta elegidos se han inactivado: reactívalos o elige otros." }
+        { "p": "«Elige un edificio y una planta activos.»", "r": "El edificio o la planta elegidos se han inactivado: reactívalos o elige otros." },
+        { "p": "En la pantalla sale «No se han podido cargar los edificios. Vuelve a intentarlo.» y no están la lista «Edificio y planta» ni el botón «Guardar».", "r": "No se ha podido leer: no significa que no haya edificios. La unidad sigue donde estaba. Pulsa «Cancelar» para volver a la estructura y abre de nuevo «Edificio y planta»." }
       ],
       "rutas": ["Administracion/UbicacionUnidad", "Administracion/Estructura"],
       "mensajes": [
         "Ubicación de la unidad guardada.",
         "La unidad ya está en esa ubicación.",
-        "Elige un edificio y una planta activos."
+        "Elige un edificio y una planta activos.",
+        "No se han podido cargar los edificios. Vuelve a intentarlo."
       ],
       "manual": { "id": "estructura-administracion", "titulo": "Estructura del centro: unidades, edificios, habitaciones y plazas" }
     },
