@@ -96,10 +96,24 @@ else
 {
     <partial name="_TipoServicioCentro" model="tipoServicio" />
 }
+else
+{
+    <section class="mt-5" aria-labelledby="tipo-servicio-titulo">
+        <h2 class="h4" id="tipo-servicio-titulo">Tipo de servicio</h2>
+        <div class="alert alert-danger" role="alert">No se ha podido cargar el tipo de servicio. Vuelve a intentarlo.</div>
+    </section>
+}
 
 @if (ViewData["Zona"] is ResidApp.Web.Models.PlatformCenterTimeZoneViewModel zona)
 {
     <partial name="_ZonaHorariaCentro" model="zona" />
+}
+else
+{
+    <section class="mt-5" aria-labelledby="zona-titulo">
+        <h2 class="h4" id="zona-titulo">Zona horaria</h2>
+        <div class="alert alert-danger" role="alert">No se ha podido cargar la zona horaria. Vuelve a intentarlo.</div>
+    </section>
 }
 @if (ViewData["Modulos"] is ResidApp.Web.Models.PlatformCenterModulesViewModel modulos)
 {

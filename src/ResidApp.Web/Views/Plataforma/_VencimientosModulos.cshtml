@@ -3,10 +3,17 @@
 @model PlatformExpiringModulesViewModel
 @* ADR 0015 (decisión de Orlando, 2026-11-16): los vencimientos próximos, para avisar al centro por escrito y renovar a tiempo; y los vencidos sin renovar, que ya no funcionan. *@
 @{
-    var upcoming = Model.Modules.Where(m => m.ValidUntil >= Model.Today).ToList();
-    var expired = Model.Modules.Where(m => m.ValidUntil < Model.Today).ToList();
+    var upcoming = Model.Modules?.Where(m => m.ValidUntil >= Model.Today).ToList() ?? [];
+    var expired = Model.Modules?.Where(m => m.ValidUntil < Model.Today).ToList() ?? [];
 }
-@if (upcoming.Count > 0 || expired.Count > 0)
+@if (Model.Modules is null)
+{
+    <section class="mb-4" aria-labelledby="vencimientos-titulo" id="vencimientos-modulos">
+        <h2 class="h5" id="vencimientos-titulo">Módulos que vencen</h2>
+        <div class="alert alert-danger" role="alert">No se han podido comprobar los módulos que vencen. Vuelve a intentarlo.</div>
+    </section>
+}
+else if (upcoming.Count > 0 || expired.Count > 0)
 {
     <section class="mb-4" aria-labelledby="vencimientos-titulo" id="vencimientos-modulos">
         <h2 class="h5" id="vencimientos-titulo">Módulos que vencen</h2>

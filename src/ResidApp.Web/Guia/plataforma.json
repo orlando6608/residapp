@@ -135,7 +135,8 @@
       "dudas": [
         { "p": "No aparece el botón «Crear invitación de acceso o de recuperación».", "r": "La cuenta está suspendida (lo indica la etiqueta «Cuenta suspendida»): no se puede invitar a una cuenta suspendida." },
         { "p": "«Esa cuenta tiene perfiles vigentes en otros centros: no se le entrega desde aquí.»", "r": "Usa «Cuentas de varios centros» (ver PLA-07)." },
-        { "p": "Una Administración se quedó sin acceso y no hay otra en su centro.", "r": "Es el caso para el que sirve esta ficha: Plataforma le crea una invitación de recuperación." }
+        { "p": "Una Administración se quedó sin acceso y no hay otra en su centro.", "r": "Es el caso para el que sirve esta ficha: Plataforma le crea una invitación de recuperación." },
+        { "p": "Al abrir un centro vuelves a la lista «Centros» con «No se ha podido cargar el centro. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que el centro haya desaparecido. Pulsa de nuevo «Administraciones y unidades». Si venías de guardar un cambio, comprueba allí cómo ha quedado." }
       ],
       "rutas": ["Plataforma/Centro", "Plataforma/Invitacion"],
       "mensajes": [
@@ -143,7 +144,8 @@
         "No se ha podido copiar. Selecciona la dirección y cópiala a mano.",
         "La cuenta está suspendida.",
         "Esa cuenta tiene perfiles vigentes en otros centros: no se le entrega desde aquí.",
-        "Esta hoja solo se enseña ahora."
+        "Esta hoja solo se enseña ahora.",
+        "No se ha podido cargar el centro. Vuelve a intentarlo."
       ],
       "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
       "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" },
@@ -339,14 +341,18 @@
         { "p": "«Revisa los datos del módulo: referencias sin nombres de personas, fechas de vigencia, canal y condiciones comprobadas.»", "r": "Algo del formulario no vale: una referencia o versión del anexo con espacios o nombres, una vigencia que ya venció o que empieza en el futuro, una petición de hace más de un año o alguna de las cuatro condiciones sin marcar." },
         { "p": "«El centro no existe o no está activo…»", "r": "No se puede activar un módulo en un centro inactivo. Apagarlo sí." },
         { "p": "Sale el aviso «Falta la clave global del proveedor de este módulo».", "r": "El módulo no funciona en ningún centro aunque figure activo: es el corte global. Hay que pedir a quien administra el servidor que la ponga." },
-        { "p": "Vence el módulo y nadie lo renueva.", "r": "Deja de funcionar en ese centro, sin que nadie tenga que apagarlo: el bloque «Dictar el cambio» desaparece del Auxiliar. Mira el panel «Módulos que vencen» de la lista de centros para renovar a tiempo." }
+        { "p": "Vence el módulo y nadie lo renueva.", "r": "Deja de funcionar en ese centro, sin que nadie tenga que apagarlo: el bloque «Dictar el cambio» desaparece del Auxiliar. Mira el panel «Módulos que vencen» de la lista de centros para renovar a tiempo." },
+        { "p": "En «Módulos opcionales» sale «No se han podido cargar los módulos opcionales. Vuelve a intentarlo.» y no hay ningún módulo ni formulario.", "r": "No se ha podido leer: no significa que el centro no tenga módulos ni que estén apagados. Vuelve a abrir la ficha del centro." },
+        { "p": "En «Centros», el apartado «Módulos que vencen» dice «No se han podido comprobar los módulos que vencen. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que ninguno venza. Vuelve a abrir «Centros» y no lo des por revisado hasta que se pueda leer. Cuando se lee y no hay ninguno que mostrar, el apartado no sale." }
       ],
       "rutas": ["Plataforma/Centro", "Plataforma/ActivarModulo", "Plataforma/Index"],
       "mensajes": [
         "Módulo activado",
         "Anota esa referencia en tu respuesta al centro",
         "El centro no existe o no está activo",
-        "Falta la clave global del proveedor de este módulo"
+        "Falta la clave global del proveedor de este módulo",
+        "No se han podido cargar los módulos opcionales. Vuelve a intentarlo.",
+        "No se han podido comprobar los módulos que vencen. Vuelve a intentarlo."
       ],
       "manual": { "id": "plataforma-modulos", "titulo": "Módulos opcionales de un centro" }
     },
@@ -372,13 +378,15 @@
       "dudas": [
         { "p": "No sale «Apagar» en el módulo.", "r": "El módulo no está activo: nunca se activó, ya se apagó o su vigencia venció (deja de funcionar solo)." },
         { "p": "«El módulo ya estaba así en ese centro, o alguien lo ha cambiado mientras tanto…»", "r": "Otra persona de Plataforma lo cambió antes. Vuelve a cargar la pantalla y mira el Historial." },
-        { "p": "Hay que cortar el dictado en **todos** los centros a la vez.", "r": "No se hace centro por centro: se retira la clave global del proveedor del servidor. Lo hace quien administra la aplicación." }
+        { "p": "Hay que cortar el dictado en **todos** los centros a la vez.", "r": "No se hace centro por centro: se retira la clave global del proveedor del servidor. Lo hace quien administra la aplicación." },
+        { "p": "En «Módulos opcionales» sale «No se han podido cargar los módulos opcionales. Vuelve a intentarlo.» y no está «Apagar».", "r": "No se ha podido leer: no significa que el módulo esté apagado. Vuelve a abrir la ficha del centro y apágalo cuando se vea." }
       ],
       "rutas": ["Plataforma/Centro", "Plataforma/ApagarModulo"],
       "mensajes": [
         "Módulo apagado",
         "Anota esa referencia en tu respuesta al centro",
-        "El módulo ya estaba así en ese centro, o alguien lo ha cambiado mientras tanto"
+        "El módulo ya estaba así en ese centro, o alguien lo ha cambiado mientras tanto",
+        "No se han podido cargar los módulos opcionales. Vuelve a intentarlo."
       ],
       "manual": { "id": "plataforma-modulos", "titulo": "Módulos opcionales de un centro" }
     },
@@ -434,14 +442,16 @@
       "dudas": [
         { "p": "«No hay otra zona disponible a la que cambiar.»", "r": "No hay ninguna otra zona activa en el catálogo." },
         { "p": "«Marca que has visto lo que se ve afectado para confirmar el cambio de zona.»", "r": "Falta la casilla de confirmación: márcala y vuelve a pulsar «Cambiar la zona horaria»." },
-        { "p": "En «Zona horaria» sale «No se han podido cargar las zonas horarias. Vuelve a intentarlo.» y no está «Corregir la zona horaria».", "r": "No se ha podido leer: no significa que no haya otra zona. La «Zona actual» y la «Historia de la zona» se siguen viendo. Vuelve a abrir la ficha del centro." }
+        { "p": "En «Zona horaria» sale «No se han podido cargar las zonas horarias. Vuelve a intentarlo.» y no está «Corregir la zona horaria».", "r": "No se ha podido leer: no significa que no haya otra zona. La «Zona actual» y la «Historia de la zona» se siguen viendo. Vuelve a abrir la ficha del centro." },
+        { "p": "En «Zona horaria» solo sale «No se ha podido cargar la zona horaria. Vuelve a intentarlo.», sin «Zona actual» ni «Historia de la zona».", "r": "No se ha podido leer la zona de ese centro: no significa que no tenga. Ahora no se puede corregir; vuelve a abrir la ficha del centro." }
       ],
       "rutas": ["Plataforma/Centro", "Plataforma/CambiarZona"],
       "mensajes": [
         "Zona horaria cambiada. Queda en la auditoría del centro.",
         "No hay otra zona disponible a la que cambiar.",
         "Marca que has visto lo que se ve afectado para confirmar el cambio de zona.",
-        "No se han podido cargar las zonas horarias. Vuelve a intentarlo."
+        "No se han podido cargar las zonas horarias. Vuelve a intentarlo.",
+        "No se ha podido cargar la zona horaria. Vuelve a intentarlo."
       ],
       "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
       "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" },
@@ -471,13 +481,15 @@
         { "p": "No sale «Corregir un error de alta», solo un aviso gris: «Este centro ya tiene personas dadas de alta…».", "r": "El centro ya tiene al menos un residente o un familiar, así que el tipo no se puede cambiar. Si se eligió mal, crea un centro nuevo." },
         { "p": "«El centro ya tiene personas dadas de alta (residentes o familiares): su tipo de servicio no se puede cambiar. Si se eligió mal, hay que crear un centro nuevo.»", "r": "Alguien dio de alta a una persona entre que abriste la pantalla y pulsaste el botón. No se ha cambiado nada." },
         { "p": "«El centro ya tiene ese tipo de servicio, o alguien lo ha cambiado mientras tanto: vuelve a cargar la pantalla.»", "r": "Recarga la ficha del centro: verás el tipo actual y su constancia." },
-        { "p": "«Marca la casilla para confirmar la corrección del tipo de servicio.»", "r": "Falta la casilla de confirmación: márcala y vuelve a pulsar el botón." }
+        { "p": "«Marca la casilla para confirmar la corrección del tipo de servicio.»", "r": "Falta la casilla de confirmación: márcala y vuelve a pulsar el botón." },
+        { "p": "En «Tipo de servicio» solo sale «No se ha podido cargar el tipo de servicio. Vuelve a intentarlo.», sin «Tipo actual» ni «Constancia del tipo de servicio».", "r": "No se ha podido leer, así que ahora no se puede corregir: no significa que no haya constancia. Vuelve a abrir la ficha del centro." }
       ],
       "rutas": ["Plataforma/Centro", "Plataforma/CorregirTipoServicio"],
       "mensajes": [
         "Tipo de servicio corregido. Queda en la auditoría del centro.",
         "Marca la casilla para confirmar la corrección del tipo de servicio.",
-        "El centro ya tiene personas dadas de alta (residentes o familiares)"
+        "El centro ya tiene personas dadas de alta (residentes o familiares)",
+        "No se ha podido cargar el tipo de servicio. Vuelve a intentarlo."
       ],
       "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
       "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" },

@@ -86,6 +86,10 @@
 {
     <partial name="_EstadoInvitacion" model="estadoInvitacion" />
 }
+else if (ViewData.ContainsKey("EstadoInvitacion"))
+{
+    <partial name="_EstadoInvitacionNoLeido" />
+}
 
 @if (Model.Allowed.Count == 0)
 {

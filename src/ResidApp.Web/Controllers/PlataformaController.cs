@@ -33,7 +33,10 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
 
         // ADR 0015: los módulos que vencen pronto (o vencieron sin renovar) de todos los centros, para que nadie se quede sin el servicio por olvido.
         var expiring = await service.ListExpiringModulesAsync(Query(activeScope), ct);
-        ViewData["Vencimientos"] = new PlatformExpiringModulesViewModel(expiring.Value ?? [], CenterModuleRules.TodayInMadrid(clock.GetUtcNow()));
+        if (expiring.Ok || expiring.Error!.Code != ApplicationFailureCode.AccessDenied)
+        {
+            ViewData["Vencimientos"] = new PlatformExpiringModulesViewModel(expiring.Ok ? expiring.Value : null, CenterModuleRules.TodayInMadrid(clock.GetUtcNow()));
+        }
 
         return View(result.Value ?? []);
     }
@@ -124,6 +127,13 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), CenterId.From(centroId)), ct);
         if (!result.Ok)
         {
+            if (result.Error!.Code != ApplicationFailureCode.AccessDenied)
+            {
+                const string unread = "No se ha podido cargar el centro. Vuelve a intentarlo.";
+                // Si se venía de un cambio que había fallado, su aviso se mantiene.
+                TempData["Error"] = TempData["Error"] is string pending ? $"{pending} {unread}" : unread;
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
@@ -144,7 +154,7 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
         }
 
         ViewData["Modulos"] = new PlatformCenterModulesViewModel(
-            centroId, modules.Value ?? [], CenterModules.All.Where(m => m.UsesThirdParty && !moduleSettings.IsThirdPartyConfigured(m.Code)).Select(m => m.Code).ToHashSet(),
+            centroId, modules.Ok ? modules.Value : null, CenterModules.All.Where(m => m.UsesThirdParty && !moduleSettings.IsThirdPartyConfigured(m.Code)).Select(m => m.Code).ToHashSet(),
             CenterModuleRules.TodayInMadrid(clock.GetUtcNow()));
         return View(result.Value);
     }

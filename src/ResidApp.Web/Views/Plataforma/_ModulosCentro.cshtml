@@ -10,7 +10,11 @@
         autorizada del centro</strong> en cada alta, baja y vencimiento. Usa solo códigos de referencia (letras sin acentos, números y <code>. _ / # -</code>, hasta 40 caracteres): ningún nombre de persona.
     </p>
 
-    @foreach (var view in Model.Modules)
+    @if (Model.Modules is null)
+    {
+        <div class="alert alert-danger" role="alert">No se han podido cargar los módulos opcionales. Vuelve a intentarlo.</div>
+    }
+    @foreach (var view in Model.Modules ?? [])
     {
         var code = view.Module.Code;
         var tone = view.State == ModuleState.Active ? "text-bg-success" : view.Last is null ? "text-bg-secondary" : "text-bg-warning";

@@ -82,11 +82,11 @@ public sealed class ModuleChangeFormModel
 
 /// <summary>Los módulos de un centro para la sección de Plataforma, con si la clave global del proveedor de cada uno está puesta.</summary>
 public sealed record PlatformCenterModulesViewModel(
-    Guid CenterId, IReadOnlyList<ResidApp.Application.UseCases.PlatformApplicationService.CenterModuleView> Modules, IReadOnlySet<string> ProviderKeyMissing,
+    Guid CenterId, IReadOnlyList<ResidApp.Application.UseCases.PlatformApplicationService.CenterModuleView>? Modules, IReadOnlySet<string> ProviderKeyMissing,
     DateOnly Today);
 
-/// <summary>Los vencimientos próximos y los vencidos sin renovar de todos los centros.</summary>
-public sealed record PlatformExpiringModulesViewModel(IReadOnlyList<ResidApp.Application.Ports.PlatformExpiringModule> Modules, DateOnly Today);
+/// <summary>Los vencimientos próximos y los vencidos sin renovar de todos los centros; Modules es null si no se han podido leer.</summary>
+public sealed record PlatformExpiringModulesViewModel(IReadOnlyList<ResidApp.Application.Ports.PlatformExpiringModule>? Modules, DateOnly Today);
 
 /// <summary>Textos en español de lo que ve Plataforma de los módulos: los enums de lista cerrada y las condiciones de la ficha de privacidad.</summary>
 public static class ModuleDisplay
