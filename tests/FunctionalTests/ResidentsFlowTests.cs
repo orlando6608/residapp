@@ -1354,6 +1354,45 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task UbicacionDeUnidad_SiLosEdificiosNoSePuedenLeer_LoDice_YNoOfreceGuardar_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<ICenterLayoutDirectory>(services, nameof(ICenterLayoutDirectory.ListBuildingsAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.ExternalSubject)).EnsureSuccessStatusCode();
+        var url = $"/Administracion/UbicacionUnidad?unidadId={seed.UnitId}";
+
+        var readable = WebUtility.HtmlDecode(await admin.GetStringAsync(url));
+        var form = await failing.GetStringAsync(url);
+        var failed = WebUtility.HtmlDecode(form);
+        // Un envío que vuelve a pintar la pantalla (valor no válido) tampoco puede dar por vacía la lista.
+        var posted = WebUtility.HtmlDecode(await (await failing.PostAsync("/Administracion/UbicacionUnidad", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(form, "__RequestVerificationToken"),
+            ["Form.UnidadId"] = seed.UnitId.ToString(),
+            ["Form.Ubicacion"] = "x:1",
+        }))).Content.ReadAsStringAsync());
+
+        const string error = "No se han podido cargar los edificios. Vuelve a intentarlo.";
+        const string none = "No hay edificios activos.";
+        const string choice = "name=\"Form.Ubicacion\"";
+        const string save = ">Guardar</button>";
+        Assert.Contains(none, readable);
+        Assert.Contains(choice, readable);
+        Assert.Contains(save, readable);
+        Assert.DoesNotContain(error, readable);
+        Assert.Contains("Elige una ubicación de la lista.", posted);
+        Assert.All(new[] { failed, posted }, page =>
+        {
+            Assert.Contains(error, page);
+            Assert.DoesNotContain(none, page);
+            Assert.DoesNotContain(choice, page);
+            Assert.DoesNotContain(save, page);
+        });
+    }
+
+    [Fact]
     public async Task CitaExterna_SiLaNotaOLaSiguienteCitaNoSePuedenLeer_ElDetalleLoDice_YNoOfreceEscribirlas_ConLaAppEntera()
     {
         var seed = await SeedAsync();
