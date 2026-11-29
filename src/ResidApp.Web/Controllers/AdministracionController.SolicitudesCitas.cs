@@ -21,10 +21,12 @@ public sealed partial class AdministracionController
             return RedirectToAction("Select", "ProfileScope", new { returnUrl = Url.Action(nameof(SolicitudesCitas)) });
         }
 
+        // Un valor mal formado en la URL se ignora (queda «Abiertas»): un error en la pantalla es solo que no se ha podido leer.
+        ModelState.Clear();
         var result = await appointmentRequests.ListAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), !todas, ct);
         if (!result.Ok)
         {
-            ModelState.AddModelError(string.Empty, result.Error!.Message);
+            ModelState.AddModelError(string.Empty, ReadFailure(result.Error!, "No se han podido cargar las solicitudes de cita. Vuelve a intentarlo."));
         }
 
         return View(new SolicitudesCitasViewModel(result.Value ?? [], !todas, DateTimeOffset.UtcNow));

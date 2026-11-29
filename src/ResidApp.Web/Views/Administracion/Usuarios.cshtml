@@ -40,7 +40,11 @@
     <a asp-action="Vinculaciones" class="btn btn-outline-primary btn-lg">Acceso de alguien de otro centro</a>
 </div>
 
-@if (Model.Count == 0)
+@if (Model.Count == 0 && !ViewData.ModelState.IsValid)
+{
+    @* Con un fallo de lectura no se afirma que no haya nada: el motivo sale arriba. *@
+}
+else if (Model.Count == 0)
 {
     var empty = ViewData["Revisar"] is true ? "No hay ninguna cuenta que revisar."
         : ViewData["Invitacion"] is true ? "No hay ninguna invitación sin usar."

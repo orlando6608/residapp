@@ -66,7 +66,14 @@
 
 @if (Model.TotalCount == 0)
 {
-    <p class="estado-vacio">No hay residentes en tu ámbito.</p>
+    @if (ViewData.ModelState.IsValid)
+    {
+        <p class="estado-vacio">No hay residentes en tu ámbito.</p>
+    }
+}
+else if (Model.Residents.Count == 0 && !ViewData.ModelState.IsValid)
+{
+    @* Con un fallo de lectura no se afirma que no haya nada: el motivo sale arriba. *@
 }
 else if (Model.Residents.Count == 0)
 {

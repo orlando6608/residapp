@@ -24,7 +24,11 @@
 }
 <div asp-validation-summary="All" class="text-danger"></div>
 
-@if (!view.IsPrincipal)
+@if (view is null)
+{
+    @* No se ha podido leer: no se dice si quien mira es la Administración principal. El motivo sale arriba. *@
+}
+else if (!view.IsPrincipal)
 {
     <div class="alert alert-info" role="status">
         Tu perfil de Administración trabaja solo sobre las unidades que se le han concedido. Ver todas las unidades del centro y añadirte las

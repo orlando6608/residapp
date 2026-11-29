@@ -98,6 +98,10 @@
             {
                 <span> <a asp-action="Comunicados">Comunicados a la familia: @communications.Scheduled programados y @communications.PublishedRecently publicados en los últimos @AdministrationCommunicationsSummary.RecentDays días</a>.</span>
             }
+            else
+            {
+                <span> No se han podido cargar los comunicados a la familia.</span>
+            }
         </p>
     </section>
 }
@@ -174,8 +178,15 @@ else if (Model.ExternalAppointmentsOverdue is { Count: > 0 } overdueExternal)
             <div class="card-body">
                 <h2 class="h5 card-title d-flex align-items-center gap-2"><partial name="_Icono" model='"residentes"' />Residentes</h2>
                 @* Cifra grande con plural real (guia-diseno-sistema-visual.md, 2.B). *@
-                <span class="cifra">@Model.Residents</span>
-                <span class="d-block">@(Model.Residents == 1 ? "residente en tu ámbito" : "residentes en tu ámbito")</span>
+                @if (Model.Residents is { } residents)
+                {
+                    <span class="cifra">@residents</span>
+                    <span class="d-block">@(residents == 1 ? "residente en tu ámbito" : "residentes en tu ámbito")</span>
+                }
+                else
+                {
+                    <span class="d-block text-danger">No se ha podido cargar cuántos residentes hay. Vuelve a intentarlo.</span>
+                }
                 <p class="card-text text-body-secondary mb-0">Ficha administrativa, historial de ubicación y corrección de identidad.</p>
             </div>
         </a>
@@ -200,8 +211,15 @@ else if (Model.ExternalAppointmentsOverdue is { Count: > 0 } overdueExternal)
         <a asp-action="Usuarios" class="card text-decoration-none h-100">
             <div class="card-body">
                 <h2 class="h5 card-title d-flex align-items-center gap-2"><partial name="_Icono" model='"usuarios"' />Usuarios</h2>
-                <span class="cifra">@Model.Accounts</span>
-                <span class="d-block">@(Model.Accounts == 1 ? "cuenta con perfil en el centro" : "cuentas con perfil en el centro")</span>
+                @if (Model.Accounts is { } accounts)
+                {
+                    <span class="cifra">@accounts</span>
+                    <span class="d-block">@(accounts == 1 ? "cuenta con perfil en el centro" : "cuentas con perfil en el centro")</span>
+                }
+                else
+                {
+                    <span class="d-block text-danger">No se ha podido cargar cuántas cuentas hay. Vuelve a intentarlo.</span>
+                }
                 <p class="card-text text-body-secondary mb-0">Alta, suspensión, perfiles, unidades y residentes asignados.</p>
             </div>
         </a>

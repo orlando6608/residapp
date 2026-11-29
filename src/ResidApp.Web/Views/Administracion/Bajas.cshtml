@@ -36,7 +36,11 @@
     <div class="alert alert-success" role="status">@mensaje</div>
 }
 
-@if (Model.Residents.Count == 0)
+@if (Model.Residents.Count == 0 && !ViewData.ModelState.IsValid)
+{
+    @* Con un fallo de lectura no se afirma que no haya nada: el motivo sale arriba. *@
+}
+else if (Model.Residents.Count == 0)
 {
     <p class="estado-vacio text-muted">No hay residentes dados de baja en tu ámbito.</p>
 }

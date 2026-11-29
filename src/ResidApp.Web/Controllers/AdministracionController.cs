@@ -73,7 +73,7 @@ public sealed partial class AdministracionController(
         var discharged = await statuses.ListDischargedAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
         var today = CenterTime.Today;
         return View(new AdministracionInicioViewModel(
-            result.Value?.Count ?? 0, accounts.Value?.Count ?? 0, attention.Value,
+            result.Ok ? result.Value!.Count : null, accounts.Ok ? accounts.Value!.Count : null, attention.Value,
             communications.Ok ? AdministrationCommunicationsSummary.From(communications.Value!, DateTimeOffset.UtcNow) : null,
             accounts.Ok ? accounts.Value!.Count(ProfessionalAccountAttention.NeedsReview) : null,
             uncovered.Ok ? uncovered.Value : null, externalAppointments.TodayAtCenter(), overdueExternal.Ok ? overdueExternal.Value : null,
@@ -98,7 +98,7 @@ public sealed partial class AdministracionController(
         var result = await service.ListResidentsAsync(Query(activeScope), ct);
         if (!result.Ok)
         {
-            ModelState.AddModelError(string.Empty, result.Error!.Message);
+            ModelState.AddModelError(string.Empty, ReadFailure(result.Error!, "No se han podido cargar los residentes. Vuelve a intentarlo."));
             return View(AdministrativeResidentListViewModel.From([], filtro, today));
         }
 
@@ -109,7 +109,7 @@ public sealed partial class AdministracionController(
             var flagged = await service.ListResidentAttentionAsync(Query(activeScope), today, ct);
             if (!flagged.Ok)
             {
-                ModelState.AddModelError(string.Empty, flagged.Error!.Message);
+                ModelState.AddModelError(string.Empty, ReadFailure(flagged.Error!, "No se ha podido comprobar qué residentes requieren atención. Vuelve a intentarlo."));
                 return View(AdministrativeResidentListViewModel.From(result.Value!, filtro, today));
             }
 
@@ -711,10 +711,12 @@ public sealed partial class AdministracionController(
             return RedirectToAction("Select", "ProfileScope", new { returnUrl = Url.Action(nameof(Usuarios)) });
         }
 
+        // Un valor mal formado en la URL se ignora (queda sin filtrar): un error en la pantalla es solo que no se ha podido leer.
+        ModelState.Clear();
         var result = await service.ListAccountsAsync(Query(activeScope), ct);
         if (!result.Ok)
         {
-            ModelState.AddModelError(string.Empty, result.Error!.Message);
+            ModelState.AddModelError(string.Empty, ReadFailure(result.Error!, "No se han podido cargar las cuentas. Vuelve a intentarlo."));
         }
 
         ViewData["Revisar"] = revisar;
@@ -1265,6 +1267,9 @@ public sealed partial class AdministracionController(
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), AccountId.From(cuentaId)), ct);
         return result.Ok ? result.Value : null;
     }
+
+    /// <summary>El aviso de una lectura que falla: sin acceso, el de la aplicación; si no, qué no se ha podido cargar.</summary>
+    private static string ReadFailure(ApplicationFailure error, string unread) => error.Code == ApplicationFailureCode.AccessDenied ? error.Message : unread;
 
     private async Task<IReadOnlyList<ScopeUnit>?> AdministratorUnitsAsync(ActiveProfileScopeCookieValue activeScope, CancellationToken ct)
     {
