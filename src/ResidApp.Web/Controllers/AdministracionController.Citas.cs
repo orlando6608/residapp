@@ -166,7 +166,12 @@ public sealed partial class AdministracionController
     [HttpGet]
     public async Task<IActionResult> CancelarCita(Guid citaId, CancellationToken ct)
     {
-        var appointment = await FindAppointmentAsync(citaId, ct);
+        var (read, appointment) = await FindAppointmentAsync(citaId, ct);
+        if (!read)
+        {
+            TempData["Error"] = "No se ha podido cargar la cita. Vuelve a intentarlo.";
+            return RedirectToAction(nameof(AgendaCitas));
+        }
         if (appointment is null || appointment.Status != AppointmentStatus.Confirmada)
         {
             TempData["Error"] = "Esa cita no se puede cancelar: ya no está confirmada o no es de este centro.";
@@ -180,7 +185,12 @@ public sealed partial class AdministracionController
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelarCita([Bind(Prefix = "Form")] CancelarCitaFormModel form, CancellationToken ct)
     {
-        var appointment = await FindAppointmentAsync(form.CitaId, ct);
+        var (read, appointment) = await FindAppointmentAsync(form.CitaId, ct);
+        if (!read)
+        {
+            TempData["Error"] = "No se ha podido cargar la cita, así que no se ha cancelado. Vuelve a intentarlo.";
+            return RedirectToAction(nameof(AgendaCitas));
+        }
         if (appointment is null)
         {
             return RedirectToAction(nameof(AgendaCitas));
@@ -211,7 +221,12 @@ public sealed partial class AdministracionController
     [HttpGet]
     public async Task<IActionResult> ReprogramarCita(Guid citaId, CancellationToken ct)
     {
-        var appointment = await FindAppointmentAsync(citaId, ct);
+        var (read, appointment) = await FindAppointmentAsync(citaId, ct);
+        if (!read)
+        {
+            TempData["Error"] = "No se ha podido cargar la cita. Vuelve a intentarlo.";
+            return RedirectToAction(nameof(AgendaCitas));
+        }
         if (appointment is null || appointment.Status != AppointmentStatus.Confirmada)
         {
             TempData["Error"] = "Esa cita no se puede reprogramar: ya no está confirmada o no es de este centro.";
@@ -225,7 +240,12 @@ public sealed partial class AdministracionController
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ReprogramarCita([Bind(Prefix = "Form")] ReprogramarCitaFormModel form, CancellationToken ct)
     {
-        var appointment = await FindAppointmentAsync(form.CitaId, ct);
+        var (read, appointment) = await FindAppointmentAsync(form.CitaId, ct);
+        if (!read)
+        {
+            TempData["Error"] = "No se ha podido cargar la cita, así que no se ha reprogramado. Vuelve a intentarlo.";
+            return RedirectToAction(nameof(AgendaCitas));
+        }
         if (appointment is null)
         {
             return RedirectToAction(nameof(AgendaCitas));
@@ -295,18 +315,21 @@ public sealed partial class AdministracionController
         return RedirectToAction(nameof(Citas));
     }
 
-    /// <summary>Una cita del centro por su identificador, buscada en el año anterior y el siguiente; null si no es de este centro.</summary>
-    private async Task<AdministrationAppointment?> FindAppointmentAsync(Guid appointmentId, CancellationToken ct)
+    /// <summary>Una cita del centro por su identificador, buscada en el año anterior y el siguiente; <c>Found</c> es null si no es de este centro.
+    /// <c>Read</c> es false si no se ha podido leer, que no es lo mismo.</summary>
+    private async Task<(bool Read, AdministrationAppointment? Found)> FindAppointmentAsync(Guid appointmentId, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
         if (activeScope is null)
         {
-            return null;
+            return (true, null);
         }
 
         var result = await appointmentService.ListAgendaAsync(
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), DateTimeOffset.UtcNow.AddYears(-1), DateTimeOffset.UtcNow.AddYears(1), ct);
-        return result.Ok ? result.Value!.FirstOrDefault(a => a.Id == appointmentId) : null;
+        return result.Ok
+            ? (true, result.Value!.FirstOrDefault(a => a.Id == appointmentId))
+            : (result.Error!.Code == ApplicationFailureCode.AccessDenied, null);
     }
 
     /// <summary>Los huecos libres, o null si no se han podido leer (no es lo mismo que no tener ninguno).</summary>
