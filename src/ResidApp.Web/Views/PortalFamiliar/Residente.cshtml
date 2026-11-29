@@ -29,11 +29,15 @@
 
 <p class="d-flex flex-wrap gap-2">
     <a class="btn btn-outline-primary d-inline-flex align-items-center gap-2" asp-action="Citas" asp-route-linkId="@resident.LinkId"><partial name="_Icono" model='"citas"' />Citas con el equipo asistencial</a>
-    @if (Model.CitasFuera)
+    @if (Model.CitasFuera == true)
     {
         <a class="btn btn-outline-primary d-inline-flex align-items-center gap-2" asp-action="CitasFuera" asp-route-linkId="@resident.LinkId"><partial name="_Icono" model='"citas"' />Citas fuera del centro</a>
     }
 </p>
+@if (Model.CitasFuera is null)
+{
+    <div class="alert alert-danger" role="alert">No se ha podido comprobar si hay citas fuera del centro. Vuelve a intentarlo.</div>
+}
 
 @if (Model.Home.Summary is { } summary)
 {

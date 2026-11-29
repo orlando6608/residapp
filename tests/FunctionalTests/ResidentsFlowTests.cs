@@ -3270,6 +3270,48 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task PortalFamiliar_SiNoSePuedeComprobarSiHayCitasFuera_LoDiceConUnAvisoNeutro_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Portal Fuera Ilegible");
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var linkId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.residentes_familiares WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        var authorizationUrl = $"/Administracion/AutorizacionFamiliar?residenteId={residentId}&vinculoId={linkId}";
+        var subject = $"familia-{Guid.NewGuid():N}"[..20];
+
+        async Task PostAsync(string action, Dictionary<string, string> fields)
+        {
+            fields["__RequestVerificationToken"] = ExtractValue(await admin.GetStringAsync(authorizationUrl), "__RequestVerificationToken");
+            (await admin.PostAsync($"/Administracion/{action}", new FormUrlEncodedContent(fields))).EnsureSuccessStatusCode();
+        }
+
+        await PostAsync("AccesoPortalFamiliar", new() { ["residenteId"] = residentId, ["vinculoId"] = linkId.ToString(), ["usuario"] = subject });
+        foreach (var (change, expected) in new[] { ("Abrir", 0), ("Activar", 1) })
+        {
+            await PostAsync("AutorizacionFamiliar", new()
+            {
+                ["Form.ResidenteId"] = residentId, ["Form.VinculoId"] = linkId.ToString(), ["Form.CambiosEsperados"] = expected.ToString(), ["Form.Cambio"] = change,
+            });
+        }
+
+        const string error = "No se ha podido comprobar si hay citas fuera del centro. Vuelve a intentarlo.";
+        var url = $"/Familia/Residente/{linkId}";
+        var readable = WebUtility.HtmlDecode(await (await LoginAsync(subject)).GetStringAsync(url));
+        Assert.Contains("Citas con el equipo asistencial", readable);
+        Assert.DoesNotContain(error, readable);
+
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IFamilyExternalAppointments>(services, nameof(IFamilyExternalAppointments.IsAvailableAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, subject)).EnsureSuccessStatusCode();
+        var unread = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+        Assert.Contains("Citas con el equipo asistencial", unread);
+        Assert.Contains(error, unread);
+        Assert.DoesNotContain("CitasFuera", unread);
+        Assert.DoesNotContain("/CitasFuera", unread);
+    }
+
+    [Fact]
     public async Task CitasExternas_AdministracionRegistra_EnfermeriaConPermiso_MedicinaSoloVe_AuxiliarNo_ConLaAppEntera()
     {
         // Citas externas, PR 2 (script 0101): Administración registra y cambia siempre; Enfermería, solo con el permiso EXTERNAL_APPOINTMENT_MANAGE que le da Administración; Medicina
