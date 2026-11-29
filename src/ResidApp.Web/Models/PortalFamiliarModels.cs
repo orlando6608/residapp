@@ -8,9 +8,9 @@ namespace ResidApp.Web.Models;
 /// publicaciones y fallo técnico. Un fallo técnico nunca se presenta como «sin novedades».</summary>
 public sealed record PortalFamiliarEstadoViewModel(string Titulo, string Mensaje, bool PuedeReintentar = false, bool OtroPerfil = false);
 
-/// <summary>El filtro del historial: sin valor son todas; si no, ordinarias o relevantes. CitasFuera dice si sale el enlace «Citas fuera del centro» (el centro las abrió y el residente no está restringido, haya o no citas).</summary>
+/// <summary>El filtro del historial: sin valor son todas; si no, ordinarias o relevantes. CitasFuera dice si sale el enlace «Citas fuera del centro» (el centro las abrió y el residente no está restringido, haya o no citas); null, si no se ha podido comprobar.</summary>
 public sealed record PortalFamiliarResidenteViewModel(
-    FamilyPortalResidentHome Home, FamilyCommunicationType? Tipo, IReadOnlyList<FamilyPortalCommunication> Comunicados, bool CitasFuera = false);
+    FamilyPortalResidentHome Home, FamilyCommunicationType? Tipo, IReadOnlyList<FamilyPortalCommunication> Comunicados, bool? CitasFuera);
 
 public sealed record PortalFamiliarComunicadoViewModel(
     FamilyPortalResident Resident, FamilyPortalCommunication Comunicado, IReadOnlyList<FamilyPortalCommunication> Correcciones);
