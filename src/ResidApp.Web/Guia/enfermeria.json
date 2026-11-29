@@ -572,13 +572,18 @@
         { "p": "He dado de alta a un residente y el Auxiliar no lo ve.", "r": "No lo ve hasta que Administración se lo asigne (ver ADM-15)." },
         { "p": "«Tu ámbito activo no tiene permiso para dar de alta residentes. Si lo necesitas, pídeselo a Administración.»", "r": "Es quien concede el permiso." },
         { "p": "«Revisa los familiares: marca al menos un contacto prioritario o, si el residente no tiene contacto urgente, escribe el motivo…»", "r": "Marca un contacto prioritario o escribe el motivo; y cada familiar necesita nombre, relación y un teléfono válido." },
-        { "p": "«Esa cama ya está ocupada por otro residente. Elige otra o «Pendiente de asignar».»", "r": "Otra persona la ocupó mientras rellenabas el formulario. Elige otra cama. Para cambiarla después, el traslado lo hace Administración o, si tienes el permiso de trasladar, tú (ver ENF-26)." }
+        { "p": "«Esa cama ya está ocupada por otro residente. Elige otra o «Pendiente de asignar».»", "r": "Otra persona la ocupó mientras rellenabas el formulario. Elige otra cama. Para cambiarla después, el traslado lo hace Administración o, si tienes el permiso de trasladar, tú (ver ENF-26)." },
+        { "p": "«No se ha podido comprobar si puedes dar de alta residentes. Vuelve a intentarlo.»", "r": "No se ha podido leer tu permiso: no significa que no lo tengas. No sale el botón «Dar de alta»; vuelve a abrir la pantalla." },
+        { "p": "En el alta sale «No se han podido cargar las unidades. Vuelve a intentarlo.» o «No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.» y no está el botón «Dar de alta».", "r": "No se ha podido leer: no significa que no tengas unidades ni que no haya camas. Vuelve a abrir la pantalla. Si el aviso sale después de enviar el formulario, lo escrito sigue a la vista, salvo la lista que no se haya podido cargar." }
       ],
       "rutas": ["Home/Index", "Residents/Create", "Residents/Confirmation"],
       "mensajes": [
         "Tu ámbito activo no tiene permiso para dar de alta residentes. Si lo necesitas, pídeselo a Administración.",
         "Revisa los familiares: marca al menos un contacto prioritario",
-        "Esa cama ya está ocupada por otro residente."
+        "Esa cama ya está ocupada por otro residente.",
+        "No se ha podido comprobar si puedes dar de alta residentes. Vuelve a intentarlo.",
+        "No se han podido cargar las unidades. Vuelve a intentarlo.",
+        "No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo."
       ],
       "manual": { "id": "alta-residente", "titulo": "Dar de alta un residente" },
       "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }
@@ -950,8 +955,10 @@
         { "para": "Administración", "texto": "El traslado queda en la auditoría con el perfil Enfermería y la cuenta que lo hizo." }
       ],
       "dudas": [
-        { "p": "No veo el botón «Trasladar».", "r": "Tu ámbito no tiene el permiso de trasladar. Pídeselo a Administración, que es quien lo concede." },
+        { "p": "No veo el botón «Trasladar».", "r": "Tu ámbito no tiene el permiso de trasladar: pídeselo a Administración, que es quien lo concede. Si ya te lo ha concedido, puede que la app no haya podido comprobarlo: vuelve a abrir la ficha." },
         { "p": "«No tienes permiso para trasladar residentes. Pídeselo a Administración.»", "r": "Has abierto la pantalla de traslado sin el permiso. Pídeselo a Administración." },
+        { "p": "«No se ha podido comprobar si puedes trasladar residentes. Vuelve a intentarlo.»", "r": "No se ha podido leer tu permiso: no significa que no lo tengas. Has vuelto a la ficha del residente; ábrela de nuevo y prueba otra vez." },
+        { "p": "En la pantalla de traslado sale «No se han podido cargar las unidades. Vuelve a intentarlo.» o «No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.» y solo está «Cancelar».", "r": "No se ha podido leer: no significa que no haya unidades ni plazas libres. Pulsa «Cancelar» para volver a la ficha y abre de nuevo «Trasladar»." },
         { "p": "Pulsé «Trasladar» sin tocar nada más y el residente se quedó sin habitación.", "r": "El desplegable de habitación o plaza empieza en «Sin habitación ni plaza»: si no eliges una, el residente conserva la unidad, pero pierde la habitación que tenía. Vuelve a trasladarlo eligiendo la habitación o plaza." },
         { "p": "«Tu ámbito activo no tiene ninguna unidad a la que trasladar.»", "r": "Solo puedes trasladar a unidades de tu ámbito: pide a Administración que te añada la unidad." },
         { "p": "«Revisa el destino: tiene que ser una unidad activa de tu ámbito, con una habitación o plaza disponibles de esa unidad, y algo tiene que cambiar.»", "r": "Elige otra unidad, habitación o plaza, o comprueba que no es la actual." },
@@ -963,7 +970,10 @@
         "No tienes permiso para trasladar residentes. Pídeselo a Administración.",
         "Revisa el destino: tiene que ser una unidad activa de tu ámbito",
         "El residente ya no está donde lo veías, esa plaza está ocupada o el traslado ya se hizo.",
-        "Tu ámbito activo no tiene ninguna unidad a la que trasladar."
+        "Tu ámbito activo no tiene ninguna unidad a la que trasladar.",
+        "No se ha podido comprobar si puedes trasladar residentes. Vuelve a intentarlo.",
+        "No se han podido cargar las unidades. Vuelve a intentarlo.",
+        "No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo."
       ],
       "manual": { "id": "residentes-administracion", "titulo": "Residentes y ficha administrativa" },
       "flujo": { "id": "estancia", "titulo": "La estancia cambia: traslado, ingreso y baja" }

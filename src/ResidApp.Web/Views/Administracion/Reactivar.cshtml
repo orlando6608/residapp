@@ -30,7 +30,19 @@
 <div class="card">
     <div class="card-body">
         <div asp-validation-summary="All" class="text-danger"></div>
-        @if (Model.Units.Count == 0)
+        @if (Model.Units is null || Model.Locations is null)
+        {
+            if (Model.Units is null)
+            {
+                <div class="alert alert-danger" role="alert">No se han podido cargar las unidades. Vuelve a intentarlo.</div>
+            }
+            if (Model.Locations is null)
+            {
+                <div class="alert alert-danger" role="alert">No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.</div>
+            }
+            <a asp-action="Bajas" class="btn btn-outline-secondary btn-lg">Cancelar</a>
+        }
+        else if (Model.Units.Count == 0)
         {
             <div class="alert alert-warning" role="alert">Tu ámbito activo no tiene ninguna unidad en la que reactivar al residente.</div>
         }

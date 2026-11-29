@@ -2859,6 +2859,94 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task UnidadesUbicacionesOPermisoIlegibles_AltaTrasladoYReactivacion_LoDicen_YNoOfrecenGuardar_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Unidades Ilegibles");
+        var dischargedId = await CreateResidentAsync(admin, seed, "Residente Baja Unidades Ilegibles");
+        var dischargePage = await admin.GetStringAsync($"/Administracion/DarDeBaja?residenteId={dischargedId}");
+        await admin.PostAsync("/Administracion/DarDeBaja", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(dischargePage, "__RequestVerificationToken"), ["Form.ResidenteId"] = dischargedId,
+            ["Form.OperacionId"] = ExtractValue(dischargePage, "Form.OperacionId"), ["Form.Motivo"] = "TrasladoOtroCentro",
+        }));
+        var nurseSubject = await GrantNursingAsync(seed);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+            SELECT NEWID(), a.id, a.centro_id, p.codigo, SYSUTCDATETIME(), a.cuenta_id
+              FROM dbo.ambitos_perfil a JOIN dbo.cuentas c ON c.id = a.cuenta_id
+             CROSS JOIN (VALUES ('RESIDENT_TRANSFER'), ('RESIDENT_IDENTITY_CREATE')) p(codigo)
+             WHERE c.sujeto_externo = @nurseSubject
+            """, new { nurseSubject });
+
+        var withoutUnits = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IProfileScopeDirectoryProvider>(services, nameof(IProfileScopeDirectoryProvider.ListUnitsAsync))));
+        var withoutLocations = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<ILocationOptionsDirectory>(services, nameof(ILocationOptionsDirectory.ListAsync))));
+        var withoutPermissions = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IProfileScopeDirectoryProvider>(services, nameof(IProfileScopeDirectoryProvider.ListPermissionsAsync))));
+
+        static async Task<HttpClient> SignInAsync(WebApplicationFactory<Program> host, string subject)
+        {
+            var client = host.CreateClient();
+            (await SesionTests.PostLoginAsync(client, subject)).EnsureSuccessStatusCode();
+            return client;
+        }
+
+        static async Task<string> PageAsync(HttpClient client, string url) => WebUtility.HtmlDecode(await client.GetStringAsync(url));
+
+        const string unitsError = "No se han podido cargar las unidades. Vuelve a intentarlo.";
+        const string locationsError = "No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.";
+        var screens = new[]
+        {
+            (Subject: seed.ExternalSubject, Url: "/Residents/Create", Submit: "Dar de alta</button>"),
+            (Subject: seed.ExternalSubject, Url: $"/Administracion/Trasladar?residenteId={residentId}", Submit: "Trasladar</button>"),
+            (Subject: seed.ExternalSubject, Url: $"/Administracion/Reactivar?residenteId={dischargedId}", Submit: "Reactivar</button>"),
+            (Subject: nurseSubject, Url: "/Residents/Create", Submit: "Dar de alta</button>"),
+            (Subject: nurseSubject, Url: $"/Enfermeria/Trasladar?residenteId={residentId}", Submit: "Trasladar</button>"),
+        };
+        foreach (var (subject, url, submit) in screens)
+        {
+            var readable = await PageAsync(await LoginAsync(subject), url);
+            Assert.Contains(submit, readable);
+            Assert.DoesNotContain(unitsError, readable);
+            Assert.DoesNotContain(locationsError, readable);
+
+            var noUnits = await PageAsync(await SignInAsync(withoutUnits, subject), url);
+            Assert.Contains(unitsError, noUnits);
+            Assert.DoesNotContain("no tiene ninguna unidad", noUnits);
+            Assert.DoesNotContain(submit, noUnits);
+
+            var noLocations = await PageAsync(await SignInAsync(withoutLocations, subject), url);
+            Assert.Contains(locationsError, noLocations);
+            Assert.DoesNotContain(submit, noLocations);
+        }
+
+        // Un alta que vuelve con errores y sin las unidades conserva lo escrito, sin ofrecer guardar.
+        var adminWithoutUnits = await SignInAsync(withoutUnits, seed.ExternalSubject);
+        var tokenPage = await adminWithoutUnits.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
+        var posted = WebUtility.HtmlDecode(await (await adminWithoutUnits.PostAsync("/Residents/Create", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(tokenPage, "__RequestVerificationToken"), ["NombreVisible"] = "Nombre ya escrito",
+        }))).Content.ReadAsStringAsync());
+        Assert.Contains("Nombre ya escrito", posted);
+        Assert.Contains(unitsError, posted);
+        Assert.DoesNotContain("Dar de alta</button>", posted);
+
+        // Sin poder comprobar el permiso no se dice que no se tenga.
+        var nurseWithoutPermissions = await SignInAsync(withoutPermissions, nurseSubject);
+        var admission = await PageAsync(nurseWithoutPermissions, "/Residents/Create");
+        Assert.Contains("No se ha podido comprobar si puedes dar de alta residentes. Vuelve a intentarlo.", admission);
+        Assert.DoesNotContain("no tiene permiso para dar de alta", admission);
+        Assert.DoesNotContain("Dar de alta</button>", admission);
+        var transfer = await PageAsync(nurseWithoutPermissions, $"/Enfermeria/Trasladar?residenteId={residentId}");
+        Assert.Contains("No se ha podido comprobar si puedes trasladar residentes. Vuelve a intentarlo.", transfer);
+        Assert.DoesNotContain("No tienes permiso para trasladar residentes.", transfer);
+    }
+
+    [Fact]
     public async Task CitasExternas_AdministracionRegistra_EnfermeriaConPermiso_MedicinaSoloVe_AuxiliarNo_ConLaAppEntera()
     {
         // Citas externas, PR 2 (script 0101): Administración registra y cambia siempre; Enfermería, solo con el permiso EXTERNAL_APPOINTMENT_MANAGE que le da Administración; Medicina

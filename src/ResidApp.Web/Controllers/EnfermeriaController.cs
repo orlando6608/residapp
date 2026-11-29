@@ -1154,7 +1154,7 @@ public sealed partial class EnfermeriaController(
         var health = await healthBackground.ReadAsync(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId, ct);
         return View(new EnfermeriaResidentDetailViewModel(findResult.Value, baselineResult.Ok ? baselineResult.Value : null,
             OpenEvents: openEvents.Ok ? openEvents.Value : null, EmergencyContacts: contact.Ok ? contact.Value : null, Photo: photo.Value,
-            HealthBackground: health.Ok ? health.Value : null, CanTransfer: await CanTransferAsync(activeScope, ct),
+            HealthBackground: health.Ok ? health.Value : null, CanTransfer: await CanTransferAsync(activeScope, ct) == true,
             DraftCancelledByTransferAt: (await draftCancelledNotice.ExecuteAsync(
                 new ReadDraftCancelledNoticeCommand(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId), ct)).Value?.CancelledAt,
             BaselineUnread: !baselineResult.Ok));

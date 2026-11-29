@@ -26,9 +26,10 @@ public sealed class TransferResidentFormModel
     public (Guid? RoomId, Guid? PlaceId)? ParseLocation() => CreateResidentFormModel.ParseLocation(Ubicacion);
 }
 
+/// <summary>Units o Locations a null: no se han podido leer (no es lo mismo que no tener ninguna).</summary>
 public sealed record TransferResidentViewModel(
-    ResidentId ResidentId, string DisplayName, string UnitName, TransferResidentFormModel Form, IReadOnlyList<SelectListItem> Units,
-    IReadOnlyList<LocationOption> Locations);
+    ResidentId ResidentId, string DisplayName, string UnitName, TransferResidentFormModel Form, IReadOnlyList<SelectListItem>? Units,
+    IReadOnlyList<LocationOption>? Locations);
 
 /// <summary>Los textos del traslado, comunes a Administración y a Enfermería con permiso.</summary>
 public static class TransferTexts

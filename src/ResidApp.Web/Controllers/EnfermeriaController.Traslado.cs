@@ -32,9 +32,12 @@ public sealed partial class EnfermeriaController
         {
             return RedirectToAction(nameof(Residentes));
         }
-        if (!await CanTransferAsync(activeScope, ct))
+        var canTransfer = await CanTransferAsync(activeScope, ct);
+        if (canTransfer != true)
         {
-            TempData["Error"] = "No tienes permiso para trasladar residentes. Pídeselo a Administración.";
+            TempData["Error"] = canTransfer is null
+                ? "No se ha podido comprobar si puedes trasladar residentes. Vuelve a intentarlo."
+                : "No tienes permiso para trasladar residentes. Pídeselo a Administración.";
             return RedirectToAction(nameof(Residente), new { residenteId });
         }
 
@@ -88,12 +91,13 @@ public sealed partial class EnfermeriaController
         return View(await TransferViewAsync(activeScope, found.Value, form, ct));
     }
 
-    /// <summary>Si Administración ha concedido a este ámbito de perfil el permiso de trasladar. Solo orienta (muestra u oculta el botón): el traslado se
-    /// autoriza otra vez al guardarlo.</summary>
-    private async Task<bool> CanTransferAsync(ActiveProfileScopeCookieValue activeScope, CancellationToken ct) =>
-        await listPermissions.ExecuteAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct)
-            is { Ok: true } permissions
-        && permissions.Value!.Contains(ProfilePermissions.ResidentTransfer);
+    /// <summary>Si Administración ha concedido a este ámbito de perfil el permiso de trasladar; null si no se ha podido comprobar. Solo orienta (muestra u
+    /// oculta el botón): el traslado se autoriza otra vez al guardarlo.</summary>
+    private async Task<bool?> CanTransferAsync(ActiveProfileScopeCookieValue activeScope, CancellationToken ct)
+    {
+        var permissions = await listPermissions.ExecuteAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
+        return permissions.Ok ? permissions.Value!.Contains(ProfilePermissions.ResidentTransfer) : null;
+    }
 
     private async Task<TransferResidentViewModel> TransferViewAsync(
         ActiveProfileScopeCookieValue activeScope, ScopeResidentSummary resident, TransferResidentFormModel form, CancellationToken ct)
@@ -103,7 +107,7 @@ public sealed partial class EnfermeriaController
         var locations = await listLocations.ExecuteAsync(activeScope.ProfileScopeId, centerId, ct);
         return new TransferResidentViewModel(
             resident.ResidentId, resident.DisplayName, resident.UnitName ?? string.Empty, form,
-            units.Ok ? units.Value!.Select(u => new SelectListItem(u.Name, u.UnitId.Value.ToString())).ToList() : [],
-            locations.Ok ? locations.Value! : []);
+            units.Ok ? units.Value!.Select(u => new SelectListItem(u.Name, u.UnitId.Value.ToString())).ToList() : null,
+            locations.Ok ? locations.Value : null);
     }
 }

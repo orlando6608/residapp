@@ -377,14 +377,22 @@
     </h2>
     <p>
         Este paso crea la ficha administrativa de un residente nuevo: unidad donde vive, nombre visible,
-        fecha de nacimiento, sexo documentado y una referencia interna. Si la unidad tiene habitaciones o plazas, puedes elegir una
-        (opcional; ver «Estructura del centro: unidades, edificios, habitaciones y plazas»). Al completarlo, el residente queda
+        fecha de nacimiento, sexo documentado y una referencia interna. Si la unidad tiene alguna cama libre, tienes que elegir una o «Pendiente
+        de asignar»; si no, es opcional (ver «Estructura del centro: unidades, edificios, habitaciones y plazas»). Al completarlo, el residente queda
         dado de alta pero su estado basal queda <strong>pendiente</strong> hasta que Enfermería o Medicina lo
         complete y firme.
     </p>
-    <p class="mb-0">
+    <p>
         Administración nunca ve contenido clínico desde esta pantalla; solo gestiona el dato administrativo
         de identidad y ubicación. El alta pide también al menos un familiar de contacto prioritario o, si el residente no tiene a nadie, el motivo (ver «Familiares, autorizaciones y contacto urgente»).
+    </p>
+    <p class="mb-0">
+        Si ResidApp no puede leer lo que necesita el alta, lo dice: <strong>No se han podido cargar las unidades. Vuelve a intentarlo.</strong>,
+        <strong>No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.</strong> o, a Enfermería,
+        <strong>No se ha podido comprobar si puedes dar de alta residentes. Vuelve a intentarlo.</strong> No ofrece el botón
+        <strong>Dar de alta</strong>: al abrir la pantalla, en lugar del formulario salen el ámbito activo y los avisos; si ya habías enviado el
+        formulario y vuelve con errores, sigue a la vista con lo escrito, salvo la lista que no se haya podido cargar. No significa que no
+        tengas unidades o permiso, ni que no haya camas: vuelve a abrir la pantalla.
     </p>
 </section>
 
@@ -458,14 +466,17 @@
         concedido el permiso «Trasladar a un residente de unidad, habitación o plaza» (viene apagado): con él, la unidad de origen y la de destino tienen
         que estar en el ámbito de su cuenta, y el permiso no da baja, suspensión ni corrección de identidad. Si el traslado cambia de unidad y había un
         borrador de basal a medias, se cancela aunque lo hubiera creado otra persona (por ejemplo Medicina), y quien lo creó, si sigue viendo al residente, ve en su ficha un
-        aviso con la fecha. En la auditoría consta el perfil con el que se trasladó.
+        aviso con la fecha. En la auditoría consta el perfil con el que se trasladó. Si ResidApp no puede leer las unidades o las habitaciones y plazas, la pantalla de traslado dice
+        <strong>No se han podido cargar las unidades. Vuelve a intentarlo.</strong> o <strong>No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.</strong> y, en lugar del formulario, solo ofrece <strong>Cancelar</strong>, que te devuelve a la
+        ficha. No significa que no haya unidades ni plazas libres: abre de nuevo la pantalla.
     </p>
     <p class="mb-0">
         <strong>Dar de baja</strong> cierra la estancia del residente en el centro. Elige el motivo (fallecimiento, alta voluntaria,
         traslado a otro centro u otro motivo, que exige escribir cuál). Los datos no se borran solos: se conservan 15 años desde la baja (es el plazo que propone ResidApp por defecto, basado en la ley catalana de documentación clínica; el centro puede fijar otro dentro de lo que la ley permita). Cuando un plazo vence o está a punto de vencer, la lista de bajas lo avisa y el inicio de Administración dice cuántas son; no se borra nada sin que el centro lo decida. El
         residente sale de las listas activas y pasa a <strong>Residentes dados de baja</strong> (en Administración), una lista de solo
         lectura con el motivo y la fecha hasta la que se conservan sus datos. Desde ahí, <strong>Reactivar</strong> lo devuelve al centro
-        en la unidad que elijas, con una estancia nueva; su historial anterior se conserva. Si la baja es por fallecimiento, los episodios
+        en la unidad que elijas, con una estancia nueva; su historial anterior se conserva. Si la pantalla de reactivación no puede leer las unidades o las
+        ubicaciones, muestra los mismos avisos que la de traslado y solo ofrece <strong>Cancelar</strong>, que te devuelve a la lista de bajas. Si la baja es por fallecimiento, los episodios
         que tuviera abiertos se cierran solos, con la anotación «cerrado por el sistema al dar de baja al residente por fallecimiento»; con
         cualquier otro motivo no
         se cierran con la baja. La baja también <strong>cancela solas las citas futuras</strong> del residente y <strong>cierra sus solicitudes de cita
@@ -1595,7 +1606,8 @@
         Si Administración te ha concedido el permiso «Trasladar a un residente de unidad, habitación o plaza», la ficha muestra el botón
         <strong>Trasladar</strong>: elige la unidad de destino (de tu ámbito) y, si quieres, una habitación o plaza libre, y pulsa
         <strong>Trasladar</strong> (funciona igual que en «Residentes y ficha administrativa»). Sin el permiso, el botón no sale y, si abres la
-        pantalla a mano, la aplicación te lo dice y te pide que se lo pidas a Administración.
+        pantalla a mano, la aplicación te lo dice y te pide que se lo pidas a Administración. El botón tampoco sale si ResidApp no puede comprobar tu permiso: vuelve a abrir la ficha. Si no puede
+        comprobarlo al abrir la pantalla de traslado, te devuelve a la ficha con <strong>No se ha podido comprobar si puedes trasladar residentes. Vuelve a intentarlo.</strong>
     </p>
     <p class="mb-0">
         Debajo del basal está el bloque <strong>Antecedentes de salud</strong>, con las alergias e intolerancias a medicamentos, las
