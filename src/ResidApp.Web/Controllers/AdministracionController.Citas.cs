@@ -159,10 +159,8 @@ public sealed partial class AdministracionController
             ModelState.AddModelError(string.Empty, result.Error!.Message);
         }
 
-        var pastUnclosed = result.Ok
-            ? (await appointmentService.ListPastUnclosedAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct)).Value
-            : null;
-        return View(new AgendaCitasViewModel(monday, result.Value ?? [], DateTimeOffset.UtcNow, pastUnclosed ?? []));
+        var pastUnclosed = await appointmentService.ListPastUnclosedAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
+        return View(new AgendaCitasViewModel(monday, result.Value ?? [], DateTimeOffset.UtcNow, pastUnclosed.Ok ? pastUnclosed.Value : null, !result.Ok));
     }
 
     [HttpGet]

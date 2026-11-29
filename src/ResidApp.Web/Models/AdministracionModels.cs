@@ -17,17 +17,20 @@ namespace ResidApp.Web.Models;
 /// <summary>El inicio de Administración. AccountsToReview son las cuentas suspendidas o sin ámbito (ProfessionalAccountAttention), null si no se
 /// pudieron leer. ExternalAppointmentsUncovered son las citas externas de los próximos días con transporte o acompañante sin cubrir (null si no se pudieron leer; script 0101).
 /// OpenInvitations son las cuentas con la invitación de acceso sin usar (y ExpiredInvitations, de ellas, las caducadas); RetentionDue, las bajas del
-/// ámbito con el plazo de conservación vencido o a punto de vencer. Un null en cualquiera de las dos: no se pudo leer.</summary>
+/// ámbito con el plazo de conservación vencido o a punto de vencer. Un null en cualquiera de las dos: no se pudo leer. ExternalAppointmentsOverdue son las «por cerrar» (null si no se pudieron leer) y
+/// ExternalAppointmentsOfferedUnread, que no se ha podido comprobar cuáles de las «sin cubrir» ha ofrecido la familia.</summary>
 public sealed record AdministracionInicioViewModel(
     int Residents, int Accounts, AdministrationOverview? Attention = null, AdministrationCommunicationsSummary? Communications = null,
     int? AccountsToReview = null, IReadOnlyList<ResidApp.Application.Ports.ExternalAppointmentRecord>? ExternalAppointmentsUncovered = null, DateOnly ExternalAppointmentsToday = default,
     IReadOnlyList<ResidApp.Application.Ports.ExternalAppointmentRecord>? ExternalAppointmentsOverdue = null, IReadOnlySet<Guid>? ExternalAppointmentsOffered = null,
-    int? OpenInvitations = null, int ExpiredInvitations = 0, int? RetentionDue = null)
+    int? OpenInvitations = null, int ExpiredInvitations = 0, int? RetentionDue = null, bool ExternalAppointmentsOfferedUnread = false)
 {
     /// <summary>Solo se afirma que no hay nada pendiente si se pudo leer todo: un fallo de carga no es un cero.</summary>
-    public bool NothingPending => Attention is { NothingPending: true } && AccountsToReview == 0 && OpenInvitations == 0 && RetentionDue == 0;
+    public bool NothingPending => Attention is { NothingPending: true } && AccountsToReview == 0 && OpenInvitations == 0 && RetentionDue == 0 && !ExternalAppointmentsUnread;
 
-    public bool SomeFiguresMissing => AccountsToReview is null || OpenInvitations is null || RetentionDue is null;
+    public bool SomeFiguresMissing => AccountsToReview is null || OpenInvitations is null || RetentionDue is null || ExternalAppointmentsUnread;
+
+    private bool ExternalAppointmentsUnread => ExternalAppointmentsUncovered is null || ExternalAppointmentsOverdue is null;
 }
 
 /// <summary>ADM-02: buscar y filtrar la lista de residentes. Llega por GET (?q=&amp;unidad=); los campos vacíos no

@@ -408,7 +408,7 @@
         confirmadas de hoy y de los próximos 7 días y los comunicados a la familia programados y publicados esta semana. Solo
         son cifras: no salen nombres ni texto de ningún comunicado ni de ninguna solicitud. Si no hay nada que atender y se han podido leer
         todas las cifras, dice «No hay nada pendiente»; si falta alguna, avisa: «Ahora mismo no se pueden mostrar algunas cifras de lo que
-        requiere atención.» El inicio de Administración tiene estas tarjetas: <strong>Residentes</strong>, con el número de residentes de tu
+        requiere atención.» Cuentan como cifras que faltan los avisos <strong>Citas externas con algo sin cubrir</strong> y <strong>Citas externas por cerrar</strong> cuando no se pueden leer (cada uno lo dice además en su bloque; ver «Citas externas de los residentes»). El inicio de Administración tiene estas tarjetas: <strong>Residentes</strong>, con el número de residentes de tu
         ámbito, <strong>Alta de residente</strong>, <strong>Residentes dados de baja</strong>, <strong>Usuarios</strong> (ver «Usuarios, perfiles y unidades»), <strong>Unidades del centro</strong> (la Administración principal, ver «Usuarios, perfiles y unidades»), <strong>Comunicados a la familia</strong> (ver «Familiares, autorizaciones y contacto urgente»), <strong>Estructura del centro</strong> (ver «Estructura del centro: unidades, edificios, habitaciones y plazas»), <strong>Datos del centro</strong> (ver «Nombre y logo del centro») y <strong>Auditoría</strong> (ver «Auditoría administrativa»), más <strong>Turnos</strong>, <strong>Equipos</strong> y <strong>Planificación de turnos</strong> (ver «Turnos, equipos y planificación»), <strong>Organigrama y cargos</strong> (ver «Organigrama y cargos»), <strong>Citas con la familia</strong> (ver «Citas con la familia»), <strong>Citas externas</strong> (ver «Citas externas de los residentes»; ahí se explica también el aviso «Citas externas con algo sin cubrir», que sale aparte de «Requiere atención») e <strong>Importar datos</strong> y <strong>Exportar datos</strong> (ver «Importar y exportar datos»). El <strong>Panel de gestión</strong> no es una de ellas: su tarjeta está en <strong>Inicio</strong>, al lado de la de <strong>Administración</strong> (ver «Panel de gestión»). En el alta, la unidad se elige en una lista con las unidades de tu
         ámbito (si solo tienes una, ya viene elegida). En la lista de residentes ves la foto (o sus iniciales, si no tiene), el nombre, la edad (calculada a partir
         de la fecha de nacimiento), el sexo documentado, la ubicación (unidad, habitación y plaza; si no tiene habitación, pone
@@ -683,7 +683,8 @@
         la baja se anote por la tarde. Una cita confirmada cuya hora ya pasó se puede
         <strong>finalizar</strong>; no se finaliza sola, porque que pasara la hora no dice si se celebró. Arriba de la agenda, <strong>«Citas pasadas sin cerrar»</strong> reúne
         las confirmadas cuya hora ya llegó y que nadie ha finalizado, de cualquier semana, con su botón «Finalizar», y el inicio de Administración las cuenta para que no se
-        olviden. Cada paso queda en la auditoría, en la categoría «Citas».
+        olviden. Si no se pueden leer, en su sitio dice <strong>No se ha podido comprobar si hay citas pasadas sin cerrar. Vuelve a intentarlo.</strong> Y si lo que no se
+        puede leer es la semana, la agenda enseña el error y no dice «No hay citas esta semana.»: no significa que no las haya; vuelve a abrirla. Cada paso queda en la auditoría, en la categoría «Citas».
     </p>
     <p>
         <strong>Solicitudes de cita (solicitud previa).</strong> Con este modo, la familia no elige un hueco: envía una solicitud (equipo, modalidad, motivo, un comentario breve y
@@ -790,6 +791,15 @@
         <strong>Citas por cerrar.</strong> Una cita abierta (programada o confirmada por el hospital) cuyo día ya pasó sin marcarse como realizada ni «No se acudió» sale como <strong>«Por cerrar»</strong>:
         arriba en la lista de citas externas (con cualquier filtro de fechas), en el bloque de la ficha del residente y, en Administración, en un aviso aparte del Inicio, <strong>Citas externas por cerrar</strong>
         (solo residente y día). Se cierra como cualquier otra: <strong>Dar por realizada</strong>, <strong>No se acudió</strong> o <strong>Cancelar la cita</strong>. Se buscan las de los últimos 365 días.
+    </p>
+    <p>
+        <strong>Si los avisos de citas pendientes no se pueden leer.</strong> No desaparecen: lo dicen. En el Inicio de Administración, el bloque <strong>Citas externas con algo sin cubrir</strong> dice
+        <strong>No se han podido cargar las citas externas con algo sin cubrir. Vuelve a intentarlo.</strong> y el bloque <strong>Citas externas por cerrar</strong> dice
+        <strong>No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.</strong> En cualquiera de los dos casos «Requiere atención» no dice «No hay nada pendiente» y avisa de que faltan cifras.
+        Si la lista de citas sin cubrir sale pero no se puede comprobar qué ha ofrecido la familia, encima dice
+        <strong>No se ha podido comprobar si la familia se ha ofrecido a cubrir alguna de estas citas. Vuelve a intentarlo.</strong> Entonces, que una cita no lleve la marca «Ofrecido por un familiar, sin confirmar» no significa que nadie se haya ofrecido.
+        En la lista de citas externas (pestaña <strong>Próximas</strong>), Administración, Enfermería y Medicina ven <strong>No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.</strong> donde
+        saldría el recuadro de las citas por cerrar; las citas de las fechas elegidas siguen saliendo. No significa que no haya citas pendientes: vuelve a abrir la pantalla.
     </p>
     <p>
         <strong>Lo que ve la familia.</strong> Por defecto, <strong>la familia no ve nada</strong>: es una parte que el centro abre cuando está preparado. Hay tres interruptores (el del centro, el del correo y el del residente) y un nivel por cita.

@@ -106,10 +106,10 @@ public sealed class ExternalAppointmentFormModel
     };
 }
 
-/// <summary>La lista «Próximas»: las citas entre dos días, con quién la mira y si puede registrar. ResidentId y ResidentName, si se filtra por un residente. Overdue son las «por cerrar».</summary>
+/// <summary>La lista «Próximas»: las citas entre dos días, con quién la mira y si puede registrar. ResidentId y ResidentName, si se filtra por un residente. Overdue son las «por cerrar», o null si no se han podido leer.</summary>
 public sealed record ExternalAppointmentListViewModel(
     IReadOnlyList<ExternalAppointmentRecord> Items, bool CanManage, DateOnly From, DateOnly To, DateOnly Today, SystemProfile Profile, Guid? ResidentId, string? ResidentName,
-    IReadOnlyList<ExternalAppointmentRecord> Overdue);
+    IReadOnlyList<ExternalAppointmentRecord>? Overdue);
 
 /// <summary>El formulario de registrar o cambiar. Residents solo se rellena al registrar desde la lista (sin residente elegido); ResidentName, al registrar con residente o al cambiar. OffersUnread, al cambiar, si no se ha podido leer lo que ha ofrecido la familia.</summary>
 public sealed record ExternalAppointmentFormViewModel(

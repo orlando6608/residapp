@@ -1393,6 +1393,75 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task CitasPendientes_SiNoSePuedenLeer_ElInicioLaListaYLaAgendaLoDicen_YNoDesaparecen_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var today = ResidApp.Domain.Modules.CenterModuleRules.TodayInMadrid(DateTimeOffset.UtcNow);
+        async Task<HttpClient> FailingAsync<T>(string method, Func<object?[]?, bool>? when = null) where T : class
+        {
+            var client = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => FailMethod<T>(services, method, when))).CreateClient();
+            (await SesionTests.PostLoginAsync(client, seed.ExternalSubject)).EnsureSuccessStatusCode();
+            return client;
+        }
+
+        async Task<string> ReadAsync(HttpClient client, string url) => WebUtility.HtmlDecode(await client.GetStringAsync(url));
+
+        // Las «sin cubrir» son la consulta que empieza hoy; las «por cerrar», la que acaba antes de hoy.
+        var noUncovered = await FailingAsync<IExternalAppointmentRepository>(nameof(IExternalAppointmentRepository.ListAsync), arguments => (DateOnly)arguments![1]! == today);
+        var noOverdue = await FailingAsync<IExternalAppointmentRepository>(nameof(IExternalAppointmentRepository.ListAsync), arguments => (DateOnly)arguments![2]! < today);
+        var noOffered = await FailingAsync<IExternalAppointmentFamilySettings>(nameof(IExternalAppointmentFamilySettings.ListOfferedAsync));
+        var noPast = await FailingAsync<IAppointmentServiceRepository>(nameof(IAppointmentServiceRepository.ListPastUnclosedAsync));
+        var noAgenda = await FailingAsync<IAppointmentServiceRepository>(nameof(IAppointmentServiceRepository.ListAgendaAsync));
+
+        const string uncoveredError = "No se han podido cargar las citas externas con algo sin cubrir. Vuelve a intentarlo.";
+        const string overdueError = "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.";
+        const string offeredError = "No se ha podido comprobar si la familia se ha ofrecido a cubrir alguna de estas citas. Vuelve a intentarlo.";
+        const string pastError = "No se ha podido comprobar si hay citas pasadas sin cerrar. Vuelve a intentarlo.";
+        const string nothing = "No hay nada pendiente.";
+        const string emptyWeek = "No hay citas esta semana.";
+
+        // Centro sin nada que atender: si no se leen las citas externas, no se afirma que no haya nada pendiente.
+        var empty = await ReadAsync(admin, "/Administracion");
+        Assert.Contains(nothing, empty);
+        Assert.All(new[] { uncoveredError, overdueError, offeredError }, error => Assert.DoesNotContain(error, empty));
+        foreach (var (client, error) in new[] { (noUncovered, uncoveredError), (noOverdue, overdueError) })
+        {
+            var page = await ReadAsync(client, "/Administracion");
+            Assert.Contains(error, page);
+            Assert.DoesNotContain(nothing, page);
+        }
+
+        // Con una cita sin cubrir: si no se sabe si la familia se ha ofrecido, la lista sigue y lo dice.
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Pendientes Ilegibles");
+        var form = await admin.GetStringAsync($"/CitasExternas/Nueva?residenteId={residentId}");
+        (await admin.PostAsync("/CitasExternas/Nueva", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(form, "__RequestVerificationToken"),
+            ["Form.ResidenteId"] = residentId, ["Form.Fecha"] = today.ToString("yyyy-MM-dd"), ["Form.Tipo"] = "CONSULTA", ["Form.Lugar"] = "Hospital de Prueba",
+            ["Form.TransporteModo"] = "FAMILIA", ["Form.AcompananteModo"] = "FAMILIAR", ["Form.Visibilidad"] = "SIN_ESPECIALIDAD",
+        }))).EnsureSuccessStatusCode();
+        var unknownOffers = await ReadAsync(noOffered, "/Administracion");
+        Assert.Contains(offeredError, unknownOffers);
+        Assert.Contains("Residente Pendientes Ilegibles", unknownOffers);
+
+        // La lista de citas externas.
+        Assert.DoesNotContain(overdueError, await ReadAsync(admin, "/CitasExternas"));
+        var list = await ReadAsync(noOverdue, "/CitasExternas");
+        Assert.Contains(overdueError, list);
+        Assert.Contains("Residente Pendientes Ilegibles", list);
+
+        // La agenda de citas con la familia.
+        var agenda = await ReadAsync(admin, "/Administracion/AgendaCitas");
+        Assert.Contains(emptyWeek, agenda);
+        // Un valor mal escrito en la dirección no es una semana ilegible: se enseña la actual, vacía.
+        Assert.Contains(emptyWeek, await ReadAsync(admin, "/Administracion/AgendaCitas?semana=mal"));
+        Assert.DoesNotContain(pastError, agenda);
+        Assert.Contains(pastError, await ReadAsync(noPast, "/Administracion/AgendaCitas"));
+        Assert.DoesNotContain(emptyWeek, await ReadAsync(noAgenda, "/Administracion/AgendaCitas"));
+    }
+
+    [Fact]
     public async Task CitaExterna_SiLasOfertasOElPermisoNoSePuedenLeer_LoDice_YNoAfirmaQueFalteElPermiso_ConLaAppEntera()
     {
         var seed = await SeedAsync();

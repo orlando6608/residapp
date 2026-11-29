@@ -51,7 +51,11 @@ else
     <p><a asp-action="AjustesFamilia" class="btn btn-outline-secondary">Ajustes para la familia</a></p>
 }
 
-@if (Model.Overdue.Count > 0)
+@if (Model.Overdue is null)
+{
+    <div class="alert alert-danger">No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.</div>
+}
+else if (Model.Overdue.Count > 0)
 {
     @* Por cerrar (decisión de Orlando, 2026-11-18): citas abiertas cuyo día ya pasó sin marcarse realizadas ni «no se acudió». Salen siempre, con cualquier filtro de fechas. *@
     <section class="alert alert-warning" aria-labelledby="por-cerrar">

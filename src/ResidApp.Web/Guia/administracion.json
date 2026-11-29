@@ -38,7 +38,7 @@
       ],
       "pasos": [
         { "texto": "Entras al **Inicio de Administración**. Arriba está **Requiere atención**: cada línea es un enlace a la pantalla donde se resuelve, por orden de importancia: residentes sin contacto urgente ni motivo indicado, solicitudes y propuestas de cita, citas pasadas sin cerrar, autorizaciones de familiares pendientes, caducadas o por caducar, residentes con la ubicación pendiente (solo en una Residencia), fotos de más de 12 meses, cuentas profesionales suspendidas o sin ámbito, cuentas con la invitación de acceso sin usar y bajas con el plazo de conservación vencido o que vence en 12 meses o menos.", "campos": ["Inicio de Administración", "Requiere atención"] },
-        { "texto": "Si no hay nada que atender y se han podido leer todas las cifras, dice «No hay nada pendiente.». Solo son cifras: no salen nombres ni texto clínico." },
+        { "texto": "Si no hay nada que atender y se ha podido leer todo, también los avisos «Citas externas con algo sin cubrir» y «Citas externas por cerrar», dice «No hay nada pendiente.». Solo son cifras: no salen nombres ni texto clínico." },
         { "texto": "Debajo, las citas confirmadas de hoy y de los próximos 7 días y los comunicados a la familia programados y publicados en los últimos 7 días." },
         { "texto": "Las tarjetas abren cada tarea: **Residentes**, **Alta de residente**, **Residentes dados de baja**, **Usuarios**, **Unidades del centro**, **Comunicados a la familia**, **Citas con la familia**, **Citas externas**, **Datos del centro**, **Estructura del centro**, **Turnos**, **Equipos**, **Organigrama y cargos**, **Planificación de turnos**, **Importar datos**, **Exportar datos** y **Auditoría**. Aparte de «Requiere atención», el aviso **Citas externas con algo sin cubrir** (ver ADM-47) lista las citas de los próximos 7 días a las que falta transporte o acompañante.", "botones": ["Usuarios", "Unidades del centro", "Datos del centro", "Estructura del centro", "Importar datos", "Exportar datos", "Auditoría"] }
       ],
@@ -47,7 +47,7 @@
       ],
       "dudas": [
         { "p": "«Ahora mismo no se pueden mostrar las cifras de lo que requiere atención.»", "r": "Es un fallo momentáneo al calcularlas; el resto del inicio funciona. Vuelve a abrir el inicio." },
-        { "p": "«Ahora mismo no se pueden mostrar algunas cifras de lo que requiere atención.»", "r": "Alguna de las líneas no se ha podido calcular, así que puede faltar un aviso. Vuelve a abrir el inicio." },
+        { "p": "«Ahora mismo no se pueden mostrar algunas cifras de lo que requiere atención.»", "r": "Alguna de las líneas no se ha podido calcular, o no se han podido leer las citas externas sin cubrir o por cerrar (esos bloques lo dicen debajo; ver ADM-47). Puede faltar un aviso: vuelve a abrir el inicio." },
         { "p": "No veo una tarjeta.", "r": "Las tarjetas del inicio son las del perfil con el que has entrado: comprueba tu ámbito en el menú. El **Panel de gestión** no está en esta pantalla: pulsa **Inicio**, en las migas de pan (ver ADM-55)." }
       ],
       "rutas": ["Administracion/Index", "Administracion/Residentes"],
@@ -1298,7 +1298,9 @@
         { "p": "«Ese hueco ya no está libre o la cita ya no está confirmada. Elige otro hueco; lo que has escrito sigue aquí.»", "r": "Otra persona lo ocupó o cambió la cita: elige otro." },
         { "p": "«La cita ya no está confirmada. Vuelve a la agenda para ver su estado.»", "r": "Ya se canceló o se finalizó." },
         { "p": "«Solo se puede finalizar una cita confirmada cuya hora de inicio ya ha pasado.»", "r": "Espera a que llegue su hora." },
-        { "p": "«No hay huecos libres de este equipo dentro del horizonte del servicio. Revisa las franjas y los bloqueos.»", "r": "Añade franjas o retira un bloqueo (ver ADM-38)." }
+        { "p": "«No hay huecos libres de este equipo dentro del horizonte del servicio. Revisa las franjas y los bloqueos.»", "r": "Añade franjas o retira un bloqueo (ver ADM-38)." },
+        { "p": "«No se ha podido comprobar si hay citas pasadas sin cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas pasadas sin finalizar que no estás viendo. Vuelve a abrir la agenda." },
+        { "p": "La agenda enseña un error (por ejemplo, «No se ha podido completar la operación.») y ninguna cita de la semana.", "r": "No se ha podido leer la semana: no significa que no haya citas, y por eso no dice «No hay citas esta semana.». Vuelve a abrir la agenda." }
       ],
       "rutas": ["Administracion/Citas", "Administracion/AgendaCitas", "Administracion/ReprogramarCita", "Administracion/CancelarCita", "Administracion/FinalizarCita"],
       "mensajes": [
@@ -1308,7 +1310,8 @@
         "Ese hueco ya no está libre o la cita ya no está confirmada.",
         "La cita ya no está confirmada. Vuelve a la agenda para ver su estado.",
         "Solo se puede finalizar una cita confirmada cuya hora de inicio ya ha pasado.",
-        "Escribe el motivo de la cancelación."
+        "Escribe el motivo de la cancelación.",
+        "No se ha podido comprobar si hay citas pasadas sin cerrar. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-administracion", "titulo": "Citas con la familia" }
     },
@@ -1576,9 +1579,11 @@
         { "p": "En el aviso del Inicio sale «Ofrecido por un familiar, sin confirmar».", "r": "Un familiar pulsó «Me encargo yo» (ver FAM-10). No cuenta como cubierto: compruébalo con la familia y, si es cierto, marca el transporte o el acompañante como confirmado en la cita." },
         { "p": "Sale «Citas externas por cerrar».", "r": "Son citas abiertas cuyo día ya pasó. Ábrelas y pulsa **Dar por realizada** o **No se acudió**, o **Cancelar la cita**. Salen en tu Inicio, arriba en la lista de citas y en la ficha del residente, con la marca «Por cerrar»." },
         { "p": "En la ficha del residente, el bloque dice «No se han podido cargar las citas externas. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tenga citas. Desde la ficha no se ofrece registrar una; «Ver todas sus citas externas» sigue en el bloque. Vuelve a abrir la ficha." },
-        { "p": "En la ficha del residente sale «No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas con el día pasado que no estás viendo. Vuelve a abrir la ficha." },
+        { "p": "En la ficha del residente, en tu Inicio o en la pestaña «Próximas» de las citas externas sale «No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas con el día pasado que no estás viendo. En el Inicio, además, «Requiere atención» no dice «No hay nada pendiente.»; en la lista, las citas de las fechas elegidas siguen saliendo. Vuelve a abrir la pantalla." },
         { "p": "En la ficha de la cita, «Lo que ha ofrecido la familia» dice «No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que nadie se haya ofrecido ni que nadie haya dicho «No puedo». Los botones de la cita no cambian. Si pulsas «Cambiar la cita» y siguen sin leerse, el formulario lo avisa junto a «Transporte y acompañante»: puedes guardar, pero si confirmas el transporte o el acompañante, un ofrecimiento de la familia dejaría de contar. Vuelve a abrir la cita." },
-        { "p": "Sale «No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.»", "r": "No significa que no puedas hacerlo: no se ha podido comprobar. En la ficha de la cita sale donde irían los botones. Si sale al intentar registrar, cambiar o cancelar una cita, no se abre el formulario; si sale al enviarlo, no se guarda nada. Vuelve a intentarlo." }
+        { "p": "Sale «No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.»", "r": "No significa que no puedas hacerlo: no se ha podido comprobar. En la ficha de la cita sale donde irían los botones. Si sale al intentar registrar, cambiar o cancelar una cita, no se abre el formulario; si sale al enviarlo, no se guarda nada. Vuelve a intentarlo." },
+        { "p": "En el Inicio, «Citas externas con algo sin cubrir» dice «No se han podido cargar las citas externas con algo sin cubrir. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que esté todo cubierto. «Requiere atención» tampoco dice «No hay nada pendiente.». Vuelve a abrir el inicio." },
+        { "p": "En ese bloque del Inicio, encima de la lista, sale «No se ha podido comprobar si la familia se ha ofrecido a cubrir alguna de estas citas. Vuelve a intentarlo.»", "r": "La lista sale, pero que una cita no lleve «Ofrecido por un familiar, sin confirmar» no significa que nadie se haya ofrecido. Vuelve a abrir el inicio." }
       ],
       "rutas": ["Administracion/Index", "Administracion/Residente", "CitasExternas/Index", "CitasExternas/Mes", "CitasExternas/Semana", "CitasExternas/Nueva", "CitasExternas/Ver", "CitasExternas/Editar", "CitasExternas/Estado", "CitasExternas/Cancelar", "CitasExternas/SiguienteCita"],
       "mensajes": [
@@ -1591,7 +1596,9 @@
         "No se han podido cargar las citas externas. Vuelve a intentarlo.",
         "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.",
         "No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.",
-        "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo."
+        "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.",
+        "No se han podido cargar las citas externas con algo sin cubrir. Vuelve a intentarlo.",
+        "No se ha podido comprobar si la familia se ha ofrecido a cubrir alguna de estas citas. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },
