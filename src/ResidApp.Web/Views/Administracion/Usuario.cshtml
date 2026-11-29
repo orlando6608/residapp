@@ -75,10 +75,16 @@
     </div>
 </section>
 
-@if (canChange && !Model.HasActiveProfilesElsewhere && account.Status == AccountStatus.Active
-     && ViewData["EstadoInvitacion"] is EstadoInvitacionViewModel estadoInvitacion)
+@if (canChange && !Model.HasActiveProfilesElsewhere && account.Status == AccountStatus.Active && ViewData.ContainsKey("EstadoInvitacion"))
 {
-    <partial name="_EstadoInvitacion" model="estadoInvitacion" />
+    if (ViewData["EstadoInvitacion"] is EstadoInvitacionViewModel estadoInvitacion)
+    {
+        <partial name="_EstadoInvitacion" model="estadoInvitacion" />
+    }
+    else
+    {
+        <partial name="_EstadoInvitacionNoLeido" />
+    }
 }
 
 <section class="mb-4">

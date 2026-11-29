@@ -3187,6 +3187,89 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task PlataformaEInvitacionIlegibles_VencimientosCentroYAcceso_NoDesaparecen_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Acceso Ilegible");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var platformSubject = $"functional-plat-{Guid.NewGuid().ToString("N")[..12]}";
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            DECLARE @accountId UNIQUEIDENTIFIER = NEWID();
+            INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@accountId, @platformSubject, 'ACTIVE', SYSUTCDATETIME());
+            INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @accountId, '5F3A1C00-0000-4000-8000-000000000001', 'PLATAFORMA', 'ACTIVE', SYSUTCDATETIME(), @accountId);
+            """, new { platformSubject });
+        var nurseAccount = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject", new { nurseSubject });
+        var linkId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.residentes_familiares WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        var authorizationUrl = $"/Administracion/AutorizacionFamiliar?residenteId={residentId}&vinculoId={linkId}";
+        var portalPage = await admin.GetStringAsync(authorizationUrl);
+        (await admin.PostAsync("/Administracion/AccesoPortalFamiliar", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(portalPage, "__RequestVerificationToken"), ["residenteId"] = residentId,
+            ["vinculoId"] = linkId.ToString(), ["usuario"] = $"familia-{Guid.NewGuid():N}"[..20],
+        }))).EnsureSuccessStatusCode();
+
+        async Task<string> FailingPageAsync(string subject, Action<IServiceCollection> failure, string url)
+        {
+            var client = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(failure)).CreateClient();
+            (await SesionTests.PostLoginAsync(client, subject)).EnsureSuccessStatusCode();
+            return WebUtility.HtmlDecode(await client.GetStringAsync(url));
+        }
+
+        // Los puertos de la zona y del tipo de servicio se registran con una fábrica: se envuelven a mano.
+        static Action<IServiceCollection> Wrapped<TPort, TImplementation>(string method) where TPort : class where TImplementation : class, TPort =>
+            services => services.AddScoped(provider =>
+            {
+                var proxy = DispatchProxy.Create<TPort, FailingMethod>();
+                var settings = (FailingMethod)(object)proxy;
+                settings.Target = provider.GetRequiredService<TImplementation>();
+                settings.Method = method;
+                return proxy;
+            });
+
+        var platform = await LoginAsync(platformSubject);
+        var centerUrl = $"/Plataforma/Centro?centroId={seed.CenterId}";
+        var screens = new (HttpClient Readable, string Subject, Action<IServiceCollection> Failure, string Url, string Error, string Offered)[]
+        {
+            (platform, platformSubject, services => FailMethod<ICenterModuleRepository>(services, nameof(ICenterModuleRepository.ListExpiringAsync)),
+                "/Plataforma", "No se han podido comprobar los módulos que vencen. Vuelve a intentarlo.", "Nuevo centro"),
+            (platform, platformSubject, services => FailMethod<ICenterModuleRepository>(services, nameof(ICenterModuleRepository.ListChangesAsync)),
+                centerUrl, "No se han podido cargar los módulos opcionales. Vuelve a intentarlo.", "Vigente desde"),
+            (platform, platformSubject, Wrapped<ICenterTimeZoneRepository, SqlCenterTimeZones>(nameof(ICenterTimeZoneRepository.GetAsync)),
+                centerUrl, "No se ha podido cargar la zona horaria. Vuelve a intentarlo.", "Zona actual:"),
+            (platform, platformSubject, Wrapped<ICenterServiceTypeRepository, SqlCenterServiceTypes>(nameof(ICenterServiceTypeRepository.GetAsync)),
+                centerUrl, "No se ha podido cargar el tipo de servicio. Vuelve a intentarlo.", "Tipo actual:"),
+            (admin, seed.ExternalSubject, services => FailMethod<IAccessInvitationRepository>(services, nameof(IAccessInvitationRepository.FindStatusAsync)),
+                $"/Administracion/Usuario?cuentaId={nurseAccount}", "No se ha podido cargar el acceso de esta cuenta. Vuelve a intentarlo.", "Crear invitación de"),
+            (admin, seed.ExternalSubject, services => FailMethod<IAccessInvitationRepository>(services, nameof(IAccessInvitationRepository.FindStatusAsync)),
+                authorizationUrl, "No se ha podido cargar el acceso de esta cuenta. Vuelve a intentarlo.", "Crear invitación de"),
+        };
+        foreach (var screen in screens)
+        {
+            var readable = WebUtility.HtmlDecode(await screen.Readable.GetStringAsync(screen.Url));
+            Assert.Contains(screen.Offered, readable);
+            Assert.DoesNotContain(screen.Error, readable);
+
+            var unread = await FailingPageAsync(screen.Subject, screen.Failure, screen.Url);
+            Assert.Contains(screen.Error, unread);
+            if (screen.Url != "/Plataforma")
+            {
+                Assert.DoesNotContain(screen.Offered, unread);
+            }
+        }
+
+        // Si no se puede leer el centro, se vuelve a la lista diciéndolo.
+        var list = await FailingPageAsync(platformSubject,
+            services => FailMethod<IPlatformCenterDirectory>(services, nameof(IPlatformCenterDirectory.FindAsync)), centerUrl);
+        Assert.Contains("No se ha podido cargar el centro. Vuelve a intentarlo.", list);
+        // Sin el perfil de Plataforma no se habla de vencimientos sin leer: se dice que no hay acceso.
+        var denied = WebUtility.HtmlDecode(await (await admin.GetAsync("/Plataforma")).Content.ReadAsStringAsync());
+        Assert.DoesNotContain("No se han podido comprobar los módulos que vencen", denied);
+    }
+
+    [Fact]
     public async Task CitasExternas_AdministracionRegistra_EnfermeriaConPermiso_MedicinaSoloVe_AuxiliarNo_ConLaAppEntera()
     {
         // Citas externas, PR 2 (script 0101): Administración registra y cambia siempre; Enfermería, solo con el permiso EXTERNAL_APPOINTMENT_MANAGE que le da Administración; Medicina

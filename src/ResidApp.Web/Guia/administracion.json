@@ -374,7 +374,8 @@
         { "p": "«No se puede entregar una invitación a esta cuenta: es la tuya o tiene perfiles vigentes en otros centros.»", "r": "Pídesela a otra Administración de tu centro o a Plataforma (ver PLA-03 y PLA-07)." },
         { "p": "«La cuenta está suspendida, o la invitación ya se había usado o anulado.»", "r": "Reactiva la cuenta antes (ver ADM-16)." },
         { "p": "«Invitación anulada: ya no sirve para entrar.»", "r": "Es la confirmación de «Anular la invitación»." },
-        { "p": "«No se ha podido copiar. Selecciona la dirección y cópiala a mano.»", "r": "El navegador no ha dejado copiar: selecciona la dirección que se ve en la hoja y cópiala a mano." }
+        { "p": "«No se ha podido copiar. Selecciona la dirección y cópiala a mano.»", "r": "El navegador no ha dejado copiar: selecciona la dirección que se ve en la hoja y cópiala a mano." },
+        { "p": "En «Entrar en ResidApp» sale «No se ha podido cargar el acceso de esta cuenta. Vuelve a intentarlo.» y no hay botones de invitación.", "r": "No se ha podido leer: no significa que la persona no tenga contraseña ni una invitación sin usar. Vuelve a abrir la pantalla; los botones salen cuando se puede leer." }
       ],
       "rutas": ["Administracion/Usuario", "Administracion/Invitacion", "Administracion/AnularInvitacion"],
       "mensajes": [
@@ -383,7 +384,8 @@
         "Este familiar no tiene correo en su ficha y lo necesita para entrar en el portal: añádelo antes.",
         "Invitación anulada: ya no sirve para entrar.",
         "No se puede entregar una invitación a esta cuenta: es la tuya o tiene perfiles vigentes en otros centros.",
-        "La cuenta está suspendida, o la invitación ya se había usado o anulado."
+        "La cuenta está suspendida, o la invitación ya se había usado o anulado.",
+        "No se ha podido cargar el acceso de esta cuenta. Vuelve a intentarlo."
       ],
       "manual": { "id": "usuarios-administracion", "titulo": "Usuarios, perfiles y unidades" },
       "acceso": { "id": "pedir", "titulo": "Cómo se pide el acceso" }
@@ -1011,7 +1013,8 @@
         { "p": "«Ese usuario ya existe o este familiar ya tiene acceso. Recarga la pantalla para ver su estado.»", "r": "Elige otro usuario, o recarga: puede que otra persona ya le diera el acceso." },
         { "p": "«Este familiar no tiene correo en su ficha y lo necesita para entrar en el portal: añádelo antes.»", "r": "Añádelo y vuelve a dar el acceso o la invitación." },
         { "p": "«Ahora mismo no puede entrar: no tiene correo en su ficha y allí recibe el código.»", "r": "Ya tiene cuenta, pero le falta el correo: pulsa **Añadir el correo**." },
-        { "p": "Las cuentas de Familia no salen en «Usuarios».", "r": "Es lo normal: se gestionan desde la ficha del residente." }
+        { "p": "Las cuentas de Familia no salen en «Usuarios».", "r": "Es lo normal: se gestionan desde la ficha del residente." },
+        { "p": "En «Entrar en ResidApp» sale «No se ha podido cargar el acceso de esta cuenta. Vuelve a intentarlo.» y no está «Crear invitación de acceso».", "r": "No se ha podido leer. La cuenta del portal ya está creada; vuelve a pulsar «Autorización» en la fila del familiar y crea la invitación cuando se vea la tarjeta completa." }
       ],
       "rutas": ["Administracion/AutorizacionFamiliar", "Administracion/AccesoPortalFamiliar", "Administracion/Invitacion"],
       "mensajes": [
@@ -1020,7 +1023,8 @@
         "Ahora mismo no puede entrar: no tiene correo en su ficha y allí recibe el código.",
         "Acceso al Portal Familiar creado. Para que pueda entrar, entrégale su invitación de acceso (abajo); para que vea la información, su autorización tiene que estar Activa.",
         "Ese usuario ya existe o este familiar ya tiene acceso. Recarga la pantalla para ver su estado.",
-        "Revisa el usuario: de 3 a 200 caracteres, sin espacios (letras, números y . _ - @)."
+        "Revisa el usuario: de 3 a 200 caracteres, sin espacios (letras, números y . _ - @).",
+        "No se ha podido cargar el acceso de esta cuenta. Vuelve a intentarlo."
       ],
       "manual": { "id": "familiares-administracion", "titulo": "Familiares, autorizaciones y contacto urgente" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }
@@ -1897,12 +1901,14 @@
       "dudas": [
         { "p": "«Este familiar no tiene correo en su ficha y lo necesita para entrar en el portal: añádelo antes.»", "r": "Añádelo antes de dar el acceso o la invitación." },
         { "p": "«Tiene acceso al portal, pero sin correo no puede entrar.»", "r": "Sale en la ficha del residente cuando a una cuenta con acceso le falta el correo: añádelo en «Editar»." },
-        { "p": "A ninguna familia le llega el código, o ven «Ahora mismo no se puede entrar al portal de las familias».", "r": "No se arregla desde Administración: avisa a quien da soporte a ResidApp y atiende por teléfono." }
+        { "p": "A ninguna familia le llega el código, o ven «Ahora mismo no se puede entrar al portal de las familias».", "r": "No se arregla desde Administración: avisa a quien da soporte a ResidApp y atiende por teléfono." },
+        { "p": "En «Entrar en ResidApp» sale «No se ha podido cargar el acceso de esta cuenta. Vuelve a intentarlo.» y no está «Crear invitación de recuperación».", "r": "No se ha podido leer. Vuelve a pulsar «Autorización» en la fila del familiar: hasta que se lea no se puede crear la invitación desde ahí." }
       ],
       "rutas": ["Administracion/Residente", "Administracion/EditarFamiliar", "Administracion/AutorizacionFamiliar", "Administracion/Invitacion"],
       "mensajes": [
         "Este familiar no tiene correo en su ficha y lo necesita para entrar en el portal: añádelo antes.",
-        "Tiene acceso al portal, pero sin correo no puede entrar."
+        "Tiene acceso al portal, pero sin correo no puede entrar.",
+        "No se ha podido cargar el acceso de esta cuenta. Vuelve a intentarlo."
       ],
       "manual": { "id": "familiares-administracion", "titulo": "Familiares, autorizaciones y contacto urgente" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }

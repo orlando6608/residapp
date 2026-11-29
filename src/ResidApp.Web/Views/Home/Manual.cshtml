@@ -619,7 +619,7 @@
         <strong>Caducada</strong> sin que nadie la toque, y se puede renovar activándola otra vez. Una autorización activa
         se puede <strong>suspender</strong> (con motivo; se levanta activándola) o <strong>revocar</strong> (con motivo;
         es definitivo). Todos los cambios quedan en el historial de la pantalla y en la auditoría. Solo una autorización
-        Activa da acceso al Portal Familiar, y solo si el familiar tiene cuenta (ver «Portal Familiar»); si no, el estado se registra, pero no da acceso a nada.
+        Activa da acceso al Portal Familiar, y solo si el familiar tiene cuenta (ver «Portal Familiar»); si no, el estado se registra, pero no da acceso a nada. Si en esa pantalla sale <strong>No se ha podido cargar el acceso de esta cuenta. Vuelve a intentarlo.</strong>, no se ha podido leer la tarjeta <strong>Entrar en ResidApp</strong> (ver «Usuarios, perfiles y unidades»).
     </p>
     <p class="mb-0">
         Los <strong>contactos urgentes</strong> son familiares del residente (puede haber varios) a quienes se avisa en una urgencia (no
@@ -949,6 +949,12 @@
         Mientras una invitación siga sin usar ni anular (aunque haya caducado), el inicio la cuenta en «Requiere atención»; esa línea lleva a
         «Usuarios» filtrado, donde cada cuenta dice «Invitación pendiente: caduca el … a las …» o «Invitación caducada el … a las …», y «Ver
         todas» quita el filtro.
+    </p>
+    <p>
+        Si ResidApp no puede leer el acceso de una cuenta, la tarjeta <strong>Entrar en ResidApp</strong> (en la ficha de la cuenta y, para un familiar con acceso al portal, en
+        <strong>Autorización</strong>) sigue y dice <strong>No se ha podido cargar el acceso de esta cuenta. Vuelve a intentarlo.</strong> No dice si la persona tiene contraseña o una
+        invitación sin usar, y no ofrece <strong>Crear invitación de acceso</strong>, <strong>Crear invitación de recuperación</strong> ni <strong>Anular la invitación</strong>. No significa que
+        no tenga acceso: vuelve a abrir la pantalla.
     </p>
     <p>
         <strong>Acceso de alguien de otro centro</strong> (junto a «Alta de usuario») es para dar un perfil de tu centro a una persona que <strong>ya
@@ -1282,7 +1288,7 @@
         En la lista de centros, <strong>Administraciones y unidades</strong> abre un centro con sus unidades y las Administraciones vigentes. Desde ahí el
         soporte puede <strong>marcar o quitar la marca de Administración principal</strong> y <strong>añadir una unidad al ámbito</strong> de cualquier
         Administración del centro (por ejemplo, para recuperar una unidad que se quedó sin nadie). Cada cambio queda en la auditoría. No se ven residentes
-        ni contenido clínico.
+        ni contenido clínico. Si ResidApp no puede leer el centro al abrirlo, te devuelve a la lista <strong>Centros</strong> y dice <strong>No se ha podido cargar el centro. Vuelve a intentarlo.</strong> Ábrelo de nuevo; si venías de guardar un cambio, comprueba allí cómo ha quedado.
     </p>
     <p>
         <strong>Zona horaria del centro.</strong> La zona decide cómo se ven las horas y qué día es «hoy» en ese centro; todo se guarda en hora universal, así que cambiarla no toca
@@ -1297,14 +1303,14 @@
         <strong>Crear centro</strong>: al abrir la pantalla quedan el aviso y <strong>Cancelar</strong>; si ya habías enviado el formulario y vuelve con errores, lo escrito sigue a
         la vista, sin la lista <strong>Zona horaria del centro</strong> (el logo hay que elegirlo otra vez, como siempre que vuelve el formulario). En el detalle del centro, el aviso
         ocupa el sitio de <strong>Corregir la zona horaria</strong>; la <strong>Zona actual</strong> y la <strong>Historia de la zona</strong> se siguen viendo. No significa que no
-        haya otras zonas: vuelve a abrir la pantalla.
+        haya otras zonas: vuelve a abrir la pantalla. Si lo que no se puede leer es la zona del propio centro, en su detalle el apartado <strong>Zona horaria</strong> solo dice <strong>No se ha podido cargar la zona horaria. Vuelve a intentarlo.</strong>: no salen <strong>Zona actual</strong>, <strong>Corregir la zona horaria</strong> ni <strong>Historia de la zona</strong>.
     </p>
     <p>
         <strong>Tipo de servicio del centro.</strong> Dice si el centro es una <strong>Residencia</strong> o un <strong>Centro de Día</strong>; lo elige quien da de alta el centro y <strong>no se cambia</strong>.
         Solo Plataforma puede corregir un error de alta, y solo mientras el centro no tenga ninguna persona dada de alta (ni residentes, de cualquier estado, ni familiares). Se hace en el detalle del centro
         (<strong>Administraciones y unidades</strong>), en la sección <strong>Tipo de servicio</strong>: ves el «Tipo actual» y la «Constancia del tipo de servicio» (el alta y, si la hay, la corrección) y, en <strong>Corregir un error de alta</strong>,
         marcas «Confirmo que el centro es de tipo «…» y que se eligió mal al darlo de alta.» y pulsas <strong>Cambiar a</strong> el otro tipo. Si el centro ya tiene personas, la pantalla lo dice y no ofrece el cambio: hay que crear un centro nuevo.
-        La Administración no puede cambiarlo; en su Auditoría aparece «Tipo de servicio del centro corregido». El tipo se ve como una etiqueta de texto junto al nombre del centro (cabecera, menú del ámbito, alta de residente, Dirección). En un Centro de Día, además, no hay habitaciones ni camas: desaparecen el botón «Habitaciones y plazas» y la «ubicación pendiente», y la ubicación de un residente muestra solo la unidad (y la plaza, si consta). Algunos textos hablan del centro de día en lugar de la residencia («Citas fuera del centro» del Portal Familiar, las casillas de «Ajustes para la familia») y no mencionan habitaciones ni plazas (formulario de traslado, historial de ubicación del residente). Al corregir el tipo, el horario de los comunicados a la familia pasa al sugerido del tipo nuevo (19:00 y 60 minutos de margen en una Residencia, 18:00 y 30 minutos en un Centro de Día, y resumen semanal) solo si la Administración del centro <strong>no lo ha cambiado nunca</strong>; ese paso no figura en el «Historial de cambios». Si lo cambió alguna vez, no se toca, aunque haya vuelto a esos valores.
+        La Administración no puede cambiarlo; en su Auditoría aparece «Tipo de servicio del centro corregido». El tipo se ve como una etiqueta de texto junto al nombre del centro (cabecera, menú del ámbito, alta de residente, Dirección). En un Centro de Día, además, no hay habitaciones ni camas: desaparecen el botón «Habitaciones y plazas» y la «ubicación pendiente», y la ubicación de un residente muestra solo la unidad (y la plaza, si consta). Algunos textos hablan del centro de día en lugar de la residencia («Citas fuera del centro» del Portal Familiar, las casillas de «Ajustes para la familia») y no mencionan habitaciones ni plazas (formulario de traslado, historial de ubicación del residente). Al corregir el tipo, el horario de los comunicados a la familia pasa al sugerido del tipo nuevo (19:00 y 60 minutos de margen en una Residencia, 18:00 y 30 minutos en un Centro de Día, y resumen semanal) solo si la Administración del centro <strong>no lo ha cambiado nunca</strong>; ese paso no figura en el «Historial de cambios». Si lo cambió alguna vez, no se toca, aunque haya vuelto a esos valores. Si ResidApp no puede leer el tipo de servicio, el apartado <strong>Tipo de servicio</strong> solo dice <strong>No se ha podido cargar el tipo de servicio. Vuelve a intentarlo.</strong>: no salen «Tipo actual», <strong>Corregir un error de alta</strong> ni la «Constancia del tipo de servicio».
     </p>
 </section>
 
@@ -1337,6 +1343,12 @@
     </p>
     <p>
         Si falta la clave global del proveedor, la pantalla lo avisa: el módulo <strong>no funciona en ningún centro</strong> aunque figure activo. Es el corte para todos los centros a la vez.
+    </p>
+    <p>
+        Si ResidApp no puede leer los módulos del centro, bajo <strong>Módulos opcionales</strong> dice <strong>No se han podido cargar los módulos opcionales. Vuelve a intentarlo.</strong> y no salen
+        los módulos, sus formularios para activar o apagar ni el <strong>Historial</strong>: no significa que el centro no tenga módulos. En la lista de centros, si no se pueden leer los vencimientos, el
+        apartado <strong>Módulos que vencen</strong> dice <strong>No se han podido comprobar los módulos que vencen. Vuelve a intentarlo.</strong>: no significa que ninguno venza. Cuando se leen y no hay
+        ninguno que mostrar, el apartado no sale.
     </p>
 </section>
 

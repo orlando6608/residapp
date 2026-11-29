@@ -19,6 +19,10 @@
 {
     <div class="alert alert-success" role="status">@mensaje</div>
 }
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
 <div asp-validation-summary="All" class="text-danger"></div>
 
 @if (ViewData["Vencimientos"] is ResidApp.Web.Models.PlatformExpiringModulesViewModel vencimientos)
