@@ -218,7 +218,7 @@ public sealed partial class AdministracionController
         }
 
         var result = await statuses.ResumeAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), ct);
-        TempData["Mensaje"] = result.Ok
+        TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
             ? "Atención reanudada: ya se puede actuar sobre el residente."
             : result.Error!.Code == ApplicationFailureCode.Conflict ? "El residente no estaba suspendido." : result.Error.Message;
         return RedirectToAction(nameof(Residente), new { residenteId });

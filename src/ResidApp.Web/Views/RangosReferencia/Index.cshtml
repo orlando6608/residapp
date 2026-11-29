@@ -15,7 +15,7 @@
 
 <h1 class="h3 d-flex align-items-center gap-2"><partial name="_Icono" model='"constantes"' />Rangos de referencia de constantes</h1>
 
-@if (Model.View is null)
+@if (Model.View is null && !Model.Unread)
 {
     <div class="alert alert-danger">
         No se puede acceder a esta operación. Fijar los rangos requiere un perfil clínico (Medicina o
@@ -30,6 +30,16 @@
 }
 <div asp-validation-summary="All" class="text-danger"></div>
 
+@if (Model.Unread)
+{
+    <div class="alert alert-danger" role="alert">No se han podido cargar los rangos de referencia. Vuelve a intentarlo.</div>
+    @* Sin lo escrito no hay nada que enseñar; con ello, se deja a la vista para copiarlo, sin poder guardarlo sobre lo que no se ha leído. *@
+    if (Model.Form.Rangos.Count == 0)
+    {
+        return;
+    }
+}
+
 <div class="alert alert-info">
     Estos rangos se aplican a todo el centro. Cuando Enfermería registra una constante fuera de su rango, la
     valoración muestra un aviso <strong>solo informativo</strong>: no impide guardar ni cambia la
@@ -39,7 +49,7 @@
     Dirección/Coordinación Clínica); ningún perfil lo tiene por defecto.
 </div>
 
-@if (Model.SugeridosCargados)
+@if (!Model.Unread && Model.SugeridosCargados)
 {
     <div class="alert alert-warning" role="status">
         Se han cargado los <strong>valores sugeridos</strong> en el formulario, pero
@@ -47,7 +57,7 @@
         para todos los centros: cada centro puede individualizarlos.
     </div>
 }
-else
+else if (!Model.Unread)
 {
     <p>
         <a asp-action="Index" asp-route-sugeridos="true" class="btn btn-outline-secondary">Cargar valores sugeridos</a>
@@ -94,10 +104,18 @@ else
         </div>
     </div>
 
-    <div class="d-grid d-md-flex justify-content-md-end mb-4">
-        <button type="submit" class="btn btn-primary btn-lg">Guardar rangos</button>
-    </div>
+    @if (!Model.Unread)
+    {
+        <div class="d-grid d-md-flex justify-content-md-end mb-4">
+            <button type="submit" class="btn btn-primary btn-lg">Guardar rangos</button>
+        </div>
+    }
 </form>
+
+@if (Model.View is null)
+{
+    return;
+}
 
 <h2 class="h5">Historial de cambios</h2>
 @if (Model.View.History.Count == 0)

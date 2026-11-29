@@ -34,6 +34,8 @@ public sealed class CuentaController(
     private const int RecentEvents = 10;
     private const string WrongPasswordMessage = "La contraseña actual no es correcta. Tras 5 intentos fallidos seguidos, la cuenta se bloquea 15 minutos.";
     private const string InvalidLinkMessage = "Ese código no vale: no existe, ya se ha usado, se ha anulado o ha caducado. Pide otra hoja a la Administración del centro.";
+    private const string UncheckedLinkMessage = "No se ha podido comprobar el código. Vuelve a intentarlo.";
+    private const string UnsentLinkMessage = "No se ha podido pedir el acceso. Vuelve a intentarlo.";
     private const string NeedsSecondFactorMessage = "El acceso a otro centro es para el personal: tu cuenta no tiene el código del móvil preparado.";
     private const string LockedMessage = "La cuenta está bloqueada unos minutos por demasiados intentos fallidos. Vuelve a intentarlo más tarde.";
 
@@ -371,8 +373,13 @@ public sealed class CuentaController(
             return TooManyFailures();
         }
 
-        var link = (await links.FindAsync(LinkToken(token), ct)).Value;
-        if (link is null)
+        var found = await links.FindAsync(LinkToken(token), ct);
+        if (!found.Ok)
+        {
+            // Un fallo de lectura no dice nada del código: ni se da por malo ni cuenta como intento erróneo.
+            return View("Index", await ModelAsync(account, ct, errorVinculacion: UncheckedLinkMessage));
+        }
+        if (found.Value is not { } link)
         {
             throttle.RecordFailure(SessionSignIn.Ip(HttpContext));
             return View("Index", await ModelAsync(account, ct, errorVinculacion: InvalidLinkMessage));
@@ -386,9 +393,12 @@ public sealed class CuentaController(
         var result = await links.RedeemAsync(accountId, link.Id, ct);
         if (!result.Ok)
         {
-            return View("Index", await ModelAsync(account, ct, errorVinculacion: result.Error!.Code == ApplicationFailureCode.Conflict
-                ? $"Ya tienes el perfil {SystemProfileDisplay.Label(link.Profile)} en {link.CenterName}."
-                : InvalidLinkMessage));
+            return View("Index", await ModelAsync(account, ct, errorVinculacion: result.Error!.Code switch
+            {
+                ApplicationFailureCode.Conflict => $"Ya tienes el perfil {SystemProfileDisplay.Label(link.Profile)} en {link.CenterName}.",
+                ApplicationFailureCode.Unavailable => UnsentLinkMessage,
+                _ => InvalidLinkMessage,
+            }));
         }
 
         await accessLog.RecordAsync(AccessEventType.VinculacionAceptada, accountId, SessionAuthentication.SessionId(User),
@@ -409,8 +419,12 @@ public sealed class CuentaController(
         }
 
         var token = LinkToken(input);
-        var link = (await links.FindAsync(token, ct)).Value;
-        if (link is null)
+        var found = await links.FindAsync(token, ct);
+        if (!found.Ok)
+        {
+            return View("Index", await ModelAsync(account, ct, errorVinculacion: UncheckedLinkMessage));
+        }
+        if (found.Value is not { } link)
         {
             throttle.RecordFailure(SessionSignIn.Ip(HttpContext));
             return View("Index", await ModelAsync(account, ct, errorVinculacion: InvalidLinkMessage));

@@ -575,8 +575,7 @@ public sealed class MedicinaController(
         }
 
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
-        var sections = await BuildReferralSectionsAsync(detail, ct);
-        if (sections is null)
+        if (await BuildReferralSectionsAsync(detail, ct) is not var (sections, unread))
         {
             ModelState.AddModelError(string.Empty, "No se ha podido reunir la información del informe. Recarga e inténtalo de nuevo.");
             return View(new DerivarViewModel(detail, form, null));
@@ -598,7 +597,7 @@ public sealed class MedicinaController(
 
         if (result.Error!.Code == ApplicationFailureCode.Conflict)
         {
-            ModelState.AddModelError(string.Empty, ReferralDisplay.ChangedMessage);
+            ModelState.AddModelError(string.Empty, unread && detail.Revision == form.Revision ? ReferralDisplay.ChangedUnreadMessage : ReferralDisplay.ChangedMessage);
             form.Revision = detail.Revision;
             return View(new DerivarViewModel(detail, form, preview));
         }
@@ -608,7 +607,8 @@ public sealed class MedicinaController(
         return View(new DerivarViewModel(detail, form, null));
     }
 
-    private async Task<IReadOnlyList<ReferralReportSection>?> BuildReferralSectionsAsync(PendingChangeDetail detail, CancellationToken ct)
+    /// <summary>Las partes del informe y si alguna no se ha podido leer; null si no se ha podido leer ni quién es el residente.</summary>
+    private async Task<(IReadOnlyList<ReferralReportSection> Sections, bool Unread)?> BuildReferralSectionsAsync(PendingChangeDetail detail, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
         var identification = await service.FindResidentIdentificationAsync(
@@ -621,8 +621,8 @@ public sealed class MedicinaController(
             new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.ResidentId), ct);
         // Si no se puede leer el basal o la ficha de alergias, el informe lo dice (no los da por ausentes ni por válidos).
         var health = await healthBackground.ReadAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.ResidentId, ct);
-        return ReferralReportBuilder.Build(detail, baseline.Ok ? baseline.Value : null, identification.Value!, health.Ok ? health.Value : null,
-            baselineUnread: !baseline.Ok);
+        return (ReferralReportBuilder.Build(detail, baseline.Ok ? baseline.Value : null, identification.Value!, health.Ok ? health.Value : null,
+            baselineUnread: !baseline.Ok), !baseline.Ok || !health.Ok);
     }
 
     /// <summary>MED-16/DER-06: registrar un intento de llamada al contacto familiar tras firmar el informe.</summary>

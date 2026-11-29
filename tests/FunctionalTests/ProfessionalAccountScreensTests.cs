@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using Dapper;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Accounts;
@@ -633,6 +634,46 @@ public class ProfessionalAccountScreensTests : IClassFixture<ResidentsFlowTests.
         Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
             "SELECT COUNT(*) FROM dbo.rangos_referencia_constantes_historial WHERE centro_id = (SELECT centro_id FROM dbo.unidades WHERE id = @unitId)",
             new { unitId = doctor.UnitId }));
+    }
+
+    [Theory]
+    [InlineData("RangosReferencia", "REFERENCE_RANGES_MANAGE", "No se han podido cargar los rangos de referencia. Vuelve a intentarlo.",
+        "requiere un perfil clínico", "Guardar rangos", "Form.Rangos[0].Constante", "Temperatura", "Form.Rangos[0].Minimo", "35.5")]
+    [InlineData("PlazosProceso", "PROCESS_DEADLINES_MANAGE", "No se han podido cargar los plazos de los hitos. Vuelve a intentarlo.",
+        "tu perfil no tiene el permiso", ">Guardar</button>", "Form.Plazos[0].Hito", "ValoracionEnfermeria", "Form.Plazos[0].PlazoMinutos", "235")]
+    public async Task AjustesDeDireccionIlegibles_NoDicenQueFalteElPermiso_NiDejanGuardar(
+        string screen, string permission, string unread, string noPermission, string save, string keyField, string key, string valueField, string value)
+    {
+        var account = await SeedAdministratorAsync("DIRECCION_CLINICA", permission);
+        var working = _factory.CreateClient();
+        (await SesionTests.PostLoginAsync(working, account.ExternalSubject)).EnsureSuccessStatusCode();
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.AddScoped(_ => System.Reflection.DispatchProxy.Create<IReferenceRangeRepository, ClinicoFalloDeLecturaPagesTests.FailingPort>());
+            services.AddScoped(_ => System.Reflection.DispatchProxy.Create<IProcessDeadlineRepository, ClinicoFalloDeLecturaPagesTests.FailingPort>());
+        })).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, account.ExternalSubject)).EnsureSuccessStatusCode();
+
+        var readable = WebUtility.HtmlDecode(await working.GetStringAsync($"/{screen}"));
+        var page = WebUtility.HtmlDecode(await failing.GetStringAsync($"/{screen}"));
+        var token = ExtractValue(await failing.GetStringAsync("/Cuenta"), "__RequestVerificationToken");
+        var posted = WebUtility.HtmlDecode(await (await failing.PostAsync($"/{screen}", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token, ["Form.Version"] = "0", [keyField] = key, [valueField] = value,
+        }))).Content.ReadAsStringAsync());
+
+        Assert.Contains(save, readable);
+        Assert.DoesNotContain(unread, readable);
+        Assert.All(new[] { page, posted }, html =>
+        {
+            Assert.Contains(unread, html);
+            Assert.DoesNotContain(noPermission, html);
+            Assert.DoesNotContain(save, html);
+            Assert.DoesNotContain("Historial de cambios", html);
+            Assert.DoesNotContain("return;", html);
+        });
+        Assert.DoesNotContain(valueField, page);
+        Assert.Contains($"value=\"{value}\"", posted);
     }
 
     [Fact]

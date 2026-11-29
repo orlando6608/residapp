@@ -100,8 +100,12 @@ public static class ReferralDisplay
     };
 
     public const string ChangedMessage =
-        "El informe ha cambiado desde la vista previa (otro profesional registró algo, u otra pestaña o pulsación tuya). " +
+        "El informe ha cambiado desde la vista previa (otro profesional registró algo, otra pestaña o pulsación tuya, o antes no se había podido leer una parte). " +
         "Revisa esta vista previa actualizada antes de firmar.";
+
+    /// <summary>El evento no ha cambiado, pero al firmar ha fallado una lectura que en la vista previa iba bien.</summary>
+    public const string ChangedUnreadMessage =
+        "El informe ha cambiado desde la vista previa y ahora no se ha podido leer una parte. Esta vista previa actualizada dice cuál: revísala antes de firmar.";
 
     public const string InvalidMessage =
         "Revisa los datos: el motivo de la derivación es obligatorio y los textos no pueden superar su longitud máxima.";

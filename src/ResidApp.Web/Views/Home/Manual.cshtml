@@ -208,14 +208,16 @@
         <li><strong>Acceso a otro centro</strong> (solo personal): si vas a trabajar también en otro centro, su Administración te da una hoja con un
             código o un QR. Escribe el código aquí (o escanea el QR), comprueba el centro, el perfil y las unidades y acepta. No hace falta otra
             cuenta. Aceptar no te da acceso: la Administración de ese centro tiene que confirmar que eres tú. Después, al entrar, eliges con qué
-            centro trabajas, y cada centro solo ve lo suyo.</li>
+            centro trabajas, y cada centro solo ve lo suyo. Si ResidApp no puede leer la hoja, dice arriba, en rojo, <strong>No se ha podido comprobar el código. Vuelve a intentarlo.</strong>:
+            no significa que la hoja no valga y no cuenta como intento fallido. Si lo que falla es el envío al pulsar <strong>Aceptar</strong>, dice
+            <strong>No se ha podido pedir el acceso. Vuelve a intentarlo.</strong></li>
         <li><strong>Últimos accesos a tu cuenta</strong>: las entradas, los fallos y los cambios recientes, con los fallos marcados. Si ves uno
             que no reconoces, cambia la contraseña y avisa a la Administración de tu centro. En una cuenta de familia, un código erróneo figura como «Código del correo incorrecto».</li>
     </ul>
     <p>
         Cada ficha lleva un color distinto en su título para reconocerla de un vistazo. Cada cambio que haces aquí (contraseña cambiada, passkey añadida
         o quitada, sesión cerrada…) se confirma con una <strong>ventana de aviso</strong> que se cierra con <strong>«Entendido»</strong>; los errores salen
-        dentro de su ficha, junto al formulario.
+        dentro de su ficha, junto al formulario (los de la hoja de acceso a otro centro, arriba de la pantalla).
     </p>
 </section>
 
@@ -1568,6 +1570,9 @@
         «Ver los plazos sugeridos» trae los de partida sin guardarlos. Guardar exige que nadie más haya cambiado los plazos mientras tanto, y cada
         cambio queda en el historial de la pantalla y en la auditoría. Los plazos solo sirven para medir y avisar: no cambian ninguna categoría ni
         umbral clínico. Un cambio vale para los hitos que empiecen después: los que ya habían empezado se siguen midiendo con el plazo que tenían.
+        Si ResidApp no puede leer los plazos, su pantalla dice <strong>No se han podido cargar los plazos de los hitos. Vuelve a intentarlo.</strong>
+        No salen <strong>Guardar</strong>, <strong>Ver los plazos sugeridos</strong> ni el historial. No significa que te falte el permiso. Si un
+        guardado no sale adelante y tampoco se pueden leer, lo que escribiste sigue a la vista para copiarlo.
     </p>
     <p>
         Arriba ves, por hito, cuántos de los medidos están <strong>fuera de plazo</strong> (hechos tarde, o sin hacer con el plazo ya pasado) y cuántos
@@ -2131,9 +2136,11 @@
         Desde ahí puedes volver a editar o pulsar <strong>Firmar y generar PDF</strong>. La firma es electrónica
         simple: registra tu cuenta, la fecha y la hora, y la huella; no usa certificado. En el PDF firmas con el nombre
         que Administración puso a tu cuenta, tu perfil y tu identificador de acceso (si tu cuenta no tiene nombre, solo
-        el perfil y el identificador). Si el protocolo cambió
-        mientras revisabas (por ejemplo, otro profesional registró algo), la app te enseña la vista previa
-        actualizada para que la revises antes de firmar. Cada página del PDF lleva arriba el logo y el nombre de tu centro (o, si no tiene logo propio, el icono de ResidApp) y,
+        el perfil y el identificador). Si el informe cambia entre la vista previa y la firma, no se firma: la app te enseña la vista previa
+        actualizada y dice <strong>El informe ha cambiado desde la vista previa (otro profesional registró algo, otra pestaña o pulsación tuya,
+        o antes no se había podido leer una parte). Revisa esta vista previa actualizada antes de firmar.</strong> Si el evento no ha cambiado
+        y al firmar no se ha podido leer una parte (el basal o los antecedentes de salud), dice <strong>El informe ha cambiado desde la vista previa y ahora no se ha podido leer una parte.
+        Esta vista previa actualizada dice cuál: revísala antes de firmar.</strong> Cada página del PDF lleva arriba el logo y el nombre de tu centro (o, si no tiene logo propio, el icono de ResidApp) y,
         al pie, «Generado con ResidApp». Los informes firmados antes de este cambio se conservan tal como se firmaron.
         El PDF firmado no se puede modificar y se descarga con
         <strong>Descargar el informe en PDF</strong> desde el protocolo o el detalle del evento, en los dos
@@ -2268,7 +2275,10 @@
         ningún perfil lo tiene por defecto, tampoco Dirección); Administración nunca puede fijar rangos. Cada cambio queda en
         el historial de la propia pantalla (fecha, constante, valor anterior y nuevo, y perfil), que no se
         puede modificar. Si otra persona cambia los rangos mientras tienes la pantalla abierta, al guardar
-        se te pedirá recargar.
+        se te pedirá recargar. Si ResidApp no puede leer los rangos, la pantalla dice <strong>No se han podido cargar los rangos de referencia. Vuelve a intentarlo.</strong>
+        No salen <strong>Cargar valores sugeridos</strong>, <strong>Guardar rangos</strong> ni el historial. No significa que el centro no tenga
+        rangos ni que te falte el permiso. Si un guardado no sale adelante y tampoco se pueden leer, lo que escribiste sigue a la vista para
+        copiarlo, sin botón de guardar.
     </p>
     <p class="mb-0">
         En el entorno de pruebas, la cuenta <code>almendros-direccion</code> tiene este permiso: los rangos que fije

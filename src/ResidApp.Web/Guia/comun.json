@@ -264,13 +264,17 @@
         { "p": "«Ese código no vale: no existe, ya se ha usado, se ha anulado o ha caducado. Pide otra hoja a la Administración del centro.»", "r": "Pide otra hoja; la nueva anula la anterior." },
         { "p": "«El acceso a otro centro es para el personal: tu cuenta no tiene el código del móvil preparado.»", "r": "Es una cuenta de Familia o no ha terminado el alta (ver TOD-01)." },
         { "p": "«Ya tienes el perfil … en …»", "r": "Esa combinación de perfil y centro ya la tienes: no hace falta aceptar nada." },
-        { "p": "No veo la ficha «Acceso a otro centro».", "r": "Solo sale a quien tiene el código del móvil preparado." }
+        { "p": "No veo la ficha «Acceso a otro centro».", "r": "Solo sale a quien tiene el código del móvil preparado." },
+        { "p": "«No se ha podido comprobar el código. Vuelve a intentarlo.»", "r": "No se ha podido leer la hoja: no significa que no valga, así que no pidas otra por este aviso. Escribe de nuevo el código o vuelve a escanear el QR. No cuenta como intento fallido." },
+        { "p": "«No se ha podido pedir el acceso. Vuelve a intentarlo.»", "r": "No se ha podido enviar tu aceptación. Escribe otra vez el código (o escanea el QR), revisa lo que te ofrecen y pulsa «Aceptar»." }
       ],
       "rutas": ["Cuenta/Index", "Cuenta/VincularCodigo", "Cuenta/AceptarVinculacion"],
       "mensajes": [
         "Ese código no vale: no existe, ya se ha usado, se ha anulado o ha caducado. Pide otra hoja a la Administración del centro.",
         "El acceso a otro centro es para el personal: tu cuenta no tiene el código del móvil preparado.",
-        "Su Administración tiene que confirmar que eres tú; hasta entonces no verás ese centro."
+        "Su Administración tiene que confirmar que eres tú; hasta entonces no verás ese centro.",
+        "No se ha podido comprobar el código. Vuelve a intentarlo.",
+        "No se ha podido pedir el acceso. Vuelve a intentarlo."
       ],
       "manual": { "id": "mi-cuenta", "titulo": "Mi cuenta" },
       "acceso": { "id": "otro-centro", "titulo": "Trabajar en otro centro con la misma cuenta" }
