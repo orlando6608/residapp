@@ -38,7 +38,7 @@ public sealed class PlazosProcesoController(ProcessDeadlinesApplicationService s
         var result = await service.ReadAsync(new ReadProcessDeadlinesCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId)), ct);
         if (!result.Ok)
         {
-            return View(new PlazosProcesoViewModel(null, new PlazosProcesoFormModel()));
+            return View(new PlazosProcesoViewModel(null, new PlazosProcesoFormModel(), Unread: Unread(result.Error!)));
         }
 
         return View(sugeridos
@@ -80,6 +80,9 @@ public sealed class PlazosProcesoController(ProcessDeadlinesApplicationService s
         }
 
         var current = await service.ReadAsync(new ReadProcessDeadlinesCommand(activeScope.ProfileScopeId, centerId), ct);
-        return View(new PlazosProcesoViewModel(current.Ok ? current.Value : null, form));
+        return View(new PlazosProcesoViewModel(current.Ok ? current.Value : null, form, Unread: !current.Ok && Unread(current.Error!)));
     }
+
+    /// <summary>Sin acceso no se enseña nada del centro; cualquier otro fallo es que no se ha podido leer, no que falte el permiso.</summary>
+    private static bool Unread(ApplicationFailure error) => error.Code != ApplicationFailureCode.AccessDenied;
 }

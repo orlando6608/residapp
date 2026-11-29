@@ -30,12 +30,17 @@
 }
 <div asp-validation-summary="All" class="text-danger"></div>
 
-@if (Model.View is null)
+@if (Model.Unread)
+{
+    <div class="alert alert-danger" role="alert">No se han podido cargar los plazos de los hitos. Vuelve a intentarlo.</div>
+}
+@if (Model.View is null && !Model.Unread)
 {
     <div class="alert alert-warning" role="status">No se pueden mostrar los plazos: tu perfil no tiene el permiso para gestionarlos.</div>
 }
-else
+else if (Model.View is not null || Model.Form.Plazos.Count > 0)
 {
+    @* Si no se han podido leer, lo escrito se deja a la vista para copiarlo, sin poder guardarlo sobre lo que no se ha leído. *@
     @if (Model.RestoredDefaults)
     {
         <div class="alert alert-info" role="status">Aquí tienes los plazos sugeridos. No se guardan hasta que pulses «Guardar».</div>
@@ -82,11 +87,19 @@ else
                 </tbody>
             </table>
         </div>
-        <div class="d-grid d-md-flex justify-content-md-end gap-2">
-            <a asp-action="Index" asp-route-sugeridos="true" class="btn btn-outline-secondary btn-lg">Ver los plazos sugeridos</a>
-            <button type="submit" class="btn btn-primary btn-lg">Guardar</button>
-        </div>
+        @if (!Model.Unread)
+        {
+            <div class="d-grid d-md-flex justify-content-md-end gap-2">
+                <a asp-action="Index" asp-route-sugeridos="true" class="btn btn-outline-secondary btn-lg">Ver los plazos sugeridos</a>
+                <button type="submit" class="btn btn-primary btn-lg">Guardar</button>
+            </div>
+        }
     </form>
+
+    if (Model.View is null)
+    {
+        return;
+    }
 
     <h2 class="h5 mt-4">Historial de cambios</h2>
     @if (Model.View.History.Count == 0)

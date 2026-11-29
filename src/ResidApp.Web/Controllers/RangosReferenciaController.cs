@@ -26,7 +26,7 @@ public sealed class RangosReferenciaController(ReferenceRangesApplicationService
         var result = await service.ReadAsync(new ReadReferenceRangesCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId)), ct);
         if (!result.Ok)
         {
-            return View(new RangosReferenciaViewModel(null, new RangosReferenciaFormModel()));
+            return View(new RangosReferenciaViewModel(null, new RangosReferenciaFormModel(), Unread: Unread(result.Error!)));
         }
         return View(sugeridos
             ? new RangosReferenciaViewModel(result.Value, RangosReferenciaFormModel.FromSuggested(result.Value!), SugeridosCargados: true)
@@ -68,6 +68,9 @@ public sealed class RangosReferenciaController(ReferenceRangesApplicationService
         }
 
         var current = await service.ReadAsync(new ReadReferenceRangesCommand(activeScope.ProfileScopeId, centroId), ct);
-        return View(new RangosReferenciaViewModel(current.Ok ? current.Value : null, form));
+        return View(new RangosReferenciaViewModel(current.Ok ? current.Value : null, form, Unread: !current.Ok && Unread(current.Error!)));
     }
+
+    /// <summary>Sin acceso no se enseña nada del centro; cualquier otro fallo es que no se ha podido leer, no que falte el permiso.</summary>
+    private static bool Unread(ApplicationFailure error) => error.Code != ApplicationFailureCode.AccessDenied;
 }

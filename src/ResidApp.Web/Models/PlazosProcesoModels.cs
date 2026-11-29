@@ -47,6 +47,6 @@ public sealed class PlazosProcesoFormModel
     };
 }
 
-/// <summary>View es null si no se pudo leer (sin permiso o fallo técnico). RestoredDefaults avisa de que el formulario trae los plazos sugeridos
-/// sin guardar.</summary>
-public sealed record PlazosProcesoViewModel(ProcessDeadlinesView? View, PlazosProcesoFormModel Form, bool RestoredDefaults = false);
+/// <summary>View es null sin permiso o, con Unread, cuando no se ha podido leer. RestoredDefaults avisa de que el formulario trae los plazos
+/// sugeridos sin guardar.</summary>
+public sealed record PlazosProcesoViewModel(ProcessDeadlinesView? View, PlazosProcesoFormModel Form, bool RestoredDefaults = false, bool Unread = false);

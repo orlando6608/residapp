@@ -435,7 +435,8 @@
         { "para": "Medicina", "texto": "Ve el informe y puede descargar el PDF desde el protocolo o el detalle del evento." }
       ],
       "dudas": [
-        { "p": "«El informe ha cambiado desde la vista previa…»", "r": "Otro profesional registró algo mientras revisabas. Te muestra la vista previa actualizada: revísala antes de firmar." },
+        { "p": "«El informe ha cambiado desde la vista previa (…). Revisa esta vista previa actualizada antes de firmar.»", "r": "No se ha firmado. Puede que otro profesional registrara algo, que fuera otra pestaña o pulsación tuya, o que antes no se hubiera podido leer una parte. Revisa la vista previa actualizada antes de firmar." },
+        { "p": "«El informe ha cambiado desde la vista previa y ahora no se ha podido leer una parte.…»", "r": "No se ha firmado. La vista previa actualizada dice qué parte falta (el basal o los antecedentes de salud). Para reintentar, pulsa «Volver a editar» y «Ver la vista previa». Puedes firmar igualmente: contrasta con la documentación clínica del centro. El aviso queda en el PDF, que ya no se puede modificar." },
         { "p": "«Revisa los datos: el motivo de la derivación es obligatorio…»", "r": "Escribe el motivo y no te pases de la longitud máxima de cada texto." },
         { "p": "«Para registrar la llamada indica a quién llamas, la hora (no puede ser futura) y el resultado.»", "r": "Rellena los tres campos. Si el residente no tiene contacto urgente, la pantalla lo dice y escribes tú a quién llamas." },
         { "p": "En la vista previa, «Basal vigente» dice «No se ha podido leer el basal: este dato no es fiable…».", "r": "ResidApp no ha podido leerlo: no significa que el residente no tenga basal (entonces dice «Sin basal vigente registrado.»). Para reintentar, antes de firmar pulsa «Volver a editar» y «Ver la vista previa». Puedes firmar igualmente: contrasta con la documentación clínica del centro. El aviso queda en el PDF, que ya no se puede modificar." }
@@ -445,6 +446,7 @@
         "Informe de derivación firmado. Registra el intento de llamada a la familia cuando puedas: la atención va primero.",
         "Intento de llamada registrado.",
         "El informe ha cambiado desde la vista previa",
+        "El informe ha cambiado desde la vista previa y ahora no se ha podido leer una parte.",
         "Revisa los datos: el motivo de la derivación es obligatorio",
         "Para registrar la llamada indica a quién llamas, la hora (no puede ser futura) y el resultado.",
         "No se ha podido leer el basal: este dato no es fiable."

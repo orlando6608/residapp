@@ -45,6 +45,6 @@ public sealed class RangosReferenciaFormModel
     };
 }
 
-/// <summary>View es null cuando el ámbito activo no tiene acceso (no se revela ningún dato del centro).
+/// <summary>View es null cuando el ámbito activo no tiene acceso (no se revela ningún dato del centro) o, con Unread, cuando no se ha podido leer.
 /// SugeridosCargados es true cuando el formulario trae los valores sugeridos y aún no se han guardado.</summary>
-public sealed record RangosReferenciaViewModel(ReferenceRangesView? View, RangosReferenciaFormModel Form, bool SugeridosCargados = false);
+public sealed record RangosReferenciaViewModel(ReferenceRangesView? View, RangosReferenciaFormModel Form, bool SugeridosCargados = false, bool Unread = false);

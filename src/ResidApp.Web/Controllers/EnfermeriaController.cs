@@ -737,8 +737,7 @@ public sealed partial class EnfermeriaController(
         }
 
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
-        var sections = await BuildReferralSectionsAsync(detail, ct);
-        if (sections is null)
+        if (await BuildReferralSectionsAsync(detail, ct) is not var (sections, unread))
         {
             ModelState.AddModelError(string.Empty, "No se ha podido reunir la información del informe. Recarga e inténtalo de nuevo.");
             return View(new DerivarViewModel(detail, form, null));
@@ -760,7 +759,7 @@ public sealed partial class EnfermeriaController(
 
         if (result.Error!.Code == ApplicationFailureCode.Conflict)
         {
-            ModelState.AddModelError(string.Empty, ReferralDisplay.ChangedMessage);
+            ModelState.AddModelError(string.Empty, unread && detail.Revision == form.Revision ? ReferralDisplay.ChangedUnreadMessage : ReferralDisplay.ChangedMessage);
             form.Revision = detail.Revision;
             return View(new DerivarViewModel(detail, form, preview));
         }
@@ -770,7 +769,8 @@ public sealed partial class EnfermeriaController(
         return View(new DerivarViewModel(detail, form, null));
     }
 
-    private async Task<IReadOnlyList<ReferralReportSection>?> BuildReferralSectionsAsync(PendingChangeDetail detail, CancellationToken ct)
+    /// <summary>Las partes del informe y si alguna no se ha podido leer; null si no se ha podido leer ni quién es el residente.</summary>
+    private async Task<(IReadOnlyList<ReferralReportSection> Sections, bool Unread)?> BuildReferralSectionsAsync(PendingChangeDetail detail, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
         var identification = await service.FindResidentIdentificationAsync(
@@ -781,8 +781,9 @@ public sealed partial class EnfermeriaController(
         }
         var baseline = await service.ReadCurrentBaselineAsync(
             new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.ResidentId), ct);
-        return ReferralReportBuilder.Build(detail, baseline.Ok ? baseline.Value : null, identification.Value!,
-            await ReadHealthBackgroundAsync(detail, ct), baselineUnread: !baseline.Ok);
+        var health = await ReadHealthBackgroundAsync(detail, ct);
+        return (ReferralReportBuilder.Build(detail, baseline.Ok ? baseline.Value : null, identification.Value!, health, baselineUnread: !baseline.Ok),
+            !baseline.Ok || health is null);
     }
 
     /// <summary>ENF-14/DER-06: registrar un intento de llamada al contacto familiar tras firmar el informe.</summary>

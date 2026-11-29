@@ -428,7 +428,8 @@
       "dudas": [
         { "p": "«Otra persona ha cambiado los plazos mientras tenías la pantalla abierta. Recarga…»", "r": "Para guardar, nadie más puede haber cambiado los plazos entre tanto. Recarga: lo que escribiste sigue en el formulario por si quieres copiarlo." },
         { "p": "«El plazo va de 1 minuto a 10080 (una semana).» (el navegador suele avisarlo antes) o «Revisa los plazos: van de 1 minuto a 10080 (una semana), o vacíos si el hito no se mide.»", "r": "Corrige el valor que se sale de ese rango." },
-        { "p": "¿Cambiar un plazo cambia algún umbral clínico?", "r": "No. Los plazos solo sirven para medir y avisar: no cambian ninguna categoría ni umbral clínico." }
+        { "p": "¿Cambiar un plazo cambia algún umbral clínico?", "r": "No. Los plazos solo sirven para medir y avisar: no cambian ninguna categoría ni umbral clínico." },
+        { "p": "«No se han podido cargar los plazos de los hitos. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que te falte el permiso. No salen «Guardar», «Ver los plazos sugeridos» ni el historial. Vuelve a abrir la pantalla. Si venías de un guardado que no ha salido adelante, lo que escribiste sigue a la vista para copiarlo." }
       ],
       "rutas": ["Home/Index", "Direccion/Calidad", "PlazosProceso/Index"],
       "mensajes": [
@@ -436,7 +437,8 @@
         "Otra persona ha cambiado los plazos mientras tenías la pantalla abierta.",
         "Revisa los plazos: van de 1 minuto a 10080 (una semana), o vacíos si el hito no se mide.",
         "El plazo va de 1 minuto a 10080 (una semana).",
-        "No se pueden mostrar los plazos: tu perfil no tiene el permiso para gestionarlos."
+        "No se pueden mostrar los plazos: tu perfil no tiene el permiso para gestionarlos.",
+        "No se han podido cargar los plazos de los hitos. Vuelve a intentarlo."
       ],
       "manual": { "id": "calidad-direccion", "titulo": "Calidad de proceso" },
       "flujo": { "id": "direccion", "titulo": "Dirección Clínica mira el conjunto" }
@@ -466,14 +468,16 @@
         { "p": "«Otra persona ha cambiado los rangos mientras tenías la pantalla abierta. Recarga…»", "r": "Recarga para ver los valores actuales; lo que escribiste sigue en el formulario por si quieres copiarlo." },
         { "p": "«Revisa los rangos: cada uno necesita al menos un límite, el mínimo debe ser menor que el máximo y la saturación no puede superar el 100 %.»", "r": "Corrige el rango que no cumpla alguna de esas reglas." },
         { "p": "«No se puede acceder a esta operación. Fijar los rangos requiere un perfil clínico…»", "r": "Tu cuenta no tiene el permiso «Gestionar los rangos de referencia de constantes» en este centro: pídeselo a Administración." },
-        { "p": "La pantalla dice que el permiso es de «Medicina o Dirección/Coordinación Clínica».", "r": "Ese texto de la pantalla no es exacto: hoy el permiso de rangos solo lo puede tener Dirección / Coordinación Clínica." }
+        { "p": "La pantalla dice que el permiso es de «Medicina o Dirección/Coordinación Clínica».", "r": "Ese texto de la pantalla no es exacto: hoy el permiso de rangos solo lo puede tener Dirección / Coordinación Clínica." },
+        { "p": "«No se han podido cargar los rangos de referencia. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que el centro no tenga rangos ni que te falte el permiso. No salen «Cargar valores sugeridos», «Guardar rangos» ni el historial. Vuelve a abrir la pantalla. Si venías de un guardado que no ha salido adelante, lo que escribiste sigue a la vista para copiarlo." }
       ],
       "rutas": ["Home/Index", "RangosReferencia/Index"],
       "mensajes": [
         "Rangos de referencia guardados.",
         "Otra persona ha cambiado los rangos mientras tenías la pantalla abierta.",
         "Revisa los rangos: cada uno necesita al menos un límite, el mínimo debe ser menor que el máximo y la saturación no puede superar el 100 %.",
-        "No se puede acceder a esta operación. Fijar los rangos requiere un perfil clínico"
+        "No se puede acceder a esta operación. Fijar los rangos requiere un perfil clínico",
+        "No se han podido cargar los rangos de referencia. Vuelve a intentarlo."
       ],
       "manual": { "id": "rangos-referencia", "titulo": "Rangos de referencia de constantes" },
       "flujo": { "id": "direccion", "titulo": "Dirección Clínica mira el conjunto" }
