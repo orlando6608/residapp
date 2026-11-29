@@ -1301,6 +1301,7 @@
         { "p": "«La cita ya no está confirmada. Vuelve a la agenda para ver su estado.»", "r": "Ya se canceló o se finalizó." },
         { "p": "«Solo se puede finalizar una cita confirmada cuya hora de inicio ya ha pasado.»", "r": "Espera a que llegue su hora." },
         { "p": "«No hay huecos libres de este equipo dentro del horizonte del servicio. Revisa las franjas y los bloqueos.»", "r": "Añade franjas o retira un bloqueo (ver ADM-38)." },
+        { "p": "«No se han podido cargar los huecos libres. Vuelve a intentarlo.» y no está el botón «Reprogramar la cita».", "r": "No se ha podido leer: no significa que no queden huecos. La cita sigue como estaba. Si ya habías escrito el motivo, sigue a la vista (cópialo si quieres conservarlo). Pulsa «Volver a la agenda» y entra otra vez en **Reprogramar**." },
         { "p": "«No se ha podido comprobar si hay citas pasadas sin cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas pasadas sin finalizar que no estás viendo. Vuelve a abrir la agenda." },
         { "p": "La agenda enseña un error (por ejemplo, «No se ha podido completar la operación.») y ninguna cita de la semana.", "r": "No se ha podido leer la semana: no significa que no haya citas, y por eso no dice «No hay citas esta semana.». Vuelve a abrir la agenda." }
       ],
@@ -1313,7 +1314,8 @@
         "La cita ya no está confirmada. Vuelve a la agenda para ver su estado.",
         "Solo se puede finalizar una cita confirmada cuya hora de inicio ya ha pasado.",
         "Escribe el motivo de la cancelación.",
-        "No se ha podido comprobar si hay citas pasadas sin cerrar. Vuelve a intentarlo."
+        "No se ha podido comprobar si hay citas pasadas sin cerrar. Vuelve a intentarlo.",
+        "No se han podido cargar los huecos libres. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-administracion", "titulo": "Citas con la familia" }
     },
@@ -1337,6 +1339,8 @@
       ],
       "dudas": [
         { "p": "«Elige el hueco que propones.» o «Escribe el motivo del cierre.»", "r": "Falta marcar el hueco (son botones de opción, agrupados por día) o escribir el motivo, que es obligatorio." },
+        { "p": "«No hay huecos libres de este equipo dentro del horizonte del servicio. Revisa las franjas y los bloqueos.» al proponer un horario.", "r": "Añade franjas o retira un bloqueo (ver ADM-38)." },
+        { "p": "«No se han podido cargar los huecos libres. Vuelve a intentarlo.» y no está el botón «Enviar la propuesta».", "r": "No se ha podido leer: no significa que no queden huecos. No se ha enviado la propuesta. Si ya habías escrito el profesional, sigue a la vista. Pulsa «Volver a las solicitudes» y entra otra vez en **Proponer un horario**." },
         { "p": "«Ese hueco ya no está libre o la solicitud ya no está pendiente. Elige otro hueco; lo que has escrito sigue aquí.»", "r": "Otra persona lo ocupó o ya atendió la solicitud: elige otro." },
         { "p": "«La solicitud ya no está abierta. Vuelve a la bandeja para ver su estado.»", "r": "Ya se cerró o se aceptó." },
         { "p": "«No hay solicitudes abiertas.»", "r": "No hay nada que atender: prueba con «Todas»." }
@@ -1347,7 +1351,8 @@
         "Solicitud cerrada. La familia verá que el centro la ha cerrado, sin el motivo. Queda en la auditoría.",
         "Ese hueco ya no está libre o la solicitud ya no está pendiente.",
         "La solicitud ya no está abierta. Vuelve a la bandeja para ver su estado.",
-        "No hay solicitudes abiertas."
+        "No hay solicitudes abiertas.",
+        "No se han podido cargar los huecos libres. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-administracion", "titulo": "Citas con la familia" }
     },

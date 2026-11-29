@@ -119,7 +119,7 @@ public sealed class ProponerCitaFormModel
     public string? Profesional { get; set; }
 }
 
-public sealed record ProponerCitaViewModel(AdministrationAppointmentRequest Request, IReadOnlyList<AppointmentSlot> Slots, ProponerCitaFormModel Form);
+public sealed record ProponerCitaViewModel(AdministrationAppointmentRequest Request, IReadOnlyList<AppointmentSlot>? Slots, ProponerCitaFormModel Form);
 
 public sealed class CerrarSolicitudFormModel
 {

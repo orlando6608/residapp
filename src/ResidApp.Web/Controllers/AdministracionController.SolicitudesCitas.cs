@@ -134,10 +134,11 @@ public sealed partial class AdministracionController
         return result.Ok ? result.Value : null;
     }
 
-    private async Task<IReadOnlyList<AppointmentSlot>> ProposalSlotsAsync(Guid requestId, CancellationToken ct)
+    /// <summary>Los huecos libres, o null si no se han podido leer (no es lo mismo que no tener ninguno).</summary>
+    private async Task<IReadOnlyList<AppointmentSlot>?> ProposalSlotsAsync(Guid requestId, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
         var result = await appointmentRequests.ListProposalSlotsAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), requestId, ct);
-        return result.Value ?? [];
+        return result.Ok ? result.Value : null;
     }
 }

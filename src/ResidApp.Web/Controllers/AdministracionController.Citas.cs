@@ -309,11 +309,12 @@ public sealed partial class AdministracionController
         return result.Ok ? result.Value!.FirstOrDefault(a => a.Id == appointmentId) : null;
     }
 
-    private async Task<IReadOnlyList<AppointmentSlot>> RescheduleSlotsAsync(Guid appointmentId, CancellationToken ct)
+    /// <summary>Los huecos libres, o null si no se han podido leer (no es lo mismo que no tener ninguno).</summary>
+    private async Task<IReadOnlyList<AppointmentSlot>?> RescheduleSlotsAsync(Guid appointmentId, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
         var result = await appointmentService.ListRescheduleSlotsAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), appointmentId, ct);
-        return result.Ok ? result.Value! : [];
+        return result.Ok ? result.Value : null;
     }
 
     private static DateOnly MondayOf(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
