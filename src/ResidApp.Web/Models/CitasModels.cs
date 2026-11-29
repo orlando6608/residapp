@@ -203,7 +203,7 @@ public sealed class ReprogramarCitaFormModel
 public sealed record CancelarCitaViewModel(AdministrationAppointment Appointment, CancelarCitaFormModel Form);
 
 public sealed record ReprogramarCitaViewModel(
-    AdministrationAppointment Appointment, IReadOnlyList<AppointmentSlot> Slots, ReprogramarCitaFormModel Form);
+    AdministrationAppointment Appointment, IReadOnlyList<AppointmentSlot>? Slots, ReprogramarCitaFormModel Form);
 
 /// <summary>Las pantallas de citas de la familia.</summary>
 public sealed record PortalFamiliarCitasViewModel(FamilyAppointmentsHome Home, IReadOnlyList<FamilyAppointmentRequest>? Requests = null);

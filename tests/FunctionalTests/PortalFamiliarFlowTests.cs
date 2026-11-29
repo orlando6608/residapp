@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Mvc.ActionConstraints;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using ResidApp.Application.Ports;
 using ResidApp.Domain.Enfermeria;
 using ResidApp.Infrastructure.Persistence;
 using static ResidApp.FunctionalTests.ResidentsFlowTests;
@@ -428,6 +430,101 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
         Assert.DoesNotContain("Reservar una cita", homeDisabled);
         Assert.DoesNotContain("Revisar", slotsDisabled);
         Assert.Equal(HttpStatusCode.Forbidden, foreignAppointment.StatusCode);
+    }
+
+    [Fact]
+    public async Task HuecosDeUnaCita_SiNoSePuedenLeer_ProponerYReprogramarLoDicen_YNoOfrecenEnviar_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.Admin);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Huecos Ilegibles", "Madre Huecos Ilegibles");
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var linkId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.residentes_familiares WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        var authorizationUrl = $"/Administracion/AutorizacionFamiliar?residenteId={residentId}&vinculoId={linkId}";
+        var subject = $"familia-{Guid.NewGuid():N}"[..20];
+        await PostAsync(admin, "/Administracion/AccesoPortalFamiliar", authorizationUrl, new() { ["residenteId"] = residentId, ["vinculoId"] = linkId.ToString(), ["usuario"] = subject });
+        foreach (var (change, expected) in new[] { ("Abrir", 0), ("Activar", 1) })
+        {
+            await PostAsync(admin, "/Administracion/AutorizacionFamiliar", authorizationUrl, new()
+            {
+                ["Form.ResidenteId"] = residentId, ["Form.VinculoId"] = linkId.ToString(), ["Form.CambiosEsperados"] = expected.ToString(), ["Form.Cambio"] = change,
+            });
+        }
+
+        await PostAsync(admin, "/Administracion/Citas", "/Administracion/Citas", new()
+        {
+            ["Servicio.Version"] = "0", ["Servicio.Modo"] = "SolicitudPrevia", ["Servicio.AntelacionHoras"] = "1", ["Servicio.HorizonteDias"] = "30",
+            ["Servicio.Modalidades"] = "MEDICO:PRESENCIAL",
+        });
+        for (var day = 1; day <= 7; day++)
+        {
+            await PostAsync(admin, "/Administracion/CitasFranja", "/Administracion/Citas", new()
+            {
+                ["Franja.Equipo"] = "Medico", ["Franja.DiaSemana"] = day.ToString(), ["Franja.Inicio"] = "08:00", ["Franja.Fin"] = "20:00", ["Franja.DuracionMinutos"] = "30",
+            });
+        }
+
+        var family = await LoginAsync(subject);
+        var requestsUrl = $"/Familia/Residente/{linkId}/Solicitudes";
+        var requestForm = await BodyAsync(await family.GetAsync($"{requestsUrl}/Nueva"));
+        await PostAsync(family, requestsUrl, $"{requestsUrl}/Nueva", new()
+        {
+            ["Form.OperacionId"] = ExtractValue(requestForm, "Form.OperacionId"), ["Form.Equipo"] = "Medico", ["Form.Modalidad"] = "Presencial",
+            ["Form.Motivo"] = "Resultados", ["Form.Dias"] = "2", ["Form.ParteDelDia"] = "Tarde",
+        });
+        var requestId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.citas_solicitudes WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            FailMethod<IAppointmentRequestRepository>(services, nameof(IAppointmentRequestRepository.ListProposalSlotsAsync));
+            FailMethod<IAppointmentServiceRepository>(services, nameof(IAppointmentServiceRepository.ListRescheduleSlotsAsync));
+        })).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.Admin)).EnsureSuccessStatusCode();
+
+        const string error = "No se han podido cargar los huecos libres. Vuelve a intentarlo.";
+        const string none = "No hay huecos libres de este equipo";
+
+        // Proponer un horario.
+        var proposeUrl = $"/Administracion/ProponerCita?solicitudId={requestId}";
+        const string send = "Enviar la propuesta</button>";
+        var readableProposal = await BodyAsync(await admin.GetAsync(proposeUrl));
+        Assert.Contains(send, readableProposal);
+        Assert.DoesNotContain(error, readableProposal);
+        var failedProposal = await BodyAsync(await failing.GetAsync(proposeUrl));
+        var postedProposal = await PostAsync(failing, "/Administracion/ProponerCita", proposeUrl, new()
+        {
+            ["Form.SolicitudId"] = requestId.ToString(), ["Form.Inicio"] = "", ["Form.Profesional"] = "Profesional ya escrito",
+        });
+        Assert.Contains("Profesional ya escrito", postedProposal);
+        Assert.All(new[] { failedProposal, postedProposal }, page =>
+        {
+            Assert.Contains(error, page);
+            Assert.DoesNotContain(none, page);
+            Assert.DoesNotContain(send, page);
+        });
+
+        // Con la cita ya confirmada, reprogramarla.
+        var slot = Regex.Match(readableProposal, "name=\"Form\\.Inicio\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        await PostAsync(admin, "/Administracion/ProponerCita", proposeUrl, new() { ["Form.SolicitudId"] = requestId.ToString(), ["Form.Inicio"] = slot });
+        await PostAsync(family, $"{requestsUrl}/{requestId}/Aceptar", $"{requestsUrl}/{requestId}", new());
+        var appointmentId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.citas WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        var rescheduleUrl = $"/Administracion/ReprogramarCita?citaId={appointmentId}";
+        const string reschedule = "Reprogramar la cita</button>";
+        var readableReschedule = await BodyAsync(await admin.GetAsync(rescheduleUrl));
+        Assert.Contains(reschedule, readableReschedule);
+        Assert.DoesNotContain(error, readableReschedule);
+        var failedReschedule = await BodyAsync(await failing.GetAsync(rescheduleUrl));
+        var postedReschedule = await PostAsync(failing, "/Administracion/ReprogramarCita", rescheduleUrl, new()
+        {
+            ["Form.CitaId"] = appointmentId.ToString(), ["Form.NuevoInicio"] = "", ["Form.Motivo"] = "Motivo ya escrito",
+        });
+        Assert.Contains("Motivo ya escrito", postedReschedule);
+        Assert.All(new[] { failedReschedule, postedReschedule }, page =>
+        {
+            Assert.Contains(error, page);
+            Assert.DoesNotContain(none, page);
+            Assert.DoesNotContain(reschedule, page);
+        });
     }
 
     [Fact]
