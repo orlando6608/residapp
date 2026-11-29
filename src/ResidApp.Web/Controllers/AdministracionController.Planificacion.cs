@@ -225,13 +225,8 @@ public sealed partial class AdministracionController
     {
         var teamsResult = await turnos.ListTeamsAsync(Query(activeScope), ct);
         var shiftsResult = await turnos.ListShiftsAsync(Query(activeScope), ct);
-        if (!teamsResult.Ok && !ModelState.ContainsKey(string.Empty))
-        {
-            ModelState.AddModelError(string.Empty, teamsResult.Error!.Message);
-        }
-
-        var teams = teamsResult.Value?.Where(t => t.Active).ToList() ?? [];
-        var shifts = shiftsResult.Value?.Where(s => s.Active).ToList() ?? [];
+        var teams = teamsResult.Ok ? teamsResult.Value!.Where(t => t.Active).ToList() : null;
+        var shifts = shiftsResult.Ok ? shiftsResult.Value!.Where(s => s.Active).ToList() : null;
         return new PlanViewModel(form, teams, shifts, preview);
     }
 

@@ -68,8 +68,8 @@ public sealed class RenameTeamFormModel
 
 public sealed record RenameTeamViewModel(TeamInfo Team, RenameTeamFormModel Form);
 
-/// <summary>ADM-14: Eligible son las cuentas que se pueden añadir ahora al equipo.</summary>
-public sealed record TeamMembersViewModel(TeamInfo Team, IReadOnlyList<EligibleTeamMember> Eligible);
+/// <summary>ADM-14: Eligible son las cuentas que se pueden añadir ahora al equipo, o null si no se han podido leer.</summary>
+public sealed record TeamMembersViewModel(TeamInfo Team, IReadOnlyList<EligibleTeamMember>? Eligible);
 
 public static class SchedulingDisplay
 {
@@ -178,9 +178,10 @@ public sealed class PlanFormModel
     }
 }
 
-/// <summary>ADM-15/17: Preview es null hasta que se calcula; con Conflicts, la pantalla pide la justificación.</summary>
+/// <summary>ADM-15/17: Preview es null hasta que se calcula; con Conflicts, la pantalla pide la justificación. Teams o Shifts a null: no se han podido
+/// leer.</summary>
 public sealed record PlanViewModel(
-    PlanFormModel Form, IReadOnlyList<TeamInfo> Teams, IReadOnlyList<ShiftInfo> Shifts, SchedulePreview? Preview);
+    PlanFormModel Form, IReadOnlyList<TeamInfo>? Teams, IReadOnlyList<ShiftInfo>? Shifts, SchedulePreview? Preview);
 
 /// <summary>ADM-14: la planificación de dos semanas desde From, de todas las unidades del ámbito o de una.</summary>
 public sealed record ScheduleViewModel(

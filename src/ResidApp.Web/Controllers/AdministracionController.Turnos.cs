@@ -286,8 +286,8 @@ public sealed partial class AdministracionController
             return RedirectToAction(nameof(Equipos));
         }
 
-        var eligible = (await turnos.ListEligibleTeamMembersAsync(Query(activeScope), equipoId, ct)).Value ?? [];
-        return View(new TeamMembersViewModel(team, eligible));
+        var eligible = await turnos.ListEligibleTeamMembersAsync(Query(activeScope), equipoId, ct);
+        return View(new TeamMembersViewModel(team, eligible.Ok ? eligible.Value : null));
     }
 
     /// <summary>ADM-14: anadir es true para añadir a la cuenta al equipo y false para darla de baja.</summary>

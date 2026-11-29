@@ -21,6 +21,17 @@
 <div class="card">
     <div class="card-body">
         <div asp-validation-summary="All" class="text-danger"></div>
+        @if (Model.Zones is null)
+        {
+            <div class="alert alert-danger" role="alert">No se han podido cargar las zonas horarias. Vuelve a intentarlo.</div>
+        }
+        @* La zona es obligatoria: sin la lista no se puede crear; el formulario solo sigue si ya se había enviado, para no perder lo escrito. *@
+        @if (Model.Zones is null && Context.Request.Method != "POST")
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary btn-lg">Cancelar</a>
+        }
+        else
+        {
         <form asp-action="NuevoCentro" method="post" enctype="multipart/form-data">
             <input type="hidden" name="Form.OperacionId" value="@Model.Form.OperacionId" />
             <fieldset class="mb-3">
@@ -30,17 +41,20 @@
                     <input asp-for="Form.NombreCentro" class="form-control form-control-lg" autocomplete="off" />
                     <span asp-validation-for="Form.NombreCentro" class="text-danger"></span>
                 </div>
-                <div class="mb-3">
-                    <label asp-for="Form.ZonaHoraria" class="form-label"></label>
-                    <select asp-for="Form.ZonaHoraria" class="form-select form-select-lg" aria-describedby="zona-ayuda">
-                        @foreach (var zone in Model.Zones)
-                        {
-                            <option value="@zone.Code" selected="@(zone.Code == Model.Form.ZonaHoraria)">@zone.Label</option>
-                        }
-                    </select>
-                    <span asp-validation-for="Form.ZonaHoraria" class="text-danger"></span>
-                    <div id="zona-ayuda" class="form-text">Decide cómo se ven las horas y qué día es «hoy» en ese centro. La elige quien da de alta el centro; después solo Plataforma puede corregirla.</div>
-                </div>
+                @if (Model.Zones is not null)
+                {
+                    <div class="mb-3">
+                        <label asp-for="Form.ZonaHoraria" class="form-label"></label>
+                        <select asp-for="Form.ZonaHoraria" class="form-select form-select-lg" aria-describedby="zona-ayuda">
+                            @foreach (var zone in Model.Zones)
+                            {
+                                <option value="@zone.Code" selected="@(zone.Code == Model.Form.ZonaHoraria)">@zone.Label</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Form.ZonaHoraria" class="text-danger"></span>
+                        <div id="zona-ayuda" class="form-text">Decide cómo se ven las horas y qué día es «hoy» en ese centro. La elige quien da de alta el centro; después solo Plataforma puede corregirla.</div>
+                    </div>
+                }
                 <div class="mb-3">
                     <label asp-for="Form.TipoDeServicio" class="form-label"></label>
                     <select asp-for="Form.TipoDeServicio" class="form-select form-select-lg" aria-describedby="tipo-servicio-ayuda" required>
@@ -84,9 +98,13 @@
             </fieldset>
             <div class="d-grid d-md-flex justify-content-md-end gap-2">
                 <a asp-action="Index" class="btn btn-outline-secondary btn-lg">Cancelar</a>
-                <button type="submit" class="btn btn-primary btn-lg">Crear centro</button>
+                @if (Model.Zones is not null)
+                {
+                    <button type="submit" class="btn btn-primary btn-lg">Crear centro</button>
+                }
             </div>
         </form>
+        }
     </div>
 </div>
 

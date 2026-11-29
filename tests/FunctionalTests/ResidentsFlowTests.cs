@@ -3005,6 +3005,104 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task ListasIlegibles_MiembrosAsignablesPlanificarYZonas_NoParecenVacias_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        await CreateResidentAsync(admin, seed, "Residente Listas Ilegibles");
+        var auxiliarySubject = await GrantAuxiliarAsync(seed);
+        await GrantNursingAsync(seed);
+        var platformSubject = $"functional-plat-{Guid.NewGuid().ToString("N")[..12]}";
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            DECLARE @accountId UNIQUEIDENTIFIER = NEWID();
+            INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@accountId, @platformSubject, 'ACTIVE', SYSUTCDATETIME());
+            INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @accountId, '5F3A1C00-0000-4000-8000-000000000001', 'PLATAFORMA', 'ACTIVE', SYSUTCDATETIME(), @accountId);
+            """, new { platformSubject });
+        var (auxiliaryAccount, auxiliaryScope) = await connection.QuerySingleAsync<(Guid, Guid)>(
+            "SELECT c.id, a.id FROM dbo.cuentas c JOIN dbo.ambitos_perfil a ON a.cuenta_id = c.id WHERE c.sujeto_externo = @auxiliarySubject", new { auxiliarySubject });
+
+        async Task CreateAsync(string action, Dictionary<string, string> fields)
+        {
+            var page = await admin.GetStringAsync($"/Administracion/{action}");
+            fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+            fields["Form.OperacionId"] = ExtractValue(page, "Form.OperacionId");
+            (await admin.PostAsync($"/Administracion/{action}", new FormUrlEncodedContent(fields))).EnsureSuccessStatusCode();
+        }
+
+        await CreateAsync("NuevoTurno", new() { ["Form.Nombre"] = "Turno ilegible", ["Form.Inicio"] = "07:00", ["Form.Fin"] = "15:00" });
+        await CreateAsync("NuevoEquipo", new() { ["Form.Nombre"] = "Equipo ilegible", ["Form.UnidadId"] = seed.UnitId.ToString() });
+        var teamId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.equipos WHERE centro_id = @CenterId", new { seed.CenterId });
+
+        async Task<HttpClient> FailingAsync(string subject, Action<IServiceCollection> failure)
+        {
+            var client = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(failure)).CreateClient();
+            (await SesionTests.PostLoginAsync(client, subject)).EnsureSuccessStatusCode();
+            return client;
+        }
+
+        var platform = await LoginAsync(platformSubject);
+        var zoneCenterUrl = $"/Plataforma/Centro?centroId={seed.CenterId}";
+        // El catálogo de zonas se registra con una fábrica: se envuelve a mano.
+        Action<IServiceCollection> withoutZones = services => services.AddScoped(provider =>
+        {
+            var proxy = DispatchProxy.Create<ICenterTimeZoneDirectory, FailingMethod>();
+            var settings = (FailingMethod)(object)proxy;
+            settings.Target = provider.GetRequiredService<SqlCenterTimeZones>();
+            settings.Method = nameof(ICenterTimeZoneDirectory.ListCatalogAsync);
+            return proxy;
+        });
+        var screens = new (string Subject, HttpClient Readable, Action<IServiceCollection> Failure, string Url, string Offered, string Error, string Empty)[]
+        {
+            (seed.ExternalSubject, admin, services => FailMethod<ISchedulingDirectory>(services, nameof(ISchedulingDirectory.ListEligibleMembersAsync)),
+                $"/Administracion/MiembrosEquipo?equipoId={teamId}", "Añadir</button>",
+                "No se han podido cargar las cuentas que se pueden añadir. Vuelve a intentarlo.", "No hay más cuentas que se puedan añadir"),
+            (seed.ExternalSubject, admin, services => FailMethod<IProfessionalAccountDirectory>(services, nameof(IProfessionalAccountDirectory.ListAssignableResidentsAsync)),
+                $"/Administracion/PerfilUsuario?cuentaId={auxiliaryAccount}&ambitoId={auxiliaryScope}", "Asignar</button>",
+                "No se han podido cargar los residentes que se pueden asignar. Vuelve a intentarlo.", "No hay más residentes de sus unidades"),
+            (seed.ExternalSubject, admin, services => FailMethod<ISchedulingDirectory>(services, nameof(ISchedulingDirectory.ListShiftsAsync)),
+                "/Administracion/PlanificarTurno", "Planificar</button>", "No se han podido cargar los turnos. Vuelve a intentarlo.", "Hacen falta al menos un"),
+            (seed.ExternalSubject, admin, services => FailMethod<ISchedulingDirectory>(services, nameof(ISchedulingDirectory.ListTeamsAsync)),
+                "/Administracion/PlanificarTurno", "Planificar</button>", "No se han podido cargar los equipos. Vuelve a intentarlo.", "Hacen falta al menos un"),
+            (platformSubject, platform, withoutZones, "/Plataforma/NuevoCentro", "Crear centro</button>",
+                "No se han podido cargar las zonas horarias. Vuelve a intentarlo.", "No hay otra zona disponible"),
+            (platformSubject, platform, withoutZones, zoneCenterUrl, "Cambiar la zona horaria</button>",
+                "No se han podido cargar las zonas horarias. Vuelve a intentarlo.", "No hay otra zona disponible"),
+        };
+        foreach (var screen in screens)
+        {
+            var readable = WebUtility.HtmlDecode(await screen.Readable.GetStringAsync(screen.Url));
+            Assert.Contains(screen.Offered, readable);
+            Assert.DoesNotContain(screen.Error, readable);
+
+            var unread = WebUtility.HtmlDecode(await (await FailingAsync(screen.Subject, screen.Failure)).GetStringAsync(screen.Url));
+            Assert.Contains(screen.Error, unread);
+            Assert.DoesNotContain(screen.Empty, unread);
+            Assert.DoesNotContain(screen.Offered, unread);
+        }
+
+        // Una lista ilegible y la otra vacía (un centro sin equipos): se avisa y se puede salir.
+        var empty = await SeedAsync();
+        var oneUnread = WebUtility.HtmlDecode(await (await FailingAsync(empty.ExternalSubject,
+            services => FailMethod<ISchedulingDirectory>(services, nameof(ISchedulingDirectory.ListShiftsAsync)))).GetStringAsync("/Administracion/PlanificarTurno"));
+        Assert.Contains("No se han podido cargar los turnos. Vuelve a intentarlo.", oneUnread);
+        Assert.Contains(">Cancelar</a>", oneUnread);
+        Assert.DoesNotContain("Hacen falta al menos un", oneUnread);
+
+        // Una planificación que vuelve con errores y sin los turnos conserva lo escrito, sin ofrecer planificar.
+        var withoutShifts = await FailingAsync(seed.ExternalSubject, services => FailMethod<ISchedulingDirectory>(services, nameof(ISchedulingDirectory.ListShiftsAsync)));
+        var token = ExtractValue(await withoutShifts.GetStringAsync($"/Administracion/MiembrosEquipo?equipoId={teamId}"), "__RequestVerificationToken");
+        var posted = WebUtility.HtmlDecode(await (await withoutShifts.PostAsync("/Administracion/PlanificarTurno", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token, ["Form.Saltar"] = "Festivos ya escritos",
+        }))).Content.ReadAsStringAsync());
+        Assert.Contains("Festivos ya escritos", posted);
+        Assert.Contains("No se han podido cargar los turnos. Vuelve a intentarlo.", posted);
+        Assert.DoesNotContain("Planificar</button>", posted);
+    }
+
+    [Fact]
     public async Task CitasExternas_AdministracionRegistra_EnfermeriaConPermiso_MedicinaSoloVe_AuxiliarNo_ConLaAppEntera()
     {
         // Citas externas, PR 2 (script 0101): Administración registra y cambia siempre; Enfermería, solo con el permiso EXTERNAL_APPOINTMENT_MANAGE que le da Administración; Medicina

@@ -49,9 +49,12 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
         return View(new NewCenterViewModel(new NewCenterFormModel { OperacionId = Guid.NewGuid() }, await ZonesAsync(activeScope, ct)));
     }
 
-    /// <summary>Las zonas horarias que se ofrecen. Si no se pueden leer, la lista sale vacía y el alta no se puede enviar (la zona es obligatoria).</summary>
-    private async Task<IReadOnlyList<CenterTimeZone>> ZonesAsync(ActiveProfileScopeCookieValue activeScope, CancellationToken ct) =>
-        (await service.ListTimeZonesAsync(Query(activeScope), ct)).Value ?? [];
+    /// <summary>Las zonas horarias que se ofrecen, o null si no se han podido leer: entonces no se ofrece ni el alta ni la corrección de la zona.</summary>
+    private async Task<IReadOnlyList<CenterTimeZone>?> ZonesAsync(ActiveProfileScopeCookieValue activeScope, CancellationToken ct)
+    {
+        var result = await service.ListTimeZonesAsync(Query(activeScope), ct);
+        return result.Ok ? result.Value : null;
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]

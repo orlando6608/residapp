@@ -50,7 +50,7 @@ public sealed class NewCenterFormModel
     public string? NombreAdministrador { get; set; }
 }
 
-public sealed record NewCenterViewModel(NewCenterFormModel Form, IReadOnlyList<CenterTimeZone> Zones);
+public sealed record NewCenterViewModel(NewCenterFormModel Form, IReadOnlyList<CenterTimeZone>? Zones);
 
 /// <summary>
 /// Activar, renovar o apagar un módulo de un centro (ADR 0015). Lleva siempre cuándo, cómo y con qué referencia pidió el centro el cambio (lo que prueba el plazo de apagado del anexo):
@@ -145,7 +145,7 @@ public sealed class CenterTimeZoneFormModel
     public bool Confirmo { get; set; }
 }
 
-public sealed record PlatformCenterTimeZoneViewModel(Guid CenterId, CenterTimeZoneState State, IReadOnlyList<CenterTimeZone> Zones);
+public sealed record PlatformCenterTimeZoneViewModel(Guid CenterId, CenterTimeZoneState State, IReadOnlyList<CenterTimeZone>? Zones);
 
 /// <summary>Corregir el tipo de servicio de un centro (ADR 0017): un error de alta, con el centro sin personas. El servidor vuelve a comprobarlo todo al guardar.</summary>
 public sealed class CenterServiceTypeFormModel

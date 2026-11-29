@@ -30,7 +30,7 @@
     "Entregarte una invitación a ti ni suspender tu propia cuenta."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-27",
+  "revisado": "2026-11-29",
   "fichas": [
     {
       "codigo": "PLA-01",
@@ -96,14 +96,16 @@
         { "p": "«Revisa los datos: el identificador de acceso lleva de 3 a 200 caracteres…»", "r": "Corrige el identificador (de 3 a 200 caracteres, sin espacios) o rellena los nombres que falten." },
         { "p": "«Elige el tipo de servicio del centro: Residencia o Centro de Día.»", "r": "No has elegido el tipo de servicio: no viene preseleccionado a propósito. Elígelo y vuelve a pulsar «Crear centro»." },
         { "p": "«Marca la casilla para confirmar el tipo de servicio: no se podrá cambiar cuando el centro tenga personas.»", "r": "Falta la casilla de confirmación: márcala y vuelve a pulsar «Crear centro». No se ha creado nada." },
-        { "p": "Se perdió la hoja, caducó, o no sale el botón de invitación.", "r": "Ver PLA-03: se crea otra, y la nueva anula la anterior." }
+        { "p": "Se perdió la hoja, caducó, o no sale el botón de invitación.", "r": "Ver PLA-03: se crea otra, y la nueva anula la anterior." },
+        { "p": "En «Nuevo centro» sale «No se han podido cargar las zonas horarias. Vuelve a intentarlo.» y no está el botón «Crear centro».", "r": "No se ha podido leer, y sin la zona horaria no se puede crear el centro. Al abrir la pantalla quedan el aviso y «Cancelar»: púlsalo y abre de nuevo «Nuevo centro». Si el aviso sale después de enviar el formulario, lo escrito sigue a la vista, sin la lista «Zona horaria del centro»; el logo hay que elegirlo otra vez." }
       ],
       "rutas": ["Plataforma/Index", "Plataforma/NuevoCentro", "Plataforma/Centro", "Plataforma/Invitacion"],
       "mensajes": [
         "Ya existe una cuenta con ese identificador de acceso.",
         "Revisa los datos: el identificador de acceso lleva de 3 a 200 caracteres",
         "Elige el tipo de servicio del centro: Residencia o Centro de Día.",
-        "Marca la casilla para confirmar el tipo de servicio: no se podrá cambiar cuando el centro tenga personas."
+        "Marca la casilla para confirmar el tipo de servicio: no se podrá cambiar cuando el centro tenga personas.",
+        "No se han podido cargar las zonas horarias. Vuelve a intentarlo."
       ],
       "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
       "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" },
@@ -431,13 +433,15 @@
       ],
       "dudas": [
         { "p": "«No hay otra zona disponible a la que cambiar.»", "r": "No hay ninguna otra zona activa en el catálogo." },
-        { "p": "«Marca que has visto lo que se ve afectado para confirmar el cambio de zona.»", "r": "Falta la casilla de confirmación: márcala y vuelve a pulsar «Cambiar la zona horaria»." }
+        { "p": "«Marca que has visto lo que se ve afectado para confirmar el cambio de zona.»", "r": "Falta la casilla de confirmación: márcala y vuelve a pulsar «Cambiar la zona horaria»." },
+        { "p": "En «Zona horaria» sale «No se han podido cargar las zonas horarias. Vuelve a intentarlo.» y no está «Corregir la zona horaria».", "r": "No se ha podido leer: no significa que no haya otra zona. La «Zona actual» y la «Historia de la zona» se siguen viendo. Vuelve a abrir la ficha del centro." }
       ],
       "rutas": ["Plataforma/Centro", "Plataforma/CambiarZona"],
       "mensajes": [
         "Zona horaria cambiada. Queda en la auditoría del centro.",
         "No hay otra zona disponible a la que cambiar.",
-        "Marca que has visto lo que se ve afectado para confirmar el cambio de zona."
+        "Marca que has visto lo que se ve afectado para confirmar el cambio de zona.",
+        "No se han podido cargar las zonas horarias. Vuelve a intentarlo."
       ],
       "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
       "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" },

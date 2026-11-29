@@ -68,7 +68,11 @@
     <section class="card">
         <div class="card-body">
             <h2 class="h5 card-title">Añadir un miembro</h2>
-            @if (Model.Eligible.Count == 0)
+            @if (Model.Eligible is null)
+            {
+                <div class="alert alert-danger mb-0" role="alert">No se han podido cargar las cuentas que se pueden añadir. Vuelve a intentarlo.</div>
+            }
+            else if (Model.Eligible.Count == 0)
             {
                 <p class="text-muted mb-0">
                     No hay más cuentas que se puedan añadir: tienen que estar activas y tener un perfil de Auxiliar, Enfermería o

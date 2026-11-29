@@ -362,10 +362,10 @@ public sealed record GrantAccountProfileViewModel(
 
 /// <summary>ADM-13: un perfil de la cuenta con sus unidades, residentes y permisos. AdministratorUnits son las unidades del ámbito
 /// de quien gestiona (las únicas que puede conceder o revocar); CanChange es falso en la propia cuenta, en un perfil
-/// revocado y en Familiar. AdministratorUnits es null si no se han podido leer.</summary>
+/// revocado y en Familiar. AdministratorUnits o AssignableResidents son null si no se han podido leer.</summary>
 public sealed record AccountProfileViewModel(
     ProfessionalAccountDetail Detail, AccountProfileScope Profile, IReadOnlyList<ScopeUnit>? AdministratorUnits,
-    IReadOnlyList<AssignableResident> AssignableResidents, bool ViewerIsPrincipal = false)
+    IReadOnlyList<AssignableResident>? AssignableResidents, bool ViewerIsPrincipal = false)
 {
     public bool CanChange => !Detail.IsOwnAccount && Profile.Active && ProfessionalAccount.IsGrantable(Profile.Profile);
 

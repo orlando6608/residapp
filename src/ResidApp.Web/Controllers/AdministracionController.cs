@@ -970,7 +970,7 @@ public sealed partial class AdministracionController(
         {
             var residents = await service.ListAssignableResidentsAsync(new FindProfessionalAccountQuery(
                 activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), AccountId.From(cuentaId)), ambitoId, ct);
-            model = model with { AssignableResidents = residents.Value ?? [] };
+            model = model with { AssignableResidents = residents.Ok ? residents.Value : null };
         }
 
         return View(model);
