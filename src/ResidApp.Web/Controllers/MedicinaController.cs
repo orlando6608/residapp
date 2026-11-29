@@ -997,12 +997,12 @@ public sealed class MedicinaController(
         var contact = await findEmergencyContact.ExecuteAsync(
             new FindScopeResidentCommand(scope.ProfileScopeId, centroId, resident.ResidentId, SystemProfile.Medicina), ct);
         var health = await healthBackground.ReadAsync(scope.ProfileScopeId, centroId, resident.ResidentId, ct);
+        var draftNotice = await draftCancelledNotice.ExecuteAsync(
+            new ReadDraftCancelledNoticeCommand(scope.ProfileScopeId, centroId, resident.ResidentId), ct);
         return View(new EnfermeriaResidentDetailViewModel(
-            resident, baselineResult.Ok ? baselineResult.Value : null, canManage.Ok && canManage.Value, openEvents.Ok ? openEvents.Value : null,
+            resident, baselineResult.Ok ? baselineResult.Value : null, canManage.Ok ? canManage.Value : null, openEvents.Ok ? openEvents.Value : null,
             contact.Ok ? contact.Value : null, HealthBackground: health.Ok ? health.Value : null,
-            DraftCancelledByTransferAt: (await draftCancelledNotice.ExecuteAsync(
-                new ReadDraftCancelledNoticeCommand(scope.ProfileScopeId, centroId, resident.ResidentId), ct)).Value?.CancelledAt,
-            BaselineUnread: !baselineResult.Ok));
+            DraftCancelledByTransferAt: draftNotice.Value?.CancelledAt, BaselineUnread: !baselineResult.Ok, DraftNoticeUnread: !draftNotice.Ok));
     }
 
     /// <summary>MED-22 (historia 9): eventos cerrados del residente que ve Medicina (escalados y propios), con el

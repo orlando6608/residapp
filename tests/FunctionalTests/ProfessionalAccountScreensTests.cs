@@ -699,6 +699,29 @@ public class ProfessionalAccountScreensTests : IClassFixture<ResidentsFlowTests.
             new { unitId = doctor.UnitId }));
     }
 
+    [Theory]
+    [InlineData("ENFERMERIA", ProfilePermissions.ResidentIdentityCreate, "/", "No se han podido comprobar tus permisos, así que puede faltar alguna tarjeta. Vuelve a intentarlo.")]
+    [InlineData("DIRECCION_CLINICA", "PROCESS_DEADLINES_MANAGE,QUALITY_REVIEW", "/PlazosProceso",
+        "No se ha podido comprobar si puedes abrir «Calidad de proceso», así que no sale su enlace. Vuelve a intentarlo.")]
+    public async Task PermisosIlegibles_LaPantallaLoDiceEnLugarDeQuitarCosasSinMas(string profile, string permission, string url, string unread)
+    {
+        var account = await SeedAdministratorAsync(profile, permission);
+        async Task<string> ReadAsync(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> app)
+        {
+            var client = app.CreateClient();
+            (await SesionTests.PostLoginAsync(client, account.ExternalSubject)).EnsureSuccessStatusCode();
+            (await client.GetAsync("/ProfileScope/Select")).EnsureSuccessStatusCode();
+            return WebUtility.HtmlDecode(await client.GetStringAsync(url));
+        }
+
+        var readable = await ReadAsync(_factory);
+        var page = await ReadAsync(_factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            ResidentsFlowTests.FailMethod<IProfileScopeDirectoryProvider>(services, nameof(IProfileScopeDirectoryProvider.ListPermissionsAsync)))));
+
+        Assert.DoesNotContain(unread, readable);
+        Assert.Contains(unread, page);
+    }
+
     [Fact]
     public async Task Inicio_EnfermeriaSoloVeElAltaDeResidenteConElPermiso()
     {

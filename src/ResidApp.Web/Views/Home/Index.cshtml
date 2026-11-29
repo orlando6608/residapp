@@ -13,6 +13,10 @@
 {
     <div class="alert alert-danger" role="alert">@errorInicio</div>
 }
+@if (ViewBag.PermisosSinLeer == true)
+{
+    <div class="alert alert-danger" role="alert">No se han podido comprobar tus permisos, así que puede faltar alguna tarjeta. Vuelve a intentarlo.</div>
+}
 
 @if (sesion is null)
 {

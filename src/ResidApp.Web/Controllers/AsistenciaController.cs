@@ -135,9 +135,10 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         var canManage = AttendanceRules.CanManageAbsences(scope.Profile);
         var residents = canManage ? await attendance.ListDayAsync(scope.ProfileScopeId, centerId, null, ct) : null;
         var ended = canManage ? await attendance.ListEndedAbsencesAsync(scope.ProfileScopeId, centerId, filter, ct) : null;
+        // Sin permiso para gestionar no se leen (listas vacías); null es que no se han podido leer.
         return View(new AsistenciaAusenciasViewModel(
-            result.Value!, ended is { Ok: true } ? ended.Value! : [], residents is { Ok: true } ? residents.Value! : [], canManage, AttendanceRules.CanReadAbsenceReason(scope.Profile),
-            CenterTime.Today, residenteId));
+            result.Value!, ended is null ? [] : ended.Ok ? ended.Value : null, residents is null ? [] : residents.Ok ? residents.Value : null, canManage,
+            AttendanceRules.CanReadAbsenceReason(scope.Profile), CenterTime.Today, residenteId));
     }
 
     [HttpPost]

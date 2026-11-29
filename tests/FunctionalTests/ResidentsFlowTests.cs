@@ -1785,6 +1785,118 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("Recoger el informe el viernes", failedNurse);
     }
 
+    [Theory]
+    [InlineData("Enfermeria", "permisos", "No se ha podido comprobar si puedes trasladar a este residente. Vuelve a intentarlo.")]
+    [InlineData("Enfermeria", "borrador", "No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.")]
+    [InlineData("Medicina", "borrador", "No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.")]
+    [InlineData("Medicina", "basal", "No se ha podido comprobar si puedes preparar el basal de este residente. Vuelve a intentarlo.")]
+    public async Task FichaDelResidente_SiUnAvisoOUnPermisoNoSePuedenLeer_LoDice_ConLaAppEntera(string area, string broken, string unread)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Aviso Ilegible {area}");
+        var subject = area == "Medicina" ? await GrantMedicineAsync(seed) : await GrantNursingAsync(seed);
+        var url = $"/{area}/Residente?residenteId={residentId}";
+        var readable = WebUtility.HtmlDecode(await (await LoginAsync(subject)).GetStringAsync(url));
+
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            switch (broken)
+            {
+                case "permisos":
+                    FailMethod<IProfileScopeDirectoryProvider>(services, nameof(IProfileScopeDirectoryProvider.ListPermissionsAsync));
+                    break;
+                case "borrador":
+                    FailMethod<IBaselineRepository>(services, nameof(IBaselineRepository.FindDraftCancelledByTransferAsync));
+                    break;
+                default:
+                    FailMethod<IAuthorizationEvidenceProvider>(services, nameof(IAuthorizationEvidenceProvider.LoadEvidenceAsync),
+                        args => args!.Any(a => a is ResidApp.Application.Authorization.AuthorizationTarget.Draft));
+                    break;
+            }
+        })).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, subject)).EnsureSuccessStatusCode();
+        var page = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+
+        Assert.DoesNotContain(unread, readable);
+        Assert.Contains(unread, page);
+    }
+
+    [Fact]
+    public async Task CitaExterna_SiLaCitaDeLaQueEsSiguienteNoSePuedeLeer_ElFormularioLoDice_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Origen Ilegible");
+        var url = $"/CitasExternas/Nueva?residenteId={residentId}";
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IExternalAppointmentRepository>(services, nameof(IExternalAppointmentRepository.FindAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.ExternalSubject)).EnsureSuccessStatusCode();
+        var token = ExtractValue(await failing.GetStringAsync(url), "__RequestVerificationToken");
+
+        // Sin tipo ni lugar el formulario vuelve, y al volver se lee la cita de la que esta sería la siguiente.
+        var page = WebUtility.HtmlDecode(await (await failing.PostAsync("/CitasExternas/Nueva", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token, ["Form.ResidenteId"] = residentId, ["Form.CitaOrigenId"] = Guid.NewGuid().ToString(),
+        }))).Content.ReadAsStringAsync());
+
+        Assert.Contains("No se ha podido cargar la cita de la que esta es la siguiente. Vuelve a intentarlo.", page);
+        Assert.DoesNotContain("Es la siguiente cita de la del", page);
+    }
+
+    [Fact]
+    public async Task Exportar_TrasGuardarUnaPlantillaSinPoderLeerLaLista_LoDice_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        const string url = "/Administracion/Exportar?plantillaGuardada=Plantilla%20inventada";
+        const string notChecked = "No se ha podido comprobar la plantilla que acabas de guardar. Vuelve a intentarlo.";
+        var readable = WebUtility.HtmlDecode(await (await LoginAsync(seed.ExternalSubject)).GetStringAsync(url));
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IExchangeDirectory>(services, nameof(IExchangeDirectory.ListTemplatesAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.ExternalSubject)).EnsureSuccessStatusCode();
+        var page = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+
+        Assert.DoesNotContain(notChecked, readable);
+        Assert.Contains(notChecked, page);
+        Assert.DoesNotContain("Plantilla «Plantilla inventada» guardada.", page);
+    }
+
+    [Fact]
+    public async Task PerfilDeAdministracion_SiNoSePuedeComprobarSiEresPrincipal_LoDice_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        Guid accountId = Guid.NewGuid(), scopeId = Guid.NewGuid();
+        using (var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@accountId, @subject, 'ACTIVE', SYSUTCDATETIME());
+                INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+                VALUES (@scopeId, @accountId, @centerId, 'ADMINISTRACION', 'ACTIVE', SYSUTCDATETIME(), @accountId);
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                VALUES (NEWID(), @scopeId, @centerId, @unitId, SYSUTCDATETIME(), @accountId)
+                """, new { accountId, scopeId, subject = $"otra-adm-{Guid.NewGuid():N}"[..28], centerId = seed.CenterId, unitId = seed.UnitId });
+        }
+
+        var url = $"/Administracion/PerfilUsuario?cuentaId={accountId}&ambitoId={scopeId}";
+        const string notChecked = "No se ha podido comprobar si puedes marcar o quitar la Administración principal. Vuelve a intentarlo.";
+        var readable = WebUtility.HtmlDecode(await (await LoginAsync(seed.ExternalSubject)).GetStringAsync(url));
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddScoped(provider =>
+        {
+            var proxy = DispatchProxy.Create<IAdministrationScopeDirectory, FailingMethod>();
+            var settings = (FailingMethod)(object)proxy;
+            settings.Target = provider.GetRequiredService<SqlAdministrationScope>();
+            settings.Method = nameof(IAdministrationScopeDirectory.IsPrincipalAsync);
+            return proxy;
+        }))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.ExternalSubject)).EnsureSuccessStatusCode();
+        var page = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+
+        Assert.DoesNotContain(notChecked, readable);
+        Assert.Contains(notChecked, page);
+        Assert.DoesNotContain("asp-action=\"MarcarPrincipal\"", page);
+        Assert.DoesNotContain("/Administracion/MarcarPrincipal", page);
+    }
+
     /// <summary>Sustituye un puerto por el de verdad con una sola consulta que falla (siempre, o solo cuando when dice que sí por sus argumentos).</summary>
     internal static void FailMethod<T>(IServiceCollection services, string method, Func<object?[]?, bool>? when = null) where T : class
     {

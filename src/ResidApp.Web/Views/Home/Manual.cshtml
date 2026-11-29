@@ -162,7 +162,8 @@
         con Enfermería no verás el de Medicina. <strong>Alta de residente</strong> (Enfermería) y <strong>Rangos de
         referencia</strong> (Dirección / Coordinación Clínica) solo aparecen si Administración te ha concedido ese permiso. El
         basal se firma desde la ficha del residente (ver "Crear, completar y firmar el estado basal"). Si abres el alta de residente sin el permiso, verás un aviso en lugar del formulario. Si una pantalla necesita además un
-        permiso que tu cuenta no tiene, la app te denegará la acción.
+        permiso que tu cuenta no tiene, la app te denegará la acción. Si ResidApp no puede leer tus permisos, la pantalla <strong>Inicio</strong> de Enfermería y de Dirección Clínica dice
+        <strong>No se han podido comprobar tus permisos, así que puede faltar alguna tarjeta. Vuelve a intentarlo.</strong> No significa que te falten: vuelve a abrirla.
     </p>
     <p class="mb-0">
         La cabecera está en todas las pantallas. <strong>«Mi panel»</strong> te lleva al inicio de tu perfil (por
@@ -801,7 +802,8 @@
         <strong>No se ha podido cargar la siguiente cita. Vuelve a intentarlo.</strong> (no sale <strong>Registrar la siguiente cita</strong>; si la lectura
         falla justo al pulsarlo, vuelves a la ficha de la cita con ese mismo aviso y no se abre el formulario). En <strong>Al terminar</strong>:
         <strong>No se ha podido cargar la nota. Vuelve a intentarlo.</strong> (a Enfermería no le sale <strong>Anotar al terminar</strong> ni
-        <strong>Cambiar la nota</strong>; <strong>Ver versiones anteriores</strong> sigue). No significa que no haya siguiente cita o nota: vuelve a abrir la cita.
+        <strong>Cambiar la nota</strong>; <strong>Ver versiones anteriores</strong> sigue). No significa que no haya siguiente cita o nota: vuelve a abrir la cita. Y si el formulario de la siguiente cita vuelve con un error y no se puede leer la cita anterior, en lugar de «Es la siguiente cita de la del…» dice
+        <strong>No se ha podido cargar la cita de la que esta es la siguiente. Vuelve a intentarlo.</strong> Lo escrito sigue en el formulario.
     </p>
     <p>
         <strong>Si lo que ha ofrecido la familia o tu permiso no se pueden leer.</strong> En la ficha de una cita abierta, la fila
@@ -910,10 +912,12 @@
         El motivo solo lo ven Enfermería y Medicina: Administración lo elige al registrar y no lo vuelve a ver, y el Auxiliar solo ve «ausencia programada» y las fechas.
     </p>
     <p>
-        <strong>Ausencias terminadas.</strong> Cuando el último día de una ausencia ya ha pasado, pasa a <strong>Terminadas</strong>, un apartado plegado de la misma pantalla que solo ven Administración y Enfermería (sale cuando hay alguna).
+        <strong>Ausencias terminadas.</strong> Cuando el último día de una ausencia ya ha pasado, pasa a <strong>Terminadas</strong>, un apartado plegado de la misma pantalla que solo ven Administración y Enfermería (sale cuando hay alguna o cuando no se pueden leer).
         Están todas, sin límite de antigüedad, la que terminó más tarde primero; Enfermería ve las de las personas de sus unidades (y, si tiene personas asignadas, solo esas). No salen las anuladas ni las de personas de baja o suspendidas.
         También se pueden <strong>Acortar</strong> o <strong>Anular</strong>, y eso cambia cómo se leen esos días: los que no tengan nada anotado pasan a «Sin anotar». Una ausencia anulada no se recupera: hay que registrarla otra vez, con su motivo.
         En este apartado el motivo lo ve Enfermería; Administración no, y si no lo sabe debe preguntarlo a Enfermería antes de anular.
+        Si no se pueden leer, bajo <strong>Terminadas</strong> dice <strong>No se han podido cargar las ausencias terminadas. Vuelve a intentarlo.</strong> No significa que no haya ninguna. Si lo que no se puede leer son las personas, no sale el formulario para registrar y dice
+        <strong>No se han podido cargar las personas, así que ahora no se puede registrar una ausencia. Vuelve a intentarlo.</strong>
     </p>
     <p>
         <strong>Lista de seguimiento.</strong> Solo Administración, en <strong>Asistencia</strong> → <strong>Lista de seguimiento</strong>. Es una ayuda para decidir a quién llamar, no un aviso de seguridad: reúne a quien lleva 3 o más días seguidos
@@ -1009,7 +1013,8 @@
         primer administrador de un centro nuevo lo es). Solo ellas ven todas las unidades del centro y se añaden a su ámbito las que no tienen,
         desde <strong>Unidades del centro</strong> en el inicio de Administración; cada ampliación queda en la auditoría con quién y cuándo. Una
         Administración que no es principal solo ve que no lo es y a quién pedirlo. Si ResidApp no puede leer el ámbito del centro, la pantalla dice <strong>No se ha podido cargar el ámbito del centro. Vuelve a intentarlo.</strong>, no muestra las unidades y no dice si eres o no la principal. La principal marca o quita la marca a otra Administración en la
-        ficha de su perfil (<strong>Administración principal</strong>); el centro siempre conserva al menos una. Solo la principal puede anonimizar a un familiar (ver «Familiares, autorizaciones y contacto urgente»). No se exige que cada unidad tenga una
+        ficha de su perfil (<strong>Administración principal</strong>); el centro siempre conserva al menos una. Si ResidApp no puede comprobar si eres la principal, en esa ficha no sale el botón y dice
+        <strong>No se ha podido comprobar si puedes marcar o quitar la Administración principal. Vuelve a intentarlo.</strong> Solo la principal puede anonimizar a un familiar (ver «Familiares, autorizaciones y contacto urgente»). No se exige que cada unidad tenga una
         Administración: si alguna se queda sin ninguna, la principal o el soporte de la plataforma pueden recuperarla.
     </p>
     <p>
@@ -1121,7 +1126,8 @@
         tu ámbito: nombre, fecha de nacimiento, sexo, unidad, habitación, plaza y referencia interna, nunca el basal ni contenido clínico.
         Con las columnas de ResidApp sirve también para importarlo en otro centro. Para otra aplicación, crea una
         <strong>plantilla de exportación</strong>: subes un fichero de ejemplo suyo (solo se leen los nombres de sus columnas), eliges qué
-        dato va en cada columna y el formato de las fechas, y la guardas con un nombre; después la descargas desde la lista. Si no se pueden leer las plantillas, arriba y en <strong>Con las columnas de otra aplicación</strong> dice <strong>No se han podido cargar las plantillas de exportación. Vuelve a intentarlo.</strong>: no significa que no haya ninguna. Las descargas con las columnas de ResidApp siguen disponibles; crear una plantilla nueva no se ofrece mientras tanto, porque guardar con el nombre de una existente la sustituiría. Cada
+        dato va en cada columna y el formato de las fechas, y la guardas con un nombre; después la descargas desde la lista. Si no se pueden leer las plantillas, arriba y en <strong>Con las columnas de otra aplicación</strong> dice <strong>No se han podido cargar las plantillas de exportación. Vuelve a intentarlo.</strong>: no significa que no haya ninguna. Las descargas con las columnas de ResidApp siguen disponibles; crear una plantilla nueva no se ofrece mientras tanto, porque guardar con el nombre de una existente la sustituiría. Si pasa justo después de guardar una plantilla, además dice
+        <strong>No se ha podido comprobar la plantilla que acabas de guardar. Vuelve a intentarlo.</strong> Vuelve a abrir la pantalla y mira si está en la lista antes de crearla otra vez. Cada
         importación, exportación y plantilla guardada queda en la auditoría. El fichero exportado contiene datos personales: guárdalo en
         un lugar seguro y bórralo cuando termines (la pantalla lo recuerda con un aviso).
     </p>
@@ -1572,7 +1578,8 @@
         umbral clínico. Un cambio vale para los hitos que empiecen después: los que ya habían empezado se siguen midiendo con el plazo que tenían.
         Si ResidApp no puede leer los plazos, su pantalla dice <strong>No se han podido cargar los plazos de los hitos. Vuelve a intentarlo.</strong>
         No salen <strong>Guardar</strong>, <strong>Ver los plazos sugeridos</strong> ni el historial. No significa que te falte el permiso. Si un
-        guardado no sale adelante y tampoco se pueden leer, lo que escribiste sigue a la vista para copiarlo.
+        guardado no sale adelante y tampoco se pueden leer, lo que escribiste sigue a la vista para copiarlo. Si en esa pantalla no se puede comprobar si puedes abrir <strong>Calidad de proceso</strong>, falta su enlace de arriba y dice
+        <strong>No se ha podido comprobar si puedes abrir «Calidad de proceso», así que no sale su enlace. Vuelve a intentarlo.</strong>
     </p>
     <p>
         Arriba ves, por hito, cuántos de los medidos están <strong>fuera de plazo</strong> (hechos tarde, o sin hacer con el plazo ya pasado) y cuántos
@@ -1688,7 +1695,8 @@
         Si Administración te ha concedido el permiso «Trasladar a un residente de unidad, habitación o plaza», la ficha muestra el botón
         <strong>Trasladar</strong>: elige la unidad de destino (de tu ámbito) y, si quieres, una habitación o plaza libre, y pulsa
         <strong>Trasladar</strong> (funciona igual que en «Residentes y ficha administrativa»). Sin el permiso, el botón no sale y, si abres la
-        pantalla a mano, la aplicación te lo dice y te pide que se lo pidas a Administración. El botón tampoco sale si ResidApp no puede comprobar tu permiso: vuelve a abrir la ficha. Si no puede
+        pantalla a mano, la aplicación te lo dice y te pide que se lo pidas a Administración. Si ResidApp no puede comprobar tu permiso al abrir la ficha, el botón no sale y la ficha dice
+        <strong>No se ha podido comprobar si puedes trasladar a este residente. Vuelve a intentarlo.</strong> No significa que no lo tengas. Si no puede
         comprobarlo al abrir la pantalla de traslado, te devuelve a la ficha con <strong>No se ha podido comprobar si puedes trasladar residentes. Vuelve a intentarlo.</strong>
     </p>
     <p class="mb-0">
@@ -1704,7 +1712,8 @@
         Vuelve a intentarlo.</strong> (sin botones para rellenar o cambiar la ficha). Los bloques <strong>Foto de identificación</strong> y
         <strong>Citas externas</strong> también lo dicen (ver «Residentes y ficha administrativa» y «Citas externas de los residentes»). No significa que
         el residente no tenga basal, contacto urgente, antecedentes, foto ni citas externas: vuelve a abrir la ficha. En la ficha de Medicina pasa lo mismo
-        con los bloques que tiene (el de la foto no está).
+        con los bloques que tiene (el de la foto no está). Y si no se puede comprobar si un traslado ha cancelado un borrador tuyo del basal, la ficha (la de Enfermería y la de Medicina) lo dice arriba:
+        <strong>No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.</strong> No significa que no se haya cancelado ninguno.
     </p>
 </section>
 
@@ -1971,7 +1980,8 @@
         <strong>eventos abiertos</strong> que ve Medicina: los escalados y los propios de Medicina, con su estado. Si un borrador de basal tuyo se
         cancela porque alguien traslada al residente de unidad, la ficha te lo avisa con la fecha (si el traslado saca al residente de tu ámbito, ya no abres su ficha y no lo ves).
         También ves el bloque <strong>Antecedentes de salud</strong> con las alergias, las enfermedades e intervenciones y la medicación habitual del residente (ver "Ficha de antecedentes de salud").
-        Si el basal, los contactos urgentes, los antecedentes o las citas externas no se pueden leer, la ficha lo dice en su bloque y eso no significa que no existan (ver "Residentes (Enfermería)" y «Citas externas de los residentes»).
+        Si el basal, los contactos urgentes, los antecedentes o las citas externas no se pueden leer, la ficha lo dice en su bloque y eso no significa que no existan (ver "Residentes (Enfermería)" y «Citas externas de los residentes»). Si el basal se lee pero no se puede comprobar si puedes prepararlo, en <strong>Estado basal vigente</strong> no salen <strong>Crear borrador de basal</strong> ni <strong>Iniciar reevaluación</strong> y dice
+        <strong>No se ha podido comprobar si puedes preparar el basal de este residente. Vuelve a intentarlo.</strong> No significa que te falte el permiso.
     </p>
     <p class="mb-0">
         Indicas la observación, una clasificación (ordinario o prioritario) y, si procede, datos clínicos
@@ -2345,7 +2355,8 @@
         <strong>Qué ve la familia.</strong> Elige a su residente (si solo tiene uno, entra directamente; el botón <strong>«Cambiar de residente»</strong> de la cabecera abre la lista
         de todos modos y, si solo hay uno, avisa de que no hay otro al que cambiar; junto a él, <strong>«Mi cuenta»</strong> abre la misma pantalla de cuenta que ve el personal, para
         cambiar la contraseña o cerrar sesiones: ver «Mi cuenta»). En «Mis residentes» y en la pantalla del residente ve «Última entrada, sin contar esta: dd/mm/aaaa hh:mm. Si no fuiste tú,
-        cambia tu contraseña en Mi cuenta y avisa a tu centro.», o «No consta otra entrada.» Además lee las <strong>novedades
+        cambia tu contraseña en Mi cuenta y avisa a tu centro.», o «No consta otra entrada.» Si no se puede leer, en esa línea dice
+        <strong>No se ha podido comprobar cuándo fue la última entrada en tu cuenta. Vuelve a intentarlo.</strong> No significa que no haya habido otra. Además lee las <strong>novedades
         publicadas</strong>: los comunicados que el equipo preparó al cerrar un evento, ya publicados (a su hora o antes, si Administración o
         Dirección Clínica los adelantaron). Cada uno muestra su tipo, cuándo se publicó y el texto vigente, firmado siempre como «Equipo
         asistencial del centro». Una novedad ordinaria se ve 30 días y una relevante, 6 meses, contados desde que se publicó. Lo publicado desde su

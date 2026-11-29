@@ -558,7 +558,8 @@ public sealed partial class AdministracionController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AutorizacionFamiliar([Bind(Prefix = "Form")] FamilyAuthorizationFormModel form, CancellationToken ct)
+    public async Task<IActionResult> AutorizacionFamiliar(
+        [Bind(Prefix = "Form")] FamilyAuthorizationFormModel form, [FromServices] AccessInvitationsApplicationService invitations, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
         if (activeScope is null)
@@ -604,6 +605,11 @@ public sealed partial class AdministracionController(
         }
 
         form.CambiosEsperados = member.AuthorizationChanges.Count;
+        if (member.PortalAccount is { } portalAccount)
+        {
+            ViewData["EstadoInvitacion"] = await InvitationStatusAsync(activeScope, portalAccount,
+                Url.Action(nameof(AutorizacionFamiliar), new { residenteId = form.ResidenteId, vinculoId = form.VinculoId })!, invitations, ct);
+        }
         return View(new FamilyAuthorizationViewModel(detail!.Resident, member, CenterTime.Today, form));
     }
 
@@ -967,7 +973,8 @@ public sealed partial class AdministracionController(
         var scopeView = profile.Profile == SystemProfile.Administracion
             ? await scopeAdmin.ReadAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct)
             : null;
-        var model = new AccountProfileViewModel(detail!, profile, await AdministratorUnitsAsync(activeScope, ct), [], scopeView is { Ok: true } && scopeView.Value!.IsPrincipal);
+        var model = new AccountProfileViewModel(detail!, profile, await AdministratorUnitsAsync(activeScope, ct), [],
+            scopeView is null ? false : scopeView.Ok ? scopeView.Value!.IsPrincipal : null);
         if (model.CanChange && profile.Profile == SystemProfile.Auxiliar)
         {
             var residents = await service.ListAssignableResidentsAsync(new FindProfessionalAccountQuery(

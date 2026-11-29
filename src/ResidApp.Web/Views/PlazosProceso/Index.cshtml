@@ -30,6 +30,10 @@
 }
 <div asp-validation-summary="All" class="text-danger"></div>
 
+@if (ViewBag.CalidadSinComprobar == true)
+{
+    <div class="alert alert-danger" role="alert">No se ha podido comprobar si puedes abrir «Calidad de proceso», así que no sale su enlace. Vuelve a intentarlo.</div>
+}
 @if (Model.Unread)
 {
     <div class="alert alert-danger" role="alert">No se han podido cargar los plazos de los hitos. Vuelve a intentarlo.</div>

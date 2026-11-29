@@ -63,7 +63,11 @@
                 <span class="badge text-bg-secondary">No es Administración principal</span>
             }
         </p>
-        @if (Model.ViewerIsPrincipal && profile.Active)
+        @if (Model.ViewerIsPrincipal is null && profile.Active)
+        {
+            <div class="alert alert-danger mb-0" role="alert">No se ha podido comprobar si puedes marcar o quitar la Administración principal. Vuelve a intentarlo.</div>
+        }
+        @if (Model.ViewerIsPrincipal == true && profile.Active)
         {
             <form asp-action="MarcarPrincipal" method="post">
                 <input type="hidden" name="cuentaId" value="@account.AccountId.Value" />

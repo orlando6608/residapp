@@ -100,7 +100,8 @@ public sealed partial class AdministracionController
         }
 
         return View(new ExportViewModel(templates.Value ?? [],
-            templates.Value?.Any(t => t.Name == plantillaGuardada) == true ? plantillaGuardada : null));
+            templates.Value?.Any(t => t.Name == plantillaGuardada) == true ? plantillaGuardada : null,
+            SavedUnchecked: !templates.Ok && plantillaGuardada is not null));
     }
 
     /// <summary>Descarga la estructura o el censo, con las columnas de ResidApp o con las de una plantilla del centro. Queda auditado.</summary>

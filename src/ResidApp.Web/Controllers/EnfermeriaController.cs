@@ -1153,12 +1153,12 @@ public sealed partial class EnfermeriaController(
             new FindScopeResidentCommand(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId), ct);
         var photo = await photos.ReadEditorAsync(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId, ct);
         var health = await healthBackground.ReadAsync(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId, ct);
+        var draftNotice = await draftCancelledNotice.ExecuteAsync(
+            new ReadDraftCancelledNoticeCommand(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId), ct);
         return View(new EnfermeriaResidentDetailViewModel(findResult.Value, baselineResult.Ok ? baselineResult.Value : null,
             OpenEvents: openEvents.Ok ? openEvents.Value : null, EmergencyContacts: contact.Ok ? contact.Value : null, Photo: photo.Value,
-            HealthBackground: health.Ok ? health.Value : null, CanTransfer: await CanTransferAsync(activeScope, ct) == true,
-            DraftCancelledByTransferAt: (await draftCancelledNotice.ExecuteAsync(
-                new ReadDraftCancelledNoticeCommand(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId), ct)).Value?.CancelledAt,
-            BaselineUnread: !baselineResult.Ok));
+            HealthBackground: health.Ok ? health.Value : null, CanTransfer: await CanTransferAsync(activeScope, ct),
+            DraftCancelledByTransferAt: draftNotice.Value?.CancelledAt, BaselineUnread: !baselineResult.Ok, DraftNoticeUnread: !draftNotice.Ok));
     }
 
     /// <summary>ENF-23/ENF-24 (historia 11): eventos cerrados del residente, con el basal y la ubicación de su

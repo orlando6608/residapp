@@ -30,6 +30,10 @@
     <div class="alert alert-danger" role="alert">@error</div>
 }
 
+@if (Model.DraftNoticeUnread)
+{
+    <div class="alert alert-danger" role="alert">No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.</div>
+}
 <partial name="_AvisoBorradorCancelado" model="Model.DraftCancelledByTransferAt" />
 
 @* Acciones arriba y, debajo, una sola columna (en móvil y en escritorio): eventos abiertos, basal, contacto urgente y foto. *@
@@ -40,13 +44,17 @@
     <a asp-action="Historial" asp-route-residenteId="@Model.Resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">
         Ver historial
     </a>
-    @if (Model.CanTransfer)
+    @if (Model.CanTransfer == true)
     {
         <a asp-action="Trasladar" asp-route-residenteId="@Model.Resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">
             Trasladar
         </a>
     }
 </div>
+@if (Model.CanTransfer is null)
+{
+    <div class="alert alert-danger" role="alert">No se ha podido comprobar si puedes trasladar a este residente. Vuelve a intentarlo.</div>
+}
 
 <partial name="_EventosAbiertos" model="Model" />
 <div class="card mb-3">
