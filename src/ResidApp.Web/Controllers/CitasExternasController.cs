@@ -40,6 +40,15 @@ public sealed partial class CitasExternasController(
     /// <summary>Por qué no se sigue: no puede, o no se ha podido comprobar si puede (entonces no se afirma que le falte el permiso).</summary>
     private static string NotAllowed(ActiveProfileScopeCookieValue scope, bool? canManage) => canManage is null ? PermissionUnreadMessage : NoPermission(scope);
 
+    /// <summary>Sin las citas no hay pantalla que enseñar: se vuelve al Inicio, diciéndolo.</summary>
+    private IActionResult ListUnread(ApplicationFailure error)
+    {
+        var message = error.Code == ApplicationFailureCode.AccessDenied ? error.Message : "No se han podido cargar las citas externas. Vuelve a intentarlo.";
+        // El aviso de lo que se estaba intentando, si lo había, se dice aquí: si no, saldría más tarde en otra pantalla.
+        TempData["ErrorInicio"] = TempData["Error"] is string pending ? $"{pending} {message}" : message;
+        return RedirectToAction("Index", "Home");
+    }
+
     [HttpGet]
     public async Task<IActionResult> Index(DateOnly? desde, DateOnly? hasta, Guid? residenteId, CancellationToken ct)
     {
@@ -67,19 +76,21 @@ public sealed partial class CitasExternasController(
         var result = await appointments.ListAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), from, to, residenteId is { } id && id != Guid.Empty ? ResidentId.From(id) : null, ct);
         if (!result.Ok)
         {
-            TempData["Error"] = result.Error!.Message;
-            return RedirectToAction("Index", "Home");
+            return ListUnread(result.Error!);
         }
 
         string? residentName = null;
+        var residentNameUnread = false;
         if (residenteId is { } filtered && filtered != Guid.Empty)
         {
-            residentName = (await ResidentsAsync(scope, ct)).FirstOrDefault(r => r.Id == filtered)?.Name;
+            var named = await ResidentsAsync(scope, ct);
+            residentName = named?.FirstOrDefault(r => r.Id == filtered)?.Name;
+            residentNameUnread = named is null;
         }
         // Las «por cerrar» (abiertas con el día pasado) salen siempre arriba, también con otro filtro de fechas: si no, nadie vuelve a verlas.
         var overdue = await appointments.ListOverdueAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), residenteId is { } filter && filter != Guid.Empty ? ResidentId.From(filter) : null, ct);
         return View(new ExternalAppointmentListViewModel(
-            result.Value!.Appointments, result.Value.CanManage, from, to, today, scope.Profile, residenteId, residentName, overdue.Ok ? overdue.Value : null));
+            result.Value!.Appointments, result.Value.CanManage, from, to, today, scope.Profile, residenteId, residentName, overdue.Ok ? overdue.Value : null, residentNameUnread));
     }
 
     [HttpGet]
@@ -136,9 +147,9 @@ public sealed partial class CitasExternasController(
         }
 
         var residents = await ResidentsAsync(scope, ct);
-        var chosen = residenteId is { } id ? residents.FirstOrDefault(r => r.Id == id) : null;
+        var chosen = residenteId is { } id ? residents?.FirstOrDefault(r => r.Id == id) : null;
         var form = ExternalAppointmentFormModel.ForNew(chosen?.Id ?? Guid.Empty, appointments.TodayAtCenter());
-        return View("Formulario", new ExternalAppointmentFormViewModel(true, form, chosen?.Name, chosen is null ? residents : null, null));
+        return View("Formulario", new ExternalAppointmentFormViewModel(true, form, chosen?.Name, chosen is null ? residents : null, null, ResidentsUnread: residents is null));
     }
 
     [HttpPost]
@@ -394,7 +405,7 @@ public sealed partial class CitasExternasController(
     private async Task<IActionResult> NewFormAsync(ActiveProfileScopeCookieValue scope, ExternalAppointmentFormModel form, string error, CancellationToken ct)
     {
         var residents = await ResidentsAsync(scope, ct);
-        var chosen = residents.FirstOrDefault(r => r.Id == form.ResidenteId);
+        var chosen = residents?.FirstOrDefault(r => r.Id == form.ResidenteId);
         // Si es «la siguiente cita» de otra, el aviso de arriba se mantiene al volver a mostrar el formulario con un error.
         DateOnly? originDate = null;
         if (form.CitaOrigenId is { } origin)
@@ -403,21 +414,22 @@ public sealed partial class CitasExternasController(
             originDate = found.Ok ? found.Value!.Appointment.Date : null;
         }
 
-        return View("Formulario", new ExternalAppointmentFormViewModel(true, form, chosen?.Name, chosen is null ? residents : null, error, originDate));
+        return View("Formulario", new ExternalAppointmentFormViewModel(
+            true, form, chosen?.Name, chosen is null ? residents : null, error, originDate, ResidentsUnread: residents is null));
     }
 
-    /// <summary>Los residentes del ámbito, para elegirlos al registrar y para poner nombre a una lista filtrada. Cada perfil los lee con su propio caso de uso.</summary>
-    private async Task<IReadOnlyList<ExternalAppointmentResidentOption>> ResidentsAsync(ActiveProfileScopeCookieValue scope, CancellationToken ct)
+    /// <summary>Los residentes del ámbito, para elegirlos al registrar y para poner nombre a una lista filtrada; null si no se han podido leer. Cada perfil los lee con su propio caso de uso.</summary>
+    private async Task<IReadOnlyList<ExternalAppointmentResidentOption>?> ResidentsAsync(ActiveProfileScopeCookieValue scope, CancellationToken ct)
     {
         var centerId = CenterId.From(scope.CenterId);
         if (scope.Profile == SystemProfile.Administracion)
         {
             var list = await administration.ListResidentsAsync(new AdministracionQuery(scope.ProfileScopeId, centerId), ct);
-            return list.Ok ? list.Value!.Select(r => new ExternalAppointmentResidentOption(r.ResidentId.Value, r.DisplayName, r.LocationLabel)).OrderBy(r => r.Name).ToList() : [];
+            return list.Ok ? list.Value!.Select(r => new ExternalAppointmentResidentOption(r.ResidentId.Value, r.DisplayName, r.LocationLabel)).OrderBy(r => r.Name).ToList() : null;
         }
 
         var command = new ListScopeResidentsCommand(scope.ProfileScopeId, centerId, scope.Profile);
         var residents = scope.Profile == SystemProfile.Enfermeria ? await nursing.ListScopeResidentsAsync(command, ct) : await medicine.ListScopeResidentsAsync(command, ct);
-        return residents.Ok ? residents.Value!.Select(r => new ExternalAppointmentResidentOption(r.ResidentId.Value, r.DisplayName, r.LocationLabel)).OrderBy(r => r.Name).ToList() : [];
+        return residents.Ok ? residents.Value!.Select(r => new ExternalAppointmentResidentOption(r.ResidentId.Value, r.DisplayName, r.LocationLabel)).OrderBy(r => r.Name).ToList() : null;
     }
 }

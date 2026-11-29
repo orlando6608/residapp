@@ -3103,6 +3103,90 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task CitasExternasIlegibles_ListaCalendarioResidentesYAjustesDeFamilia_LoDicen_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Fuera Ilegible");
+
+        async Task<HttpClient> FailingAsync<T>(string method) where T : class
+        {
+            var client = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => FailMethod<T>(services, method))).CreateClient();
+            (await SesionTests.PostLoginAsync(client, seed.ExternalSubject)).EnsureSuccessStatusCode();
+            return client;
+        }
+
+        static async Task<string> PageAsync(HttpClient client, string url) => WebUtility.HtmlDecode(await client.GetStringAsync(url));
+
+        // La lista y el calendario: se vuelve al Inicio, que lo dice una vez.
+        const string appointmentsError = "No se han podido cargar las citas externas. Vuelve a intentarlo.";
+        var withoutList = await FailingAsync<IExternalAppointmentRepository>(nameof(IExternalAppointmentRepository.ListAsync));
+        foreach (var url in new[] { "/CitasExternas", "/CitasExternas/Mes", "/CitasExternas/Semana" })
+        {
+            Assert.DoesNotContain(appointmentsError, await PageAsync(admin, url));
+            Assert.Contains(appointmentsError, await PageAsync(withoutList, url));
+        }
+        Assert.DoesNotContain(appointmentsError, await PageAsync(withoutList, "/"));
+        // El aviso de lo que se intentaba no se queda pendiente para otra pantalla: sale junto al de la lista.
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurseWithoutList = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IExternalAppointmentRepository>(services, nameof(IExternalAppointmentRepository.ListAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(nurseWithoutList, nurseSubject)).EnsureSuccessStatusCode();
+        var refused = await PageAsync(nurseWithoutList, "/CitasExternas/Nueva");
+        Assert.Contains("pídeselo a Administración. " + appointmentsError, refused);
+
+        // Los residentes: ni se ofrece registrar ni una lista filtrada pasa por la de todos.
+        const string residentsError = "No se han podido cargar los residentes. Vuelve a intentarlo.";
+        const string register = "Registrar la cita</button>";
+        var withoutResidents = await FailingAsync<IAdministracionResidentDirectory>(nameof(IAdministracionResidentDirectory.ListAsync));
+        foreach (var url in new[] { "/CitasExternas/Nueva", $"/CitasExternas/Nueva?residenteId={residentId}" })
+        {
+            Assert.Contains(register, await PageAsync(admin, url));
+            var page = await PageAsync(withoutResidents, url);
+            Assert.Contains(residentsError, page);
+            Assert.DoesNotContain(register, page);
+            Assert.DoesNotContain("Elige un residente", page);
+            Assert.DoesNotContain("Revisa que sea la persona correcta", page);
+        }
+        var filtered = await PageAsync(withoutResidents, $"/CitasExternas?residenteId={residentId}");
+        Assert.Contains("No se ha podido cargar el nombre del residente. La lista sigue filtrada por esa persona. Vuelve a intentarlo.", filtered);
+        var token = ExtractValue(await withoutResidents.GetStringAsync("/CitasExternas/AjustesFamilia"), "__RequestVerificationToken");
+        var posted = WebUtility.HtmlDecode(await (await withoutResidents.PostAsync("/CitasExternas/Nueva", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token, ["Form.ResidenteId"] = residentId, ["Form.Lugar"] = "Lugar ya escrito",
+        }))).Content.ReadAsStringAsync());
+        Assert.Contains("Lugar ya escrito", posted);
+        Assert.Contains(residentsError, posted);
+        Assert.DoesNotContain(register, posted);
+
+        // Ajustes para la familia: los avisos por correo, también cuando la pantalla vuelve por no marcar las confirmaciones.
+        const string mailHeading = "Avisos por correo de las citas externas";
+        const string mailError = "No se han podido cargar los avisos por correo de las citas externas. Vuelve a intentarlo.";
+        var settingsToken = ExtractValue(await admin.GetStringAsync("/CitasExternas/AjustesFamilia"), "__RequestVerificationToken");
+        var rejected = WebUtility.HtmlDecode(await (await admin.PostAsync("/CitasExternas/AjustesFamilia", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = settingsToken, ["version"] = "0", ["encender"] = "true",
+        }))).Content.ReadAsStringAsync());
+        Assert.Contains("tienes que marcar las tres confirmaciones", rejected);
+        Assert.Contains(mailHeading, rejected);
+        Assert.DoesNotContain(mailError, rejected);
+        var withoutMail = await PageAsync(
+            await FailingAsync<IExternalAppointmentFamilySettings>(nameof(IExternalAppointmentFamilySettings.ReadMailAsync)), "/CitasExternas/AjustesFamilia");
+        Assert.Contains(mailHeading, withoutMail);
+        Assert.Contains(mailError, withoutMail);
+        Assert.DoesNotContain("Los avisos por correo están apagados", withoutMail);
+
+        // Las personas de la familia de un residente.
+        const string membersError = "No se han podido cargar las personas de la familia. Vuelve a intentarlo.";
+        var familyUrl = $"/CitasExternas/FamiliaResidente?residenteId={residentId}";
+        Assert.DoesNotContain(membersError, await PageAsync(admin, familyUrl));
+        var withoutMembers = await PageAsync(
+            await FailingAsync<IExternalAppointmentFamilySettings>(nameof(IExternalAppointmentFamilySettings.ListFamilyMembersAsync)), familyUrl);
+        Assert.Contains(membersError, withoutMembers);
+        Assert.DoesNotContain("no tiene familiares con vínculo vigente", withoutMembers);
+    }
+
+    [Fact]
     public async Task CitasExternas_AdministracionRegistra_EnfermeriaConPermiso_MedicinaSoloVe_AuxiliarNo_ConLaAppEntera()
     {
         // Citas externas, PR 2 (script 0101): Administración registra y cambia siempre; Enfermería, solo con el permiso EXTERNAL_APPOINTMENT_MANAGE que le da Administración; Medicina

@@ -834,7 +834,10 @@
         { "p": "En la ficha del residente o en la pestaña «Próximas» de las citas externas sale «No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas con el día pasado que no estás viendo. En la lista, las citas de las fechas elegidas siguen saliendo. Vuelve a abrir la ficha o la lista." },
         { "p": "El bloque «Siguiente cita» dice «No se ha podido cargar la siguiente cita. Vuelve a intentarlo.» y no está el botón.", "r": "No se ha podido leer: no significa que no haya una siguiente cita registrada o prevista, y por eso no se ofrece registrarla. Si el aviso sale al pulsar **Registrar la siguiente cita**, vuelves a la cita sin que se abra el formulario. Vuelve a abrir la cita." },
         { "p": "En la ficha de la cita, «Lo que ha ofrecido la familia» dice «No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que nadie se haya ofrecido ni que nadie haya dicho «No puedo». Si tienes el permiso, los botones de la cita no cambian. Si pulsas «Cambiar la cita» y siguen sin leerse, el formulario lo avisa junto a «Transporte y acompañante»: puedes guardar, pero si confirmas el transporte o el acompañante, un ofrecimiento de la familia dejaría de contar. Vuelve a abrir la cita." },
-        { "p": "Sale «No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.»", "r": "No significa que te falte el permiso: no se ha podido comprobar. En la ficha de la cita sale donde irían los botones. Si sale al intentar registrar, cambiar o cancelar una cita, no se abre el formulario; si sale al enviarlo, no se guarda nada. Vuelve a intentarlo." }
+        { "p": "Sale «No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.»", "r": "No significa que te falte el permiso: no se ha podido comprobar. En la ficha de la cita sale donde irían los botones. Si sale al intentar registrar, cambiar o cancelar una cita, no se abre el formulario; si sale al enviarlo, no se guarda nada. Vuelve a intentarlo." },
+        { "p": "Al abrir «Citas externas», «Mes» o «Semana» aparezco en «Inicio» con «No se han podido cargar las citas externas. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no haya citas. Es la pantalla general «Inicio»: entra en **Mi panel** y vuelve a abrir las citas externas." },
+        { "p": "En la lista de un solo residente sale «No se ha podido cargar el nombre del residente. La lista sigue filtrada por esa persona. Vuelve a intentarlo.»", "r": "El título sale sin su nombre, pero la lista sigue siendo solo la de esa persona, no la de todos. Vuelve a abrir la pantalla, o pulsa **Ver todos los residentes** si quieres quitar el filtro." },
+        { "p": "En «Registrar una cita externa» sale «No se han podido cargar los residentes. Vuelve a intentarlo.» y no está «Registrar la cita».", "r": "No se han podido leer: no significa que no haya residentes. Al abrir la pantalla solo salen el aviso y «Volver a la lista». Si sale después de enviar el formulario, lo escrito sigue a la vista, pero desde ahí no se puede registrar: apunta lo que necesites, pulsa **Volver a la lista** y empieza de nuevo." }
       ],
       "rutas": ["Enfermeria/Index", "Enfermeria/Residente", "CitasExternas/Index", "CitasExternas/Mes", "CitasExternas/Semana", "CitasExternas/Nueva", "CitasExternas/Ver", "CitasExternas/Editar", "CitasExternas/Estado", "CitasExternas/Cancelar", "CitasExternas/SiguienteCita"],
       "mensajes": [
@@ -848,7 +851,9 @@
         "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.",
         "No se ha podido cargar la siguiente cita. Vuelve a intentarlo.",
         "No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.",
-        "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo."
+        "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.",
+        "No se han podido cargar los residentes. Vuelve a intentarlo.",
+        "No se ha podido cargar el nombre del residente. La lista sigue filtrada por esa persona. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },

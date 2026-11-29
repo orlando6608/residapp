@@ -63,7 +63,14 @@ public sealed partial class CitasExternasController
         if (result.Error!.Code == ApplicationFailureCode.InvalidInput)
         {
             var state = await familySettings.ReadCenterAsync(scope.ProfileScopeId, centerId, ct);
-            return state.Ok ? View(new ExternalFamilyCenterViewModel(state.Value!, FamilyCenterInvalidMessage)) : RedirectToAction(nameof(Index));
+            if (!state.Ok)
+            {
+                TempData["Error"] = state.Error!.Message;
+                return RedirectToAction(nameof(Index));
+            }
+
+            var mail = await familySettings.ReadMailAsync(scope.ProfileScopeId, centerId, ct);
+            return View(new ExternalFamilyCenterViewModel(state.Value!, FamilyCenterInvalidMessage, mail.Ok ? mail.Value : null));
         }
 
         TempData["Error"] = result.Error.Code == ApplicationFailureCode.Conflict ? FamilyConflictMessage : result.Error.Message;
@@ -137,7 +144,8 @@ public sealed partial class CitasExternasController
         var members = scope.Profile == SystemProfile.Administracion
             ? await familySettings.ListFamilyMembersAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), ResidentId.From(residenteId), ct)
             : null;
-        return View(new ExternalFamilyResidentViewModel(residenteId, state.Value!, scope.Profile != SystemProfile.Medicina, null, members is { Ok: true } ? members.Value : null));
+        return View(new ExternalFamilyResidentViewModel(
+            residenteId, state.Value!, scope.Profile != SystemProfile.Medicina, null, members is { Ok: true } ? members.Value : null, members is { Ok: false }));
     }
 
     [HttpPost]

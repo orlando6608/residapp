@@ -70,7 +70,13 @@ else
     <p class="text-muted">Aquí solo puedes ver este ajuste. Lo cambian Administración y la Enfermería de la unidad de esta persona.</p>
 }
 
-@if (Model.Members is { } members)
+@if (Model.MembersUnread)
+{
+    <hr class="my-4" />
+    <h2 class="h4" id="correo-personas">Avisos por correo de las personas de la familia</h2>
+    <div class="alert alert-danger" role="alert">No se han podido cargar las personas de la familia. Vuelve a intentarlo.</div>
+}
+else if (Model.Members is { } members)
 {
     <hr class="my-4" />
     <h2 class="h4" id="correo-personas">Avisos por correo de las personas de la familia</h2>

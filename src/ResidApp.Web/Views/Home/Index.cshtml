@@ -9,6 +9,11 @@
 
 <h1 class="h3 mb-3">Inicio</h1>
 
+@if (TempData["ErrorInicio"] is string errorInicio)
+{
+    <div class="alert alert-danger" role="alert">@errorInicio</div>
+}
+
 @if (sesion is null)
 {
     <div class="row justify-content-center">
