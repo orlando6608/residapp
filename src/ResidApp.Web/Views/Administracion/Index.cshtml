@@ -108,10 +108,21 @@ else
 
 @* Citas externas con algo sin cubrir (script 0101, diseño valor 16): las que empiezan dentro de 7 días y aún no tienen transporte o acompañante confirmado; a 2 días o menos, más destacadas.
    Solo residente, día y qué falta: nunca la especialidad ni el lugar. *@
-@if (Model.ExternalAppointmentsUncovered is { Count: > 0 } uncovered)
+@if (Model.ExternalAppointmentsUncovered is null)
 {
     <section class="mb-4" aria-labelledby="citas-externas-sin-cubrir">
         <h2 class="h5 d-flex align-items-center gap-2" id="citas-externas-sin-cubrir"><partial name="_Icono" model='"citas"' />Citas externas con algo sin cubrir</h2>
+        <div class="alert alert-danger mb-0">No se han podido cargar las citas externas con algo sin cubrir. Vuelve a intentarlo.</div>
+    </section>
+}
+else if (Model.ExternalAppointmentsUncovered is { Count: > 0 } uncovered)
+{
+    <section class="mb-4" aria-labelledby="citas-externas-sin-cubrir">
+        <h2 class="h5 d-flex align-items-center gap-2" id="citas-externas-sin-cubrir"><partial name="_Icono" model='"citas"' />Citas externas con algo sin cubrir</h2>
+        @if (Model.ExternalAppointmentsOfferedUnread)
+        {
+            <div class="alert alert-danger">No se ha podido comprobar si la familia se ha ofrecido a cubrir alguna de estas citas. Vuelve a intentarlo.</div>
+        }
         <ul class="list-group mb-2">
             @foreach (var item in uncovered)
             {
@@ -134,7 +145,14 @@ else
 }
 
 @* Citas externas por cerrar (decisión de Orlando, 2026-11-18): abiertas cuyo día ya pasó sin marcarse realizadas ni «no se acudió». Solo residente y día. *@
-@if (Model.ExternalAppointmentsOverdue is { Count: > 0 } overdueExternal)
+@if (Model.ExternalAppointmentsOverdue is null)
+{
+    <section class="mb-4" aria-labelledby="citas-externas-por-cerrar">
+        <h2 class="h5 d-flex align-items-center gap-2" id="citas-externas-por-cerrar"><partial name="_Icono" model='"citas"' />Citas externas por cerrar</h2>
+        <div class="alert alert-danger mb-0">No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.</div>
+    </section>
+}
+else if (Model.ExternalAppointmentsOverdue is { Count: > 0 } overdueExternal)
 {
     <section class="mb-4" aria-labelledby="citas-externas-por-cerrar">
         <h2 class="h5 d-flex align-items-center gap-2" id="citas-externas-por-cerrar"><partial name="_Icono" model='"citas"' />Citas externas por cerrar</h2>

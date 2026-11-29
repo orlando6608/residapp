@@ -63,7 +63,7 @@ public sealed partial class AdministracionController(
         // El bloque «Requiere atención» es un añadido: si alguna de sus lecturas falla, el inicio sigue funcionando sin él.
         var attention = await overview.ReadAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
         var communications = await familyCommunications.ListAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
-        // Igual que el bloque anterior, el aviso de las citas externas sin cubrir es un añadido: si falla, el inicio sigue sin él.
+        // Los avisos de citas externas son un añadido: si alguna de sus lecturas falla, el inicio sigue y lo dice en su bloque.
         var uncovered = await externalAppointments.ListUncoveredAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
         // De esas citas, las que alguien de la familia ha ofrecido y el personal aún no ha confirmado (PR 6): siguen en la lista, marcadas como «ofrecido, sin confirmar».
         var offered = uncovered.Ok && uncovered.Value!.Count > 0
@@ -80,7 +80,8 @@ public sealed partial class AdministracionController(
             offered is { Ok: true } ? offered.Value : null,
             accounts.Ok ? accounts.Value!.Count(ProfessionalAccountAttention.HasOpenInvitation) : null,
             accounts.Ok ? accounts.Value!.Count(a => ProfessionalAccountAttention.HasExpiredInvitation(a, DateTimeOffset.UtcNow)) : 0,
-            discharged.Ok ? discharged.Value!.Count(r => ResidentDischarge.RetentionStatus(r.RetainUntil, today) != ResidentRetentionStatus.Vigente) : null));
+            discharged.Ok ? discharged.Value!.Count(r => ResidentDischarge.RetentionStatus(r.RetainUntil, today) != ResidentRetentionStatus.Vigente) : null,
+            offered is { Ok: false }));
     }
 
     public async Task<IActionResult> Residentes(AdministrativeResidentFilter filtro, CancellationToken ct)

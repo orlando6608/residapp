@@ -37,7 +37,11 @@
 }
 <div asp-validation-summary="All" class="text-danger"></div>
 
-@if (Model.PastUnclosed.Count > 0)
+@if (Model.PastUnclosed is null)
+{
+    <div class="alert alert-danger" id="sin-cerrar">No se ha podido comprobar si hay citas pasadas sin cerrar. Vuelve a intentarlo.</div>
+}
+else if (Model.PastUnclosed.Count > 0)
 {
     <section class="card mb-4 border-warning" id="sin-cerrar" aria-labelledby="sin-cerrar-titulo">
         <div class="card-body">
@@ -65,7 +69,11 @@
 
 @if (Model.Appointments.Count == 0)
 {
-    <p class="estado-vacio">No hay citas esta semana.</p>
+    @* Si la semana no se ha podido leer, arriba sale el error: no se afirma que no haya citas. *@
+    if (!Model.WeekUnread)
+    {
+        <p class="estado-vacio">No hay citas esta semana.</p>
+    }
 }
 else
 {

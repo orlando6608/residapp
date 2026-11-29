@@ -170,9 +170,9 @@ public sealed class CitasBloqueoFormModel
 public sealed record CitasViewModel(
     AppointmentServiceView? View, CitasServicioFormModel Servicio, CitasFranjaFormModel Franja, CitasBloqueoFormModel Bloqueo);
 
-/// <summary>La semana de la agenda: del lunes (incluido) al lunes siguiente (excluido), en la hora local del servidor.</summary>
+/// <summary>La semana de la agenda: del lunes (incluido) al lunes siguiente (excluido), en la hora local del servidor. PastUnclosed es null si no se han podido leer las citas pasadas sin cerrar; WeekUnread, si no se ha podido leer la semana.</summary>
 public sealed record AgendaCitasViewModel(
-    DateOnly Monday, IReadOnlyList<AdministrationAppointment> Appointments, DateTimeOffset Now, IReadOnlyList<AdministrationAppointment> PastUnclosed);
+    DateOnly Monday, IReadOnlyList<AdministrationAppointment> Appointments, DateTimeOffset Now, IReadOnlyList<AdministrationAppointment>? PastUnclosed, bool WeekUnread = false);
 
 public sealed class CancelarCitaFormModel
 {
