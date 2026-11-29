@@ -1,0 +1,78 @@
+INFORME DE LA PRUEBA DE VOZ
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36
+Conexión segura (HTTPS): sí
+Micrófono: sí
+Grabación: sí
+Mantener la pantalla encendida: sí
+Voz del sistema: sí
+Botones multimedia: sí
+Nivel de batería: sí
+Voz elegida: español España (es_ES) · en el aparato
+
+¿Se grabó tu voz por el auricular y no por el micrófono del aparato? Sin probar
+¿Se entendía lo grabado con ruido alrededor? Sin probar
+¿La respuesta se oyó en el auricular? Sin probar
+¿Funcionó el botón del auricular? Sin probar
+¿Oíste «Sigo aquí» con la pantalla bloqueada? Sin probar
+¿Se te oye contar en la grabación con la pantalla bloqueada? Sin probar
+¿El modo bolsillo aguantó sin bloquearse ni salirse? Sin probar
+Notas: 
+
+21:08:37  — Página cargada —
+21:09:01  Micro abierto en 3480 ms: Predeterminado (48000 Hz)
+21:09:03  Micrófonos: Predeterminado | Speakerphone | Headset earpiece | Bluetooth headset
+21:09:10  Micro abierto en 379 ms: Bluetooth headset (48000 Hz)
+21:09:10  Grabando (pantalla)
+21:09:24  Grabados 13.8 s, 203518 bytes, nivel máximo 100 %
+21:10:13  Escucha del botón activada
+21:10:15  Botón recibido: pause (estado: libre)
+21:10:15  Micro abierto en 489 ms: Bluetooth headset (48000 Hz)
+21:10:15  Grabando (botón)
+21:10:38  Botón recibido: pause (estado: grabando)
+21:10:38  Grabados 22.9 s, 161254 bytes, nivel máximo 100 %
+21:10:59  Reproducción: completa
+21:11:00  Página OCULTA (pantalla bloqueada o cambio de app)
+21:11:01  Voz «Datos de prueba. Hay…»: error interrupted (página oculta)
+21:12:17  El sistema: freeze
+21:12:27  Página visible
+21:12:27  El sistema: resume
+21:12:27  El sistema pausó el silencio de fondo
+21:12:58  Botón recibido: pause (estado: libre)
+21:12:58  Micro abierto en 547 ms: Bluetooth headset (48000 Hz)
+21:12:58  Grabando (botón)
+21:13:17  Micro abierto en 82 ms: Bluetooth headset (48000 Hz)
+21:13:17  Micrófonos: Predeterminado | Speakerphone | Headset earpiece | Bluetooth headset
+21:13:18  Reproducción: completa
+21:13:28  Grabados 30.0 s, 157558 bytes, nivel máximo 100 %
+21:13:53  Botón recibido: pause (estado: respondiendo)
+21:13:57  Reproducción: completa
+21:14:01  Voz «Datos de prueba. Hay…»: completa
+21:14:16  Botón recibido: pause (estado: libre)
+21:14:17  Micro abierto en 487 ms: Bluetooth headset (48000 Hz)
+21:14:17  Grabando (botón)
+21:14:47  Grabados 30.0 s, 455630 bytes, nivel máximo 67 %
+21:15:16  Reproducción: completa
+21:15:20  Voz «Datos de prueba. Hay…»: completa
+21:15:29  Botón recibido: pause (estado: libre)
+21:15:29  Micro abierto en 471 ms: Bluetooth headset (48000 Hz)
+21:15:29  Grabando (botón)
+21:15:59  Grabados 30.0 s, 234658 bytes, nivel máximo 100 %
+21:16:28  Reproducción: completa
+21:16:33  Voz «Datos de prueba. Hay…»: completa
+21:16:40  Botón recibido: pause (estado: libre)
+21:16:40  Micro abierto en 487 ms: Bluetooth headset (48000 Hz)
+21:16:40  Grabando (botón)
+21:17:10  Grabados 30.0 s, 354314 bytes, nivel máximo 100 %
+21:17:39  Reproducción: completa
+21:17:43  Voz «Datos de prueba. Hay…»: completa
+21:17:47  Botón recibido: pause (estado: libre)
+21:17:48  Micro abierto en 561 ms: Bluetooth headset (48000 Hz)
+21:17:48  Grabando (botón)
+21:18:09  Botón recibido: pause (estado: grabando)
+21:18:09  Grabados 21.2 s, 203653 bytes, nivel máximo 100 %
+21:18:28  Reproducción: completa
+21:18:33  Voz «Datos de prueba. Hay…»: completa
+21:18:38  Botón recibido: pause (estado: libre)
+21:18:38  Micro abierto en 533 ms: Bluetooth headset (48000 Hz)
+21:18:38  Grabando (botón)
+21:19:08  Grabados 30.0 s, 199828 bytes, nivel máximo 88 %
