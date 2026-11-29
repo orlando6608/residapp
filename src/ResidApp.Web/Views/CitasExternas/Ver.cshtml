@@ -52,7 +52,12 @@
             <dd class="col-sm-8">@ExternalAppointmentDisplay.Transport(appointment)</dd>
             <dt class="col-sm-4">Acompañante</dt>
             <dd class="col-sm-8">@ExternalAppointmentDisplay.Companion(appointment)</dd>
-            @if (Model.Offers is { } offers && (offers.Offers.Count > 0 || offers.RefusalCount > 0))
+            @if (Model.OffersUnread)
+            {
+                <dt class="col-sm-4">Lo que ha ofrecido la familia</dt>
+                <dd class="col-sm-8"><div class="alert alert-danger mb-0">No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.</div></dd>
+            }
+            else if (Model.Offers is { } offers && (offers.Offers.Count > 0 || offers.RefusalCount > 0))
             {
                 <dt class="col-sm-4">Lo que ha ofrecido la familia</dt>
                 <dd class="col-sm-8">
@@ -90,7 +95,7 @@
 </section>
 
 <partial name="_Seguimiento" model="Model" />
-@if (Model.CanManage && isOpen)
+@if (Model.CanManage == true && isOpen)
 {
     <div class="d-flex flex-wrap gap-2 mb-3">
         <a asp-action="Editar" asp-route-id="@record.Id" class="btn btn-primary btn-lg">Cambiar la cita</a>
@@ -125,6 +130,10 @@
 else if (!isOpen)
 {
     <p class="text-muted">La cita está cerrada y no se puede cambiar.</p>
+}
+else if (Model.CanManage is null)
+{
+    <div class="alert alert-danger" role="alert">No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.</div>
 }
 else
 {

@@ -748,7 +748,7 @@
         <strong>Siguiente cita.</strong> En la ficha de una cita <strong>Realizada</strong> o a la que <strong>No se acudió</strong>, Administración, Enfermería y Medicina ven el bloque
         <strong>Siguiente cita</strong>. Dice «Siguiente cita prevista» (una fecha, o «en N meses» con la fecha aproximada) si Enfermería la dejó anotada, o «Siguiente cita registrada» con un enlace
         si ya se registró. A quien puede registrar (Administración, o Enfermería con permiso) le sale el botón <strong>Registrar la siguiente cita</strong> mientras no haya ya una registrada, haya o no una siguiente cita
-        prevista (salvo que no se haya podido leer; ver más abajo). Abre el formulario de registrar con el tipo, la especialidad, el lugar y «qué ve la familia» de la cita anterior ya puestos, y la fecha prevista si la hay; no copia «qué
+        prevista (salvo que no se haya podido leer la siguiente cita o comprobar si puede registrar; ver más abajo). Abre el formulario de registrar con el tipo, la especialidad, el lugar y «qué ve la familia» de la cita anterior ya puestos, y la fecha prevista si la hay; no copia «qué
         preparar», el transporte ni el acompañante, porque son de cada salida. No se guarda nada hasta que lo confirmas, y una cita solo tiene una siguiente viva (si la primera se cancela, se puede
         registrar otra).
     </p>
@@ -768,6 +768,18 @@
         falla justo al pulsarlo, vuelves a la ficha de la cita con ese mismo aviso y no se abre el formulario). En <strong>Al terminar</strong>:
         <strong>No se ha podido cargar la nota. Vuelve a intentarlo.</strong> (a Enfermería no le sale <strong>Anotar al terminar</strong> ni
         <strong>Cambiar la nota</strong>; <strong>Ver versiones anteriores</strong> sigue). No significa que no haya siguiente cita o nota: vuelve a abrir la cita.
+    </p>
+    <p>
+        <strong>Si lo que ha ofrecido la familia o tu permiso no se pueden leer.</strong> En la ficha de una cita abierta, la fila
+        <strong>Lo que ha ofrecido la familia</strong> dice <strong>No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.</strong>
+        (los botones de la cita no cambian). No significa que nadie se haya ofrecido ni que nadie haya dicho «No puedo»: vuelve a abrir la cita. Si al
+        <strong>Cambiar la cita</strong> siguen sin leerse, la pantalla lo dice junto a <strong>Transporte y acompañante</strong>: puedes guardar, pero si
+        confirmas el transporte o el acompañante, un ofrecimiento de la familia dejaría de contar. Si lo que falla es comprobar si puedes registrar o
+        cambiar citas, la pantalla dice <strong>No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.</strong> En la ficha
+        sale donde irían los botones de una cita abierta o, en <strong>Siguiente cita</strong>, en vez del botón. También sale como aviso al intentar
+        registrar una cita nueva, <strong>Cambiar la cita</strong>, <strong>Cancelar la cita</strong> o <strong>Registrar la siguiente cita</strong>: no se
+        abre el formulario (con la cita nueva vuelves a la lista; con las demás, a la ficha). Si falla justo al enviar un formulario, no se guarda nada y
+        hay que repetirlo. No significa que te falte el permiso.
     </p>
     <p>
         <strong>Aviso en el Inicio de Administración.</strong> Aparte de «Requiere atención», el Inicio de Administración muestra <strong>Citas externas con algo sin cubrir</strong>: las citas abiertas que

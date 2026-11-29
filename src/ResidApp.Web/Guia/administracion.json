@@ -1576,7 +1576,9 @@
         { "p": "En el aviso del Inicio sale «Ofrecido por un familiar, sin confirmar».", "r": "Un familiar pulsó «Me encargo yo» (ver FAM-10). No cuenta como cubierto: compruébalo con la familia y, si es cierto, marca el transporte o el acompañante como confirmado en la cita." },
         { "p": "Sale «Citas externas por cerrar».", "r": "Son citas abiertas cuyo día ya pasó. Ábrelas y pulsa **Dar por realizada** o **No se acudió**, o **Cancelar la cita**. Salen en tu Inicio, arriba en la lista de citas y en la ficha del residente, con la marca «Por cerrar»." },
         { "p": "En la ficha del residente, el bloque dice «No se han podido cargar las citas externas. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tenga citas. Desde la ficha no se ofrece registrar una; «Ver todas sus citas externas» sigue en el bloque. Vuelve a abrir la ficha." },
-        { "p": "En la ficha del residente sale «No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas con el día pasado que no estás viendo. Vuelve a abrir la ficha." }
+        { "p": "En la ficha del residente sale «No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas con el día pasado que no estás viendo. Vuelve a abrir la ficha." },
+        { "p": "En la ficha de la cita, «Lo que ha ofrecido la familia» dice «No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que nadie se haya ofrecido ni que nadie haya dicho «No puedo». Los botones de la cita no cambian. Si pulsas «Cambiar la cita» y siguen sin leerse, el formulario lo avisa junto a «Transporte y acompañante»: puedes guardar, pero si confirmas el transporte o el acompañante, un ofrecimiento de la familia dejaría de contar. Vuelve a abrir la cita." },
+        { "p": "Sale «No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.»", "r": "No significa que no puedas hacerlo: no se ha podido comprobar. En la ficha de la cita sale donde irían los botones. Si sale al intentar registrar, cambiar o cancelar una cita, no se abre el formulario; si sale al enviarlo, no se guarda nada. Vuelve a intentarlo." }
       ],
       "rutas": ["Administracion/Index", "Administracion/Residente", "CitasExternas/Index", "CitasExternas/Mes", "CitasExternas/Semana", "CitasExternas/Nueva", "CitasExternas/Ver", "CitasExternas/Editar", "CitasExternas/Estado", "CitasExternas/Cancelar", "CitasExternas/SiguienteCita"],
       "mensajes": [
@@ -1587,7 +1589,9 @@
         "Revisa la cita:",
         "Otra persona ha cambiado esta cita",
         "No se han podido cargar las citas externas. Vuelve a intentarlo.",
-        "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo."
+        "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.",
+        "No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.",
+        "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },
@@ -1602,7 +1606,7 @@
       ],
       "pasos": [
         { "texto": "En el Inicio, abre la tarjeta **Citas externas** y entra en la cita realizada o a la que no se acudió.", "botones": ["Citas externas"] },
-        { "texto": "En el bloque «Siguiente cita» lees, si la hay, la «Siguiente cita prevista». Pulsa **Registrar la siguiente cita**: sale haya o no una prevista (salvo que el bloque no se haya podido leer).", "botones": ["Registrar la siguiente cita"] },
+        { "texto": "En el bloque «Siguiente cita» lees, si la hay, la «Siguiente cita prevista». Pulsa **Registrar la siguiente cita**: sale haya o no una prevista (salvo que el bloque no se haya podido leer o no se haya podido comprobar si puedes registrar).", "botones": ["Registrar la siguiente cita"] },
         { "texto": "Se abre el formulario con el tipo, la especialidad, el lugar y «Qué ve la familia» de la cita anterior ya puestos, y el día sugerido si Enfermería dejó uno. Revísalo todo: no se copian «Qué preparar», el transporte ni el acompañante.", "campos": ["Día", "Tipo de cita", "Lugar", "Qué ve la familia"] },
         { "texto": "Elige el «Transporte» y el «Acompañante», marca «Qué preparar» si hace falta y pulsa **Registrar la cita**. No se guarda nada hasta este botón.", "botones": ["Registrar la cita"], "campos": ["Transporte", "Acompañante", "Qué preparar"] }
       ],
@@ -1616,14 +1620,16 @@
         { "p": "«La siguiente cita solo se registra desde una cita realizada o a la que no se acudió.»", "r": "La cita anterior sigue abierta o se canceló. Ciérrala primero o registra una cita nueva." },
         { "p": "No veo si hay nota o qué dice.", "r": "Es así a propósito: Administración no lee la nota «al terminar». Solo ves la fecha o el plazo de la siguiente cita, si Enfermería la dejó." },
         { "p": "La familia ve la cita nueva como la anterior.", "r": "Se copia «Qué ve la familia» de la cita anterior para no mostrar más de lo decidido. Puedes cambiarlo en el formulario." },
-        { "p": "El bloque «Siguiente cita» dice «No se ha podido cargar la siguiente cita. Vuelve a intentarlo.» y no está el botón.", "r": "No se ha podido leer: no significa que no haya una siguiente cita registrada o prevista, y por eso no se ofrece registrarla. Si el aviso sale al pulsar **Registrar la siguiente cita**, vuelves a la cita sin que se abra el formulario. Vuelve a abrir la cita." }
+        { "p": "El bloque «Siguiente cita» dice «No se ha podido cargar la siguiente cita. Vuelve a intentarlo.» y no está el botón.", "r": "No se ha podido leer: no significa que no haya una siguiente cita registrada o prevista, y por eso no se ofrece registrarla. Si el aviso sale al pulsar **Registrar la siguiente cita**, vuelves a la cita sin que se abra el formulario. Vuelve a abrir la cita." },
+        { "p": "En «Siguiente cita», donde iría el botón, sale «No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.»", "r": "No significa que no puedas registrarla. Si el aviso sale al pulsar **Registrar la siguiente cita**, vuelves a la cita sin que se abra el formulario; si sale al pulsar **Registrar la cita**, vuelves a la lista y no se guarda nada. Vuelve a intentarlo." }
       ],
       "rutas": ["Administracion/Index", "CitasExternas/Ver", "CitasExternas/SiguienteCita", "CitasExternas/Nueva"],
       "mensajes": [
         "Cita externa registrada.",
         "Ya hay una siguiente cita registrada para esta.",
         "La siguiente cita solo se registra desde una cita realizada o a la que no se acudió.",
-        "No se ha podido cargar la siguiente cita. Vuelve a intentarlo."
+        "No se ha podido cargar la siguiente cita. Vuelve a intentarlo.",
+        "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },

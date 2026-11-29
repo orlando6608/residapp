@@ -1393,6 +1393,106 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task CitaExterna_SiLasOfertasOElPermisoNoSePuedenLeer_LoDice_YNoAfirmaQueFalteElPermiso_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Permiso Ilegible");
+        var nurseSubject = await GrantNursingAsync(seed);
+        using (var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), a.id, a.centro_id, @permission, SYSUTCDATETIME(), a.cuenta_id
+                  FROM dbo.ambitos_perfil a JOIN dbo.cuentas c ON c.id = a.cuenta_id WHERE c.sujeto_externo = @nurseSubject
+                """, new { nurseSubject, permission = ResidApp.Domain.Accounts.ProfilePermissions.ExternalAppointmentManage });
+        }
+
+        var today = ResidApp.Domain.Modules.CenterModuleRules.TodayInMadrid(DateTimeOffset.UtcNow);
+        var nueva = $"/CitasExternas/Nueva?residenteId={residentId}";
+        async Task<HttpResponseMessage> PostAsync(HttpClient client, string path, string formPath, Dictionary<string, string> fields)
+        {
+            fields["__RequestVerificationToken"] = ExtractValue(await client.GetStringAsync(formPath), "__RequestVerificationToken");
+            return (await client.PostAsync(path, new FormUrlEncodedContent(fields))).EnsureSuccessStatusCode();
+        }
+
+        var registered = await PostAsync(admin, "/CitasExternas/Nueva", nueva, new()
+        {
+            ["Form.ResidenteId"] = residentId, ["Form.Fecha"] = today.ToString("yyyy-MM-dd"), ["Form.Tipo"] = "CONSULTA", ["Form.Lugar"] = "Hospital de Prueba",
+            ["Form.TransporteModo"] = "FAMILIA", ["Form.AcompananteModo"] = "FAMILIAR", ["Form.Visibilidad"] = "SIN_ESPECIALIDAD",
+        });
+        var citaId = Regex.Match(registered.RequestMessage!.RequestUri!.PathAndQuery, "([0-9a-f]{8}-[0-9a-f-]{27})").Groups[1].Value;
+        var ver = $"/CitasExternas/Ver?id={citaId}";
+
+        // Ofertas de la familia que no se pueden leer.
+        var withoutOffers = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IExternalAppointmentFamilySettings>(services, nameof(IExternalAppointmentFamilySettings.ReadOffersAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(withoutOffers, seed.ExternalSubject)).EnsureSuccessStatusCode();
+        const string offersError = "No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.";
+        Assert.DoesNotContain(offersError, WebUtility.HtmlDecode(await admin.GetStringAsync(ver)));
+        Assert.Contains(offersError, WebUtility.HtmlDecode(await withoutOffers.GetStringAsync(ver)));
+        // Al cambiar la cita se dice antes de guardar, también cuando el formulario vuelve con un error.
+        var editar = $"/CitasExternas/Editar?id={citaId}";
+        const string beforeSaving = offersError + " Si confirmas el transporte o el acompañante, un ofrecimiento suyo dejaría de contar.";
+        Assert.DoesNotContain(offersError, WebUtility.HtmlDecode(await admin.GetStringAsync(editar)));
+        Assert.Contains(beforeSaving, WebUtility.HtmlDecode(await withoutOffers.GetStringAsync(editar)));
+        var invalid = await PostAsync(withoutOffers, "/CitasExternas/Editar", editar, new() { ["Form.CitaId"] = citaId, ["Form.VersionVista"] = "1" });
+        Assert.Contains(beforeSaving, WebUtility.HtmlDecode(await invalid.Content.ReadAsStringAsync()));
+
+        // El permiso de Enfermería: solo falla la lectura número failAt desde que se arma (la primera es la de la propia cita).
+        var calls = 0;
+        var failAt = 0;
+        var nurse = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IProfileScopeDirectoryProvider>(services, nameof(IProfileScopeDirectoryProvider.ListPermissionsAsync), _ => ++calls == failAt))).CreateClient();
+        (await SesionTests.PostLoginAsync(nurse, nurseSubject)).EnsureSuccessStatusCode();
+        async Task<string> FailingAsync(int call, Func<Task<HttpResponseMessage>> request)
+        {
+            (calls, failAt) = (0, call);
+            var page = WebUtility.HtmlDecode(await (await request()).Content.ReadAsStringAsync());
+            Assert.True(calls >= call, "La lectura del permiso que debía fallar no se ha llegado a hacer.");
+            failAt = 0;
+            return page;
+        }
+
+        const string unread = "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.";
+        const string change = "Cambiar la cita";
+        const string register = "Registrar la siguiente cita";
+        const string viewOnly = "Solo puedes ver esta cita";
+        const string whoRegisters = "La registran Administración y las Enfermerías con permiso.";
+        const string askAdmin = "pídeselo a Administración";
+        var readable = WebUtility.HtmlDecode(await nurse.GetStringAsync(ver));
+        Assert.Contains(change, readable);
+        Assert.DoesNotContain(unread, readable);
+
+        var openDetail = await FailingAsync(2, () => nurse.GetAsync(ver));
+        Assert.Contains(unread, openDetail);
+        Assert.DoesNotContain(change, openDetail);
+        Assert.DoesNotContain(viewOnly, openDetail);
+
+        foreach (var (call, path) in new[] { (1, nueva), (2, $"/CitasExternas/Editar?id={citaId}"), (2, $"/CitasExternas/Cancelar?id={citaId}") })
+        {
+            var page = await FailingAsync(call, () => nurse.GetAsync(path));
+            Assert.Contains(unread, page);
+            Assert.DoesNotContain(askAdmin, page);
+        }
+
+        await PostAsync(admin, "/CitasExternas/Estado", ver, new() { ["id"] = citaId, ["version"] = "1", ["estado"] = "REALIZADA" });
+        Assert.Contains(register, WebUtility.HtmlDecode(await nurse.GetStringAsync(ver)));
+        var closedDetail = await FailingAsync(2, () => nurse.GetAsync(ver));
+        Assert.Contains(unread, closedDetail);
+        Assert.DoesNotContain(register, closedDetail);
+        Assert.DoesNotContain(whoRegisters, closedDetail);
+
+        var token = ExtractValue(await nurse.GetStringAsync(ver), "__RequestVerificationToken");
+        var next = await FailingAsync(2, () => nurse.PostAsync("/CitasExternas/SiguienteCita", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token, ["id"] = citaId,
+        })));
+        Assert.Contains(unread, next);
+        Assert.DoesNotContain(askAdmin, next);
+    }
+
+    [Fact]
     public async Task CitaExterna_SiLaNotaOLaSiguienteCitaNoSePuedenLeer_ElDetalleLoDice_YNoOfreceEscribirlas_ConLaAppEntera()
     {
         var seed = await SeedAsync();

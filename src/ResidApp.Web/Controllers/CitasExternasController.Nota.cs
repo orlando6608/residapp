@@ -157,9 +157,9 @@ public sealed partial class CitasExternasController
         }
 
         var record = loaded.Value.Record;
-        if (!loaded.Value.CanManage)
+        if (loaded.Value.CanManage != true)
         {
-            TempData["Error"] = NoPermission(scope);
+            TempData["Error"] = NotAllowed(scope, loaded.Value.CanManage);
             return RedirectToAction(nameof(Ver), new { id });
         }
 
