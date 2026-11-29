@@ -103,6 +103,10 @@
 
     <fieldset class="mb-3">
         <legend class="h5">Transporte y acompañante</legend>
+        @if (Model.OffersUnread)
+        {
+            <div class="alert alert-danger" role="alert">No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo. Si confirmas el transporte o el acompañante, un ofrecimiento suyo dejaría de contar.</div>
+        }
         <div class="row g-3">
             <div class="col-12 col-md-6">
                 <label class="form-label" for="transporte">Transporte</label>

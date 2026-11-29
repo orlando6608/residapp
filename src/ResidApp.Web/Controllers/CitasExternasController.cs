@@ -35,6 +35,11 @@ public sealed partial class CitasExternasController(
     /// <summary>Por qué no puede cambiar: Medicina nunca podrá (solo ve); Enfermería, hasta que Administración le dé el permiso.</summary>
     private static string NoPermission(ActiveProfileScopeCookieValue scope) => scope.Profile == SystemProfile.Medicina ? DoctorMessage : NursePermissionMessage;
 
+    private const string PermissionUnreadMessage = "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.";
+
+    /// <summary>Por qué no se sigue: no puede, o no se ha podido comprobar si puede (entonces no se afirma que le falte el permiso).</summary>
+    private static string NotAllowed(ActiveProfileScopeCookieValue scope, bool? canManage) => canManage is null ? PermissionUnreadMessage : NoPermission(scope);
+
     [HttpGet]
     public async Task<IActionResult> Index(DateOnly? desde, DateOnly? hasta, Guid? residenteId, CancellationToken ct)
     {
@@ -110,9 +115,9 @@ public sealed partial class CitasExternasController(
             }
         }
 
-        // Lo que la familia ha ofrecido (PR 6): el nombre solo lo ven Administración y Enfermería con permiso; de «No puedo», solo el recuento.
+        // Lo que la familia ha ofrecido (PR 6): el nombre solo lo ven Administración y Enfermería con permiso; de «No puedo», solo el recuento. Si no se puede leer, la ficha lo dice.
         var offers = ExternalAppointmentRules.IsOpen(record.Status) ? await familySettings.ReadOffersAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), id, ct) : null;
-        return View(new ExternalAppointmentDetailViewModel(record, loaded.Value.CanManage, appointments.TodayAtCenter(), scope.Profile, followUp, note, offers is { Ok: true } ? offers.Value : null, followUpUnread, noteUnread));
+        return View(new ExternalAppointmentDetailViewModel(record, loaded.Value.CanManage, appointments.TodayAtCenter(), scope.Profile, followUp, note, offers is { Ok: true } ? offers.Value : null, followUpUnread, noteUnread, offers is { Ok: false }));
     }
 
     [HttpGet]
@@ -123,9 +128,10 @@ public sealed partial class CitasExternasController(
             return RedirectToAction("Index", "Home");
         }
 
-        if (!await CanManageAsync(scope, ct))
+        var canManage = await CanManageAsync(scope, ct);
+        if (canManage != true)
         {
-            TempData["Error"] = NoPermission(scope);
+            TempData["Error"] = NotAllowed(scope, canManage);
             return RedirectToAction(nameof(Index));
         }
 
@@ -144,9 +150,10 @@ public sealed partial class CitasExternasController(
             return RedirectToAction("Index", "Home");
         }
 
-        if (!await CanManageAsync(scope, ct))
+        var canManage = await CanManageAsync(scope, ct);
+        if (canManage != true)
         {
-            TempData["Error"] = NoPermission(scope);
+            TempData["Error"] = NotAllowed(scope, canManage);
             return RedirectToAction(nameof(Index));
         }
 
@@ -193,9 +200,9 @@ public sealed partial class CitasExternasController(
             return RedirectToAction(nameof(Index));
         }
 
-        if (!loaded.Value.CanManage)
+        if (loaded.Value.CanManage != true)
         {
-            TempData["Error"] = NoPermission(scope);
+            TempData["Error"] = NotAllowed(scope, loaded.Value.CanManage);
             return RedirectToAction(nameof(Ver), new { id });
         }
 
@@ -206,7 +213,7 @@ public sealed partial class CitasExternasController(
         }
 
         return View("Formulario", new ExternalAppointmentFormViewModel(
-            false, ExternalAppointmentFormModel.From(loaded.Value.Record), loaded.Value.Record.ResidentName, null, null));
+            false, ExternalAppointmentFormModel.From(loaded.Value.Record), loaded.Value.Record.ResidentName, null, null, OffersUnread: await OffersUnreadAsync(scope, id, ct)));
     }
 
     [HttpPost]
@@ -224,9 +231,9 @@ public sealed partial class CitasExternasController(
             return RedirectToAction(nameof(Index));
         }
 
-        if (!loaded.Value.CanManage)
+        if (loaded.Value.CanManage != true)
         {
-            TempData["Error"] = NoPermission(scope);
+            TempData["Error"] = NotAllowed(scope, loaded.Value.CanManage);
             return RedirectToAction(nameof(Ver), new { id = form.CitaId });
         }
 
@@ -237,7 +244,7 @@ public sealed partial class CitasExternasController(
         }
         catch (DomainValidationException)
         {
-            return EditForm(loaded.Value.Record, form, InvalidMessage);
+            return await EditFormAsync(scope, loaded.Value.Record, form, InvalidMessage, ct);
         }
 
         var result = await appointments.UpdateAsync(new UpdateExternalAppointmentCommand(
@@ -251,7 +258,7 @@ public sealed partial class CitasExternasController(
         switch (result.Error!.Code)
         {
             case ApplicationFailureCode.InvalidInput:
-                return EditForm(loaded.Value.Record, form, InvalidMessage);
+                return await EditFormAsync(scope, loaded.Value.Record, form, InvalidMessage, ct);
             default:
                 // Otra persona guardó antes, la cita ya está cerrada o se perdió el acceso: se vuelve a la cita para ver cómo está ahora.
                 TempData["Error"] = result.Error.Message;
@@ -279,7 +286,7 @@ public sealed partial class CitasExternasController(
             TempData["Error"] = result.Error!.Code switch
             {
                 ApplicationFailureCode.InvalidInput => StatusInvalidMessage,
-                ApplicationFailureCode.AccessDenied when !await CanManageAsync(scope, ct) => NoPermission(scope),
+                ApplicationFailureCode.AccessDenied when await CanManageAsync(scope, ct) == false => NoPermission(scope),
                 _ => result.Error.Message,
             };
         }
@@ -301,9 +308,9 @@ public sealed partial class CitasExternasController(
             return RedirectToAction(nameof(Index));
         }
 
-        if (!loaded.Value.CanManage || !ExternalAppointmentRules.IsOpen(loaded.Value.Record.Status))
+        if (loaded.Value.CanManage != true || !ExternalAppointmentRules.IsOpen(loaded.Value.Record.Status))
         {
-            TempData["Error"] = loaded.Value.CanManage ? ClosedMessage : NoPermission(scope);
+            TempData["Error"] = loaded.Value.CanManage == true ? ClosedMessage : NotAllowed(scope, loaded.Value.CanManage);
             return RedirectToAction(nameof(Ver), new { id });
         }
 
@@ -319,10 +326,11 @@ public sealed partial class CitasExternasController(
             return RedirectToAction("Index", "Home");
         }
 
-        if (!await CanManageAsync(scope, ct))
+        var canManage = await CanManageAsync(scope, ct);
+        if (canManage != true)
         {
             // Quien solo ve no recibe el formulario de cancelar, ni siquiera con un envío sin motivo.
-            TempData["Error"] = NoPermission(scope);
+            TempData["Error"] = NotAllowed(scope, canManage);
             return RedirectToAction(nameof(Ver), new { id = form.CitaId });
         }
 
@@ -342,7 +350,7 @@ public sealed partial class CitasExternasController(
                 : View(new ExternalAppointmentCancelViewModel(loaded.Value.Record, form, "Elige el motivo de la cancelación. La línea de al lado es opcional, de una sola línea y sin diagnósticos ni nombres."));
         }
 
-        TempData["Error"] = result.Error.Code == ApplicationFailureCode.AccessDenied && !await CanManageAsync(scope, ct) ? NoPermission(scope) : result.Error.Message;
+        TempData["Error"] = result.Error.Code == ApplicationFailureCode.AccessDenied && await CanManageAsync(scope, ct) == false ? NoPermission(scope) : result.Error.Message;
         return RedirectToAction(nameof(Ver), new { id = form.CitaId });
     }
 
@@ -355,13 +363,14 @@ public sealed partial class CitasExternasController(
     private ActiveProfileScopeCookieValue? Scope() =>
         ActiveProfileScopeCookie.Read(Request) is { } scope && scope.Profile is SystemProfile.Administracion or SystemProfile.Enfermeria or SystemProfile.Medicina ? scope : null;
 
-    private async Task<bool> CanManageAsync(ActiveProfileScopeCookieValue scope, CancellationToken ct)
+    /// <summary>Si puede registrar y cambiar citas, o null si no se ha podido comprobar.</summary>
+    private async Task<bool?> CanManageAsync(ActiveProfileScopeCookieValue scope, CancellationToken ct)
     {
         var result = await appointments.CanManageAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), ct);
-        return result.Ok && result.Value;
+        return result.Ok ? result.Value : null;
     }
 
-    private async Task<(Application.Ports.ExternalAppointmentRecord Record, bool CanManage)?> LoadAsync(ActiveProfileScopeCookieValue scope, Guid id, CancellationToken ct)
+    private async Task<(Application.Ports.ExternalAppointmentRecord Record, bool? CanManage)?> LoadAsync(ActiveProfileScopeCookieValue scope, Guid id, CancellationToken ct)
     {
         var found = await appointments.FindAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), id, ct);
         if (!found.Ok)
@@ -373,8 +382,14 @@ public sealed partial class CitasExternasController(
         return (found.Value!, await CanManageAsync(scope, ct));
     }
 
-    private IActionResult EditForm(Application.Ports.ExternalAppointmentRecord record, ExternalAppointmentFormModel form, string error) =>
-        View("Formulario", new ExternalAppointmentFormViewModel(false, form, record.ResidentName, null, error));
+    private async Task<IActionResult> EditFormAsync(
+        ActiveProfileScopeCookieValue scope, Application.Ports.ExternalAppointmentRecord record, ExternalAppointmentFormModel form, string error, CancellationToken ct) =>
+        View("Formulario", new ExternalAppointmentFormViewModel(false, form, record.ResidentName, null, error, OffersUnread: await OffersUnreadAsync(scope, record.Id, ct)));
+
+    /// <summary>Al cambiar una cita no se enseñan los ofrecimientos de la familia, pero si no se pueden leer hay que decirlo antes de guardar: confirmar el transporte o el acompañante los deja sin
+    /// efecto (decisión de Orlando, 2026-11-29).</summary>
+    private async Task<bool> OffersUnreadAsync(ActiveProfileScopeCookieValue scope, Guid id, CancellationToken ct) =>
+        !(await familySettings.ReadOffersAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), id, ct)).Ok;
 
     private async Task<IActionResult> NewFormAsync(ActiveProfileScopeCookieValue scope, ExternalAppointmentFormModel form, string error, CancellationToken ct)
     {

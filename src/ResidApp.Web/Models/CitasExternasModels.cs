@@ -111,14 +111,15 @@ public sealed record ExternalAppointmentListViewModel(
     IReadOnlyList<ExternalAppointmentRecord> Items, bool CanManage, DateOnly From, DateOnly To, DateOnly Today, SystemProfile Profile, Guid? ResidentId, string? ResidentName,
     IReadOnlyList<ExternalAppointmentRecord> Overdue);
 
-/// <summary>El formulario de registrar o cambiar. Residents solo se rellena al registrar desde la lista (sin residente elegido); ResidentName, al registrar con residente o al cambiar.</summary>
+/// <summary>El formulario de registrar o cambiar. Residents solo se rellena al registrar desde la lista (sin residente elegido); ResidentName, al registrar con residente o al cambiar. OffersUnread, al cambiar, si no se ha podido leer lo que ha ofrecido la familia.</summary>
 public sealed record ExternalAppointmentFormViewModel(
-    bool IsNew, ExternalAppointmentFormModel Form, string? ResidentName, IReadOnlyList<ExternalAppointmentResidentOption>? Residents, string? Error, DateOnly? OriginDate = null);
+    bool IsNew, ExternalAppointmentFormModel Form, string? ResidentName, IReadOnlyList<ExternalAppointmentResidentOption>? Residents, string? Error, DateOnly? OriginDate = null,
+    bool OffersUnread = false);
 
-/// <summary>La ficha de una cita. FollowUp (la siguiente cita prevista y la ya registrada) y Note (la versión vigente de la nota «al terminar», solo Enfermería y Medicina) salen de consultas aparte: Administración no recibe la nota. Profile es quien mira.</summary>
+/// <summary>La ficha de una cita. FollowUp (la siguiente cita prevista y la ya registrada) y Note (la versión vigente de la nota «al terminar», solo Enfermería y Medicina) salen de consultas aparte: Administración no recibe la nota. Profile es quien mira. CanManage es null si no se ha podido comprobar; OffersUnread, si no se ha podido leer lo que ha ofrecido la familia.</summary>
 public sealed record ExternalAppointmentDetailViewModel(
-    ExternalAppointmentRecord Record, bool CanManage, DateOnly Today, SystemProfile Profile = SystemProfile.Administracion, ExternalAppointmentFollowUp? FollowUp = null, ExternalNoteVersion? Note = null,
-    ExternalFamilyOffers? Offers = null, bool FollowUpUnread = false, bool NoteUnread = false);
+    ExternalAppointmentRecord Record, bool? CanManage, DateOnly Today, SystemProfile Profile = SystemProfile.Administracion, ExternalAppointmentFollowUp? FollowUp = null, ExternalNoteVersion? Note = null,
+    ExternalFamilyOffers? Offers = null, bool FollowUpUnread = false, bool NoteUnread = false, bool OffersUnread = false);
 
 public sealed record ExternalAppointmentCancelViewModel(ExternalAppointmentRecord Record, ExternalAppointmentFormModel Form, string? Error);
 

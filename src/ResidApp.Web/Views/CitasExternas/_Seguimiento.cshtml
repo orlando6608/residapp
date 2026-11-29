@@ -41,13 +41,17 @@ else if (closedForNext && Model.FollowUp is { } followUp)
                     <p class="text-muted">Todavía no hay una siguiente cita registrada ni prevista.</p>
                 }
 
-                if (Model.CanManage)
+                if (Model.CanManage == true)
                 {
                     <form asp-action="SiguienteCita" method="post">
                         <input type="hidden" name="id" value="@record.Id" />
                         <button type="submit" class="btn btn-outline-primary btn-lg">Registrar la siguiente cita</button>
                         <span class="form-text d-block">Se abre el formulario con el tipo, la especialidad, el lugar y qué ve la familia ya puestos. No se guarda nada hasta que lo confirmes.</span>
                     </form>
+                }
+                else if (Model.CanManage is null)
+                {
+                    <div class="alert alert-danger mb-0">No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.</div>
                 }
                 else
                 {
