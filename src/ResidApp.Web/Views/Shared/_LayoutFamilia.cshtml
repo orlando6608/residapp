@@ -86,6 +86,11 @@
             </div>
         </div>
         <main role="main" class="pb-3">
+            @* Vuelta de una pantalla porque algo no se ha podido cargar o completar (UnreadRedirectNoticeFilter). *@
+            @if (ResidApp.Web.Security.UnreadRedirectNoticeFilter.Pending(ViewContext) is { } sinCargarLayout)
+            {
+                <div class="alert alert-danger d-print-none" role="alert">@sinCargarLayout</div>
+            }
             @RenderBody()
         </main>
         @if (brandingLayout is not null)
