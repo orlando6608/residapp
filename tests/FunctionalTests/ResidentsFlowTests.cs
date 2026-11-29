@@ -1393,6 +1393,42 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task VincularFamiliar_SiNoSePuedeBuscar_LoDice_YNoAfirmaQueNoExista_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Busqueda Ilegible");
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => FailMethod<IAdministracionResidentDirectory>(
+            services, nameof(IAdministracionResidentDirectory.ListLinkableFamilyAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.ExternalSubject)).EnsureSuccessStatusCode();
+        var url = $"/Administracion/VincularFamiliar?residenteId={residentId}&q=Zacarias";
+
+        var readable = WebUtility.HtmlDecode(await admin.GetStringAsync(url));
+        var form = await failing.GetStringAsync(url);
+        var failed = WebUtility.HtmlDecode(form);
+        // Un envío que vuelve a pintar la pantalla (sin elegir a nadie) tampoco puede decir que no existe.
+        var posted = WebUtility.HtmlDecode(await (await failing.PostAsync("/Administracion/VincularFamiliar", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(form, "__RequestVerificationToken"),
+            ["Form.ResidenteId"] = residentId,
+            ["Form.OperacionId"] = Guid.NewGuid().ToString(),
+            ["Form.Q"] = "Zacarias",
+        }))).Content.ReadAsStringAsync());
+
+        const string error = "No se ha podido buscar entre los familiares del centro. Vuelve a intentarlo.";
+        const string none = "Ningún familiar del centro coincide";
+        const string link = ">Vincular familiar</button>";
+        Assert.Contains(none, readable);
+        Assert.DoesNotContain(error, readable);
+        Assert.All(new[] { failed, posted }, page =>
+        {
+            Assert.Contains(error, page);
+            Assert.DoesNotContain(none, page);
+            Assert.DoesNotContain(link, page);
+        });
+    }
+
+    [Fact]
     public async Task CitasPendientes_SiNoSePuedenLeer_ElInicioLaListaYLaAgendaLoDicen_YNoDesaparecen_ConLaAppEntera()
     {
         var seed = await SeedAsync();
