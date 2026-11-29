@@ -115,7 +115,7 @@ public sealed partial class AdministracionController
         }
 
         var units = await AdministratorUnitsAsync(activeScope, ct);
-        if (form.Unidades.Count == 0 && units.Count == 1)
+        if (form.Unidades.Count == 0 && units is { Count: 1 })
         {
             form.Unidades = [units[0].UnitId.Value];
         }

@@ -169,7 +169,7 @@ public sealed partial class AdministracionController
         return View(new NewTeamViewModel(new NewTeamFormModel
         {
             OperacionId = Guid.NewGuid(),
-            UnidadId = units.Count == 1 ? units[0].UnitId.Value : null,
+            UnidadId = units is { Count: 1 } ? units[0].UnitId.Value : null,
         }, units));
     }
 

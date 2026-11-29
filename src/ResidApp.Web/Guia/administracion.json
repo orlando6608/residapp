@@ -334,14 +334,16 @@
       "dudas": [
         { "p": "«Ya existe una cuenta con ese identificador de acceso.»", "r": "Elige otro. Si la persona ya trabaja en otro centro, no se crea otra cuenta: ver ADM-17." },
         { "p": "«Tu ámbito no tiene unidades activas: no puedes conceder ninguna.»", "r": "Crea una unidad (ver ADM-03) o, si no eres la Administración principal, pídele a quien lo sea que te añada unidades (ver ADM-07)." },
-        { "p": "«Elige al menos una unidad.»", "r": "Marca por lo menos una en «Unidades»." }
+        { "p": "«Elige al menos una unidad.»", "r": "Marca por lo menos una en «Unidades»." },
+        { "p": "En «Alta de usuario» sale «No se han podido cargar las unidades. Vuelve a intentarlo.» y no está el botón «Dar de alta».", "r": "No se ha podido leer: no significa que no tengas unidades. Vuelve a abrir la pantalla. Si el aviso sale después de enviar el formulario, lo escrito sigue a la vista, sin las casillas de unidades." }
       ],
       "rutas": ["Administracion/Usuarios", "Administracion/NuevoUsuario"],
       "mensajes": [
         "Usuario dado de alta. Para que pueda entrar, entrégale su invitación de acceso (abajo).",
         "Ya existe una cuenta con ese identificador de acceso.",
         "Tu ámbito no tiene unidades activas: no puedes conceder ninguna.",
-        "Elige al menos una unidad."
+        "Elige al menos una unidad.",
+        "No se han podido cargar las unidades. Vuelve a intentarlo."
       ],
       "manual": { "id": "usuarios-administracion", "titulo": "Usuarios, perfiles y unidades" },
       "acceso": { "id": "pedir", "titulo": "Cómo se pide el acceso" }
@@ -405,12 +407,14 @@
       ],
       "dudas": [
         { "p": "No me sale en «Perfil» el que quiero conceder.", "r": "Solo salen los perfiles que la cuenta aún no tiene vigentes: si falta el que buscas, ya lo tiene (revisa sus unidades, ver ADM-13)." },
-        { "p": "«La cuenta ya tiene vigentes todos los perfiles que se conceden desde aquí.»", "r": "No queda ningún perfil por conceder." }
+        { "p": "«La cuenta ya tiene vigentes todos los perfiles que se conceden desde aquí.»", "r": "No queda ningún perfil por conceder." },
+        { "p": "En «Conceder perfil» sale «No se han podido cargar las unidades. Vuelve a intentarlo.» y solo está «Cancelar».", "r": "No se ha podido leer: no significa que no tengas unidades. Pulsa «Cancelar» para volver a la ficha de la cuenta y abre de nuevo «Conceder perfil»." }
       ],
       "rutas": ["Administracion/Usuario", "Administracion/ConcederPerfil"],
       "mensajes": [
         "Perfil concedido. Vale desde la siguiente pantalla que abra la persona.",
-        "La cuenta ya tiene vigentes todos los perfiles que se conceden desde aquí."
+        "La cuenta ya tiene vigentes todos los perfiles que se conceden desde aquí.",
+        "No se han podido cargar las unidades. Vuelve a intentarlo."
       ],
       "manual": { "id": "usuarios-administracion", "titulo": "Usuarios, perfiles y unidades" }
     },
@@ -433,13 +437,15 @@
       ],
       "dudas": [
         { "p": "En la última unidad del perfil no hay «Revocar unidad».", "r": "La última unidad no se revoca: si ya no hace falta, revoca el perfil." },
-        { "p": "«Perfil revocado. Si hace falta otra vez, hay que concederlo de nuevo.»", "r": "Es la confirmación de «Revocar perfil»." }
+        { "p": "«Perfil revocado. Si hace falta otra vez, hay que concederlo de nuevo.»", "r": "Es la confirmación de «Revocar perfil»." },
+        { "p": "Al «Gestionar» un perfil sale «No se han podido cargar tus unidades, así que ahora no se pueden conceder ni revocar. Vuelve a intentarlo.» y no están «Revocar unidad» ni «Conceder unidad».", "r": "No se ha podido leer: las unidades del perfil que ves siguen vigentes. El aviso se refiere solo a las unidades; «Revocar perfil» sigue disponible. Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Administracion/Usuario", "Administracion/PerfilUsuario", "Administracion/UnidadPerfil", "Administracion/RevocarPerfil"],
       "mensajes": [
         "Unidad concedida.",
         "Unidad revocada.",
-        "Perfil revocado. Si hace falta otra vez, hay que concederlo de nuevo."
+        "Perfil revocado. Si hace falta otra vez, hay que concederlo de nuevo.",
+        "No se han podido cargar tus unidades, así que ahora no se pueden conceder ni revocar. Vuelve a intentarlo."
       ],
       "manual": { "id": "usuarios-administracion", "titulo": "Usuarios, perfiles y unidades" }
     },
@@ -550,12 +556,14 @@
       "dudas": [
         { "p": "Nadie ha usado la hoja.", "r": "«Nadie ha usado una hoja todavía.» La persona tiene que aceptarla en «Mi cuenta» antes de 72 horas." },
         { "p": "Quiero suspenderle la cuenta o cambiarle el nombre.", "r": "Una cuenta que trabaja en varios centros la gestiona Plataforma; tú solo puedes revocar el perfil de tu centro (ver ADM-13)." },
-        { "p": "«Tu ámbito no tiene unidades que conceder.»", "r": "Crea una unidad o pide que te añadan unidades (ver ADM-03 y ADM-07)." }
+        { "p": "«Tu ámbito no tiene unidades que conceder.»", "r": "Crea una unidad o pide que te añadan unidades (ver ADM-03 y ADM-07)." },
+        { "p": "En «Preparar una hoja nueva» sale «No se han podido cargar las unidades. Vuelve a intentarlo.» y no está «Crear la hoja».", "r": "No se ha podido leer: no significa que no tengas unidades. «Pendientes de confirmar» y «Hojas sin usar» siguen en la pantalla. Vuelve a abrirla." }
       ],
       "rutas": ["Administracion/Usuarios", "Administracion/Vinculaciones", "Administracion/NuevaVinculacion", "Administracion/ResolverVinculacion", "Administracion/AnularVinculacion"],
       "mensajes": [
         "Nadie ha usado una hoja todavía.",
-        "Tu ámbito no tiene unidades que conceder."
+        "Tu ámbito no tiene unidades que conceder.",
+        "No se han podido cargar las unidades. Vuelve a intentarlo."
       ],
       "manual": { "id": "usuarios-administracion", "titulo": "Usuarios, perfiles y unidades" },
       "acceso": { "id": "otro-centro", "titulo": "Trabajar en otro centro con la misma cuenta" }
@@ -1426,14 +1434,16 @@
         { "p": "«Ya existe un equipo con ese nombre en la unidad.»", "r": "Usa otro nombre dentro de esa unidad." },
         { "p": "No hay más cuentas que se puedan añadir.", "r": "Tienen que estar activas y tener el perfil con la unidad del equipo: se concede en Usuarios (ver ADM-12 y ADM-13)." },
         { "p": "Un miembro sale con «Ya no tiene un perfil de equipo en esta unidad».", "r": "Se le quitó el perfil o la unidad: puedes darlo de baja del equipo." },
-        { "p": "«Tu ámbito no tiene ninguna unidad activa: no se puede crear un equipo.»", "r": "Crea una unidad o pide que te añadan unidades (ver ADM-03 y ADM-07)." }
+        { "p": "«Tu ámbito no tiene ninguna unidad activa: no se puede crear un equipo.»", "r": "Crea una unidad o pide que te añadan unidades (ver ADM-03 y ADM-07)." },
+        { "p": "En «Nuevo equipo» sale «No se han podido cargar las unidades. Vuelve a intentarlo.» y no está el botón «Crear equipo».", "r": "No se ha podido leer: no significa que no tengas unidades. Vuelve a abrir la pantalla. Si el aviso sale después de enviar el formulario, el nombre sigue a la vista, sin la lista «Unidad»." }
       ],
       "rutas": ["Administracion/Equipos", "Administracion/NuevoEquipo", "Administracion/MiembrosEquipo", "Administracion/NombreEquipo", "Administracion/EstadoEquipo", "Administracion/MiembroEquipo"],
       "mensajes": [
         "Equipo creado. Añade a sus miembros desde «Miembros».",
         "Miembro añadido al equipo.",
         "Miembro dado de baja del equipo.",
-        "Ya existe un equipo con ese nombre en la unidad."
+        "Ya existe un equipo con ese nombre en la unidad.",
+        "No se han podido cargar las unidades. Vuelve a intentarlo."
       ],
       "manual": { "id": "turnos-equipos-administracion", "titulo": "Turnos, equipos y planificación" }
     },
@@ -1492,14 +1502,16 @@
       "dudas": [
         { "p": "«Solo se pueden retirar las fechas de hoy en adelante.»", "r": "Esa fecha ya pasó." },
         { "p": "«Esa planificación ya estaba retirada.»", "r": "Otra persona la retiró antes." },
-        { "p": "«La serie no tiene fechas planificadas desde esa fecha (hoy o después).»", "r": "Elige una fecha anterior o comprueba la serie." }
+        { "p": "«La serie no tiene fechas planificadas desde esa fecha (hoy o después).»", "r": "Elige una fecha anterior o comprueba la serie." },
+        { "p": "En «Planificación de turnos» sale «No se han podido cargar las unidades. Vuelve a intentarlo.» y no está el filtro «Unidad».", "r": "No se ha podido leer: no significa que no tengas unidades. Si habías elegido una unidad, la planificación sigue filtrada por ella y el aviso añade «Se mantiene el filtro de la unidad que habías elegido.». Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Administracion/Planificacion", "Administracion/SeriePlanificacion", "Administracion/RetirarPlanificacion", "Administracion/RetirarSerie"],
       "mensajes": [
         "Planificación retirada.",
         "Solo se pueden retirar las fechas de hoy en adelante.",
         "Esa planificación ya estaba retirada.",
-        "La serie no tiene fechas planificadas desde esa fecha (hoy o después)."
+        "La serie no tiene fechas planificadas desde esa fecha (hoy o después).",
+        "No se han podido cargar las unidades. Vuelve a intentarlo."
       ],
       "manual": { "id": "turnos-equipos-administracion", "titulo": "Turnos, equipos y planificación" }
     },

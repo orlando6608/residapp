@@ -761,7 +761,7 @@ public sealed partial class AdministracionController(
         return View(new NewProfessionalAccountViewModel(new NewProfessionalAccountFormModel
         {
             OperacionId = Guid.NewGuid(),
-            Unidades = units.Count == 1 ? [units[0].UnitId.Value] : [],
+            Unidades = units is { Count: 1 } ? [units[0].UnitId.Value] : [],
         }, units));
     }
 
@@ -898,7 +898,7 @@ public sealed partial class AdministracionController(
         {
             CuentaId = cuentaId,
             OperacionId = Guid.NewGuid(),
-            Unidades = units.Count == 1 ? [units[0].UnitId.Value] : [],
+            Unidades = units is { Count: 1 } ? [units[0].UnitId.Value] : [],
         }, GrantableProfiles(detail), units));
     }
 
@@ -1266,8 +1266,11 @@ public sealed partial class AdministracionController(
         return result.Ok ? result.Value : null;
     }
 
-    private async Task<IReadOnlyList<ScopeUnit>> AdministratorUnitsAsync(ActiveProfileScopeCookieValue activeScope, CancellationToken ct) =>
-        (await service.ListAdministrationUnitsAsync(Query(activeScope), ct)).Value ?? [];
+    private async Task<IReadOnlyList<ScopeUnit>?> AdministratorUnitsAsync(ActiveProfileScopeCookieValue activeScope, CancellationToken ct)
+    {
+        var result = await service.ListAdministrationUnitsAsync(Query(activeScope), ct);
+        return result.Ok ? result.Value : null;
+    }
 
     /// <summary>Los perfiles concedibles que la cuenta no tiene vigentes en este centro.</summary>
     private static IReadOnlyList<SystemProfile> GrantableProfiles(ProfessionalAccountDetail detail) => ProfessionalAccount.GrantableProfiles

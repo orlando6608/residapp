@@ -23,10 +23,21 @@
 <div class="card">
     <div class="card-body">
         <div asp-validation-summary="All" class="text-danger"></div>
-        @if (Model.Units.Count == 0)
+        @if (Model.Units is null)
+        {
+            <div class="alert alert-danger" role="alert">No se han podido cargar las unidades. Vuelve a intentarlo.</div>
+        }
+        else if (Model.Units.Count == 0)
         {
             <div class="alert alert-warning">Tu ámbito no tiene unidades activas: no puedes conceder ninguna.</div>
         }
+        @* Sin las unidades no se puede dar de alta; el formulario solo sigue si ya se había enviado, para no perder lo escrito. *@
+        @if (Model.Units is null && Context.Request.Method != "POST")
+        {
+            <a asp-action="Usuarios" class="btn btn-outline-secondary btn-lg">Cancelar</a>
+        }
+        else
+        {
         <form asp-action="NuevoUsuario" method="post">
             <input type="hidden" name="Form.OperacionId" value="@Model.Form.OperacionId" />
 
@@ -48,13 +59,20 @@
                 </select>
                 <span asp-validation-for="Form.Perfil" class="text-danger"></span>
             </div>
-            <partial name="_UnidadesPerfil" model="new ProfileUnitsFieldModel(Model.Units, Model.Form.Unidades)" />
+            @if (Model.Units is not null)
+            {
+                <partial name="_UnidadesPerfil" model="new ProfileUnitsFieldModel(Model.Units, Model.Form.Unidades)" />
+            }
 
             <div class="d-grid d-md-flex justify-content-md-end gap-2">
                 <a asp-action="Usuarios" class="btn btn-outline-secondary btn-lg">Cancelar</a>
-                <button type="submit" class="btn btn-primary btn-lg">Dar de alta</button>
+                @if (Model.Units is not null)
+                {
+                    <button type="submit" class="btn btn-primary btn-lg">Dar de alta</button>
+                }
             </div>
         </form>
+        }
     </div>
 </div>
 
