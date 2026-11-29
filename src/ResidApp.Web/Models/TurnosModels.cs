@@ -54,7 +54,7 @@ public sealed class NewTeamFormModel
     public string? Nombre { get; set; }
 }
 
-public sealed record NewTeamViewModel(NewTeamFormModel Form, IReadOnlyList<ScopeUnit> Units);
+public sealed record NewTeamViewModel(NewTeamFormModel Form, IReadOnlyList<ScopeUnit>? Units);
 
 public sealed class RenameTeamFormModel
 {
@@ -184,7 +184,7 @@ public sealed record PlanViewModel(
 
 /// <summary>ADM-14: la planificación de dos semanas desde From, de todas las unidades del ámbito o de una.</summary>
 public sealed record ScheduleViewModel(
-    DateOnly From, DateOnly To, UnitId? Unit, IReadOnlyList<ScheduleEntry> Entries, IReadOnlyList<ScopeUnit> Units);
+    DateOnly From, DateOnly To, UnitId? Unit, IReadOnlyList<ScheduleEntry> Entries, IReadOnlyList<ScopeUnit>? Units);
 
 public static class ScheduleConflictDisplay
 {

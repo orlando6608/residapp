@@ -18,28 +18,40 @@
 <div class="card">
     <div class="card-body">
         <div asp-validation-summary="All" class="text-danger"></div>
-        @if (Model.Units.Count == 0)
+        @if (Model.Units is null)
+        {
+            <div class="alert alert-danger" role="alert">No se han podido cargar las unidades. Vuelve a intentarlo.</div>
+        }
+        @if (Model.Units is { Count: 0 })
         {
             <p class="text-muted mb-0">Tu ámbito no tiene ninguna unidad activa: no se puede crear un equipo.</p>
         }
+        else if (Model.Units is null && Context.Request.Method != "POST")
+        {
+            <a asp-action="Equipos" class="btn btn-outline-secondary btn-lg">Cancelar</a>
+        }
         else
         {
+            @* Sin las unidades no se puede crear; lo ya escrito sigue a la vista. *@
             <form asp-action="NuevoEquipo" method="post">
                 <input type="hidden" name="Form.OperacionId" value="@Model.Form.OperacionId" />
-                <div class="mb-3">
-                    <label asp-for="Form.UnidadId" class="form-label"></label>
-                    <select asp-for="Form.UnidadId" class="form-select form-select-lg">
-                        @if (Model.Units.Count > 1)
-                        {
-                            <option value="">Elige una unidad</option>
-                        }
-                        @foreach (var unit in Model.Units)
-                        {
-                            <option value="@unit.UnitId.Value" selected="@(unit.UnitId.Value == Model.Form.UnidadId)">@unit.Name</option>
-                        }
-                    </select>
-                    <span asp-validation-for="Form.UnidadId" class="text-danger"></span>
-                </div>
+                @if (Model.Units is not null)
+                {
+                    <div class="mb-3">
+                        <label asp-for="Form.UnidadId" class="form-label"></label>
+                        <select asp-for="Form.UnidadId" class="form-select form-select-lg">
+                            @if (Model.Units.Count > 1)
+                            {
+                                <option value="">Elige una unidad</option>
+                            }
+                            @foreach (var unit in Model.Units)
+                            {
+                                <option value="@unit.UnitId.Value" selected="@(unit.UnitId.Value == Model.Form.UnidadId)">@unit.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Form.UnidadId" class="text-danger"></span>
+                    </div>
+                }
                 <div class="mb-3">
                     <label asp-for="Form.Nombre" class="form-label"></label>
                     <input asp-for="Form.Nombre" class="form-control form-control-lg" autocomplete="off" />
@@ -47,7 +59,10 @@
                 </div>
                 <div class="d-grid d-md-flex justify-content-md-end gap-2">
                     <a asp-action="Equipos" class="btn btn-outline-secondary btn-lg">Cancelar</a>
-                    <button type="submit" class="btn btn-primary btn-lg">Crear equipo</button>
+                    @if (Model.Units is not null)
+                    {
+                        <button type="submit" class="btn btn-primary btn-lg">Crear equipo</button>
+                    }
                 </div>
             </form>
         }

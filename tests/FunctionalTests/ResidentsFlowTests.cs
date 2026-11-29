@@ -2947,6 +2947,64 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task UnidadesDeQuienGestionaIlegibles_UsuariosEquiposVinculacionesYPlanificacion_LoDicen_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        await GrantUnitAsync(seed, "Planta para conceder");
+        var nurseSubject = await GrantNursingAsync(seed);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var (nurseAccount, nurseScope) = await connection.QuerySingleAsync<(Guid, Guid)>(
+            "SELECT c.id, a.id FROM dbo.cuentas c JOIN dbo.ambitos_perfil a ON a.cuenta_id = c.id WHERE c.sujeto_externo = @nurseSubject", new { nurseSubject });
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IProfileScopeDirectoryProvider>(services, nameof(IProfileScopeDirectoryProvider.ListUnitsAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.ExternalSubject)).EnsureSuccessStatusCode();
+
+        const string error = "No se han podido cargar las unidades. Vuelve a intentarlo.";
+        var profileUrl = $"/Administracion/PerfilUsuario?cuentaId={nurseAccount}&ambitoId={nurseScope}";
+        var screens = new[]
+        {
+            (Url: "/Administracion/NuevoUsuario", Offered: "Dar de alta</button>", Error: error),
+            (Url: "/Administracion/NuevoEquipo", Offered: "Crear equipo</button>", Error: error),
+            (Url: $"/Administracion/ConcederPerfil?cuentaId={nurseAccount}", Offered: "Conceder perfil</button>", Error: error),
+            (Url: profileUrl, Offered: "Conceder unidad</button>", Error: "No se han podido cargar tus unidades, así que ahora no se pueden conceder ni revocar. Vuelve a intentarlo."),
+            (Url: "/Administracion/Vinculaciones", Offered: "Crear la hoja</button>", Error: error),
+            (Url: "/Administracion/Planificacion", Offered: "Todas las de mi ámbito", Error: error),
+        };
+        foreach (var screen in screens)
+        {
+            var readable = WebUtility.HtmlDecode(await admin.GetStringAsync(screen.Url));
+            Assert.Contains(screen.Offered, readable);
+            Assert.DoesNotContain(screen.Error, readable);
+
+            var unread = WebUtility.HtmlDecode(await failing.GetStringAsync(screen.Url));
+            Assert.Contains(screen.Error, unread);
+            Assert.DoesNotContain(screen.Offered, unread);
+            Assert.DoesNotContain("Tu ámbito no tiene", unread);
+        }
+
+        // Un alta que vuelve con errores y sin las unidades conserva lo escrito, sin ofrecer guardar.
+        var token = ExtractValue(await failing.GetStringAsync(profileUrl), "__RequestVerificationToken");
+        foreach (var (action, field, offered) in new[] { ("NuevoUsuario", "Form.NombreVisible", "Dar de alta</button>"), ("NuevoEquipo", "Form.Nombre", "Crear equipo</button>") })
+        {
+            var posted = WebUtility.HtmlDecode(await (await failing.PostAsync($"/Administracion/{action}", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token, [field] = "Nombre ya escrito",
+            }))).Content.ReadAsStringAsync());
+            Assert.Contains("Nombre ya escrito", posted);
+            Assert.Contains(error, posted);
+            Assert.DoesNotContain(offered, posted);
+        }
+
+        // El filtro de unidad pedido se mantiene aunque no se pueda enseñar la lista.
+        var filtered = await failing.GetStringAsync($"/Administracion/Planificacion?unidad={seed.UnitId}");
+        Assert.Equal(seed.UnitId.ToString(), ExtractValue(filtered, "unidad"));
+        const string kept = "Se mantiene el filtro de la unidad que habías elegido.";
+        Assert.Contains(kept, WebUtility.HtmlDecode(filtered));
+        Assert.DoesNotContain(kept, WebUtility.HtmlDecode(await failing.GetStringAsync("/Administracion/Planificacion")));
+    }
+
+    [Fact]
     public async Task CitasExternas_AdministracionRegistra_EnfermeriaConPermiso_MedicinaSoloVe_AuxiliarNo_ConLaAppEntera()
     {
         // Citas externas, PR 2 (script 0101): Administración registra y cambia siempre; Enfermería, solo con el permiso EXTERNAL_APPOINTMENT_MANAGE que le da Administración; Medicina

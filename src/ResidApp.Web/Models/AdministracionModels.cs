@@ -327,7 +327,7 @@ public sealed class NewProfessionalAccountFormModel
 }
 
 /// <summary>ADM-13: Units son las unidades del ámbito de quien gestiona, las únicas que puede conceder.</summary>
-public sealed record NewProfessionalAccountViewModel(NewProfessionalAccountFormModel Form, IReadOnlyList<ScopeUnit> Units);
+public sealed record NewProfessionalAccountViewModel(NewProfessionalAccountFormModel Form, IReadOnlyList<ScopeUnit>? Units);
 
 public sealed class RenameProfessionalAccountFormModel
 {
@@ -358,20 +358,20 @@ public sealed class GrantAccountProfileFormModel
 
 /// <summary>ADM-13: Profiles son los concedibles que la cuenta no tiene vigentes en este centro.</summary>
 public sealed record GrantAccountProfileViewModel(
-    ProfessionalAccountSummary Account, GrantAccountProfileFormModel Form, IReadOnlyList<SystemProfile> Profiles, IReadOnlyList<ScopeUnit> Units);
+    ProfessionalAccountSummary Account, GrantAccountProfileFormModel Form, IReadOnlyList<SystemProfile> Profiles, IReadOnlyList<ScopeUnit>? Units);
 
 /// <summary>ADM-13: un perfil de la cuenta con sus unidades, residentes y permisos. AdministratorUnits son las unidades del ámbito
 /// de quien gestiona (las únicas que puede conceder o revocar); CanChange es falso en la propia cuenta, en un perfil
-/// revocado y en Familiar.</summary>
+/// revocado y en Familiar. AdministratorUnits es null si no se han podido leer.</summary>
 public sealed record AccountProfileViewModel(
-    ProfessionalAccountDetail Detail, AccountProfileScope Profile, IReadOnlyList<ScopeUnit> AdministratorUnits,
+    ProfessionalAccountDetail Detail, AccountProfileScope Profile, IReadOnlyList<ScopeUnit>? AdministratorUnits,
     IReadOnlyList<AssignableResident> AssignableResidents, bool ViewerIsPrincipal = false)
 {
     public bool CanChange => !Detail.IsOwnAccount && Profile.Active && ProfessionalAccount.IsGrantable(Profile.Profile);
 
-    public bool Manages(Guid unitId) => AdministratorUnits.Any(u => u.UnitId.Value == unitId);
+    public bool Manages(Guid unitId) => AdministratorUnits?.Any(u => u.UnitId.Value == unitId) == true;
 
-    public IReadOnlyList<ScopeUnit> AddableUnits => AdministratorUnits
+    public IReadOnlyList<ScopeUnit> AddableUnits => (AdministratorUnits ?? [])
         .Where(u => !Profile.Units.Any(g => g.Active && g.TargetId == u.UnitId.Value))
         .ToList();
 

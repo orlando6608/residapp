@@ -18,7 +18,7 @@ public sealed class NewAccountLinkFormModel
 
 /// <summary>Las vinculaciones abiertas del centro (sin canjear, o canjeadas y pendientes de confirmar) y el formulario de una nueva.</summary>
 public sealed record AccountLinksViewModel(
-    IReadOnlyList<AccountLinkSummary> Open, NewAccountLinkFormModel Form, IReadOnlyList<ScopeUnit> Units, IReadOnlyList<SystemProfile> Profiles);
+    IReadOnlyList<AccountLinkSummary> Open, NewAccountLinkFormModel Form, IReadOnlyList<ScopeUnit>? Units, IReadOnlyList<SystemProfile> Profiles);
 
 /// <summary>La hoja que se entrega a la persona: Direccion lleva el token y solo se enseña esta vez.</summary>
 public sealed record HojaVinculacionViewModel(

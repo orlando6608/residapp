@@ -28,6 +28,11 @@
         {
             <p class="mb-0">La cuenta ya tiene vigentes todos los perfiles que se conceden desde aquí.</p>
         }
+        else if (Model.Units is null)
+        {
+            <div class="alert alert-danger" role="alert">No se han podido cargar las unidades. Vuelve a intentarlo.</div>
+            <a asp-action="Usuario" asp-route-cuentaId="@Model.Account.AccountId.Value" class="btn btn-outline-secondary btn-lg">Cancelar</a>
+        }
         else
         {
             <form asp-action="ConcederPerfil" method="post">

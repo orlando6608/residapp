@@ -49,14 +49,22 @@
             <input id="desde" name="desde" type="date" class="form-control form-control-lg" value="@Model.From.ToString("yyyy-MM-dd")" />
         </div>
         <div class="col-12 col-md-5">
-            <label for="unidad" class="form-label">Unidad</label>
-            <select id="unidad" name="unidad" class="form-select form-select-lg">
-                <option value="">Todas las de mi ámbito</option>
-                @foreach (var unit in Model.Units)
-                {
-                    <option value="@unit.UnitId.Value" selected="@(unit.UnitId.Value.ToString() == unitValue)">@unit.Name</option>
-                }
-            </select>
+            @if (Model.Units is null)
+            {
+                <input type="hidden" name="unidad" value="@unitValue" />
+                <div class="alert alert-danger mb-0" role="alert">No se han podido cargar las unidades. Vuelve a intentarlo.@(unitValue is null ? "" : " Se mantiene el filtro de la unidad que habías elegido.")</div>
+            }
+            else
+            {
+                <label for="unidad" class="form-label">Unidad</label>
+                <select id="unidad" name="unidad" class="form-select form-select-lg">
+                    <option value="">Todas las de mi ámbito</option>
+                    @foreach (var unit in Model.Units)
+                    {
+                        <option value="@unit.UnitId.Value" selected="@(unit.UnitId.Value.ToString() == unitValue)">@unit.Name</option>
+                    }
+                </select>
+            }
         </div>
         <div class="col-12 col-md-3 d-grid">
             <button type="submit" class="btn btn-primary btn-lg">Ver</button>

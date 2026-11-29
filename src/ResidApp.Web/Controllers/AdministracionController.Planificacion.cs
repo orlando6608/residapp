@@ -28,7 +28,8 @@ public sealed partial class AdministracionController
         var from = desde ?? CenterTime.Today;
         var to = from.AddDays(ScheduleWindowDays - 1);
         var units = await AdministratorUnitsAsync(activeScope, ct);
-        var unit = unidad is { } id && units.Any(u => u.UnitId.Value == id) ? UnitId.From(id) : (UnitId?)null;
+        // Sin la lista no se puede comprobar el filtro pedido, pero se mantiene: la lectura ya se limita a las unidades concedidas.
+        var unit = unidad is { } id && units?.Any(u => u.UnitId.Value == id) != false ? UnitId.From(id) : (UnitId?)null;
         var result = await turnos.ListScheduleAsync(new ListScheduleQuery(
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), from, to, unit), ct);
         if (!result.Ok)
