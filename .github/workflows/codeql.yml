@@ -33,7 +33,7 @@ jobs:
 
       # Build manual en vez de autobuild: el mismo dotnet build que ya valida el CI con .NET 10, y solo del proyecto web y sus
       # referencias, para analizar lo que se despliega y no las pruebas.
-      - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: csharp
           build-mode: manual
@@ -42,6 +42,6 @@ jobs:
       - name: Build
         run: dotnet build src/ResidApp.Web/ResidApp.Web.csproj --configuration Release
 
-      - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: "/language:csharp"
