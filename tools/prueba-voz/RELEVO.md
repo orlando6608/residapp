@@ -71,6 +71,31 @@ Detalles:
 
 Si queda tiempo: pantalla bloqueada y modo bolsillo en Chrome; bolsillo más largo, sin partir del 100 % de batería y comprobando toques; tablet.
 
+### Añadido el 2026-12-02: voz activa y adónde sale el sonido
+
+Orlando quiere una voz **activa** (la aplicación responde con frases, pitidos o leyendo lo que ha entendido) y se planteó exigir el auricular con bloqueo. Lo que
+hay que comprobar antes de decidir nada (solo frases inventadas; nada de esto está aprobado):
+
+5. **¿Se puede saber adónde sale el sonido?** Chrome en Android no deja elegir la salida de audio (`setSinkId`: [caniuse](https://caniuse.com/mdn-api_htmlmediaelement_setsinkid)).
+   La página vieja solo listó micrófonos («Predeterminado | Speakerphone | Headset earpiece | Bluetooth headset»). Comprobar si `enumerateDevices` lista **salidas**
+   y si la lista **cambia sin auricular** (un micro de auricular no prueba que el sonido salga por él).
+6. **Auricular que se desconecta a media frase.** Apagarlo mientras la página habla: ¿salta `devicechange`?, ¿adónde sale lo que queda de la frase?
+   Esto decide si un «bloqueo» serviría de algo, porque el fallo peligroso es que siga hablando por el altavoz sin que la página se entere.
+7. **Bluetooth frente a cable.** Pitidos y frases al empezar y al terminar con el auricular Bluetooth (hipótesis: el cambio a «modo llamada» al abrir el micro se
+   come el pitido y degrada el audio) y con uno con cable (USB-C o 3,5 mm). El de cable evitaría además emparejar uno por persona en un aparato compartido.
+8. **Voz de lectura.** Comprobar si la voz que usa la página es del aparato (`localService`) y no de red: una voz de red mandaría el texto leído a un tercero fuera
+   de contrato. Solo se aceptarían voces del aparato; si no hay, solo pitidos.
+9. **Precisión con el micro del auricular.** Mismas frases inventadas con el micro del auricular y con el del móvil, pasadas por la transcripción real (la prueba de
+   precisión previa usó voz sintética limpia). Con la clave de Orlando y solo frases inventadas.
+
+**Propuesta de diseño (sin aprobar, para contrastar con estos resultados):** en lugar de bloquear sin auricular, **minimizar y comprobar**.
+
+- Siempre, con o sin auricular: pitidos y frases neutras («Te escucho», «Listo», «No te he entendido», «Revisa la pantalla»), sin nombres ni valores.
+- Voz **con contenido** (leer valores o el nombre): solo si la persona la activa y supera una prueba al empezar. La aplicación dice una frase neutra («Prueba de
+  auricular») y la persona responde Sí o No según la oiga en el auricular. Al ser neutra, si saliera por el altavoz no se filtra nada.
+- Guardar nunca por voz; los valores clínicos se confirman en pantalla (ADR 0009). Esta propuesta **reabre** del ADR 0009 la frase «no por respuesta hablada»: antes
+  de redactar nada, `dpo-residapp` y contar con CJ.
+
 ## Cómo hacer la página más interactiva
 
 - Un paso por pantalla: qué se prueba y **para qué**, una instrucción corta y un botón grande. Que la persona no dependa del chat.
