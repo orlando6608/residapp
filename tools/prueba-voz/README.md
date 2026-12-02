@@ -1,9 +1,18 @@
 # Prueba de voz (desechable)
 
-Página aparte de ResidApp para saber qué permite una web en un móvil o una tablet reales con un auricular inalámbrico: grabar, leer una
-respuesta en voz alta, usar el botón del auricular, seguir con la pantalla bloqueada y funcionar en un «modo bolsillo» (pantalla encendida
-en negro). No usa IA ni datos de ResidApp. **Solo frases inventadas.** El audio no sale del aparato; algunas voces del sistema sí pueden
-enviar por internet el texto que leen (la lista lo indica). Cuando se decida qué hacer, se puede borrar la carpeta.
+Páginas aparte de ResidApp para saber qué permite una web en un móvil o una tablet reales con un auricular. No usan IA ni datos de ResidApp.
+**Solo frases inventadas.** El audio no sale del aparato. Cuando se decida qué hacer, se puede borrar la carpeta.
+
+- **`/` — prueba guiada** ([index.html](index.html)): un paso por pantalla, con una instrucción corta y un botón grande, y detecta sola lo que
+  puede. Comprueba: si se oyen los pitidos según cuándo suenen (al abrir o al cerrar el micrófono), si llega el botón del auricular con el
+  micrófono apagado y encendido, tres formas de terminar de hablar (pantalla, botón, parada automática al callar, también con ruido), el aviso
+  de «no se oyó nada», qué aparatos de sonido ve la página, qué pasa al quitar el auricular a media frase y si la voz de lectura es del
+  aparato. Solo lee en voz alta con voces **del aparato** (una voz de red mandaría el texto a un tercero); si no hay, usa pitidos. Termina
+  con un resumen y «Copiar informe». Se hace una pasada por auricular: con el de cable, se repite y el informe lo anota.
+- **`/vieja` — prueba anterior** ([vieja.html](vieja.html)): pantalla bloqueada y modo bolsillo, que la guiada no cubre.
+
+No incluye la precisión de la transcripción real con el micrófono del auricular (mandaría audio a un proveedor de IA con una clave): queda
+como idea en [RELEVO.md](RELEVO.md).
 
 ## Cómo probarla
 
@@ -17,12 +26,12 @@ enviar por internet el texto que leen (la lista lo indica). Cuando se decida qu�
 2. Con el móvil o la tablet en la misma red wifi, abre la dirección `https://…:7443/` que muestra el ordenador.
 3. El navegador avisará de que el certificado no es de confianza (es el de desarrollo de este equipo): «Configuración avanzada» y
    continuar. El micrófono solo funciona por HTTPS.
-4. Conecta el auricular y haz los apartados en orden. Al final, «Copiar informe».
+4. Conecta el auricular y sigue los pasos de la pantalla. Al final, «Copiar informe».
 5. Para el servidor con `Ctrl+C`.
 
-## Comprobar la página en el ordenador
+## Comprobar las páginas en el ordenador
 
-Antes de dársela a alguien, se recorre en el Chrome de este equipo con un micrófono falso. Usa el `playwright-core` (la herramienta que maneja
+Antes de dárselas a alguien, se recorren en el Chrome de este equipo con un micrófono falso. Usa el `playwright-core` (la herramienta que maneja
 el navegador desde un guion) que ya esté en la caché de `npx`. En dos ventanas de PowerShell, desde la raíz del repositorio:
 
 ```powershell
@@ -30,10 +39,13 @@ dotnet run tools/prueba-voz/servidor.cs -- https://localhost:7443
 ```
 
 ```powershell
-node tools/prueba-voz/comprobar.js
+node tools/prueba-voz/comprobar-guiada.js   # la guiada (usa «/?rapido», que acorta las esperas; no la uses en el móvil)
+node tools/prueba-voz/comprobar.js          # la anterior
 ```
 
-Escribe lo que ha pasado y termina con error si la página da errores en la consola. No demuestra nada del móvil ni del auricular.
+Escriben lo que ha pasado y terminan con error si la página da errores en la consola. El guion de la guiada pulsa siempre la primera opción y
+simula el botón del auricular, así que sus «✔/✘» no significan nada: solo prueba que la página no se atasca. No demuestra nada del móvil ni
+del auricular.
 
 ## Qué no demuestra
 
