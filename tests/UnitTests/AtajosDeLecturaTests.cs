@@ -1,0 +1,68 @@
+using System.Text.RegularExpressions;
+
+namespace ResidApp.UnitTests;
+
+/// <summary>
+/// Prueba «de trinquete» de los atajos que pueden esconder un fallo de lectura (regla «Fallos de lectura» de <c>CLAUDE.md</c>). Cuenta, en el código de <c>src</c>, dos formas:
+/// <c>resultado.Value ?? []</c> (una lista que no se pudo leer sale como lista vacía) y <c>resultado.Ok ? resultado.Value : null</c> (un dato que no se pudo leer sale como «no hay»).
+/// No detecta el fallo: obliga a mirar cada atajo nuevo. Solo cuenta estas dos formas (no, por ejemplo, <c>: 0</c> ni un <c>catch</c> que devuelve vacío), así que no sustituye
+/// a la prueba funcional con la lectura fallando que lleva cada lectura nueva que se muestre.
+/// </summary>
+public class AtajosDeLecturaTests
+{
+    // Cifras vigentes (2026-12-02): cada atajo está revisado, la vista distingue el vacío o el null de «no hay» y la lectura fallando tiene su prueba. Se suben a propósito, al
+    // revisar el atajo nuevo; se bajan al quitar uno (así el tope no se queda holgado y un atajo nuevo no entra a cambio de uno viejo).
+    private const int EmptyListShortcuts = 19;
+    private const int NullShortcuts = 79;
+
+    private static readonly Regex EmptyList = new(@"\.Value\s*\?\?\s*(\[\]|new\b|Array\.Empty|Enumerable\.Empty)", RegexOptions.Compiled);
+    private static readonly Regex NullOnFailure = new(@"\bOk\s*\?\s*[\w.!?]+\.Value[\w.!]*\s*:\s*null\b", RegexOptions.Compiled);
+
+    private static List<string> Occurrences(Regex pattern)
+    {
+        var src = Path.Combine(CenterTimeTests.Raiz(), "src");
+        var found = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories))
+        {
+            var relative = Path.GetRelativePath(src, file);
+            if (relative.Split(Path.DirectorySeparatorChar).Any(part => part is "obj" or "bin"))
+            {
+                continue;
+            }
+
+            var text = File.ReadAllText(file);
+            var lines = text.Split('\n');
+            foreach (var match in pattern.Matches(text).Cast<Match>())
+            {
+                var number = text.AsSpan(0, match.Index).Count('\n') + 1;
+                var line = lines[number - 1].Trim();
+                if (line.StartsWith("//") || line.StartsWith('*'))
+                {
+                    continue;
+                }
+
+                found.Add($"{relative}:{number}: {(line.Length > 170 ? line[..170] + "…" : line)}");
+            }
+        }
+
+        return found;
+    }
+
+    private static void Check(string shortcut, Regex pattern, int expected)
+    {
+        var found = Occurrences(pattern);
+        Assert.True(
+            found.Count == expected,
+            $"Atajos «{shortcut}»: hay {found.Count} y la cifra vigente es {expected}. Si has añadido uno: comprueba que la vista distingue ese resultado de «no hay» (una marca como " +
+            "Unread o Failed en el modelo, con su «No se ha podido cargar… Vuelve a intentarlo.») y que la lectura fallando tiene su prueba funcional; después sube la cifra. " +
+            "Si has quitado uno, baja la cifra. Los que hay ahora:" + Environment.NewLine + string.Join(Environment.NewLine, found));
+    }
+
+    [Fact]
+    public void No_crecen_los_atajos_de_lista_vacia_con_Value_que_pueden_esconder_un_fallo_de_lectura() =>
+        Check("resultado.Value ?? []", EmptyList, EmptyListShortcuts);
+
+    [Fact]
+    public void No_crecen_los_atajos_de_Ok_Value_o_null_que_pueden_esconder_un_fallo_de_lectura() =>
+        Check("resultado.Ok ? resultado.Value : null", NullOnFailure, NullShortcuts);
+}
