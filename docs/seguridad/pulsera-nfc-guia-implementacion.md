@@ -4,19 +4,20 @@
 
 ## 1. Qué se construye y qué no
 
-**Se construye** una vía de entrada rápida para el personal de planta en tablets compartidas: se acerca la pulsera a la tablet, se teclea un PIN y se abre una sesión **pequeña** (solo lo que una Auxiliar necesita en planta).
+**Se construye** una vía de entrada rápida para el personal de planta en tablets compartidas (y móviles de la residencia registrados como compartidos: decisión 5): se acerca la pulsera a la tablet, se teclea un PIN y se abre una sesión **pequeña** (solo lo que una Auxiliar necesita en planta).
 
-**Decisiones de Orlando (2026-11-20):**
+**Decisiones de Orlando (la 5, del 2026-12-02; las demás, del 2026-11-20):**
 
 1. **B corregida.** La pulsera solo se ofrece en tablets que Administración ha registrado como «compartidas». Por eso, antes de la pulsera se construyen **D0, D1 y D2 del ADR 0016** (apartado 3). No hace falta el filtrado general de aparatos (D3 a D5).
 2. **Pulsera NTAG 424 DNA.** Se descarta la llave FIDO2 con NFC (queda como opción futura). ResidApp custodia el PIN.
 3. **Solo el perfil Auxiliar**, ligada al ámbito de su centro. Nunca Plataforma, Administración, Dirección Clínica ni Familiar. Enfermería y Medicina quedan fuera de la primera versión.
 4. **Voluntaria** y **apagada por defecto** en cada centro. No sustituye a la contraseña con código ni a la passkey: es una vía más.
 
-**Pendiente de decidir (2026-12-02): la pulsera en móviles.** Técnicamente vale cualquier Android con NFC y Chrome, pero el criterio de la lectura del DPO es «aparato **compartido registrado**», no la forma. Propuesta de Claude, sin decidir por Orlando:
-
-- **Móvil de la residencia registrado como compartido: sí encaja** (el ADR 0016, decisión 3, ya incluye «móviles de la residencia» entre los compartidos). Hoy esta guía dice «tablets»; ampliarlo es decisión de Orlando.
-- **Móvil personal: no en la primera versión.** En un móvil propio la passkey con huella es más rápida y resiste a una web falsa, que la pulsera no; permitirla exigiría los aparatos personales del ADR 0016 (D3 a D6, sin construir, con sus garantías G1 a G13) y es donde más se acerca el control laboral (un móvil personal más una hora de entrada localiza a la persona). La **pegatina de la cama** sí vale en cualquier móvil con sesión abierta, porque identifica una cama y no abre sesión.
+5. **La pulsera en móviles — decidido por Orlando (2026-12-02).** Técnicamente vale cualquier Android con NFC y Chrome, pero el criterio es «aparato **compartido registrado**», no la forma:
+   - **Tablets y móviles de la residencia, registrados como compartidos: sí** (el ADR 0016, decisión 3, ya incluye «móviles de la residencia» entre los compartidos). En el resto de este documento, «tablet» incluye esos móviles.
+   - **Móvil personal: no en la primera versión.** En un móvil propio la passkey con huella es más rápida y resiste a una web falsa, que la pulsera no; permitirla exigiría los aparatos personales del ADR 0016 (D3 a D6, sin construir, con sus garantías G1 a G13) y es donde más se acerca el control laboral (un móvil personal más una hora de entrada localiza a la persona).
+   - La **pegatina de la cama** sí vale en cualquier móvil con sesión abierta, porque identifica una cama y no abre sesión.
+   - **Pendiente de `dpo-residapp`, antes del primer script:** su lectura solo habla de tablets y valora la web falsa (R10) como riesgo bajo «en tablets compartidas dedicadas». Un móvil de la residencia se lleva encima y puede no ser dedicado, así que hay que confirmar que esa conclusión se mantiene y si hace falta alguna condición más.
 
 **No se construye (y no se debe colar):** un registro de «quién acercó la pulsera, cuándo y en qué tablet» (sería un control de horarios y ubicación del personal), una pulsera de invitado o de préstamo, ni un uso como registro de jornada (Estatuto de los Trabajadores, art. 34.9: es otra finalidad, con otra base).
 
