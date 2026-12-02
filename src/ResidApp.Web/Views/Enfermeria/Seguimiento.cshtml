@@ -180,7 +180,11 @@
             <p class="text-muted">El seguimiento sigue visible aunque nadie confirme la recepción.</p>
             <div class="mb-3">
                 <label for="transferir-equipo" class="form-label">Equipo entrante</label>
-                @if (Model.Teams.Count == 0)
+                @if (Model.Teams is null)
+                {
+                    <p class="text-danger mb-0" id="transferir-equipo" role="alert">No se han podido cargar los equipos de la unidad, así que ahora no se puede transferir. Vuelve a intentarlo.</p>
+                }
+                else if (Model.Teams.Count == 0)
                 {
                     <p class="text-muted mb-0" id="transferir-equipo">
                         La unidad del residente no tiene equipos activos. Pide a Administración que cree uno para poder transferir.
@@ -199,9 +203,12 @@
             </div>
             <label for="transferir-nota" class="form-label">Nota de continuidad</label>
             <textarea id="transferir-nota" name="Form.Texto" class="form-control mb-3" rows="3">@transferencia.Texto</textarea>
-            <div class="d-grid d-md-flex justify-content-md-end">
-                <button type="submit" class="btn btn-outline-primary btn-lg">Transferir</button>
-            </div>
+            @if (Model.Teams is not null)
+            {
+                <div class="d-grid d-md-flex justify-content-md-end">
+                    <button type="submit" class="btn btn-outline-primary btn-lg">Transferir</button>
+                </div>
+            }
         </form>
     </div>
 </div>

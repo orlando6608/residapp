@@ -32,6 +32,10 @@
 {
     <div class="alert alert-danger" role="alert">@error</div>
 }
+@if (Model.PreviousUnitUnread)
+{
+    <div class="alert alert-danger" role="alert">No se ha podido comprobar si hay episodios cerrados de una unidad anterior. Vuelve a intentarlo.</div>
+}
 @if (Model.PreviousUnit is not null)
 {
     <partial name="_HistorialUnidadAnterior" model="Model.PreviousUnit" />

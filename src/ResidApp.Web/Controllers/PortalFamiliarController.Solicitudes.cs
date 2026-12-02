@@ -3,6 +3,7 @@ using ResidApp.Application.Errors;
 using ResidApp.Application.UseCases;
 using ResidApp.Shared;
 using ResidApp.Web.Models;
+using ResidApp.Web.Security;
 
 namespace ResidApp.Web.Controllers;
 
@@ -96,6 +97,13 @@ public sealed partial class PortalFamiliarController
         if (Scope() is not { } scope)
         {
             return ScopeRedirect(Url.Action(nameof(Solicitud), new { linkId, solicitudId }));
+        }
+
+        // Sin la zona del centro, la hora que ha leído la familia puede no ser la propuesta: no se acepta.
+        if (UnreadCenterData.ZoneUnread(HttpContext))
+        {
+            TempData["Error"] = "No se ha podido comprobar la hora de tu centro, así que no se ha aceptado la propuesta. Vuelve a intentarlo.";
+            return RedirectToAction(nameof(Solicitud), new { linkId, solicitudId });
         }
 
         var result = await requests.AcceptAsync(Query(scope), linkId, solicitudId, ct);

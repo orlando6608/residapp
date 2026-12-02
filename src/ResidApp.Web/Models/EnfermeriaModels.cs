@@ -347,7 +347,7 @@ public sealed record IniciarSeguimientoViewModel(PendingChangeDetail Event, Inic
 /// <summary>ENF-08/ENF-09: el seguimiento del evento y, tras un error, lo escrito en el formulario que
 /// falló (Form.Tipo) para no perderlo.</summary>
 public sealed record SeguimientoViewModel(
-    PendingChangeDetail Event, SeguimientoAccionFormModel? Form, IReadOnlyList<TransferTeam> Teams)
+    PendingChangeDetail Event, SeguimientoAccionFormModel? Form, IReadOnlyList<TransferTeam>? Teams)
 {
     public SeguimientoAccionFormModel FormFor(FollowUpActionType tipo) =>
         Form is { } form && form.Tipo == tipo
@@ -706,4 +706,4 @@ public sealed class CorregirComunicacionFormModel
     public string? Texto { get; set; }
 }
 
-public sealed record CorregirComunicacionViewModel(PendingFamilyCommunicationSummary Item, CorregirComunicacionFormModel Form);
+public sealed record CorregirComunicacionViewModel(PendingFamilyCommunicationSummary? Item, CorregirComunicacionFormModel Form);

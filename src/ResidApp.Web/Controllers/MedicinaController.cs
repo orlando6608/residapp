@@ -79,7 +79,12 @@ public sealed class MedicinaController(
     /// <summary>Corregir un comunicado a la familia hasta que se publique (CJ, 2026-10-10; script 0049).</summary>
     public async Task<IActionResult> CorregirComunicacion(Guid comunicadoId, CancellationToken ct)
     {
-        var item = await FindCommunicationAsync(comunicadoId, ct);
+        var (item, failure) = await FindCommunicationAsync(comunicadoId, ct);
+        if (failure is not null)
+        {
+            TempData["Error"] = FamilyCommunicationReadFailure.OnOpen(failure);
+            return RedirectToAction(nameof(Comunicaciones));
+        }
         if (item is null || !FamilyCommunicationSchedule.CanCorrect(item.ScheduledAt, item.PublishedEarlyAt, DateTimeOffset.UtcNow))
         {
             TempData["Error"] = "Ese comunicado ya no se puede corregir: ya llegó su hora de publicación o ya está publicado.";
@@ -96,7 +101,12 @@ public sealed class MedicinaController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CorregirComunicacion([Bind(Prefix = "Form")] CorregirComunicacionFormModel form, CancellationToken ct)
     {
-        var item = await FindCommunicationAsync(form.ComunicadoId, ct);
+        var (item, failure) = await FindCommunicationAsync(form.ComunicadoId, ct);
+        if (failure is not null)
+        {
+            ModelState.AddModelError(string.Empty, FamilyCommunicationReadFailure.OnSend(failure));
+            return View(new CorregirComunicacionViewModel(null, form));
+        }
         if (item is null)
         {
             return RedirectToAction(nameof(Comunicaciones));
@@ -125,17 +135,17 @@ public sealed class MedicinaController(
         return View(new CorregirComunicacionViewModel(item, form));
     }
 
-    private async Task<PendingFamilyCommunicationSummary?> FindCommunicationAsync(Guid communicationId, CancellationToken ct)
+    private async Task<(PendingFamilyCommunicationSummary? Item, ApplicationFailure? Failure)> FindCommunicationAsync(Guid communicationId, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
         if (activeScope is null)
         {
-            return null;
+            return (null, null);
         }
 
         var result = await listFamilyCommunications.ExecuteAsync(
             new ListPendingFamilyCommunicationsCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId)), ct);
-        return result.Ok ? result.Value!.FirstOrDefault(c => c.CommunicationId == communicationId) : null;
+        return result.Ok ? (result.Value!.FirstOrDefault(c => c.CommunicationId == communicationId), null) : (null, result.Error);
     }
 
     /// <summary>MED-02: bandeja de escalados (pendientes y en valoración médica), del más antiguo al más reciente.</summary>
@@ -1034,7 +1044,7 @@ public sealed class MedicinaController(
         var previousUnit = await transferHistory.CountAsync(
             new CountTransferHistoryCommand(scope.ProfileScopeId, centroId, resident.ResidentId, SystemProfile.Medicina), ct);
         return View("~/Views/Shared/Historial.cshtml",
-            ResidentHistoryViewModel.From(resident, events, baselines, nameof(Escalado), previousUnit.Ok ? previousUnit.Value : 0));
+            ResidentHistoryViewModel.From(resident, events, baselines, nameof(Escalado), previousUnit));
     }
 
     /// <summary>Historial tras un traslado (CJ, tercera tanda 5.2 C; 0077): pide con un motivo los episodios cerrados de la unidad anterior del residente.
@@ -1106,7 +1116,7 @@ public sealed class MedicinaController(
         var previousUnit = await transferHistory.CountAsync(
             new CountTransferHistoryCommand(scope.ProfileScopeId, CenterId.From(scope.CenterId), resident.ResidentId, SystemProfile.Medicina), ct);
         return View("~/Views/Shared/LineaTemporal.cshtml",
-            new ResidentTimelineViewModel(resident, timeline.Ok ? timeline.Value : null, nameof(Escalado), previousUnit.Ok ? previousUnit.Value : 0));
+            new ResidentTimelineViewModel(resident, timeline.Ok ? timeline.Value : null, nameof(Escalado), previousUnit.Ok ? previousUnit.Value : 0, !previousUnit.Ok));
     }
 
     /// <summary>MED-18: evento propio de Medicina. Al guardar nace ya en valoración médica, iniciada por quien
@@ -1188,12 +1198,12 @@ public sealed class MedicinaController(
         return !findResult.Ok || findResult.Value is null ? null : (activeScope, findResult.Value);
     }
 
-    /// <summary>Los equipos activos de la unidad del evento, para elegir el entrante de una transferencia; sin ellos, no se puede transferir.</summary>
-    private async Task<IReadOnlyList<TransferTeam>> TransferTeamsAsync(Guid eventId, CancellationToken ct)
+    /// <summary>Los equipos activos de la unidad del evento, para elegir el entrante de una transferencia; sin ellos, no se puede transferir. Null: no se han podido leer.</summary>
+    private async Task<IReadOnlyList<TransferTeam>?> TransferTeamsAsync(Guid eventId, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
         var result = await service.ListTransferTeamsAsync(
             new ListTransferTeamsQuery(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), eventId), ct);
-        return result.Value ?? [];
+        return result.Ok ? result.Value : null;
     }
 }

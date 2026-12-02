@@ -7,11 +7,15 @@
     var item = Model.Item;
 }
 
-<p class="text-muted">
-    @item.ResidentDisplayName · @(item.UnitName ?? "Sin unidad"). Puedes corregir el texto y el tipo hasta que se publique, el
-    @CenterTime.Local(item.ScheduledAt).ToString("g"), o hasta que Administración o Dirección Clínica lo publiquen antes. Después ya no se puede cambiar.
-    Cada corrección queda en la auditoría; la familia verá solo el texto vigente, firmado como «@FamilyCommunicationChoice.VisibleAuthor».
-</p>
+@* Sin item (no se ha podido leer al enviar) lo dice el resumen de errores y solo queda lo escrito. *@
+@if (item is not null)
+{
+    <p class="text-muted">
+        @item.ResidentDisplayName · @(item.UnitName ?? "Sin unidad"). Puedes corregir el texto y el tipo hasta que se publique, el
+        @CenterTime.Local(item.ScheduledAt).ToString("g"), o hasta que Administración o Dirección Clínica lo publiquen antes. Después ya no se puede cambiar.
+        Cada corrección queda en la auditoría; la familia verá solo el texto vigente, firmado como «@FamilyCommunicationChoice.VisibleAuthor».
+    </p>
+}
 <div asp-validation-summary="All" class="text-danger"></div>
 
 <form asp-action="CorregirComunicacion" method="post">

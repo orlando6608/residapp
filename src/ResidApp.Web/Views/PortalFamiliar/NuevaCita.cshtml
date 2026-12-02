@@ -63,6 +63,10 @@ else
         </p>
     }
 
+    @if (Model.Slots is null && Model.Team is not null && Model.Modality is not null)
+    {
+        <div class="alert alert-danger" role="alert">No se han podido cargar los huecos libres. Vuelve a intentarlo.</div>
+    }
     @if (Model.Slots is { } slots)
     {
         <h2 class="h5">Huecos libres: @AppointmentDisplay.Label(Model.Team!.Value) · @AppointmentDisplay.Label(Model.Modality!.Value)</h2>

@@ -31,7 +31,8 @@
     <div class="alert alert-danger" role="alert">@error</div>
 }
 
-@if (Model.Draft is null)
+@* Sin leer el borrador no se ofrece crearlo, porque solo puede haber uno: el aviso va arriba. *@
+@if (Model.Draft is null && !Model.Unread)
 {
     <div class="card">
         <div class="card-body">
@@ -66,7 +67,7 @@
         </div>
     </div>
 }
-else
+else if (Model.Draft is not null)
 {
     <div class="card mb-3">
         <div class="card-body">

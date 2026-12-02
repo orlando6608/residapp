@@ -217,7 +217,8 @@
       "dudas": [
         { "p": "«La unidad del residente no tiene equipos activos. Pide a Administración que cree uno para poder transferir.»", "r": "Sin equipo entrante no se puede transferir. Pide a Administración que cree uno o usa «Conservar»." },
         { "p": "«Para reprogramar indica una nueva fecha o criterio y justifica el cambio.»", "r": "Rellena la fecha o el criterio nuevos, y la «Justificación»." },
-        { "p": "«Este evento ya tuvo su seguimiento médico: cada evento admite uno.»", "r": "No se puede abrir un segundo seguimiento; usa una indicación o cierra el evento." }
+        { "p": "«Este evento ya tuvo su seguimiento médico: cada evento admite uno.»", "r": "No se puede abrir un segundo seguimiento; usa una indicación o cierra el evento." },
+        { "p": "«No se han podido cargar los equipos de la unidad, así que ahora no se puede transferir. Vuelve a intentarlo.» y no está el botón «Transferir».", "r": "No se ha podido leer: no significa que la unidad no tenga equipos. Vuelve a abrir el seguimiento o usa «Conservar»." }
       ],
       "rutas": ["Medicina/Conducta", "Medicina/IniciarSeguimiento", "Medicina/Seguimientos", "Medicina/Seguimiento"],
       "mensajes": [
@@ -225,7 +226,8 @@
         "Transferencia registrada. El equipo entrante puede confirmar la recepción.",
         "La unidad del residente no tiene equipos activos. Pide a Administración que cree uno para poder transferir.",
         "Para reprogramar indica una nueva fecha o criterio y justifica el cambio.",
-        "Este evento ya tuvo su seguimiento médico: cada evento admite uno."
+        "Este evento ya tuvo su seguimiento médico: cada evento admite uno.",
+        "No se han podido cargar los equipos de la unidad, así que ahora no se puede transferir. Vuelve a intentarlo."
       ],
       "manual": { "id": "seguimientos-medicina", "titulo": "Seguimiento médico y continuidad entre turnos" },
       "flujo": { "id": "episodio", "titulo": "Cuando algo cambia: el episodio" }
@@ -400,7 +402,9 @@
         { "p": "«Ese comunicado ya no se puede corregir: ya llegó su hora de publicación o ya está publicado.»", "r": "Desde Medicina ya no se cambia. Administración o Dirección Clínica pueden publicar una corrección que se ve junto a la original, o retirarlo." },
         { "p": "«No se ha guardado: alguien lo corrigió antes o ya llegó su hora de publicación.»", "r": "Vuelve a la lista para ver el estado actual. Lo que escribiste sigue en la pantalla por si quieres copiarlo." },
         { "p": "«No hay comunicaciones familiares en los últimos 30 días.»", "r": "No hay ninguna en la lista; se crean al cerrar un evento con «Preparar comunicación» (MED-09)." },
-        { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya comunicaciones. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." }
+        { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya comunicaciones. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." },
+        { "p": "«Ahora mismo no se puede leer ese comunicado. Vuelve a intentarlo.» al pulsar «Corregir».", "r": "No se ha podido leer: no significa que ya esté publicado. Vuelves a la lista; pulsa «Corregir» otra vez." },
+        { "p": "«Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo.» al pulsar «Guardar la corrección».", "r": "No se ha guardado. Sigues en el formulario, sin los datos del residente ni la hora de publicación. Vuelve a pulsar «Guardar la corrección»." }
       ],
       "rutas": ["Medicina/Index", "Medicina/Comunicaciones", "Medicina/CorregirComunicacion"],
       "mensajes": [
@@ -409,7 +413,9 @@
         "No se ha guardado: alguien lo corrigió antes o ya llegó su hora de publicación.",
         "No hay comunicaciones familiares en los últimos 30 días.",
         "No se ha podido completar la operación.",
-        "No se puede acceder a esta operación."
+        "No se puede acceder a esta operación.",
+        "Ahora mismo no se puede leer ese comunicado. Vuelve a intentarlo.",
+        "Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo."
       ],
       "manual": { "id": "valoracion-medica", "titulo": "Valoración médica, indicaciones y cierre médico" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }
@@ -436,12 +442,14 @@
       "dudas": [
         { "p": "«Elige para qué los necesitas; con «Otro motivo», escribe cuál…»", "r": "Falta el motivo, o has elegido «Otro motivo» sin escribir cuál. No escribas datos de salud ni nombres de personas." },
         { "p": "«No se pueden abrir los episodios de la unidad anterior de este residente.»", "r": "No se pudo declarar la petición. Si crees que es un error, avisa a Administración." },
-        { "p": "El informe de derivación en PDF no se abre desde aquí.", "r": "Es así: el PDF de un episodio de una unidad anterior no se abre por este camino." }
+        { "p": "El informe de derivación en PDF no se abre desde aquí.", "r": "Es así: el PDF de un episodio de una unidad anterior no se abre por este camino." },
+        { "p": "«No se ha podido comprobar si hay episodios cerrados de una unidad anterior. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no los haya. Mientras salga el aviso no puedes pedirlos; vuelve a abrir el historial o la línea temporal." }
       ],
       "rutas": ["Medicina/Residente", "Medicina/Historial", "Medicina/LineaTemporal", "Medicina/VersionBasal", "Medicina/PedirHistorialAnterior"],
       "mensajes": [
         "Elige para qué los necesitas; con «Otro motivo», escribe cuál",
-        "No se pueden abrir los episodios de la unidad anterior de este residente."
+        "No se pueden abrir los episodios de la unidad anterior de este residente.",
+        "No se ha podido comprobar si hay episodios cerrados de una unidad anterior. Vuelve a intentarlo."
       ],
       "manual": { "id": "historial", "titulo": "Historial y línea temporal del residente" },
       "flujo": { "id": "estancia", "titulo": "La estancia cambia: traslado, ingreso y baja" }
@@ -476,7 +484,8 @@
         { "p": "No puedo firmar un borrador creado por otra persona.", "r": "Solo firma la cuenta que lo creó, con el mismo perfil: si lo empezó otra persona, que lo firme ella." },
         { "p": "«Has cambiado de perfil o de centro en otra pestaña, así que no se ha guardado nada…»", "r": "Cambiaste de perfil o de centro en otra pestaña del mismo navegador mientras tenías el basal abierto, y el perfil activo es uno solo para todas las pestañas. No se guardó nada. Elige otra vez, con «Cambiar ámbito», el perfil con el que empezaste y repite el paso." },
         { "p": "La ficha dice que mi borrador de basal se canceló por un traslado de unidad.", "r": "Alguien trasladó al residente de unidad mientras el borrador seguía a medias, y un borrador no pasa de una unidad a otra. Crea el basal de nuevo en la unidad de destino." },
-        { "p": "La ficha dice «No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no se haya cancelado ninguno. Vuelve a abrir la ficha." }
+        { "p": "La ficha dice «No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no se haya cancelado ninguno. Vuelve a abrir la ficha." },
+        { "p": "«No se ha podido cargar el borrador del basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tengas un borrador. No sale «Crear borrador» (solo puede haber uno por residente). Si estabas abriendo un área, el Barthel o la confirmación, vuelves a «Estado basal». Ábrelo otra vez desde la ficha del residente." }
       ],
       "rutas": ["Medicina/Residente", "EnfermeriaBasal/Draft", "EnfermeriaBasal/Area", "EnfermeriaBasal/Barthel", "EnfermeriaBasal/Confirmar", "Baseline/Sign", "EnfermeriaBasal/CrearBorrador", "EnfermeriaBasal/CancelarBorrador"],
       "mensajes": [
@@ -487,7 +496,8 @@
         "Indica un motivo para cancelar el borrador.",
         "No se ha podido cargar el estado basal. Vuelve a intentarlo.",
         "No se ha podido comprobar si puedes preparar el basal de este residente. Vuelve a intentarlo.",
-        "No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo."
+        "No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.",
+        "No se ha podido cargar el borrador del basal. Vuelve a intentarlo."
       ],
       "manual": { "id": "firmar-basal", "titulo": "Crear, completar y firmar el estado basal" },
       "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }
