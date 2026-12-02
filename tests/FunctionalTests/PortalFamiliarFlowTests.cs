@@ -686,6 +686,19 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
     }
 
     [Fact]
+    public async Task ElAvisoDeNuevaCita_SaleDeUnaClaveDelServidor_NoDeLoQueTraigaLaDireccion_ConLaAppEntera()
+    {
+        var (_, _, family, _, requestsUrl, _) = await PendingRequestAsync("Residente Aviso Clave", "Madre Aviso Clave");
+        var newUrl = $"{requestsUrl[..requestsUrl.LastIndexOf('/')]}/Citas/Nueva?equipo=Medico&modalidad=Presencial";
+
+        var forged = WebUtility.HtmlDecode(await BodyAsync(await family.GetAsync($"{newUrl}&aviso={Uri.EscapeDataString("Texto inventado en la dirección")}")));
+        Assert.DoesNotContain("Texto inventado en la dirección", forged);
+
+        var known = WebUtility.HtmlDecode(await BodyAsync(await family.GetAsync($"{newUrl}&aviso=hueco-ocupado")));
+        Assert.Contains("<div class=\"alert alert-danger\" role=\"alert\">Ese hueco ya no está libre. Elige otro.</div>", known);
+    }
+
+    [Fact]
     public async Task SinElTipoDelCentro_ElPortalFamiliarLoDice_ConLaAppEntera()
     {
         var (seed, _, family, _, requestsUrl, _) = await PendingRequestAsync("Residente Tipo Sin Leer", "Madre Tipo Sin Leer");

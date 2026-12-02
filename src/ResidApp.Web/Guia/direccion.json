@@ -336,7 +336,8 @@
         { "p": "«No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo.»", "r": "No se ha podido leer si ya habías declarado la finalidad de este residente, así que no se sabe si tienes una vigente y no se te pide otra. No salen la finalidad, la justificación ni **Consultar**. No significa que la declaración haya caducado. Vuelve a abrir la consulta de ese residente; si te las pide, tendrás que escribirlas de nuevo." },
         { "p": "«No se ha podido comprobar la declaración de acceso de este residente, así que no se ha hecho la consulta. Vuelve a intentarlo.»", "r": "Ha fallado la lectura al pulsar **Consultar**: no se ha hecho la consulta ni queda registrada ninguna declaración nueva. Vuelve a abrir la consulta de ese residente y repítela." },
         { "p": "«No se ha podido cargar la finalidad declarada de esta consulta. Vuelve a intentarlo.»", "r": "La consulta sí se ha hecho y queda en la auditoría: ves su resultado. Lo que no se ha podido leer es la finalidad que acabas de declarar, así que no sale la finalidad declarada ni «Consultar otro recurso de este residente». Para seguir con ese residente, pulsa **Nueva consulta** y vuelve a elegirlo." },
-        { "p": "«No se ha podido cargar la lista de residentes. Vuelve a intentarlo.»", "r": "No se ha podido leer la lista de residentes de tu ámbito: no significa que no haya residentes. No sale el desplegable «Residente»; vuelve a abrir la pantalla." }
+        { "p": "«No se ha podido cargar la lista de residentes. Vuelve a intentarlo.»", "r": "No se ha podido leer la lista de residentes de tu ámbito: no significa que no haya residentes. No sale el desplegable «Residente»; vuelve a abrir la pantalla." },
+        { "p": "«No se ha podido abrir el informe. Si la declaración de acceso de este residente ha caducado, indica de nuevo la finalidad y la justificación.» al pulsar **Abrir PDF**.", "r": "El PDF no se ha abierto y vuelves a la consulta de ese residente. El aviso no dice el motivo. Si la pantalla te pide de nuevo la finalidad y la justificación, la declaración había terminado (vale una hora): escríbelas, elige otra vez «Informes de derivación firmados», pulsa **Consultar** y abre el PDF. Si no te las pide, pulsa **Consultar** con «Informes de derivación firmados» y **Abrir PDF** otra vez; si sigue sin abrirse, avisa a quien da soporte a ResidApp." }
       ],
       "rutas": ["Direccion/Index", "Baseline/Direction", "Baseline/InformeDerivacion"],
       "mensajes": [
@@ -346,7 +347,8 @@
         "No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo.",
         "No se ha podido comprobar la declaración de acceso de este residente, así que no se ha hecho la consulta. Vuelve a intentarlo.",
         "No se ha podido cargar la finalidad declarada de esta consulta. Vuelve a intentarlo.",
-        "No se ha podido cargar la lista de residentes. Vuelve a intentarlo."
+        "No se ha podido cargar la lista de residentes. Vuelve a intentarlo.",
+        "No se ha podido abrir el informe. Si la declaración de acceso de este residente ha caducado, indica de nuevo la finalidad y la justificación."
       ],
       "manual": { "id": "consulta-direccion", "titulo": "Consultar el histórico de basal" },
       "flujo": { "id": "direccion", "titulo": "Dirección Clínica mira el conjunto" }

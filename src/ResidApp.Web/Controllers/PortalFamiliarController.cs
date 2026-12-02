@@ -106,6 +106,16 @@ public sealed partial class PortalFamiliarController(
         return solicitudes.Ok ? View(new PortalFamiliarCitasViewModel(result.Value!, solicitudes.Value)) : Failure(solicitudes.Error!);
     }
 
+    /// <summary>Los avisos de «Nueva cita» viajan en la dirección como una clave y el texto lo escribe el servidor: un enlace preparado no puede enseñar a la familia un mensaje que ResidApp no ha escrito.</summary>
+    private static readonly Dictionary<string, string> NewAppointmentNotices = new()
+    {
+        ["hueco-ocupado"] = "Ese hueco ya no está libre. Elige otro.",
+        ["hora-revisar"] = "No se ha podido comprobar la hora de tu centro, así que no se ha podido revisar la cita. Vuelve a intentarlo.",
+        ["hora-reservar"] = "No se ha podido comprobar la hora de tu centro, así que no se ha confirmado la cita. Vuelve a intentarlo.",
+        ["hora-cambiar"] = "No se ha podido comprobar la hora de tu centro, así que no se ha cambiado la cita. Vuelve a intentarlo.",
+        ["no-confirmada"] = "No se ha podido confirmar: el hueco ya no está libre, ya tienes una cita próxima con ese equipo o ya no se puede cambiar. Elige otro hueco o revisa tus citas.",
+    };
+
     /// <summary>Elegir equipo y modalidad y ver los huecos libres; con <paramref name="reprogramar"/>, mover una cita propia (mismo equipo y modalidad).</summary>
     [HttpGet("Residente/{linkId:guid}/Citas/Nueva")]
     public async Task<IActionResult> NuevaCita(
@@ -148,7 +158,7 @@ public sealed partial class PortalFamiliarController(
             slots = listed.Value;
         }
 
-        return View(new PortalFamiliarNuevaCitaViewModel(home.Value!.Resident, home.Value, equipo, modalidad, slots, moving, aviso));
+        return View(new PortalFamiliarNuevaCitaViewModel(home.Value!.Resident, home.Value, equipo, modalidad, slots, moving, aviso is null ? null : NewAppointmentNotices.GetValueOrDefault(aviso)));
     }
 
     /// <summary>Revisar el hueco elegido antes de confirmar (CIT-D02). Cada visita trae una operación nueva: la doble pulsación del botón de confirmar es
@@ -167,7 +177,7 @@ public sealed partial class PortalFamiliarController(
             return RedirectToAction(nameof(NuevaCita), new
             {
                 linkId, equipo, modalidad, reprogramar,
-                aviso = "No se ha podido comprobar la hora de tu centro, así que no se ha podido revisar la cita. Vuelve a intentarlo.",
+                aviso = "hora-revisar",
             });
         }
 
@@ -188,7 +198,7 @@ public sealed partial class PortalFamiliarController(
 
         if (slot is null)
         {
-            return RedirectToAction(nameof(NuevaCita), new { linkId, equipo, modalidad, reprogramar, aviso = "Ese hueco ya no está libre. Elige otro." });
+            return RedirectToAction(nameof(NuevaCita), new { linkId, equipo, modalidad, reprogramar, aviso = "hueco-ocupado" });
         }
 
         var moving = reprogramar is { } id ? home.Value!.Appointments.FirstOrDefault(a => a.Id == id) : null;
@@ -210,9 +220,7 @@ public sealed partial class PortalFamiliarController(
             return RedirectToAction(nameof(NuevaCita), new
             {
                 linkId, equipo, modalidad, reprogramar,
-                aviso = reprogramar is null
-                    ? "No se ha podido comprobar la hora de tu centro, así que no se ha confirmado la cita. Vuelve a intentarlo."
-                    : "No se ha podido comprobar la hora de tu centro, así que no se ha cambiado la cita. Vuelve a intentarlo.",
+                aviso = reprogramar is null ? "hora-reservar" : "hora-cambiar",
             });
         }
 
@@ -231,7 +239,7 @@ public sealed partial class PortalFamiliarController(
             return RedirectToAction(nameof(NuevaCita), new
             {
                 linkId, equipo, modalidad, reprogramar,
-                aviso = "No se ha podido confirmar: el hueco ya no está libre, ya tienes una cita próxima con ese equipo o ya no se puede cambiar. Elige otro hueco o revisa tus citas.",
+                aviso = "no-confirmada",
             });
         }
 

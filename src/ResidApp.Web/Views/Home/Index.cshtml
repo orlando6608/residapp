@@ -77,7 +77,7 @@ else
             <a asp-controller="Administracion" asp-action="Panel" class="card text-decoration-none h-100">
                 <div class="card-body">
                     <h2 class="h5 card-title d-flex align-items-center gap-2"><partial name="_Icono" model='"indicadores"' />Panel de gestión</h2>
-                    <p class="card-text text-muted mb-0">Cifras y gráficos de @(ResidApp.Domain.Platform.CurrentCenterService.IsDayCenter ? "" : "ocupación, ")altas y bajas, citas y autorizaciones de familiares.</p>
+                    <p class="card-text text-muted mb-0">Cifras y gráficos de @(ResidApp.Domain.Platform.CurrentCenterService.IsDayCenter || ResidApp.Web.Security.UnreadCenterData.TypeUnread(Context) ? "" : "ocupación, ")altas y bajas, citas y autorizaciones de familiares.</p>
                 </div>
             </a>
         </div>
