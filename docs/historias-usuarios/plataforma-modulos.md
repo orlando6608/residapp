@@ -6,6 +6,8 @@ Plataforma es el perfil del proveedor (ResidApp): provisiona los centros y, desd
 
 Cada historia sigue el formato "Como [perfil], quiero..., para...", e incluye criterios de aceptación verificables en lenguaje llano.
 
+**Criterio de aceptación común a toda historia que muestra datos (fallos de lectura):** si un dato no se ha podido leer, la pantalla no lo muestra como si no existiera (ni lista vacía, ni cero, ni «No hay…», ni un bloque que desaparece): dice «No se ha podido cargar… Vuelve a intentarlo.» y no ofrece acciones que escriban o sustituyan ese dato. La regla completa y sus excepciones están en `CLAUDE.md`, apartado «Fallos de lectura»; cada historia la cumple aunque no la repita.
+
 ## Historias de usuario
 
 ### 1. Activar o renovar un módulo en un centro

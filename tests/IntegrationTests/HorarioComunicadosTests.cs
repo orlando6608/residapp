@@ -143,6 +143,43 @@ public class HorarioComunicadosTests
         Assert.Contains("CK_chc_margen", margin.Message);
     }
 
+    [Fact]
+    public async Task SiLaZonaDelCentroNoSeResuelveAlCerrar_NoSeCierraElEventoNiSeCreaElComunicado()
+    {
+        var (enfermera, _, eventId) = await EnfermeriaApplicationServiceTests.SeedOwnEventAsync();
+        var revision = await EnfermeriaApplicationServiceTests.StartAndSaveAsync(enfermera, eventId);
+        // La zona vigente del centro es una del catálogo (inactiva) que este servidor no conoce: la hora de publicación no se puede calcular.
+        var operatorId = Guid.NewGuid();
+        var operatorSubject = $"test-zona-{Guid.NewGuid():N}"[..28];
+        using (var admin = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await admin.ExecuteAsync("""
+                IF NOT EXISTS (SELECT 1 FROM dbo.zonas_horarias WHERE codigo = N'Test/Desconocida')
+                    INSERT INTO dbo.zonas_horarias (codigo, nombre_windows, etiqueta, orden, activa) VALUES (N'Test/Desconocida', N'GMT Standard Time', N'Zona desconocida de pruebas', 98, 0);
+                INSERT INTO dbo.cuentas (id, sujeto_externo, nombre_visible, estado, creado_en) VALUES (@operatorId, @operatorSubject, N'Operador de zonas', 'ACTIVE', SYSUTCDATETIME());
+                INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+                VALUES (NEWID(), @operatorId, @platformId, 'PLATAFORMA', 'ACTIVE', SYSUTCDATETIME(), @operatorId)
+                """, new { operatorId, operatorSubject, platformId = ResidApp.Domain.Platform.PlatformCenter.Id });
+        }
+
+        using (var platform = await TestDatabase.PlatformFactoryFor(operatorSubject).OpenAsync())
+        {
+            await platform.ExecuteAsync("""
+                INSERT INTO dbo.zonas_centro (id, centro_id, numero, zona_codigo, motivo_codigo, franjas_afectadas, citas_afectadas, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                VALUES (NEWID(), @centerId, 1, N'Test/Desconocida', 'ALTA', 0, 0, @operatorId, 'PLATAFORMA', SYSUTCDATETIME())
+                """, new { centerId = enfermera.CenterId.Value, operatorId });
+        }
+
+        var closed = await EnfermeriaApplicationServiceTests.BuildService(enfermera.ExternalSubject).CloseClinicalEventAsync(
+            EnfermeriaApplicationServiceTests.CloseCommand(enfermera, eventId, revision, Guid.NewGuid(),
+                FamilyCommunicationDecision.Preparar, FamilyCommunicationType.Ordinaria, "Comunicado que no debe crearse."));
+
+        Assert.False(closed.Ok);
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.comunicaciones_familiares WHERE evento_id = @eventId", new { eventId }));
+        Assert.NotEqual("CERRADO", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId }));
+    }
+
     private static async Task<Guid> CloseWithCommunicationAsync(SeededProfile enfermera, Guid eventId, string text)
     {
         var revision = await EnfermeriaApplicationServiceTests.StartAndSaveAsync(enfermera, eventId);

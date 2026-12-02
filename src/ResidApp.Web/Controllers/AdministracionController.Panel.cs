@@ -39,6 +39,8 @@ public sealed partial class AdministracionController
         return View(new AdministrationPanelViewModel(
             period, CenterTime.Now, occupancy.Value, movements.Value, appointments.Value, authorizations.Value, attention.Value,
             communications.Ok ? AdministrationCommunicationsSummary.From(communications.Value!, now) : null,
-            ResidApp.Domain.Platform.CurrentCenterService.IsDayCenter));
+            ResidApp.Domain.Platform.CurrentCenterService.IsDayCenter,
+            // Sin el tipo del centro no se sabe si hay ocupación que enseñar: se dice, en lugar de pintarla como la de una Residencia.
+            ResidApp.Web.Security.UnreadCenterData.TypeUnread(HttpContext)));
     }
 }

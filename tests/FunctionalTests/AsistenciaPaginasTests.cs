@@ -154,6 +154,81 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         Assert.Equal(0, await check.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.habitaciones WHERE centro_id = @centerId", new { centerId = _centerId }));
     }
 
+    [Theory]
+    [InlineData("CentroDeDia")]
+    [InlineData("Residencia")]
+    public async Task Sin_el_tipo_del_centro_ninguna_accion_de_un_solo_tipo_se_ejecuta_y_el_Panel_no_pinta_la_ocupacion(string type)
+    {
+        var working = await LoginAdminOfNewCenterAsync(type);
+        string subject;
+        Guid unit;
+        using (var connection = await Db.OpenAsync())
+        {
+            subject = (await connection.ExecuteScalarAsync<string>(
+                "SELECT cuenta.sujeto_externo FROM dbo.cuentas cuenta JOIN dbo.ambitos_perfil perfil ON perfil.cuenta_id = cuenta.id WHERE perfil.centro_id = @centerId AND cuenta.sujeto_externo LIKE 'asis-adm-%' AND cuenta.sujeto_externo NOT LIKE 'asis-admin-%'",
+                new { centerId = _centerId }))!;
+            unit = await connection.ExecuteScalarAsync<Guid>("SELECT TOP (1) id FROM dbo.unidades WHERE centro_id = @centerId", new { centerId = _centerId });
+        }
+
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(BreakCenterType)).CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(failing, subject)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await failing.GetAsync("/ProfileScope/Select")).StatusCode);
+        var token = ExtractValue(await failing.GetStringAsync("/Administracion"), Token);
+        var resident = Guid.NewGuid();
+        var other = Guid.NewGuid();
+
+        // Cada acción de un solo tipo vuelve con el aviso del tipo ilegible, también al enviar el formulario; ninguna llega a ejecutarse.
+        async Task BlockedAsync(string method, string url, string target, params (string Name, string Value)[] fields)
+        {
+            var response = method == "GET"
+                ? await failing.GetAsync(url)
+                : await failing.PostAsync(url, new FormUrlEncodedContent(fields.Select(f => new KeyValuePair<string, string>(f.Name, f.Value)).Append(new(Token, token))));
+            Assert.True(response.StatusCode == HttpStatusCode.Redirect, $"{method} {url}: {(int)response.StatusCode}");
+            Assert.Equal(target, response.Headers.Location!.OriginalString);
+            Assert.Contains(ResidApp.Web.Security.UnreadCenterData.TypeBlocked, WebUtility.HtmlDecode(await failing.GetStringAsync(target)));
+        }
+
+        await BlockedAsync("GET", "/Asistencia", "/");
+        await BlockedAsync("GET", $"/Asistencia/Pauta?residenteId={resident}", "/");
+        await BlockedAsync("GET", "/Asistencia/Ausencias", "/");
+        await BlockedAsync("GET", "/Asistencia/Seguimiento", "/");
+        await BlockedAsync("GET", "/Asistencia/Ajustes", "/");
+        await BlockedAsync("POST", "/Asistencia/Anotar", "/", ("residenteId", resident.ToString()), ("fecha", "2026-12-01"), ("estado", "Presente"));
+        await BlockedAsync("POST", "/Asistencia/Pauta", "/", ("residenteId", resident.ToString()), ("version", "0"), ("dias", "1"));
+        await BlockedAsync("POST", "/Asistencia/RegistrarAusencia", "/", ("residenteId", resident.ToString()), ("desde", "2026-12-01"), ("hasta", "2026-12-02"), ("motivo", "Vacaciones"));
+        await BlockedAsync("POST", "/Asistencia/AnularAusencia", "/", ("ausenciaId", other.ToString()));
+        await BlockedAsync("POST", "/Asistencia/AcortarAusencia", "/", ("ausenciaId", other.ToString()), ("nuevoHasta", "2026-12-01"));
+        await BlockedAsync("POST", "/Asistencia/Ajustes", "/", ("version", "0"), ("encender", "true"), ("informada", "true"), ("eipd", "true"));
+
+        const string Structure = "/Administracion/Estructura";
+        await BlockedAsync("GET", $"/Administracion/Habitaciones?unidadId={unit}", Structure);
+        await BlockedAsync("GET", $"/Administracion/NombreHabitacion?unidadId={unit}&habitacionId={other}", Structure);
+        await BlockedAsync("GET", $"/Administracion/NombrePlaza?unidadId={unit}&plazaId={other}", Structure);
+        await BlockedAsync("POST", "/Administracion/NuevaHabitacion", Structure, ("Form.OperacionId", Guid.NewGuid().ToString()), ("Form.UnidadId", unit.ToString()), ("Form.Nombre", "Habitación inventada"));
+        await BlockedAsync("POST", "/Administracion/NuevaPlaza", Structure, ("Form.OperacionId", Guid.NewGuid().ToString()), ("Form.UnidadId", unit.ToString()), ("Form.HabitacionId", other.ToString()), ("Form.Nombre", "Plaza inventada"));
+        await BlockedAsync("POST", "/Administracion/NombreHabitacion", Structure, ("Form.UnidadId", unit.ToString()), ("Form.Id", other.ToString()), ("Form.Nombre", "Otro nombre"));
+        await BlockedAsync("POST", "/Administracion/NombrePlaza", Structure, ("Form.UnidadId", unit.ToString()), ("Form.Id", other.ToString()), ("Form.Nombre", "Otro nombre"));
+        await BlockedAsync("POST", "/Administracion/EstadoHabitacion", Structure, ("unidadId", unit.ToString()), ("habitacionId", other.ToString()), ("activa", "false"));
+        await BlockedAsync("POST", "/Administracion/EstadoPlaza", Structure, ("unidadId", unit.ToString()), ("plazaId", other.ToString()), ("activa", "false"));
+        using (var check = await Db.OpenAsync())
+        {
+            Assert.Equal(0, await check.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.habitaciones WHERE centro_id = @centerId", new { centerId = _centerId }));
+            Assert.Equal(0, await check.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.asistencia_dia WHERE centro_id = @centerId", new { centerId = _centerId }));
+        }
+
+        // El Panel de gestión no pinta como propia de una Residencia una ocupación que no se sabe si existe.
+        const string Unread = "No se ha podido comprobar el tipo de tu centro, así que no se enseña la ocupación. Vuelve a intentarlo.";
+        var panel = WebUtility.HtmlDecode(await working.GetStringAsync("/Administracion/Panel"));
+        Assert.DoesNotContain(Unread, panel);
+        Assert.Equal(type == "Residencia", panel.Contains("Ocupación actual", StringComparison.Ordinal));
+        var panelUnread = WebUtility.HtmlDecode(await failing.GetStringAsync("/Administracion/Panel"));
+        Assert.Contains(Unread, panelUnread);
+        Assert.DoesNotContain("Ocupación actual", panelUnread);
+        Assert.DoesNotContain("Ocupación", panelUnread);
+        Assert.DoesNotContain("Ocupación por unidad y edificio", panelUnread);
+        Assert.DoesNotContain("Residentes, plazas, altas", panelUnread);
+    }
+
     [Fact]
     public async Task En_un_Centro_de_Dia_la_asistencia_viene_apagada_y_Administracion_la_activa_con_las_dos_confirmaciones()
     {

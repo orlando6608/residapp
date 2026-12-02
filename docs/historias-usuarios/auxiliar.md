@@ -6,6 +6,8 @@ El Auxiliar es responsable del cierre cotidiano de cada residente que tiene asig
 
 Cada historia sigue el formato "Como Auxiliar, quiero..., para...", agrupa varios requisitos del PRD con sentido de negocio común, e incluye criterios de aceptación verificables en lenguaje llano. Para el detalle operativo paso a paso de estos flujos, ver `docs\flujos-clinicos\registro-cotidiano-auxiliar.md`.
 
+**Criterio de aceptación común a toda historia que muestra datos (fallos de lectura):** si un dato no se ha podido leer, la pantalla no lo muestra como si no existiera (ni lista vacía, ni cero, ni «No hay…», ni un bloque que desaparece): dice «No se ha podido cargar… Vuelve a intentarlo.» y no ofrece acciones que escriban o sustituyan ese dato. La regla completa y sus excepciones están en `CLAUDE.md`, apartado «Fallos de lectura»; cada historia la cumple aunque no la repita.
+
 ## Historias de usuario
 
 ### 1. Ver mis residentes asignados y su estado basal resumido
