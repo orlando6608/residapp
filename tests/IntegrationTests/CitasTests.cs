@@ -28,11 +28,28 @@ public class CitasTests
     private static readonly AppointmentModalitySetting[] AllModalities =
         [.. Enum.GetValues<AppointmentTeam>().SelectMany(team => Enum.GetValues<AppointmentModality>().Select(m => new AppointmentModalitySetting(team, m)))];
 
+    /// <summary>
+    /// El primer hueco libre cae siempre junto al límite de la antelación mínima (que se cuenta en horas enteras), porque los huecos son de 30 minutos. Si una prueba
+    /// los lista justo antes de una hora en punto o de una y media y reserva justo después, ese primer hueco ya no cumple la antelación: la reserva se rechaza o un
+    /// recuento sale con uno menos. La aplicación obra bien; por eso, a menos de un minuto del límite, la prueba espera a que pase.
+    /// </summary>
+    internal static async Task WaitPastSlotEdgeAsync()
+    {
+        var halfHour = TimeSpan.FromMinutes(30);
+        var untilEdge = halfHour - TimeSpan.FromTicks(DateTime.UtcNow.Ticks % halfHour.Ticks);
+        if (untilEdge < TimeSpan.FromMinutes(1))
+        {
+            await Task.Delay(untilEdge + TimeSpan.FromSeconds(1));
+        }
+    }
+
     /// <summary>Un centro con el servicio en reserva directa, todas las modalidades y, para los dos equipos, una franja todos los días de 08:00 a 20:00 en
-    /// citas de 30 minutos: hay huecos sea cual sea el día en que se ejecute la prueba.</summary>
+    /// citas de 30 minutos: hay huecos sea cual sea el día en que se ejecute la prueba (y no se configura a menos de un minuto de un límite de media hora: ver
+    /// <see cref="WaitPastSlotEdgeAsync"/>).</summary>
     internal static async Task ConfigureAsync(
         Setup setup, int noticeHours = 1, int horizonDays = 30, AppointmentServiceMode mode = AppointmentServiceMode.ReservaDirecta)
     {
+        await WaitPastSlotEdgeAsync();
         var admin = Admin(setup.Admin.ExternalSubject);
         var version = (await admin.ReadAsync(setup.Admin.ProfileScopeId, setup.Admin.CenterId)).Value!.Version;
         var saved = await admin.SaveSettingsAsync(new SaveAppointmentServiceCommand(
