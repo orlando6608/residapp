@@ -6,6 +6,7 @@
 @{
     ViewData["Title"] = "Consulta de Dirección Clínica";
     var declaracion = ViewBag.Declaracion as ClinicalAccessDeclaration;
+    var declaracionSinLeer = ViewBag.DeclaracionSinLeer is true;
     var residentes = ((IReadOnlyList<ResidApp.Application.Ports.ScopeResidentSummary>)ViewBag.Residentes)
         .Select(r => new SelectListItem($"{r.DisplayName} ({r.UnitName})", r.ResidentId.Value.ToString()))
         .ToList();
@@ -43,7 +44,11 @@
 
             <div class="mb-3">
                 <label asp-for="ResidenteId" class="form-label"></label>
-                @if (residentes.Count == 0)
+                @if (ViewBag.ResidentesSinLeer is true)
+                {
+                    <p class="text-danger mb-0">No se ha podido cargar la lista de residentes. Vuelve a intentarlo.</p>
+                }
+                else if (residentes.Count == 0)
                 {
                     <p class="text-muted mb-0">No hay residentes en tu ámbito.</p>
                 }
@@ -73,7 +78,7 @@
                     sigue quedando en la auditoría.
                 </div>
             }
-            else
+            else if (!declaracionSinLeer)
             {
                 <fieldset class="mb-3">
                     <legend class="form-label fs-6">Finalidad del acceso</legend>
@@ -104,9 +109,12 @@
                 </div>
             }
 
-            <div class="d-grid d-md-flex justify-content-md-end">
-                <button type="submit" class="btn btn-primary btn-lg">Consultar</button>
-            </div>
+            @if (!declaracionSinLeer)
+            {
+                <div class="d-grid d-md-flex justify-content-md-end">
+                    <button type="submit" class="btn btn-primary btn-lg">Consultar</button>
+                </div>
+            }
         </form>
     </div>
 </div>

@@ -6,8 +6,9 @@ using ResidApp.Domain.Supervision;
 namespace ResidApp.Web.Models;
 
 /// <summary>DIR-01/DIR-02: contadores por unidad del ámbito de supervisión. Failed: no se pudieron leer, así que no se puede decir que no
-/// haya nada pendiente.</summary>
-public sealed record DireccionInicioViewModel(IReadOnlyList<SupervisionUnitSummary> Units, bool CanReviewQuality = false, bool Failed = false)
+/// haya nada pendiente. PermissionsUnread: no se pudieron leer los permisos del perfil, así que no se sabe si faltan tarjetas.</summary>
+public sealed record DireccionInicioViewModel(
+    IReadOnlyList<SupervisionUnitSummary> Units, bool CanReviewQuality = false, bool Failed = false, bool PermissionsUnread = false)
 {
     public int Open => Units.Sum(u => u.Open);
     public int FollowUpsOverdue => Units.Sum(u => u.FollowUpsOverdue);
@@ -158,7 +159,7 @@ public static class SupervisionDisplay
 /// <summary>La lista de peticiones de historial tras un traslado del periodo (CJ, 2026-10-28, 3.3); null si el periodo no es válido o falló la lectura.</summary>
 public sealed record TransferHistoryRequestsViewModel(DateOnly From, DateOnly To, TransferHistoryRequestPage? Page);
 
-public sealed record ProcessQualityViewModel(DateOnly From, DateOnly To, ProcessQualityReport? Report, bool CanManageDeadlines = false);
+public sealed record ProcessQualityViewModel(DateOnly From, DateOnly To, ProcessQualityReport? Report, bool CanManageDeadlines = false, bool PermissionsUnread = false);
 
 /// <summary>DIR-11: textos de los hitos del proceso y de su estado.</summary>
 public static class ProcessMilestoneDisplay

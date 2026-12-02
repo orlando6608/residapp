@@ -48,14 +48,26 @@
             </select>
         </div>
         <div class="col-12 col-md-3">
-            <label for="cuenta" class="form-label">Cuenta afectada</label>
-            <select id="cuenta" name="cuenta" class="form-select form-select-lg">
-                <option value="">Todas</option>
-                @foreach (var account in Model.Accounts)
+            @if (Model.AccountsUnread)
+            {
+                <span class="form-label d-block">Cuenta afectada</span>
+                <p class="text-danger mb-0" role="alert">No se ha podido cargar la lista de cuentas, así que no se puede elegir la cuenta afectada. Vuelve a intentarlo.</p>
+                @if (Model.Filter.Cuenta is { } keptAccount)
                 {
-                    <option value="@account.AccountId.Value" selected="@(account.AccountId.Value == Model.Filter.Cuenta)">@ProfessionalAccountDisplay.Name(account)</option>
+                    <input type="hidden" name="cuenta" value="@keptAccount" />
                 }
-            </select>
+            }
+            else
+            {
+                <label for="cuenta" class="form-label">Cuenta afectada</label>
+                <select id="cuenta" name="cuenta" class="form-select form-select-lg">
+                    <option value="">Todas</option>
+                    @foreach (var account in Model.Accounts)
+                    {
+                        <option value="@account.AccountId.Value" selected="@(account.AccountId.Value == Model.Filter.Cuenta)">@ProfessionalAccountDisplay.Name(account)</option>
+                    }
+                </select>
+            }
         </div>
     </div>
     <div class="d-grid d-md-flex justify-content-md-end gap-2 mt-3">

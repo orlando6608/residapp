@@ -22,6 +22,10 @@
 {
     <div class="alert alert-danger" role="alert">@error</div>
 }
+@if (Model.PermissionsUnread)
+{
+    <div class="alert alert-danger" role="alert">No se han podido comprobar tus permisos, así que algunas opciones pueden no aparecer o no abrirse. Vuelve a intentarlo.</div>
+}
 
 @{
     string Plural(int count, string one, string many) => count == 1 ? $"{count} {one}" : $"{count} {many}";
@@ -92,7 +96,7 @@
             </div>
         </a>
     </div>
-    @if (Model.CanReviewQuality)
+    @if (Model.CanReviewQuality || Model.PermissionsUnread)
     {
         <div class="col-12 col-md-4">
             <a asp-action="Indicadores" class="card text-decoration-none h-100">

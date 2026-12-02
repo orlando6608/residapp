@@ -1076,11 +1076,13 @@ public sealed partial class AdministracionController(
         var today = CenterTime.Today;
         var period = filtro.Period();
         var (from, to) = period.Resolve(today);
-        var accounts = (await service.ListAccountsAsync(Query(activeScope), ct)).Value ?? [];
+        // Sin las cuentas el filtro «Cuenta afectada» no se puede elegir, pero la elegida se conserva: no se dice «Todas».
+        var accountList = await service.ListAccountsAsync(Query(activeScope), ct);
+        var accounts = accountList.Value ?? [];
         if (period.Validate(today) is { } periodError)
         {
             ModelState.AddModelError(string.Empty, periodError);
-            return View(new AuditViewModel(filtro, from, to, null, accounts));
+            return View(new AuditViewModel(filtro, from, to, null, accounts, !accountList.Ok));
         }
 
         var result = await estructura.ListAuditAsync(new ListAdministrativeAuditQuery(
@@ -1092,7 +1094,7 @@ public sealed partial class AdministracionController(
             ModelState.AddModelError(string.Empty, result.Error!.Message);
         }
 
-        return View(new AuditViewModel(filtro, from, to, result.Value, accounts));
+        return View(new AuditViewModel(filtro, from, to, result.Value, accounts, !accountList.Ok));
     }
 
     /// <summary>ADM-05 (0025): las unidades concedidas al ámbito de Administración, con alta, renombrado e inactivación.</summary>
