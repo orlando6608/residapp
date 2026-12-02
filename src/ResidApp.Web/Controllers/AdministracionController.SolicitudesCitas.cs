@@ -166,6 +166,7 @@ public sealed partial class AdministracionController
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
         var result = await appointmentRequests.ListProposalSlotsAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), requestId, ct);
-        return result.Ok ? result.Value : null;
+        // Sin la zona del centro los huecos saldrían a otra hora: no se ofrecen.
+        return result.Ok && !UnreadCenterData.ZoneUnread(HttpContext) ? result.Value : null;
     }
 }

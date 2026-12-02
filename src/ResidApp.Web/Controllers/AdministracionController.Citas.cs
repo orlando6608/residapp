@@ -347,7 +347,8 @@ public sealed partial class AdministracionController
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
         var result = await appointmentService.ListRescheduleSlotsAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), appointmentId, ct);
-        return result.Ok ? result.Value : null;
+        // Sin la zona del centro los huecos saldrían a otra hora: no se ofrecen.
+        return result.Ok && !UnreadCenterData.ZoneUnread(HttpContext) ? result.Value : null;
     }
 
     private static DateOnly MondayOf(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));

@@ -2073,6 +2073,124 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Equal(chosen, TimeZoneInfo.ConvertTimeFromUtc(scheduled, TimeZoneInfo.FindSystemTimeZoneById("Atlantic/Canary")).TimeOfDay);
     }
 
+    [Fact]
+    public async Task BorradorDeBasal_SiNoSePuedeLeer_NoDiceQueNoHayNiOfreceCrearlo_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Borrador Ilegible");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IBaselineRepository>(services, nameof(IBaselineRepository.LoadOwnedDraftAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, nurseSubject)).EnsureSuccessStatusCode();
+        const string unread = "No se ha podido cargar el borrador del basal. Vuelve a intentarlo.";
+        const string none = "No hay ningún borrador activo para este residente.";
+        var draftUrl = $"/EnfermeriaBasal/Draft?residenteId={residentId}";
+
+        var read = WebUtility.HtmlDecode(await nurse.GetStringAsync(draftUrl));
+        Assert.Contains(none, read);
+        Assert.DoesNotContain(unread, read);
+
+        foreach (var url in new[]
+        {
+            draftUrl, $"/EnfermeriaBasal/Area?residenteId={residentId}&areaCode=Movilidad", $"/EnfermeriaBasal/Barthel?residenteId={residentId}",
+            $"/EnfermeriaBasal/Confirmar?residenteId={residentId}",
+        })
+        {
+            var page = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+            Assert.Single(Regex.Matches(page, Regex.Escape(unread)));
+            Assert.DoesNotContain(none, page);
+            Assert.DoesNotContain("Crear borrador", page);
+            Assert.DoesNotContain("No tienes un borrador activo", page);
+        }
+    }
+
+    [Theory]
+    [InlineData("Enfermeria")]
+    [InlineData("Medicina")]
+    public async Task SeguimientoEHistorial_LoQueNoSeLeeNoSaleComoSiNoHubiera_ConLaAppEntera(string area)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Seguimiento Ilegible {area}");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        var doctorSubject = await GrantMedicineAsync(seed);
+        var doctor = await LoginAsync(doctorSubject);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        async Task<string> PostAsync(HttpClient client, string url, string page, Dictionary<string, string> fields)
+        {
+            fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+            return WebUtility.HtmlDecode(await (await client.PostAsync(url, new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        }
+
+        var registerPage = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
+        var detailPage = await PostAsync(nurse, "/Enfermeria/RegistrarEvento", registerPage, new()
+        {
+            ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Febrícula (prueba funcional).", ["Clasificacion"] = "Ordinario",
+        });
+        var eventId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+        Task<int> RevisionNowAsync() => connection.ExecuteScalarAsync<int>("SELECT revision FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId });
+        await PostAsync(nurse, "/Enfermeria/EmpezarValoracion", detailPage, new() { ["eventoId"] = eventId.ToString(), ["revision"] = (await RevisionNowAsync()).ToString() });
+        await PostAsync(nurse, "/Enfermeria/Valoracion", await nurse.GetStringAsync($"/Enfermeria/Valoracion?eventoId={eventId}"), new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionNowAsync()).ToString(), ["Form.Hallazgos"] = "Febrícula.",
+        });
+        if (area == "Medicina")
+        {
+            await PostAsync(nurse, "/Enfermeria/Escalar", await nurse.GetStringAsync($"/Enfermeria/Escalar?eventoId={eventId}"), new()
+            {
+                ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionNowAsync()).ToString(), ["Form.Motivo"] = "Persiste.",
+            });
+            await PostAsync(doctor, "/Medicina/EmpezarValoracion", await doctor.GetStringAsync($"/Medicina/Escalado?eventoId={eventId}"), new()
+            {
+                ["eventoId"] = eventId.ToString(), ["revision"] = (await RevisionNowAsync()).ToString(),
+            });
+            await PostAsync(doctor, "/Medicina/Valoracion", await doctor.GetStringAsync($"/Medicina/Valoracion?eventoId={eventId}"), new()
+            {
+                ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionNowAsync()).ToString(), ["Form.HallazgosExploracion"] = "Sin foco.",
+            });
+        }
+        var working = area == "Medicina" ? doctor : nurse;
+        var start = new Dictionary<string, string>
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionNowAsync()).ToString(), ["Form.Criterio"] = "Control mañana.",
+        };
+        if (area == "Medicina")
+        {
+            start["Form.Objetivo"] = "Vigilar la febrícula.";
+        }
+        await PostAsync(working, $"/{area}/IniciarSeguimiento", await working.GetStringAsync($"/{area}/IniciarSeguimiento?eventoId={eventId}"), start);
+
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            FailMethod<ITransferTeamDirectory>(services, nameof(ITransferTeamDirectory.ListAsync));
+            FailMethod<IChangeInboxDirectory>(services, nameof(IChangeInboxDirectory.CountPreviousUnitClosedEventsAsync));
+        })).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, area == "Medicina" ? doctorSubject : nurseSubject)).EnsureSuccessStatusCode();
+
+        const string noTeams = "La unidad del residente no tiene equipos activos.";
+        const string teamsUnread = "No se han podido cargar los equipos de la unidad, así que ahora no se puede transferir. Vuelve a intentarlo.";
+        var followUpUrl = $"/{area}/Seguimiento?eventoId={eventId}";
+        var read = WebUtility.HtmlDecode(await working.GetStringAsync(followUpUrl));
+        Assert.Contains(noTeams, read);
+        Assert.Contains(">Transferir</button>", read);
+        var followUp = WebUtility.HtmlDecode(await failing.GetStringAsync(followUpUrl));
+        Assert.Contains(teamsUnread, followUp);
+        Assert.DoesNotContain(noTeams, followUp);
+        Assert.DoesNotContain(">Transferir</button>", followUp);
+
+        const string unitUnread = "No se ha podido comprobar si hay episodios cerrados de una unidad anterior. Vuelve a intentarlo.";
+        foreach (var screen in new[] { "Historial", "LineaTemporal" })
+        {
+            var url = $"/{area}/{screen}?residenteId={residentId}";
+            Assert.DoesNotContain(unitUnread, WebUtility.HtmlDecode(await working.GetStringAsync(url)));
+            Assert.Contains(unitUnread, WebUtility.HtmlDecode(await failing.GetStringAsync(url)));
+        }
+    }
+
     /// <summary>Sustituye un puerto por el de verdad con una sola consulta que falla (siempre, o solo cuando when dice que sí por sus argumentos).</summary>
     internal static void FailMethod<T>(IServiceCollection services, string method, Func<object?[]?, bool>? when = null) where T : class
     {

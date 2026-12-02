@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Baseline;
@@ -33,12 +34,12 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
             new LoadBaselineDraftCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), resident.ResidentId), ct);
         if (!draftResult.Ok)
         {
-            TempData["Error"] = draftResult.Error!.Message;
+            TempData["Error"] = DraftMessage(draftResult);
         }
 
         ViewBag.CreateForm = new CreateBaselineDraftFormModel { ResidenteId = residenteId, OperacionId = Guid.NewGuid() };
         ViewBag.CancelForm = new CancelBaselineDraftFormModel { ResidenteId = residenteId };
-        return View(new BaselineDraftHubViewModel(resident, draftResult.Ok ? draftResult.Value : null));
+        return View(new BaselineDraftHubViewModel(resident, draftResult.Ok ? draftResult.Value : null, Unread: !draftResult.Ok));
     }
 
     [HttpPost]
@@ -111,7 +112,7 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
             resolved.Value.Scope.ProfileScopeId, CenterId.From(resolved.Value.Scope.CenterId), resolved.Value.Resident.ResidentId), ct);
         if (!draftResult.Ok || draftResult.Value is null)
         {
-            TempData["Error"] = "No tienes un borrador activo para este residente.";
+            TempData["Error"] = DraftMessage(draftResult);
             return RedirectToAction(nameof(Draft), new { residenteId });
         }
 
@@ -170,7 +171,7 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
             resolved.Value.Scope.ProfileScopeId, CenterId.From(resolved.Value.Scope.CenterId), resolved.Value.Resident.ResidentId), ct);
         if (!draftResult.Ok || draftResult.Value is null)
         {
-            TempData["Error"] = "No tienes un borrador activo para este residente.";
+            TempData["Error"] = DraftMessage(draftResult);
             return RedirectToAction(nameof(Draft), new { residenteId });
         }
 
@@ -240,7 +241,7 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
             resolved.Value.Scope.ProfileScopeId, CenterId.From(resolved.Value.Scope.CenterId), resolved.Value.Resident.ResidentId), ct);
         if (!draftResult.Ok || draftResult.Value is null)
         {
-            TempData["Error"] = "No tienes un borrador activo para este residente.";
+            TempData["Error"] = DraftMessage(draftResult);
             return RedirectToAction(nameof(Draft), new { residenteId });
         }
 
@@ -248,6 +249,11 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
         ViewBag.ActiveScope = resolved.Value.Scope;
         return View(draftResult.Value);
     }
+
+    /// <summary>Por qué no se sigue con el borrador: «no tienes» solo si se ha leído y no lo hay.</summary>
+    private static string DraftMessage(ApplicationResult<BaselineDraftDetail?> draft) => draft.Ok
+        ? "No tienes un borrador activo para este residente."
+        : draft.Error!.Code == ApplicationFailureCode.Unavailable ? "No se ha podido cargar el borrador del basal. Vuelve a intentarlo." : draft.Error.Message;
 
     private async Task<(ActiveProfileScopeCookieValue Scope, ScopeResidentSummary Resident)?> ResolveAsync(Guid residenteId, CancellationToken ct)
     {

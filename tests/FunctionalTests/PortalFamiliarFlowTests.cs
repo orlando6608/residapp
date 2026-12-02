@@ -628,6 +628,63 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
         Assert.Equal(start, await connection.ExecuteScalarAsync<DateTime>("SELECT inicio_en FROM dbo.citas WHERE id = @appointmentId", new { appointmentId }));
     }
 
+    [Fact]
+    public async Task SinLaZonaDelCentro_NoSeOfrecenHuecos_PorqueSaldrianAOtraHora_ConLaAppEntera()
+    {
+        var (seed, admin, family, residentId, requestsUrl, requestId) = await PendingRequestAsync("Residente Huecos Sin Hora", "Madre Huecos Sin Hora");
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var failingApp = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(BreakCenterZone));
+        var failing = failingApp.CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.Admin)).EnsureSuccessStatusCode();
+        const string unread = "No se han podido cargar los huecos libres. Vuelve a intentarlo.";
+
+        var proposeUrl = $"/Administracion/ProponerCita?solicitudId={requestId}";
+        var offered = await BodyAsync(await admin.GetAsync(proposeUrl));
+        var slot = Regex.Match(offered, "name=\"Form\\.Inicio\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        Assert.NotEmpty(slot);
+        var proposal = await BodyAsync(await failing.GetAsync(proposeUrl));
+        Assert.Contains(unread, proposal);
+        Assert.DoesNotContain("name=\"Form.Inicio\"", proposal);
+        Assert.DoesNotContain("Enviar la propuesta", proposal);
+
+        await PostAsync(admin, "/Administracion/ProponerCita", proposeUrl, new() { ["Form.SolicitudId"] = requestId.ToString(), ["Form.Inicio"] = slot });
+        var familySubject = await connection.ExecuteScalarAsync<string>(
+            "SELECT cuenta.sujeto_externo FROM dbo.cuentas cuenta JOIN dbo.ambitos_perfil perfil ON perfil.cuenta_id = cuenta.id WHERE perfil.centro_id = @CenterId AND perfil.perfil_codigo = 'FAMILIAR'",
+            new { seed.CenterId });
+        var failingFamily = failingApp.CreateClient();
+        (await SesionTests.PostLoginAsync(failingFamily, familySubject!)).EnsureSuccessStatusCode();
+        var requestUrl = $"{requestsUrl}/{requestId}";
+        // La propuesta se ve, pero no se acepta: la hora que se lee puede no ser la propuesta.
+        Assert.Contains("Aceptar y confirmar la cita", await BodyAsync(await family.GetAsync(requestUrl)));
+        var proposed = await BodyAsync(await failingFamily.GetAsync(requestUrl));
+        Assert.Contains("así que ahora no se puede aceptar la propuesta.", proposed);
+        Assert.DoesNotContain("Aceptar y confirmar la cita", proposed);
+        Assert.Contains("así que no se ha aceptado la propuesta.", await PostAsync(failingFamily, $"{requestUrl}/Aceptar", requestUrl, new()));
+        Assert.Equal("PROPUESTA", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.citas_solicitudes WHERE id = @requestId", new { requestId }));
+
+        await PostAsync(family, $"{requestUrl}/Aceptar", requestUrl, new());
+        var appointmentId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.citas WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        var reschedule = await BodyAsync(await failing.GetAsync($"/Administracion/ReprogramarCita?citaId={appointmentId}"));
+        Assert.Contains(unread, reschedule);
+        Assert.DoesNotContain("name=\"Form.NuevoInicio\"", reschedule);
+        Assert.DoesNotContain("Reprogramar la cita</button>", reschedule);
+
+        // La familia, con la reserva directa: ni huecos que elegir ni la pantalla de confirmar.
+        await connection.ExecuteAsync("UPDATE dbo.citas_configuracion_centro SET modo_codigo = 'RESERVA_DIRECTA' WHERE centro_id = @CenterId", new { seed.CenterId });
+        var portal = requestsUrl[..requestsUrl.LastIndexOf('/')];
+        var newUrl = $"{portal}/Citas/Nueva?equipo=Medico&modalidad=Presencial";
+        var chooser = await BodyAsync(await family.GetAsync(newUrl));
+        var offeredHour = Regex.Match(chooser, "/Citas/Revisar\\?[^\"]*inicio=([^&\"]+)").Groups[1].Value;
+        Assert.NotEmpty(offeredHour);
+        var without = await BodyAsync(await failingFamily.GetAsync(newUrl));
+        Assert.Contains(unread, without);
+        Assert.DoesNotContain("/Citas/Revisar", without);
+        var review = await BodyAsync(await failingFamily.GetAsync($"{portal}/Citas/Revisar?equipo=Medico&modalidad=Presencial&inicio={offeredHour}"));
+        Assert.Contains(unread, review);
+        Assert.Contains("así que no se ha podido revisar la cita.", review);
+        Assert.DoesNotContain("Confirmar la reserva", review);
+    }
+
     /// <summary>Un residente con un familiar activado, el servicio de citas en solicitud previa con franjas todos los días y una solicitud pendiente.</summary>
     private async Task<(Seed Seed, HttpClient Admin, HttpClient Family, string ResidentId, string RequestsUrl, Guid RequestId)> PendingRequestAsync(string resident, string relative)
     {

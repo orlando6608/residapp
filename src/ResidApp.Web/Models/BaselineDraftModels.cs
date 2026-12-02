@@ -6,8 +6,8 @@ using ResidApp.Shared;
 
 namespace ResidApp.Web.Models;
 
-/// <summary>ENF-20: la ficha del residente más el borrador activo propio, si existe.</summary>
-public sealed record BaselineDraftHubViewModel(ScopeResidentSummary Resident, BaselineDraftDetail? Draft);
+/// <summary>ENF-20: la ficha del residente más el borrador activo propio, si existe. Con <c>Unread</c> no se ha podido leer y no se sabe si lo hay.</summary>
+public sealed record BaselineDraftHubViewModel(ScopeResidentSummary Resident, BaselineDraftDetail? Draft, bool Unread = false);
 
 /// <summary>ENF-19/ENF-20 "crear borrador": los campos comunes de versión, exigidos desde la creación en
 /// este alcance (ver CreateBaselineDraft.cs).</summary>

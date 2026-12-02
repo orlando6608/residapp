@@ -136,7 +136,8 @@ public sealed partial class PortalFamiliarController(
         }
 
         IReadOnlyList<AppointmentSlot>? slots = null;
-        if (equipo is not null && modalidad is not null)
+        // Sin la zona del centro los huecos saldrían a otra hora: no se ofrecen (la vista lo dice).
+        if (equipo is not null && modalidad is not null && !UnreadCenterData.ZoneUnread(HttpContext))
         {
             var listed = await appointments.ListSlotsAsync(Query(scope), linkId, equipo, modalidad, moving?.Id, ct);
             if (!listed.Ok)
@@ -159,6 +160,15 @@ public sealed partial class PortalFamiliarController(
         if (Scope() is not { } scope)
         {
             return ScopeRedirect(Url.Action(nameof(Citas), new { linkId }));
+        }
+
+        if (UnreadCenterData.ZoneUnread(HttpContext))
+        {
+            return RedirectToAction(nameof(NuevaCita), new
+            {
+                linkId, equipo, modalidad, reprogramar,
+                aviso = "No se ha podido comprobar la hora de tu centro, así que no se ha podido revisar la cita. Vuelve a intentarlo.",
+            });
         }
 
         var listed = equipo is null || modalidad is null || inicio is null

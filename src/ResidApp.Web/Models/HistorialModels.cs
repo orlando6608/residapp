@@ -13,13 +13,14 @@ namespace ResidApp.Web.Models;
 /// detalle del controlador en curso (DetalleCambio en Enfermería, Escalado en Medicina).</summary>
 public sealed record ResidentHistoryViewModel(
     ScopeResidentSummary Resident, IReadOnlyList<ClosedEventSummary>? Events, IReadOnlyList<BaselineHistoryEntry>? Baselines,
-    string DetailAction, PreviousUnitHistoryModel? PreviousUnit = null)
+    string DetailAction, PreviousUnitHistoryModel? PreviousUnit = null, bool PreviousUnitUnread = false)
 {
     public static ResidentHistoryViewModel From(
         ScopeResidentSummary resident, ApplicationResult<IReadOnlyList<ClosedEventSummary>> events,
-        ApplicationResult<IReadOnlyList<BaselineHistoryEntry>> baselines, string detailAction, int previousUnitCount = 0) =>
+        ApplicationResult<IReadOnlyList<BaselineHistoryEntry>> baselines, string detailAction, ApplicationResult<int> previousUnit) =>
         new(resident, events.Ok ? events.Value : null, baselines.Ok ? baselines.Value : null, detailAction,
-            PreviousUnitHistoryModel.For(resident, previousUnitCount, events.Ok && events.Value!.Any(e => e.FromPreviousUnit), "Historial"));
+            PreviousUnitHistoryModel.For(resident, previousUnit.Ok ? previousUnit.Value : 0, events.Ok && events.Value!.Any(e => e.FromPreviousUnit), "Historial"),
+            PreviousUnitUnread: !previousUnit.Ok);
 }
 
 /// <summary>Historial tras un traslado (CJ, tercera tanda 5.2 C; script 0077), parcial _HistorialUnidadAnterior: cuántos episodios cerrados de una unidad
@@ -99,7 +100,7 @@ public static class ResidentHistoryDisplay
 /// <summary>Línea temporal del residente (HIS-02, MED-24), vista común a Enfermería y Medicina. Entries null
 /// significa que no se pudo cargar.</summary>
 public sealed record ResidentTimelineViewModel(
-    ScopeResidentSummary Resident, IReadOnlyList<TimelineEntry>? Entries, string DetailAction, int PreviousUnitCount = 0)
+    ScopeResidentSummary Resident, IReadOnlyList<TimelineEntry>? Entries, string DetailAction, int PreviousUnitCount = 0, bool PreviousUnitUnread = false)
 {
     public PreviousUnitHistoryModel? PreviousUnit =>
         PreviousUnitHistoryModel.For(Resident, PreviousUnitCount, Entries?.Any(e => e.FromPreviousUnit) == true, "LineaTemporal");

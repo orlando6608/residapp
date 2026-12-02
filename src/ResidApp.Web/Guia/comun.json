@@ -391,10 +391,10 @@
         { "texto": "Si algo no se guardó, envíalo cuando el aviso ya no salga y revisa antes la hora." }
       ],
       "despues": [
-        { "para": "Tú", "texto": "Mientras no se pueda comprobar la hora, no se guarda lo que depende de ella. Mientras no se pueda comprobar el tipo, las habitaciones y las plazas y la asistencia no se abren." }
+        { "para": "Tú", "texto": "Mientras no se pueda comprobar la hora, no se guarda lo que depende de ella ni se ofrecen huecos de citas. Mientras no se pueda comprobar el tipo, las habitaciones y las plazas y la asistencia no se abren." }
       ],
       "dudas": [
-        { "p": "«No se ha podido comprobar la hora de tu centro: las horas pueden no ser las del centro y algunas no se pueden guardar ahora. Vuelve a intentarlo.»", "r": "Las horas se enseñan con la de la península. No se guardan los bloqueos de citas, las propuestas, reservas y cambios de hora de una cita, ni los contactos y llamadas del protocolo urgente. Las horas que se guardan tal como se escriben (franjas, turnos, citas externas, hora prevista, horario de los comunicados) sí." },
+        { "p": "«No se ha podido comprobar la hora de tu centro: las horas pueden no ser las del centro y algunas no se pueden guardar ahora. Vuelve a intentarlo.»", "r": "Las horas se enseñan con la de la península. No se guardan los bloqueos de citas, las propuestas, reservas y cambios de hora de una cita, ni los contactos y llamadas del protocolo urgente. Tampoco se ofrecen huecos para proponer, reservar o cambiar una cita (sale «No se han podido cargar los huecos libres. Vuelve a intentarlo.») ni la familia puede aceptar una propuesta. Cancelar o finalizar una cita, pedir otro horario y cancelar o cerrar una solicitud sí funcionan. Las horas que se guardan tal como se escriben (franjas, turnos, citas externas, hora prevista, horario de los comunicados) sí." },
         { "p": "«No se ha podido comprobar si tu centro es una Residencia o un Centro de Día: pueden salir o faltar opciones. Vuelve a intentarlo.»", "r": "Las pantallas pueden salir como las de una Residencia. Habitaciones y plazas y la asistencia no se abren ni guardan nada, y el horario de los comunicados no enseña el sugerido. Lo demás funciona." }
       ],
       "rutas": ["Home/Index"],

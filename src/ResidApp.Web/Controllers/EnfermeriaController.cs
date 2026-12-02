@@ -210,7 +210,12 @@ public sealed partial class EnfermeriaController(
     /// <summary>Corregir un comunicado a la familia hasta que se publique (CJ, 2026-10-07 y 2026-10-10; script 0049).</summary>
     public async Task<IActionResult> CorregirComunicacion(Guid comunicadoId, CancellationToken ct)
     {
-        var item = await FindCommunicationAsync(comunicadoId, ct);
+        var (item, failure) = await FindCommunicationAsync(comunicadoId, ct);
+        if (failure is not null)
+        {
+            TempData["Error"] = FamilyCommunicationReadFailure.OnOpen(failure);
+            return RedirectToAction(nameof(Comunicaciones));
+        }
         if (item is null || !CanCorrect(item))
         {
             TempData["Error"] = "Ese comunicado ya no se puede corregir: ya llegó su hora de publicación o ya está publicado.";
@@ -227,7 +232,12 @@ public sealed partial class EnfermeriaController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CorregirComunicacion([Bind(Prefix = "Form")] CorregirComunicacionFormModel form, CancellationToken ct)
     {
-        var item = await FindCommunicationAsync(form.ComunicadoId, ct);
+        var (item, failure) = await FindCommunicationAsync(form.ComunicadoId, ct);
+        if (failure is not null)
+        {
+            ModelState.AddModelError(string.Empty, FamilyCommunicationReadFailure.OnSend(failure));
+            return View(new CorregirComunicacionViewModel(null, form));
+        }
         if (item is null)
         {
             return RedirectToAction(nameof(Comunicaciones));
@@ -256,17 +266,17 @@ public sealed partial class EnfermeriaController(
         return View(new CorregirComunicacionViewModel(item, form));
     }
 
-    private async Task<PendingFamilyCommunicationSummary?> FindCommunicationAsync(Guid communicationId, CancellationToken ct)
+    private async Task<(PendingFamilyCommunicationSummary? Item, ApplicationFailure? Failure)> FindCommunicationAsync(Guid communicationId, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
         if (activeScope is null)
         {
-            return null;
+            return (null, null);
         }
 
         var result = await service.ListPendingFamilyCommunicationsAsync(
             new ListPendingFamilyCommunicationsCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId)), ct);
-        return result.Ok ? result.Value!.FirstOrDefault(c => c.CommunicationId == communicationId) : null;
+        return result.Ok ? (result.Value!.FirstOrDefault(c => c.CommunicationId == communicationId), null) : (null, result.Error);
     }
 
     private static bool CanCorrect(PendingFamilyCommunicationSummary item) =>
@@ -1201,7 +1211,7 @@ public sealed partial class EnfermeriaController(
         var previousUnit = await transferHistory.CountAsync(
             new CountTransferHistoryCommand(activeScope.ProfileScopeId, centroId, residentId, SystemProfile.Enfermeria), ct);
         return View("~/Views/Shared/Historial.cshtml",
-            ResidentHistoryViewModel.From(findResult.Value, events, baselines, nameof(DetalleCambio), previousUnit.Ok ? previousUnit.Value : 0));
+            ResidentHistoryViewModel.From(findResult.Value, events, baselines, nameof(DetalleCambio), previousUnit));
     }
 
     /// <summary>Historial tras un traslado (CJ, tercera tanda 5.2 C; 0077): pide con un motivo los episodios cerrados de la unidad anterior del residente.
@@ -1296,7 +1306,7 @@ public sealed partial class EnfermeriaController(
         var previousUnit = await transferHistory.CountAsync(
             new CountTransferHistoryCommand(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId, SystemProfile.Enfermeria), ct);
         return View("~/Views/Shared/LineaTemporal.cshtml",
-            new ResidentTimelineViewModel(findResult.Value, timeline.Ok ? timeline.Value : null, nameof(DetalleCambio), previousUnit.Ok ? previousUnit.Value : 0));
+            new ResidentTimelineViewModel(findResult.Value, timeline.Ok ? timeline.Value : null, nameof(DetalleCambio), previousUnit.Ok ? previousUnit.Value : 0, !previousUnit.Ok));
     }
 
     /// <summary>ENF-16: formulario de alta. Al guardar se continúa en el detalle del evento, desde donde
@@ -1364,12 +1374,12 @@ public sealed partial class EnfermeriaController(
         return !findResult.Ok || findResult.Value is null ? null : (activeScope, findResult.Value);
     }
 
-    /// <summary>Los equipos activos de la unidad del evento, para elegir el entrante de una transferencia; sin ellos, no se puede transferir.</summary>
-    private async Task<IReadOnlyList<TransferTeam>> TransferTeamsAsync(Guid eventId, CancellationToken ct)
+    /// <summary>Los equipos activos de la unidad del evento, para elegir el entrante de una transferencia; sin ellos, no se puede transferir. Null: no se han podido leer.</summary>
+    private async Task<IReadOnlyList<TransferTeam>?> TransferTeamsAsync(Guid eventId, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request)!;
         var result = await service.ListTransferTeamsAsync(
             new ListTransferTeamsQuery(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), eventId), ct);
-        return result.Value ?? [];
+        return result.Ok ? result.Value : null;
     }
 }
