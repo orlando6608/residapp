@@ -605,11 +605,13 @@
       ],
       "dudas": [
         { "p": "«Ningún evento coincide con la búsqueda.»", "r": "Amplía el periodo o quita el tipo de acción." },
-        { "p": "Salen solo los más recientes.", "r": "Cuando hay más eventos de los que caben, la pantalla lo avisa: acota el periodo o el tipo de acción para ver el resto." }
+        { "p": "Salen solo los más recientes.", "r": "Cuando hay más eventos de los que caben, la pantalla lo avisa: acota el periodo o el tipo de acción para ver el resto." },
+        { "p": "En «Cuenta afectada» sale «No se ha podido cargar la lista de cuentas, así que no se puede elegir la cuenta afectada. Vuelve a intentarlo.»", "r": "No se ha podido leer la lista de cuentas, así que no se puede elegir otra: no significa que no haya cuentas. Si ya habías elegido una, se conserva al pulsar **Buscar** y los eventos siguen filtrados por ella. Pulsa **Limpiar** para quitar el filtro o vuelve a abrir **Auditoría** para recuperar la lista." }
       ],
       "rutas": ["Administracion/Auditoria"],
       "mensajes": [
-        "Ningún evento coincide con la búsqueda."
+        "Ningún evento coincide con la búsqueda.",
+        "No se ha podido cargar la lista de cuentas, así que no se puede elegir la cuenta afectada. Vuelve a intentarlo."
       ],
       "manual": { "id": "auditoria-administracion", "titulo": "Auditoría administrativa" }
     },

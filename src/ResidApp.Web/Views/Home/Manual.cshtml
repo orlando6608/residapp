@@ -162,8 +162,7 @@
         con Enfermería no verás el de Medicina. <strong>Alta de residente</strong> (Enfermería) y <strong>Rangos de
         referencia</strong> (Dirección / Coordinación Clínica) solo aparecen si Administración te ha concedido ese permiso. El
         basal se firma desde la ficha del residente (ver "Crear, completar y firmar el estado basal"). Si abres el alta de residente sin el permiso, verás un aviso en lugar del formulario. Si una pantalla necesita además un
-        permiso que tu cuenta no tiene, la app te denegará la acción. Si ResidApp no puede leer tus permisos, la pantalla <strong>Inicio</strong> de Enfermería y de Dirección Clínica dice
-        <strong>No se han podido comprobar tus permisos, así que puede faltar alguna tarjeta. Vuelve a intentarlo.</strong> No significa que te falten: vuelve a abrirla.
+        permiso que tu cuenta no tiene, la app te denegará la acción. Si ResidApp no puede leer tus permisos, la pantalla <strong>Inicio</strong> general (a la que llegas con «Inicio» en las migas de pan: en ella Enfermería ve «Alta de residente» y Dirección Clínica ve «Rangos de referencia de constantes» y «Plazos de los hitos del proceso») dice <strong>No se han podido comprobar tus permisos, así que puede faltar alguna tarjeta. Vuelve a intentarlo.</strong> No significa que te falten: vuelve a abrirla. El inicio propio de Dirección Clínica (<strong>Mi panel</strong>) tiene otro aviso (ver «Indicadores e informe de actividad»).
     </p>
     <p class="mb-0">
         La cabecera está en todas las pantallas. <strong>«Mi panel»</strong> te lleva al inicio de tu perfil (por
@@ -1159,6 +1158,7 @@
         para comparar a los trabajadores. Se muestran como mucho 500 eventos; si hay más, un aviso pide acotar el periodo. El registro no
         se puede modificar ni borrar, no contiene texto clínico y no incluye las acciones clínicas (valoraciones, indicaciones,
         derivaciones) ni la lectura clínica de Dirección.
+        Si ResidApp no puede leer la lista de cuentas, en el filtro <strong>Cuenta afectada</strong> dice, en lugar del desplegable, <strong>No se ha podido cargar la lista de cuentas, así que no se puede elegir la cuenta afectada. Vuelve a intentarlo.</strong> La cuenta que ya hubieras elegido se conserva al pulsar <strong>Buscar</strong> (no vuelve a «Todas»); <strong>Limpiar</strong> la quita. No significa que no haya cuentas.
     </p>
 </section>
 
@@ -1463,6 +1463,9 @@
         cambias de residente, de perfil activo o de ámbito, o si cierras sesión. Mientras vale, la pantalla te lo dice y no vuelve a
         pedirte la finalidad; si caduca o termina, te la pide de nuevo.
     </p>
+    <p>
+        Si ResidApp no puede leer la declaración de acceso de un residente, no sabe si tienes una vigente y <strong>no te pide otra</strong> (registrarla sustituiría lo que no se ha podido leer). Al volver a la consulta de ese residente (por «Consultar otro recurso de este residente») dice <strong>No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo.</strong> y no salen ni la finalidad, ni la justificación, ni <strong>Consultar</strong>. Si el fallo llega al pulsar «Consultar», dice <strong>No se ha podido comprobar la declaración de acceso de este residente, así que no se ha hecho la consulta. Vuelve a intentarlo.</strong>: no se hace la consulta ni se registra ninguna declaración nueva. Si la consulta sí se hizo pero luego no se puede leer la declaración que acaba de crearse, el resultado dice <strong>No se ha podido cargar la finalidad declarada de esta consulta. Vuelve a intentarlo.</strong>: la consulta queda en la auditoría y no sale «Consultar otro recurso de este residente» (sí «Nueva consulta»). Si no se puede leer la lista de residentes de tu ámbito, en lugar de la lista dice <strong>No se ha podido cargar la lista de residentes. Vuelve a intentarlo.</strong>: no significa que no tengas residentes.
+    </p>
     <p class="mb-0">
         Si el residente todavía no tiene ningún basal firmado, el resultado te lo indica. Cada apertura que muestra un basal queda
         registrada obligatoriamente en la auditoría, con la finalidad y la justificación, antes de entregarte el contenido (la declaración
@@ -1538,7 +1541,7 @@
     </h2>
     <p>
         Esta pantalla y <strong>Calidad de proceso</strong> solo se abren con el permiso <strong>Ver los indicadores y la calidad de proceso</strong>, que concede
-        Administración a cada Dirección Clínica. Sin él, las dos tarjetas no salen en el inicio y, si alguien abre la dirección a mano, vuelve al inicio con un aviso. Solo dan
+        Administración a cada Dirección Clínica. Sin él, las dos tarjetas no salen en el inicio y, si alguien abre la dirección a mano, vuelve al inicio con un aviso. Si ResidApp no puede leer tus permisos, el inicio de Dirección Clínica lo dice arriba, en rojo: <strong>No se han podido comprobar tus permisos, así que algunas opciones pueden no aparecer o no abrirse. Vuelve a intentarlo.</strong> Entonces las dos tarjetas salen igualmente, aunque no tengas el permiso: no significa que te falte. Cada pantalla lo vuelve a comprobar al abrirla y, sin permiso, te devuelve al inicio con el motivo. Solo dan
         cifras agregadas por unidad y periodo, sin abrir la historia de ningún residente; para mirar un caso concreto está la lectura clínica con su declaración y su auditoría.
         <strong>Abrir cualquiera de las dos pantallas queda registrado</strong> (quién y cuándo, sin ningún residente; una vez por apertura, no al cambiar las fechas) para detectar accesos
         indebidos: no se usa para valorar la productividad ni el desempeño de nadie. Administración lo ve en su auditoría, en «Consultas de Dirección».
@@ -1591,7 +1594,7 @@
         Si ResidApp no puede leer los plazos, su pantalla dice <strong>No se han podido cargar los plazos de los hitos. Vuelve a intentarlo.</strong>
         No salen <strong>Guardar</strong>, <strong>Ver los plazos sugeridos</strong> ni el historial. No significa que te falte el permiso. Si un
         guardado no sale adelante y tampoco se pueden leer, lo que escribiste sigue a la vista para copiarlo. Si en esa pantalla no se puede comprobar si puedes abrir <strong>Calidad de proceso</strong>, falta su enlace de arriba y dice
-        <strong>No se ha podido comprobar si puedes abrir «Calidad de proceso», así que no sale su enlace. Vuelve a intentarlo.</strong>
+        <strong>No se ha podido comprobar si puedes abrir «Calidad de proceso», así que no sale su enlace. Vuelve a intentarlo.</strong> Si en <strong>Calidad de proceso</strong> no se pueden comprobar tus permisos, no sale el botón <strong>Cambiar los plazos del centro</strong> y en su lugar dice <strong>No se han podido comprobar tus permisos, así que ahora no se ofrece «Cambiar los plazos del centro». Vuelve a intentarlo.</strong> No significa que te falte el permiso: vuelve a abrir la pantalla.
     </p>
     <p>
         Arriba ves, por hito, cuántos de los medidos están <strong>fuera de plazo</strong> (hechos tarde, o sin hacer con el plazo ya pasado) y cuántos

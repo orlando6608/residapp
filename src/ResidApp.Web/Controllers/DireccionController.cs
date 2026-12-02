@@ -207,9 +207,10 @@ public sealed class DireccionController(
         }
 
         // Las tarjetas de Indicadores y Calidad solo se enseñan con el permiso, se hayan podido leer las cifras o no; solo orienta, cada pantalla vuelve a autorizar.
+        // Si no se pueden leer los permisos, la pantalla lo dice y las enseña igualmente: no se quitan en silencio.
         var scope = await service.ReadScopeAsync(query, ct);
         var canReviewQuality = scope.Ok && scope.Value!.Permissions.Contains(ResidApp.Domain.Accounts.ProfilePermissions.QualityReview);
-        return View(new DireccionInicioViewModel(result.Value ?? [], canReviewQuality, Failed: !result.Ok));
+        return View(new DireccionInicioViewModel(result.Value ?? [], canReviewQuality, Failed: !result.Ok, PermissionsUnread: !scope.Ok));
     }
 
     public async Task<IActionResult> Pendientes(SupervisionFilter filtro, CancellationToken ct)
@@ -385,7 +386,7 @@ public sealed class DireccionController(
         if (filtro.Validate(today) is { } invalid)
         {
             ModelState.AddModelError(string.Empty, invalid);
-            return View(new ProcessQualityViewModel(from, to, null));
+            return View(await QualityViewAsync(activeScope, from, to, null, ct));
         }
 
         var result = await service.ReadProcessQualityAsync(new ReadSupervisionIndicatorsQuery(
@@ -400,9 +401,16 @@ public sealed class DireccionController(
             ModelState.AddModelError(string.Empty, result.Error!.Message);
         }
 
+        return View(await QualityViewAsync(activeScope, from, to, result.Value, ct));
+    }
+
+    /// <summary>El botón de los plazos solo sale con el permiso; si no se pueden leer los permisos, la pantalla lo dice en lugar de quitarlo sin más.</summary>
+    private async Task<ProcessQualityViewModel> QualityViewAsync(
+        ActiveProfileScopeCookieValue activeScope, DateOnly from, DateOnly to, ProcessQualityReport? report, CancellationToken ct)
+    {
         var scope = await service.ReadScopeAsync(new SupervisionQuery(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId)), ct);
         var canManage = scope.Ok && scope.Value!.Permissions.Contains(ResidApp.Domain.Accounts.ProfilePermissions.ProcessDeadlinesManage);
-        return View(new ProcessQualityViewModel(from, to, result.Value, canManage));
+        return new ProcessQualityViewModel(from, to, report, canManage, PermissionsUnread: !scope.Ok);
     }
 
     /// <summary>Peticiones de historial tras un traslado del periodo (CJ, 2026-10-28, 3.3): quién, qué residente, cuándo, finalidad y texto y cuántas lecturas, sin contenido clínico. Abrir la

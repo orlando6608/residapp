@@ -147,6 +147,10 @@ else
     </div>
 }
 
+@if (ViewBag.DeclaracionSinLeer is true)
+{
+    <p class="text-danger" role="alert">No se ha podido cargar la finalidad declarada de esta consulta. Vuelve a intentarlo.</p>
+}
 @if (declaracion is not null)
 {
     <p class="text-body-secondary">

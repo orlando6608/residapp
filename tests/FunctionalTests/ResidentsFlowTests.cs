@@ -2191,6 +2191,173 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         }
     }
 
+    [Fact]
+    public async Task Direccion_SiNoSePuedenLeerLosPermisos_LoDice_EnLugarDeQuitarLasTarjetasYElBoton_ConLaAppEntera()
+    {
+        var (subject, accountId) = await SesionTests.SeedAccountAsync("DIRECCION_CLINICA");
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+            SELECT NEWID(), perfil.id, perfil.centro_id, permiso.codigo, SYSUTCDATETIME(), perfil.cuenta_id
+              FROM dbo.ambitos_perfil perfil CROSS JOIN (VALUES ('QUALITY_REVIEW'), ('PROCESS_DEADLINES_MANAGE')) AS permiso(codigo)
+             WHERE perfil.cuenta_id = @accountId
+            """, new { accountId });
+        // El panel se lee (primera consulta del ámbito) y los permisos no (segunda): es lo que antes quitaba las tarjetas sin avisar.
+        var failingApp = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethodFromCall<ISupervisionDirectory>(services, nameof(ISupervisionDirectory.FindScopeAsync), 2)));
+        var working = await SesionTests.LoginAsync(_factory, subject);
+        Assert.Equal(HttpStatusCode.Redirect, (await working.GetAsync("/ProfileScope/Select")).StatusCode);
+        var failing = await SesionTests.LoginAsync(failingApp, subject);
+        Assert.Equal(HttpStatusCode.Redirect, (await failing.GetAsync("/ProfileScope/Select")).StatusCode);
+
+        const string unread = "No se han podido comprobar tus permisos, así que algunas opciones pueden no aparecer o no abrirse. Vuelve a intentarlo.";
+        var start = WebUtility.HtmlDecode(await working.GetStringAsync("/Direccion"));
+        Assert.DoesNotContain(unread, start);
+        Assert.Contains("href=\"/Direccion/Indicadores\"", start);
+        var startUnread = WebUtility.HtmlDecode(await failing.GetStringAsync("/Direccion"));
+        Assert.Contains(unread, startUnread);
+        Assert.Contains("href=\"/Direccion/Indicadores\"", startUnread);
+        Assert.Contains("href=\"/Direccion/Calidad\"", startUnread);
+
+        const string noDeadlines = "así que ahora no se ofrece «Cambiar los plazos del centro». Vuelve a intentarlo.";
+        var quality = WebUtility.HtmlDecode(await working.GetStringAsync("/Direccion/Calidad"));
+        Assert.Contains(">Cambiar los plazos del centro</a>", quality);
+        Assert.DoesNotContain(noDeadlines, quality);
+        var qualityUnread = WebUtility.HtmlDecode(await failing.GetStringAsync("/Direccion/Calidad"));
+        Assert.Contains(noDeadlines, qualityUnread);
+        Assert.DoesNotContain(">Cambiar los plazos del centro</a>", qualityUnread);
+
+        // Con un periodo imposible la pantalla también explica el periodo, sin quitar el botón en silencio.
+        var impossible = "/Direccion/Calidad?aplicado=true&desde=2026-10-05&hasta=2026-10-01";
+        var allFailing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<ISupervisionDirectory>(services, nameof(ISupervisionDirectory.FindScopeAsync))));
+        var failingAlways = await SesionTests.LoginAsync(allFailing, subject);
+        Assert.Equal(HttpStatusCode.Redirect, (await failingAlways.GetAsync("/ProfileScope/Select")).StatusCode);
+        var period = WebUtility.HtmlDecode(await working.GetStringAsync(impossible));
+        Assert.Contains("no puede ser posterior", period);
+        Assert.Contains(">Cambiar los plazos del centro</a>", period);
+        var periodUnread = WebUtility.HtmlDecode(await failingAlways.GetStringAsync(impossible));
+        Assert.Contains("no puede ser posterior", periodUnread);
+        Assert.Contains(noDeadlines, periodUnread);
+    }
+
+    [Fact]
+    public async Task ConsultaDeDireccion_SiNoSePuedeLeerLaDeclaracionNiLosResidentes_LoDice_YNoPideNiRegistraOtraDeclaracion_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Consulta Sin Leer Funcional");
+        var directionSubject = await GrantDirectionAsync(seed);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Task<int> DeclarationsAsync() => connection.ExecuteScalarAsync<int>("""
+            SELECT COUNT(*) FROM dbo.declaraciones_acceso_clinico d JOIN dbo.cuentas c ON c.id = d.cuenta_id WHERE c.sujeto_externo = @directionSubject
+            """, new { directionSubject });
+
+        // Las declaraciones que ya existen no se pueden leer; la lista de residentes sí.
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IBaselineRepository>(services, nameof(IBaselineRepository.FindActiveAccessDeclarationAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, directionSubject)).EnsureSuccessStatusCode();
+        var page = WebUtility.HtmlDecode(await failing.GetStringAsync("/Baseline/Direction"));
+        async Task<string> QueryAsync(string? purpose, string? justification)
+        {
+            var fields = new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken"),
+                ["OperacionId"] = Guid.NewGuid().ToString(),
+                ["ResidenteId"] = residentId,
+                ["TipoRecurso"] = "BASELINE_HISTORY",
+            };
+            if (purpose is not null) fields["Proposito"] = purpose;
+            if (justification is not null) fields["Justificacion"] = justification;
+            return WebUtility.HtmlDecode(await (await failing.PostAsync("/Baseline/Direction", new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        }
+
+        // La primera consulta declara finalidad y justificación (aún no hay declaración que leer) y se hace; no se puede leer la que acaba de crear.
+        var first = await QueryAsync("CONTINUIDAD_ASISTENCIAL", "Revisión de un seguimiento vencido (prueba funcional).");
+        Assert.Contains("Historial de basal auditado", first);
+        Assert.Contains("No se ha podido cargar la finalidad declarada de esta consulta. Vuelve a intentarlo.", first);
+        Assert.DoesNotContain("Finalidad declarada:", first);
+        Assert.Equal(1, await DeclarationsAsync());
+
+        // Con la declaración ilegible no se pide otra finalidad ni se registra otra declaración.
+        var again = WebUtility.HtmlDecode(await failing.GetStringAsync($"/Baseline/Direction?residenteId={residentId}"));
+        Assert.Contains("No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo.", again);
+        Assert.DoesNotContain("name=\"Proposito\"", again);
+        Assert.DoesNotContain(">Consultar</button>", again);
+        var second = await QueryAsync("INCIDENCIA_RECLAMACION", "Reclamación familiar registrada (prueba funcional).");
+        Assert.Contains("así que no se ha hecho la consulta.", second);
+        Assert.DoesNotContain("Historial de basal auditado", second);
+        Assert.Equal(1, await DeclarationsAsync());
+
+        // La lista de residentes ilegible no se da por vacía.
+        var listFailing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IEnfermeriaResidentDirectory>(services, nameof(IEnfermeriaResidentDirectory.ListAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(listFailing, directionSubject)).EnsureSuccessStatusCode();
+        var withList = WebUtility.HtmlDecode(await (await LoginAsync(directionSubject)).GetStringAsync("/Baseline/Direction"));
+        Assert.Contains("<option value=\"\">Elige un residente</option>", withList);
+        var withoutList = WebUtility.HtmlDecode(await listFailing.GetStringAsync("/Baseline/Direction"));
+        Assert.Contains("No se ha podido cargar la lista de residentes. Vuelve a intentarlo.", withoutList);
+        Assert.DoesNotContain("No hay residentes en tu ámbito.", withoutList);
+        Assert.DoesNotContain("<option value=\"\">Elige un residente</option>", withoutList);
+    }
+
+    [Fact]
+    public async Task Auditoria_SiNoSePuedenLeerLasCuentas_LoDice_YConservaLaCuentaElegida_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var accountId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.cuentas WHERE sujeto_externo = @Subject", new { Subject = seed.ExternalSubject });
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IProfessionalAccountDirectory>(services, nameof(IProfessionalAccountDirectory.ListAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.ExternalSubject)).EnsureSuccessStatusCode();
+
+        var url = $"/Administracion/Auditoria?cuenta={accountId}";
+        var read = WebUtility.HtmlDecode(await admin.GetStringAsync(url));
+        Assert.Contains($"<option value=\"{accountId}\" selected", read);
+        Assert.DoesNotContain("No se ha podido cargar la lista de cuentas", read);
+
+        var unread = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+        Assert.Contains("No se ha podido cargar la lista de cuentas, así que no se puede elegir la cuenta afectada. Vuelve a intentarlo.", unread);
+        Assert.DoesNotContain("<select id=\"cuenta\"", unread);
+        // «Buscar» sigue mandando la cuenta que estaba elegida, en lugar de quitar el filtro.
+        Assert.Contains($"<input type=\"hidden\" name=\"cuenta\" value=\"{accountId}\"", unread);
+        var withoutFilter = WebUtility.HtmlDecode(await failing.GetStringAsync("/Administracion/Auditoria"));
+        Assert.Contains("No se ha podido cargar la lista de cuentas", withoutFilter);
+        Assert.DoesNotContain("name=\"cuenta\" value=", withoutFilter);
+    }
+
+    /// <summary>Como FailMethod, pero la consulta solo falla desde la llamada número fromCall de cada petición (las anteriores van bien).</summary>
+    internal static void FailMethodFromCall<T>(IServiceCollection services, string method, int fromCall) where T : class
+    {
+        var implementation = services.Last(d => d.ServiceType == typeof(T)).ImplementationType!;
+        services.AddScoped(provider =>
+        {
+            var proxy = DispatchProxy.Create<T, FailingFromCall>();
+            var settings = (FailingFromCall)(object)proxy;
+            settings.Target = ActivatorUtilities.CreateInstance(provider, implementation);
+            settings.Method = method;
+            settings.FromCall = fromCall;
+            return proxy;
+        });
+    }
+
+    /// <summary>Es público porque DispatchProxy hereda de él.</summary>
+    public class FailingFromCall : DispatchProxy
+    {
+        private int _calls;
+
+        public object Target { get; set; } = null!;
+
+        public string Method { get; set; } = "";
+
+        public int FromCall { get; set; }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod!.Name == Method && ++_calls >= FromCall
+            ? throw new InvalidOperationException("Fallo de prueba.")
+            : targetMethod.Invoke(Target, args);
+    }
+
     /// <summary>Sustituye un puerto por el de verdad con una sola consulta que falla (siempre, o solo cuando when dice que sí por sus argumentos).</summary>
     internal static void FailMethod<T>(IServiceCollection services, string method, Func<object?[]?, bool>? when = null) where T : class
     {

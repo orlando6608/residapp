@@ -48,6 +48,10 @@
 {
     <p><a asp-controller="PlazosProceso" asp-action="Index" class="btn btn-outline-primary">Cambiar los plazos del centro</a></p>
 }
+else if (Model.PermissionsUnread)
+{
+    <div class="alert alert-danger" role="alert">No se han podido comprobar tus permisos, así que ahora no se ofrece «Cambiar los plazos del centro». Vuelve a intentarlo.</div>
+}
 
 @if (report is not null)
 {

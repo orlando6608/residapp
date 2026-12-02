@@ -22,7 +22,7 @@ public sealed class AuditFilter
 /// <summary>ADM-28: Page es null si el periodo no es válido o falló la lectura. Accounts son las cuentas del centro, para el
 /// filtro de cuenta afectada.</summary>
 public sealed record AuditViewModel(
-    AuditFilter Filter, DateOnly From, DateOnly To, AuditPage? Page, IReadOnlyList<ProfessionalAccountSummary> Accounts);
+    AuditFilter Filter, DateOnly From, DateOnly To, AuditPage? Page, IReadOnlyList<ProfessionalAccountSummary> Accounts, bool AccountsUnread = false);
 
 public static class AuditActionDisplay
 {

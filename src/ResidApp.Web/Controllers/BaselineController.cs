@@ -60,7 +60,13 @@ public sealed class BaselineController(
 
         await ShowResidentsAsync(activeScope, ct);
         var form = new DirectionBaselineQueryModel { OperacionId = Guid.NewGuid(), ResidenteId = residenteId };
-        ViewBag.Declaracion = residenteId is { } id ? await FindDeclarationAsync(activeScope, id, ct) : null;
+        var found = residenteId is { } id ? await FindDeclarationAsync(activeScope, id, ct) : (Declaration: null, Unread: false);
+        ViewBag.Declaracion = found.Declaration;
+        if (found.Unread)
+        {
+            DeclarationUnread();
+        }
+
         return View(form);
     }
 
@@ -74,7 +80,17 @@ public sealed class BaselineController(
             return RedirectToAction("Select", "ProfileScope", new { returnUrl = Url.Action(nameof(Direction)) });
         }
 
-        var declaration = form.ResidenteId is { } residentGuid ? await FindDeclarationAsync(activeScope, residentGuid, ct) : null;
+        var found = form.ResidenteId is { } residentGuid ? await FindDeclarationAsync(activeScope, residentGuid, ct) : (Declaration: null, Unread: false);
+        if (found.Unread)
+        {
+            // Sin poder leer la declaración no se sabe si hay una vigente: pedir otra y registrarla sustituiría lo que no se ha podido leer.
+            DeclarationUnread("No se ha podido comprobar la declaración de acceso de este residente, así que no se ha hecho la consulta. Vuelve a intentarlo.");
+            await ShowResidentsAsync(activeScope, ct);
+            ViewBag.Declaracion = null;
+            return View(form);
+        }
+
+        var declaration = found.Declaration;
         if (declaration is null)
         {
             // Sin declaración vigente para este residente hay que declarar finalidad y justificación (CJ, 2026-10-06).
@@ -127,7 +143,17 @@ public sealed class BaselineController(
         ViewBag.Amendments = result.Value.Amendments;
         ViewBag.Traceability = result.Value.Traceability;
         ViewBag.ReferralReports = result.Value.ReferralReports;
-        ViewBag.Declaracion = declaration ?? await FindDeclarationAsync(activeScope, form.ResidenteId!.Value, ct, form.OperacionId);
+        if (declaration is null)
+        {
+            var created = await FindDeclarationAsync(activeScope, form.ResidenteId!.Value, ct, form.OperacionId);
+            ViewBag.Declaracion = created.Declaration;
+            ViewBag.DeclaracionSinLeer = created.Unread;
+        }
+        else
+        {
+            ViewBag.Declaracion = declaration;
+        }
+
         return View("DirectionResult", form);
     }
 
@@ -154,17 +180,24 @@ public sealed class BaselineController(
         return File(result.Value!.Content, "application/pdf", ReferralDisplay.FileName(result.Value.SignedAt));
     }
 
-    /// <summary>La declaración vigente para este residente, según la cookie (o el id indicado, recién creado); null si no hay.</summary>
-    private async Task<ClinicalAccessDeclaration?> FindDeclarationAsync(
+    /// <summary>La declaración vigente para este residente, según la cookie (o el id indicado, recién creado); Declaration es null si no hay.
+    /// Unread: no se ha podido leer, que no es lo mismo que «no hay».</summary>
+    private async Task<(ClinicalAccessDeclaration? Declaration, bool Unread)> FindDeclarationAsync(
         ActiveProfileScopeCookieValue activeScope, Guid residentId, CancellationToken ct, Guid? declarationId = null)
     {
         var id = declarationId ?? ClinicalAccessDeclarationCookie.Read(Request);
         if (id is null)
         {
-            return null;
+            return (null, false);
         }
         var result = await declarations.FindActiveAsync(activeScope.ProfileScopeId, ResidentId.From(residentId), id.Value, ct);
-        return result.Ok ? result.Value : null;
+        return (result.Ok ? result.Value : null, !result.Ok);
+    }
+
+    private void DeclarationUnread(string message = "No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo.")
+    {
+        ViewBag.DeclaracionSinLeer = true;
+        ModelState.AddModelError(string.Empty, message);
     }
 
     private async Task ShowResidentsAsync(ActiveProfileScopeCookieValue activeScope, CancellationToken ct)
@@ -178,6 +211,7 @@ public sealed class BaselineController(
             ModelState.AddModelError(string.Empty, result.Error!.Message);
         }
         ViewBag.Residentes = result.Value ?? [];
+        ViewBag.ResidentesSinLeer = !result.Ok;
     }
 
     private IActionResult BackToResidents() =>
