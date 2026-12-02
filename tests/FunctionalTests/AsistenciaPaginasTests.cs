@@ -227,6 +227,10 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         Assert.DoesNotContain("Ocupación", panelUnread);
         Assert.DoesNotContain("Ocupación por unidad y edificio", panelUnread);
         Assert.DoesNotContain("Residentes, plazas, altas", panelUnread);
+
+        // La tarjeta del Panel en el Inicio tampoco promete una ocupación que no se sabe si existe.
+        Assert.Equal(type == "Residencia", WebUtility.HtmlDecode(await working.GetStringAsync("/")).Contains("Cifras y gráficos de ocupación", StringComparison.Ordinal));
+        Assert.DoesNotContain("Cifras y gráficos de ocupación", WebUtility.HtmlDecode(await failing.GetStringAsync("/")));
     }
 
     [Fact]

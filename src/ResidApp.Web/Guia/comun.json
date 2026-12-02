@@ -376,7 +376,10 @@
         { "p": "He acabado en otra pantalla sin este aviso.", "r": "Este aviso no sale cuando no tienes acceso o cuando lo que abrías ya no está. Si la pantalla trae su propio mensaje, haz caso a ese." }
       ],
       "rutas": ["Home/Index"],
-      "mensajes": [],
+      "mensajes": [
+        "No se ha podido cargar lo que ibas a abrir, así que ves esta otra pantalla. Vuelve a intentarlo.",
+        "No se ha podido completar lo que has enviado, así que ves esta otra pantalla. Comprueba si se ha guardado antes de repetirlo."
+      ],
       "manual": { "id": "apariencia", "titulo": "Apariencia: colores, modo claro y modo oscuro" }
     },
     {
@@ -398,7 +401,12 @@
         { "p": "«No se ha podido comprobar si tu centro es una Residencia o un Centro de Día: pueden salir o faltar opciones. Vuelve a intentarlo.»", "r": "Las pantallas pueden salir como las de una Residencia. Habitaciones y plazas y la asistencia no se abren ni guardan nada, el horario de los comunicados no enseña el sugerido y el Panel de gestión no enseña la ocupación y lo dice. Lo demás funciona." }
       ],
       "rutas": ["Home/Index"],
-      "mensajes": [],
+      "mensajes": [
+        "No se ha podido comprobar la hora de tu centro: las horas pueden no ser las del centro y algunas no se pueden guardar ahora. Vuelve a intentarlo.",
+        "No se ha podido comprobar la hora de tu centro, así que no se ha guardado. Vuelve a intentarlo.",
+        "No se ha podido comprobar si tu centro es una Residencia o un Centro de Día: pueden salir o faltar opciones. Vuelve a intentarlo.",
+        "No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo."
+      ],
       "manual": { "id": "apariencia", "titulo": "Apariencia: colores, modo claro y modo oscuro" }
     }
   ]
