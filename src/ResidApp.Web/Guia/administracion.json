@@ -1960,7 +1960,7 @@
       "pasos": [
         { "texto": "Pulsa **Inicio** (en las migas de pan, arriba) y abre **Panel de gestión**, la tarjeta que está al lado de **Administración**.", "botones": ["Inicio", "Panel de gestión"] },
         { "texto": "Elige el periodo: **7 días**, **30 días** (el que sale al abrir) o **12 meses**.", "campos": ["7 días", "30 días", "12 meses"] },
-        { "texto": "Arriba están las cifras (residentes activos, ocupación, altas, bajas, citas y comunicados) y debajo los gráficos. En un Centro de Día no sale la ocupación.", "campos": ["Residentes activos", "Ocupación por unidad y edificio", "Autorizaciones de familiares"] },
+        { "texto": "Arriba están las cifras (residentes activos, ocupación, altas, bajas, citas y comunicados) y debajo los gráficos. En un Centro de Día no sale la ocupación, ni cuando ResidApp no ha podido comprobar el tipo de tu centro (ver TOD-13).", "campos": ["Residentes activos", "Ocupación por unidad y edificio", "Autorizaciones de familiares"] },
         { "texto": "En pantallas anchas, **Ver en tabla** muestra en una tabla los datos de cada gráfico de barras.", "campos": ["Ver en tabla"] },
         { "texto": "Para llevarlo en papel o en un archivo, pulsa **Imprimir / guardar como PDF** (ver TOD-11).", "botones": ["Imprimir / guardar como PDF"] }
       ],
@@ -1971,7 +1971,8 @@
         { "p": "«Sin datos anteriores para comparar»", "r": "Al empezar el periodo no había ningún residente registrado: pasa cuando el centro empieza a usar ResidApp o acaba de importar su censo." },
         { "p": "Hay más residentes que antes, pero las altas no suben.", "r": "Un alta cuenta en su fecha de ingreso, si consta: un censo importado con ingresos antiguos no son altas de ahora." },
         { "p": "Anulé una baja reactivando al residente y sigue saliendo.", "r": "El panel cuenta las dos cosas, la baja y la reactivación como alta, porque no distingue un error de una vuelta." },
-        { "p": "«Ahora mismo no se pueden mostrar las cifras de este bloque. El resto del panel funciona con normalidad.»", "r": "Es un fallo momentáneo: vuelve a abrir el panel." }
+        { "p": "«Ahora mismo no se pueden mostrar las cifras de este bloque. El resto del panel funciona con normalidad.»", "r": "Es un fallo momentáneo: vuelve a abrir el panel." },
+        { "p": "«No se ha podido comprobar el tipo de tu centro, así que no se enseña la ocupación. Vuelve a intentarlo.»", "r": "ResidApp no ha podido saber si tu centro es una Residencia o un Centro de Día, y por eso no enseña la ocupación ni sus gráficos. Las demás cifras y gráficos salen igual. Vuelve a abrir el panel (ver TOD-13)." }
       ],
       "rutas": ["Home/Index", "Administracion/Panel"],
       "mensajes": [
@@ -1979,7 +1980,8 @@
         "Ahora mismo no se pueden mostrar las cifras de este bloque. El resto del panel funciona con normalidad.",
         "Ahora mismo no se puede mostrar.",
         "No hay datos en este periodo.",
-        "No hay plazas definidas en tus unidades, así que no se calcula un porcentaje."
+        "No hay plazas definidas en tus unidades, así que no se calcula un porcentaje.",
+        "No se ha podido comprobar el tipo de tu centro, así que no se enseña la ocupación. Vuelve a intentarlo."
       ],
       "manual": { "id": "panel-administracion", "titulo": "Panel de gestión" }
     }

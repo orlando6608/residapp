@@ -685,6 +685,26 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
         Assert.DoesNotContain("Confirmar la reserva", review);
     }
 
+    [Fact]
+    public async Task SinElTipoDelCentro_ElPortalFamiliarLoDice_ConLaAppEntera()
+    {
+        var (seed, _, family, _, requestsUrl, _) = await PendingRequestAsync("Residente Tipo Sin Leer", "Madre Tipo Sin Leer");
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var failingApp = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(ResidentsFlowTests.BreakCenterType));
+        var familySubject = await connection.ExecuteScalarAsync<string>(
+            "SELECT cuenta.sujeto_externo FROM dbo.cuentas cuenta JOIN dbo.ambitos_perfil perfil ON perfil.cuenta_id = cuenta.id WHERE perfil.centro_id = @CenterId AND perfil.perfil_codigo = 'FAMILIAR'",
+            new { seed.CenterId });
+        var failingFamily = failingApp.CreateClient();
+        (await SesionTests.PostLoginAsync(failingFamily, familySubject!)).EnsureSuccessStatusCode();
+        var notice = ResidApp.Web.Security.UnreadCenterData.TypeNotice;
+
+        foreach (var url in new[] { "/Familia", requestsUrl[..requestsUrl.LastIndexOf('/')] })
+        {
+            Assert.DoesNotContain(notice, WebUtility.HtmlDecode(await family.GetStringAsync(url)));
+            Assert.Contains(notice, WebUtility.HtmlDecode(await failingFamily.GetStringAsync(url)));
+        }
+    }
+
     /// <summary>Un residente con un familiar activado, el servicio de citas en solicitud previa con franjas todos los días y una solicitud pendiente.</summary>
     private async Task<(Seed Seed, HttpClient Admin, HttpClient Family, string ResidentId, string RequestsUrl, Guid RequestId)> PendingRequestAsync(string resident, string relative)
     {

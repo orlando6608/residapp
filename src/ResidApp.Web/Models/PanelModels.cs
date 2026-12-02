@@ -74,7 +74,7 @@ public sealed record DonutChart(int Occupied, int Places)
 public sealed record AdministrationPanelViewModel(
     DashboardPeriod Period, DateTime GeneratedAt, DashboardOccupancy? Occupancy, DashboardMovements? Movements,
     IReadOnlyList<DashboardAppointmentBucket>? Appointments, IReadOnlyList<DashboardAuthorizationBucket>? Authorizations,
-    AdministrationOverview? Overview, AdministrationCommunicationsSummary? Communications, bool DayCenter = false);
+    AdministrationOverview? Overview, AdministrationCommunicationsSummary? Communications, bool DayCenter = false, bool TypeUnread = false);
 
 /// <summary>Cómo se escribe el cuadro de mando: las cifras con su variación y los datos de cada gráfico.</summary>
 public static class AdministrationPanelDisplay
@@ -138,7 +138,7 @@ public static class AdministrationPanelDisplay
     public static IReadOnlyList<StatCard> Cards(AdministrationPanelViewModel model)
     {
         List<StatCard> cards = [ResidentsCard(model), AdmissionsCard(model), DischargesCard(model), AppointmentsCard(model), CommunicationsCard(model)];
-        if (!model.DayCenter)
+        if (!model.DayCenter && !model.TypeUnread)
         {
             cards.Insert(1, OccupancyCard(model));
         }
