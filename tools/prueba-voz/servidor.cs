@@ -1,15 +1,15 @@
 #:sdk Microsoft.NET.Sdk.Web
 #:property PublishAot=false
 
-// Sirve index.html por HTTPS para probarla desde un móvil o una tablet de la misma red (ver README.md).
-// Solo entrega esa página: no usa base de datos ni habla con ResidApp.
+// Sirve por HTTPS la prueba guiada (index.html, en «/») y la anterior (vieja.html, en «/vieja») para probarlas desde un móvil o una tablet
+// de la misma red (ver README.md). Solo entrega esas dos páginas: no usa base de datos ni habla con ResidApp.
 //   dotnet run tools/prueba-voz/servidor.cs                              (toda la red local, puerto 7443)
 //   dotnet run tools/prueba-voz/servidor.cs -- https://localhost:7443    (solo este equipo)
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 
-var pagina = Path.Combine(Path.GetDirectoryName(EsteFichero())!, "index.html");
+var carpeta = Path.GetDirectoryName(EsteFichero())!;
 var url = args.Length > 0 ? args[0] : "https://0.0.0.0:7443";
 
 var builder = WebApplication.CreateBuilder();
@@ -17,11 +17,15 @@ builder.WebHost.UseUrls(url);
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
 var app = builder.Build();
 
-app.MapGet("/", (HttpContext contexto) =>
+foreach (var (ruta, fichero) in new[] { ("/", "index.html"), ("/vieja", "vieja.html") })
 {
-    contexto.Response.Headers.CacheControl = "no-store";
-    return Results.File(pagina, "text/html; charset=utf-8");
-});
+    var pagina = Path.Combine(carpeta, fichero);
+    app.MapGet(ruta, (HttpContext contexto) =>
+    {
+        contexto.Response.Headers.CacheControl = "no-store";
+        return Results.File(pagina, "text/html; charset=utf-8");
+    });
+}
 
 app.Lifetime.ApplicationStarted.Register(() =>
 {

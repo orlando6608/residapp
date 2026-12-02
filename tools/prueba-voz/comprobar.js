@@ -1,4 +1,4 @@
-// Recorre index.html en Chrome sin interfaz, con micrófono falso. Necesita el servidor arrancado en https://localhost:7443 (ver README.md).
+// Recorre vieja.html (la prueba anterior, en «/vieja») en Chrome sin interfaz, con micrófono falso. Necesita el servidor arrancado en https://localhost:7443 (ver README.md).
 // Deja las capturas en la carpeta temporal del equipo.
 const fs = require("fs");
 const os = require("os");
@@ -21,7 +21,7 @@ const salida = os.tmpdir();
     const p = await ctx.newPage();
     p.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errores.push(`${nombre}: ${m.text()}`); });
     p.on("pageerror", (e) => errores.push(`${nombre}: ${e.message}`));
-    await p.goto("https://localhost:7443/");
+    await p.goto("https://localhost:7443/vieja");
     informe[`desborde_${nombre}`] = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     await p.screenshot({ path: path.join(salida, `voz-${nombre}.png`), fullPage: true });
     if (nombre === "oscuro") { await ctx.close(); continue; }

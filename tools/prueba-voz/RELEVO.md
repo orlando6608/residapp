@@ -1,8 +1,9 @@
 # Pruebas del micrófono y el auricular: relevo
 
-Estado al 2026-11-29. Las pruebas del 2026-11-28 quedan aplazadas para otro día. Orlando pide para entonces **una página de prueba nueva
-con lo que no quedó claro, más interactiva con la grabación**. La página nueva **todavía no está hecha**. La carpeta está en el repositorio
-para no perder el trabajo; la prueba sigue siendo desechable y no hay nada construido en la aplicación.
+Estado al 2026-12-02. Las pruebas del 2026-11-28 quedan aplazadas para otro día. Orlando pidió **una página de prueba nueva con lo que no
+quedó claro, más interactiva con la grabación**. **La página guiada está hecha** ([index.html](index.html); la anterior pasó a
+[vieja.html](vieja.html), en `/vieja`) **y comprobada solo en el ordenador, con micrófono falso: falta probarla en el móvil con el auricular.**
+La carpeta está en el repositorio para no perder el trabajo; la prueba sigue siendo desechable y no hay nada construido en la aplicación.
 
 ## De dónde viene (leer antes de construir nada)
 
@@ -98,6 +99,11 @@ hay que comprobar antes de decidir nada (solo frases inventadas; nada de esto es
 
 ## Cómo hacer la página más interactiva
 
+**Hecho en la página guiada (2026-12-02):** todo lo de esta lista salvo dos cosas. **No se hizo la guía por voz** (la voz podría sonar por el
+altavoz o colarse en la grabación y mezclarse con lo que se está midiendo; los avisos son pitidos y pantalla) **ni «Enviar al ordenador»**
+(no se pidió). Tampoco la comprobación 9 (precisión con transcripción real, que exige mandar audio a un proveedor de IA). La página saca sola
+✔/✘ de las comprobaciones 1 a 8 y lo que solo puede saber la persona se le pregunta en el momento. Lo de la lista, por si hay que retocarlo:
+
 - Un paso por pantalla: qué se prueba y **para qué**, una instrucción corta y un botón grande. Que la persona no dependa del chat.
 - La página guía también por voz («Pulsa ahora el auricular»), con cuenta atrás, y **detecta sola** si llegó la pulsación y si hubo voz (✔ / ✘).
 - Mientras graba: estado grande («Te oigo», «Silencio», «Terminado»), medidor de nivel y segundos; después, escuchar lo grabado.
@@ -114,8 +120,8 @@ fallo (el total incluía las dichas con la pantalla visible).
 ## Cómo trabajar
 
 - Comprobar antes el repositorio (`git fetch`, rama, worktrees): otras sesiones lo cambian. La prueba no depende de la rama ni de la base de datos.
-- Comprobar la página en Chrome en este equipo antes de dársela: [comprobar.js](comprobar.js) (ver [README.md](README.md)). Está escrito
-  para la página actual; la nueva pide adaptarlo. Eso no demuestra nada del móvil ni del auricular.
+- Comprobar la página en Chrome en este equipo antes de dársela: [comprobar-guiada.js](comprobar-guiada.js) para la guiada y
+  [comprobar.js](comprobar.js) para `/vieja` (ver [README.md](README.md)). Eso no demuestra nada del móvil ni del auricular.
 - Arrancar (PowerShell, raíz del repositorio): `dotnet run tools/prueba-voz/servidor.cs`. La dirección que hay que abrir en el móvil la
   muestra el ordenador al arrancar. El móvil avisa «La conexión no es privada»: es el certificado de desarrollo; continuar.
 - Guiar paso a paso, con los textos exactos de la pantalla, explicando para qué es cada paso, y esperar la respuesta.
