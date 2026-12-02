@@ -83,6 +83,25 @@ Antes de comprar el lote real, comprobar con 5 a 10 pulseras:
 - Qué ocurre si **otro móvil** abre el mensaje: la dirección debe abrir una página inocua que no comprueba ni registra nada.
 - **Intentos de reescritura** desde otro móvil: no debe poder.
 - Si la tablet o el móvil de un tercero ve el mensaje, que no revele el centro ni la persona.
+- Si la prueba incluye un **móvil de la residencia** registrado como compartido (ver el apartado 1 de la guía de implementación), repetir en él la lectura con funda y con la pulsera puesta.
+
+### Pegatina de la cama (pieza 1 del ADR 0009; sin lectura del DPO todavía)
+
+Notas recogidas el 2026-12-02 de una revisión de propuestas externas, para cuando se reactive el bloque NFC. Son ideas, salvo lo marcado como decisión de Orlando:
+
+- **La pegatina identifica la cama (la plaza), no al residente.** Un traslado entre habitaciones no obligaría a cambiarla; la aplicación resuelve quién ocupa la cama en ese momento. Confirmarlo con el modelo de plazas antes de diseñar.
+- **Decisión de Orlando (2026-12-02): la lectura de la pegatina se contrasta con el registro de ubicación y la auxiliar confirma, en las dos direcciones.** Cama y residente se unen por el registro de ubicación, y ese registro puede estar desfasado (por ejemplo, un traslado reciente aún sin anotar).
+  - **Primero la pegatina:** la aplicación muestra, en pantalla, el residente que figura en esa cama (nombre y foto) y pide confirmar que es él antes de abrir su ficha.
+  - **Primero el residente:** si la auxiliar ya ha abierto a un residente y lee una pegatina, la aplicación comprueba que ese residente figura en esa cama. **Decidido por Orlando (2026-12-02): si coinciden, solo una marca «✔ Cama 104-A», sin pedir otro toque** (el cruce de dos fuentes ya es la comprobación); **solo avisa y pide confirmar si no coinciden** o la cama figura vacía.
+  - **Si no coinciden — decidido por Orlando (2026-12-02):** la auxiliar **no cambia el registro** y **solo elige**: seguir con el residente abierto, ir al de la cama o cancelar. **El aviso a Administración es automático**: no depende de que ella decida avisar. Administración lo corrige por el traslado de siempre (puede apoyarse en la «Ubicación pendiente» del inicio de Administración; a comprobar).
+  - **Qué se guarda — decidido por Orlando (2026-12-02):** solo la **discrepancia**. **No se guarda quién leyó qué cama ni cuándo** (sería un rastro de ubicación del personal, el mismo problema que el DPO vio en la pulsera), y el aviso **no lleva la identidad de la auxiliar**. Falta la consulta a `dpo-residapp` antes de definir el dato exacto (qué lleva el aviso, cuánto se conserva y quién lo ve).
+  - **Avisos repetidos — decidido por Orlando (2026-12-02):** los avisos de una misma cama se **agrupan en uno solo** hasta que Administración lo resuelva, en vez de generar uno por lectura. Sin la identidad de la auxiliar, el aviso no puede decir quién lo originó, y eso es coherente con la decisión anterior. A definir al diseñar, con el DPO: si el aviso lleva un contador de lecturas (sin personas ni horas por lectura) y qué pasa si, ya resuelto, vuelve a aparecer.
+  - **Por afinar (propuestas de Claude, sin decidir):**
+    - Si no se puede leer quién ocupa la cama, decirlo («No se ha podido cargar…»); nunca tratarla como vacía (regla de fallos de lectura de `CLAUDE.md`). «Cama sin residente» es un estado distinto y válido.
+    - El nombre se confirma en pantalla; con voz, no se lee en alto sin la prueba del auricular ni se envía a Mistral (ADR 0009).
+- **Pantalla de Administración «Mapa de camas y etiquetas»:** pestañas por planta, tarjetas por habitación con sus camas, «Vincular etiqueta» pensado para recorrer las habitaciones con una tablet y un **indicador de «leída al menos una vez»** tras pegarla. Más un comprobador suelto (acercar cualquier etiqueta y ver si es una cama, está libre, o es de otra cosa). Cuidado: no debe mostrar el identificador fijo del chip (con NTAG 424 DNA y Random ID cambia en cada lectura).
+- **Metal.** Si el cabecero es metálico, la lectura puede fallar o acortarse. Probar el lote **en la cama real** y, si hace falta, usar etiquetas para metal. [A verificar con el proveedor.]
+- **Lo que no se adopta:** identificar etiquetas por su número de serie (una pegatina ordinaria se clona, y con Random ID ese número cambia), ni mostrar la edad del residente en esa pantalla.
 
 ## 10. Alternativa anotada, no elegida
 

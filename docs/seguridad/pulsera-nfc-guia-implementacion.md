@@ -13,6 +13,11 @@
 3. **Solo el perfil Auxiliar**, ligada al ámbito de su centro. Nunca Plataforma, Administración, Dirección Clínica ni Familiar. Enfermería y Medicina quedan fuera de la primera versión.
 4. **Voluntaria** y **apagada por defecto** en cada centro. No sustituye a la contraseña con código ni a la passkey: es una vía más.
 
+**Pendiente de decidir (2026-12-02): la pulsera en móviles.** Técnicamente vale cualquier Android con NFC y Chrome, pero el criterio de la lectura del DPO es «aparato **compartido registrado**», no la forma. Propuesta de Claude, sin decidir por Orlando:
+
+- **Móvil de la residencia registrado como compartido: sí encaja** (el ADR 0016, decisión 3, ya incluye «móviles de la residencia» entre los compartidos). Hoy esta guía dice «tablets»; ampliarlo es decisión de Orlando.
+- **Móvil personal: no en la primera versión.** En un móvil propio la passkey con huella es más rápida y resiste a una web falsa, que la pulsera no; permitirla exigiría los aparatos personales del ADR 0016 (D3 a D6, sin construir, con sus garantías G1 a G13) y es donde más se acerca el control laboral (un móvil personal más una hora de entrada localiza a la persona). La **pegatina de la cama** sí vale en cualquier móvil con sesión abierta, porque identifica una cama y no abre sesión.
+
 **No se construye (y no se debe colar):** un registro de «quién acercó la pulsera, cuándo y en qué tablet» (sería un control de horarios y ubicación del personal), una pulsera de invitado o de préstamo, ni un uso como registro de jornada (Estatuto de los Trabajadores, art. 34.9: es otra finalidad, con otra base).
 
 ## 2. Palabras que se usan
