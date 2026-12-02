@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- La página no puede enviar nada a ningún sitio: todo lo que graba se queda en el aparato. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src data:">
+<link rel="icon" href="data:,">
+<title>Prueba de voz</title>
+<style>
+  :root { color-scheme: light dark; --fondo: #fff; --texto: #1d2125; --suave: #565e66; --borde: #ced4da; --accion: #0a58ca; --sobre: #fff; --aviso: #fff3cd; }
+  @media (prefers-color-scheme: dark) { :root { --fondo: #16191d; --texto: #e9ecef; --suave: #adb5bd; --borde: #495057; --accion: #8bb9fe; --sobre: #052c65; --aviso: #3d3212; } }
+  * { box-sizing: border-box; }
+  body { background: var(--fondo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 42rem; padding: 1rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
+  h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+  section { border-top: 1px solid var(--borde); padding: 1rem 0; }
+  p, ol, ul { margin: .5rem 0; }
+  .aviso { background: var(--aviso); border-radius: .5rem; padding: .75rem; }
+  .suave { color: var(--suave); }
+  button { background: var(--accion); border: 0; border-radius: .5rem; color: var(--sobre); font: inherit; font-weight: 600; margin: .25rem .25rem .25rem 0; min-height: 3rem; padding: .5rem 1rem; }
+  button:disabled { opacity: .45; }
+  select, textarea { background: var(--fondo); border: 1px solid var(--borde); border-radius: .5rem; color: var(--texto); font: inherit; max-width: 100%; padding: .5rem; width: 100%; }
+  audio { display: block; margin: .5rem 0; width: 100%; }
+  meter { height: 1.25rem; width: 100%; }
+  label { display: block; margin: .5rem 0; }
+  #registro { font: .8rem/1.4 ui-monospace, monospace; max-height: 14rem; overflow: auto; white-space: pre-wrap; border: 1px solid var(--borde); border-radius: .5rem; padding: .5rem; overflow-wrap: anywhere; }
+  /* Modo bolsillo: negro en los dos temas a propósito (gasta menos y no deslumbra). */
+  #bolsillo { background: #000; color: #6c757d; display: flex; flex-direction: column; align-items: center; justify-content: space-between; position: fixed; inset: 0; padding: 3rem 1rem; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; z-index: 10; }
+  #bolsillo[hidden] { display: none; }
+  #salir { background: #1c1f23; color: #adb5bd; min-height: 5rem; width: min(18rem, 90%); touch-action: none; }
+</style>
+</head>
+<body>
+<h1>Prueba de voz</h1>
+<p class="aviso">Página aparte de ResidApp. <strong>Usa solo frases inventadas.</strong> No hay IA y el audio no sale de este aparato. Al leer en voz alta, algunas voces del sistema pueden enviar el texto por internet (se indica en la lista).</p>
+
+<section>
+  <h2>0. Este aparato</h2>
+  <ul id="aparato"></ul>
+</section>
+
+<section>
+  <h2>1. Micrófono del auricular</h2>
+  <p>Conecta el auricular, pide permiso, elige el micrófono y graba una frase. Prueba también con ruido alrededor.</p>
+  <ul class="suave">
+    <li>«Habitación doce, no ha querido merendar».</li>
+    <li>«La persona de prueba caminó quince minutos».</li>
+    <li>«Esta mañana no se ha quejado de nada».</li>
+  </ul>
+  <button type="button" id="permiso">Pedir permiso</button>
+  <button type="button" id="grabar" disabled>Grabar</button>
+  <label>Micrófono
+    <select id="micros" disabled><option value="">El que elija el sistema</option></select>
+  </label>
+  <label>Nivel de sonido <meter id="nivel" min="0" max="1" value="0"></meter></label>
+  <audio id="escucha" controls></audio>
+</section>
+
+<section>
+  <h2>2. Respuesta hablada</h2>
+  <label>Voz <select id="voces"></select></label>
+  <button type="button" id="leer">Leer respuesta</button>
+  <p class="suave">Lee: «<span id="frase">Datos de prueba. Hay dos registros pendientes en este turno.</span>»</p>
+</section>
+
+<section>
+  <h2>3. Botón del auricular</h2>
+  <p>Actívalo y pulsa el botón del auricular. Si la página lo recibe, una pulsación empieza a grabar y otra para, repite lo grabado y lee la respuesta. Prueba pulsación simple, doble y triple.</p>
+  <button type="button" id="boton">Activar el botón</button>
+  <p>Pulsaciones recibidas: <strong id="pulsaciones">0</strong></p>
+</section>
+
+<section>
+  <h2>4. Pantalla bloqueada</h2>
+  <ol>
+    <li>Pulsa «Empezar». La página graba y dice «Sigo aquí» cada 15 segundos.</li>
+    <li>Bloquea la pantalla y cuenta en voz alta durante un minuto.</li>
+    <li>Desbloquea, pulsa «Terminar» y escucha la grabación.</li>
+  </ol>
+  <button type="button" id="bloqueo" disabled>Empezar</button>
+  <p id="resumenBloqueo" role="status"></p>
+  <audio id="escuchaBloqueo" controls></audio>
+</section>
+
+<section>
+  <h2>5. Modo bolsillo</h2>
+  <p>La pantalla se queda encendida y en negro, sin hacer caso a los toques. Para salir, mantén pulsado el botón de abajo durante 3 segundos. Guarda el móvil <strong>sin pulsar el botón lateral</strong> y déjalo al menos 10 minutos.</p>
+  <label><input type="checkbox" id="automatico" checked> Conversación automática: cada cierto tiempo dice «Habla ahora», graba 6 segundos, lo repite y lee la respuesta.</label>
+  <button type="button" id="entrar" disabled>Entrar en modo bolsillo</button>
+  <p id="resumenBolsillo" role="status"></p>
+</section>
+
+<section>
+  <h2>6. Lo que has observado</h2>
+  <div id="preguntas"></div>
+  <label>Notas (modelo de auricular, ruido, lo que haya fallado)
+    <textarea id="notas" rows="3"></textarea>
+  </label>
+  <button type="button" id="informe">Copiar informe</button>
+  <p id="estadoInforme" role="status"></p>
+  <textarea id="textoInforme" rows="8" readonly hidden></textarea>
+</section>
+
+<section>
+  <h2>Registro</h2>
+  <div id="registro" role="log"></div>
+  <button type="button" id="borrar">Borrar registro</button>
+</section>
+
+<div id="bolsillo" hidden>
+  <p id="estadoBolsillo">Modo bolsillo</p>
+  <button type="button" id="salir">Mantén pulsado 3 s para salir</button>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const hora = () => new Date().toLocaleTimeString("es-ES");
+const respuesta = $("frase").textContent;
+
+// ---------- Registro (se guarda en el aparato para no perderlo si el sistema cierra la página) ----------
+const CLAVE = "prueba-voz-registro";
+let lineas = [];
+try { lineas = JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { /* sin almacenamiento */ }
+function pintarRegistro() {
+  $("registro").textContent = lineas.join("\n");
+  $("registro").scrollTop = $("registro").scrollHeight;
+}
+function anotar(texto) {
+  lineas.push(`${hora()}  ${texto}`);
+  lineas = lineas.slice(-400);
+  try { localStorage.setItem(CLAVE, JSON.stringify(lineas)); } catch { /* sin almacenamiento */ }
+  pintarRegistro();
+}
+window.addEventListener("error", (e) => anotar(`ERROR: ${e.message}`));
+window.addEventListener("unhandledrejection", (e) => anotar(`ERROR: ${e.reason?.message || e.reason}`));
+
+// ---------- 0. Aparato ----------
+const apoyo = {
+  "Conexión segura (HTTPS)": window.isSecureContext,
+  "Micrófono": !!navigator.mediaDevices?.getUserMedia,
+  "Grabación": "MediaRecorder" in window,
+  "Mantener la pantalla encendida": "wakeLock" in navigator,
+  "Voz del sistema": "speechSynthesis" in window,
+  "Botones multimedia": "mediaSession" in navigator,
+  "Nivel de batería": "getBattery" in navigator,
+};
+for (const [nombre, hay] of Object.entries(apoyo)) {
+  const li = document.createElement("li");
+  li.textContent = `${nombre}: ${hay ? "sí" : "no"}`;
+  $("aparato").append(li);
+}
+
+// ---------- Sonido ----------
+let contexto;
+function audioContexto() {
+  contexto ??= new (window.AudioContext || window.webkitAudioContext)();
+  if (contexto.state === "suspended") contexto.resume();
+  return contexto;
+}
+function pitido() {
+  const c = audioContexto(), o = c.createOscillator(), g = c.createGain();
+  g.gain.value = 0.1;
+  o.frequency.value = 880;
+  o.connect(g).connect(c.destination);
+  o.start();
+  o.stop(c.currentTime + 0.15);
+}
+
+async function abrirMicro() {
+  const id = $("micros").value;
+  const antes = performance.now();
+  const flujo = await navigator.mediaDevices.getUserMedia({ audio: id ? { deviceId: { exact: id } } : true });
+  const pista = flujo.getAudioTracks()[0];
+  anotar(`Micro abierto en ${Math.round(performance.now() - antes)} ms: ${pista.label || "sin nombre"} (${pista.getSettings().sampleRate || "?"} Hz)`);
+  for (const suceso of ["mute", "unmute", "ended"]) pista.addEventListener(suceso, () => anotar(`Micro: ${suceso}${document.hidden ? " (página oculta)" : ""}`));
+  return flujo;
+}
+const cerrarMicro = (flujo) => flujo.getTracks().forEach((p) => p.stop());
+
+// estado: libre | abriendo | grabando | respondiendo | bloqueo
+let estado = "libre";
+let grabacion = null;
+function ponerEstado(nuevo) {
+  estado = nuevo;
+  $("grabar").textContent = nuevo === "grabando" ? "Parar" : "Grabar";
+}
+
+async function empezarGrabacion(origen) {
+  if (estado !== "libre") return;
+  ponerEstado("abriendo");
+  try {
+    const flujo = await abrirMicro();
+    const grabadora = new MediaRecorder(flujo);
+    const trozos = [];
+    grabadora.ondataavailable = (e) => trozos.push(e.data);
+    const fin = new Promise((r) => (grabadora.onstop = r));
+
+    const c = audioContexto(), analizador = c.createAnalyser(), fuente = c.createMediaStreamSource(flujo);
+    fuente.connect(analizador);
+    const muestras = new Uint8Array(analizador.fftSize);
+    let pico = 0;
+    const medidor = setInterval(() => {
+      analizador.getByteTimeDomainData(muestras);
+      const v = Math.max(...muestras.map((m) => Math.abs(m - 128))) / 128;
+      pico = Math.max(pico, v);
+      $("nivel").value = v;
+    }, 100);
+
+    grabadora.start();
+    pitido();
+    const tope = setTimeout(() => responder(), 30000);
+    grabacion = {
+      async parar() {
+        clearTimeout(tope);
+        clearInterval(medidor);
+        $("nivel").value = 0;
+        if (grabadora.state !== "inactive") grabadora.stop();
+        await fin;
+        fuente.disconnect();
+        cerrarMicro(flujo);
+        const segundos = (performance.now() - inicio) / 1000;
+        const blob = new Blob(trozos, { type: grabadora.mimeType });
+        anotar(`Grabados ${segundos.toFixed(1)} s, ${blob.size} bytes, nivel máximo ${(pico * 100).toFixed(0)} %`);
+        if ($("escucha").src) URL.revokeObjectURL($("escucha").src);
+        $("escucha").src = URL.createObjectURL(blob);
+        return { url: $("escucha").src, segundos };
+      },
+    };
+    const inicio = performance.now();
+    ponerEstado("grabando");
+    anotar(`Grabando (${origen})`);
+  } catch (e) {
+    ponerEstado("libre");
+    anotar(`No se pudo grabar: ${e.name} ${e.message}`);
+  }
+}
+
+async function pararGrabacion() {
+  if (estado !== "grabando") return null;
+  ponerEstado("respondiendo");
+  const resultado = await grabacion.parar();
+  ponerEstado("libre");
+  return resultado;
+}
+
+// Un único reproductor, estrenado con un toque: algunos navegadores no dejan sonar sin él uno nuevo.
+const reproductor = new Audio();
+function reproducir(url, segundos) {
+  return new Promise((fin) => {
+    const a = reproductor;
+    a.src = url;
+    const acabar = (como) => { clearTimeout(tope); anotar(`Reproducción: ${como}${document.hidden ? " (página oculta)" : ""}`); a.pause(); fin(); };
+    const tope = setTimeout(() => acabar("sin terminar a tiempo"), (segundos + 5) * 1000);
+    a.onended = () => acabar("completa");
+    a.play().catch((e) => acabar(`falló (${e.name})`));
+  });
+}
+
+// Simula un turno de conversación sin IA: para, repite lo grabado y lee una respuesta fija.
+let turnos = 0;
+async function responder() {
+  const resultado = await pararGrabacion();
+  if (!resultado) return;
+  ponerEstado("respondiendo");
+  await reproducir(resultado.url, resultado.segundos);
+  await decir(respuesta);
+  turnos++;
+  ponerEstado("libre");
+}
+
+// ---------- 1. Micrófono ----------
+let hayPermiso = false;
+$("permiso").onclick = async () => {
+  try {
+    audioContexto();
+    reproductor.src = silencio(1);
+    reproductor.play().catch(() => {});
+    cerrarMicro(await abrirMicro());
+    hayPermiso = true;
+    const micros = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
+    $("micros").length = 1;
+    for (const m of micros) $("micros").add(new Option(m.label || "Micrófono", m.deviceId));
+    for (const id of ["micros", "grabar", "bloqueo", "entrar"]) $(id).disabled = false;
+    anotar(`Micrófonos: ${micros.map((m) => m.label || "sin nombre").join(" | ")}`);
+  } catch (e) {
+    anotar(`Sin permiso de micrófono: ${e.name} ${e.message}`);
+  }
+};
+$("grabar").onclick = () => (estado === "grabando" ? pararGrabacion() : empezarGrabacion("pantalla"));
+
+// ---------- 2. Respuesta hablada ----------
+let voces = [];
+function cargarVoces() {
+  if (!("speechSynthesis" in window)) return;
+  const todas = speechSynthesis.getVoices();
+  const enEspanol = todas.filter((v) => v.lang.toLowerCase().startsWith("es"));
+  voces = (enEspanol.length ? enEspanol : todas).sort((a, b) => b.localService - a.localService);
+  $("voces").replaceChildren(...voces.map((v, i) => new Option(`${v.name} (${v.lang}) · ${v.localService ? "en el aparato" : "por internet"}`, i)));
+}
+cargarVoces();
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = cargarVoces;
+
+let locucion;
+function decir(texto) {
+  return new Promise((fin) => {
+    if (!("speechSynthesis" in window)) { anotar("Este navegador no lee en voz alta"); return fin(false); }
+    speechSynthesis.cancel();
+    locucion = new SpeechSynthesisUtterance(texto);
+    const voz = voces[$("voces").value];
+    if (voz) locucion.voice = voz;
+    locucion.lang = voz?.lang || "es-ES";
+    let hecho = false;
+    const acabar = (bien, como) => {
+      if (hecho) return;
+      hecho = true;
+      clearTimeout(tope);
+      anotar(`Voz «${texto.slice(0, 20)}…»: ${como}${document.hidden ? " (página oculta)" : ""}`);
+      fin(bien);
+    };
+    const tope = setTimeout(() => acabar(false, "sin terminar en 15 s"), 15000);
+    locucion.onend = () => acabar(true, "completa");
+    locucion.onerror = (e) => acabar(false, `error ${e.error}`);
+    speechSynthesis.speak(locucion);
+  });
+}
+$("leer").onclick = () => decir(respuesta);
+
+// ---------- 3. Botón del auricular ----------
+// El navegador solo entrega los botones multimedia a una página que está reproduciendo audio: se usa un silencio en bucle.
+function silencio(segundos) {
+  const hz = 8000, n = hz * segundos, datos = new DataView(new ArrayBuffer(44 + n * 2));
+  const texto = (pos, s) => [...s].forEach((ch, i) => datos.setUint8(pos + i, ch.charCodeAt(0)));
+  texto(0, "RIFF"); datos.setUint32(4, 36 + n * 2, true); texto(8, "WAVEfmt ");
+  datos.setUint32(16, 16, true); datos.setUint16(20, 1, true); datos.setUint16(22, 1, true);
+  datos.setUint32(24, hz, true); datos.setUint32(28, hz * 2, true); datos.setUint16(32, 2, true); datos.setUint16(34, 16, true);
+  texto(36, "data"); datos.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) datos.setInt16(44 + i * 2, i % 2, true);
+  return URL.createObjectURL(new Blob([datos.buffer], { type: "audio/wav" }));
+}
+const fondo = new Audio(silencio(10));
+fondo.loop = true;
+let botonActivo = false, pulsaciones = 0, ultimaPulsacion = 0;
+fondo.onpause = () => { if (botonActivo) { anotar("El sistema pausó el silencio de fondo"); setTimeout(() => fondo.play().catch(() => {}), 500); } };
+
+function pulsado(nombre) {
+  anotar(`Botón recibido: ${nombre} (estado: ${estado}${document.hidden ? ", página oculta" : ""})`);
+  if (performance.now() - ultimaPulsacion < 600) return;
+  ultimaPulsacion = performance.now();
+  $("pulsaciones").textContent = ++pulsaciones;
+  if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
+  if (estado === "grabando") responder();
+  else if (hayPermiso) empezarGrabacion("botón");
+}
+async function activarBoton() {
+  audioContexto();
+  try {
+    await fondo.play();
+    botonActivo = true;
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: "Prueba de voz" });
+      for (const accion of ["play", "pause", "stop", "previoustrack", "nexttrack"]) {
+        try { navigator.mediaSession.setActionHandler(accion, () => pulsado(accion)); } catch { anotar(`Acción no admitida: ${accion}`); }
+      }
+      navigator.mediaSession.playbackState = "playing";
+    }
+    $("boton").textContent = "Botón activado";
+    $("boton").disabled = true;
+    anotar("Escucha del botón activada");
+  } catch (e) {
+    anotar(`No se pudo activar el botón: ${e.name}`);
+  }
+}
+$("boton").onclick = activarBoton;
+window.addEventListener("keydown", (e) => { if (e.key.startsWith("Media")) anotar(`Tecla multimedia: ${e.key}`); });
+
+// ---------- 4. Pantalla bloqueada ----------
+let prueba = null;
+$("bloqueo").onclick = async () => {
+  if (prueba) return terminarBloqueo();
+  if (estado !== "libre") return;
+  ponerEstado("bloqueo");
+  try {
+    audioContexto();
+    const flujo = await abrirMicro();
+    const grabadora = new MediaRecorder(flujo);
+    const p = { flujo, grabadora, trozos: [], inicio: Date.now(), ultimo: Date.now(), hueco: 0, oculto: 0, desde: null, trozosOculto: 0, bytesOculto: 0, frases: 0, frasesOculto: 0 };
+    p.fin = new Promise((r) => (grabadora.onstop = r));
+    grabadora.ondataavailable = (e) => {
+      p.trozos.push(e.data);
+      if (document.hidden) { p.trozosOculto++; p.bytesOculto += e.data.size; }
+    };
+    grabadora.start(1000);
+    let segundos = 0;
+    p.reloj = setInterval(() => {
+      p.hueco = Math.max(p.hueco, Date.now() - p.ultimo);
+      p.ultimo = Date.now();
+      if (++segundos % 15 === 0) {
+        p.frases++;
+        decir("Sigo aquí").then((bien) => { if (bien && document.hidden) p.frasesOculto++; });
+      }
+    }, 1000);
+    prueba = p;
+    $("bloqueo").textContent = "Terminar";
+    $("resumenBloqueo").textContent = "Grabando. Bloquea la pantalla.";
+    anotar("Prueba de pantalla bloqueada: empieza");
+  } catch (e) {
+    ponerEstado("libre");
+    anotar(`No se pudo empezar: ${e.name} ${e.message}`);
+  }
+};
+async function terminarBloqueo() {
+  const p = prueba;
+  prueba = null;
+  clearInterval(p.reloj);
+  const pista = p.flujo.getAudioTracks()[0];
+  const final = `${pista.readyState === "live" ? "abierto" : "cerrado por el sistema"}${pista.muted ? ", silenciado" : ""}`;
+  p.hueco = Math.max(p.hueco, Date.now() - p.ultimo);
+  if (p.desde) p.oculto += Date.now() - p.desde;
+  if (p.grabadora.state !== "inactive") p.grabadora.stop();
+  await p.fin;
+  cerrarMicro(p.flujo);
+  const blob = new Blob(p.trozos, { type: p.grabadora.mimeType });
+  if ($("escuchaBloqueo").src) URL.revokeObjectURL($("escuchaBloqueo").src);
+  $("escuchaBloqueo").src = URL.createObjectURL(blob);
+  const s = (ms) => Math.round(ms / 1000);
+  const resumen = `Duró ${s(Date.now() - p.inicio)} s, ${s(p.oculto)} s con la página oculta. `
+    + `Audio recibido estando oculta: ${p.trozosOculto} trozos, ${p.bytesOculto} bytes. `
+    + `Mayor parón de la página: ${s(p.hueco)} s. Micro al terminar: ${final}. `
+    + `«Sigo aquí» completadas estando oculta: ${p.frasesOculto} de ${p.frases}.`;
+  $("resumenBloqueo").textContent = `${resumen} La prueba definitiva es escuchar si se te oye contar.`;
+  anotar(`Pantalla bloqueada: ${resumen}`);
+  $("bloqueo").textContent = "Empezar";
+  ponerEstado("libre");
+}
+
+// ---------- 5. Modo bolsillo ----------
+let bolsillo = null, cerrojo = null;
+async function bateria() {
+  try { return Math.round((await navigator.getBattery()).level * 100); } catch { return null; }
+}
+async function pedirPantalla() {
+  let bien = false;
+  try {
+    cerrojo = await navigator.wakeLock.request("screen");
+    cerrojo.addEventListener("release", () => { if (bolsillo) { bolsillo.perdidas++; anotar("Se perdió el encendido de la pantalla"); } });
+    bien = true;
+    anotar("Pantalla: encendido mantenido");
+  } catch (e) {
+    anotar(`No se puede mantener la pantalla encendida: ${e.name}`);
+  }
+  $("estadoBolsillo").textContent = bien ? "Modo bolsillo" : "Modo bolsillo. AVISO: la pantalla puede apagarse sola.";
+}
+async function ciclo() {
+  const actual = bolsillo;
+  if (!actual) return;
+  if (estado === "libre") {
+    await decir("Habla ahora");
+    if (bolsillo !== actual) return;
+    await empezarGrabacion("ciclo");
+    await espera(6000);
+    if (bolsillo !== actual) return;
+    await responder();
+  }
+  if (bolsillo === actual) actual.siguiente = setTimeout(ciclo, 20000);
+}
+$("entrar").onclick = async () => {
+  if (estado !== "libre") return;
+  const actual = (bolsillo = { inicio: Date.now(), toques: 0, ocultaciones: 0, perdidas: 0, pulsaciones, turnos });
+  $("bolsillo").hidden = false;
+  document.documentElement.requestFullscreen?.().catch(() => anotar("Sin pantalla completa"));
+  history.pushState({ bolsillo: true }, "");
+  anotar("Modo bolsillo: entra");
+  await activarBoton();
+  await pedirPantalla();
+  actual.bateria = await bateria();
+  if (bolsillo === actual && $("automatico").checked) actual.siguiente = setTimeout(ciclo, 10000);
+};
+async function salirBolsillo() {
+  const b = bolsillo;
+  if (!b) return;
+  bolsillo = null;
+  clearTimeout(b.siguiente);
+  window.speechSynthesis?.cancel();
+  await pararGrabacion();
+  cerrojo?.release().catch(() => {});
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (history.state?.bolsillo) history.back();
+  $("bolsillo").hidden = true;
+  const ahora = await bateria();
+  const resumen = `Duró ${((Date.now() - b.inicio) / 60000).toFixed(1)} min. Toques ignorados: ${Math.max(0, b.toques - 1)}. `
+    + `Veces que la página quedó oculta: ${b.ocultaciones}. Pérdidas del encendido: ${b.perdidas}. `
+    + `Turnos completados: ${turnos - b.turnos}. Pulsaciones del auricular: ${pulsaciones - b.pulsaciones}. `
+    + `Batería: ${b.bateria ?? "?"} % → ${ahora ?? "?"} %.`;
+  $("resumenBolsillo").textContent = resumen;
+  anotar(`Modo bolsillo: ${resumen}`);
+}
+
+// Salida deliberada: un solo dedo, quieto, 3 segundos sobre el botón.
+const dedos = new Set();
+let salida = null;
+function cancelarSalida() {
+  clearTimeout(salida?.reloj);
+  salida = null;
+  $("salir").textContent = "Mantén pulsado 3 s para salir";
+}
+$("salir").addEventListener("pointerdown", (e) => {
+  if (dedos.size) return;
+  salida = { x: e.clientX, y: e.clientY, reloj: setTimeout(() => { cancelarSalida(); salirBolsillo(); }, 3000) };
+  $("salir").textContent = "Sigue pulsando…";
+});
+$("salir").addEventListener("pointermove", (e) => { if (salida && Math.hypot(e.clientX - salida.x, e.clientY - salida.y) > 30) cancelarSalida(); });
+$("salir").addEventListener("pointerleave", cancelarSalida);
+$("bolsillo").addEventListener("pointerdown", (e) => {
+  dedos.add(e.pointerId);
+  if (bolsillo) bolsillo.toques++;
+  if (dedos.size > 1) cancelarSalida();
+});
+for (const suceso of ["pointerup", "pointercancel"]) window.addEventListener(suceso, (e) => { dedos.delete(e.pointerId); cancelarSalida(); });
+$("bolsillo").addEventListener("contextmenu", (e) => e.preventDefault());
+window.addEventListener("popstate", () => { if (bolsillo) { history.pushState({ bolsillo: true }, ""); anotar("Gesto «atrás» durante el modo bolsillo"); } });
+
+document.addEventListener("visibilitychange", () => {
+  anotar(document.hidden ? "Página OCULTA (pantalla bloqueada o cambio de app)" : "Página visible");
+  if (prueba) {
+    if (document.hidden) prueba.desde = Date.now();
+    else if (prueba.desde) { prueba.oculto += Date.now() - prueba.desde; prueba.desde = null; }
+  }
+  if (bolsillo) {
+    if (document.hidden) bolsillo.ocultaciones++;
+    else pedirPantalla();
+  }
+});
+for (const suceso of ["freeze", "resume"]) document.addEventListener(suceso, () => anotar(`El sistema: ${suceso}`));
+
+// ---------- 6. Informe ----------
+const preguntas = [
+  "¿Se grabó tu voz por el auricular y no por el micrófono del aparato?",
+  "¿Se entendía lo grabado con ruido alrededor?",
+  "¿La respuesta se oyó en el auricular?",
+  "¿Funcionó el botón del auricular?",
+  "¿Oíste «Sigo aquí» con la pantalla bloqueada?",
+  "¿Se te oye contar en la grabación con la pantalla bloqueada?",
+  "¿El modo bolsillo aguantó sin bloquearse ni salirse?",
+];
+for (const [i, texto] of preguntas.entries()) {
+  const etiqueta = document.createElement("label"), lista = document.createElement("select");
+  lista.id = `p${i}`;
+  for (const o of ["Sin probar", "Sí", "No", "A medias"]) lista.add(new Option(o));
+  etiqueta.append(texto, lista);
+  $("preguntas").append(etiqueta);
+}
+$("informe").onclick = async () => {
+  const texto = [
+    "INFORME DE LA PRUEBA DE VOZ",
+    navigator.userAgent,
+    ...Object.entries(apoyo).map(([n, hay]) => `${n}: ${hay ? "sí" : "no"}`),
+    `Voz elegida: ${$("voces").selectedOptions[0]?.text || "ninguna"}`,
+    "",
+    ...preguntas.map((p, i) => `${p} ${$(`p${i}`).value}`),
+    `Notas: ${$("notas").value}`,
+    "",
+    ...lineas,
+  ].join("\n");
+  $("textoInforme").value = texto;
+  $("textoInforme").hidden = false;
+  try {
+    await navigator.clipboard.writeText(texto);
+    $("estadoInforme").textContent = "Informe copiado.";
+  } catch {
+    $("textoInforme").select();
+    $("estadoInforme").textContent = "No se pudo copiar solo: cópialo del cuadro de abajo.";
+  }
+};
+$("borrar").onclick = () => { lineas = []; anotar("Registro borrado"); };
+
+anotar("— Página cargada —");
+</script>
+</body>
+</html>
