@@ -39,10 +39,12 @@ public class CitasSolicitudesTests
         new SqlFamilyAppointments(TestDatabase.ConnectionFactory));
 
     /// <summary>Un centro con el servicio en el modo indicado (solicitud previa por defecto), las modalidades dadas y, para los dos equipos, una franja todos
-    /// los días de 08:00 a 20:00 en citas de 30 minutos: hay huecos sea cual sea el día en que se ejecute la prueba.</summary>
+    /// los días de 08:00 a 20:00 en citas de 30 minutos: hay huecos sea cual sea el día en que se ejecute la prueba (y no se configura a menos de un minuto de un
+    /// límite de media hora: ver <see cref="CitasTests.WaitPastSlotEdgeAsync"/>).</summary>
     internal static async Task ConfigureAsync(
         Setup setup, AppointmentServiceMode mode = AppointmentServiceMode.SolicitudPrevia, IReadOnlyCollection<AppointmentModalitySetting>? modalities = null)
     {
+        await CitasTests.WaitPastSlotEdgeAsync();
         var settings = Settings(setup.Admin.ExternalSubject);
         var version = (await settings.ReadAsync(setup.Admin.ProfileScopeId, setup.Admin.CenterId)).Value!.Version;
         var saved = await settings.SaveSettingsAsync(new SaveAppointmentServiceCommand(
