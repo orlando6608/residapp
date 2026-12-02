@@ -1010,7 +1010,8 @@
       "permisos": [],
       "antes": [
         "Que tu centro sea un **Centro de Día** y que Administración haya **activado la asistencia**. En una Residencia no existe esta pantalla.",
-        "Saber que Enfermería puede anotar y corregir días anteriores **sin tope** de antigüedad, pero nunca un día futuro ni uno anterior a aquel en que se creó la ficha de la persona en el centro."
+        "Saber que Enfermería puede anotar y corregir días anteriores **sin tope** de antigüedad, pero nunca un día futuro ni uno anterior a aquel en que se creó la ficha de la persona en el centro.",
+        "Saber que hay personas que llegan con horas de retraso: si aún no sabes si vendrá, espera a que termine el horario del centro para marcar **No vino**."
       ],
       "pasos": [
         { "texto": "En el Inicio, abre la tarjeta **Asistencia** (solo sale en un Centro de Día)." },

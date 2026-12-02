@@ -182,6 +182,7 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         var list = WebUtility.HtmlDecode(await admin.GetStringAsync("/Asistencia"));
         Assert.Contains("Asistencia del", list);
         Assert.DoesNotContain("name=\"estado\"", list);
+        Assert.DoesNotContain("termine el horario del centro", list); // quien solo lee no marca nada: no se le dice cuándo marcar
         Assert.Contains("Ausencias programadas", WebUtility.HtmlDecode(await admin.GetStringAsync("/Asistencia/Ausencias")));
 
         // La lista de seguimiento: solo una consulta, con el texto fijo que dice lo que no es, sin caché y sin contador ni lenguaje de riesgo.
@@ -271,6 +272,8 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         var list = await nurse.GetStringAsync("/Asistencia");
         Assert.Contains("name=\"estado\"", list);
         Assert.DoesNotContain("data-foco-aviso", list);
+        // CJ: hay quien llega con horas de retraso y «No vino» se marca al terminar el horario.
+        Assert.Contains("si aún no sabes si vendrá, espera a que termine el horario del centro para marcar «No vino»", WebUtility.HtmlDecode(list));
 
         // El resultado de anotar, también si falla, sale dentro de la fila de esa persona y es el único aviso que pide el foco.
         async Task<string> PostAndReadAsync(string url, params (string Key, string Value)[] fields)
