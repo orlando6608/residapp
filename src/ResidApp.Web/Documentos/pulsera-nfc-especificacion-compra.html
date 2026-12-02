@@ -10,7 +10,7 @@
 <title>Pulsera NFC con PIN: especificación de compra - ResidApp</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="fuente" content="docs/seguridad/pulsera-nfc-especificacion-compra.md">
-<meta name="fuente-sha256" content="6f9c5024b67482406fef51aae5824564aa0ecf687c27444e2725c46b590fa541">
+<meta name="fuente-sha256" content="696309cea085db2e7fb40d0498f0fa1d62f1895c81e85c808c72a149ed471622">
 <link rel="icon" href="/images/logo.svg">
 <script src="/js/tema.js"></script>
 <style>
@@ -97,7 +97,7 @@
     </nav>
     <p class="eyebrow">ResidApp · Documentos · Pulsera NFC con PIN</p>
     <h1>Pulsera NFC con PIN: especificación de compra</h1>
-    <p class="meta">Para: Quien compra las pulseras (Orlando) · Generado el 2026-11-20 desde <code>docs/seguridad/pulsera-nfc-especificacion-compra.md</code></p>
+    <p class="meta">Para: Quien compra las pulseras (Orlando) · Generado el 2026-12-02 desde <code>docs/seguridad/pulsera-nfc-especificacion-compra.md</code></p>
     <nav aria-label="En esta página">
       <ul class="indice">
         <li><a href="#que-se-compra-y-en-que-orden">1. Qué se compra y en qué orden</a></li>
@@ -230,6 +230,30 @@
 <li>Qué ocurre si <strong>otro móvil</strong> abre el mensaje: la dirección debe abrir una página inocua que no comprueba ni registra nada.</li>
 <li><strong>Intentos de reescritura</strong> desde otro móvil: no debe poder.</li>
 <li>Si la tablet o el móvil de un tercero ve el mensaje, que no revele el centro ni la persona.</li>
+<li>Si la prueba incluye un <strong>móvil de la residencia</strong> registrado como compartido (ver el apartado 1 de la guía de implementación), repetir en él la lectura con funda y con la pulsera puesta.</li>
+</ul>
+<h3 id="pegatina-de-la-cama-pieza-1-del-adr-0009-sin-lectura-del-dpo-todavia">Pegatina de la cama (pieza 1 del ADR 0009; sin lectura del DPO todavía)</h3>
+<p>Notas recogidas el 2026-12-02 de una revisión de propuestas externas, para cuando se reactive el bloque NFC. Son ideas, salvo lo marcado como decisión de Orlando:</p>
+<ul>
+<li><strong>La pegatina identifica la cama (la plaza), no al residente.</strong> Un traslado entre habitaciones no obligaría a cambiarla; la aplicación resuelve quién ocupa la cama en ese momento. Confirmarlo con el modelo de plazas antes de diseñar.</li>
+<li><strong>Decisión de Orlando (2026-12-02): la lectura de la pegatina se contrasta con el registro de ubicación y la auxiliar confirma, en las dos direcciones.</strong> Cama y residente se unen por el registro de ubicación, y ese registro puede estar desfasado (por ejemplo, un traslado reciente aún sin anotar).
+<ul>
+<li><strong>Primero la pegatina:</strong> la aplicación muestra, en pantalla, el residente que figura en esa cama (nombre y foto) y pide confirmar que es él antes de abrir su ficha.</li>
+<li><strong>Primero el residente:</strong> si la auxiliar ya ha abierto a un residente y lee una pegatina, la aplicación comprueba que ese residente figura en esa cama. <strong>Decidido por Orlando (2026-12-02): si coinciden, solo una marca «✔ Cama 104-A», sin pedir otro toque</strong> (el cruce de dos fuentes ya es la comprobación); <strong>solo avisa y pide confirmar si no coinciden</strong> o la cama figura vacía.</li>
+<li><strong>Si no coinciden — decidido por Orlando (2026-12-02):</strong> la auxiliar <strong>no cambia el registro</strong> y <strong>solo elige</strong>: seguir con el residente abierto, ir al de la cama o cancelar. <strong>El aviso a Administración es automático</strong>: no depende de que ella decida avisar. Administración lo corrige por el traslado de siempre (puede apoyarse en la «Ubicación pendiente» del inicio de Administración; a comprobar).</li>
+<li><strong>Qué se guarda — decidido por Orlando (2026-12-02):</strong> solo la <strong>discrepancia</strong>. <strong>No se guarda quién leyó qué cama ni cuándo</strong> (sería un rastro de ubicación del personal, el mismo problema que el DPO vio en la pulsera), y el aviso <strong>no lleva la identidad de la auxiliar</strong>. Falta la consulta a <code>dpo-residapp</code> antes de definir el dato exacto (qué lleva el aviso, cuánto se conserva y quién lo ve).</li>
+<li><strong>Avisos repetidos — decidido por Orlando (2026-12-02):</strong> los avisos de una misma cama se <strong>agrupan en uno solo</strong> hasta que Administración lo resuelva, en vez de generar uno por lectura. Sin la identidad de la auxiliar, el aviso no puede decir quién lo originó, y eso es coherente con la decisión anterior. A definir al diseñar, con el DPO: si el aviso lleva un contador de lecturas (sin personas ni horas por lectura) y qué pasa si, ya resuelto, vuelve a aparecer.</li>
+<li><strong>Por afinar (propuestas de Claude, sin decidir):</strong>
+<ul>
+<li>Si no se puede leer quién ocupa la cama, decirlo («No se ha podido cargar…»); nunca tratarla como vacía (regla de fallos de lectura de <code>CLAUDE.md</code>). «Cama sin residente» es un estado distinto y válido.</li>
+<li>El nombre se confirma en pantalla; con voz, no se lee en alto sin la prueba del auricular ni se envía a Mistral (ADR 0009).</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>Pantalla de Administración «Mapa de camas y etiquetas»:</strong> pestañas por planta, tarjetas por habitación con sus camas, «Vincular etiqueta» pensado para recorrer las habitaciones con una tablet y un <strong>indicador de «leída al menos una vez»</strong> tras pegarla. Más un comprobador suelto (acercar cualquier etiqueta y ver si es una cama, está libre, o es de otra cosa). Cuidado: no debe mostrar el identificador fijo del chip (con NTAG 424 DNA y Random ID cambia en cada lectura).</li>
+<li><strong>Metal.</strong> Si el cabecero es metálico, la lectura puede fallar o acortarse. Probar el lote <strong>en la cama real</strong> y, si hace falta, usar etiquetas para metal. [A verificar con el proveedor.]</li>
+<li><strong>Lo que no se adopta:</strong> identificar etiquetas por su número de serie (una pegatina ordinaria se clona, y con Random ID ese número cambia), ni mostrar la edad del residente en esa pantalla.</li>
 </ul>
 <h2 id="alternativa-anotada-no-elegida">10. Alternativa anotada, no elegida</h2>
 <p>Una <strong>llave de seguridad FIDO2 con NFC y PIN propio</strong> evitaría que ResidApp custodie el PIN y las claves del chip, resiste a webs falsas y reutiliza las passkeys ya hechas. Se <strong>descartó</strong> el 2026-11-20 por coste (decenas de euros por unidad frente a un euro o dos), formato (llavero o tarjeta, no pulsera) y porque no está comprobada con las tablets. Queda como opción futura si el coste de custodiar el PIN y las claves resulta alto.</p>
