@@ -21,13 +21,11 @@ usuario cuando encajen:
   - La revisión buscó atajos por texto y no es exhaustiva. Los atajos nuevos los vigila `AtajosDeLecturaTests` (2026-12-02: cuenta `Value ?? []` y `Ok ? Value : null` en `src` y falla si la cifra cambia; no detecta el fallo, solo obliga a mirar cada atajo nuevo). No ve otras formas (`: 0`, un `catch` que devuelve vacío).
 - **Pruebas que faltan en «Requiere atención» de Dirección (2026-11-27):** sin prueba de las cifras de restricción por residente, de los eventos de Medicina y de
   Auxiliar y de un centro de Canarias.
-- **Interbloqueo al reservar avisos de citas externas (2026-11-29; antes de encender esos correos, decisión de Orlando del 2026-12-03):** dos veces en cuatro
-  días en la CI (PR #468 y #490, que no tocan la integración ni la base), con un 1205 al ejecutar `reservar_avisos_citas_externas_en`. En la segunda, el informe de
-  interbloqueo da como otra parte una escritura con `@FamilyId`, `@LinkId` y `@ResidentId` (por sus parámetros, el alta de un familiar con su vínculo en otra
-  prueba que corría a la vez; el informe corta la sentencia). **No es solo de las pruebas:** la aplicación ejecuta el mismo procedimiento
-  (`ExternalNoticeWorker` → `ReserveDueAsync` → `reservar_avisos_citas_externas` → `_en`), pero solo con `Correo:Activo` y `Correo:AvisoCitaExterna` encendidos
-  (si no, el trabajador no toca la base) y reintenta al minuto siguiente. Investigar qué índice o bloqueo cambiar (procedimiento en `0105` y `0110`) antes de
-  encender esos correos; si exige un script nuevo, preguntar antes.
+- **Cálculo de los avisos de citas externas: recorre `familiares` entera por cada vínculo (2026-12-03, visto en el plan al corregir el interbloqueo con `0124`):**
+  en `calcular_avisos_citas_externas` (`0105`, sustituido en `0123`), la inserción en `#candidatos` se ejecutó en una base con unos 1.200 centros como bucle anidado
+  con un recorrido completo de `PK_familiares` dentro. Es la raíz del interbloqueo (el `0124` solo hace que la reserva ceda y lo repita) y una causa probable de la
+  lentitud de «Integración casi parada» (más abajo). Posible arreglo, sin probar: `WITH (FORCESEEK)` en ese `JOIN dbo.familiares`, lo que exige otro script que
+  sustituya el procedimiento entero. El recordatorio de citas (`reservar_recordatorios_cita_en`, `0092` y `0110`) tiene la misma forma: no se ha mirado si choca igual.
 - **Prueba intermitente de zona horaria (2026-12-03):** `ZonaHorariaCentroTests.La_zona_del_ambito_solo_se_da_a_la_cuenta_que_lo_tiene_y_Plataforma_usa_Madrid` falló una vez en la CI de `main` (tras #492), en la comprobación de que Plataforma cambia la zona del centro (el registro no dice por qué), y pasó al relanzar el job con el mismo código. No se examinó la causa.
 - **Prueba intermitente de traslado (2026-11-27):** `TrasladoResidenteTests.Trasladar_EnfermeriaConUnaSolaUnidad_…` falló una vez en la integración en local con «No se ha podido completar la operación.» y pasó al repetirla. No se examinó la causa.
 - **Integración casi parada con la base acumulada (2026-11-27):** repetida sobre una base con unos 3.400 centros de pasadas anteriores, en 35 minutos apenas avanzó (la consulta en curso era el cálculo de avisos de citas externas); con la base recién creada pasó entera. Causa probable, sin demostrar.
