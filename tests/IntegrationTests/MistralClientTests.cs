@@ -141,6 +141,20 @@ public class MistralClientTests
     }
 
     [Fact]
+    public async Task ElRegistro_DiceAQueServidorSeLlamo_TambienCuandoFalla()
+    {
+        var (client, _, log) = Build(
+            _ => Json(HttpStatusCode.OK, """{"text":"hola"}"""),
+            _ => Json(HttpStatusCode.BadRequest, "{}"));
+
+        await client.TranscribeAsync(new MemoryStream([1]), "audio/webm", "es", default);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.TranscribeAsync(new MemoryStream([1]), "audio/webm", "es", default));
+
+        Assert.Equal(2, log.Text.Split('\n').Count(line => line.EndsWith("en api.mistral.ai", StringComparison.Ordinal)));
+        Assert.DoesNotContain("clave-de-prueba", log.Text);
+    }
+
+    [Fact]
     public void LosProveedoresAutorizados_SoloAdmitenMistral_YSinClaveElDictadoEstaDesactivado()
     {
         IaOptions.Validate(new IaOptions());

@@ -46,6 +46,9 @@ puede escribirse, el audio no sale. El registro técnico de la aplicación anota
 - **Dónde:** por defecto, Mistral aloja y procesa en la **Unión Europea**; existe un punto de acceso de Estados Unidos que ResidApp **no** usa. Mistral avisa de que
   algunas funciones pueden mover temporalmente datos fuera de la UE y publica la lista de subencargados en su centro de confianza (*Trust Center*). **Sin verificar**
   si alguna de ellas afecta a los dos servicios que usamos: es una de las preguntas para Mistral (apartado 4).
+- **Actualización 2026-12-03:** según la página de inferencia regional de Mistral, la dirección general no se compromete a una ubicación de tratamiento,
+  así que lo anterior no debe leerse como garantía. Producción usará la dirección europea (UE y AELC) y la general queda para desarrollo (ADR 0011). Sin
+  confirmar por escrito.
 
 ## 4. El contrato con el proveedor
 

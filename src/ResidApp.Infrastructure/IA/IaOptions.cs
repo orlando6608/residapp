@@ -38,8 +38,18 @@ public sealed class IaOptions
 
 public sealed class MistralOptions
 {
-    /// <summary>La dirección es fija a propósito: la clave solo se envía a Mistral, no a donde diga un ajuste.</summary>
+    /// <summary>Las dos direcciones son fijas a propósito: la clave y el audio solo van a Mistral, no a donde diga un ajuste.
+    /// Para esta, la general, Mistral no se compromete a una ubicación de tratamiento (ADR 0011).</summary>
     public const string BaseUrl = "https://api.mistral.ai/";
+
+    /// <summary>La europea: Mistral anuncia que la inferencia se ejecuta en centros de datos de la UE y de la AELC (ADR 0011).</summary>
+    public const string BaseUrlUe = "https://api.eu.mistral.ai/";
+
+    /// <summary>Fuerza la europea también en un entorno de desarrollo. Ningún ajuste fuerza la general fuera de él.</summary>
+    public bool SoloUe { get; set; }
+
+    /// <summary>La general solo en un entorno que declara ser de desarrollo; en producción o en un entorno sin declarar, la europea.</summary>
+    public string Direccion(bool entornoDeDesarrollo) => entornoDeDesarrollo && !SoloUe ? BaseUrl : BaseUrlUe;
 
     public string? ApiKey { get; set; }
 

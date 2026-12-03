@@ -14,7 +14,7 @@ namespace ResidApp.Infrastructure.IA;
 /// <summary>
 /// El único adaptador de IA (ADR 0011): transcripción con Voxtral y salida estructurada con Mistral Small, sobre un <see cref="HttpClient"/> tipado
 /// (la clave y la dirección se fijan al registrarlo). Un tiempo de espera y <b>un</b> reintento, solo ante un fallo transitorio (429, 5xx, red o tiempo
-/// agotado). Registra el modelo, el tamaño del audio, la duración y los tokens; <b>nunca</b> el audio, el texto ni el prompt, ni el cuerpo de un error.
+/// agotado). Registra el modelo, el tamaño del audio, la duración, los tokens y a qué servidor se llamó; <b>nunca</b> el audio, el texto ni el prompt, ni el cuerpo de un error.
 /// Cualquier fallo sale como «no disponible» (VOICE_DICTATION_UNAVAILABLE), sin detalles que puedan llevar contenido.
 /// </summary>
 public sealed class MistralClient(HttpClient http, IOptions<IaOptions> options, ILogger<MistralClient> logger) : ISpeechTranscriber, IStructuredGenerator
@@ -106,7 +106,8 @@ public sealed class MistralClient(HttpClient http, IOptions<IaOptions> options, 
                 }
                 if (!transient || attempt == 2)
                 {
-                    logger.LogWarning("IA {Operacion}: modelo {Modelo}, respuesta {Estado}, {Ms} ms", operation, model, status, clock.ElapsedMilliseconds);
+                    logger.LogWarning("IA {Operacion}: modelo {Modelo}, respuesta {Estado}, {Ms} ms, en {Servidor}",
+                        operation, model, status, clock.ElapsedMilliseconds, http.BaseAddress?.Host);
                     throw new InvalidOperationException(UnavailableCode);
                 }
                 logger.LogInformation("IA {Operacion}: respuesta {Estado}, se reintenta una vez", operation, status);
@@ -121,7 +122,7 @@ public sealed class MistralClient(HttpClient http, IOptions<IaOptions> options, 
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
             {
-                logger.LogWarning("IA {Operacion}: modelo {Modelo}, fallo definitivo tras el reintento", operation, model);
+                logger.LogWarning("IA {Operacion}: modelo {Modelo}, fallo definitivo tras el reintento, en {Servidor}", operation, model, http.BaseAddress?.Host);
                 throw new InvalidOperationException(UnavailableCode);
             }
             await Task.Delay(wait, ct);
@@ -142,8 +143,8 @@ public sealed class MistralClient(HttpClient http, IOptions<IaOptions> options, 
             // Sin cifras de uso: no es un fallo.
         }
         logger.LogInformation(
-            "IA {Operacion}: modelo {Modelo}, respuesta {Estado}, {Bytes} bytes de audio, {Ms} ms, tokens {Entrada}/{Salida}",
-            operation, model, status, audioBytes, milliseconds, promptTokens, completionTokens);
+            "IA {Operacion}: modelo {Modelo}, respuesta {Estado}, {Bytes} bytes de audio, {Ms} ms, tokens {Entrada}/{Salida}, en {Servidor}",
+            operation, model, status, audioBytes, milliseconds, promptTokens, completionTokens, http.BaseAddress?.Host);
     }
 
     private static string Prompt(string name) => Prompts.GetOrAdd(name, key =>

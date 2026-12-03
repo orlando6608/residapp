@@ -60,6 +60,17 @@ public interface IStructuredGenerator
 Añadir uno a la lista es un cambio legal (contrato de encargado de tratamiento, región donde procesa, EIPD) y exige un ADR: no basta con
 cambiar un ajuste.
 
+**Dirección del proveedor (decisión de Orlando, 2026-12-03).** Las dos direcciones de Mistral están escritas en el código y no se puede configurar
+ninguna otra: la general (`https://api.mistral.ai/`), para la que Mistral no se compromete a una ubicación de tratamiento, y la europea
+(`https://api.eu.mistral.ai/`), para la que anuncia que la inferencia se ejecuta en centros de datos de países de la UE y de la AELC (EFTA). La
+general se usa solo en un entorno declarado de desarrollo (`ASPNETCORE_ENVIRONMENT=Development` o `Entorno__Tipo=Desarrollo`), sin datos reales;
+en producción o en un entorno sin declarar se usa la europea. `IA__Mistral__SoloUe=true` fuerza la europea también en desarrollo; ningún ajuste
+fuerza la general fuera de él. La aplicación no sigue redirecciones hacia otra dirección, no recurre a la otra si una falla y anota en el registro
+a qué servidor llamó. Fuente: página de inferencia regional de Mistral, leída el 2026-12-03 (documentación, no contrato); según ella, el plano de
+control de Mistral (cuenta, claves, facturación, métricas de uso) no es regional. **Sin comprobar:** que la europea ofrezca `voxtral-mini-latest` y
+`mistral-small-latest`, que su garantía alcance a la transcripción de audio y a la salida estructurada, que la retención cero la cubra y qué dice
+el contrato. Hasta entonces no se afirma que el dictado se trate solo en la UE.
+
 **Sin proyecto `AI` aparte por ahora.** La IA sigue el patrón de `Pdf/` e `Intercambio/` dentro de `Infrastructure`. Se separará en un
 proyecto propio si llega un segundo caso de uso.
 
