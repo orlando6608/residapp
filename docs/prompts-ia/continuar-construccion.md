@@ -47,7 +47,7 @@ Este fichero es **lo único que se lee al arrancar una sesión** (con Claude, Ch
 
 Antes de proponer nada, haz `git fetch` y mira `origin/main` y los PR abiertos: otras sesiones lo cambian. Las citas externas están construidas y el hito 0.5.0 está cerrado; lo que sigue depende de Orlando, de CJ o de una decisión.
 
-**Ahora:** lo siguiente lo decide Orlando. Candidatos, por orden: (1) CJ contestó más preguntas del Centro de Día (respuestas bajadas el 2026-12-03): faltan por pasar a `pendientes-centro-de-dia.md` y por decidir qué se construye primero (propuesta: la escala de Lawton); (2) el interbloqueo de los avisos de citas externas, antes de encender esos correos.
+**Ahora:** lo siguiente lo decide Orlando. Candidatos, por orden: (1) Centro de Día: las respuestas de CJ a 2026-12-03 ya están en `pendientes-centro-de-dia.md` (apartado 5 septies); falta decidir qué se construye primero (propuesta: la escala de Lawton, que antes necesita dos aclaraciones de CJ); (2) el interbloqueo de los avisos de citas externas, antes de encender esos correos.
 
 Sin respuesta de CJ: las 4 preguntas del documento de bajas, firma del basal y colores, y que un fallo de lectura no bloquea las actuaciones asistenciales.
 
