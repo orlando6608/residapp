@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Infrastructure.Persistence;
 using ResidApp.Shared;
@@ -2896,6 +2897,45 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             "SELECT COUNT(*) FROM dbo.bajas_residente WHERE residente_id = @residentId AND reactivada_en IS NOT NULL", new { residentId }));
         Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
             "SELECT COUNT(*) FROM dbo.suspensiones_residente WHERE residente_id = @residentId AND finalizada_en IS NOT NULL", new { residentId }));
+    }
+
+    // Reactivar en otra unidad con un episodio abierto lo dejaba donde nadie de la nueva lo veía (Orlando, 2026-12-03): la pantalla dice qué hacer.
+    [Fact]
+    public async Task Administracion_ReactivarEnOtraUnidadConUnEpisodioAbierto_LoRechazaYDiceQueHacer_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Reactivar Episodio");
+        var otherUnitId = await GrantUnitAsync(seed, "Planta reactivar funcional");
+        var nurse = await LoginAsync(await GrantNursingAsync(seed));
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+
+        async Task<string> PostAsync(HttpClient client, string path, string getPath, Dictionary<string, string> fields)
+        {
+            var page = await client.GetStringAsync(getPath);
+            fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+            foreach (var name in new[] { "Form.OperacionId", "OperacionId" }.Where(fields.ContainsKey))
+            {
+                fields[name] = ExtractValue(page, name);
+            }
+
+            return WebUtility.HtmlDecode(await (await client.PostAsync(path, new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        }
+
+        await PostAsync(nurse, "/Enfermeria/RegistrarEvento", $"/Enfermeria/RegistrarEvento?residenteId={residentId}",
+            new() { ["ResidenteId"] = residentId, ["OperacionId"] = "", ["Observacion"] = "Tos desde la mañana.", ["Clasificacion"] = "Ordinario" });
+        var discharged = await PostAsync(admin, "/Administracion/DarDeBaja", $"/Administracion/DarDeBaja?residenteId={residentId}",
+            new() { ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = "", ["Form.Motivo"] = "TrasladoOtroCentro" });
+
+        var refused = await PostAsync(admin, "/Administracion/Reactivar", $"/Administracion/Reactivar?residenteId={residentId}",
+            new() { ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = "", ["Form.UnidadId"] = otherUnitId.ToString() });
+
+        Assert.Contains("se ha dado de baja", discharged);
+        Assert.Contains(ApplicationResultRunner.ReactivationOtherUnitMessage, refused);
+        Assert.Contains("última unidad:", refused);
+        Assert.Equal("INACTIVE", await connection.ExecuteScalarAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @residentId", new { residentId }));
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @residentId AND estado_codigo <> 'CERRADO'", new { residentId }));
     }
 
     [Fact]

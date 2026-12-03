@@ -39,7 +39,8 @@ public interface IResidentStatusRepository
     /// Cancela además las citas futuras y cierra las solicitudes de cita abiertas del residente (script 0078; la suspensión no las toca). Devuelve las tres cifras.</summary>
     Task<DischargeOutcome> DischargeAsync(DischargeResidentInput input, CancellationToken ct = default);
 
-    /// <summary>Abre un episodio y una ubicación nuevos en la unidad indicada, pone al residente activo y marca la baja como reactivada.</summary>
+    /// <summary>Abre un episodio y una ubicación nuevos en la unidad indicada, pone al residente activo y marca la baja como reactivada.
+    /// Con un episodio abierto o un borrador de basal en otra unidad no reactiva (RESIDENT_REACTIVATION_OTHER_UNIT): no mueve ni cancela nada.</summary>
     Task ReactivateAsync(ReactivateResidentInput input, CancellationToken ct = default);
 
     Task SuspendAsync(SuspendResidentInput input, CancellationToken ct = default);

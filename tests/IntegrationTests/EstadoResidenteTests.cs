@@ -3,6 +3,7 @@ using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Auxiliar;
+using ResidApp.Domain.Enfermeria;
 using ResidApp.Domain.Residents;
 using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
@@ -133,6 +134,92 @@ public class EstadoResidenteTests
 
         Assert.Equal(ApplicationFailureCode.AccessDenied, result.Error!.Code);
         Assert.Equal("INACTIVE", await QueryAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @id", new { id = resident.Value }));
+    }
+
+    // Reactivar en otra unidad dejaba el episodio donde nadie de la nueva lo veía, o un basal a medias que impedía empezar otro (Orlando, 2026-12-03).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Reactivar_EnOtraUnidadConAlgoPendiente_SeRechazaSinEscribirNada_YEnLaSuyaSiVuelve_YSePuedeTrasladar(bool basalDraft)
+    {
+        var (admin, _, resident, eventId, otherUnit) = await SeedDischargedWithPendingAsync(basalDraft);
+        var service = Build(admin.ExternalSubject);
+
+        var elsewhere = await service.ReactivateAsync(new ReactivateResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, resident, Guid.NewGuid(), otherUnit, null, null));
+
+        Assert.Equal(ApplicationFailureCode.InvalidInput, elsewhere.Error!.Code);
+        Assert.Equal(ApplicationResultRunner.ReactivationOtherUnitMessage, elsewhere.Error.Message);
+        Assert.Equal("INACTIVE", await QueryAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @id", new { id = resident.Value }));
+        Assert.Equal(1, await QueryAsync<int>("SELECT COUNT(*) FROM dbo.episodios_residente_centro WHERE residente_id = @id", new { id = resident.Value }));
+        Assert.Equal(0, await QueryAsync<int>(
+            "SELECT COUNT(*) FROM dbo.bajas_residente WHERE residente_id = @id AND reactivada_en IS NOT NULL", new { id = resident.Value }));
+
+        var back = await service.ReactivateAsync(new ReactivateResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, resident, Guid.NewGuid(), admin.UnitId, null, null));
+        var transfer = await new ResidentTransferApplicationService(
+                new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new FixedStatusSessionIdentityProvider(admin.ExternalSubject),
+                new SqlResidentTransferRepository(TestDatabase.ConnectionFactory))
+            .TransferAsync(new TransferResidentCommand(admin.ProfileScopeId, admin.CenterId, resident, admin.UnitId, otherUnit, null, null, Guid.NewGuid()));
+
+        Assert.True(back.Ok, back.Error?.Message);
+        Assert.Equal(new TransferResidentResult(basalDraft ? 0 : 1, basalDraft), transfer.Value);
+        if (!basalDraft)
+        {
+            Assert.Equal(otherUnit.Value, await QueryAsync<Guid>("SELECT unidad_id FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId }));
+        }
+    }
+
+    [Fact]
+    public async Task Reactivar_TrasCerrarEnfermeriaElEpisodioConElResidenteDeBaja_ValeCualquierUnidad()
+    {
+        var (admin, nurse, resident, eventId, otherUnit) = await SeedDischargedWithPendingAsync(basalDraft: false);
+        var revision = await EnfermeriaApplicationServiceTests.StartAndSaveAsync(nurse, eventId);
+        var closed = await EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject).CloseClinicalEventAsync(new CloseClinicalEventCommand(
+            nurse.ProfileScopeId, nurse.CenterId, eventId, revision, Guid.NewGuid(), FamilyCommunicationDecision.NoComunicar, null, null));
+
+        var elsewhere = await Build(admin.ExternalSubject).ReactivateAsync(new ReactivateResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, resident, Guid.NewGuid(), otherUnit, null, null));
+
+        Assert.True(closed.Ok, closed.Error?.Message);
+        Assert.True(elsewhere.Ok, elsewhere.Error?.Message);
+    }
+
+    /// <summary>Un residente dado de baja (no por fallecimiento) con un episodio abierto, o con un basal a medias, en su unidad, y otra unidad en el
+    /// ámbito de Administración. EventId solo vale si es un episodio.</summary>
+    private static async Task<(SeededProfile Admin, SeededProfile Nurse, ResidentId Resident, Guid EventId, UnitId OtherUnit)> SeedDischargedWithPendingAsync(bool basalDraft)
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var otherUnit = await AdministracionResidentesTests.AddUnitAsync(admin.CenterId);
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                VALUES (NEWID(), @ProfileScopeId, @CenterId, @UnitId, SYSUTCDATETIME(), @AccountId)
+                """, new { admin.ProfileScopeId, CenterId = admin.CenterId.Value, UnitId = otherUnit.Value, AccountId = admin.AccountId.Value });
+        }
+
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId);
+        var resident = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Reactivación Episodio");
+        var eventId = Guid.Empty;
+        if (basalDraft)
+        {
+            using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.basales_borrador
+                    (id, residente_id, centro_id, creado_en_unidad_id, creado_por_cuenta_id, creado_por_perfil, creado_en,
+                     actualizado_por_cuenta_id, actualizado_por_perfil, actualizado_en)
+                VALUES (NEWID(), @residentId, @centerId, @unitId, @accountId, 'ENFERMERIA', SYSUTCDATETIME(), @accountId, 'ENFERMERIA', SYSUTCDATETIME())
+                """, new { residentId = resident.Value, centerId = admin.CenterId.Value, unitId = admin.UnitId.Value, accountId = nurse.AccountId.Value });
+        }
+        else
+        {
+            eventId = (await EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject).RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
+                nurse.ProfileScopeId, nurse.CenterId, resident, "Tos desde la mañana.", DailyChangeClassification.Ordinario, null, Guid.NewGuid()))).Value!.EventId;
+        }
+
+        Assert.True((await Build(admin.ExternalSubject).DischargeAsync(Discharge(admin, resident, ResidentDischargeReason.AltaVoluntaria))).Ok);
+        return (admin, nurse, resident, eventId, otherUnit);
     }
 
     [Fact]
