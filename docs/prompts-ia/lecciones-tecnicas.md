@@ -201,6 +201,14 @@ Repite estos pasos antes de dar un bloque por cerrado:
   `WITH (UPDLOCK, HOLDLOCK)` reserva un tramo del índice que abarca a otros. Si antes ya se bloquea la fila del residente, sobra: basta
   `WITH (FORCESEEK (...))` en la consulta y en el disparador. **Una base local usada no lo enseña:** hay que lanzar la prueba de varias personas a la vez
   contra una base recién creada, y que sea la primera que toque esa tabla.
+- **Un interbloqueo que depende de la página se reproduce a mano (script `0124`, 2026-12-03).** El de la reserva de avisos no salía con pruebas en paralelo:
+  hacía falta que el alta de un familiar metiera su vínculo justo en la página de `residentes_familiares` que la reserva tenía bloqueada. Receta, en una base
+  temporal llena con la integración: (1) `ALTER INDEX ... SET (ALLOW_ROW_LOCKS = OFF)` en las dos tablas, para que SQL Server bloquee por página como hizo en la
+  CI (por fila no se cruzan); (2) una sesión abre una transacción, inserta en la primera tabla y espera unos segundos; (3) otra lanza la reserva; (4) mientras
+  espera, `sys.dm_tran_locks` dice qué página tiene; (5) la primera sesión inserta en la segunda tabla con un identificador pegado al de una fila de esa página
+  (cambiando solo el primer grupo del GUID, el menos significativo al ordenar) y que no sea la primera de la página, que cae en la anterior. `sys.fn_PhysLocFormatter(%%physloc%%)`
+  da la página de cada fila. Y **la prioridad de interbloqueo que se pone dentro de un procedimiento se ve en `sys.dm_exec_requests.deadlock_priority`**, no en
+  `sys.dm_exec_sessions`, que sigue mostrando la de fuera.
 - **Cómo reproducir el CI en local:** crea una BD nueva, aplica solo los scripts, sin seed, y ejecuta
   `dotnet test` en Release con `RESIDAPP_TEST_CONNECTION_STRING` apuntando a ella. Hazlo varias veces, con una
   BD nueva en cada vuelta. Los logs del pipeline piden autenticación y `gh` no está instalado. Una vuelta, en

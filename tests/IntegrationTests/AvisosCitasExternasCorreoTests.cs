@@ -658,6 +658,51 @@ public class AvisosCitasExternasCorreoTests
         Assert.All(await RowsAsync(id), r => Assert.Equal(("OMITIDO", "FUERA_DE_PLAZO"), (r.State, r.Reason)));
     }
 
+    /// <summary>El alta de un familiar escribe en <c>familiares</c> y después en <c>residentes_familiares</c>, y la reserva las lee al revés: sin lectura por versiones (la CI y las bases locales),
+    /// a veces se bloqueaban la una a la otra y SQL Server cancelaba una (1205; CI del 2026-11-29 y del 2026-12-02). Desde el script 0124 la reserva cede (prioridad baja) y, si la cancelan, lo
+    /// repite. El choque real depende de en qué página cae cada fila y no se puede provocar a voluntad; aquí se comprueba la prioridad con la reserva esperando a otra sesión que deja a medias el
+    /// mismo aviso. Va en «Concurrencia» (se ejecuta aparte) porque deja una transacción abierta.</summary>
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task SiLaReservaChocaConOtraSesion_EsLaReservaLaQueCede_YDespuesReservaIgual()
+    {
+        var world = await WorldAsync("Residente Correo Cede");
+        var id = await RegisterAsync(world, 1);
+
+        using var other = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var transaction = other.BeginTransaction();
+        await other.ExecuteAsync("""
+            INSERT INTO dbo.envios_correo (id, centro_id, plantilla_codigo, plantilla_version, idioma, familiar_id, referencia_id, referencia_clave, estado_codigo, intentos, creado_en)
+            VALUES (NEWID(), @center, 'AVISO_CITA_EXTERNA', '1', 'es', @family, @id, @key, 'PENDIENTE', 0, SYSUTCDATETIME())
+            """, new { center = world.Setup.Admin.CenterId.Value, family = world.First.FamilyId, id, key = $"1D|{Today.AddDays(1):yyyy-MM-dd}" }, transaction);
+        var otherSession = await other.ExecuteScalarAsync<short>("SELECT CAST(@@SPID AS SMALLINT)", transaction: transaction);
+
+        var reserve = Task.Run(() => ReserveAsync(Today, 12));
+        int? priority = null;
+        using (var probe = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            // La prioridad que vale es la de la petición en curso: la de la sesión (sys.dm_exec_sessions) sigue mostrando la de fuera del procedimiento.
+            for (var i = 0; i < 600 && priority is null; i++)
+            {
+                priority = await probe.QuerySingleOrDefaultAsync<int?>("""
+                    SELECT r.deadlock_priority FROM sys.dm_exec_requests r
+                     CROSS APPLY sys.dm_exec_sql_text(r.sql_handle) t
+                     WHERE r.blocking_session_id = @otherSession AND t.objectid = OBJECT_ID('dbo.reservar_avisos_citas_externas_en')
+                    """, new { otherSession });
+                if (priority is null)
+                {
+                    await Task.Delay(100);
+                }
+            }
+        }
+
+        transaction.Rollback();
+        await reserve;
+
+        Assert.Equal(-5, priority);
+        Assert.Equal(2, (await RowsAsync(id)).Count);
+    }
+
     // ---- Lo que el rol de la tarea puede y no puede ----
 
     private const string TaskUser = "residapp_tareas_ext_test";
