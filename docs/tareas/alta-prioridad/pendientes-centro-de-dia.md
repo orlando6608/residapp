@@ -33,7 +33,7 @@ Fases 1 a 4 admisibles con condiciones; la fase 5, no tal como se planteó. Lo q
 
 ## 3. Qué cambió respecto al análisis inicial (2026-11-19)
 
-- Scripts y ADR: la fase 1 usó el `0113` (el `0112` ya era de las zonas de América) y el ADR 0017. El siguiente script libre es el `0114` y el siguiente ADR, el `0018`: confirma con `git fetch`.
+- Scripts y ADR: la fase 1 usó el `0113` (el `0112` ya era de las zonas de América) y el ADR 0017. A 2026-12-03, el siguiente script libre es el `0124` y el siguiente ADR, el `0020`: confirma con `git fetch`.
 - Las **zonas horarias por centro** ya están construidas (F0 a F3): ya no hay una sola zona. La franja de correo (10:00 a 18:59) usa la zona de cada centro, pero las horas siguen fijas en `ReminderService.cs`, `ExternalNoticeService.cs` y los procedimientos del `0110`. Moverlas a configuración por centro es un script nuevo que sustituye esos procedimientos, no tocar `0092` ni `0105`.
 - El alta de centro (`NuevoCentro.cshtml`) ya tiene un selector de zona, corregible después solo por Plataforma, y los centros anteriores quedan en Madrid: es el modelo para el tipo de servicio.
 - **Catalán:** CJ ya está de acuerdo (`pendientes-catalan.md`). La fase 3 debe esperar a cómo se implemente (ficheros de traducción por área) y usar el mismo mecanismo, no condicionales repartidos por las vistas.
