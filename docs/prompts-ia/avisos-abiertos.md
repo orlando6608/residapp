@@ -5,11 +5,10 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
-- **Endpoint de Mistral sin ubicación comprometida (2026-12-02, por lectura de su documentación; sin tocar código):** `IaOptions.BaseUrl` es `https://api.mistral.ai/`
-  (`IaOptions.cs:41-42`). Según la [página de inferencia regional de Mistral](https://docs.mistral.ai/inference/regional-inference), ese endpoint no se compromete a una ubicación
-  de procesamiento; `api.eu.mistral.ai` sí procesa en la UE, con un recargo del 10 % según esa página. Antes de cambiar nada: comprobar con `GET /v1/models` y la clave de Orlando
-  que la región UE ofrece `voxtral-mini-latest` y `mistral-small-latest`; confirmar por escrito que la retención cero cubre ese endpoint (la página no lo dice); y consultar a
-  `dpo-residapp` (la dirección es fija a propósito, y la condición «región UE» de `antes-de-datos-reales.md` depende de ello).
+- **Dirección europea de Mistral sin comprobar (2026-12-03):** falta `GET /v1/models` con la clave de Orlando y un dictado completo contra `api.eu.mistral.ai` (en dev, con
+  `IA__Mistral__SoloUe=true`), y la respuesta escrita de Mistral sobre transcripción, retención cero y países (la [documentación](https://docs.mistral.ai/inference/regional-inference)
+  dice UE y AELC, y un 10 % de recargo). Ver `antes-de-datos-reales.md`, apartado 13. En dev la voz de quien prueba sale a la dirección general: si va a probar alguien distinto de Orlando,
+  valorar antes `SoloUe=true`. `tools/PruebaDictado` lleva la general fija: usarlo solo con audio inventado.
 - **Pruebas intermitentes de las respuestas de CJ (2026-11-28):** en la funcional completa en local han fallado sueltas `RespuestasCjTests.UnSegundoGuardado_SustituyeAlPrimero_…` (dos pasadas), `RespuestasCjTests.VariosGuardadosAlMismoTiempo_…` (un guardado de 40 respondió error 500) y `AvisoRespuestasCjTests.VariosCambiosSeguidos_…`; al repetir, sus clases y la suite completa pasaron. Escriben ficheros en disco. Causa sin investigar.
 - **Revisión de calidad al cerrar los fallos de lectura (2026-11-29, `qa-revisor-residapp`, por lectura del código; fuera de la lista cerrada; lo grave, lo medio y lo menor que encontró ya está corregido):**
   - La revisión buscó atajos por texto y no es exhaustiva. Los atajos nuevos los vigila `AtajosDeLecturaTests` (2026-12-02: cuenta `Value ?? []` y `Ok ? Value : null` en `src` y falla si la cifra cambia; no detecta el fallo, solo obliga a mirar cada atajo nuevo). No ve otras formas (`: 0`, un `catch` que devuelve vacío).

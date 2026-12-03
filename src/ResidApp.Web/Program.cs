@@ -303,13 +303,18 @@ builder.Services.Configure<IaOptions>(builder.Configuration.GetSection(IaOptions
 builder.Services.AddHttpClient<MistralClient>((services, client) =>
 {
     var options = services.GetRequiredService<IOptions<IaOptions>>().Value;
-    client.BaseAddress = new Uri(MistralOptions.BaseUrl);
+    // La misma regla de «entorno de desarrollo» que los módulos y el acceso de la familia.
+    var development = services.GetRequiredService<IWebHostEnvironment>().IsDevelopment()
+        || string.Equals(services.GetRequiredService<IConfiguration>()[ModuleOptions.EnvironmentTypeKey], ModuleOptions.DevelopmentType, StringComparison.Ordinal);
+    client.BaseAddress = new Uri(options.Mistral.Direccion(development));
     client.Timeout = TimeSpan.FromSeconds(options.Mistral.TiempoEsperaSegundos);
     if (!string.IsNullOrWhiteSpace(options.Mistral.ApiKey))
     {
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", options.Mistral.ApiKey);
     }
-});
+})
+// Sin seguir redirecciones: una respuesta 307 o 308 volvería a mandar el audio a otro sitio.
+.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddTransient<ISpeechTranscriber>(services => services.GetRequiredService<MistralClient>());
 builder.Services.AddTransient<IStructuredGenerator>(services => services.GetRequiredService<MistralClient>());
 builder.Services.AddScoped<IVoiceDictationAudit, SqlVoiceDictationAudit>();
