@@ -209,6 +209,18 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
                 throw new DomainValidationException("UNIT_INVALID");
             }
 
+            // La baja no cierra los episodios abiertos ni el basal a medias, y siguen en su unidad (Orlando, 2026-12-03): reactivado en otra, allí nadie
+            // vería los episodios ni podría empezar un basal, y después no se podría trasladar. El traslado sí se los lleva o cancela el borrador.
+            if (await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
+                    SELECT (SELECT COUNT(*) FROM dbo.eventos_asistenciales WITH (FORCESEEK)
+                             WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO' AND unidad_id <> @UnitId)
+                         + (SELECT COUNT(*) FROM dbo.basales_borrador WITH (FORCESEEK)
+                             WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado = 'ACTIVE' AND creado_en_unidad_id <> @UnitId)
+                    """, new { p.ResidentId, p.CenterId, UnitId = input.UnitId.Value }, transaction, cancellationToken: ct)) > 0)
+            {
+                throw new DomainValidationException("RESIDENT_REACTIVATION_OTHER_UNIT");
+            }
+
             var location = await SqlResidentRepository.ResolveLocationAsync(
                 connection, transaction, input.CenterId, input.UnitId, input.RoomId, input.PlaceId, ct);
             var occurredAt = AfterAll(DateTimeOffset.UtcNow, discharge.DischargedAt);

@@ -222,6 +222,11 @@ public static class ApplicationResultRunner
     /// <summary>El alta sin cama en una unidad con camas libres (CJ, foto 3.1): el formulario lo reconoce por este texto.</summary>
     public const string PlaceRequiredMessage = "Esta unidad tiene camas libres: elige una o «Pendiente de asignar».";
 
+    /// <summary>Reactivar en otra unidad con un episodio abierto o un basal a medias en la de antes: la pantalla lo reconoce por este texto.</summary>
+    public const string ReactivationOtherUnitMessage =
+        "Tiene un episodio abierto o un basal a medias en otra unidad. Reactívalo en la que tenía al darle de baja («última unidad»; si esa unidad " +
+        "está inactiva, reactívala antes) y trasládalo después: el traslado se lleva los episodios abiertos y cancela el basal a medias.";
+
     /// <summary>Con el código por correo, dar acceso o invitar a un familiar sin dirección: las pantallas lo reconocen por este texto.</summary>
     public const string FamilyEmailRequiredMessage =
         "Este familiar no tiene correo en su ficha y lo necesita para entrar en el portal: añádelo antes.";
@@ -247,6 +252,11 @@ public static class ApplicationResultRunner
         if (message == "PLACE_REQUIRED")
         {
             return new ApplicationFailure(ApplicationFailureCode.InvalidInput, PlaceRequiredMessage);
+        }
+
+        if (message == "RESIDENT_REACTIVATION_OTHER_UNIT")
+        {
+            return new ApplicationFailure(ApplicationFailureCode.InvalidInput, ReactivationOtherUnitMessage);
         }
 
         if (message == "RESIDENT_SUSPENDED")

@@ -9,10 +9,6 @@ usuario cuando encajen:
   `IA__Mistral__SoloUe=true`), y la respuesta escrita de Mistral sobre transcripción, retención cero y países (la [documentación](https://docs.mistral.ai/inference/regional-inference)
   dice UE y AELC, y un 10 % de recargo). Ver `antes-de-datos-reales.md`, apartado 13. En dev la voz de quien prueba sale a la dirección general: si va a probar alguien distinto de Orlando,
   valorar antes `SoloUe=true`. `tools/PruebaDictado` lleva la general fija: usarlo solo con audio inventado.
-- **Reactivar en otra unidad deja el episodio abierto en la antigua (2026-12-03, `qa-revisor-residapp`; comprobado por lectura, sin ejecutar; grave):** una baja que no es por
-  fallecimiento conserva los episodios abiertos y la reactivación no los mueve (`SqlResidentStatusRepository`), así que quien solo cubra la unidad nueva no los vería en su bandeja
-  (`SqlChangeInboxDirectory` filtra por la unidad del episodio). Además, un traslado posterior intentaría moverlos desde la unidad actual y la regla de `0079` (`TR_ea_transition_guard`)
-  exige que el origen sea la del episodio: fallaría. Falta reproducirlo con una prueba y decidir el arreglo (puede depender de la pregunta 1.1 de CJ).
 - **Reactivar una unidad dentro de un edificio o planta inactivos (2026-12-03, por lectura):** `SqlCenterStructureRepository` no lo comprueba y queda una unidad activa donde no se
   deja colocar ninguna. Falta decidir si debe impedirse.
 - **Dirección, restos del cierre excepcional y de las marcas (2026-12-03, por lectura):** (1) si el residente se suspende con el detalle abierto y se pulsa «Cerrar el episodio»,

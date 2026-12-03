@@ -832,7 +832,7 @@
       "palabras": ["bajas", "residentes dados de baja", "reactivar", "plazo de conservación", "vuelve al centro"],
       "permisos": [],
       "antes": [
-        "Para reactivar: la **unidad** de tu ámbito en la que vuelve, y, si quieres, una habitación o plaza libres de esa unidad."
+        "Para reactivar: la **unidad** de tu ámbito en la que vuelve, y, si quieres, una habitación o plaza libres de esa unidad. Si le quedó un episodio abierto o un basal a medias, tiene que ser la unidad que tenía al darle de baja («última unidad»), y estar activa (ver ADM-03)."
       ],
       "pasos": [
         { "texto": "En el inicio, abre **Residentes dados de baja**. Es una lista de solo lectura: cada residente con el motivo de la baja, su última unidad y hasta cuándo se conservan sus datos. El inicio avisa en **Requiere atención** de cuántas tienen el plazo vencido o a 12 meses o menos (ver ADM-01).", "botones": ["Residentes dados de baja"] },
@@ -846,6 +846,7 @@
         { "p": "Una baja sale con «Plazo vencido» o «Vence en menos de 12 meses».", "r": "ResidApp no borra nada por sí sola: conservar la documentación o eliminarla lo decide la dirección médica del centro, que deja constancia de lo que elimine." },
         { "p": "«Esa plaza ya está ocupada, o el estado del residente ha cambiado. Revisa la lista de bajas.»", "r": "Elige otra plaza o vuelve a la lista." },
         { "p": "«Tu ámbito activo no tiene ninguna unidad en la que reactivar al residente.»", "r": "Pide que te añadan una unidad a tu ámbito (ver ADM-07)." },
+        { "p": "«Tiene un episodio abierto o un basal a medias en otra unidad. Reactívalo en la que tenía al darle de baja…»", "r": "No se ha reactivado. Elige la unidad que sale como «última unidad» en esa pantalla; si está inactiva, reactívala antes (ver ADM-03). Si tiene que quedar en otra, trasládalo después (ver ADM-22): los episodios abiertos pasan con él y el basal a medias se cancela." },
         { "p": "Al reactivar sale «No se han podido cargar las unidades. Vuelve a intentarlo.» o «No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.» y solo está «Cancelar».", "r": "No se ha podido leer: no significa que no haya unidades ni plazas libres. Pulsa «Cancelar» para volver a «Residentes dados de baja» y pulsa otra vez «Reactivar»." },
         { "p": "En «Residentes dados de baja» sale «No se han podido cargar los residentes dados de baja. Vuelve a intentarlo.» y no hay lista.", "r": "No se ha podido leer: no significa que no haya bajas ni plazos de conservación vencidos. Vuelve a abrir la pantalla." }
       ],
@@ -854,6 +855,7 @@
         "Residente reactivado.",
         "Esa plaza ya está ocupada, o el estado del residente ha cambiado. Revisa la lista de bajas.",
         "Tu ámbito activo no tiene ninguna unidad en la que reactivar al residente.",
+        "Tiene un episodio abierto o un basal a medias en otra unidad. Reactívalo en la que tenía al darle de baja",
         "No se han podido cargar las unidades. Vuelve a intentarlo.",
         "No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.",
         "No se han podido cargar los residentes dados de baja. Vuelve a intentarlo."
