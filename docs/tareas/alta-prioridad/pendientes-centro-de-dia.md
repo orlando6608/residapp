@@ -1,6 +1,6 @@
 # Centro de Día como segunda modalidad de centro: traspaso
 
-**Estado a 2026-11-26: fases 0 a 4 y 5a (asistencia) hechas, fusionadas en `main` (apartados 5 a 5 sexies; ADR 0017 y 0019; scripts `0113` a `0120`).** El ADR 0019 está «aceptada en lo técnico» y **no autoriza datos reales**: las lecturas del DPO son borradores y los valores de partida no están validados por CJ. Sin recorrer en Azure dev: las ausencias «Terminadas» y «Acortar», los arreglos que salieron del recorrido de Medicina y el cambio de horario al corregir el tipo (`0120`). El cuestionario `docs/pendientes-cj/centro-de-dia-parte-diario-cj.html` tiene 26 preguntas en 7 temas y, a 2026-11-26, CJ había contestado 11 (temas 1 a 3), y el 2026-12-01 añadió solo la 7.1 (Lawton: «Sí, tal cual»); las fases 5b a 5d, sin construir, esperan los temas 4 y 5.
+**Estado a 2026-11-26: fases 0 a 4 y 5a (asistencia) hechas, fusionadas en `main` (apartados 5 a 5 sexies; ADR 0017 y 0019; scripts `0113` a `0120`).** El ADR 0019 está «aceptada en lo técnico» y **no autoriza datos reales**: las lecturas del DPO son borradores y los valores de partida no están validados por CJ. Sin recorrer en Azure dev: las ausencias «Terminadas» y «Acortar», los arreglos que salieron del recorrido de Medicina y el cambio de horario al corregir el tipo (`0120`). El cuestionario `docs/pendientes-cj/centro-de-dia-parte-diario-cj.html` tiene 26 preguntas en 7 temas y, a 2026-12-03, CJ ha contestado 19 (apartado 5 septies). Sin contestar: el tema 4 (parte a la familia y correo, fases 5b y 5c) y el 6 (horario y plazos de partida).
 
 Un Centro de Día es un servicio al que las personas van por la mañana y del que vuelven a casa por la tarde: sin camas ni turno de noche, y con una familia que espera saber cada día cómo ha ido (cierre de tarde de 17:00 a 18:00). Hasta ahora estaba fuera de alcance; ya no lo está, salvo su parte diario (ver `docs/producto/alcance.md`). SAAD (atención a domicilio) sigue fuera.
 
@@ -114,6 +114,40 @@ Decidido por Orlando (2026-11-24): **todo centro, residencia o centro de día, t
 - **Valores sin validar por CJ, aceptados por Orlando el 2026-11-24 como punto de partida (ADR 0019):** anotan Auxiliar, Enfermería y Medicina y se corrige hasta 7 días atrás; nota de «otro motivo» de 80 caracteres; Enfermería ve el motivo de la ausencia; ausencia de 90 días como máximo; Dirección sin asistencia hasta que CJ fije la cifra mínima. CJ los confirma antes de datos reales; se puede construir sin esperar.
 - **Persona experta:** asistencia como gestión y no historia clínica, base del art. 9.2.h, borrar o bloquear, que la lista no es función de seguridad, plazos.
 
+## 5 septies. Respuestas de CJ a 2026-12-03 (19 de 26): qué cambia
+
+Resumen de ingeniería con palabras propias; las respuestas están en el servidor (`tools/respuestas-cj.ps1`). **Nada de esto está construido ni decidido por Orlando.**
+
+**Confirmado, sin trabajo:** la asistencia sin hora de llegada ni de salida (2.1) y la lista de seguimiento tal como está, con sus 3 días y sus «días sin anotar» (réplica a la nota de la 2.3: el valor de 3 días deja de estar sin validar; recogerlo en el ADR 0019 cuando se vuelva a tocar). Sin contestar: los valores de partida de las notas 2.1 y 2.2 (quién anota, 7 días del Auxiliar, 90 días, nota de 80 caracteres, quién ve el motivo, Dirección).
+
+**Quién recoge y transporte (fase 5d), contestada:**
+
+- No se quiere una lista de personas autorizadas a recoger (pueden ser muchas), sino, si existe, la de quién **no** puede llevarse a la persona (5.1). El cuestionario ya anuncia que de ella solo se guardaría el hecho, sin el motivo.
+- Por persona, cómo vuelve, de una lista: transporte del centro, empresa, familia o se va sin acompañante (5.2). No contesta si hace falta la dirección u otros datos.
+
+**Escala de Lawton, tema 7 contestado, con dos cosas por aclarar antes de construir:**
+
+- Las 8 actividades para todas las personas (7.2), pero cada una debe poder marcarse como «nunca lo ha hecho», y entonces no cuenta ni en el total ni en el máximo (7.2 y 7.3; por ejemplo, 6 sobre 6).
+- **No casa con la 7.1:** allí dio por buena la hoja con sus tramos, y aquí pide no mostrar el grado de dependencia; como mucho, un resumen de en qué actividades es independiente y en cuáles dependiente. Hay que preguntarlo.
+- **Sin precisar:** si «nunca lo ha hecho» está en las 8 actividades o solo en algunas.
+- La rellenan Enfermería o Medicina, preguntando a quien convive con la persona o la cuida; si no hay quien informe, Enfermería por observación (7.4 y 7.6).
+- La consultan Enfermería y Medicina (y rehabilitación o fisioterapia si existieran, que no tienen perfil) y **sale en el informe de derivación a Urgencias** (7.4).
+- Al ingreso y cuando Enfermería o Medicina vean que ha cambiado; sin periodicidad (7.5).
+- En Centro de Día y en residencias, **no obligatoria** para firmar el basal (7.6).
+- Sigue sin constar de dónde sale la hoja ni el permiso de uso: CJ cree que se puede usar, pero no es una comprobación.
+
+**Parte del día (fase 5b), precisiones; sigue esperando el tema 4:**
+
+- Comida: por persona, si comió o no, más un botón «hay cambios» que abre un comentario; la familia sabe ambas cosas (3.1). El texto libre hacia la familia choca con las condiciones de la lectura del DPO (apartado 2): resolverlo antes.
+- Actividades: lista que aporta cada centro; una actividad nueva se añade a la lista (3.2). Falta quién la mantiene.
+- Dietas: las piden a cocina los Auxiliares; la lista concreta de opciones **no está escrita** (3.3): no inventarla.
+
+**Cambios mayores que pide y que no están en ningún plan:**
+
+- **Centro sin médico propio (1.2):** el médico de atención primaria no usa la aplicación, así que no se escala a Medicina; Enfermería sigue el evento, deja anotado que las indicaciones son de ese médico y, si no se puede esperar, deriva a Urgencias. Antes de proponer nada: comprobar qué permite hoy la aplicación en un centro sin cuenta de Medicina y cotejarlo con `docs/flujos-clinicos/`.
+- **Perfiles de terapeuta ocupacional, fisioterapeuta y psicólogo (1.2):** de momento, no. Si se hicieran, escribirían solo informes y leerían la información general (antecedentes, basal, Barthel, Lawton, medicación habitual), no los episodios agudos. Trabajo social, sin perfil.
+- **Paso de un Centro de Día a una residencia del mismo grupo (1.3):** quiere que la información pase sin repetir el alta, el basal ni los antecedentes. Hoy son dos centros aislados (apartado 1): es una decisión de arquitectura y de protección de datos, con `dpo-residapp` antes de nada.
+
 ## 6. Verificación al construir
 
 - Unitarias: `ResidentLocationLabelTests`, `CenterLayoutTests`; añadir casos de centro de día. Una prueba de `ScheduledAt` con publicación a las 18:00 y margen 0, 30 y 60 min para un comunicado a las 17:30 (el de 60 debe pasar a mañana), como documentación del comportamiento.
@@ -125,8 +159,8 @@ Decidido por Orlando (2026-11-24): **todo centro, residencia o centro de día, t
 
 ## 7. Quién espera a quién
 
-- **CJ:** `centro-de-dia-parte-diario-cj` (26 preguntas). Cuando Orlando avise, baja las respuestas con `tools/respuestas-cj.ps1` y no rellenes lo que falte.
-- **Escala de Lawton y Brody (propuesta de CJ en la 1.2; sin construir):** el tema 7 (2026-11-26) pregunta versión, puntuación por sexo, actividades no valorables, quién la rellena y la ve, frecuencia y en qué centros. La hoja de partida (PDF) **no se ofrece para descarga ni visualización** y se retiró del repositorio (Orlando, 2026-11-26; sigue en el historial de git): el cuestionario transcribe su contenido. Origen y permiso de uso sin confirmar. Referencia original: Lawton MP, Brody EM, Gerontologist 1969;9(3):179-186. Frente a la hoja del Servicio Andaluz de Salud difiere en el punto de D4 (1 frente a 0) y en los tramos (esa dice que no hay puntos de corte): **CJ contestó la 7.1 el 2026-12-01: «Sí, tal cual»** (la hoja del cuestionario, con D4 = 1 y sus tramos; sin comentario, así que sigue sin constar el origen ni el permiso de uso). Sin contestar: 7.2 (8 actividades para todos o 5 en hombres, que cambia el total y su lectura), 7.3, 7.4, 7.5 y 7.6 (la última decide si es obligatoria para firmar el basal). Con solo la 7.1 no se puede escribir ni el cálculo del total. Antes de construir: respuestas de CJ, decisión de Orlando, consulta a `dpo-residapp`, script nuevo y actualizar `docs/flujos-clinicos/gestion-basal-barthel.md`.
+- **CJ:** `centro-de-dia-parte-diario-cj` (26 preguntas, 19 contestadas): faltan los temas 4 y 6 y las dos aclaraciones de Lawton (apartado 5 septies). Cuando Orlando avise, baja las respuestas con `tools/respuestas-cj.ps1` y no rellenes lo que falte.
+- **Escala de Lawton y Brody (propuesta de CJ en la 1.2; sin construir):** el tema 7 (2026-11-26) pregunta versión, puntuación por sexo, actividades no valorables, quién la rellena y la ve, frecuencia y en qué centros. La hoja de partida (PDF) **no se ofrece para descarga ni visualización** y se retiró del repositorio (Orlando, 2026-11-26; sigue en el historial de git): el cuestionario transcribe su contenido. Origen y permiso de uso sin confirmar. Referencia original: Lawton MP, Brody EM, Gerontologist 1969;9(3):179-186. Frente a la hoja del Servicio Andaluz de Salud difiere en el punto de D4 (1 frente a 0) y en los tramos (esa dice que no hay puntos de corte): **CJ contestó la 7.1 («Sí, tal cual») el 2026-12-01 y de la 7.2 a la 7.6 después: ver el apartado 5 septies.** Antes de construir: las dos aclaraciones, el origen y permiso de la hoja, decisión de Orlando, consulta a `dpo-residapp`, script nuevo y actualizar `docs/flujos-clinicos/gestion-basal-barthel.md`.
 - **DPO (otra pasada):** releer los apartados 2.5 y 4.3 con plazas mixtas; la pregunta del paso entre servicios.
 - **Persona experta:** las 11 preguntas del apartado 5 de la lectura del DPO (base jurídica, `centro sanitario` frente a servicio social, art. 14 para quien recoge, correo diario y LSSI, autoridad de control y ENS, borrar o bloquear…).
 - **Fuera del alcance de este traspaso, solo se avisa:** el «hoy» del cierre del Auxiliar (`SqlAssignedResidentDirectory.cs`) cuenta el día UTC y no el del centro.

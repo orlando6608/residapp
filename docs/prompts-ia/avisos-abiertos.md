@@ -28,6 +28,7 @@ usuario cuando encajen:
   (`ExternalNoticeWorker` → `ReserveDueAsync` → `reservar_avisos_citas_externas` → `_en`), pero solo con `Correo:Activo` y `Correo:AvisoCitaExterna` encendidos
   (si no, el trabajador no toca la base) y reintenta al minuto siguiente. Investigar qué índice o bloqueo cambiar (procedimiento en `0105` y `0110`) antes de
   encender esos correos; si exige un script nuevo, preguntar antes.
+- **Prueba intermitente de zona horaria (2026-12-03):** `ZonaHorariaCentroTests.La_zona_del_ambito_solo_se_da_a_la_cuenta_que_lo_tiene_y_Plataforma_usa_Madrid` falló una vez en la CI de `main` (tras #492), en la comprobación de que Plataforma cambia la zona del centro (el registro no dice por qué), y pasó al relanzar el job con el mismo código. No se examinó la causa.
 - **Prueba intermitente de traslado (2026-11-27):** `TrasladoResidenteTests.Trasladar_EnfermeriaConUnaSolaUnidad_…` falló una vez en la integración en local con «No se ha podido completar la operación.» y pasó al repetirla. No se examinó la causa.
 - **Integración casi parada con la base acumulada (2026-11-27):** repetida sobre una base con unos 3.400 centros de pasadas anteriores, en 35 minutos apenas avanzó (la consulta en curso era el cálculo de avisos de citas externas); con la base recién creada pasó entera. Causa probable, sin demostrar.
 - **Dashboards de Administración, lo que quedó sin corregir (2026-11-27, revisión de calidad):** (1) Si falla la lectura del resumen del Inicio, los dos avisos
