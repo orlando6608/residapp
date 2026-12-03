@@ -208,6 +208,28 @@ public class CierreExcepcionalTests
         transaction.Rollback();
     }
 
+    /// <summary>La pantalla no ofrece cerrar el episodio de un residente suspendido porque la base de datos lo rechaza (script 0056).</summary>
+    [Fact]
+    public async Task ConElResidenteSuspendido_NoSeCierra_YAlReanudarSi()
+    {
+        var setup = await SeedWithOpenIndicationAsync();
+        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, setup.Enfermera.CenterId, setup.Enfermera.UnitId);
+        var residentId = ResidentId.From(await ScalarAsync<Guid>("SELECT residente_id FROM dbo.eventos_asistenciales WHERE id = @id", new { id = setup.EventId }));
+        var statuses = EstadoResidenteTests.Build(admin.ExternalSubject);
+        var suspended = await statuses.SuspendAsync(new SuspendResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), "Hospital de referencia."));
+        Assert.True(suspended.Ok, suspended.Error?.Message);
+
+        var closed = await CloseAsync(setup.Direccion, setup.EventId);
+
+        Assert.Equal(ApplicationFailureCode.Conflict, closed.Error!.Code);
+        Assert.Equal("CON_INDICACION_PENDIENTE", await StateAsync(setup.EventId));
+        Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.cierres_excepcionales_direccion WHERE evento_id = @id", new { id = setup.EventId }));
+        var resumed = await statuses.ResumeAsync(admin.ProfileScopeId, admin.CenterId, residentId);
+        Assert.True(resumed.Ok, resumed.Error?.Message);
+        Assert.True((await CloseAsync(setup.Direccion, setup.EventId)).Ok);
+    }
+
     /// <summary>La base de datos no deja cerrar «de sistema» por Dirección sin la fila del cierre excepcional de ESA transacción, ni cambiar o borrar la fila.</summary>
     [Fact]
     public async Task LaBaseDeDatos_SoloAdmiteElCierreExcepcionalConSuFilaEnLaMismaTransaccion_YLaFilaEsInmutable()

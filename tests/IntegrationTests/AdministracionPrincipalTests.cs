@@ -91,6 +91,8 @@ public class AdministracionPrincipalTests
         var notAdministration = await service.SetPrincipalAsync(new SetAdministrationPrincipalCommand(first.ProfileScopeId, first.CenterId, nurse.ProfileScopeId, true));
         var otherCenter = await service.SetPrincipalAsync(new SetAdministrationPrincipalCommand(first.ProfileScopeId, first.CenterId, outsider.ProfileScopeId, true));
         var firstStepsDown = await service.SetPrincipalAsync(new SetAdministrationPrincipalCommand(first.ProfileScopeId, first.CenterId, first.ProfileScopeId, false));
+        // Nadie cambia su propia marca (Orlando, 2026-12-03): el relevo es marcar a otra Administración y que ella quite la anterior.
+        var removedBySuccessor = await Build(second.ExternalSubject).SetPrincipalAsync(new SetAdministrationPrincipalCommand(second.ProfileScopeId, second.CenterId, first.ProfileScopeId, false));
         var lastOne = await Build(second.ExternalSubject).SetPrincipalAsync(new SetAdministrationPrincipalCommand(second.ProfileScopeId, second.CenterId, second.ProfileScopeId, false));
         var firstIsNoLongerPrincipal = await service.AddUnitAsync(new AddUnitToOwnScopeCommand(first.ProfileScopeId, first.CenterId, await AdministracionResidentesTests.AddUnitAsync(first.CenterId)));
 
@@ -99,7 +101,8 @@ public class AdministracionPrincipalTests
         Assert.Equal(ApplicationFailureCode.Conflict, markedAgain.Error!.Code);
         Assert.Equal(ApplicationFailureCode.AccessDenied, notAdministration.Error!.Code);
         Assert.Equal(ApplicationFailureCode.AccessDenied, otherCenter.Error!.Code);
-        Assert.True(firstStepsDown.Ok, firstStepsDown.Error?.Message);
+        Assert.Equal(ApplicationFailureCode.InvalidInput, firstStepsDown.Error!.Code);
+        Assert.True(removedBySuccessor.Ok, removedBySuccessor.Error?.Message);
         Assert.Equal(ApplicationFailureCode.InvalidInput, lastOne.Error!.Code);
         Assert.Equal(ApplicationFailureCode.AccessDenied, firstIsNoLongerPrincipal.Error!.Code);
         Assert.Equal(2, await CountAsync(

@@ -204,6 +204,42 @@ public class DireccionAvisosPagesTests(ResidentsFlowTests.WebAppFactory factory)
         Assert.Equal(suspended ? 1 : 0, Regex.Matches(detail, Mark).Count);
     }
 
+    [Theory]
+    // La base de datos rechaza el cierre mientras dure la suspensión: el formulario no se ofrece y la pantalla lo explica.
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConElResidenteSuspendido_ElDetalleNoOfreceElCierreExcepcional_YExplicaPorQue(bool suspended)
+    {
+        SupervisionEpisode? seeded = null;
+        var client = await ClientAsync(With(inner => new FakeEpisodes(inner, unit =>
+            [seeded ??= Episode(unit, ClinicalEventStatus.EnSeguimiento) with { IndicationsPending = 1, ResidentSuspended = suspended }])));
+
+        await client.GetStringAsync("/Direccion/Pendientes");
+        var detail = WebUtility.HtmlDecode(await client.GetStringAsync($"/Direccion/Episodio?eventoId={seeded!.EventId}"));
+
+        Assert.Equal(!suspended, detail.Contains("name=\"Form.Motivo\"", StringComparison.Ordinal));
+        Assert.Equal(suspended, detail.Contains("este episodio no se puede cerrar mientras dure la suspensión", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    // Solo se marca: la baja no cambia lo que Dirección puede hacer con el episodio.
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConElResidenteDeBaja_LaListaYElDetalleLoMarcan(bool discharged)
+    {
+        SupervisionEpisode? seeded = null;
+        var client = await ClientAsync(With(inner => new FakeEpisodes(inner, unit =>
+            [seeded ??= Episode(unit, ClinicalEventStatus.EnSeguimiento) with { IndicationsPending = 1, ResidentDischarged = discharged }])));
+
+        var list = WebUtility.HtmlDecode(await client.GetStringAsync("/Direccion/Pendientes"));
+        var detail = WebUtility.HtmlDecode(await client.GetStringAsync($"/Direccion/Episodio?eventoId={seeded!.EventId}"));
+
+        // La lista pinta cada episodio dos veces: como tarjeta en pantallas estrechas y como fila en las anchas.
+        Assert.Equal(discharged ? 2 : 0, Regex.Count(list, "Residente de baja</span>"));
+        Assert.Equal(discharged ? 1 : 0, Regex.Count(detail, "Residente de baja</span>"));
+        Assert.Contains("name=\"Form.Motivo\"", detail);
+    }
+
     private WebApplicationFactory<Program> With(Func<ISupervisionDirectory, ISupervisionDirectory> wrap) =>
         factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddScoped(provider =>
             wrap(new SqlSupervisionDirectory(provider.GetRequiredService<SqlConnectionFactory>())))));

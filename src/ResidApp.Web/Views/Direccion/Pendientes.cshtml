@@ -111,6 +111,10 @@ else
                                 {
                                     <span class="badge text-bg-warning">Residente suspendido</span>
                                 }
+                                @if (item.ResidentDischarged)
+                                {
+                                    <span class="badge text-bg-warning">Residente de baja</span>
+                                }
                             </p>
                             <p class="text-body-secondary small mb-0">
                                 @item.UnitName · registrado el @CenterTime.Local(item.ReceivedAt).ToString("g") (hace @ElapsedTimeDisplay.Since(item.ReceivedAt))
@@ -155,6 +159,10 @@ else
                                 @if (item.ResidentSuspended)
                                 {
                                     <span class="badge text-bg-warning">Residente suspendido</span>
+                                }
+                                @if (item.ResidentDischarged)
+                                {
+                                    <span class="badge text-bg-warning">Residente de baja</span>
                                 }
                             </td>
                             <td>@CenterTime.Local(item.ReceivedAt).ToString("g")</td>

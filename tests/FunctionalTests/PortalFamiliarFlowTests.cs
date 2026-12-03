@@ -27,6 +27,18 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
 
     private static async Task<string> BodyAsync(HttpResponseMessage response) => WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
 
+    /// <summary>A menos de un minuto de un límite de media hora, espera a que pase. La misma espera que <c>CitasTests.WaitPastSlotEdgeAsync</c> de las
+    /// pruebas de integración, que no se puede usar desde este proyecto.</summary>
+    private static async Task WaitPastSlotEdgeAsync()
+    {
+        var halfHour = TimeSpan.FromMinutes(30);
+        var untilEdge = halfHour - TimeSpan.FromTicks(DateTime.UtcNow.Ticks % halfHour.Ticks);
+        if (untilEdge < TimeSpan.FromMinutes(1))
+        {
+            await Task.Delay(untilEdge + TimeSpan.FromSeconds(1));
+        }
+    }
+
     private async Task<HttpClient> LoginAsync(string subject, bool followRedirects = true)
     {
         var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = followRedirects });
@@ -376,6 +388,8 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
 
         var home = await BodyAsync(await family.GetAsync(citasUrl));
         var chooser = await BodyAsync(await family.GetAsync($"{citasUrl}/Nueva"));
+        // La primera franja que se ofrece depende de la antelación mínima: si entre leerla y reservarla pasa un límite de media hora, deja de valer.
+        await WaitPastSlotEdgeAsync();
         var slotsPage = await BodyAsync(await family.GetAsync($"{citasUrl}/Nueva?equipo=Medico&modalidad=Presencial"));
         var review = Regex.Match(slotsPage, "href=\"(/Familia/Residente/[^\"]+/Citas/Revisar[^\"]*)\"").Groups[1].Value;
         var reviewPage = await BodyAsync(await family.GetAsync(review));

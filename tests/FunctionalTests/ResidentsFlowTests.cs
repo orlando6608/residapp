@@ -20,6 +20,12 @@ namespace ResidApp.FunctionalTests;
 /// <summary>Camino feliz a través de ResidApp.Web de verdad (Kestrel de pruebas + pipeline HTTP real):
 /// sesión abierta con la entrada de pruebas (EntradaDePruebas) y alta de residente (Residents/Create). Automatiza lo verificado
 /// manualmente por curl durante el cableado inicial de la Web.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class CambiaLaBaseSinParalelismo
+{
+    public const string Name = "CambiaLaBaseSinParalelismo";
+}
+
 public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory>
 {
     private readonly WebAppFactory _factory;
@@ -1462,6 +1468,61 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.DoesNotContain(confirm, failed);
     }
 
+    // Una unidad inactiva puede quedarse en un edificio o una planta que se inactivan después (solo lo impiden las unidades activas).
+    // La pantalla tiene que seguir enseñando dónde está: si el desplegable caía en «Sin edificio», «Guardar» le quitaba la ubicación.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task UbicacionDeUnidad_EnUnEdificioOPlantaInactivos_SigueSeleccionada_YGuardarNoLaQuita(bool buildingActive, bool onFloor)
+    {
+        var seed = await SeedAsync();
+        var buildingId = Guid.NewGuid();
+        var floorId = onFloor ? Guid.NewGuid() : (Guid?)null;
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.edificios (id, centro_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+            SELECT @buildingId, @centerId, 'Edificio Norte', @buildingStatus, SYSUTCDATETIME(), cuenta_id
+              FROM dbo.ambitos_perfil WHERE id = @profileScopeId;
+            INSERT INTO dbo.plantas (id, centro_id, edificio_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+            SELECT @floorId, @centerId, @buildingId, 'Planta 2', 'INACTIVE', SYSUTCDATETIME(), cuenta_id
+              FROM dbo.ambitos_perfil WHERE id = @profileScopeId AND @floorId IS NOT NULL;
+            UPDATE dbo.unidades SET estado = 'INACTIVE', edificio_id = @buildingId, planta_id = @floorId WHERE id = @unitId;
+            """, new
+        {
+            buildingId, floorId, centerId = seed.CenterId, unitId = seed.UnitId, profileScopeId = seed.ProfileScopeId,
+            buildingStatus = buildingActive ? "ACTIVE" : "INACTIVE",
+        });
+        var admin = await LoginAsync(seed.ExternalSubject);
+
+        var page = await admin.GetStringAsync($"/Administracion/UbicacionUnidad?unidadId={seed.UnitId}");
+        var current = floorId is null ? $"b:{buildingId}" : $"f:{buildingId}:{floorId}";
+        var posted = WebUtility.HtmlDecode(await (await admin.PostAsync("/Administracion/UbicacionUnidad", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken"),
+            ["Form.UnidadId"] = seed.UnitId.ToString(),
+            ["Form.Ubicacion"] = current,
+        }))).Content.ReadAsStringAsync());
+
+        var selected = Regex.Matches(WebUtility.HtmlDecode(page), "<option[^>]*selected=\"selected\"[^>]*>[^<]*</option>").Select(m => m.Value);
+        var option = Assert.Single(selected);
+        Assert.Contains($"value=\"{current}\"", option);
+        Assert.Contains(onFloor ? "Edificio Norte · Planta 2 (ubicación actual, inactiva)" : "Edificio Norte (sin planta) (ubicación actual, inactiva)", option);
+        Assert.Contains("Elige un edificio y una planta activos.", posted);
+        Task<(Guid? BuildingId, Guid? FloorId)> StoredAsync() => connection.QuerySingleAsync<(Guid? BuildingId, Guid? FloorId)>(
+            "SELECT edificio_id, planta_id FROM dbo.unidades WHERE id = @unitId", new { unitId = seed.UnitId });
+        Assert.Equal((buildingId, floorId), await StoredAsync());
+
+        // Quitarla a propósito, eligiendo «Sin edificio», sí se puede.
+        (await admin.PostAsync("/Administracion/UbicacionUnidad", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken"),
+            ["Form.UnidadId"] = seed.UnitId.ToString(),
+            ["Form.Ubicacion"] = "",
+        }))).EnsureSuccessStatusCode();
+        Assert.Equal((null, null), await StoredAsync());
+    }
+
     [Fact]
     public async Task UbicacionDeUnidad_SiLosEdificiosNoSePuedenLeer_LoDice_YNoOfreceGuardar_ConLaAppEntera()
     {
@@ -1590,6 +1651,16 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains(offeredError, unknownOffers);
         Assert.Contains("Residente Pendientes Ilegibles", unknownOffers);
 
+        // Con citas externas pendientes no se afirma que no haya nada: salen en su bloque, debajo. El resto de «Requiere atención» se deja a cero.
+        const string onlyExternal = "Lo único pendiente son las citas externas de más abajo.";
+        var nothingElse = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddScoped<ResidApp.Application.Ports.IAdministrationOverviewReader, NothingElsePending>())).CreateClient();
+        (await SesionTests.PostLoginAsync(nothingElse, seed.ExternalSubject)).EnsureSuccessStatusCode();
+        var uncoveredHome = await ReadAsync(nothingElse, "/Administracion");
+        Assert.Contains("Citas externas con algo sin cubrir", uncoveredHome);
+        Assert.DoesNotContain(nothing, uncoveredHome);
+        Assert.Contains(onlyExternal, uncoveredHome);
+
         // La lista de citas externas.
         Assert.DoesNotContain(overdueError, await ReadAsync(admin, "/CitasExternas"));
         var list = await ReadAsync(noOverdue, "/CitasExternas");
@@ -1604,6 +1675,25 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.DoesNotContain(pastError, agenda);
         Assert.Contains(pastError, await ReadAsync(noPast, "/Administracion/AgendaCitas"));
         Assert.DoesNotContain(emptyWeek, await ReadAsync(noAgenda, "/Administracion/AgendaCitas"));
+
+        // Tampoco con una cita por cerrar.
+        using (var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync())
+        {
+            await connection.ExecuteAsync("UPDATE dbo.citas_externas SET fecha = @date, version = version + 1 WHERE residente_id = @residentId",
+                new { residentId = Guid.Parse(residentId), date = today.AddDays(-1).ToDateTime(TimeOnly.MinValue) });
+        }
+
+        var overdueHome = await ReadAsync(nothingElse, "/Administracion");
+        Assert.Contains("El día de estas citas ya pasó", overdueHome);
+        Assert.DoesNotContain(nothing, overdueHome);
+        Assert.Contains(onlyExternal, overdueHome);
+    }
+
+    private sealed class NothingElsePending : ResidApp.Application.Ports.IAdministrationOverviewReader
+    {
+        public Task<ResidApp.Application.Ports.AdministrationOverview> ReadAsync(
+            ResidApp.Application.Ports.AccountAdministrationAccess access, ResidApp.Application.Ports.AdministrationOverviewPeriod period, CancellationToken ct = default) =>
+            Task.FromResult(new ResidApp.Application.Ports.AdministrationOverview(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
     }
 
     [Fact]
@@ -1897,6 +1987,35 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains(notChecked, page);
         Assert.DoesNotContain("asp-action=\"MarcarPrincipal\"", page);
         Assert.DoesNotContain("/Administracion/MarcarPrincipal", page);
+    }
+
+    // Nadie cambia su propia marca de principal (Orlando, 2026-12-03): ni sale el botón ni lo admite el servidor.
+    [Fact]
+    public async Task LaPrincipal_NoPuedeQuitarseSuPropiaMarca_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var accountId = await connection.ExecuteScalarAsync<Guid>("SELECT cuenta_id FROM dbo.ambitos_perfil WHERE id = @id", new { id = seed.ProfileScopeId });
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.administraciones_principales_cambios (id, centro_id, ambito_perfil_id, numero, principal, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+            VALUES (NEWID(), @centerId, @scopeId, 1, 1, @accountId, 'ADMINISTRACION', SYSUTCDATETIME())
+            """, new { centerId = seed.CenterId, scopeId = seed.ProfileScopeId, accountId });
+        var admin = await LoginAsync(seed.ExternalSubject);
+
+        var page = await admin.GetStringAsync($"/Administracion/PerfilUsuario?cuentaId={accountId}&ambitoId={seed.ProfileScopeId}");
+        var posted = WebUtility.HtmlDecode(await (await admin.PostAsync("/Administracion/MarcarPrincipal", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken"),
+            ["cuentaId"] = accountId.ToString(),
+            ["ambitoId"] = seed.ProfileScopeId.ToString(),
+            ["principal"] = "false",
+        }))).Content.ReadAsStringAsync());
+
+        Assert.Contains("Es Administración principal", WebUtility.HtmlDecode(page));
+        Assert.DoesNotContain("Quitar la marca de principal", WebUtility.HtmlDecode(page));
+        Assert.Contains("No puedes cambiar tu propia marca de principal", posted);
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.administraciones_principales_cambios WHERE ambito_perfil_id = @id", new { id = seed.ProfileScopeId }));
     }
 
     /// <summary>La zona horaria del centro no se puede leer. Su puerto se registra con una fábrica: se envuelve a mano.</summary>
@@ -2902,8 +3021,17 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             "SELECT f.nombre_visible FROM dbo.familiares f JOIN dbo.residentes_familiares l ON l.familiar_id = f.id WHERE l.id = @linkId", new { linkId }));
     }
 
-    [Fact]
-    public async Task Administracion_VeElPlazoDeConservacionDeLasBajas_Con15Anos_YAvisaDeLosVencidosYLosProximos_ConLaAppEntera()
+    /// <summary>La prueba del plazo desactiva un momento un disparador, y eso cambia la base para todas las demás: va en una colección que no
+    /// se ejecuta a la vez que ninguna otra de este proyecto (los demás proyectos de pruebas sí pueden coincidir).</summary>
+    [Collection(CambiaLaBaseSinParalelismo.Name)]
+    public sealed class PlazoDeConservacionDeLasBajas(WebAppFactory factory) : IClassFixture<WebAppFactory>
+    {
+        [Fact]
+        public Task Administracion_VeElPlazoDeConservacionDeLasBajas_Con15Anos_YAvisaDeLosVencidosYLosProximos_ConLaAppEntera() =>
+            new ResidentsFlowTests(factory).ComprobarPlazoDeConservacionDeLasBajasAsync();
+    }
+
+    private async Task ComprobarPlazoDeConservacionDeLasBajasAsync()
     {
         // Art. 12 de la Llei 21/2000 (Ley 16/2010): 15 años desde la baja. La lista de bajas avisa de lo vencido y de lo que vence en 12 meses, y dice que no se borra nada.
         var seed = await SeedAsync();
@@ -4025,7 +4153,7 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
                 Failing<IAdministracionResidentDirectory>(nameof(IAdministracionResidentDirectory.ListAttentionAsync)),
                 "No se ha podido comprobar qué residentes requieren atención. Vuelve a intentarlo.", ["Ningún residente coincide", "No hay residentes en tu ámbito."]),
             ("/Administracion/Usuarios", accounts, "No se han podido cargar las cuentas. Vuelve a intentarlo.", ["No hay cuentas con perfil"]),
-            ("/Administracion/Usuarios?invitacion=true", accounts, "No se han podido cargar las cuentas. Vuelve a intentarlo.", ["No hay ninguna invitación sin usar."]),
+            ("/Administracion/Usuarios?invitacion=true", accounts, "No se han podido cargar las cuentas. Vuelve a intentarlo.", ["No hay ninguna invitación sin usar que puedas renovar."]),
             ("/Administracion/Usuarios?revisar=true", accounts, "No se han podido cargar las cuentas. Vuelve a intentarlo.", ["No hay ninguna cuenta que revisar."]),
             ("/Administracion/Bajas", Failing<IResidentStatusDirectory>(nameof(IResidentStatusDirectory.ListDischargedAsync)),
                 "No se han podido cargar los residentes dados de baja. Vuelve a intentarlo.", ["No hay residentes dados de baja"]),

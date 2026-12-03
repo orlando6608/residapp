@@ -1,6 +1,6 @@
 # Historias de usuario — Dirección/Coordinación Clínica
 
-Dirección/Coordinación Clínica supervisa el proceso asistencial de forma agregada. No interviene clínicamente desde este perfil: no valora, indica, ejecuta, escala, corrige ni cierra. El acceso a contenido clínico detallado exige permiso específico y queda siempre auditado.
+Dirección/Coordinación Clínica supervisa el proceso asistencial de forma agregada. No interviene clínicamente desde este perfil: no valora, indica, ejecuta, escala, corrige ni cierra. Sobre los episodios y los comunicados solo tiene dos excepciones de escritura, aprobadas por CJ: cerrar de forma excepcional un episodio con indicaciones médicas que nadie va a cumplir, indicando el motivo (CJ, 2026-10-26), y gestionar la publicación de los comunicados a la familia, es decir, publicar antes de hora, publicar una corrección y retirar (CJ, 2026-10-10). El detalle está en `docs\flujos-clinicos\supervision-clinica-direccion.md`. El acceso a contenido clínico detallado exige permiso específico y queda siempre auditado.
 
 ## Cómo leer estas historias
 
@@ -20,7 +20,8 @@ Criterios de aceptación:
 - No aparece en este panel ningún control de escritura asistencial.
 - Arriba, «Requiere atención» cuenta los episodios abiertos de mi ámbito con protocolo urgente activo, prioritarios sin valorar, con el seguimiento pendiente (pasada su fecha u hora prevista) o con alguna indicación no realizada, en ese orden; cada cifra coincide con la lista a la que enlaza. Si no hay ninguno, dice «No hay nada pendiente».
 - Si las cifras no se pueden leer, el panel lo dice; nunca enseña un cero ni «No hay nada pendiente».
-- Los episodios de un residente suspendido por un ingreso hospitalario siguen contando y salen marcados en la lista y en el detalle.
+- Los episodios de un residente suspendido por un ingreso hospitalario siguen contando y salen marcados en la lista y en el detalle; mientras dura la suspensión no se ofrece el cierre excepcional.
+- Los episodios que siguen abiertos de un residente dado de baja por un motivo distinto del fallecimiento siguen contando y salen marcados «Residente de baja» en la lista y en el detalle; la marca no cierra nada.
 
 Códigos de origen: `DIR-02`, `DIR-03`.
 
@@ -30,7 +31,7 @@ Códigos de origen: `DIR-02`, `DIR-03`.
 
 Criterios de aceptación:
 - El detalle operativo muestra hitos, responsables de equipo y estado, sin ningún contenido clínico.
-- Desde este detalle no dispongo de ninguna acción asistencial (valorar, indicar, cerrar, etc.).
+- Desde este detalle no dispongo de ninguna acción asistencial (valorar, indicar, escalar, corregir, etc.). La única excepción es el cierre excepcional de un episodio con indicaciones médicas abiertas que nadie va a cumplir, con un motivo que queda en la auditoría con mi nombre; las indicaciones no se tocan (CJ, 2026-10-26).
 
 Códigos de origen: `DIR-02`, `DIR-03`.
 
@@ -63,8 +64,8 @@ Códigos de origen: `DIR-08`, `DIR-09`.
 
 Criterios de aceptación:
 - Puedo consultar un informe de derivación firmado si tengo permiso, pero nunca generarlo ni firmarlo yo.
-- Puedo ver la frecuencia y el estado de las publicaciones familiares (pendientes, errores), pero no redacto, modifico ni apruebo ninguna.
-- Puedo publicar un comunicado a la familia antes de su hora (solo esa acción de escritura; CJ, 2026-10-10); queda en la auditoría con mi perfil.
+- Puedo ver la frecuencia y el estado de las publicaciones familiares (pendientes, errores), pero no preparo ni apruebo comunicados nuevos.
+- Puedo publicar un comunicado a la familia antes de su hora, publicar una corrección de uno ya publicado y retirarlo (son las únicas acciones de escritura de esta historia; CJ, 2026-10-10); queda en la auditoría con mi perfil.
 
 Códigos de origen: `DIR-06`, `DIR-07`.
 

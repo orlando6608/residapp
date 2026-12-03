@@ -18,8 +18,8 @@
 @if (Model.View is null && !Model.Unread)
 {
     <div class="alert alert-danger">
-        No se puede acceder a esta operación. Fijar los rangos requiere un perfil clínico (Medicina o
-        Dirección/Coordinación Clínica) con el permiso específico para ello en este centro.
+        No se puede acceder a esta operación. Fijar los rangos requiere el perfil Dirección/Coordinación Clínica
+        y el permiso específico para ello en este centro.
     </div>
     return;
 }
@@ -45,8 +45,8 @@
     valoración muestra un aviso <strong>solo informativo</strong>: no impide guardar ni cambia la
     clasificación o la prioridad del evento. Deja vacíos el mínimo y el máximo de una constante para que no
     tenga rango. Si la saturación se registró con oxigenoterapia, se avisa con el mismo rango e indicando el
-    flujo de oxígeno. El permiso para fijar los rangos lo concede Administración a una persona concreta (de Medicina o de
-    Dirección/Coordinación Clínica); ningún perfil lo tiene por defecto.
+    flujo de oxígeno. El permiso para fijar los rangos lo concede Administración a una persona concreta con perfil
+    Dirección/Coordinación Clínica; nadie lo tiene por defecto.
 </div>
 
 @if (!Model.Unread && Model.SugeridosCargados)

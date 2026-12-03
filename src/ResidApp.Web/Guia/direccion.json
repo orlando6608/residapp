@@ -73,7 +73,7 @@
       "pasos": [
         { "texto": "En el Inicio, abre **Supervisión de pendientes**. Ves los episodios abiertos, del más antiguo al más reciente. También llegas, con el filtro ya puesto, pulsando una línea de **Requiere atención**.", "botones": ["Supervisión de pendientes"] },
         { "texto": "Si quieres filtrar, elige el «Tipo de pendiente» y, si tu ámbito tiene más de una unidad, la «Unidad», y pulsa **Buscar**. **Limpiar** quita el filtro.", "botones": ["Buscar", "Limpiar"], "campos": ["Tipo de pendiente", "Unidad"] },
-        { "texto": "Cada fila indica el residente, la unidad, el estado, la situación (con las marcas «Seguimiento pendiente», «Indicación no realizada» o «Residente suspendido»), el registro y la antigüedad. Pulsa **Ver detalle operativo** para abrir el episodio.", "botones": ["Ver detalle operativo"], "campos": ["Residente", "Situación", "Antigüedad"] },
+        { "texto": "Cada fila indica el residente, la unidad, el estado, la situación (con las marcas «Seguimiento pendiente», «Indicación no realizada», «Residente suspendido» o «Residente de baja»), el registro y la antigüedad. Pulsa **Ver detalle operativo** para abrir el episodio.", "botones": ["Ver detalle operativo"], "campos": ["Residente", "Situación", "Antigüedad"] },
         { "texto": "En el detalle ves el estado del episodio y sus «Hitos»: quién los hizo (por perfil) y cuándo.", "campos": ["Detalle operativo del episodio", "Hitos"] }
       ],
       "despues": [
@@ -81,6 +81,7 @@
       ],
       "dudas": [
         { "p": "Un episodio sale con la marca «Residente suspendido».", "r": "El residente está suspendido por un ingreso hospitalario: el episodio sigue contando, pero no se puede registrar nada sobre él hasta que Administración reanude la atención." },
+        { "p": "Un episodio sale con la marca «Residente de baja».", "r": "El residente se ha dado de baja por un motivo distinto del fallecimiento y ese episodio se quedó abierto. La marca solo avisa." },
         { "p": "Un seguimiento escalado a Medicina no sale como seguimiento.", "r": "Aquí consta como escalado a Medicina. En **Indicadores e informe de actividad** sigue contando como seguimiento hasta que se cierra el episodio." },
         { "p": "«No hay episodios abiertos.»", "r": "No hay ninguno abierto en las unidades de tu ámbito, con filtro o sin él. Si los hay pero ninguno cumple el filtro, pone «Ningún episodio coincide con la búsqueda.»." },
         { "p": "«Ahora mismo no se puede mostrar la lista de pendientes.»", "r": "No se ha podido leer la lista, así que no se sabe si hay episodios abiertos. Mira el mensaje de arriba y vuelve a abrir la pantalla." },
@@ -99,6 +100,7 @@
       "antes": [
         "Que el episodio tenga indicaciones médicas abiertas (sin leer o sin resolver) que nadie va a cumplir, de modo que Enfermería y Medicina no puedan cerrarlo.",
         "Que **no venga de una derivación a Urgencias**: allí la comunicación relevante a la familia es obligatoria y lo cierran Enfermería o Medicina.",
+        "Que el residente **no esté suspendido** por un ingreso hospitalario: mientras dure la suspensión no se puede cerrar.",
         "Saber que es una decisión con responsabilidad clínica y que **no se puede deshacer**."
       ],
       "pasos": [
@@ -112,7 +114,8 @@
         { "para": "Enfermería", "texto": "El episodio sale de sus bandejas. Las indicaciones siguen sin resolver hasta que alguien registre su resultado." }
       ],
       "dudas": [
-        { "p": "No sale el formulario de cierre.", "r": "El episodio no tiene indicaciones médicas abiertas (por ejemplo, todas están leídas y con su resultado, aunque alguna sea «no realizada»), o ya no está en tu ámbito. Si viene de una derivación a Urgencias, en su lugar la pantalla explica que no se puede cerrar desde aquí." },
+        { "p": "No sale el formulario de cierre.", "r": "El episodio no tiene indicaciones médicas abiertas (por ejemplo, todas están leídas y con su resultado, aunque alguna sea «no realizada»), o ya no está en tu ámbito. Si viene de una derivación a Urgencias, o el residente está suspendido, en su lugar la pantalla explica que no se puede cerrar." },
+        { "p": "«El residente está suspendido por un ingreso hospitalario: este episodio no se puede cerrar mientras dure la suspensión.»", "r": "Se podrá cerrar cuando termine la suspensión. El episodio sigue contando entre tus pendientes." },
         { "p": "«Marca la casilla para confirmar que las indicaciones se quedan sin resolver y escribe el motivo.»", "r": "Faltan el motivo o la casilla de confirmación: los dos son obligatorios." },
         { "p": "«No se puede cerrar ese episodio: no está abierto o no es de tu ámbito.»", "r": "Otra persona cerró el episodio antes, o ya no está en tu ámbito. Vuelves a la lista de pendientes, donde ya no sale. Puedes comprobar en la trazabilidad clínica (ver DIR-10) quién lo cerró." }
       ],
@@ -121,7 +124,8 @@
         "Episodio cerrado. Las indicaciones médicas se quedan sin resolver y el cierre queda en la auditoría con tu motivo.",
         "Marca la casilla para confirmar que las indicaciones se quedan sin resolver y escribe el motivo.",
         "No se puede cerrar ese episodio: no está abierto o no es de tu ámbito.",
-        "Este episodio no tiene indicaciones médicas abiertas, viene de una derivación a Urgencias"
+        "Este episodio no tiene indicaciones médicas abiertas, viene de una derivación a Urgencias",
+        "este episodio no se puede cerrar mientras dure la suspensión"
       ],
       "manual": { "id": "supervision-direccion", "titulo": "Supervisión operativa por unidad" },
       "flujo": { "id": "direccion", "titulo": "Dirección Clínica mira el conjunto" }
@@ -481,8 +485,7 @@
       "dudas": [
         { "p": "«Otra persona ha cambiado los rangos mientras tenías la pantalla abierta. Recarga…»", "r": "Recarga para ver los valores actuales; lo que escribiste sigue en el formulario por si quieres copiarlo." },
         { "p": "«Revisa los rangos: cada uno necesita al menos un límite, el mínimo debe ser menor que el máximo y la saturación no puede superar el 100 %.»", "r": "Corrige el rango que no cumpla alguna de esas reglas." },
-        { "p": "«No se puede acceder a esta operación. Fijar los rangos requiere un perfil clínico…»", "r": "Tu cuenta no tiene el permiso «Gestionar los rangos de referencia de constantes» en este centro: pídeselo a Administración." },
-        { "p": "La pantalla dice que el permiso es de «Medicina o Dirección/Coordinación Clínica».", "r": "Ese texto de la pantalla no es exacto: hoy el permiso de rangos solo lo puede tener Dirección / Coordinación Clínica." },
+        { "p": "«No se puede acceder a esta operación. Fijar los rangos requiere el perfil Dirección/Coordinación Clínica…»", "r": "Tu cuenta no tiene el permiso «Gestionar los rangos de referencia de constantes» en este centro: pídeselo a Administración." },
         { "p": "«No se han podido cargar los rangos de referencia. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que el centro no tenga rangos ni que te falte el permiso. No salen «Cargar valores sugeridos», «Guardar rangos» ni el historial. Vuelve a abrir la pantalla. Si venías de un guardado que no ha salido adelante, lo que escribiste sigue a la vista para copiarlo." }
       ],
       "rutas": ["Home/Index", "RangosReferencia/Index"],
@@ -490,7 +493,7 @@
         "Rangos de referencia guardados.",
         "Otra persona ha cambiado los rangos mientras tenías la pantalla abierta.",
         "Revisa los rangos: cada uno necesita al menos un límite, el mínimo debe ser menor que el máximo y la saturación no puede superar el 100 %.",
-        "No se puede acceder a esta operación. Fijar los rangos requiere un perfil clínico",
+        "No se puede acceder a esta operación. Fijar los rangos requiere el perfil Dirección/Coordinación Clínica",
         "No se han podido cargar los rangos de referencia. Vuelve a intentarlo."
       ],
       "manual": { "id": "rangos-referencia", "titulo": "Rangos de referencia de constantes" },

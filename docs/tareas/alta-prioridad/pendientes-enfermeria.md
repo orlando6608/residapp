@@ -359,7 +359,7 @@ Huecos de lo ya construido:
   estado basal, cambian con el tiempo, los podría fijar Enfermería pero preferiblemente Medicina, y depende del centro (en algunos, Medicina no tendrá tiempo).
   Sin construir.
 - Historia 9: la aportación de otro profesional autorizado a un borrador ajeno (permiso
-  `BASELINE_DRAFT_CONTRIBUTE`) no está construida; hoy solo el autor del borrador puede editarlo. **CJ respondió el 2026-10-06** (`decisiones-direccion-basal-derivacion`, tema 2): una aportación es un cambio directo en una respuesta del borrador, con registro de quién cambió qué y visible para el autor antes de firmar (2.1, A); se puede aportar sobre las nueve áreas y el Barthel (2.2, A); pueden aportar Enfermería y Medicina (2.3, texto libre); y una aportación a un basal ya firmado no debería firmarla quien la creó. **Se puede construir; falta aclarar con CJ esa última frase** (a qué firma se refiere).
+  `BASELINE_DRAFT_CONTRIBUTE`) no está construida; hoy solo el autor del borrador puede editarlo. **CJ respondió el 2026-10-06** (`decisiones-direccion-basal-derivacion`, tema 2): una aportación es un cambio directo en una respuesta del borrador, con registro de quién cambió qué y visible para el autor antes de firmar (2.1, A); se puede aportar sobre las nueve áreas y el Barthel (2.2, A); pueden aportar Enfermería y Medicina (2.3, texto libre); y una aportación a un basal ya firmado no debería firmarla quien la creó. **Se puede construir; falta aclarar con CJ esa última frase** (a qué firma se refiere): preguntado el 2026-12-03 en `docs/pendientes-cj/bajas-firma-basal-y-colores-cj.html` (2.1).
 
 Al construir cada historia, actualizar el Manual de usuario (`src/ResidApp.Web/Views/Home/Manual.cshtml`),
 sección "Próximamente".

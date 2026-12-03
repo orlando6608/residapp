@@ -332,6 +332,38 @@ public class AdministracionPanelTests
         Assert.Equal(expired.AccountId,
             Assert.Single(accounts, a => ProfessionalAccountAttention.HasExpiredInvitation(a, DateTimeOffset.UtcNow)).AccountId);
     }
+
+    [Fact]
+    public async Task InvitacionSinUsar_NoCuentaLaQueEstaAdministracionNoPuedeVolverAEmitir_LaPropiaNiLaDeQuienTienePerfilEnOtroCentro()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var mine = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId);
+        var shared = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, admin.CenterId, admin.UnitId);
+        var otherCenter = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        await ExecuteAsync("""
+            INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @account, @center, 'ENFERMERIA', 'ACTIVE', SYSUTCDATETIME(), @granter)
+            """, new { account = shared.AccountId.Value, center = otherCenter.CenterId.Value, granter = otherCenter.AccountId.Value });
+        foreach (var account in new[] { admin.AccountId, mine.AccountId, shared.AccountId })
+        {
+            await ExecuteAsync("""
+                INSERT INTO dbo.invitaciones_acceso (id, cuenta_id, centro_id, tipo, resumen_token, emitida_en, emitida_por_cuenta_id, perfil_emisor, caduca_en)
+                VALUES (NEWID(), @account, @center, 'ALTA', @token, DATEADD(DAY, -5, SYSUTCDATETIME()), @issuer, 'ADMINISTRACION', DATEADD(DAY, -2, SYSUTCDATETIME()))
+                """, new
+            {
+                account = account.Value, center = admin.CenterId.Value, token = $"{Guid.NewGuid():N}{Guid.NewGuid():N}",
+                issuer = otherCenter.AccountId.Value,
+            });
+        }
+
+        var accounts = await new SqlProfessionalAccountDirectory(TestDatabase.ConnectionFactory).ListAsync(AccessOf(admin));
+
+        // Las tres tienen la invitación sin usar; solo la de «mine» la puede volver a emitir esta Administración.
+        Assert.Equal(3, accounts.Count(a => a.OpenInvitationExpiresAt is not null));
+        Assert.Equal(mine.AccountId, Assert.Single(accounts, ProfessionalAccountAttention.HasOpenInvitation).AccountId);
+        Assert.Equal(mine.AccountId,
+            Assert.Single(accounts, a => ProfessionalAccountAttention.HasExpiredInvitation(a, DateTimeOffset.UtcNow)).AccountId);
+    }
 }
 
 file sealed class FixedPanelSessionIdentityProvider(string externalSubject) : ISessionIdentityProvider

@@ -274,8 +274,26 @@ public class AdministracionPanelPagesTests(ResidentsFlowTests.WebAppFactory fact
 
         Assert.Equal(6, cards.Count);
         Assert.All(cards, card => Assert.Null(card.Value));
-        Assert.False(new AdministracionInicioViewModel(0, 0, new AdministrationOverview(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), null, 0, null,
-            OpenInvitations: null, RetentionDue: 0).NothingPending);
+        Assert.True(EverythingReadAndEmpty.NothingPending);
+        Assert.False((EverythingReadAndEmpty with { OpenInvitations = null }).NothingPending);
+    }
+
+    private static AdministracionInicioViewModel EverythingReadAndEmpty =>
+        new(0, 0, new AdministrationOverview(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), AccountsToReview: 0, ExternalAppointmentsUncovered: [],
+            ExternalAppointmentsOverdue: [], OpenInvitations: 0, RetentionDue: 0);
+
+    [Fact]
+    public void ConCitasExternasPendientes_NoSeEscondeLoDemas_NiSeCallaLoQueNoSeLeyo()
+    {
+        var onlyExternal = EverythingReadAndEmpty with { ExternalAppointmentsUncovered = [null!] };
+
+        Assert.False(onlyExternal.NothingPending);
+        Assert.True(onlyExternal.OnlyExternalAppointmentsPending);
+        // Con otra cosa pendiente se enseña la lista, no «Lo único pendiente…».
+        Assert.False((onlyExternal with { OpenInvitations = 1 }).OnlyExternalAppointmentsPending);
+        Assert.False((onlyExternal with { Attention = new AdministrationOverview(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }).OnlyExternalAppointmentsPending);
+        // Ni con una cifra sin leer.
+        Assert.False((onlyExternal with { AccountsToReview = null }).OnlyExternalAppointmentsPending);
     }
 
     [Fact]

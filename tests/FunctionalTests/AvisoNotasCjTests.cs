@@ -607,7 +607,12 @@ public sealed class AvisoNotasCjTests : IDisposable
         var worker = Worker(Address, null, ["otra@example.test"], logger);
 
         await worker.StartAsync(CancellationToken.None);
-        await Task.Delay(500); // unas quince vueltas
+        for (var i = 0; i < 100 && logger.Messages.Count == 0; i++)
+        {
+            await Task.Delay(50);
+        }
+
+        await Task.Delay(500); // unas quince vueltas más: no debe repetirse
         await worker.StopAsync(CancellationToken.None);
 
         Assert.Empty(_sender.Sent);
