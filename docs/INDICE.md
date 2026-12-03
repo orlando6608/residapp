@@ -70,7 +70,7 @@
 | En qué punto estamos y qué sigue | [continuar-construccion.md](prompts-ia/continuar-construccion.md) | Es lo único que se lee al arrancar una sesión. |
 | Lecciones, avisos y entradas anteriores | [lecciones-tecnicas.md](prompts-ia/lecciones-tecnicas.md), [avisos-abiertos.md](prompts-ia/avisos-abiertos.md) y [historial/](prompts-ia/historial/) | Se consultan por texto. El historial no decide nada. |
 | Tareas por vertical | [alta-prioridad/](tareas/alta-prioridad/), [media-prioridad/](tareas/media-prioridad/), [futuro/](tareas/futuro/) y el [checklist del producto mínimo viable](tareas/minimo-producto-viable/checklist-construccion-mvp.md) | |
-| Versión de la aplicación y releases | `src/Directory.Build.props` (única fuente; no se edita a mano), [CHANGELOG.md](../CHANGELOG.md) y `release-please-config.json` | La regla está en [CLAUDE.md](../CLAUDE.md). |
+| Versión de la aplicación y releases | `src/Directory.Build.props` (única fuente; no se edita a mano), [CHANGELOG.md](../CHANGELOG.md) y `release-please-config.json` | Regla completa en [colaboracion/versionado.md](colaboracion/versionado.md); resumen en [CLAUDE.md](../CLAUDE.md). |
 | Integración continua y despliegue | `.github/workflows/`: `ci-cd.yml` (pruebas y despliegue), `codeql.yml` (análisis de seguridad del código), `release-please.yml` (releases) y `sql-dev-nivel.yml` (nivel de la base de desarrollo) | La base de Azure no se crea sola: [pipeline-no-provisiona-bd-azure.md](tareas/alta-prioridad/pipeline-no-provisiona-bd-azure.md). Producción: ADR 0014 (mira su estado). |
 
 ### Documentación de usuario
@@ -78,6 +78,7 @@
 | Tema | Fuente de verdad | Ojo |
 | --- | --- | --- |
 | Qué documentos hay que mantener al día | [.claude/documentacion-usuario.json](../.claude/documentacion-usuario.json) | Es la única lista; al crear documentación de usuario nueva, se añade ahí. |
+| Cuándo y cómo se actualizan | [colaboracion/documentacion-usuario.md](colaboracion/documentacion-usuario.md) | Resumen en [CLAUDE.md](../CLAUDE.md). |
 | Dónde están | Manual (`/Home/Manual`): `src/ResidApp.Web/Views/Home/Manual.cshtml` · Guía por perfil (`/Guia`): `src/ResidApp.Web/Guia/*.json` · `src/ResidApp.Web/wwwroot/flujo-de-trabajo.html` · `src/ResidApp.Web/wwwroot/acceso-y-sesion.html` · guías de pruebas de CJ: `docs/pendientes-cj/pruebas-*.html` | |
 | Cómo se hizo la Guía por perfil | [guia-por-perfil-plan.md](producto/guia-por-perfil-plan.md) y [guia-por-perfil-recorrido.md](producto/guia-por-perfil-recorrido.md) | |
 
