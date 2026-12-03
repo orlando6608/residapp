@@ -209,6 +209,11 @@ Repite estos pasos antes de dar un bloque por cerrado:
   (cambiando solo el primer grupo del GUID, el menos significativo al ordenar) y que no sea la primera de la página, que cae en la anterior. `sys.fn_PhysLocFormatter(%%physloc%%)`
   da la página de cada fila. Y **la prioridad de interbloqueo que se pone dentro de un procedimiento se ve en `sys.dm_exec_requests.deadlock_priority`**, no en
   `sys.dm_exec_sessions`, que sigue mostrando la de fuera.
+- **`NOT EXISTS (...) OR EXISTS (...)` sobre la misma tabla no usa el índice (script `0125`, 2026-12-03).** En `fn_familiares_con_acceso` hacía que el cálculo
+  de avisos recorriera `invitaciones_acceso` (413.000 lecturas, el 95 %) y `familiares` por cada vínculo, y de ahí el interbloqueo del `0124`. Se escribe como
+  una sola subconsulta: `ISNULL((SELECT MAX(CASE WHEN ... THEN 0 ELSE 1 END) FROM ... WHERE ...), 1) = 1`. Para encontrarlo: los `Scan` del plan en caché
+  (`sys.dm_exec_procedure_stats` y `sys.dm_exec_query_plan`, contando ejecuciones estimadas) y `SET STATISTICS IO ON`. `WITH (FORCESEEK)` en `familiares` empeoró
+  (30 s) y en toda la función no compila (error 8622). Antes de cambiar una función así, comparar el resultado del cálculo en varios días con la versión anterior.
 - **Cómo reproducir el CI en local:** crea una BD nueva, aplica solo los scripts, sin seed, y ejecuta
   `dotnet test` en Release con `RESIDAPP_TEST_CONNECTION_STRING` apuntando a ella. Hazlo varias veces, con una
   BD nueva en cada vuelta. Los logs del pipeline piden autenticación y `gh` no está instalado. Una vuelta, en
