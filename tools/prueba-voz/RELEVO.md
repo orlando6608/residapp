@@ -97,6 +97,29 @@ hay que comprobar antes de decidir nada (solo frases inventadas; nada de esto es
 - Guardar nunca por voz; los valores clínicos se confirman en pantalla (ADR 0009). Esta propuesta **reabre** del ADR 0009 la frase «no por respuesta hablada»: antes
   de redactar nada, `dpo-residapp` y contar con CJ.
 
+### Añadido el 2026-12-03: opinión externa sobre Android y auriculares
+
+Orlando pidió opinión fuera y le señalaron tres particularidades de Android. Ninguna es nueva para la prueba (las tres ya están en las páginas), pero confirman
+hipótesis y dejan cuatro cosas prácticas:
+
+- **Abrir el micro solo al pulsar y cerrarlo al terminar**, como ya hace [dictado.js](../../src/ResidApp.Web/wwwroot/js/dictado.js). Confirman que con el micro
+  abierto el auricular Bluetooth pasa a «modo llamada» (peor sonido y un retardo al abrir; aquí se midieron 0,3–0,6 s). El retardo se tapa con el pitido algo
+  retrasado de la hipótesis 3.
+- **Mantener la pantalla encendida** (`navigator.wakeLock`) en cualquier diseño con el móvil en el bolsillo; encaja con el ADR 0009. Está en [vieja.html](vieja.html)
+  (modo bolsillo: 7 min y 10 turnos sin cortes), no en la guiada. Ojo: el navegador la suelta cuando la página se oculta y no impide que la persona bloquee con el botón.
+- **Por eso, avisar en vez de fallar en silencio.** 10. Comprobar si, al bloquear la pantalla, la página se entera (`visibilitychange` a oculta) mientras graba. Si se
+  entera, puede parar y avisar (pitido distinto y mensaje en pantalla al volver). No está en la página guiada: añadirlo si se retoca.
+- **Botón del auricular** (Media Session): una sola acción, empezar. Lo de «pausar, repetir o activar la escucha» con pulsaciones múltiples no se sostiene con lo
+  medido (la triple no llega, la doble una vez, parar con el micro abierto falla) y confundió a Orlando.
+
+Descartado, con el porqué, para no volver a discutirlo:
+
+- **Micrófono abierto todo el turno** (lo proponían para evitar el retardo): sería escucha continua en una residencia, con voces de residentes y familias (datos de
+  salud de terceros); el auricular quedaría todo el turno en «modo llamada» y el botón llega peor con el micro abierto. Va contra el ADR 0009 y exigiría
+  `dpo-residapp` y CJ.
+- **Conexión permanente con el servidor (WebSocket) y un «flujo de voz» en tiempo real** (`VoicePipelineService.cs`, `audio-client.js`, que no existen): es una
+  arquitectura de conversación continua no aprobada (ADR 0011). El dictado graba un fragmento y lo envía en una petición normal al terminar.
+
 ## Cómo hacer la página más interactiva
 
 **Hecho en la página guiada (2026-12-02):** todo lo de esta lista salvo dos cosas. **No se hizo la guía por voz** (la voz podría sonar por el
