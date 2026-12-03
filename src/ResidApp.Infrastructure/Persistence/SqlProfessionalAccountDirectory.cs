@@ -36,23 +36,13 @@ public sealed class SqlProfessionalAccountDirectory(SqlConnectionFactory connect
 
     public async Task<IReadOnlyList<ProfessionalAccountSummary>> ListAsync(
         AccountAdministrationAccess access, CancellationToken ct = default) =>
-        await LoadAsync(access.CenterId, null, ct);
+        await LoadAsync(access, null, ct);
 
     public async Task<ProfessionalAccountDetail?> FindAsync(
         AccountAdministrationAccess access, AccountId accountId, CancellationToken ct = default)
     {
-        var account = (await LoadAsync(access.CenterId, accountId, ct)).SingleOrDefault();
-        if (account is null)
-        {
-            return null;
-        }
-
-        using var connection = await connections.OpenAsync(ct);
-        var elsewhere = await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
-            SELECT COUNT(*) FROM dbo.ambitos_perfil
-             WHERE cuenta_id = @AccountId AND centro_id <> @CenterId AND estado = 'ACTIVE'
-            """, new { AccountId = accountId.Value, CenterId = access.CenterId.Value }, cancellationToken: ct));
-        return new ProfessionalAccountDetail(account, elsewhere > 0, accountId == access.AccountId);
+        var account = (await LoadAsync(access, accountId, ct)).SingleOrDefault();
+        return account is null ? null : new ProfessionalAccountDetail(account, account.HasActiveProfilesElsewhere, account.IsOwnAccount);
     }
 
     public async Task<IReadOnlyList<AssignableResident>> ListAssignableResidentsAsync(
@@ -65,17 +55,20 @@ public sealed class SqlProfessionalAccountDirectory(SqlConnectionFactory connect
         return rows.Select(r => new AssignableResident(ResidentId.From(r.ResidentId), r.DisplayName, r.UnitName)).ToList();
     }
 
-    private async Task<IReadOnlyList<ProfessionalAccountSummary>> LoadAsync(CenterId centerId, AccountId? accountId, CancellationToken ct)
+    private async Task<IReadOnlyList<ProfessionalAccountSummary>> LoadAsync(
+        AccountAdministrationAccess access, AccountId? accountId, CancellationToken ct)
     {
         using var connection = await connections.OpenAsync(ct);
-        var parameters = new { CenterId = centerId.Value, AccountId = accountId?.Value };
+        var parameters = new { CenterId = access.CenterId.Value, AccountId = accountId?.Value };
         const string accountFilter = "(@AccountId IS NULL OR profile.cuenta_id = @AccountId)";
         var accounts = await connection.QueryAsync<AccountRow>(new CommandDefinition($"""
             SELECT account.id AS AccountId, account.sujeto_externo AS Subject, account.nombre_visible AS DisplayName,
                    account.estado AS StatusCode,
                    (SELECT invitation.caduca_en FROM dbo.invitaciones_acceso invitation
                      WHERE invitation.cuenta_id = account.id AND invitation.centro_id = @CenterId
-                       AND invitation.usada_en IS NULL AND invitation.anulada_en IS NULL) AS OpenInvitationExpiresAt
+                       AND invitation.usada_en IS NULL AND invitation.anulada_en IS NULL) AS OpenInvitationExpiresAt,
+                   CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.ambitos_perfil other WHERE other.cuenta_id = account.id
+                                            AND other.centro_id <> @CenterId AND other.estado = 'ACTIVE') THEN 1 ELSE 0 END AS BIT) AS ActiveElsewhere
               FROM dbo.cuentas account
              WHERE EXISTS (SELECT 1 FROM dbo.ambitos_perfil profile
                             WHERE profile.cuenta_id = account.id AND profile.centro_id = @CenterId AND profile.perfil_codigo <> 'FAMILIAR' AND {accountFilter})
@@ -145,7 +138,7 @@ public sealed class SqlProfessionalAccountDirectory(SqlConnectionFactory connect
                     p.RevokedAt is { } revoked ? Utc(revoked) : null, p.RevokedBy,
                     units[p.Id].Select(ToGrant).ToList(), residents[p.Id].Select(ToGrant).ToList(),
                     permissions[p.Id].Select(ToGrant).ToList(), principals.Contains(p.Id))).ToList(),
-                a.OpenInvitationExpiresAt is { } expires ? Utc(expires) : null))
+                a.OpenInvitationExpiresAt is { } expires ? Utc(expires) : null, a.ActiveElsewhere, a.AccountId == access.AccountId.Value))
             .ToList();
     }
 
@@ -154,7 +147,8 @@ public sealed class SqlProfessionalAccountDirectory(SqlConnectionFactory connect
 
     private static DateTimeOffset Utc(DateTime value) => new(value, TimeSpan.Zero);
 
-    private sealed record AccountRow(Guid AccountId, string Subject, string? DisplayName, string StatusCode, DateTime? OpenInvitationExpiresAt);
+    private sealed record AccountRow(
+        Guid AccountId, string Subject, string? DisplayName, string StatusCode, DateTime? OpenInvitationExpiresAt, bool ActiveElsewhere);
 
     /// <summary>Una fila de perfil, unidad, residente o permiso. Id es el ámbito de perfil; Code, el código del perfil o del
     /// permiso, o el nombre de la unidad o del residente; TargetId, el id de la unidad, del residente o de la fila del

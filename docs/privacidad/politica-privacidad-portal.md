@@ -259,7 +259,7 @@ Dónde se pone cada cookie: solo en el sitio de la aplicación, sin compartirse 
 | Nombre | Para qué | Cuánto dura |
 |---|---|---|
 | `residapp-tema` (almacenamiento local) | Recuerda si prefieres tema claro, oscuro o automático. Solo se guarda cuando tú lo eliges en el menú «Tema». No lleva datos personales | Hasta que lo cambies o borres los datos del sitio |
-| `residapp-shell-v9` (copia del navegador) | Una copia de los ficheros de la propia aplicación (estilos, iconos y la página «sin conexión») para que la página de aviso cargue sin cobertura. **No guarda datos personales ni clínicos** y la aplicación no funciona sin conexión | Hasta que se publique una versión nueva, que la sustituye |
+| `residapp-shell-v10` (copia del navegador) | Una copia de los ficheros de la propia aplicación (estilos, iconos y la página «sin conexión») para que la página de aviso cargue sin cobertura. **No guarda datos personales ni clínicos** y la aplicación no funciona sin conexión | Hasta que se publique una versión nueva, que la sustituye |
 
 La aplicación no usa «almacenamiento de sesión» ni bases de datos locales del navegador. Tampoco guarda en tu dispositivo ninguna copia de datos de residentes.
 
@@ -383,7 +383,7 @@ Búsqueda en `src/` de `Response.Cookies`, `AddCookie`, `localStorage`, `session
 | TempData (`.AspNetCore.Mvc.CookieTempDataProvider`) | **No configurado**; proveedor por defecto de MVC. Se usa en `AccesoController.cs` (líneas 49, 200, 410, 454) y en los controladores de Administración | **[A verificar]** el nombre exacto. Los mensajes que he visto no llevan nombres ni datos de salud; no he revisado todos |
 | Política de cookies | `Program.cs`, líneas 191 a 194 y 420 | `Secure` siempre fuera de Development (hallazgo A2). No hay mecanismo de consentimiento (ni `ConsentCookie`) |
 | `localStorage["residapp-tema"]` | `wwwroot/js/tema.js`, líneas 5, 11 y 46; también lo lee `wwwroot/acceso-y-sesion.html`, línea 20, y `flujo-de-trabajo.html`, línea 19 | Valores `claro`, `oscuro` o `auto`. Solo se escribe al pulsar una opción de «Tema» |
-| Cache Storage `residapp-shell-v9` | `wwwroot/sw.js`, líneas 9 a 22 y 33 a 39 | Estáticos y `/Home/Offline`. Las cachés de versiones anteriores se borran en `activate`. No cachea POST. `Offline` no lee cookies ni muestra identidad (`directrices-pwa-movil.md`, líneas 42 a 44) |
+| Cache Storage `residapp-shell-v10` | `wwwroot/sw.js`, líneas 9 a 22 y 33 a 39 | Estáticos y `/Home/Offline`. Las cachés de versiones anteriores se borran en `activate`. No cachea POST. `Offline` no lee cookies ni muestra identidad (`directrices-pwa-movil.md`, líneas 42 a 44) |
 | `sessionStorage`, `indexedDB`, `document.cookie` | **No hay** ninguno en `src/` (salvo las librerías de `wwwroot/lib`) | — |
 | Cookie de idioma | **No existe** (ADR 0013 no construido) | Fuera de la tabla |
 

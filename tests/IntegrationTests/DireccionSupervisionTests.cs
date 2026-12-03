@@ -256,6 +256,41 @@ public class DireccionSupervisionTests
         Assert.Equal((1, false, false), after);
     }
 
+    // Una baja que no es por fallecimiento deja abiertos los episodios: Dirección los ve marcados y no se cierra nada (Orlando, 2026-12-03).
+    [Fact]
+    public async Task ResidenteDadoDeBaja_SuEpisodioAbiertoSigueContando_YSaleMarcadoHastaQueSeReactiva()
+    {
+        var (direccion, enfermera, residentId) = await SeedCenterAsync();
+        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, direccion.CenterId, direccion.UnitId);
+        var eventId = (await BuildService(enfermera.ExternalSubject).RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
+            enfermera.ProfileScopeId, enfermera.CenterId, residentId, "Fiebre alta.", DailyChangeClassification.Prioritario, null, Guid.NewGuid())))
+            .Value!.EventId;
+        var statuses = EstadoResidenteTests.Build(admin.ExternalSubject);
+        var dir = BuildDireccion(direccion.ExternalSubject);
+        async Task<(int Counted, bool InList, bool InDetail)> ReadAsync()
+        {
+            var panel = (await dir.ReadPanelAsync(Query(direccion))).Value!;
+            var list = (await dir.ListPendingAsync(new ListSupervisionPendingQuery(
+                direccion.ProfileScopeId, direccion.CenterId, CenterTime.Today, SupervisionPendingType.PrioritarioSinValorar))).Value!;
+            var detail = (await dir.FindEpisodeAsync(new FindSupervisionEpisodeQuery(direccion.ProfileScopeId, direccion.CenterId, eventId))).Value!;
+            return (panel.Sum(u => u.PriorityWithoutAssessment), Assert.Single(list.Episodes).ResidentDischarged, detail.Episode.ResidentDischarged);
+        }
+
+        var before = await ReadAsync();
+        var discharged = await statuses.DischargeAsync(new DischargeResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), ResidentDischargeReason.AltaVoluntaria, null));
+        Assert.True(discharged.Ok, discharged.Error?.Message);
+        var during = await ReadAsync();
+        var reactivated = await statuses.ReactivateAsync(new ReactivateResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), direccion.UnitId, null, null));
+        Assert.True(reactivated.Ok, reactivated.Error?.Message);
+        var after = await ReadAsync();
+
+        Assert.Equal((1, false, false), before);
+        Assert.Equal((1, true, true), during);
+        Assert.Equal((1, false, false), after);
+    }
+
     [Fact]
     public async Task Episodio_MuestraSusHitosSinTexto()
     {

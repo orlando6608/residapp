@@ -23,7 +23,7 @@ public class ZonaHorariaCentroTests
 
     private sealed record Operator(string ExternalSubject, AccountId AccountId, Guid ProfileScopeId);
 
-    /// <summary>Una zona del catÃ¡logo que no estÃ¡ activa (no se ofrece ni se puede elegir). Se crea una vez y no se toca el estado de las zonas reales.</summary>
+    /// <summary>Una zona del catálogo que no está activa (no se ofrece ni se puede elegir). Se crea una vez y no se toca el estado de las zonas reales.</summary>
     private static async Task EnsureInactiveZoneAsync()
     {
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
@@ -81,7 +81,7 @@ public class ZonaHorariaCentroTests
     [Fact]
     public async Task Cada_zona_del_catalogo_la_conoce_el_servidor_y_la_base_de_datos_y_las_dos_dan_el_mismo_desfase_durante_2026_y_2027()
     {
-        // La aplicaciÃ³n calcula con el nombre estÃ¡ndar (TimeZoneInfo: tzdata en Linux) y los avisos de la base con el de Windows (AT TIME ZONE): si discreparan, un recordatorio saldrÃ­a en otra
+        // La aplicación calcula con el nombre estándar (TimeZoneInfo: tzdata en Linux) y los avisos de la base con el de Windows (AT TIME ZONE): si discreparan, un recordatorio saldría en otra
         // hora que las pantallas. Se comparan TODAS las horas de 2026 y 2027, en los dos sentidos, incluidas las zonas inactivas: una zona cuyos datos no coincidan no se puede activar.
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         var zones = (await connection.QueryAsync<(string Code, string WindowsName)>(
@@ -140,7 +140,7 @@ public class ZonaHorariaCentroTests
         await EnsureInactiveZoneAsync();
         Assert.DoesNotContain(await directory.ListCatalogAsync(), z => z.Code == Inactiva);
 
-        // Miami y MÃ©xico estÃ¡n dadas de alta (0112) pero inactivas hasta que cada una tenga su estudio de cumplimiento: Plataforma no las ofrece.
+        // Miami y México están dadas de alta (0112) pero inactivas hasta que cada una tenga su estudio de cumplimiento: Plataforma no las ofrece.
         Assert.DoesNotContain(withCanarias, z => z.Code is "America/New_York" or "America/Mexico_City");
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.zonas_horarias WHERE codigo IN (N'America/New_York', N'America/Mexico_City') AND activa = 1"));

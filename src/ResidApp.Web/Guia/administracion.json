@@ -37,10 +37,10 @@
         "Entrar con tu cuenta y, si tienes varios ámbitos, elegir el de Administración (ver TOD-04)."
       ],
       "pasos": [
-        { "texto": "Entras al **Inicio de Administración**. Arriba está **Requiere atención**: cada línea es un enlace a la pantalla donde se resuelve, por orden de importancia: residentes sin contacto urgente ni motivo indicado, solicitudes y propuestas de cita, citas pasadas sin cerrar, autorizaciones de familiares pendientes, caducadas o por caducar, residentes con la ubicación pendiente (solo en una Residencia), fotos de más de 12 meses, cuentas profesionales suspendidas o sin ámbito, cuentas con la invitación de acceso sin usar y bajas con el plazo de conservación vencido o que vence en 12 meses o menos.", "campos": ["Inicio de Administración", "Requiere atención"] },
-        { "texto": "Si no hay nada que atender y se ha podido leer todo, también los avisos «Citas externas con algo sin cubrir» y «Citas externas por cerrar», dice «No hay nada pendiente.». Solo son cifras: no salen nombres ni texto clínico." },
+        { "texto": "Entras al **Inicio de Administración**. Arriba está **Requiere atención**: cada línea es un enlace a la pantalla donde se resuelve, por orden de importancia: residentes sin contacto urgente ni motivo indicado, solicitudes y propuestas de cita, citas pasadas sin cerrar, autorizaciones de familiares pendientes, caducadas o por caducar, residentes con la ubicación pendiente (solo en una Residencia), fotos de más de 12 meses, cuentas profesionales suspendidas o sin ámbito, cuentas con la invitación de acceso sin usar que puedas renovar y bajas con el plazo de conservación vencido o que vence en 12 meses o menos.", "campos": ["Inicio de Administración", "Requiere atención"] },
+        { "texto": "Si no hay nada que atender, no quedan citas externas sin cubrir ni por cerrar y se ha podido leer todo, también los avisos «Citas externas con algo sin cubrir» y «Citas externas por cerrar», dice «No hay nada pendiente.». Si lo único que queda son esas citas, dice «Lo único pendiente son las citas externas de más abajo.». Solo son cifras: no salen nombres ni texto clínico." },
         { "texto": "Debajo, las citas confirmadas de hoy y de los próximos 7 días y los comunicados a la familia programados y publicados en los últimos 7 días." },
-        { "texto": "Las tarjetas abren cada tarea: **Residentes**, **Alta de residente**, **Residentes dados de baja**, **Usuarios**, **Unidades del centro**, **Comunicados a la familia**, **Citas con la familia**, **Citas externas**, **Datos del centro**, **Estructura del centro**, **Turnos**, **Equipos**, **Organigrama y cargos**, **Planificación de turnos**, **Importar datos**, **Exportar datos** y **Auditoría**. Aparte de «Requiere atención», el aviso **Citas externas con algo sin cubrir** (ver ADM-47) lista las citas de los próximos 7 días a las que falta transporte o acompañante.", "botones": ["Usuarios", "Unidades del centro", "Datos del centro", "Estructura del centro", "Importar datos", "Exportar datos", "Auditoría"] }
+        { "texto": "Las tarjetas abren cada tarea: **Residentes**, **Alta de residente**, **Residentes dados de baja**, **Usuarios**, **Unidades del centro**, **Comunicados a la familia**, **Citas con la familia**, **Citas externas**, **Datos del centro**, **Estructura del centro**, **Turnos**, **Equipos**, **Organigrama y cargos**, **Planificación de turnos**, **Importar datos**, **Exportar datos** y **Auditoría**. En un Centro de Día hay además la tarjeta **Asistencia** (ver ADM-51). Aparte de «Requiere atención», el aviso **Citas externas con algo sin cubrir** (ver ADM-47) lista las citas de los próximos 7 días a las que falta transporte o acompañante.", "botones": ["Usuarios", "Unidades del centro", "Datos del centro", "Estructura del centro", "Importar datos", "Exportar datos", "Auditoría"] }
       ],
       "despues": [
         { "para": "Administración", "texto": "Cada línea te lleva ya filtrada a la lista donde se resuelve (por ejemplo, **Usuarios** solo con las cuentas que conviene revisar). Las cifras de residentes, autorizaciones y bajas son de tu ámbito; las de citas, cuentas e invitaciones, de todo el centro." }
@@ -55,6 +55,7 @@
       "rutas": ["Administracion/Index", "Administracion/Residentes"],
       "mensajes": [
         "No hay nada pendiente.",
+        "Lo único pendiente son las citas externas de más abajo.",
         "Ahora mismo no se pueden mostrar las cifras de lo que requiere atención.",
         "Ahora mismo no se pueden mostrar algunas cifras de lo que requiere atención.",
         "No se ha podido cargar cuántos residentes hay. Vuelve a intentarlo.",
@@ -189,7 +190,8 @@
       "dudas": [
         { "p": "Quiero cambiar a un residente de habitación.", "r": "Crear o renombrar una habitación o una plaza no cambia dónde está ningún residente. Para moverlo, usa **Trasladar** en su ficha (ver ADM-22)." },
         { "p": "«Ya existe una habitación con ese nombre en la unidad.»", "r": "Usa un nombre distinto; con las plazas ocurre igual dentro de su habitación («Ya existe una plaza con ese nombre en la habitación.»). Al renombrar, el aviso dice «Ya existe otra habitación…» u «otra plaza…»." },
-        { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha podido leer el tipo del centro: no se ha guardado nada y vuelves a Estructura. Vuelve a intentarlo." }
+        { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha podido leer el tipo del centro: no se ha guardado nada y vuelves a Estructura. Vuelve a intentarlo." },
+        { "p": "«Un Centro de Día no tiene habitaciones ni plazas.»", "r": "Tu centro es un Centro de Día: esas pantallas no existen allí, aunque se abra la dirección a mano. Vuelves a Estructura y no se guarda nada." }
       ],
       "rutas": ["Administracion/Habitaciones", "Administracion/NuevaHabitacion", "Administracion/NuevaPlaza", "Administracion/NombreHabitacion", "Administracion/NombrePlaza", "Administracion/EstadoHabitacion", "Administracion/EstadoPlaza"],
       "mensajes": [
@@ -221,6 +223,7 @@
         { "p": "No hay edificios activos.", "r": "Créalos antes en «Edificios y plantas» (ver ADM-04)." },
         { "p": "«La unidad ya está en esa ubicación.»", "r": "Elige otra o pulsa «Cancelar»." },
         { "p": "«Elige un edificio y una planta activos.»", "r": "El edificio o la planta elegidos se han inactivado: reactívalos o elige otros." },
+        { "p": "En la lista sale una opción marcada «(ubicación actual, inactiva)».", "r": "La unidad está inactiva y sigue en un edificio o una planta que se han inactivado. Ahí no se puede volver a guardar: para moverla elige otra opción o «Sin edificio» y pulsa **Guardar**; si no quieres cambiar nada, pulsa «Cancelar»." },
         { "p": "En la pantalla sale «No se han podido cargar los edificios. Vuelve a intentarlo.» y no están la lista «Edificio y planta» ni el botón «Guardar».", "r": "No se ha podido leer: no significa que no haya edificios. La unidad sigue donde estaba. Pulsa «Cancelar» para volver a la estructura y abre de nuevo «Edificio y planta»." }
       ],
       "rutas": ["Administracion/UbicacionUnidad", "Administracion/Estructura"],
@@ -380,7 +383,7 @@
         { "texto": "Si se pierde la hoja, crea otra: **la nueva anula la anterior**. Para dejar una sin valor, pulsa **Anular la invitación**.", "botones": ["Anular la invitación"] }
       ],
       "despues": [
-        { "para": "Administración", "texto": "Mientras una invitación siga sin usar ni anular (aunque haya caducado), el inicio la cuenta en **Requiere atención**; esa línea lleva a **Usuarios** filtrado, donde cada cuenta dice «Invitación pendiente: caduca el …» o «Invitación caducada el …» (ver ADM-01)." },
+        { "para": "Administración", "texto": "Mientras una invitación siga sin usar ni anular (aunque haya caducado), el inicio la cuenta en **Requiere atención** (salvo la de tu propia cuenta y las de personas con perfil en otro centro, que no puedes renovar tú); esa línea lleva a **Usuarios** filtrado, donde cada cuenta dice «Invitación pendiente: caduca el …» o «Invitación caducada el …» (ver ADM-01)." },
         { "para": "Personal del centro", "texto": "Con la de acceso elige su contraseña y prepara el código del móvil (ver TOD-01). Con la de recuperación elige otra contraseña, prepara de nuevo el código, **pierde sus passkeys** y se le cierran todas las sesiones abiertas (ver TOD-09). Hasta que la use, su contraseña de siempre sigue valiendo: si temes que alguien la conozca, suspéndele la cuenta (ver ADM-16)." },
         { "para": "Familia", "texto": "Elige su contraseña y recibe un código por correo para entrar (ver FAM-12). La de recuperación le permite además volver a pedir códigos si se bloqueó por fallarlos." }
       ],

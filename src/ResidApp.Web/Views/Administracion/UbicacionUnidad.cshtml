@@ -2,6 +2,11 @@
 @model UnitLocationViewModel
 @{
     ViewData["Title"] = "Edificio y planta de la unidad";
+
+    // Una unidad inactiva puede seguir en un edificio o una planta que se han inactivado después. Esa ubicación se enseña igualmente,
+    // marcada: sin ella el desplegable caía en «Sin edificio» y «Guardar» la quitaba. El servidor no deja volver a guardar en ella.
+    var currentBuilding = Model.Buildings?.FirstOrDefault(b => b.BuildingId == Model.Unit.BuildingId);
+    var currentFloor = currentBuilding?.Floors.FirstOrDefault(f => f.FloorId == Model.Unit.FloorId);
 }
 
 <nav aria-label="breadcrumb">
@@ -34,6 +39,10 @@
                     <label asp-for="Form.Ubicacion" class="form-label"></label>
                     <select asp-for="Form.Ubicacion" class="form-select form-select-lg">
                         <option value="">Sin edificio</option>
+                        @if (currentBuilding is not null && (!currentBuilding.Active || currentFloor is { Active: false }))
+                        {
+                            <option value="@(currentFloor is null ? $"b:{currentBuilding.BuildingId}" : $"f:{currentBuilding.BuildingId}:{currentFloor.FloorId}")">@currentBuilding.Name @(currentFloor is null ? "(sin planta)" : $"· {currentFloor.Name}") (ubicación actual, inactiva)</option>
+                        }
                         @foreach (var building in buildings.Where(b => b.Active))
                         {
                             <optgroup label="@building.Name">

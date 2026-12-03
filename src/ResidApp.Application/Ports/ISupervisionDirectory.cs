@@ -10,12 +10,13 @@ namespace ResidApp.Application.Ports;
 /// pantalla de supervisión puede mostrarlo. FollowUpDue es la fecha prevista vigente del seguimiento (la de la última
 /// reprogramación, si la hay); IndicationsPending cuenta las indicaciones sin realizar ni marcar como no realizadas, e
 /// IndicationsNotDone las marcadas como no realizadas (con incidencia). ResidentSuspended: el residente está suspendido por un ingreso
-/// hospitalario; su episodio sigue contando, pero nadie puede registrar nada sobre él (Orlando, 2026-11-27).</summary>
+/// hospitalario; su episodio sigue contando, pero nadie puede registrar nada sobre él (Orlando, 2026-11-27). ResidentDischarged: el residente está
+/// dado de baja y el episodio sigue abierto; solo se marca (Orlando, 2026-12-03; qué hacer con él está preguntado a CJ).</summary>
 public sealed record SupervisionEpisode(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, UnitId UnitId, string UnitName, ClinicalEventOrigin Origin,
     DailyChangeClassification Classification, ClinicalEventStatus Status, DateTimeOffset ReceivedAt, bool Escalated,
     bool HasFollowUp, DateOnly? FollowUpDue, bool HasUrgentProtocol, int IndicationsPending, int IndicationsNotDone, TimeOnly? FollowUpDueTime = null,
-    bool ResidentSuspended = false);
+    bool ResidentSuspended = false, bool ResidentDischarged = false);
 
 /// <summary>DIR-04: hito del episodio, solo con su tipo, el perfil que lo hizo y la hora (sin texto).</summary>
 public enum SupervisionMilestoneKind

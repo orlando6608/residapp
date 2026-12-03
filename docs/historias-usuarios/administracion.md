@@ -154,7 +154,7 @@ Criterios de aceptación:
 - En un Centro de Día no se habla de ocupación ni de plazas.
 - Un bloque que no se puede leer lo dice en su sitio y los demás se ven; nunca se pinta como cero.
 - Cada gráfico dice sus valores en texto (también en el móvil y en papel) y, en pantallas anchas, tiene su tabla. Se ve en claro y en oscuro, sin desplazamiento lateral a 375 px, y al imprimir sale con la marca del centro, la fecha y «Datos agregados, no reidentificar», sin menús.
-- El inicio cuenta las cuentas activas con algún perfil vigente y una invitación de este centro sin usar (y cuántas están caducadas), y enlaza a «Usuarios» filtrado por ellas. Cuenta las bajas de mi ámbito con el plazo de conservación vencido o a 12 meses o menos, y enlaza a la lista de bajas. «No hay nada pendiente» solo sale si se han podido leer todas las cifras.
+- El inicio cuenta las cuentas activas con algún perfil vigente y una invitación de este centro sin usar que Administración puede volver a entregar (ni la propia ni las de personas con perfil vigente en otro centro), y cuántas están caducadas, y enlaza a «Usuarios» filtrado por ellas. Cuenta las bajas de mi ámbito con el plazo de conservación vencido o a 12 meses o menos, y enlaza a la lista de bajas. «No hay nada pendiente» solo sale si se han podido leer todas las cifras y no quedan citas externas sin cubrir ni por cerrar.
 
 Códigos de origen: (sin código del PRD; `docs\producto\Especificación de dashboards de ResidApp.md`).
 

@@ -81,7 +81,7 @@ public sealed partial class AdministracionController
             {
                 ApplicationFailureCode.AccessDenied => "Solo la Administración principal del centro puede marcar o quitar la marca de principal.",
                 ApplicationFailureCode.Conflict => "Ese perfil ya estaba así. Revisa la ficha.",
-                ApplicationFailureCode.InvalidInput => "El centro tiene que conservar al menos una Administración principal: marca antes a otra.",
+                ApplicationFailureCode.InvalidInput => "No puedes cambiar tu propia marca de principal: marca a otra Administración y que sea ella quien quite la tuya.",
                 _ => result.Error.Message,
             };
         }

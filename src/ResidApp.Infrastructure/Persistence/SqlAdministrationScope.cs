@@ -57,6 +57,12 @@ public sealed class SqlAdministrationScope(SqlConnectionFactory connections) : I
             throw new DomainValidationException("ADMIN_PRINCIPAL_NOT_AUTHORIZED");
         }
 
+        // Nadie cambia su propia marca (Orlando, 2026-12-03): para dejar el cargo se marca a quien releva y esa persona quita la anterior.
+        if (targetProfileScopeId == access.ProfileScopeId)
+        {
+            throw new DomainValidationException("ACCOUNT_SELF_CHANGE");
+        }
+
         await EnsureAdministrationScopeAsync(connection, transaction, access.CenterId, targetProfileScopeId, ct);
         if (!principal && await CountPrincipalsAsync(connection, transaction, access.CenterId, ct) <= 1
             && await IsPrincipalAsync(connection, transaction, targetProfileScopeId, ct))

@@ -25,10 +25,18 @@ public sealed record AdministracionInicioViewModel(
     IReadOnlyList<ResidApp.Application.Ports.ExternalAppointmentRecord>? ExternalAppointmentsOverdue = null, IReadOnlySet<Guid>? ExternalAppointmentsOffered = null,
     int? OpenInvitations = null, int ExpiredInvitations = 0, int? RetentionDue = null, bool ExternalAppointmentsOfferedUnread = false)
 {
-    /// <summary>Solo se afirma que no hay nada pendiente si se pudo leer todo: un fallo de carga no es un cero.</summary>
-    public bool NothingPending => Attention is { NothingPending: true } && AccountsToReview == 0 && OpenInvitations == 0 && RetentionDue == 0 && !ExternalAppointmentsUnread;
+    /// <summary>Solo se afirma que no hay nada pendiente si se pudo leer todo (un fallo de carga no es un cero) y tampoco quedan citas externas sin cubrir ni por cerrar,
+    /// que salen en sus propios bloques.</summary>
+    public bool NothingPending => NothingListed && !ExternalAppointmentsUnread && !ExternalAppointmentsPending;
+
+    /// <summary>La lista de «Requiere atención» está a cero, pero hay citas externas pendientes en sus bloques.</summary>
+    public bool OnlyExternalAppointmentsPending => NothingListed && ExternalAppointmentsPending;
 
     public bool SomeFiguresMissing => AccountsToReview is null || OpenInvitations is null || RetentionDue is null || ExternalAppointmentsUnread;
+
+    private bool NothingListed => Attention is { NothingPending: true } && AccountsToReview == 0 && OpenInvitations == 0 && RetentionDue == 0;
+
+    private bool ExternalAppointmentsPending => ExternalAppointmentsUncovered is { Count: > 0 } || ExternalAppointmentsOverdue is { Count: > 0 };
 
     private bool ExternalAppointmentsUnread => ExternalAppointmentsUncovered is null || ExternalAppointmentsOverdue is null;
 }
