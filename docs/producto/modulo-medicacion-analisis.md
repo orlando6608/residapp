@@ -1,0 +1,82 @@
+# Módulo de medicación: análisis de consecuencias
+
+**Estado: borrador de análisis (2026-12-04). No se ha construido ni decidido nada.** La prescripción y la administración de medicación siguen fuera de alcance ([`alcance.md`](alcance.md), líneas 39 y 45) y solo CJ puede reabrirlo. Documento para CJ, solo de lectura: [`docs/pendientes-cj/medicacion-modulo-propuesta-cj.html`](../pendientes-cj/medicacion-modulo-propuesta-cj.html). Lectura de protección de datos: [`docs/privacidad/modulo-medicacion-lectura-dpo.md`](../privacidad/modulo-medicacion-lectura-dpo.md) (borrador del agente `dpo-residapp`). Lo jurídico lo valida un abogado o el DPO real; lo regulatorio, una persona experta en productos sanitarios; lo clínico, CJ.
+
+## De dónde sale
+
+Orlando trajo el 2026-12-04 una propuesta de terceros, sujeta a verificación: catálogo oficial de medicamentos (CIMA), prescripción y pauta activa por residente, alerta bloqueante por alergia, hoja de administración de las tomas (eMAR, del inglés *electronic medication administration record*), identificación con «RFID» en la cama, dictado con Mistral, stock, pedidos y SPD (blísteres semanales), libro de estupefacientes y permisos por perfil. Pidió analizar las consecuencias y si conviene tratarlo como módulo.
+
+## Conclusión
+
+1. **Si se hace: un módulo opcional (ADR 0015), nunca base, y por piezas.** No todos los centros lo querrán (los ERP del sector, como ResiPlus o Gerosalus, ya incluyen medicación: `estudio-mercado-ux-2026-10.md`, línea 22), cambia el precio y la naturaleza del producto.
+2. **El interruptor por centro es comercial, no regulatorio.** La guía MDCG 2019-11 rev.1 (la guía oficial europea para decidir si un programa es producto sanitario) admite módulos activables, pero cada uno que cumpla la definición se evalúa: lo que se califica es el código que se entrega.
+3. **Lo que cambia la escala del proyecto son las alertas y comprobaciones** (cruce con alergias, dosis máxima, intervalo mínimo, interacciones, reevaluación calculada): convierten previsiblemente a ResidApp en producto sanitario de clase IIa como mínimo (marcado CE, organismo notificado, sistema de calidad, evaluación clínica, vigilancia). Fuera de la primera versión.
+4. **Incluso sin alertas, ResidApp guardaría parte de la historia clínica.** La Ley 41/2002, art. 15.2, incluye en su contenido mínimo «las órdenes médicas» (f) y «la aplicación terapéutica de enfermería» (n) (`normativa-local/ley-41-2002.txt:132,140`); la Llei 21/2000, las «hojas de tratamiento médico» (`llei-21-2000.txt:102`). La frase «no sustituye la historia clínica oficial» (`alcance.md:38`) dejaría de ser cierta.
+
+## Lo que ya hay (comprobado)
+
+- Ficha de antecedentes en la base (scripts `0094`, `0096`, `0097`): medicación habitual como texto (nombre, dosis, pauta), sin vía, fechas ni prescriptor, sin alertas ni cruces (`ficha-antecedentes-salud-diseno.md`, decisión 5).
+- Alergias en texto corto (`HealthBackground.cs`, `MaxNameLength = 100`), sin código de principio activo: con eso no se puede cruzar.
+- La política de privacidad promete que ResidApp «no guarda la administración de la medicación… no avisa de alergias ni de interacciones» (`Privacy.cshtml:64`). El ADR 0011 y el Manual dicen lo mismo.
+- El ADR 0015 («Cautelas anotadas para los módulos futuros», «Medicamentos») ya anticipó las condiciones: contradice el alcance, posible producto sanitario, fuente única de verdad, incompatible con el dictado y fuera del Portal Familiar.
+- La infraestructura de módulos existe (`CenterModules.cs`): un módulo con datos propios queda en solo lectura al apagarlo y admite dependencias y condiciones de privacidad.
+
+## La propuesta de terceros, contrastada
+
+| Afirmación | Veredicto |
+|---|---|
+| CIMA, API REST gratuita | **Cierto.** Documento técnico oficial v1.23: el apartado «Forma de acceso» no menciona clave; responde en JSON; busca por nombre, principio activo, código nacional o ATC; filtra receta, comercializado, estupefaciente y psicótropo; problemas de suministro; `registroCambios` desde una fecha. **Sin verificar:** condiciones de reutilización y que el código nacional tenga «6 dígitos». |
+| Nomenclátor oficial | **Cierto.** El Nomenclátor de prescripción de la AEMPS está pensado para sistemas asistenciales, se descarga y, según la AEMPS, se actualiza a diario. Mejor una copia local sincronizada que consultas en vivo a cada tecla. |
+| Tomas a horas fijas | Organización del centro: configurable, nunca en el código. |
+| Dosis máxima e intervalo del «si precisa» | Guardarlos, sí. Hacerlos cumplir es calcular para una decisión terapéutica: zona de producto sanitario. |
+| Alerta bloqueante por alergia | **Desaconsejada.** Producto sanitario (la MDCG pone como ejemplo de MDSW el módulo que «flag potential drug interactions»), art. 22 RGPD (decisión automatizada con datos de salud) y alergias sin codificar. |
+| Reevaluación a los 45-60 min | Valor clínico: lo fija CJ. Sin notificaciones push en el piloto (`alcance.md:42`); encaja con la «hora prevista» de los seguimientos. |
+| «RFID» en la cama | Es NFC. El ADR 0009 prevé una pegatina NTAG 424 DNA en la cama, sin construir; Web NFC solo funciona en Chrome para Android; identifica la cama, no a la persona. |
+| Dictado en la ronda | **No.** ADR 0015 (incompatible sin ADR nuevo), ADR 0009 (el nombre del residente no se envía a Mistral) y ADR 0011 (un solo caso de uso aprobado). |
+| SPD y stock | El SPD lo prepara la farmacia comunitaria (Canal Salut). Un pedido por residente comunica datos de salud a un destinatario nuevo; integraciones fuera de alcance (`alcance.md:49`). |
+| Libro de estupefacientes | **No sustituirlo.** Según la AEMPS (RD 1675/2012), lo llevan quienes fabrican, distribuyen o dispensan y debe estar autorizado por la administración sanitaria. Sin verificar si obliga a una residencia con depósito. |
+| Depósitos en residencias | **Comprobado en el BOE** (RDL 16/2012, art. 6, consolidado a 01/07/2017): servicio de farmacia propio con 100 camas o más «en régimen de asistidos», salvo convenio con depósito vinculado al hospital público; depósito vinculado para los que presten asistencia sanitaria específica. En Cataluña, un decreto de atención farmacéutica en residencias en trámite (consulta de 2024), con su estado sin confirmar. |
+| «Firma electrónica simple y sello de tiempo, como en el basal y las derivaciones» | **Inexacto.** «Firmar» un informe es fijar su contenido con la persona identificada, la hora del servidor y una huella; no hay sello de tiempo de un tercero. Para miles de tomas al día basta un registro que no se puede modificar, con autor y hora (opinión, a validar). |
+| El Auxiliar no administra | **No verificado.** La cartera de servicios catalana recoge la administración de la medicación como servicio de la residencia sin decir qué perfil la hace. Permiso por centro, apagado por defecto; lo confirma un abogado. |
+
+## Qué supone para el desarrollo
+
+- **Datos (script nuevo, con su lectura del DPO antes):** catálogo local versionado y una tarea diaria de sincronización; líneas de prescripción de solo inserción (como la ficha); un motor que convierta cada pauta en tomas previstas en la hora del centro (Madrid o Canarias, con cambio de hora); administraciones con unicidad por toma prevista (dos enfermeras a la vez); anulación con otra fila, nunca un UPDATE.
+- **Volumen:** la tabla más grande del sistema. Por cada 10 administraciones diarias por residente, un centro de 100 plazas suma unas 365.000 filas al año (cifra ilustrativa), durante el plazo de conservación que se fije (sin decidir).
+- **Una sola fuente:** con el módulo activo, la medicación de la ficha y la del informe de derivación salen del tratamiento activo; sin él, la ficha sigue como hoy. Hay que fijar con CJ la frontera entre indicaciones (órdenes puntuales del episodio) y tratamiento.
+- **Fallos de lectura (`CLAUDE.md`):** si la pauta o las alergias no se pueden leer, nunca «sin medicación» ni «sin alergias», y no se ofrece registrar administraciones; cada lectura nueva, con su prueba funcional fallando.
+- **Sin conexión:** fuera de alcance (`alcance.md:44`). Una ronda sin cobertura exige un plan en papel y un registro tardío con hora real y hora de anotación.
+- **Permisos:** nuevos en `ProfilePermissions`; Auxiliar, Administración, Plataforma y Familia sin acceso por defecto; la familia nunca ve la lista de fármacos (revela diagnósticos).
+- **Ley 39/2006:** el derecho a una atención libre de sujeciones, también farmacológicas o químicas, y la exigencia de prescripción no genérica (`ley-39-2006.txt:104,243`) piden que el motivo de un «si precisa» sea obligatorio; cómo tratar los psicofármacos lo decide CJ.
+- **Centro de Día y catalán:** el alcance en un Centro de Día (medicación traída de casa) está por decidir; los nombres de CIMA están en castellano.
+- **Documentos que cambiarían:** `alcance.md`, ADR 0011 y 0015 (o un ADR nuevo), `Privacy.cshtml`, el Manual («No diagnostica ni sustituye protocolos clínicos»), la guía por perfil, las guías de CJ y el estudio de mercado («deja fuera medicación»).
+- **Tamaño (opinión):** solo la parte sin alertas es claramente mayor que las citas externas (seis entregas y cinco scripts).
+
+## Piezas propuestas
+
+1. **Catálogo, tratamiento activo y hoja de administración, sin cálculos ni alertas**, con las alergias siempre a la vista. Sigue siendo historia clínica y quizá «sistema HCE» (sistema de historia clínica electrónica) del Reglamento (UE) 2025/327, el del Espacio Europeo de Datos de Salud (fechas a verificar). El DPO marca como [A verificar] si convertir una pauta en tomas previstas ya cuenta como «calcular».
+2. **Alertas y comprobaciones:** solo tras una calificación regulatoria escrita; puede no hacerse nunca.
+3. **Stock y pedidos:** módulo aparte y, si se puede, por producto y sin residente.
+4. **Estupefacientes:** no.
+5. **NFC y dictado:** fuera de la primera versión.
+
+**Alternativa barata, a decidir por Orlando:** no abrir la administración y añadir solo el buscador de CIMA a la ficha actual. Contradice el diseño de la ficha («nada de columnas por si viene una base de datos de fármacos»).
+
+## Antes de escribir código
+
+1. CJ reabre el alcance por escrito y dice qué piezas necesita (primero leerá el documento de propuesta; después, uno de preguntas).
+2. Decidir si la hoja de ResidApp es la oficial del centro o una copia.
+3. Nota de calificación regulatoria por pieza, de una persona experta.
+4. ADR nuevo que corrija el alcance, los ADR 0011 y 0015 y la política de privacidad.
+5. Alergias codificadas (si alguna vez hay cruce) y licencia de CIMA confirmada.
+6. Antes de datos reales, las condiciones de la lectura del DPO (EIPD propia, plazo de conservación, quién administra, contingencia sin conexión, entre otras).
+
+## Fuentes externas consultadas (2026-12-04)
+
+- CIMA REST API v1.23 (AEMPS): https://cima.aemps.es/cima/resources/docs/CIMA_REST_API.pdf
+- Nomenclátor de prescripción: https://www.sanidad.gob.es/areas/saludDigital/interoperabilidadSemantica/factoriaRecursos/nomenPresc.htm
+- RDL 16/2012, consolidado: https://www.boe.es/buscar/pdf/2012/BOE-A-2012-5403-consolidado.pdf
+- MDCG 2019-11 rev.1 (junio de 2025): https://health.ec.europa.eu/latest-updates/update-mdcg-2019-11-rev1-qualification-and-classification-software-regulation-eu-2017745-and-2025-06-17_en
+- RD 1675/2012: https://www.boe.es/eli/es/rd/2012/12/14/1675/con
+- Web NFC: https://caniuse.com/webnfc
+- SPD (Canal Salut): https://canalsalut.gencat.cat/ca/professionals/medicaments/oficines-farmacia/seguiment-farmacoterapeutic-sistemes-personalitzats-dosificacio-spd/
