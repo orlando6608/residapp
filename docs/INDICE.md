@@ -17,7 +17,7 @@
 | Qué está construido y qué falta | [roadmap.md](producto/roadmap.md) y, por vertical, los `pendientes-*.md` de [tareas/alta-prioridad/](tareas/alta-prioridad/) | |
 | Lo pospuesto a propósito | [backlog-diferido.md](tareas/futuro/backlog-diferido.md) | Traerlo de vuelta al alcance lo decide el Product Owner. |
 | Una función con diseño aprobado | [citas-externas-diseno.md](producto/citas-externas-diseno.md) y [ficha-antecedentes-salud-diseno.md](producto/ficha-antecedentes-salud-diseno.md) | Cada uno declara su estado en la línea «Estado» de su cabecera. La [propuesta de antecedentes](producto/antecedentes-medicacion-alergias-propuesta.md) es el origen de la ficha: ya se decidió y se construyó, aunque su cabecera aún diga «No se ha construido nada»; manda el diseño de la ficha. |
-| Propuestas sin decidir | La [especificación de dashboards](<producto/Especificación de dashboards de ResidApp.md>) | Es una propuesta: no decide nada todavía. |
+| Propuestas sin decidir | La [especificación de dashboards](<producto/Especificación de dashboards de ResidApp.md>) y el [análisis del módulo de medicación](producto/modulo-medicacion-analisis.md) | Son propuestas: no deciden nada todavía. La medicación sigue fuera de alcance mientras CJ no lo reabra. |
 | Estudio de mercado y de experiencia de uso | [estudio-mercado-ux-2026-10.md](producto/estudio-mercado-ux-2026-10.md) | Referencia no vinculante. |
 
 ### Requisitos y pantallas
