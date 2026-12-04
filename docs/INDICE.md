@@ -38,6 +38,7 @@
 | --- | --- | --- |
 | Decisiones de arquitectura | [decisiones-arquitectura/](decisiones-arquitectura/): los ADR numerados de 0006 en adelante (los 0001 a 0005 eran del prototipo anterior) | Lista por tema, debajo de esta tabla. |
 | Esquema de la base de datos | [database/scripts/](../database/scripts/) | Un fichero numerado por cambio; el último número ocupado se ve en la carpeta. Los ya aplicados en Azure no se editan. |
+| Cómo está ahora cada tabla (con sus disparadores), procedimiento, función o vista | [database/esquema-vigente/](../database/esquema-vigente/) | Copia de lectura generada a partir de los scripts: un fichero por objeto, con la última versión de cada disparador. No se edita a mano ni manda sobre los scripts. La prueba `EsquemaVigenteTests` falla si no coincide con la base: al añadir un script, regenérala como explica esa prueba. |
 | Datos de ejemplo y centros de prueba | [database/seed/](../database/seed/) | Datos ficticios. |
 | Usuarios de la base y aislamiento entre centros | [database/seguridad/](../database/seguridad/) | |
 | Consultas de diagnóstico y operaciones puntuales | [database/diagnostico/](../database/diagnostico/) y [database/operaciones/](../database/operaciones/) | |
