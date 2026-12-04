@@ -241,7 +241,7 @@ public class AvisosCitasExternasCorreoTests
         Assert.Equal(world.Second.FamilyId, Assert.Single(rows).FamilyId);
 
         await DrainAsync(Service(sender, Active()), Sim(Today, 11));
-        Assert.Equal(world.Second.Address, Assert.Single(sender.Sent.Where(m => m.To == world.Second.Address || m.To == world.First.Address)).To);
+        Assert.Equal(world.Second.Address, Assert.Single(sender.Sent, m => m.To == world.Second.Address || m.To == world.First.Address).To);
     }
 
     [Fact]
@@ -258,7 +258,7 @@ public class AvisosCitasExternasCorreoTests
         Assert.Equal(world.Second.FamilyId, Assert.Single(rows).FamilyId);
 
         await DrainAsync(Service(sender, Active()), Sim(Today, 11));
-        var email = Assert.Single(sender.Sent.Where(m => m.To == world.Second.Address));
+        var email = Assert.Single(sender.Sent, m => m.To == world.Second.Address);
         Assert.Equal("Una cita en ResidApp todavía necesita ayuda", email.Subject);
 
         // Con todo lo de la familia cubierto (una persona se encarga del transporte y la otra del acompañante) no sale ninguno.
@@ -381,7 +381,7 @@ public class AvisosCitasExternasCorreoTests
         var world = await WorldAsync($"Residente Correo Cambio {Guid.NewGuid():N}"[..40]);
         var id = await RegisterAsync(world, 7);
         await ReserveAsync(Today, 11);
-        var target = Assert.Single((await RowsAsync(id)).Where(r => r.FamilyId == world.First.FamilyId));
+        var target = Assert.Single(await RowsAsync(id), r => r.FamilyId == world.First.FamilyId);
         Assert.Equal("PENDIENTE", target.State);
 
         switch (change)
@@ -425,7 +425,7 @@ public class AvisosCitasExternasCorreoTests
         var sender = new FakeEmailSender();
         await DrainAsync(Service(sender, Active()), Sim(Today, 11));
 
-        var after = Assert.Single((await RowsAsync(id)).Where(r => r.FamilyId == world.First.FamilyId));
+        var after = Assert.Single(await RowsAsync(id), r => r.FamilyId == world.First.FamilyId);
         Assert.Equal(("OMITIDO", expectedReason), (after.State, after.Reason));
         Assert.DoesNotContain(sender.Sent, m => m.To == world.First.Address);
     }
@@ -622,7 +622,7 @@ public class AvisosCitasExternasCorreoTests
         Assert.Equal("ENVIADO", rows.Single(r => r.FamilyId == world.First.FamilyId).State);
         var refused = rows.Single(r => r.FamilyId == world.Second.FamilyId);
         Assert.Equal(("OMITIDO", "DESTINO_NO_PERMITIDO"), (refused.State, refused.Reason));
-        Assert.Equal(world.First.Address, Assert.Single(sender.Sent.Where(m => m.To == world.First.Address || m.To == world.Second.Address)).To);
+        Assert.Equal(world.First.Address, Assert.Single(sender.Sent, m => m.To == world.First.Address || m.To == world.Second.Address).To);
     }
 
     [Fact]
