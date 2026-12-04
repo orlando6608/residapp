@@ -44,7 +44,8 @@ public class SesionTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixtu
             DECLARE @now DATETIME2(3) = SYSUTCDATETIME();
             INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@accountId, @subject, 'ACTIVE', @now);
             INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en) VALUES (@centerId, @code, @code, 'ACTIVE', @now);
-            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en) VALUES (@unitId, @centerId, @code, @code, 'ACTIVE', @now);
+            INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@centerId, N'RESIDENCIA');
+            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio) VALUES (@unitId, @centerId, @code, @code, 'ACTIVE', @now, (SELECT servicio_codigo FROM dbo.servicios_centro WHERE centro_id = @centerId));
             INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
             VALUES (@scopeId, @accountId, @centerId, @profileCode, 'ACTIVE', @now, @accountId);
             INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)

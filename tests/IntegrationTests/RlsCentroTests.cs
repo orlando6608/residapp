@@ -429,8 +429,8 @@ public sealed class RlsCentroTests
     {
         var id = Guid.NewGuid();
         await connection.ExecuteAsync("""
-            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en)
-            VALUES (@id, @centerId, @code, N'Unidad RLS', 'ACTIVE', SYSUTCDATETIME())
+            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
+            VALUES (@id, @centerId, @code, N'Unidad RLS', 'ACTIVE', SYSUTCDATETIME(), (SELECT servicio_codigo FROM dbo.servicios_centro WHERE centro_id = @centerId))
             """, new { id, centerId, code = $"RLS-{id:N}"[..24] });
         return id;
     }
@@ -505,48 +505,112 @@ public sealed class RlsCentroTests
         await Assert.ThrowsAsync<SqlException>(() => asOperator.ExecuteAsync("DELETE FROM dbo.zonas_centro WHERE centro_id = @centerA", new { centerA }));
     }
 
-    // ---- Tipo de servicio del centro (script 0113, ADR 0017) ----
+    // ---- Tipo de servicio del centro y de sus unidades (scripts 0113 y 0126, ADR 0017 y 0020) ----
 
-    private static Task InsertServiceTypeAsync(SqlConnection connection, Guid centerId, int number, string type, string reason, Guid changedBy, string profile) =>
-        connection.ExecuteAsync("""
-            INSERT INTO dbo.tipos_servicio_centro (id, centro_id, numero, tipo_codigo, motivo_codigo, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
-            VALUES (NEWID(), @centerId, @number, @type, @reason, @changedBy, @profile, SYSUTCDATETIME())
-            """, new { centerId, number, type, reason, changedBy, profile });
+    /// <summary>Un centro sin personas, con una unidad más creada por su Administración (su línea de alta la firma ella) y su servicio corregido por Plataforma con el procedimiento, con su
+    /// ámbito en la sesión (las líneas de la corrección las firma Plataforma). El usuario limitado de estas pruebas no está en el rol de la aplicación: el procedimiento se llama sin suplantar.</summary>
+    private static async Task<SeededProfile> SeedCorrectedCenterAsync((TenantScope Scope, Guid AccountId, Guid ProfileScopeId) operatorScope)
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var created = await AdministracionResidentesTests.BuildEstructura(admin.ExternalSubject).CreateUnitAsync(new ResidApp.Application.UseCases.CreateUnitCommand(
+            admin.ProfileScopeId, admin.CenterId, Guid.NewGuid(), $"rls-{Guid.NewGuid():N}"[..20], "Unidad de la Administración"));
+        Assert.True(created.Ok, created.Error?.Message);
+        using var asOperator = await new SqlConnectionFactory(TestDatabase.ConnectionString, new FixedTenant(operatorScope.Scope)).OpenAsync();
+        await asOperator.ExecuteAsync("EXEC dbo.corregir_servicio_centro @centerId, N'CENTRO_DE_DIA', @accountId", new { centerId = admin.CenterId.Value, accountId = operatorScope.AccountId });
+        return admin;
+    }
 
     [Fact]
-    public async Task La_constancia_del_tipo_de_servicio_la_ve_cada_centro_la_suya_y_Plataforma_todas_pero_solo_Plataforma_inserta_el_alta_y_nunca_se_cambia()
+    public async Task La_constancia_del_servicio_la_ve_cada_centro_la_suya_y_Plataforma_todas_pero_la_aplicacion_no_la_escribe_y_nunca_se_cambia()
     {
-        var a = await SeedCenterWithResidentAsync();
-        var b = await SeedCenterWithResidentAsync();
         var operatorScope = await SeedPlatformOperatorAsync();
-        var centerA = a.Profile.CenterId.Value;
-        var centerB = b.Profile.CenterId.Value;
-        var centerC = (await SeedCenterWithResidentAsync()).Profile.CenterId.Value;
+        var a = await SeedCorrectedCenterAsync(operatorScope);
+        var b = await SeedCorrectedCenterAsync(operatorScope);
+        var centerA = a.CenterId.Value;
+        var centerB = b.CenterId.Value;
 
-        // El alta (fila 1) coincide con el tipo del centro, que en estos centros de prueba es el de siempre: RESIDENCIA.
+        // Dos líneas por corrección: el servicio que deja de estar y el que entra.
         using var asOperator = await OpenLimitedAsync(operatorScope.Scope);
-        await InsertServiceTypeAsync(asOperator, centerA, 1, "RESIDENCIA", "ALTA", operatorScope.AccountId, "PLATAFORMA");
-        await InsertServiceTypeAsync(asOperator, centerB, 1, "RESIDENCIA", "ALTA", operatorScope.AccountId, "PLATAFORMA");
-
-        using var asAdminA = await OpenLimitedAsync(ScopeOf(a.Profile));
-        Assert.Equal(1, await CountAsync(asAdminA, "tipos_servicio_centro", centerA));
-        Assert.Equal(0, await CountAsync(asAdminA, "tipos_servicio_centro", centerB));
-        Assert.Equal(1, await CountAsync(asOperator, "tipos_servicio_centro", centerB));
+        using var asAdminA = await OpenLimitedAsync(ScopeOf(a));
+        Assert.Equal(2, await CountAsync(asAdminA, "servicios_centro_constancia", centerA));
+        Assert.Equal(0, await CountAsync(asAdminA, "servicios_centro_constancia", centerB));
+        Assert.Equal(2, await CountAsync(asOperator, "servicios_centro_constancia", centerB));
         using var withoutScope = await OpenLimitedAsync(null);
-        Assert.Equal(0, await CountAsync(withoutScope, "tipos_servicio_centro", centerA));
+        Assert.Equal(0, await CountAsync(withoutScope, "servicios_centro_constancia", centerA));
+        // La lista, como dbo.centros, no tiene seguridad por filas: el selector de ámbito la lee antes de tener ámbito en el centro. Solo dice el servicio.
+        Assert.Equal(1, await CountAsync(withoutScope, "servicios_centro", centerA));
 
-        // La Administración del centro no inserta nada, ni como ella misma ni firmando como Plataforma; Plataforma no firma con la cuenta de otra persona.
-        await Assert.ThrowsAsync<SqlException>(() => InsertServiceTypeAsync(asAdminA, centerA, 2, "CENTRO_DE_DIA", "ERROR_DE_ALTA", a.Profile.AccountId.Value, "ADMINISTRACION"));
-        await Assert.ThrowsAsync<SqlException>(() => InsertServiceTypeAsync(asAdminA, centerA, 2, "CENTRO_DE_DIA", "ERROR_DE_ALTA", a.Profile.AccountId.Value, "PLATAFORMA"));
-        await Assert.ThrowsAsync<SqlException>(() => InsertServiceTypeAsync(asOperator, centerA, 2, "CENTRO_DE_DIA", "ERROR_DE_ALTA", a.Profile.AccountId.Value, "PLATAFORMA"));
-        // Una corrección a mano no la inserta ni Plataforma (solo el procedimiento, con permisos del dueño), y el alta tiene que coincidir con el tipo del centro.
-        Assert.Equal("CENTER_SERVICE_TYPE_SEQUENCE_INVALID", (await Assert.ThrowsAsync<SqlException>(() =>
-            InsertServiceTypeAsync(asOperator, centerA, 2, "CENTRO_DE_DIA", "ERROR_DE_ALTA", operatorScope.AccountId, "PLATAFORMA"))).Message);
-        Assert.Equal("CENTER_SERVICE_TYPE_SEQUENCE_INVALID", (await Assert.ThrowsAsync<SqlException>(() =>
-            InsertServiceTypeAsync(asOperator, centerC, 1, "CENTRO_DE_DIA", "ALTA", operatorScope.AccountId, "PLATAFORMA"))).Message);
-        // Ni se actualiza ni se borra, aunque la fila sea de su centro.
-        await Assert.ThrowsAsync<SqlException>(() => asAdminA.ExecuteAsync("UPDATE dbo.tipos_servicio_centro SET tipo_codigo = 'RESIDENCIA' WHERE centro_id = @centerA", new { centerA }));
-        await Assert.ThrowsAsync<SqlException>(() => asOperator.ExecuteAsync("DELETE FROM dbo.tipos_servicio_centro WHERE centro_id = @centerA", new { centerA }));
+        // La aplicación no la escribe: ni la Administración, como ella misma o firmando como Plataforma, ni Plataforma (solo los procedimientos, con permisos del dueño).
+        foreach (var (connection, account, profile) in new[]
+                 {
+                     (asAdminA, a.AccountId.Value, "ADMINISTRACION"), (asAdminA, a.AccountId.Value, "PLATAFORMA"), (asOperator, operatorScope.AccountId, "PLATAFORMA"),
+                 })
+        {
+            await Assert.ThrowsAsync<SqlException>(() => connection.ExecuteAsync("""
+                INSERT INTO dbo.servicios_centro_constancia (id, centro_id, servicio_codigo, numero, vigente, motivo_codigo, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                VALUES (NEWID(), @centerA, N'CENTRO_DE_DIA', 2, 0, N'ERROR_DE_ALTA', @account, @profile, SYSUTCDATETIME())
+                """, new { centerA, account, profile }));
+        }
+
+        // Ni se actualiza ni se borra, aunque la línea sea de su centro.
+        await Assert.ThrowsAsync<SqlException>(() => asAdminA.ExecuteAsync("UPDATE dbo.servicios_centro_constancia SET numero = numero WHERE centro_id = @centerA", new { centerA }));
+        await Assert.ThrowsAsync<SqlException>(() => asOperator.ExecuteAsync("DELETE FROM dbo.servicios_centro_constancia WHERE centro_id = @centerA", new { centerA }));
+        Assert.Equal(2, await CountAsync(asAdminA, "servicios_centro_constancia", centerA));
+    }
+
+    [Fact]
+    public async Task La_constancia_del_tipo_de_cada_unidad_la_ve_entera_su_centro_y_Plataforma_solo_las_lineas_que_firma_Plataforma()
+    {
+        var operatorScope = await SeedPlatformOperatorAsync();
+        var a = await SeedCorrectedCenterAsync(operatorScope);
+        var b = await SeedCorrectedCenterAsync(operatorScope);
+        var centerA = a.CenterId.Value;
+        var centerB = b.CenterId.Value;
+
+        // En cada centro: la unidad del sembrado (anterior al script, sin alta), la de la Administración (su alta) y una corrección de Plataforma para cada una.
+        using var asAdminA = await OpenLimitedAsync(ScopeOf(a));
+        Assert.Equal(3, await CountAsync(asAdminA, "tipos_servicio_unidad", centerA));
+        Assert.Equal(0, await CountAsync(asAdminA, "tipos_servicio_unidad", centerB));
+        // Plataforma no ve las líneas que firma la Administración del centro (ni su cuenta): solo las suyas. El tipo actual lo sigue viendo en la propia unidad.
+        using var asOperator = await OpenLimitedAsync(operatorScope.Scope);
+        Assert.Equal(2, await CountAsync(asOperator, "tipos_servicio_unidad", centerA));
+        Assert.Equal(0, await asOperator.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.tipos_servicio_unidad WHERE centro_id = @centerA AND cambiado_por_perfil <> N'PLATAFORMA'", new { centerA }));
+        Assert.Equal(2, await asOperator.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.unidades WHERE centro_id = @centerA AND tipo_de_servicio = N'CENTRO_DE_DIA'", new { centerA }));
+        using var withoutScope = await OpenLimitedAsync(null);
+        Assert.Equal(0, await CountAsync(withoutScope, "tipos_servicio_unidad", centerA));
+
+        // Solo se inserta con la cuenta y el perfil del ámbito activo y en su centro. Sobre unidades sin ninguna línea, para que lo que pare sea eso y no la numeración.
+        async Task<Guid> BareUnitAsync(Guid centerId)
+        {
+            var id = Guid.NewGuid();
+            using var owner = await TestDatabase.ConnectionFactory.OpenAsync();
+            await owner.ExecuteAsync("""
+                INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
+                VALUES (@id, @centerId, @code, N'Unidad sin línea', 'ACTIVE', SYSUTCDATETIME(), N'CENTRO_DE_DIA')
+                """, new { id, centerId, code = $"rls-{Guid.NewGuid():N}"[..20] });
+            return id;
+        }
+
+        static Task InsertAltaAsync(SqlConnection connection, Guid unitId, Guid account, string profile) => connection.ExecuteAsync("""
+            INSERT INTO dbo.tipos_servicio_unidad (id, centro_id, unidad_id, numero, tipo_codigo, motivo_codigo, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+            SELECT NEWID(), centro_id, id, 1, tipo_de_servicio, N'ALTA', @account, @profile, creado_en FROM dbo.unidades WHERE id = @unitId
+            """, new { unitId, account, profile });
+
+        var bareA = await BareUnitAsync(centerA);
+        var bareB = await BareUnitAsync(centerB);
+        await Assert.ThrowsAsync<SqlException>(() => InsertAltaAsync(asAdminA, bareA, a.AccountId.Value, "PLATAFORMA"));
+        await Assert.ThrowsAsync<SqlException>(() => InsertAltaAsync(asOperator, bareA, a.AccountId.Value, "PLATAFORMA"));
+        await Assert.ThrowsAsync<SqlException>(() => InsertAltaAsync(asOperator, bareB, a.AccountId.Value, "ADMINISTRACION"));
+        await InsertAltaAsync(asAdminA, bareA, a.AccountId.Value, "ADMINISTRACION");
+        Assert.Equal(4, await CountAsync(asAdminA, "tipos_servicio_unidad", centerA));
+        Assert.Equal(2, await CountAsync(asOperator, "tipos_servicio_unidad", centerA));
+
+        // Ni se actualiza ni se borra, aunque la línea sea de su centro.
+        await Assert.ThrowsAsync<SqlException>(() => asAdminA.ExecuteAsync("UPDATE dbo.tipos_servicio_unidad SET numero = numero WHERE centro_id = @centerA", new { centerA }));
+        await Assert.ThrowsAsync<SqlException>(() => asOperator.ExecuteAsync("DELETE FROM dbo.tipos_servicio_unidad WHERE centro_id = @centerA", new { centerA }));
+        Assert.Equal(4, await CountAsync(asAdminA, "tipos_servicio_unidad", centerA));
     }
 
     // ---- Módulos opcionales por centro (script 0098) ----

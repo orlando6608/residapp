@@ -4,9 +4,10 @@ using ResidApp.Shared;
 namespace ResidApp.Application.Ports;
 
 /// <summary>
-/// El tipo de servicio de un centro (ADR 0017, script 0113), visto y corregido por Plataforma. La fuente de verdad es <c>centros.tipo_de_servicio</c>; <c>tipos_servicio_centro</c> es la constancia
-/// de solo añadir. Corregir es una sola transacción que llama al procedimiento <c>corregir_tipo_servicio_centro</c>, única vía de cambio: comprueba otra vez que el ámbito es de Plataforma, que el
-/// centro no tiene ninguna persona y deja la auditoría <c>CENTER_SERVICE_TYPE_CHANGE</c> sin datos.
+/// El servicio de un centro (ADR 0017 y 0020, scripts 0113 y 0126), visto y corregido por Plataforma. La fuente de verdad es la lista <c>servicios_centro</c> (hasta el 0127, un servicio por centro);
+/// la constancia es <c>servicios_centro_constancia</c> y, de antes del 0126, <c>tipos_servicio_centro</c>. Corregir es una sola transacción que llama al procedimiento <c>corregir_servicio_centro</c>,
+/// única vía de cambio: comprueba otra vez que el ámbito es de Plataforma y que el centro no tiene ninguna persona, cambia también el tipo de sus unidades y deja la auditoría
+/// <c>CENTER_SERVICE_TYPE_CHANGE</c> sin datos.
 /// </summary>
 /// <summary>El tipo de servicio del centro de un ámbito de perfil, para fijarlo durante toda la petición (<see cref="CurrentCenterService"/>).</summary>
 public interface ICenterServiceTypeDirectory

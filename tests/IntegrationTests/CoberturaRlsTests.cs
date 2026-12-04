@@ -27,6 +27,9 @@ public sealed class CoberturaRlsTests
         ["scripts_aplicados"] = Diseno,
         ["entorno_bd"] = Diseno,
         ["zonas_horarias"] = Diseno, // Script 0109: el catálogo de zonas no es de ningún centro (sin centro_id); solo lo escriben los scripts (DENY de escritura) y no tiene datos personales.
+        // Script 0126: la lista de servicios de cada centro, como centros: la leen el selector de ámbito y las invitaciones antes de tener ámbito en el centro. Solo centro y servicio, sin datos
+        // personales; la escriben solo procedimientos (DENY de escritura). Su constancia sí está bajo la política.
+        ["servicios_centro"] = Diseno,
         ["sysdiagrams"] = Diseno,
     };
 
@@ -117,6 +120,13 @@ public sealed class CoberturaRlsTests
             ["tipos_servicio_centro|FILTER|"] = "fn_centro_o_plataforma",
             ["tipos_servicio_centro|BLOCK|AFTER INSERT"] = "fn_estructura_escribe",
             ["tipos_servicio_centro|BLOCK|AFTER UPDATE"] = "fn_centro_del_ambito",
+            // Script 0126: la constancia de la lista de servicios, con las mismas tres piezas; la del tipo de cada unidad, igual salvo que Plataforma solo lee las líneas que firma Plataforma.
+            ["servicios_centro_constancia|FILTER|"] = "fn_centro_o_plataforma",
+            ["servicios_centro_constancia|BLOCK|AFTER INSERT"] = "fn_estructura_escribe",
+            ["servicios_centro_constancia|BLOCK|AFTER UPDATE"] = "fn_centro_del_ambito",
+            ["tipos_servicio_unidad|FILTER|"] = "fn_tipo_unidad_visible",
+            ["tipos_servicio_unidad|BLOCK|AFTER INSERT"] = "fn_estructura_escribe",
+            ["tipos_servicio_unidad|BLOCK|AFTER UPDATE"] = "fn_centro_del_ambito",
         };
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         var rows = (await connection.QueryAsync<(string Table, string Type, string Operation, string Definition)>("""
@@ -132,7 +142,7 @@ public sealed class CoberturaRlsTests
         }
 
         var tableNames = expected.Keys.Select(k => k.Split('|')[0]).ToHashSet();
-        foreach (var function in new[] { "fn_centro_o_plataforma", "fn_unidad_escribe", "fn_asignacion_escribe", "fn_estructura_escribe" })
+        foreach (var function in new[] { "fn_centro_o_plataforma", "fn_unidad_escribe", "fn_asignacion_escribe", "fn_estructura_escribe", "fn_tipo_unidad_visible" })
         {
             var users = rows.Where(r => r.Definition.Contains($"[{function}]")).Select(r => r.Table).Distinct().ToList();
             Assert.All(users, table => Assert.Contains(table, tableNames));

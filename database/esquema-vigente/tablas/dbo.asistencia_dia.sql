@@ -32,10 +32,15 @@ CREATE TRIGGER dbo.TR_asd_immutable ON dbo.asistencia_dia INSTEAD OF UPDATE, DEL
     THROW 51152, 'ASSISTANCE_IMMUTABLE', 1;
 GO
 
-CREATE TRIGGER dbo.TR_asd_reglas ON dbo.asistencia_dia AFTER INSERT AS
+/* ---- 6. Las reglas de la asistencia leen la lista (PROVISIONAL HASTA EL 0127: «el centro tiene el servicio de Centro de Día»). El resto de cada disparador queda como en 0116 a 0118. ---- */
+
+CREATE   TRIGGER dbo.TR_asd_reglas ON dbo.asistencia_dia AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
-    IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.centros c ON c.id = i.centro_id WHERE c.tipo_de_servicio <> N'CENTRO_DE_DIA' OR c.codigo = N'PLATAFORMA')
+    IF EXISTS (
+        SELECT 1 FROM inserted i JOIN dbo.centros c ON c.id = i.centro_id
+         WHERE c.codigo = N'PLATAFORMA'
+            OR NOT EXISTS (SELECT 1 FROM dbo.servicios_centro s WITH (FORCESEEK) WHERE s.centro_id = i.centro_id AND s.servicio_codigo = N'CENTRO_DE_DIA'))
         THROW 51150, 'ASSISTANCE_CENTER_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i JOIN dbo.residentes r ON r.centro_id = i.centro_id AND r.id = i.residente_id

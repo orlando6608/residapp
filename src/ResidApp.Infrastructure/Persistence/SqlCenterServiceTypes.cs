@@ -8,8 +8,9 @@ using ResidApp.Shared;
 namespace ResidApp.Infrastructure.Persistence;
 
 /// <summary>
-/// El tipo de servicio de un centro (ADR 0017, script 0113). La fuente de verdad es la columna <c>centros.tipo_de_servicio</c>, que la aplicación no puede escribir (DENY de columna): el único
-/// cambio es el procedimiento <c>corregir_tipo_servicio_centro</c>, que comprueba el ámbito de Plataforma y que el centro no tiene personas. <c>tipos_servicio_centro</c> es la constancia de solo añadir.
+/// El servicio de un centro (ADR 0017; desde el script 0126, ADR 0020). La fuente de verdad es la lista <c>servicios_centro</c>, que la aplicación no puede escribir (DENY): la escriben
+/// <c>fijar_servicio_inicial_centro</c> al crear el centro y <c>corregir_servicio_centro</c>, que comprueba el ámbito de Plataforma y que el centro no tiene personas. Hasta el 0127 un centro tiene un
+/// solo servicio. La constancia es <c>servicios_centro_constancia</c> y, de antes del 0126, <c>tipos_servicio_centro</c>, que ya no admite filas.
 /// «Tiene personas» lo contesta <c>centro_tiene_personas</c> (sí o no, nunca cuántas).
 /// </summary>
 public sealed class SqlCenterServiceTypes(SqlConnectionFactory connections) : ICenterServiceTypeRepository, ICenterServiceTypeDirectory
@@ -19,7 +20,7 @@ public sealed class SqlCenterServiceTypes(SqlConnectionFactory connections) : IC
         using var connection = await connections.OpenAsync(ct);
         var code = await connection.ExecuteScalarAsync<string?>(new CommandDefinition(
             """
-            SELECT center.tipo_de_servicio
+            SELECT (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = center.id)
               FROM dbo.cuentas account
               JOIN dbo.ambitos_perfil profile ON profile.cuenta_id = account.id AND profile.id = @ProfileScopeId AND profile.estado = 'ACTIVE' AND profile.revocado_en IS NULL
               JOIN dbo.centros center ON center.id = profile.centro_id AND center.codigo <> @PlatformCode
@@ -33,13 +34,16 @@ public sealed class SqlCenterServiceTypes(SqlConnectionFactory connections) : IC
         using var connection = await connections.OpenAsync(ct);
         await SqlPlatformCenterRepository.EnsureOperatorAsync(connection, null, access, ct);
         var current = await connection.QuerySingleOrDefaultAsync<string>(new CommandDefinition(
-            "SELECT tipo_de_servicio FROM dbo.centros WHERE id = @CenterId AND codigo <> @PlatformCode",
+            "SELECT service.servicio_codigo FROM dbo.servicios_centro service JOIN dbo.centros center ON center.id = service.centro_id AND center.codigo <> @PlatformCode WHERE service.centro_id = @CenterId",
             new { CenterId = centerId.Value, PlatformCode = PlatformCenter.Code }, cancellationToken: ct))
             ?? throw new DomainValidationException("CENTER_SERVICE_TYPE_CENTER_INVALID");
         var rows = (await connection.QueryAsync<HistoryRow>(new CommandDefinition(
             """
-            SELECT numero AS Number, tipo_codigo AS TypeCode, motivo_codigo AS Reason, cambiado_en AS ChangedAt
-              FROM dbo.tipos_servicio_centro WHERE centro_id = @CenterId ORDER BY numero DESC
+            SELECT numero AS Number, servicio_codigo AS TypeCode, motivo_codigo AS Reason, cambiado_en AS ChangedAt
+              FROM dbo.servicios_centro_constancia WHERE centro_id = @CenterId AND vigente = 1
+            UNION ALL
+            SELECT numero, tipo_codigo, motivo_codigo, cambiado_en FROM dbo.tipos_servicio_centro WHERE centro_id = @CenterId
+             ORDER BY ChangedAt DESC
             """, new { CenterId = centerId.Value }, cancellationToken: ct))).ToList();
         var hasPeople = await connection.ExecuteScalarAsync<bool>(new CommandDefinition(
             "EXEC dbo.centro_tiene_personas @CenterId", new { CenterId = centerId.Value }, cancellationToken: ct));
@@ -53,20 +57,13 @@ public sealed class SqlCenterServiceTypes(SqlConnectionFactory connections) : IC
         using var connection = await connections.OpenAsync(ct);
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         await SqlPlatformCenterRepository.EnsureOperatorAsync(connection, transaction, access, ct);
-        // Todo lo importante lo hace el procedimiento, con permisos del dueño: comprueba el ámbito de Plataforma, que el centro está vacío, deja la constancia y la auditoría. Si falla, se deshace todo.
+        // Todo lo importante lo hace el procedimiento, con permisos del dueño: comprueba el ámbito de Plataforma, que el centro está vacío, cambia la lista y el tipo de sus unidades, deja la constancia
+        // y la auditoría y, si deja de ser Centro de Día, apaga la asistencia. Si falla, se deshace todo.
         await connection.ExecuteAsync(new CommandDefinition(
-            "EXEC dbo.corregir_tipo_servicio_centro @CenterId, @Type, @ActorId",
+            "EXEC dbo.corregir_servicio_centro @CenterId, @Type, @ActorId",
             new { CenterId = centerId.Value, Type = type.ToCode(), ActorId = access.AccountId.Value }, transaction, cancellationToken: ct));
         transaction.Commit();
     }
-
-    /// <summary>La fila de alta de un centro nuevo (fila 1, motivo ALTA), dentro de la transacción de su creación y después de insertar el centro con ese mismo tipo.</summary>
-    internal static Task InsertCreationAsync(
-        SqlConnection connection, SqlTransaction transaction, CenterId centerId, CenterServiceType type, PlatformAccess access, DateTimeOffset occurredAt, CancellationToken ct) =>
-        connection.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO dbo.tipos_servicio_centro (id, centro_id, numero, tipo_codigo, motivo_codigo, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
-            VALUES (NEWID(), @CenterId, 1, @Type, 'ALTA', @ActorId, 'PLATAFORMA', @OccurredAt)
-            """, new { CenterId = centerId.Value, Type = type.ToCode(), ActorId = access.AccountId.Value, OccurredAt = occurredAt.UtcDateTime }, transaction, cancellationToken: ct));
 
     private sealed record HistoryRow(int Number, string TypeCode, string Reason, DateTime ChangedAt);
 }

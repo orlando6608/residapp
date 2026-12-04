@@ -464,7 +464,7 @@
       "permisos": [],
       "antes": [
         "Saber qué es: el **tipo de servicio** dice si el centro es una *Residencia* o un *Centro de Día*. Se elige al dar de alta el centro (ver PLA-02) y **no se cambia**.",
-        "Que sea una **corrección de un error de alta**: solo Plataforma puede hacerla, y **solo mientras el centro no tenga ninguna persona dada de alta** (ni residentes, de cualquier estado, ni familiares). La Administración del centro no puede.",
+        "Que sea una **corrección de un error de alta**: solo Plataforma puede hacerla, y **solo mientras el centro no tenga ninguna persona dada de alta** (ni residentes, de cualquier estado, ni familiares). Para pasar a *Centro de Día*, además, el centro no puede tener habitaciones activas. La Administración del centro no puede.",
         "Si el centro **ya tiene personas** y se eligió mal, no hay corrección posible: hay que crear un centro nuevo."
       ],
       "pasos": [
@@ -480,6 +480,7 @@
       "dudas": [
         { "p": "No sale «Corregir un error de alta», solo un aviso gris: «Este centro ya tiene personas dadas de alta…».", "r": "El centro ya tiene al menos un residente o un familiar, así que el tipo no se puede cambiar. Si se eligió mal, crea un centro nuevo." },
         { "p": "«El centro ya tiene personas dadas de alta (residentes o familiares): su tipo de servicio no se puede cambiar. Si se eligió mal, hay que crear un centro nuevo.»", "r": "Alguien dio de alta a una persona entre que abriste la pantalla y pulsaste el botón. No se ha cambiado nada." },
+        { "p": "«El centro tiene habitaciones activas, y un Centro de Día no tiene habitaciones: antes de corregirlo, la Administración del centro tiene que desactivarlas.»", "r": "Solo pasa al corregir de Residencia a Centro de Día. No se ha cambiado nada. Pide a la Administración del centro que inactive las habitaciones (en «Habitaciones y plazas» de cada unidad, botón «Inactivar»); después vuelve a pulsar «Cambiar a Centro de Día»." },
         { "p": "«El centro ya tiene ese tipo de servicio, o alguien lo ha cambiado mientras tanto: vuelve a cargar la pantalla.»", "r": "Recarga la ficha del centro: verás el tipo actual y su constancia." },
         { "p": "«Marca la casilla para confirmar la corrección del tipo de servicio.»", "r": "Falta la casilla de confirmación: márcala y vuelve a pulsar el botón." },
         { "p": "En «Tipo de servicio» solo sale «No se ha podido cargar el tipo de servicio. Vuelve a intentarlo.», sin «Tipo actual» ni «Constancia del tipo de servicio».", "r": "No se ha podido leer, así que ahora no se puede corregir: no significa que no haya constancia. Vuelve a abrir la ficha del centro." }
@@ -489,6 +490,7 @@
         "Tipo de servicio corregido. Queda en la auditoría del centro.",
         "Marca la casilla para confirmar la corrección del tipo de servicio.",
         "El centro ya tiene personas dadas de alta (residentes o familiares)",
+        "El centro tiene habitaciones activas, y un Centro de Día no tiene habitaciones",
         "No se ha podido cargar el tipo de servicio. Vuelve a intentarlo."
       ],
       "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },

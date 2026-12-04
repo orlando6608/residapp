@@ -33,10 +33,13 @@ CREATE TRIGGER dbo.TR_aup_immutable ON dbo.ausencias_programadas INSTEAD OF UPDA
     THROW 51152, 'ASSISTANCE_IMMUTABLE', 1;
 GO
 
-CREATE TRIGGER dbo.TR_aup_reglas ON dbo.ausencias_programadas AFTER INSERT AS
+CREATE   TRIGGER dbo.TR_aup_reglas ON dbo.ausencias_programadas AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
-    IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.centros c ON c.id = i.centro_id WHERE c.tipo_de_servicio <> N'CENTRO_DE_DIA' OR c.codigo = N'PLATAFORMA')
+    IF EXISTS (
+        SELECT 1 FROM inserted i JOIN dbo.centros c ON c.id = i.centro_id
+         WHERE c.codigo = N'PLATAFORMA'
+            OR NOT EXISTS (SELECT 1 FROM dbo.servicios_centro s WITH (FORCESEEK) WHERE s.centro_id = i.centro_id AND s.servicio_codigo = N'CENTRO_DE_DIA'))
         THROW 51150, 'ASSISTANCE_CENTER_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i JOIN dbo.residentes r ON r.centro_id = i.centro_id AND r.id = i.residente_id

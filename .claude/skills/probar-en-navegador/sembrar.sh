@@ -19,7 +19,8 @@ DECLARE @now DATETIME2(3) = SYSUTCDATETIME(), @acc UNIQUEIDENTIFIER = NEWID(), @
 BEGIN TRAN;
 INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@acc, N'$sujeto', 'ACTIVE', @now);
 INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en) VALUES (@cen, N'PRUEBA-NAVEGADOR-$sufijo', N'Residencia de prueba (navegador $sufijo)', 'ACTIVE', @now);
-INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en) VALUES (@uni, @cen, 'SUR', N'Unidad Sur', 'ACTIVE', @now);
+INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@cen, N'RESIDENCIA');
+INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio) VALUES (@uni, @cen, 'SUR', N'Unidad Sur', 'ACTIVE', @now, N'RESIDENCIA');
 INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id) VALUES (@sc, @acc, @cen, '$perfil', 'ACTIVE', @now, @acc);
 INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id) VALUES (NEWID(), @sc, @cen, @uni, @now, @acc);
 COMMIT;" > /dev/null

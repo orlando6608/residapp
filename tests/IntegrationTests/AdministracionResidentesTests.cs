@@ -54,7 +54,7 @@ public class AdministracionResidentesTests
         var unitId = Guid.NewGuid();
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         await connection.ExecuteAsync(
-            "INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en) VALUES (@unitId, @centerId, @code, @code, 'ACTIVE', SYSUTCDATETIME())",
+            "INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio) VALUES (@unitId, @centerId, @code, @code, 'ACTIVE', SYSUTCDATETIME(), (SELECT servicio_codigo FROM dbo.servicios_centro WHERE centro_id = @centerId))",
             new { unitId, centerId = centerId.Value, code = $"TEST-UNIT-{unitId:N}"[..30] });
         return UnitId.From(unitId);
     }

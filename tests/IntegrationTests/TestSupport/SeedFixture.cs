@@ -41,14 +41,17 @@ internal static class SeedFixture
 
         if (centerId is null)
         {
+            // El centro y su servicio van juntos o no van (script 0126): un centro sin servicio rompería la lista de centros de Plataforma de las demás pruebas.
+            using var transaction = connection.BeginTransaction();
             await connection.ExecuteAsync(
-                "INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en) VALUES (@id, @code, @code, 'ACTIVE', @now)",
-                new { id = resolvedCenterId, code = $"TEST-CENTER-{suffix}", now });
+                "INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en) VALUES (@id, @code, @code, 'ACTIVE', @now); INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@id, N'RESIDENCIA')",
+                new { id = resolvedCenterId, code = $"TEST-CENTER-{suffix}", now }, transaction);
+            transaction.Commit();
         }
         if (unitId is null)
         {
             await connection.ExecuteAsync(
-                "INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en) VALUES (@id, @centerId, @code, @code, 'ACTIVE', @now)",
+                "INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio) VALUES (@id, @centerId, @code, @code, 'ACTIVE', @now, (SELECT servicio_codigo FROM dbo.servicios_centro WHERE centro_id = @centerId))",
                 new { id = resolvedUnitId, centerId = resolvedCenterId, code = $"TEST-UNIT-{suffix}", now });
         }
 

@@ -25,7 +25,7 @@ public static class CenterServiceTypeDisplay
     /// <summary>El motivo de una fila de la constancia: el alta o la corrección de un error de alta (lista cerrada, sin texto libre).</summary>
     public static string ReasonOfCode(string code) => code switch
     {
-        "ALTA" => "Alta del centro",
+        "ALTA" or "ALTA_CENTRO" => "Alta del centro",
         "ERROR_DE_ALTA" => "Corrección de un error de alta",
         _ => code,
     };

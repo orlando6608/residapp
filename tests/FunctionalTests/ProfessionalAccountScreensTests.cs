@@ -556,8 +556,8 @@ public class ProfessionalAccountScreensTests : IClassFixture<ResidentsFlowTests.
         var secondUnit = Guid.NewGuid();
         using var connection = await new SqlConnectionFactory(ResidentsFlowTests.WebAppFactory.TestConnectionString).OpenAsync();
         await connection.ExecuteAsync("""
-            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en)
-            SELECT @secondUnit, centro_id, @code, @code, 'ACTIVE', SYSUTCDATETIME() FROM dbo.unidades WHERE id = @unitId;
+            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
+            SELECT @secondUnit, centro_id, @code, @code, 'ACTIVE', SYSUTCDATETIME(), tipo_de_servicio FROM dbo.unidades WHERE id = @unitId;
             INSERT INTO dbo.administraciones_principales_cambios (id, centro_id, ambito_perfil_id, numero, principal, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
             SELECT NEWID(), centro_id, id, 1, 1, cuenta_id, 'ADMINISTRACION', SYSUTCDATETIME() FROM dbo.ambitos_perfil WHERE cuenta_id = @accountId;
             """, new { secondUnit, code = $"SEGUNDA-{secondUnit:N}"[..20], unitId = admin.UnitId, accountId = admin.AccountId });
@@ -991,7 +991,8 @@ public class ProfessionalAccountScreensTests : IClassFixture<ResidentsFlowTests.
         await connection.ExecuteAsync("""
             INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@accountId, @externalSubject, 'ACTIVE', @now);
             INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en) VALUES (@centerId, @centerCode, @centerCode, 'ACTIVE', @now);
-            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en) VALUES (@unitId, @centerId, @unitCode, @unitCode, 'ACTIVE', @now);
+            INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@centerId, N'RESIDENCIA');
+            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio) VALUES (@unitId, @centerId, @unitCode, @unitCode, 'ACTIVE', @now, (SELECT servicio_codigo FROM dbo.servicios_centro WHERE centro_id = @centerId));
             INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
             VALUES (@profileScopeId, @accountId, @centerId, @profileCode, 'ACTIVE', @now, @accountId);
             INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)

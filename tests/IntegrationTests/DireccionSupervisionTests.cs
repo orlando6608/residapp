@@ -185,7 +185,7 @@ public class DireccionSupervisionTests
             using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
             {
                 await connection.ExecuteAsync("""
-                    INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en) VALUES (@unit, @center, @code, @code, 'ACTIVE', SYSUTCDATETIME());
+                    INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio) VALUES (@unit, @center, @code, @code, 'ACTIVE', SYSUTCDATETIME(), (SELECT servicio_codigo FROM dbo.servicios_centro WHERE centro_id = @center));
                     IF @inScope = 1
                         INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
                         VALUES (NEWID(), @scope, @center, @unit, SYSUTCDATETIME(), @account);

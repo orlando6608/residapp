@@ -25,7 +25,7 @@ public sealed class SqlAccessInvitationRepository(SqlConnectionFactory connectio
                CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.credenciales credential WHERE credential.cuenta_id = account.id
                                         AND credential.hash_contrasena IS NOT NULL) THEN 1 ELSE 0 END AS BIT) AS HasPassword,
                center.nombre_visible AS CenterName,
-               CASE WHEN center.codigo = N'PLATAFORMA' THEN NULL ELSE center.tipo_de_servicio END AS ServiceTypeCode
+               CASE WHEN center.codigo = N'PLATAFORMA' THEN NULL ELSE (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = center.id) END AS ServiceTypeCode
           FROM dbo.cuentas account WITH (UPDLOCK, ROWLOCK)
           JOIN dbo.centros center ON center.id = @CenterId
         """;

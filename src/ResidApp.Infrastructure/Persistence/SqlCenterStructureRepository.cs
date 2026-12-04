@@ -57,8 +57,12 @@ public sealed class SqlCenterStructureRepository(SqlConnectionFactory connection
 
         var occurredAt = DateTimeOffset.UtcNow;
         await connection.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en)
-            VALUES (@UnitId, @CenterId, @Code, @Name, 'ACTIVE', @OccurredAt);
+            -- En un centro con un solo servicio la unidad lo toma sola (ADR 0020, punto 4), con su línea de alta en el mismo instante que la unidad.
+            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
+            VALUES (@UnitId, @CenterId, @Code, @Name, 'ACTIVE', @OccurredAt,
+                    (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = @CenterId));
+            INSERT INTO dbo.tipos_servicio_unidad (id, centro_id, unidad_id, numero, tipo_codigo, motivo_codigo, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+            SELECT NEWID(), centro_id, id, 1, tipo_de_servicio, N'ALTA', @ActorId, N'ADMINISTRACION', creado_en FROM dbo.unidades WHERE id = @UnitId;
 
             INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
             VALUES (NEWID(), @ProfileScopeId, @CenterId, @UnitId, @OccurredAt, @ActorId);

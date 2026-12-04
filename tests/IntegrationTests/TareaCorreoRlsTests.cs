@@ -202,17 +202,23 @@ public sealed class TareaCorreoRlsTests
     [Fact]
     public async Task ElRolDeLaTarea_NoLeeNiCambiaElTipoDeServicioDeUnCentro()
     {
-        // Script 0113 (ADR 0017): el tipo de servicio, su constancia y los procedimientos que lo leen y lo corrigen no se conceden a la tarea de correo. Cuando la fase 5c lo necesite será otro script con su lectura.
+        // Scripts 0113 y 0126 (ADR 0017 y 0020): el tipo de servicio (la lista del centro y el tipo de cada unidad), sus constancias y los procedimientos que lo leen, lo fijan y lo corrigen no se
+        // conceden a la tarea de correo. Cuando la fase 5c lo necesite será otro script con su lectura.
         var setup = await SeedAsync("Residente Tarea Correo Tipo");
         using var task = await OpenAsAsync(TaskUser);
 
         foreach (var sql in new[]
         {
-            "SELECT tipo_de_servicio FROM dbo.centros",
+            "SELECT * FROM dbo.servicios_centro",
+            "SELECT * FROM dbo.servicios_centro_constancia",
             "SELECT * FROM dbo.tipos_servicio_centro",
-            "UPDATE dbo.centros SET tipo_de_servicio = N'CENTRO_DE_DIA' WHERE 1 = 0",
+            "SELECT * FROM dbo.tipos_servicio_unidad",
+            "SELECT tipo_de_servicio FROM dbo.unidades",
+            "INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (NEWID(), N'RESIDENCIA')",
+            "UPDATE dbo.unidades SET tipo_de_servicio = N'CENTRO_DE_DIA' WHERE 1 = 0",
             $"EXEC dbo.centro_tiene_personas '{setup.CenterId}'",
-            $"EXEC dbo.corregir_tipo_servicio_centro '{setup.CenterId}', N'CENTRO_DE_DIA', '{Guid.NewGuid()}'",
+            $"EXEC dbo.fijar_servicio_inicial_centro '{setup.CenterId}', N'CENTRO_DE_DIA', '{Guid.NewGuid()}'",
+            $"EXEC dbo.corregir_servicio_centro '{setup.CenterId}', N'CENTRO_DE_DIA', '{Guid.NewGuid()}'",
         })
         {
             await AssertDeniedAsync(task, sql);

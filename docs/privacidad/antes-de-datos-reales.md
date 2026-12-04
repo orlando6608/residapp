@@ -331,6 +331,17 @@ Admisible: la zona de un centro y los recuentos de lo afectado **no son datos pe
 - **A validar con ingeniería y CJ:** cómo se muestran las horas históricas tras un cambio de ubicación, y que un informe firmado no cambie de hora al reimprimirse.
 - **Una zona fuera de España no se añade al catálogo sin su propio estudio** (apartado 18).
 
+## 20. Tipo de servicio de cada unidad (ADR 0020, script `0126`; lecturas de `dpo-residapp` del 2026-12-04 en `unidades-dos-tipos-lectura-dpo.md` y `script-0126-lectura-dpo.md`)
+
+El `0126` pasa el tipo de servicio del centro a cada unidad y a una lista de servicios del centro. Hasta el `0127` cada centro tiene exactamente uno, y lo impone la base. No trata datos nuevos de residentes.
+
+- **Plazo de conservación** de `servicios_centro_constancia`, `tipos_servicio_unidad` y `tipos_servicio_centro` (cerrada desde el `0126`): sin decidir, el mismo que `modulos_centro` (`expurgo-y-supresion.md`, apartado 1.5).
+- **A validar por el DPO real o abogado:** que para el servicio inicial basta la instrucción del contrato y del alta del centro, sin una petición aparte (RGPD art. 28.3.a), y cómo recoge el contrato los servicios; y que apagar la asistencia al corregir el servicio de un centro, que hace Plataforma, queda dentro de la instrucción del responsable.
+- **Qué ve Plataforma:** la constancia de los servicios de todos los centros, con la cuenta del operador (como en `modulos_centro`), y de la constancia del tipo de cada unidad solo las líneas que firma Plataforma (Orlando, 2026-12-04). Nunca personas ni ocupación.
+- **Con cada centro, antes de datos reales:** comprobar que no usa ya una unidad de una «Residencia» como unidad de día. Una vez ocupada, ya no se podría corregir (ADR 0020, «Decidido antes del script `0126`», punto 1).
+- **Comprobar solo con lecturas:** que todo centro salvo el reservado tiene exactamente un servicio en la lista y que todo centro creado después del `0126` tiene su línea `ALTA_CENTRO` (segunda lectura del DPO).
+- **Ningún centro con dos servicios** hasta que estén las reglas por persona del `0127`, con su propia lectura del DPO.
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)
