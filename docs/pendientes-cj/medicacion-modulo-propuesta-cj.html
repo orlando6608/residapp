@@ -1,7 +1,8 @@
 <!doctype html>
 <!--
-  Documento para CJ, solo de lectura: no lleva preguntas, ni data-doc, ni script de respuestas (como las páginas de flujo).
-  Las preguntas sobre el módulo de medicación irán en otro documento. Cómo funciona la carpeta: docs/pendientes-cj/README.md.
+  Documento para CJ. Se abre en el navegador (no hace falta editar este código). No lleva preguntas cerradas: bajo cada pieza hay un
+  recuadro opcional para su opinión, ideas o recomendaciones, que se guarda solo en el servidor como el resto de documentos
+  (api/respuestas/). Las preguntas concretas sobre el módulo irán en otro documento. Cómo funciona: docs/pendientes-cj/README.md.
   Análisis de ingeniería que lo respalda: docs/producto/modulo-medicacion-analisis.md.
 -->
 <html lang="es">
@@ -169,14 +170,54 @@
 
   footer { color: var(--muted); font-size: 0.88rem; border-top: 1px solid var(--rule); padding-top: 16px; display: flex; flex-direction: column; gap: 8px; }
 
+  /* Cómo usar el documento: pasos */
+  .howto { display: flex; flex-direction: column; gap: 12px; }
+  .steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .steps li { background: var(--accent-soft); border: 1px solid var(--rule); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+  .steps .step-n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-family: var(--serif); font-weight: 600; }
+  .steps strong { font-size: 1.02rem; }
+  .steps span { font-size: 0.93rem; }
+  @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
+
+  /* Recuadro de opinión de CJ: lo guarda el script del final (cada [data-q] es una respuesta; vale cualquier texto escrito). */
+  .q { border-top: 1px dashed var(--rule); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .q.solo { border-top: 0; padding-top: 0; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.95rem; color: var(--muted); }
+  .field strong { color: var(--ink); }
+  textarea {
+    font: inherit; font-size: 1rem; color: var(--ink);
+    background: var(--blank); border: 1px solid var(--blank-rule); border-radius: 4px;
+    padding: 8px 10px; width: 100%; box-sizing: border-box; min-height: 4.5em; resize: vertical;
+  }
+  textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .q[data-done] textarea { border-color: var(--ok-rule); }
+
+  /* Nota de ingeniería: lo que ingeniería responde a un comentario (fichero .notas.json del documento); solo lectura. */
+  .nota-ing { background: var(--surface); border: 1px solid var(--accent); border-left-width: 4px; padding: 8px 12px; border-radius: 4px; margin: 10px 0 0; font-size: 0.95rem; }
+  .nota-ing strong { display: block; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+  .nota-ing p { margin: 0; white-space: pre-line; }
+
+  /* Barra fija de guardado */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--rule); box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08); padding: 10px 16px; }
+  .bar-in { max-width: 880px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .progress { display: flex; flex-direction: column; gap: 4px; min-width: 170px; }
+  .progress #avance { font-weight: 600; font-size: 0.95rem; }
+  .meter { height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+  .meter span { display: block; height: 100%; width: 0; background: var(--ok-rule); transition: width 0.2s; }
+  .estado { flex: 1 1 260px; font-size: 0.9rem; color: var(--muted); }
+  .estado.error { color: var(--danger); font-weight: 600; }
+  .estado.ok { color: var(--ok-ink); }
+  .page { padding-bottom: 160px; }
+  @media (max-width: 640px) { .page { padding-bottom: 240px; } }
+
   @media print {
-    .toc, .back { display: none; }
+    .toc, .back, .bar, .howto { display: none; }
     .page { padding-bottom: 24px; }
     .pieza { break-inside: avoid; }
   }
 </style>
 </head>
-<body>
+<body data-doc="medicacion-modulo-propuesta-cj" data-version="2026-12-04">
 
 <div class="page">
   <header>
@@ -185,18 +226,33 @@
       <a href="index.html">Documentos para CJ</a>
       <a href="/">Volver a ResidApp</a>
     </nav>
-    <p class="eyebrow">ResidApp · Producto · Para leer, sin preguntas</p>
+    <p class="eyebrow">ResidApp · Producto · Pendiente de CJ</p>
     <h1>La medicación en ResidApp: cómo podría ser un módulo</h1>
     <p class="lead prose">
-      Hoy ResidApp no prescribe ni registra la administración de la medicación: solo guarda la lista informativa de la ficha de antecedentes. Orlando está estudiando un <strong>módulo de medicación</strong> (catálogo oficial de medicamentos, tratamiento de cada residente, hoja de administración de las tomas y, quizá, stock y estupefacientes). Aquí te contamos cómo lo haríamos, pieza a pieza, y <strong>por qué</strong>. Léelo comparándolo con lo que tú tienes pensado: qué sobra, qué falta y qué harías de otra manera.
+      Hoy ResidApp no prescribe ni registra la administración de la medicación: solo guarda la lista informativa de la ficha de antecedentes. Orlando está estudiando un <strong>módulo de medicación</strong> (catálogo oficial de medicamentos, tratamiento de cada residente, hoja de administración de las tomas y, quizá, stock y estupefacientes). Aquí te contamos cómo lo haríamos, pieza a pieza, y <strong>por qué</strong>. Léelo comparándolo con lo que tú tienes pensado y, debajo de cada pieza, escribe tu opinión, tus ideas o tus recomendaciones.
     </p>
   </header>
 
   <div class="keyfacts" role="list">
     <div role="listitem"><span class="k">Qué cambia ya</span><span>Nada. Es una propuesta: no hay nada construido ni decidido.</span></div>
-    <div role="listitem"><span class="k">Cuánto lleva</span><span>Unos 20 minutos de lectura.</span></div>
-    <div role="listitem"><span class="k">Preguntas</span><span>Ninguna aquí. Te llegarán en otro documento, cuando lo hayas leído.</span></div>
+    <div role="listitem"><span class="k">Cuánto lleva</span><span>Unos 20 minutos de lectura, más lo que quieras escribir.</span></div>
+    <div role="listitem"><span class="k">Tu opinión</span><span>Sin preguntas cerradas: debajo de cada pieza hay un recuadro para lo que tú tenías pensado. Nada es obligatorio.</span></div>
   </div>
+
+  <section class="howto" aria-labelledby="como">
+    <h2 id="como">Cómo usar este documento</h2>
+    <ol class="steps">
+      <li><span class="step-n">1</span><strong>Lee cada pieza</strong>
+        <span>Qué proponemos, por qué y qué dejamos fuera. Empieza por la tabla del apartado 2 si quieres verlo todo de un vistazo.</span></li>
+      <li><span class="step-n">2</span><strong>Escribe en el recuadro</strong>
+        <span>Debajo de cada pieza puedes escribir tu opinión, tus ideas o tus recomendaciones: qué tenías pensado tú, qué cambiarías, qué sobra o qué falta. Puedes dejar en blanco lo que te parezca bien.</span></li>
+      <li><span class="step-n">3</span><strong>No hay que enviar nada</strong>
+        <span>Se guarda solo en el servidor unos segundos después de escribir, y puedes seguir otro día. Las preguntas concretas te llegarán en otro documento.</span></li>
+    </ol>
+    <p class="prose meta">
+      No escribas datos personales reales de residentes, familiares ni profesionales: usa «un residente» o iniciales inventadas.
+    </p>
+  </section>
 
   <nav class="toc" aria-label="Contenido">
     <a href="#hoy">1. Lo que hay hoy en ResidApp</a>
@@ -205,7 +261,8 @@
     <a href="#modulo">4. Por qué un módulo opcional y no algo de todos los centros</a>
     <a href="#cambia">5. Lo que cambia para ResidApp aunque no haya alertas</a>
     <a href="#despues">6. Lo que te preguntaremos después</a>
-    <a href="#glosario">7. Palabras que conviene aclarar</a>
+    <a href="#tuyo">7. Lo que tú tenías pensado y no aparece aquí</a>
+    <a href="#glosario">8. Palabras que conviene aclarar</a>
   </nav>
 
   <section id="hoy" aria-labelledby="h-hoy">
@@ -250,6 +307,9 @@
       <p><span class="lbl">Por qué así.</span> Lo comprobamos en el documento técnico oficial de la Agencia: no pide registro ni clave y da exactamente esos datos. ResidApp guardaría <strong>su propia copia</strong>, actualizada cada día con los cambios que publica la Agencia, en vez de consultarla a cada letra: así la búsqueda funciona aunque su web falle y no sale nada de ResidApp hacia fuera.</p>
       <p><span class="lbl">Lo que no hace.</span> No recomienda, no sugiere alternativas ni compara fármacos: solo ayuda a escribir bien el que ha elegido el profesional.</p>
       <p class="meta">Falta por comprobar: las condiciones de reutilización del catálogo (el documento técnico no las menciona).</p>
+      <div class="q" data-q="3.1" data-pregunta="3.1 Catálogo oficial de medicamentos: tu opinión">
+        <label class="field"><span><strong>Tu opinión, ideas o recomendaciones sobre el catálogo</strong> (opcional): qué tenías pensado tú, qué cambiarías o qué falta.</span><textarea data-field="texto" rows="3"></textarea></label>
+      </div>
     </div>
 
     <div class="pieza" id="p-tratamiento">
@@ -271,6 +331,9 @@
       <p><span class="lbl">Qué es «la verdad».</span> La receta electrónica sigue siendo lo que la farmacia usa para dispensar. ResidApp sería la <strong>hoja de tratamiento del centro</strong>. Si un centro ya la lleva en otro programa, no debería tener una segunda copia en ResidApp: ese centro, simplemente, no activaría el módulo.</p>
       <p><span class="lbl">Indicaciones y tratamiento.</span> Proponemos que las indicaciones sigan como hoy para las órdenes puntuales de un episodio, y que todo lo que sea <em>tratamiento</em> (también un antibiótico de unos días) vaya al tratamiento activo, para que salga en las tomas.</p>
       <p class="context"><strong>A tener en cuenta.</strong> Un «si precisa» de un psicofármaco para la agitación puede ser una <strong>sujeción química</strong>. La Ley 39/2006 reconoce el derecho a una atención libre de sujeciones, también farmacológicas o químicas, y exige que cualquier sujeción tenga un procedimiento documentado con prescripción médica no genérica. Por eso proponemos que el motivo de cada «si precisa» sea siempre obligatorio. Cómo tratarlo en la pauta lo decides tú.</p>
+      <div class="q" data-q="3.2" data-pregunta="3.2 Tratamiento activo de cada residente: tu opinión">
+        <label class="field"><span><strong>Tu opinión, ideas o recomendaciones sobre el tratamiento activo</strong> (opcional): qué tenías pensado tú, qué cambiarías o qué falta.</span><textarea data-field="texto" rows="3"></textarea></label>
+      </div>
     </div>
 
     <div class="pieza" id="p-hoja">
@@ -299,12 +362,18 @@
         <div class="mock-row"><span>Paracetamol 1 g · <em>si precisa: dolor</em> · intervalo y máximo escritos por el médico</span><span><span class="fake-btn">Dar «si precisa»</span></span></div>
         <div class="mock-row"><span class="cap">Antes de marcar, comprueba la foto y el nombre.</span><span class="fake-btn">Todo administrado</span></div>
       </div>
+      <div class="q" data-q="3.3" data-pregunta="3.3 Hoja de administración de las tomas: tu opinión">
+        <label class="field"><span><strong>Tu opinión, ideas o recomendaciones sobre la hoja de administración</strong> (opcional): qué tenías pensado tú, qué cambiarías o qué falta.</span><textarea data-field="texto" rows="3"></textarea></label>
+      </div>
     </div>
 
     <div class="pieza" id="p-alergias">
       <p class="veredicto">Propuesta: sí</p>
       <h3>3.4 Alergias siempre a la vista</h3>
       <p>En la pantalla de prescribir y en la de administrar, las alergias e intolerancias de la ficha aparecen arriba, destacadas, tal como están escritas. Si no se han podido cargar, la pantalla lo dice («No se han podido cargar las alergias») y no se comporta como si no hubiera. Es la mayor parte de la seguridad que daría una alerta, <strong>sin que el programa compare nada</strong>.</p>
+      <div class="q" data-q="3.4" data-pregunta="3.4 Alergias siempre a la vista: tu opinión">
+        <label class="field"><span><strong>Tu opinión, ideas o recomendaciones sobre las alergias a la vista</strong> (opcional): qué tenías pensado tú, qué cambiarías o qué falta.</span><textarea data-field="texto" rows="3"></textarea></label>
+      </div>
     </div>
 
     <div class="pieza no" id="p-alertas">
@@ -317,30 +386,45 @@
         <li><strong>Las alergias están en texto libre</strong>, así que no se pueden cruzar con seguridad. Habría que reescribirlas con código, y las fichas ya rellenadas quedarían sin cruzar. Un cruce que no avisa parece decir «no hay alergia», y eso es peor que no tener cruce.</li>
       </ol>
       <p><span class="lbl">Lo que proponemos en su lugar.</span> Las alergias siempre a la vista (pieza 3.4) y, si un día se quiere dar el paso, primero una valoración escrita de una persona experta en productos sanitarios.</p>
+      <div class="q" data-q="3.5" data-pregunta="3.5 Alertas y comprobaciones automáticas: tu opinión">
+        <label class="field"><span><strong>Tu opinión, ideas o recomendaciones sobre las alertas</strong> (opcional): qué tenías pensado tú, qué cambiarías o qué falta.</span><textarea data-field="texto" rows="3"></textarea></label>
+      </div>
     </div>
 
     <div class="pieza despues" id="p-stock">
       <p class="veredicto">Propuesta: más adelante, como módulo aparte</p>
       <h3>3.6 Stock, pedidos a la farmacia y SPD</h3>
       <p>Calcular los días de medicación que quedan y preparar el pedido semanal es útil, pero es <strong>logística</strong>: exige saber lo que hay en el centro de cada fármaco y descontar cada toma. Un pedido por residente, además, comunica datos de salud a la farmacia, que pasaría a ser un destinatario nuevo, con su contrato y su información a las familias. El SPD (los blísteres semanales) lo prepara la farmacia comunitaria como servicio suyo. Proponemos dejarlo para después de la hoja de administración y, si se hace, contar <strong>por producto y no por residente</strong> siempre que se pueda.</p>
+      <div class="q" data-q="3.6" data-pregunta="3.6 Stock, pedidos a la farmacia y SPD: tu opinión">
+        <label class="field"><span><strong>Tu opinión, ideas o recomendaciones sobre el stock, los pedidos y el SPD</strong> (opcional): qué tenías pensado tú, qué cambiarías o qué falta.</span><textarea data-field="texto" rows="3"></textarea></label>
+      </div>
     </div>
 
     <div class="pieza no" id="p-estupefacientes">
       <p class="veredicto">Propuesta: no</p>
       <h3>3.7 Libro de estupefacientes</h3>
       <p>El libro de contabilidad de estupefacientes es un <strong>libro oficial</strong>: según la Agencia, lo deben llevar quienes fabrican, distribuyen o dispensan estupefacientes; puede ser electrónico, pero tiene que estar <strong>autorizado por la administración sanitaria</strong>. ResidApp no debería presentarse como ese libro. La hoja de administración ya deja constancia de cada dosis de morfina o de fentanilo dada, igual que de cualquier otro fármaco, con quién y cuándo. Si una residencia con depósito de medicamentos está obligada a llevar su propio control, falta por comprobar.</p>
+      <div class="q" data-q="3.7" data-pregunta="3.7 Libro de estupefacientes: tu opinión">
+        <label class="field"><span><strong>Tu opinión, ideas o recomendaciones sobre los estupefacientes</strong> (opcional): qué tenías pensado tú, qué cambiarías o qué falta.</span><textarea data-field="texto" rows="3"></textarea></label>
+      </div>
     </div>
 
     <div class="pieza no" id="p-dictado">
       <p class="veredicto">Propuesta: no</p>
       <h3>3.8 Dictado por voz en la ronda</h3>
       <p>Dictar «el residente rechaza el omeprazol, resto administrado» y que el programa lo convierta en anotaciones es tentador, pero un error al entender el nombre de un fármaco, o un «administrado» que no lo fue, es un error de medicación. Además, el dictado actual usa un servicio externo de inteligencia artificial al que no se envían nombres de residentes, y la IA solo está aprobada para un uso concreto (los cambios del día). Proponemos no incluirlo.</p>
+      <div class="q" data-q="3.8" data-pregunta="3.8 Dictado por voz en la ronda: tu opinión">
+        <label class="field"><span><strong>Tu opinión, ideas o recomendaciones sobre el dictado</strong> (opcional): qué tenías pensado tú, qué cambiarías o qué falta.</span><textarea data-field="texto" rows="3"></textarea></label>
+      </div>
     </div>
 
     <div class="pieza despues" id="p-nfc">
       <p class="veredicto">Propuesta: más adelante</p>
       <h3>3.9 Pegatina NFC en la cama</h3>
       <p>La propuesta original habla de «RFID»; en un móvil o una tableta es <strong>NFC</strong> (acercar el aparato a una pegatina). ResidApp ya tiene prevista una pegatina segura en la cama para abrir la ficha del residente, pero no está construida, solo funciona en móviles Android (no en iPhone) e <strong>identifica la cama, no a la persona</strong>. Si las tomas de las comidas se dan en el comedor, no ayudaría. Mientras tanto, la identificación es la foto y el nombre en la pantalla.</p>
+      <div class="q" data-q="3.9" data-pregunta="3.9 Pegatina NFC en la cama: tu opinión">
+        <label class="field"><span><strong>Tu opinión, ideas o recomendaciones sobre la identificación del residente</strong> (opcional): qué tenías pensado tú, qué cambiarías o qué falta.</span><textarea data-field="texto" rows="3"></textarea></label>
+      </div>
     </div>
   </section>
 
@@ -353,6 +437,9 @@
         <li><strong>La pieza ya existe.</strong> ResidApp tiene un interruptor de módulos por centro: si el centro lo tiene activado, se usa; si lo apaga, lo registrado se sigue pudiendo consultar, pero no se escribe nada nuevo.</li>
         <li><strong>Lo que el interruptor no arregla:</strong> lo de producto sanitario. Por eso las alertas se quedan fuera, aunque el módulo sea opcional.</li>
       </ul>
+      <div class="q" data-q="4" data-pregunta="4. Módulo opcional: tu opinión">
+        <label class="field"><span><strong>Tu opinión, ideas o recomendaciones sobre que sea un módulo opcional</strong> (opcional): qué tenías pensado tú, qué cambiarías o qué falta.</span><textarea data-field="texto" rows="3"></textarea></label>
+      </div>
     </div>
   </section>
 
@@ -371,7 +458,7 @@
   <section id="despues" aria-labelledby="h-despues">
     <h2 id="h-despues">6. Lo que te preguntaremos después</h2>
     <div class="stack prose">
-      <p>Para que lo vayas pensando. No hace falta que lo contestes aquí: irá en un documento de preguntas.</p>
+      <p>Para que lo vayas pensando. No hace falta que lo contestes aquí: irá en un documento de preguntas. Si ya tienes algo que decir sobre alguno, escríbelo en el recuadro de la pieza o en el del apartado 7.</p>
       <ol>
         <li>Si quieres abrir ResidApp a la medicación y si lo ves así, por piezas.</li>
         <li>Si la hoja de ResidApp sería la hoja de tratamiento oficial del centro.</li>
@@ -388,8 +475,16 @@
     </div>
   </section>
 
+  <section id="tuyo" aria-labelledby="h-tuyo">
+    <h2 id="h-tuyo">7. Lo que tú tenías pensado y no aparece aquí</h2>
+    <p class="prose">Si tenías en mente algo que no sale en ninguna pieza (otra función, otra forma de organizarlo, una prioridad distinta), cuéntalo aquí. También vale cualquier recomendación general.</p>
+    <div class="q solo" data-q="7" data-pregunta="7. Lo que no aparece: tu opinión">
+      <label class="field"><span><strong>Tu opinión, ideas o recomendaciones sobre todo el módulo</strong> (opcional): qué tenías pensado tú, qué cambiarías o qué falta.</span><textarea data-field="texto" rows="3"></textarea></label>
+    </div>
+  </section>
+
   <section id="glosario" aria-labelledby="h-glosario">
-    <h2 id="h-glosario">7. Palabras que conviene aclarar</h2>
+    <h2 id="h-glosario">8. Palabras que conviene aclarar</h2>
     <dl class="glosario prose">
       <dt>CIMA</dt><dd>El centro de información de medicamentos de la Agencia Española de Medicamentos y Productos Sanitarios (AEMPS): su catálogo público de medicamentos autorizados.</dd>
       <dt>Código nacional</dt><dd>El número que identifica cada presentación de un medicamento en España (el de la caja).</dd>
@@ -410,5 +505,228 @@
   </footer>
 </div>
 
+<div class="bar" role="region" aria-label="Estado de las respuestas">
+  <div class="bar-in">
+    <div class="progress"><span id="avance">0 respondidas</span><span class="meter" aria-hidden="true"><span id="medidor"></span></span></div>
+    <p class="estado" id="estado" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+/* Cuestionario de CJ: el mismo script en todos los documentos de docs/pendientes-cj (ver README.md). Las respuestas se guardan solas en el servidor. */
+(function () {
+  "use strict";
+  var DOC = document.body.dataset.doc;
+  var VERSION = document.body.dataset.version;
+  var API = "api/respuestas/" + DOC;
+  var KEY = "residapp-pendientes-cj:" + DOC;
+  var questions = Array.prototype.slice.call(document.querySelectorAll("[data-q]"));
+  var estado = document.getElementById("estado");
+  var dirty = false;      // hay cambios que aún no están en el servidor
+  var savedAt = null;     // cuándo se guardó por última vez en el servidor
+  var ready = false;      // ya se ha leído lo que hay en el servidor: hasta entonces no se guarda nada (no se pisa lo guardado con una página vacía)
+  var failed = "";        // por qué falló el último guardado ("" si no falló)
+  var rev = 0;            // número de cambio: si cambia mientras se guarda, queda algo por guardar
+  var timer = null;
+  var saving = false;
+
+  function clean(el) { return el ? el.textContent.replace(/\s+/g, " ").trim() : ""; }
+  function fieldsOf(q) { return Array.prototype.slice.call(q.querySelectorAll("[data-field]")); }
+  function valueOf(f) { return f.type === "checkbox" ? f.checked : f.value.trim(); }
+  function when(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
+  }
+
+  function read(q) {
+    var r = { pregunta: q.dataset.pregunta || clean(q.querySelector(".q-title")) };
+    if (q.querySelector("input[type=radio]")) {
+      var c = q.querySelector("input[type=radio]:checked");
+      r.opcion = c ? c.value : "";
+      r.textoOpcion = c ? clean(c.closest(".choice").querySelector(".txt")) : "";
+    }
+    fieldsOf(q).forEach(function (f) { r[f.dataset.field] = valueOf(f); });
+    // Respondida: con una opción elegida o con cualquier campo escrito (CJ puede contestar con sus palabras).
+    r.respondida = !!r.opcion || fieldsOf(q).some(function (f) { var v = valueOf(f); return v !== "" && v !== false; });
+    return r;
+  }
+
+  function collect() {
+    var respuestas = {}, done = 0;
+    questions.forEach(function (q) {
+      var r = read(q);
+      if (r.respondida) done++;
+      respuestas[q.dataset.q] = r;
+    });
+    return { documento: DOC, cuestionario: VERSION, guardado: new Date().toISOString(),
+             respondidas: done, total: questions.length, respuestas: respuestas };
+  }
+
+  function apply(data) {
+    var rs = (data && data.respuestas) || {};
+    questions.forEach(function (q) {
+      var r = rs[q.dataset.q];
+      if (!r) return;
+      q.querySelectorAll("input[type=radio]").forEach(function (i) { i.checked = i.value === r.opcion; });
+      fieldsOf(q).forEach(function (f) {
+        var v = r[f.dataset.field];
+        if (f.type === "checkbox") f.checked = v === true; else f.value = typeof v === "string" ? v : "";
+      });
+    });
+  }
+
+  function say(kind, text) {
+    estado.className = "estado" + (kind ? " " + kind : "");
+    estado.textContent = text;
+  }
+
+  function status() {
+    if (failed) say("error", failed);
+    else if (!ready) say("", "Comprobando lo que ya tienes guardado…");
+    else if (dirty) say("", "Guardando…");
+    else if (savedAt) say("ok", "Guardado en el servidor (" + when(savedAt) + ").");
+    else say("", "Lo que marques se guarda solo.");
+  }
+
+  function store(data) {
+    try { localStorage.setItem(KEY, JSON.stringify({ borrador: data, sinGuardar: dirty, ficheroGuardado: savedAt })); } catch (e) { /* sin almacenamiento local */ }
+  }
+
+  function refresh() {
+    var data = collect();
+    questions.forEach(function (q) {
+      var done = data.respuestas[q.dataset.q].respondida;
+      q.toggleAttribute("data-done", done);
+      var chip = q.querySelector(".chip");
+      if (chip) chip.textContent = done ? "Respondida" : "Pendiente";
+    });
+    document.getElementById("avance").textContent = data.respondidas + " de " + data.total + " respondidas";
+    document.getElementById("medidor").style.width = (data.total ? 100 * data.respondidas / data.total : 0) + "%";
+    var toc = document.getElementById("indice");
+    if (toc) {
+      toc.innerHTML = "";
+      document.querySelectorAll("section.tema").forEach(function (s) {
+        var qs = Array.prototype.slice.call(s.querySelectorAll("[data-q]"));
+        var n = qs.filter(function (q) { return data.respuestas[q.dataset.q].respondida; }).length;
+        var a = document.createElement("a");
+        a.href = "#" + s.id;
+        if (n === qs.length) a.className = "all";
+        a.innerHTML = "<span></span><span class=\"tc\"></span>";
+        a.firstChild.textContent = clean(s.querySelector("h2"));
+        a.lastChild.textContent = (n === qs.length ? "✓ " : "") + n + " de " + qs.length;
+        toc.appendChild(a);
+      });
+    }
+    return data;
+  }
+
+  // Guarda en el servidor lo que hay en pantalla. Si falla, lo marcado sigue en este navegador y se reintenta solo.
+  function save() {
+    clearTimeout(timer);
+    if (!ready) return;
+    if (saving) { timer = setTimeout(save, 1000); return; }
+    var sent = rev;
+    var data = collect();
+    var json = JSON.stringify(data, null, 2) + "\n";
+    saving = true;
+    fetch(API, { method: "PUT", headers: { "Content-Type": "application/json" }, body: json, credentials: "same-origin", keepalive: json.length < 60000 })
+      .then(function (r) {
+        if (!r.ok) throw r.status;
+        failed = "";
+        savedAt = data.guardado;
+        if (rev === sent) dirty = false; else timer = setTimeout(save, 1000);
+      })
+      .catch(function (e) {
+        failed = e === 401
+          ? "Se ha cerrado el acceso a estos documentos. Vuelve a abrirlos con la clave; lo que has marcado sigue en este navegador."
+          : "No se ha podido guardar en el servidor. Lo que marcas sigue en este navegador y se reintentará.";
+        timer = setTimeout(save, 15000);
+      })
+      .finally(function () { saving = false; store(collect()); status(); });
+  }
+
+  function onChange(e) {
+    if (!e.target.closest || !e.target.closest("[data-q]")) return;
+    dirty = true;
+    rev++;
+    store(refresh());
+    status();
+    clearTimeout(timer);
+    timer = setTimeout(save, 2000);
+  }
+  document.addEventListener("input", onChange);
+  document.addEventListener("change", onChange);
+  // Si se cierra o se cambia de pestaña con algo sin guardar, se guarda ya.
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && dirty) save(); });
+
+  // Recupera lo último que se guardó en el servidor. Hasta que lo consigue (200 o 404) no se guarda nada.
+  function load() {
+    fetch(API, { cache: "no-store", credentials: "same-origin" })
+      .then(function (r) {
+        if (r.status === 204) return null;
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
+      .then(function (data) {
+        ready = true;
+        failed = "";
+        if (data && data.documento === DOC && !dirty) {
+          apply(data);
+          savedAt = data.guardado || null;
+          store(refresh());
+          if (data.cuestionario !== VERSION) {
+            say("error", "Tus respuestas son de otra versión de las preguntas (" + data.cuestionario + "): revisa que siguen teniendo sentido.");
+            return;
+          }
+        } else if (!data && !dirty && refresh().respondidas > 0) {
+          dirty = true; // respuestas de este navegador que el servidor todavía no tiene: se suben
+        }
+        if (dirty) save();
+        status();
+      })
+      .catch(function () {
+        failed = "No se han podido leer las respuestas guardadas en el servidor. No se guarda nada hasta conseguirlo; se reintenta solo.";
+        status();
+        setTimeout(load, 10000);
+      });
+  }
+
+  // Notas de ingeniería: lo que ingeniería responde a cada pregunta (<documento>.notas.json, se despliega con la aplicación). Solo lectura; sin nota, no se muestra nada.
+  function notes() {
+    fetch(DOC + ".notas.json", { cache: "no-store", credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var ns = (data && data.documento === DOC && data.notas) || {};
+        questions.forEach(function (q) {
+          var t = ns[q.dataset.q];
+          if (typeof t !== "string" || !t.trim()) return;
+          var box = document.createElement("aside");
+          box.className = "nota-ing";
+          box.setAttribute("aria-label", "Nota de ingeniería");
+          var h = document.createElement("strong");
+          h.textContent = "Nota de ingeniería";
+          var p = document.createElement("p");
+          p.textContent = t.trim(); // texto plano, nunca HTML
+          box.appendChild(h);
+          box.appendChild(p);
+          q.appendChild(box);
+        });
+      })
+      .catch(function () { /* sin notas */ });
+  }
+
+  var local = null;
+  try { local = JSON.parse(localStorage.getItem(KEY)); } catch (e) { local = null; }
+  if (local && local.borrador) {
+    apply(local.borrador);
+    dirty = local.sinGuardar === true;
+    savedAt = local.ficheroGuardado || null;
+  }
+  refresh();
+  status();
+  if (location.protocol.indexOf("http") === 0) { load(); notes(); }
+  else say("error", "Abre este documento desde la web de ResidApp para que se guarden las respuestas.");
+})();
+</script>
 </body>
 </html>

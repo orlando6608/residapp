@@ -1,6 +1,6 @@
 # Módulo de medicación: análisis de consecuencias
 
-**Estado: borrador de análisis (2026-12-04). No se ha construido ni decidido nada.** La prescripción y la administración de medicación siguen fuera de alcance ([`alcance.md`](alcance.md), líneas 39 y 45) y solo CJ puede reabrirlo. Documento para CJ, solo de lectura: [`docs/pendientes-cj/medicacion-modulo-propuesta-cj.html`](../pendientes-cj/medicacion-modulo-propuesta-cj.html). Lectura de protección de datos: [`docs/privacidad/modulo-medicacion-lectura-dpo.md`](../privacidad/modulo-medicacion-lectura-dpo.md) (borrador del agente `dpo-residapp`). Lo jurídico lo valida un abogado o el DPO real; lo regulatorio, una persona experta en productos sanitarios; lo clínico, CJ.
+**Estado: borrador de análisis (2026-12-04). No se ha construido ni decidido nada.** La prescripción y la administración de medicación siguen fuera de alcance ([`alcance.md`](alcance.md), líneas 39 y 45) y solo CJ puede reabrirlo. Documento para CJ, sin preguntas cerradas y con un recuadro de opinión por pieza: [`docs/pendientes-cj/medicacion-modulo-propuesta-cj.html`](../pendientes-cj/medicacion-modulo-propuesta-cj.html). Lectura de protección de datos: [`docs/privacidad/modulo-medicacion-lectura-dpo.md`](../privacidad/modulo-medicacion-lectura-dpo.md) (borrador del agente `dpo-residapp`). Lo jurídico lo valida un abogado o el DPO real; lo regulatorio, una persona experta en productos sanitarios; lo clínico, CJ.
 
 ## De dónde sale
 
@@ -24,7 +24,7 @@ Orlando trajo el 2026-12-04 una propuesta de terceros, sujeta a verificación: c
 ## La propuesta de terceros, contrastada
 
 | Afirmación | Veredicto |
-|---|---|
+| --- | --- |
 | CIMA, API REST gratuita | **Cierto.** Documento técnico oficial v1.23: el apartado «Forma de acceso» no menciona clave; responde en JSON; busca por nombre, principio activo, código nacional o ATC; filtra receta, comercializado, estupefaciente y psicótropo; problemas de suministro; `registroCambios` desde una fecha. **Sin verificar:** condiciones de reutilización y que el código nacional tenga «6 dígitos». |
 | Nomenclátor oficial | **Cierto.** El Nomenclátor de prescripción de la AEMPS está pensado para sistemas asistenciales, se descarga y, según la AEMPS, se actualiza a diario. Mejor una copia local sincronizada que consultas en vivo a cada tecla. |
 | Tomas a horas fijas | Organización del centro: configurable, nunca en el código. |
@@ -73,10 +73,10 @@ Orlando trajo el 2026-12-04 una propuesta de terceros, sujeta a verificación: c
 
 ## Fuentes externas consultadas (2026-12-04)
 
-- CIMA REST API v1.23 (AEMPS): https://cima.aemps.es/cima/resources/docs/CIMA_REST_API.pdf
-- Nomenclátor de prescripción: https://www.sanidad.gob.es/areas/saludDigital/interoperabilidadSemantica/factoriaRecursos/nomenPresc.htm
-- RDL 16/2012, consolidado: https://www.boe.es/buscar/pdf/2012/BOE-A-2012-5403-consolidado.pdf
-- MDCG 2019-11 rev.1 (junio de 2025): https://health.ec.europa.eu/latest-updates/update-mdcg-2019-11-rev1-qualification-and-classification-software-regulation-eu-2017745-and-2025-06-17_en
-- RD 1675/2012: https://www.boe.es/eli/es/rd/2012/12/14/1675/con
-- Web NFC: https://caniuse.com/webnfc
-- SPD (Canal Salut): https://canalsalut.gencat.cat/ca/professionals/medicaments/oficines-farmacia/seguiment-farmacoterapeutic-sistemes-personalitzats-dosificacio-spd/
+- [CIMA REST API v1.23 (AEMPS)](https://cima.aemps.es/cima/resources/docs/CIMA_REST_API.pdf)
+- [Nomenclátor de prescripción](https://www.sanidad.gob.es/areas/saludDigital/interoperabilidadSemantica/factoriaRecursos/nomenPresc.htm)
+- [RDL 16/2012, consolidado](https://www.boe.es/buscar/pdf/2012/BOE-A-2012-5403-consolidado.pdf)
+- [MDCG 2019-11 rev.1 (junio de 2025)](https://health.ec.europa.eu/latest-updates/update-mdcg-2019-11-rev1-qualification-and-classification-software-regulation-eu-2017745-and-2025-06-17_en)
+- [RD 1675/2012](https://www.boe.es/eli/es/rd/2012/12/14/1675/con)
+- [Web NFC](https://caniuse.com/webnfc)
+- [SPD (Canal Salut)](https://canalsalut.gencat.cat/ca/professionals/medicaments/oficines-farmacia/seguiment-farmacoterapeutic-sistemes-personalitzats-dosificacio-spd/)
