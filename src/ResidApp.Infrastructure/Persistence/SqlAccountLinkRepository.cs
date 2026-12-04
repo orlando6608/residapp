@@ -46,7 +46,7 @@ public sealed class SqlAccountLinkRepository(SqlConnectionFactory connections) :
             transaction, cancellationToken: ct));
         await SqlProfessionalAccountRepository.AuditAsync(connection, transaction, access, "ACCOUNT_LINK", id, "ACCOUNT_LINK_ISSUE", Utc(now), ct: ct);
         var center = await connection.QuerySingleOrDefaultAsync<CenterRow>(new CommandDefinition(
-            "SELECT nombre_visible AS Name, tipo_de_servicio AS ServiceTypeCode FROM dbo.centros WHERE id = @CenterId",
+            "SELECT center.nombre_visible AS Name, (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = center.id) AS ServiceTypeCode FROM dbo.centros center WHERE center.id = @CenterId",
             new { CenterId = access.CenterId.Value }, transaction, cancellationToken: ct));
         var unitNames = await UnitNamesAsync(connection, transaction, [id], ct);
         transaction.Commit();
@@ -99,7 +99,7 @@ public sealed class SqlAccountLinkRepository(SqlConnectionFactory connections) :
         using var connection = await connections.OpenAsync(ct);
         var row = await connection.QuerySingleOrDefaultAsync<LiveRow>(new CommandDefinition("""
             SELECT link.id AS Id, center.nombre_visible AS CenterName, link.perfil_codigo AS ProfileCode, link.caduca_en AS ExpiresAt,
-                   center.tipo_de_servicio AS ServiceTypeCode
+                   (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = center.id) AS ServiceTypeCode
               FROM dbo.vinculaciones_cuenta link
               JOIN dbo.centros center ON center.id = link.centro_id AND center.estado = 'ACTIVE'
              WHERE link.resumen_token = @TokenHash

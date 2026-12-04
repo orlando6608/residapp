@@ -42,7 +42,7 @@ public sealed class SqlPlatformCenterRepository(SqlConnectionFactory connections
                       FROM dbo.ambitos_perfil profile JOIN dbo.cuentas account ON account.id = profile.cuenta_id
                      WHERE profile.centro_id = center.id AND profile.perfil_codigo = 'ADMINISTRACION' ORDER BY profile.concedido_en) AS AdminSubject,
                    ISNULL((SELECT TOP (1) zone.zona_codigo FROM dbo.zonas_centro zone WHERE zone.centro_id = center.id ORDER BY zone.numero DESC), @DefaultZone) AS ZoneCode,
-                   center.tipo_de_servicio AS ServiceTypeCode
+                   (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = center.id) AS ServiceTypeCode
               FROM dbo.centros center WHERE center.id = @Id
             """, new { Id = operationId, DefaultZone = CenterTimeZoneRules.DefaultZoneCode }, transaction, cancellationToken: ct));
         if (previous is not null)
@@ -91,8 +91,13 @@ public sealed class SqlPlatformCenterRepository(SqlConnectionFactory connections
         try
         {
             await connection.ExecuteAsync(new CommandDefinition("""
-                INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio) VALUES (@CenterId, @CenterCode, @CenterName, 'ACTIVE', @OccurredAt, @ServiceType);
-                INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en) VALUES (@UnitId, @CenterId, @UnitCode, @UnitName, 'ACTIVE', @OccurredAt);
+                INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en) VALUES (@CenterId, @CenterCode, @CenterName, 'ACTIVE', @OccurredAt);
+                -- El servicio elegido (script 0126, ADR 0020): la lista y su línea de constancia las escribe un procedimiento con permisos del dueño que comprueba que quien llama es Plataforma.
+                EXEC dbo.fijar_servicio_inicial_centro @CenterId, @ServiceType, @ActorId;
+                -- La primera unidad toma el servicio del centro, con su línea de alta en el mismo instante que la unidad.
+                INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio) VALUES (@UnitId, @CenterId, @UnitCode, @UnitName, 'ACTIVE', @OccurredAt, @ServiceType);
+                INSERT INTO dbo.tipos_servicio_unidad (id, centro_id, unidad_id, numero, tipo_codigo, motivo_codigo, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                SELECT NEWID(), centro_id, id, 1, tipo_de_servicio, N'ALTA', @ActorId, N'PLATAFORMA', creado_en FROM dbo.unidades WHERE id = @UnitId;
                 INSERT INTO dbo.cuentas (id, sujeto_externo, nombre_visible, estado, creado_en) VALUES (@AdminId, @Subject, @AdminName, 'ACTIVE', @OccurredAt);
                 INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
                 VALUES (@ProfileScopeId, @AdminId, @CenterId, 'ADMINISTRACION', 'ACTIVE', @OccurredAt, @ActorId);
@@ -109,12 +114,10 @@ public sealed class SqlPlatformCenterRepository(SqlConnectionFactory connections
 
         // La zona horaria elegida al crear el centro (script 0109): la fila 1 de su historia.
         await SqlCenterTimeZones.InsertCreationAsync(connection, transaction, CenterId.From(operationId), data.ZoneCode, access, occurredAt, ct);
-        // El horario inicial de los comunicados (script 0114): todo centro tiene su fila desde que existe, según su tipo. Lo hace un procedimiento con permisos del dueño que comprueba que quien llama es Plataforma.
+        // El horario inicial de los comunicados (script 0114): todo centro tiene su fila desde que existe, según su servicio (ya en la lista). Lo hace un procedimiento con permisos del dueño que comprueba que quien llama es Plataforma.
         await connection.ExecuteAsync(new CommandDefinition("EXEC dbo.fijar_horario_inicial_centro @CenterId", new { CenterId = operationId }, transaction, cancellationToken: ct));
         // Los plazos de partida de los hitos del proceso (script 0119): igual que el horario, un centro tiene sus filas desde que existe y lo hace un procedimiento con permisos del dueño.
         await connection.ExecuteAsync(new CommandDefinition("EXEC dbo.fijar_plazos_iniciales_centro @CenterId", new { CenterId = operationId }, transaction, cancellationToken: ct));
-        // El tipo de servicio elegido al crear el centro (script 0113, ADR 0017): la fila 1 de su constancia, con el mismo tipo que la columna.
-        await SqlCenterServiceTypes.InsertCreationAsync(connection, transaction, CenterId.From(operationId), data.ServiceType, access, occurredAt, ct);
 
         if (data.Logo is not null)
         {

@@ -104,7 +104,7 @@ public class SqlEnfermeriaResidentDirectoryTests
         var unitId = UnitId.New();
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         await connection.ExecuteAsync(
-            "INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en) VALUES (@id, @centerId, @code, @code, 'ACTIVE', SYSUTCDATETIME())",
+            "INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio) VALUES (@id, @centerId, @code, @code, 'ACTIVE', SYSUTCDATETIME(), (SELECT servicio_codigo FROM dbo.servicios_centro WHERE centro_id = @centerId))",
             new { id = unitId.Value, centerId = centerId.Value, code = $"OTRA-{Guid.NewGuid():N}"[..12] });
         return unitId;
     }

@@ -9,7 +9,7 @@ namespace ResidApp.IntegrationTests;
 /// <summary>Permisos mínimos del usuario de la aplicación (hallazgo M2, script 0091, ADR 0008). El usuario real (residapp_app) se une al rol
 /// residapp_aplicacion, que recibe en cada tabla solo lo que el código hace en ella. Esta matriz sale del código de src/ y de los disparadores
 /// reales, no del script: si el script y la matriz discrepan, o el código escribe donde la matriz no lo permite, fallan estas pruebas.
-/// Una tabla nueva obliga a declararla aquí (y en un script nuevo). INSERT: todas las tablas de la aplicación.</summary>
+/// Una tabla nueva obliga a declararla aquí (y en un script nuevo). INSERT: todas las tablas de la aplicación, salvo las que solo escriben procedimientos (SoloProcedimientos).</summary>
 public sealed class PermisosAplicacionTests
 {
     private const string Rol = "residapp_aplicacion";
@@ -36,8 +36,12 @@ public sealed class PermisosAplicacionTests
     // Su UPDATE es solo de la columna terminada_en (cierre de la declaración): concedido por columna; el disparador rechaza el resto.
     private static readonly HashSet<string> ColumnaTerminada = Names("declaraciones_acceso_clinico declaraciones_historial_traslado");
 
-    // UPDATE de la tabla concedido, pero con DENY de esta columna (script 0113: el tipo de servicio del centro solo lo cambia el procedimiento corregir_tipo_servicio_centro).
-    private static readonly Dictionary<string, string> ColumnaDenegada = new(StringComparer.OrdinalIgnoreCase) { ["centros"] = "tipo_de_servicio" };
+    // UPDATE de la tabla concedido, pero con DENY de esta columna (script 0126: el tipo de una unidad solo lo cambia el procedimiento corregir_servicio_centro; la columna del centro, de 0113,
+    // ya no existe).
+    private static readonly Dictionary<string, string> ColumnaDenegada = new(StringComparer.OrdinalIgnoreCase) { ["unidades"] = "tipo_de_servicio" };
+
+    // Solo las escriben procedimientos con los permisos del dueño (script 0126): INSERT, UPDATE y DELETE denegados. tipos_servicio_centro es la constancia anterior al 0126, cerrada.
+    private static readonly HashSet<string> SoloProcedimientos = Names("servicios_centro servicios_centro_constancia tipos_servicio_centro");
 
     // Solo la toca el administrador (aplicar-scripts.sh), no la aplicación.
     private static readonly HashSet<string> SinPermisos = Names("scripts_aplicados entorno_bd zonas_horarias");
@@ -84,7 +88,8 @@ public sealed class PermisosAplicacionTests
                 own.Any(g => g.Permission == permission && g.State == "GRANT" && (g.ColumnId > 0) == column);
             bool Denied(string permission) => own.Any(g => g.Permission == permission && g.State == "DENY" && g.ColumnId == 0);
 
-            if (!Granted("INSERT", false)) problems.Add($"{table}: falta INSERT (¿tabla nueva sin declarar en la matriz y en un script?)");
+            if (SoloProcedimientos.Contains(table)) Check(table, "INSERT", false, Granted("INSERT", false), Denied("INSERT"), problems);
+            else if (!Granted("INSERT", false)) problems.Add($"{table}: falta INSERT (¿tabla nueva sin declarar en la matriz y en un script?)");
             if (ColumnaTerminada.Contains(table))
             {
                 // Un GRANT de columna prevalece sobre un DENY de tabla, así que aquí no hay UPDATE de tabla (ni concedido ni denegado): solo la columna.
@@ -108,7 +113,7 @@ public sealed class PermisosAplicacionTests
             else if (!ColumnaTerminada.Contains(table) && (columnGrants > 0 || columnDenies > 0)) problems.Add($"{table}: no debe tener permisos de UPDATE por columna");
         }
 
-        foreach (var name in Update.Concat(Delete).Concat(ColumnaTerminada))
+        foreach (var name in Update.Concat(Delete).Concat(ColumnaTerminada).Concat(SoloProcedimientos))
             if (!tables.Contains(name, StringComparer.OrdinalIgnoreCase)) problems.Add($"{name}: figura en la matriz pero la tabla no existe");
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
@@ -253,7 +258,7 @@ public sealed class PermisosAplicacionTests
         var problems = new List<string>();
         foreach (var (table, insert, update, delete) in effective.OrderBy(e => e.Table, StringComparer.OrdinalIgnoreCase))
         {
-            var expectedInsert = SinPermisos.Contains(table) ? 0 : 1;
+            var expectedInsert = SinPermisos.Contains(table) || SoloProcedimientos.Contains(table) ? 0 : 1;
             // HAS_PERMS_BY_NAME de tabla da 1 solo con UPDATE de tabla entera; las declaraciones (solo una columna) se prueban aparte.
             var expectedUpdate = Update.Contains(table) && !ColumnaTerminada.Contains(table) && !ColumnaDenegada.ContainsKey(table) ? 1 : 0;
             var expectedDelete = Delete.Contains(table) ? 1 : 0;
@@ -310,12 +315,29 @@ public sealed class PermisosAplicacionTests
     [Fact]
     public async Task El_tipo_de_servicio_del_centro_no_lo_cambia_la_aplicacion_ni_con_db_datawriter()
     {
-        // Script 0113: el UPDATE del nombre sigue permitido, el de la columna del tipo no. El peor caso (también db_datawriter) lo para el DENY de columna.
+        // Script 0126 (antes, 0113 con la columna del centro): el UPDATE del nombre del centro y de la unidad sigue permitido, el del tipo de la unidad no. El peor caso (también
+        // db_datawriter) lo para el DENY de columna.
         Assert.Null(await ErrorOfAsync("UPDATE dbo.centros SET nombre_visible = nombre_visible WHERE 1 = 0", RoleOnlyUser));
-        Assert.Equal(230, await ErrorOfAsync("UPDATE dbo.centros SET tipo_de_servicio = tipo_de_servicio WHERE 1 = 0", RoleOnlyUser));
-        Assert.Equal(230, await ErrorOfAsync("UPDATE dbo.centros SET tipo_de_servicio = tipo_de_servicio WHERE 1 = 0"));
-        Assert.Equal(PermissionDenied, await ErrorOfAsync("UPDATE dbo.tipos_servicio_centro SET tipo_codigo = tipo_codigo WHERE 1 = 0", RoleOnlyUser));
-        Assert.Equal(PermissionDenied, await ErrorOfAsync("DELETE FROM dbo.tipos_servicio_centro WHERE 1 = 0", RoleOnlyUser));
+        Assert.Null(await ErrorOfAsync("UPDATE dbo.unidades SET nombre_visible = nombre_visible WHERE 1 = 0", RoleOnlyUser));
+        Assert.Equal(230, await ErrorOfAsync("UPDATE dbo.unidades SET tipo_de_servicio = tipo_de_servicio WHERE 1 = 0", RoleOnlyUser));
+        Assert.Equal(230, await ErrorOfAsync("UPDATE dbo.unidades SET tipo_de_servicio = tipo_de_servicio WHERE 1 = 0"));
+        // La lista, su constancia y la constancia antigua: nada, ni con db_datawriter (solo los procedimientos, con los permisos del dueño).
+        foreach (var user in new[] { RoleOnlyUser, ProbeUser })
+        {
+            Assert.Equal(PermissionDenied, await ErrorOfAsync("INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) SELECT centro_id, servicio_codigo FROM dbo.servicios_centro WHERE 1 = 0", user));
+            Assert.Equal(PermissionDenied, await ErrorOfAsync("UPDATE dbo.servicios_centro SET servicio_codigo = servicio_codigo WHERE 1 = 0", user));
+            Assert.Equal(PermissionDenied, await ErrorOfAsync("DELETE FROM dbo.servicios_centro WHERE 1 = 0", user));
+            Assert.Equal(PermissionDenied, await ErrorOfAsync("INSERT INTO dbo.servicios_centro_constancia SELECT * FROM dbo.servicios_centro_constancia WHERE 1 = 0", user));
+            Assert.Equal(PermissionDenied, await ErrorOfAsync("UPDATE dbo.servicios_centro_constancia SET numero = numero WHERE 1 = 0", user));
+            Assert.Equal(PermissionDenied, await ErrorOfAsync("DELETE FROM dbo.servicios_centro_constancia WHERE 1 = 0", user));
+            Assert.Equal(PermissionDenied, await ErrorOfAsync("INSERT INTO dbo.tipos_servicio_centro SELECT * FROM dbo.tipos_servicio_centro WHERE 1 = 0", user));
+            Assert.Equal(PermissionDenied, await ErrorOfAsync("UPDATE dbo.tipos_servicio_centro SET tipo_codigo = tipo_codigo WHERE 1 = 0", user));
+            Assert.Equal(PermissionDenied, await ErrorOfAsync("DELETE FROM dbo.tipos_servicio_centro WHERE 1 = 0", user));
+            // La constancia de las unidades: la aplicación deja el alta de cada unidad nueva, pero no la cambia ni la borra.
+            Assert.Null(await ErrorOfAsync("INSERT INTO dbo.tipos_servicio_unidad SELECT * FROM dbo.tipos_servicio_unidad WHERE 1 = 0", user));
+            Assert.Equal(PermissionDenied, await ErrorOfAsync("UPDATE dbo.tipos_servicio_unidad SET numero = numero WHERE 1 = 0", user));
+            Assert.Equal(PermissionDenied, await ErrorOfAsync("DELETE FROM dbo.tipos_servicio_unidad WHERE 1 = 0", user));
+        }
     }
 
     [Fact]
@@ -357,7 +379,8 @@ public sealed class PermisosAplicacionTests
             var text = File.ReadAllText(file);
             var name = Path.GetFileName(file);
             foreach (Match m in InsertDirect.Matches(text))
-                if (!tables.Contains(m.Groups[1].Value) || SinPermisos.Contains(m.Groups[1].Value)) problems.Add($"{name}: INSERT en {m.Groups[1].Value}, que no es una tabla de la aplicación");
+                if (!tables.Contains(m.Groups[1].Value) || SinPermisos.Contains(m.Groups[1].Value) || SoloProcedimientos.Contains(m.Groups[1].Value))
+                    problems.Add($"{name}: INSERT en {m.Groups[1].Value}, que no es una tabla de la aplicación o solo la escriben procedimientos");
             foreach (var table in UpdateDirect.Matches(text).Select(m => m.Groups[1].Value).Concat(UpdateAlias.Matches(text).Select(m => m.Groups[2].Value)))
                 if (!Update.Contains(table)) problems.Add($"{name}: UPDATE en {table}, que la matriz no permite");
             foreach (var table in DeleteDirect.Matches(text).Select(m => m.Groups[1].Value).Concat(DeleteAlias.Matches(text).Select(m => m.Groups[2].Value)))

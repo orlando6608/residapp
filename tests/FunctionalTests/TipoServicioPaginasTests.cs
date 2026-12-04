@@ -180,7 +180,8 @@ public class TipoServicioPaginasTests(WebAppFactory factory) : IClassFixture<Web
         var rejected = await PostAsync(platform, $"/Plataforma/Centro?centroId={centerId}", "/Plataforma/CorregirTipoServicio", fields);
         Assert.Contains("ya tiene personas dadas de alta", rejected);
         using var check = await Db.OpenAsync();
-        Assert.Equal("RESIDENCIA", await check.ExecuteScalarAsync<string>("SELECT tipo_de_servicio FROM dbo.centros WHERE id = @centerId", new { centerId }));
+        Assert.Equal("RESIDENCIA", await check.ExecuteScalarAsync<string>("SELECT servicio_codigo FROM dbo.servicios_centro WHERE centro_id = @centerId", new { centerId }));
+        Assert.Equal("RESIDENCIA", await check.ExecuteScalarAsync<string>("SELECT tipo_de_servicio FROM dbo.unidades WHERE centro_id = @centerId", new { centerId }));
     }
 
     [Theory]

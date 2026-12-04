@@ -96,19 +96,22 @@ BEGIN
     VALUES (@CenterId, 'LOS-ALMENDROS', N'Residencia Los Almendros (ficticia)', 'ACTIVE', @Now),
            (@OlmosId, 'LOS-OLMOS', N'Residencia Los Olmos (ficticia)', 'ACTIVE', @Now);
 
+    -- Los dos son residencias (lista de servicios del centro, 0126).
+    INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@CenterId, N'RESIDENCIA'), (@OlmosId, N'RESIDENCIA');
+
     INSERT INTO dbo.edificios (id, centro_id, nombre_visible, creado_en, creado_por_cuenta_id)
     VALUES (@BuildingId, @CenterId, N'Edificio principal', @Now, @AdminId);
 
     INSERT INTO dbo.plantas (id, centro_id, edificio_id, nombre_visible, creado_en, creado_por_cuenta_id)
     VALUES (@Floor1Id, @CenterId, @BuildingId, N'Planta 1', @Now, @AdminId), (@Floor2Id, @CenterId, @BuildingId, N'Planta 2', @Now, @AdminId);
 
-    INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, edificio_id, planta_id)
+    INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, edificio_id, planta_id, tipo_de_servicio)
     VALUES
-        (@Unit1Id, @CenterId, 'PLANTA-1', N'Planta 1', 'ACTIVE', @Now, @BuildingId, @Floor1Id),
-        (@Unit2Id, @CenterId, 'PLANTA-2', N'Planta 2', 'ACTIVE', @Now, @BuildingId, @Floor2Id);
+        (@Unit1Id, @CenterId, 'PLANTA-1', N'Planta 1', 'ACTIVE', @Now, @BuildingId, @Floor1Id, N'RESIDENCIA'),
+        (@Unit2Id, @CenterId, 'PLANTA-2', N'Planta 2', 'ACTIVE', @Now, @BuildingId, @Floor2Id, N'RESIDENCIA');
 
-    INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en)
-    VALUES (@OlmosUnitId, @OlmosId, 'UNIDAD-OLMOS', N'Unidad única', 'ACTIVE', @Now);
+    INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
+    VALUES (@OlmosUnitId, @OlmosId, 'UNIDAD-OLMOS', N'Unidad única', 'ACTIVE', @Now, N'RESIDENCIA');
 
     INSERT INTO dbo.habitaciones (id, centro_id, unidad_id, nombre_visible, creado_en, creado_por_cuenta_id)
     SELECT NEWID(), @CenterId, unit.id, unit.floor + room.number, @Now, @AdminId

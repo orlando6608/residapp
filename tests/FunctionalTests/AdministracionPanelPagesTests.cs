@@ -205,9 +205,10 @@ public class AdministracionPanelPagesTests(ResidentsFlowTests.WebAppFactory fact
                 DECLARE @now DATETIME2(3) = SYSUTCDATETIME(), @account UNIQUEIDENTIFIER = NEWID(), @center UNIQUEIDENTIFIER = NEWID(),
                         @unit UNIQUEIDENTIFIER = NEWID(), @scope UNIQUEIDENTIFIER = NEWID();
                 INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@account, @subject, 'ACTIVE', @now);
-                INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
-                VALUES (@center, @subject, N'Centro de prueba', 'ACTIVE', @now, 'CENTRO_DE_DIA');
-                INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en) VALUES (@unit, @center, 'SALA', N'Sala', 'ACTIVE', @now);
+                INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en)
+                VALUES (@center, @subject, N'Centro de prueba', 'ACTIVE', @now);
+                INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@center, N'CENTRO_DE_DIA');
+                INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio) VALUES (@unit, @center, 'SALA', N'Sala', 'ACTIVE', @now, N'CENTRO_DE_DIA');
                 INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
                 VALUES (@scope, @account, @center, 'ADMINISTRACION', 'ACTIVE', @now, @account);
                 INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)

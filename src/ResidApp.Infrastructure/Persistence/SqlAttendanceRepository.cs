@@ -55,7 +55,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
 
     /// <summary>El centro es un Centro de Día y tiene la asistencia encendida (la fila vigente del interruptor).</summary>
     private const string FeatureOnSql = """
-        SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.centros center WHERE center.id = @CenterId AND center.tipo_de_servicio = N'CENTRO_DE_DIA')
+        SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.servicios_centro service WHERE service.centro_id = @CenterId AND service.servicio_codigo = N'CENTRO_DE_DIA')
                      AND ISNULL((SELECT TOP (1) CAST(sw.activa AS INT) FROM dbo.asistencia_centro sw WHERE sw.centro_id = @CenterId ORDER BY sw.numero DESC), 0) = 1
                     THEN 1 ELSE 0 END
         """;
@@ -75,7 +75,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
         using var connection = await connections.OpenAsync(ct);
         await RequireScopeAsync(connection, null, actor, ct);
         var dayCenter = await connection.ExecuteScalarAsync<bool>(new CommandDefinition(
-            "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.centros WHERE id = @CenterId AND tipo_de_servicio = N'CENTRO_DE_DIA') THEN 1 ELSE 0 END", Params(actor), cancellationToken: ct));
+            "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.servicios_centro WHERE centro_id = @CenterId AND servicio_codigo = N'CENTRO_DE_DIA') THEN 1 ELSE 0 END", Params(actor), cancellationToken: ct));
         var latest = await LatestSwitchAsync(connection, null, actor, lockRow: false, ct);
         return new AttendanceCenterState(dayCenter, latest?.Active ?? false, latest?.Number ?? 0);
     }
@@ -461,7 +461,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
     {
         await RequireScopeAsync(connection, transaction, actor, ct);
         if (!await connection.ExecuteScalarAsync<bool>(new CommandDefinition(
-                "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.centros center WHERE center.id = @CenterId AND center.tipo_de_servicio = N'CENTRO_DE_DIA') THEN 1 ELSE 0 END", Params(actor), transaction, cancellationToken: ct)))
+                "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.servicios_centro service WHERE service.centro_id = @CenterId AND service.servicio_codigo = N'CENTRO_DE_DIA') THEN 1 ELSE 0 END", Params(actor), transaction, cancellationToken: ct)))
         {
             throw new DomainValidationException(AttendanceRules.DisabledCode);
         }

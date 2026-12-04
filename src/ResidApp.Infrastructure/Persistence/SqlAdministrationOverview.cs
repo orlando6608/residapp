@@ -32,7 +32,7 @@ public sealed class SqlAdministrationOverview(SqlConnectionFactory connections) 
     internal const string LocationPending = """
         EXISTS (SELECT 1 FROM dbo.intervalos_ubicacion_residente location
                  WHERE location.residente_id = scoped.ResidentId AND location.centro_id = @CenterId AND location.vigente_hasta IS NULL
-                   AND NOT EXISTS (SELECT 1 FROM dbo.centros service_center WHERE service_center.id = @CenterId AND service_center.tipo_de_servicio = 'CENTRO_DE_DIA')
+                   AND NOT EXISTS (SELECT 1 FROM dbo.servicios_centro service WHERE service.centro_id = @CenterId AND service.servicio_codigo = N'CENTRO_DE_DIA')
                    AND (location.habitacion_id IS NULL
                         OR (location.plaza_id IS NULL
                             AND EXISTS (SELECT 1 FROM dbo.plazas place

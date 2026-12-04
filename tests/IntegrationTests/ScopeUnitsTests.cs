@@ -14,7 +14,7 @@ public class ScopeUnitsTests
         var unitId = Guid.NewGuid();
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         await connection.ExecuteAsync(
-            "INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en) VALUES (@unitId, @centerId, @code, @name, @status, SYSUTCDATETIME())",
+            "INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio) VALUES (@unitId, @centerId, @code, @name, @status, SYSUTCDATETIME(), (SELECT servicio_codigo FROM dbo.servicios_centro WHERE centro_id = @centerId))",
             new { unitId, centerId = seed.CenterId.Value, code = $"TEST-UNIT-{unitId:N}"[..30], name, status });
         if (grant)
         {

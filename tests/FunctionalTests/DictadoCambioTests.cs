@@ -71,7 +71,8 @@ public class DictadoCambioTests(WebAppFactory factory) : IClassFixture<WebAppFac
                 INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en)
                 VALUES (@adminId, @admin, 'ACTIVE', @now), (@auxId, @aux, 'ACTIVE', @now), (@otherId, @other, 'ACTIVE', @now), (@nurseId, @nurse, 'ACTIVE', @now);
                 INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en) VALUES (@centerId, @code, @code, 'ACTIVE', @now);
-                INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en) VALUES (@unitId, @centerId, @unitCode, @unitCode, 'ACTIVE', @now);
+                INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@centerId, N'RESIDENCIA');
+                INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio) VALUES (@unitId, @centerId, @unitCode, @unitCode, 'ACTIVE', @now, (SELECT servicio_codigo FROM dbo.servicios_centro WHERE centro_id = @centerId));
                 INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
                 VALUES (@adminScope, @adminId, @centerId, 'ADMINISTRACION', 'ACTIVE', @now, @adminId),
                        (@auxScope, @auxId, @centerId, 'AUXILIAR', 'ACTIVE', @now, @adminId),

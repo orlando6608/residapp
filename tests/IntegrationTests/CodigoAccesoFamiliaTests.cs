@@ -285,7 +285,7 @@ public class CodigoAccesoFamiliaTests
     {
         var id = Guid.NewGuid();
         await connection.ExecuteAsync(
-            "INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en) VALUES (@id, @code, @code, 'ACTIVE', SYSUTCDATETIME())",
+            "INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en) VALUES (@id, @code, @code, 'ACTIVE', SYSUTCDATETIME()); INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@id, N'RESIDENCIA')",
             new { id, code = $"CODIGO-{id:N}"[..30] });
         return CenterId.From(id);
     }

@@ -147,7 +147,8 @@ public static class ApplicationResultRunner
         ["ATTENDANCE_ABSENCE_OVERLAP"] = (ApplicationFailureCode.Conflict, "Esa persona ya tiene una ausencia programada que coincide con esas fechas."),
     };
 
-    /// <summary>Tipo de servicio del centro (ADR 0017, script 0113): cada fallo dice qué pasa. El procedimiento y los disparadores de la base de datos lanzan CENTER_SERVICE_TYPE_*.</summary>
+    /// <summary>Tipo de servicio del centro y de sus unidades (ADR 0017 y 0020, scripts 0113 y 0126): cada fallo dice qué pasa. Los procedimientos y los disparadores de la base de datos lanzan
+    /// CENTER_SERVICE_TYPE_* y UNIT_SERVICE_TYPE_*.</summary>
     private static readonly Dictionary<string, (ApplicationFailureCode Code, string Text)> CenterServiceTypeFailures = new()
     {
         ["CENTER_SERVICE_TYPE_INVALID"] = (ApplicationFailureCode.InvalidInput, "Elige el tipo de servicio: Residencia o Centro de Día."),
@@ -160,6 +161,9 @@ public static class ApplicationResultRunner
         ["CENTER_SERVICE_TYPE_FORBIDDEN"] = (ApplicationFailureCode.AccessDenied, "Solo Plataforma puede corregir el tipo de servicio de un centro."),
         ["CENTER_SERVICE_TYPE_HISTORY_IMMUTABLE"] = (ApplicationFailureCode.Conflict, "La constancia del tipo de servicio no se puede modificar ni borrar."),
         ["CENTER_SERVICE_TYPE_HISTORY_MISSING"] = (ApplicationFailureCode.Conflict, "El tipo de servicio no se puede cambiar sin su constancia."),
+        ["CENTER_SERVICE_TYPE_HAS_ROOMS"] = (ApplicationFailureCode.Conflict,
+            "El centro tiene habitaciones activas, y un Centro de Día no tiene habitaciones: antes de corregirlo, la Administración del centro tiene que desactivarlas."),
+        ["UNIT_SERVICE_TYPE_INVALID"] = (ApplicationFailureCode.Conflict, "El servicio del centro ha cambiado mientras tanto: vuelve a cargar la pantalla y crea la unidad otra vez."),
     };
 
     /// <summary>Citas externas de los residentes (script 0101): cada fallo dice qué pasa. Los triggers de la base de datos lanzan los mismos códigos. Una cita que no existe o que

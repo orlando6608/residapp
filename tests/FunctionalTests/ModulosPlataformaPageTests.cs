@@ -40,7 +40,7 @@ public class ModulosPlataformaPageTests(WebAppFactory factory) : IClassFixture<W
         var name = $"Residencia Módulos {Guid.NewGuid():N}"[..34];
         using var connection = await Db.OpenAsync();
         await connection.ExecuteAsync(
-            "INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en) VALUES (@id, @code, @name, 'ACTIVE', SYSUTCDATETIME())",
+            "INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en) VALUES (@id, @code, @name, 'ACTIVE', SYSUTCDATETIME()); INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@id, N'RESIDENCIA')",
             new { id, code = $"MOD-{id:N}"[..24].ToUpperInvariant(), name });
         return (id, name);
     }

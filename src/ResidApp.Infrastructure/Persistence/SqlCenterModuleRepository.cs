@@ -110,7 +110,7 @@ public sealed class SqlCenterModuleRepository(SqlConnectionFactory connections) 
         await SqlPlatformCenterRepository.EnsureOperatorAsync(connection, null, access, ct);
         var rows = await connection.QueryAsync<ExpiringRow>(new CommandDefinition("""
             SELECT center.id AS CenterId, center.nombre_visible AS CenterName, change.modulo_codigo AS ModuleCode, CAST(change.vigente_hasta AS DATETIME2(0)) AS ValidUntil,
-                   center.tipo_de_servicio AS ServiceTypeCode
+                   (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = center.id) AS ServiceTypeCode
               FROM dbo.modulos_centro change
               JOIN dbo.centros center ON center.id = change.centro_id AND center.estado = 'ACTIVE'
              WHERE change.estado_codigo = 'ACTIVE' AND change.vigente_hasta BETWEEN @From AND @Until
