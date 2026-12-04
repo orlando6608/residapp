@@ -149,6 +149,7 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [InlineData("bajas-firma-basal-y-colores-cj")]
     [InlineData("centro-de-dia-parte-diario-cj")]
     [InlineData("confirmaciones-tercera-tanda-cj")]
+    [InlineData("estancia-temporal-residencia-cj")]
     [InlineData("modulos-base-y-opcionales-cj")]
     [InlineData("portal-familiar-dos-idiomas-cj")]
     [InlineData("pruebas-1-auxiliar-enfermeria")]
