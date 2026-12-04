@@ -55,7 +55,7 @@ Orlando trajo el 2026-12-04 una propuesta de terceros, sujeta a verificación: c
 ## Piezas propuestas
 
 1. **Catálogo, tratamiento activo y hoja de administración, sin cálculos ni alertas**, con las alergias siempre a la vista. Sigue siendo historia clínica y quizá «sistema HCE» (sistema de historia clínica electrónica) del Reglamento (UE) 2025/327, el del Espacio Europeo de Datos de Salud (fechas a verificar). El DPO marca como [A verificar] si convertir una pauta en tomas previstas ya cuenta como «calcular».
-2. **Alertas y comprobaciones:** solo tras una calificación regulatoria escrita; puede no hacerse nunca.
+2. **Alertas y comprobaciones:** solo tras una calificación regulatoria escrita; puede no hacerse nunca. **Si CJ insiste en ellas** (posibilidad anotada por Orlando el 2026-12-04), lo primero que se estudia es comprarlas a un vademécum comercial en lugar de construirlas. Según su [aviso legal](https://www.vademecum.es/aviso-legal), Vademecum distribuye en su servicio Vademecum Integrated el programa VIDAL Sécurisation, que analiza las líneas de prescripción de un paciente y detalla los riesgos según su perfil; es producto sanitario de clase IIb (organismo notificado CE0459, GMED), fabricado por VIDAL France y solo para profesionales sanitarios. Alternativa: BOT PLUS (Consejo General de Farmacéuticos), que según su [página de integración](https://www.farmaceuticos.com/botplus/soporte-ayuda/integrar-bot-plus/) ofrece servicios web para llevar su información, interacciones incluidas, a programas ajenos. Sin verificar: cómo se integra cada uno (en nuestros servidores o en los suyos), precio y licencia; hay que pedírselo. Aun así hace falta que una persona experta diga qué obligaciones trae para ResidApp integrarlo, alergias codificadas y la lectura de `dpo-residapp` (un tercero nuevo que podría recibir la medicación de cada residente).
 3. **Stock y pedidos:** módulo aparte y, si se puede, por producto y sin residente.
 4. **Estupefacientes:** no.
 5. **NFC y dictado:** fuera de la primera versión.
@@ -79,4 +79,6 @@ Orlando trajo el 2026-12-04 una propuesta de terceros, sujeta a verificación: c
 - [MDCG 2019-11 rev.1 (junio de 2025)](https://health.ec.europa.eu/latest-updates/update-mdcg-2019-11-rev1-qualification-and-classification-software-regulation-eu-2017745-and-2025-06-17_en)
 - [RD 1675/2012](https://www.boe.es/eli/es/rd/2012/12/14/1675/con)
 - [Web NFC](https://caniuse.com/webnfc)
+- [Aviso legal de Vademecum](https://www.vademecum.es/aviso-legal) (la página del producto Vademecum Integrated daba 404)
+- [Integrar BOT PLUS](https://www.farmaceuticos.com/botplus/soporte-ayuda/integrar-bot-plus/)
 - [SPD (Canal Salut)](https://canalsalut.gencat.cat/ca/professionals/medicaments/oficines-farmacia/seguiment-farmacoterapeutic-sistemes-personalitzats-dosificacio-spd/)
