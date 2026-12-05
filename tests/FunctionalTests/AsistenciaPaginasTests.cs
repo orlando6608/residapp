@@ -599,6 +599,11 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         Assert.Equal(HttpStatusCode.Redirect, (await ChangeAsync(active: false, confirmed: true)).StatusCode);
         Assert.Equal("INACTIVE", await UnitStateAsync());
         Assert.Contains("Ahora la asistencia está desactivada.", WebUtility.HtmlDecode(await admin.GetStringAsync("/Asistencia/Ajustes")));
+
+        // D2 (ADR 0020, punto 7): el encendido y el apagado automático salen en la auditoría de Administración.
+        var audit = WebUtility.HtmlDecode(await admin.GetStringAsync("/Administracion/Auditoria"));
+        Assert.Contains("Asistencia del centro activada", audit);
+        Assert.Contains("Asistencia del centro desactivada", audit);
     }
 
     /// <summary>Si no se puede leer el estado de la asistencia, inactivar una unidad de un Centro de Día pide confirmar y dice que no se ha podido comprobar; no inactiva sin preguntar.</summary>
