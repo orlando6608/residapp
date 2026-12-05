@@ -601,7 +601,7 @@
       "pasos": [
         { "texto": "En el inicio, abre **Auditoría**.", "botones": ["Auditoría"] },
         { "texto": "Elige «Desde» y «Hasta», el «Tipo de acción» (o «Todas») y la «Cuenta afectada», y pulsa **Buscar**. **Limpiar** vuelve a empezar.", "botones": ["Buscar", "Limpiar"], "campos": ["Desde", "Hasta", "Tipo de acción", "Cuenta afectada"] },
-        { "texto": "Cada evento dice qué ocurrió, cuándo, quién lo hizo y con qué perfil, y, según el caso, la cuenta, el cargo, la unidad o el residente afectados." }
+        { "texto": "Cada evento dice qué ocurrió, cuándo, quién lo hizo y con qué perfil (lo que hizo el equipo de ResidApp sale como **Plataforma**, sin el nombre de la persona), y, según el caso, la cuenta, el cargo, la unidad o el residente afectados." }
       ],
       "despues": [
         { "para": "Administración", "texto": "Ves cuentas, perfiles, permisos, estructura, residentes y familias de tu ámbito. El registro no se puede modificar ni borrar, y las acciones clínicas no aparecen." }

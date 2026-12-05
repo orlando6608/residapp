@@ -604,6 +604,20 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         var audit = WebUtility.HtmlDecode(await admin.GetStringAsync("/Administracion/Auditoria"));
         Assert.Contains("Asistencia del centro activada", audit);
         Assert.Contains("Asistencia del centro desactivada", audit);
+
+        // ADR 0020, punto 3: el alta del centro la hizo Plataforma; sale como «Plataforma», sin el nombre de quien la hizo.
+        string operatorName;
+        using (var connection = await Db.OpenAsync())
+        {
+            operatorName = (await connection.ExecuteScalarAsync<string>("""
+                SELECT COALESCE(actor.nombre_visible, actor.sujeto_externo) FROM dbo.eventos_auditoria ev JOIN dbo.cuentas actor ON actor.id = ev.cuenta_id
+                 WHERE ev.centro_id = @centerId AND ev.accion_codigo = N'CENTER_CREATE' AND ev.perfil_activo = N'PLATAFORMA'
+                """, new { centerId = _centerId }))!;
+        }
+
+        Assert.Contains("Centro creado", audit);
+        Assert.DoesNotContain(operatorName, audit);
+        Assert.DoesNotContain("(Plataforma)", audit);
     }
 
     /// <summary>Si no se puede leer el estado de la asistencia, inactivar una unidad de un Centro de Día pide confirmar y dice que no se ha podido comprobar; no inactiva sin preguntar.</summary>

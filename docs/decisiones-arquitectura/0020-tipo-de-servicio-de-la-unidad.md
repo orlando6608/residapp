@@ -124,7 +124,7 @@ La lectura del DPO del borrador está en `docs/privacidad/script-0127-lectura-dp
    - ningún centro con datos reales tiene dos servicios sin el PR B y sin revisar su EIPD.
 
    Descartado: no dar permiso a la aplicación para ejecutar esos procedimientos hasta el PR B.
-3. **La auditoría del centro muestra «Plataforma» y la referencia de la petición, sin el nombre del operador.** **[Decidido]** Vale para todos los eventos de Plataforma, no solo los nuevos, y llega con el PR B. Descartado: seguir enseñando el nombre visible.
+3. **La auditoría del centro muestra «Plataforma» y la referencia de la petición, sin el nombre del operador.** **[Decidido]** Vale para todos los eventos de Plataforma, no solo los nuevos, y llega con el PR B. **[Hecho en el B1, salvo la referencia]**: «Plataforma» sin nombre, en todos sus eventos; la referencia llega en el B2 con las acciones que la llevan (añadir o quitar un servicio, corregir el tipo de una unidad, crear una unidad desde Plataforma), que hoy no salen en esa pantalla. En el B1 entra también D2 (punto 7). Descartado: seguir enseñando el nombre visible.
 4. **El día del traslado cuenta como día de Centro de Día en los dos sentidos.** **[Decidido; CJ lo confirmó en la 2.1]** Punto 10.
 5. **La etapa de día la corta cualquier día completo fuera de una unidad de día.** **[Decidido]** Punto 16. Descartado: que solo la corte el paso por la residencia, porque los días de baja saldrían como faltas.
 6. **Un comunicado toma el horario del servicio de la ubicación actual de la persona o, si no tiene (baja), el de la unidad del episodio.** **[Decidido]** Si no hay ninguna, falla con un código cerrado, y nunca se usa el horario por defecto. Descartado: fallar siempre sin ubicación actual.
