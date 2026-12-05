@@ -1825,7 +1825,7 @@
         { "texto": "En el Inicio, abre la tarjeta **Asistencia**. Si todavía está apagada, se abre directamente **Ajustes de la asistencia**.", "botones": ["Asistencia"] },
         { "texto": "Marca las dos confirmaciones y pulsa **Activar la asistencia**.", "botones": ["Activar la asistencia"], "campos": ["Antes de activarla, confirma estas dos cosas"] },
         { "texto": "Para ver quién ha venido, abre **Asistencia**: lista del día, con **Día anterior** para los días pasados. Tú la lees pero no anotas.", "botones": ["Día anterior"] },
-        { "texto": "Para apagarla, entra en **Ajustes** y pulsa **Desactivar la asistencia**: no pide confirmación. También se apaga sola si inactivas la última unidad de Centro de Día del centro (antes te pide confirmarlo); para volver a usarla, actívala otra vez con las dos confirmaciones.", "botones": ["Ajustes", "Desactivar la asistencia"] }
+        { "texto": "Para apagarla, entra en **Ajustes** y pulsa **Desactivar la asistencia**: no pide confirmación. También se apaga sola si inactivas la última unidad de Centro de Día del centro (antes te pide confirmarlo); para volver a usarla, actívala otra vez con las dos confirmaciones. Cada activación y desactivación, también la automática, queda en **Auditoría**.", "botones": ["Ajustes", "Desactivar la asistencia"] }
       ],
       "despues": [
         { "para": "Tú", "texto": "Verás «La asistencia está activada. Ya se puede anotar quién viene cada día.» Queda guardado quién la activa, cuándo y con qué confirmaciones. Al desactivarla, lo ya anotado no se borra y se sigue pudiendo consultar; solo dejan de poder anotarse días nuevos." },
