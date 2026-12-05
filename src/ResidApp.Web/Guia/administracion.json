@@ -111,7 +111,7 @@
         { "texto": "En el inicio, abre **Estructura del centro**. Ves las unidades de tu ámbito, con su estado («Activa» o «Inactiva»), su edificio y planta y cuántos residentes tienen ubicados.", "botones": ["Estructura del centro"] },
         { "texto": "Nueva: pulsa **Nueva unidad**, escribe el «Nombre» y pulsa **Crear unidad**.", "botones": ["Nueva unidad", "Crear unidad"], "campos": ["Nombre"] },
         { "texto": "Renombrar: en su fila, pulsa **Cambiar nombre**, escribe el nombre nuevo y pulsa **Guardar nombre**. El código no cambia.", "botones": ["Cambiar nombre", "Guardar nombre"] },
-        { "texto": "Inactivar o volver a activar: pulsa **Inactivar** (o **Reactivar**) en su fila.", "botones": ["Inactivar", "Reactivar"] }
+        { "texto": "Inactivar o volver a activar: pulsa **Inactivar** (o **Reactivar**) en su fila. En un Centro de Día, si inactivas su última unidad, la asistencia del centro se apaga sola: para volver a usarla hay que activarla otra vez en **Asistencia** → **Ajustes**.", "botones": ["Inactivar", "Reactivar"] }
       ],
       "despues": [
         { "para": "Administración", "texto": "La unidad nueva queda concedida a tu ámbito, pero a nadie más: después, desde **Usuarios**, se concede a cada perfil (ver ADM-13). Crear o cambiar una unidad no da acceso clínico a nadie." },
@@ -1825,7 +1825,7 @@
         { "texto": "En el Inicio, abre la tarjeta **Asistencia**. Si todavía está apagada, se abre directamente **Ajustes de la asistencia**.", "botones": ["Asistencia"] },
         { "texto": "Marca las dos confirmaciones y pulsa **Activar la asistencia**.", "botones": ["Activar la asistencia"], "campos": ["Antes de activarla, confirma estas dos cosas"] },
         { "texto": "Para ver quién ha venido, abre **Asistencia**: lista del día, con **Día anterior** para los días pasados. Tú la lees pero no anotas.", "botones": ["Día anterior"] },
-        { "texto": "Para apagarla, entra en **Ajustes** y pulsa **Desactivar la asistencia**: no pide confirmación.", "botones": ["Ajustes", "Desactivar la asistencia"] }
+        { "texto": "Para apagarla, entra en **Ajustes** y pulsa **Desactivar la asistencia**: no pide confirmación. También se apaga sola si inactivas la última unidad de Centro de Día del centro; para volver a usarla, actívala otra vez con las dos confirmaciones.", "botones": ["Ajustes", "Desactivar la asistencia"] }
       ],
       "despues": [
         { "para": "Tú", "texto": "Verás «La asistencia está activada. Ya se puede anotar quién viene cada día.» Queda guardado quién la activa, cuándo y con qué confirmaciones. Al desactivarla, lo ya anotado no se borra y se sigue pudiendo consultar; solo dejan de poder anotarse días nuevos." },
@@ -1834,6 +1834,7 @@
       ],
       "dudas": [
         { "p": "«Para activar la asistencia tienes que marcar las dos confirmaciones.»", "r": "Marca las dos casillas antes de pulsar **Activar la asistencia**." },
+        { "p": "«Para activar la asistencia, el centro necesita al menos una unidad de Centro de Día activa. Reactiva una en Estructura del centro y vuelve a intentarlo.»", "r": "Todas las unidades de Centro de Día están inactivas (al inactivar la última, la asistencia se apagó sola). Reactiva una en **Estructura del centro** y vuelve a activarla aquí." },
         { "p": "No veo la nota de «Otro motivo» ni el motivo de una ausencia.", "r": "Es así a propósito: la nota y el motivo solo los ven quienes atienden a la persona (Enfermería y Medicina; la nota, también el Auxiliar que la anota)." },
         { "p": "¿Puede la familia ver la asistencia?", "r": "No: por ahora la familia no ve nada de esta función." },
         { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha guardado nada y vuelves al Inicio. No significa que la asistencia esté desactivada: vuelve a intentarlo." }
@@ -1871,6 +1872,7 @@
         { "p": "«No hay cambios: los días son los mismos que los de la última pauta anotada.»", "r": "No se ha guardado nada. Para cambiar la fecha de **Vale desde**, cambia también algún día." },
         { "p": "«No se ha guardado: hay un cambio programado y esta pauta lo sustituiría.»", "r": "Si quieres que el cambio programado deje de valer, marca **Sustituir el cambio programado**, vuelve a marcar tus días y guarda. Si quieres conservarlo, no guardes." },
         { "p": "«Esa persona ya tiene una ausencia programada que coincide con esas fechas.»", "r": "Acorta o anula la que ya tiene, o elige otras fechas. Si no sale en **Vigentes y próximas**, búscala en **Terminadas**." },
+        { "p": "«La ausencia no puede empezar antes del día en que la persona entró en su unidad de Centro de Día.»", "r": "Elige un primer día igual o posterior. Las ausencias de antes de esa entrada (por ejemplo, de antes de una temporada en la residencia o de una baja) ya no cuentan ni salen en la lista." },
         { "p": "La ausencia no se deja registrar.", "r": "El último día no puede ser anterior al primero y no puede pasar de 90 días." },
         { "p": "Sin pauta, ¿qué días se espera a la persona?", "r": "Todos. Fíjale la pauta para que los días que no tocan salgan marcados." },
         { "p": "En «Ausencias programadas» sale «No se han podido cargar las personas, así que ahora no se puede registrar una ausencia. Vuelve a intentarlo.» y no está el formulario.", "r": "No se han podido leer: no significa que no haya personas. Vuelve a abrir la pantalla." },

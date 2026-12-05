@@ -134,6 +134,8 @@ public static class ApplicationResultRunner
         ["ATTENDANCE_INVALID"] = (ApplicationFailureCode.InvalidInput,
             "Revisa lo anotado: si no vino, elige por qué; la nota solo con «Otro motivo», de una línea y de 80 caracteres como máximo; y la pauta necesita al menos un día."),
         ["ATTENDANCE_DISABLED"] = (ApplicationFailureCode.Conflict, "La asistencia no está activada en este centro."),
+        ["ATTENDANCE_NEEDS_DAY_UNIT"] = (ApplicationFailureCode.Conflict,
+            "Para activar la asistencia, el centro necesita al menos una unidad de Centro de Día activa. Reactiva una en Estructura del centro y vuelve a intentarlo."),
         ["ATTENDANCE_REVISION_CONFLICT"] = (ApplicationFailureCode.Conflict, "Alguien ha cambiado esto mientras tanto, o ya estaba así: vuelve a cargar la pantalla."),
         ["ATTENDANCE_DATE_NOT_ALLOWED"] = (ApplicationFailureCode.InvalidInput,
             "Esa fecha no se puede anotar: no puede ser futura y, desde Auxiliar, solo hasta 7 días atrás (pídelo a Enfermería o Medicina)."),
@@ -145,6 +147,10 @@ public static class ApplicationResultRunner
         ["ATTENDANCE_PATTERN_REPLACES_SCHEDULED"] = (ApplicationFailureCode.Conflict,
             "No se ha guardado: hay un cambio programado y esta pauta lo sustituiría. Si es lo que quieres, marca «Sustituir el cambio programado» y guarda otra vez."),
         ["ATTENDANCE_ABSENCE_OVERLAP"] = (ApplicationFailureCode.Conflict, "Esa persona ya tiene una ausencia programada que coincide con esas fechas."),
+        ["ATTENDANCE_ABSENCE_BEFORE_STAGE"] = (ApplicationFailureCode.InvalidInput,
+            "La ausencia no puede empezar antes del día en que la persona entró en su unidad de Centro de Día."),
+        ["ATTENDANCE_NOT_IN_DAY_UNIT"] = (ApplicationFailureCode.InvalidInput,
+            "La asistencia solo se anota de quien está en una unidad de Centro de Día: esa persona no lo estaba ese día o, para una pauta o una ausencia nueva, no lo está ahora."),
     };
 
     /// <summary>Tipo de servicio del centro y de sus unidades (ADR 0017 y 0020, scripts 0113 y 0126): cada fallo dice qué pasa. Los procedimientos y los disparadores de la base de datos lanzan
@@ -164,6 +170,13 @@ public static class ApplicationResultRunner
         ["CENTER_SERVICE_TYPE_HAS_ROOMS"] = (ApplicationFailureCode.Conflict,
             "El centro tiene habitaciones activas, y un Centro de Día no tiene habitaciones: antes de corregirlo, la Administración del centro tiene que desactivarlas."),
         ["UNIT_SERVICE_TYPE_INVALID"] = (ApplicationFailureCode.Conflict, "El servicio del centro ha cambiado mientras tanto: vuelve a cargar la pantalla y crea la unidad otra vez."),
+        ["UNIT_CREATE_PLATFORM_ONLY"] = (ApplicationFailureCode.Conflict,
+            "Este centro ofrece más de un servicio: una unidad nueva la crea Plataforma, que necesita saber de qué servicio es. Pídeselo a Plataforma."),
+        ["UNIT_SERVICE_NOT_OFFERED"] = (ApplicationFailureCode.Conflict, "El centro ya no ofrece el servicio de esta unidad: no se puede reactivar."),
+        ["FAMILY_COMMUNICATION_SCHEDULE_SEVERAL_SERVICES"] = (ApplicationFailureCode.Conflict,
+            "Este centro ofrece más de un servicio y cada uno tiene su horario de comunicados: esta pantalla todavía no permite verlos ni cambiarlos."),
+        ["FAMILY_COMMUNICATION_SCHEDULE_UNAVAILABLE"] = (ApplicationFailureCode.Unavailable,
+            "No se ha podido saber qué horario de comunicados le corresponde a esta persona, así que no se ha guardado nada. Vuelve a intentarlo y, si sigue igual, avisa a Plataforma."),
     };
 
     /// <summary>Citas externas de los residentes (script 0101): cada fallo dice qué pasa. Los triggers de la base de datos lanzan los mismos códigos. Una cita que no existe o que

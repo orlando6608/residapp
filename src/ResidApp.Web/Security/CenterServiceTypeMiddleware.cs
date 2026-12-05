@@ -5,7 +5,7 @@ using ResidApp.Domain.Platform;
 namespace ResidApp.Web.Security;
 
 /// <summary>
-/// El tipo de servicio del centro del ámbito activo, con una caché de unos segundos (ADR 0017). La clave es el par (cuenta de la sesión, ámbito) y el valor sale de SQL, que comprueba que ese ámbito
+/// Los servicios del centro del ámbito activo, con una caché de unos segundos (ADR 0017). La clave es el par (cuenta de la sesión, ámbito) y el valor sale de SQL, que comprueba que ese ámbito
 /// es de esa cuenta: una cookie de ámbito manipulada no da el tipo de otro centro. El tipo solo cambia al corregir un error de alta en un centro vacío, así que unos segundos de caché bastan; una
 /// corrección vacía la de este servidor (<see cref="Clear"/>).
 /// </summary>
@@ -13,24 +13,24 @@ public sealed class CenterServiceTypeCache
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(30);
 
-    private readonly ConcurrentDictionary<(string Subject, Guid ProfileScopeId), (CenterServiceType? Type, DateTimeOffset ExpiresAt)> entries = new();
+    private readonly ConcurrentDictionary<(string Subject, Guid ProfileScopeId), (IReadOnlyList<CenterServiceType>? Services, DateTimeOffset ExpiresAt)> entries = new();
 
     public void Clear() => entries.Clear();
 
-    public async Task<CenterServiceType?> GetAsync(
+    public async Task<IReadOnlyList<CenterServiceType>?> GetAsync(
         string subject, Guid profileScopeId, ICenterServiceTypeDirectory directory, ILogger logger, TimeProvider clock, CancellationToken ct, Action? unread = null)
     {
         var key = (subject, profileScopeId);
         var now = clock.GetUtcNow();
         if (entries.TryGetValue(key, out var cached) && cached.ExpiresAt > now)
         {
-            return cached.Type;
+            return cached.Services;
         }
 
-        CenterServiceType? type;
+        IReadOnlyList<CenterServiceType>? services;
         try
         {
-            type = await directory.FindForScopeAsync(subject, profileScopeId, ct);
+            services = await directory.FindForScopeAsync(subject, profileScopeId, ct);
         }
         catch (Exception error) when (!ct.IsCancellationRequested)
         {
@@ -45,12 +45,12 @@ public sealed class CenterServiceTypeCache
             entries.Clear();
         }
 
-        entries[key] = (type, now + Lifetime);
-        return type;
+        entries[key] = (services, now + Lifetime);
+        return services;
     }
 }
 
-/// <summary>Fija <see cref="CurrentCenterService"/> con el tipo del centro del ámbito activo durante toda la petición. Sin sesión o sin ámbito, no hay tipo.</summary>
+/// <summary>Fija <see cref="CurrentCenterService"/> con los servicios del centro del ámbito activo durante toda la petición. Sin sesión o sin ámbito, no hay tipo.</summary>
 public sealed class CenterServiceTypeMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(
@@ -64,8 +64,8 @@ public sealed class CenterServiceTypeMiddleware(RequestDelegate next)
             return;
         }
 
-        var type = await cache.GetAsync(subject, scope.ProfileScopeId, directory, logger, clock, context.RequestAborted, () => UnreadCenterData.MarkType(context));
-        using (CurrentCenterService.Use(type))
+        var services = await cache.GetAsync(subject, scope.ProfileScopeId, directory, logger, clock, context.RequestAborted, () => UnreadCenterData.MarkType(context));
+        using (CurrentCenterService.Use(services))
         {
             await next(context);
         }

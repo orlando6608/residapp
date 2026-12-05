@@ -96,7 +96,7 @@ public sealed class SqlFamilyPortalReader(SqlConnectionFactory connections) : IF
             WHEN MATCHED THEN UPDATE SET visto_en = @Now
             WHEN NOT MATCHED THEN INSERT (centro_id, cuenta_id, residente_id, visto_en) VALUES (@CenterId, @AccountId, @ResidentId, @Now);
             """, parameters, transaction, cancellationToken: ct));
-        var schedule = await SqlFamilyCommunicationScheduleRepository.ReadEffectiveAsync(connection, transaction, access.CenterId, ct);
+        var schedule = await SqlFamilyCommunicationScheduleRepository.ReadForResidentAsync(connection, transaction, access.CenterId, resident.ResidentId, null, ct);
         await AuditAsync(connection, transaction, access, resident.ResidentId, "RESIDENT", resident.ResidentId, now, ct);
         transaction.Commit();
         return new FamilyPortalResidentHome(

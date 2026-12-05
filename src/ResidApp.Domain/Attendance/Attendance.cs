@@ -52,8 +52,11 @@ public static class AttendanceRules
     public const string BeforeRecordCode = "ATTENDANCE_BEFORE_RECORD";
     public const string AbsenceInvalidCode = "ATTENDANCE_ABSENCE_INVALID";
     public const string AbsenceOverlapCode = "ATTENDANCE_ABSENCE_OVERLAP";
+    public const string AbsenceBeforeStageCode = "ATTENDANCE_ABSENCE_BEFORE_STAGE";
+    public const string NeedsDayUnitCode = "ATTENDANCE_NEEDS_DAY_UNIT";
     public const string PatternDateInvalidCode = "ATTENDANCE_PATTERN_DATE_INVALID";
     public const string PatternReplacesScheduledCode = "ATTENDANCE_PATTERN_REPLACES_SCHEDULED";
+    public const string NotInDayUnitCode = "ATTENDANCE_NOT_IN_DAY_UNIT";
 
     /// <summary>Tope de la nota de «otro motivo»: propuesto, sin validar por CJ (ADR 0019). Igual que en la base de datos.</summary>
     public const int MaxNoteLength = 80;

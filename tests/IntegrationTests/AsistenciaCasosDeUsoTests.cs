@@ -151,12 +151,15 @@ public class AsistenciaCasosDeUsoTests
     }
 
     [Fact]
-    public async Task Un_dia_anterior_a_la_ficha_sale_marcado_y_se_rechaza_diciendo_por_que()
+    public async Task Un_dia_anterior_a_la_ficha_no_sale_en_la_lista_y_se_rechaza_diciendo_por_que()
     {
         var (day, staff) = await CreateAsync();
         var yesterday = Today.AddDays(-1);
 
-        Assert.True((await EntryAsync(staff.Auxiliar, day, yesterday)).BeforeRecord);
+        // Desde el 0127 la lista de un día es de quien ese día estaba en una unidad de Centro de Día (lectura del DPO, 6.2; Orlando, 2026-12-05).
+        var before = await Service(staff.Auxiliar).ListDayAsync(staff.Auxiliar.ProfileScopeId, staff.Auxiliar.CenterId, yesterday);
+        Assert.True(before.Ok, before.Error?.Message);
+        Assert.DoesNotContain(before.Value!, e => e.ResidentId.Value == day.ResidentId);
         Assert.False((await EntryAsync(staff.Auxiliar, day)).BeforeRecord);
 
         var rejected = await Service(staff.Medicina).RecordAsync(Mark(staff.Medicina, day, AttendanceState.Asistio, date: yesterday));
@@ -205,6 +208,9 @@ public class AsistenciaCasosDeUsoTests
         {
             await db.ExecuteAsync("""
                 UPDATE dbo.residentes SET creado_en = @createdUtc WHERE id = @ResidentId;
+                INSERT INTO dbo.intervalos_ubicacion_residente (id, residente_id, centro_id, episodio_id, unidad_id, vigente_desde, vigente_hasta, modificado_en, modificado_por_cuenta_id, modificado_por_perfil)
+                SELECT TOP (1) NEWID(), residente_id, centro_id, episodio_id, unidad_id, @createdUtc, vigente_desde, modificado_en, modificado_por_cuenta_id, modificado_por_perfil
+                  FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @ResidentId ORDER BY vigente_desde;
                 INSERT INTO dbo.zonas_centro (id, centro_id, numero, zona_codigo, motivo_codigo, franjas_afectadas, citas_afectadas, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
                 SELECT NEWID(), @CenterId, MAX(numero) + 1, @zone, 'CAMBIO_DE_UBICACION', 0, 0, @AccountId, 'PLATAFORMA', SYSUTCDATETIME() FROM dbo.zonas_centro WHERE centro_id = @CenterId
                 HAVING @zone <> N'Europe/Madrid'
@@ -233,11 +239,11 @@ public class AsistenciaCasosDeUsoTests
         Assert.True(await Records(aux, staff.Auxiliar, today));
         Assert.True(await Records(aux, staff.Auxiliar, today.AddDays(-7)));
         Assert.False(await Records(aux, staff.Auxiliar, today.AddDays(-8)));
-        // La lista marca lo anterior al día del alta en el centro, y la base tampoco deja anotarlo.
-        async Task<bool> IsBeforeRecord(DateOnly date) =>
-            (await nurse.ListDayAsync(staff.Enfermeria.ProfileScopeId, staff.Enfermeria.CenterId, date)).Value!.Single(e => e.ResidentId.Value == day.ResidentId).BeforeRecord;
-        Assert.False(await IsBeforeRecord(createdAtCenter));
-        Assert.True(await IsBeforeRecord(createdAtCenter.AddDays(-1)));
+        // Lo anterior al día del alta en el centro no sale en la lista (desde el 0127, solo quien ese día estaba en una unidad de Centro de Día; Orlando, 2026-12-05), y la base tampoco deja anotarlo.
+        async Task<IReadOnlyList<AttendanceDayEntry>> ListOf(DateOnly date) =>
+            (await nurse.ListDayAsync(staff.Enfermeria.ProfileScopeId, staff.Enfermeria.CenterId, date)).Value!;
+        Assert.False((await ListOf(createdAtCenter)).Single(e => e.ResidentId.Value == day.ResidentId).BeforeRecord);
+        Assert.DoesNotContain(await ListOf(createdAtCenter.AddDays(-1)), e => e.ResidentId.Value == day.ResidentId);
         Assert.True(await Records(nurse, staff.Enfermeria, createdAtCenter));
         Assert.False(await Records(nurse, staff.Enfermeria, createdAtCenter.AddDays(-1)));
 
@@ -575,7 +581,13 @@ public class AsistenciaCasosDeUsoTests
     private static async Task BackdateAsync(Day day, int days)
     {
         using var db = await TestDatabase.ConnectionFactory.OpenAsync();
-        await db.ExecuteAsync("UPDATE dbo.residentes SET creado_en = DATEADD(DAY, -@days, creado_en) WHERE id = @id", new { days, id = day.ResidentId });
+        // Desde el 0127 tampoco se anota antes de entrar en la unidad de Centro de Día: la persona estaba ya en su unidad esos días (un intervalo anterior, cerrado cuando empieza el actual).
+        await db.ExecuteAsync("""
+            UPDATE dbo.residentes SET creado_en = DATEADD(DAY, -@days, creado_en) WHERE id = @id;
+            INSERT INTO dbo.intervalos_ubicacion_residente (id, residente_id, centro_id, episodio_id, unidad_id, vigente_desde, vigente_hasta, modificado_en, modificado_por_cuenta_id, modificado_por_perfil)
+            SELECT TOP (1) NEWID(), residente_id, centro_id, episodio_id, unidad_id, DATEADD(DAY, -@days, vigente_desde), vigente_desde, modificado_en, modificado_por_cuenta_id, modificado_por_perfil
+              FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @id ORDER BY vigente_desde;
+            """, new { days, id = day.ResidentId });
     }
 
     private static async Task<AttendanceFollowUp> FollowUpAsync(SeededProfile who)

@@ -115,7 +115,7 @@ La lectura del DPO del borrador está en `docs/privacidad/script-0127-lectura-dp
 
 1. **El `0127` se parte en dos PR.** **[Decidido]**
    - **PR A, script `0127`, sin pantallas nuevas:** el segundo servicio en la base, las unidades desde Plataforma y su corrección, la petición del centro, las reglas de la asistencia por persona (escritura y lectura), el horario de comunicados por servicio y el apagado automático. La aplicación se adapta a esas reglas.
-   - **PR B, lo que se ve:** pantallas de Plataforma, etiqueta, palabras por unidad, filtro, aviso del traslado, D2, Manual y guías.
+   - **PR B, lo que se ve:** pantallas de Plataforma, etiqueta, palabras por unidad, filtro, aviso del traslado, D2, Manual y guías. También el aviso antes de desactivar la última unidad de Centro de Día y el texto ampliado de la primera confirmación (puntos 12 y 13; Orlando, 2026-12-05): hasta entonces, en dev la asistencia se apaga sin aviso previo, aunque el Manual y la Guía ya lo cuentan.
    - Descartado: un solo PR, por la misma razón que el punto 1 del apartado anterior.
 2. **Entre el PR A y el PR B la base admite dos servicios** **[Decidido]**, con las condiciones del DPO:
    - las reglas por persona van en el mismo script;
@@ -132,6 +132,29 @@ La lectura del DPO del borrador está en `docs/privacidad/script-0127-lectura-dp
 8. **Tras dar de baja el servicio de Centro de Día, «Asistencia» se abre en solo lectura** mientras haya algo anotado. **[Decidido; PR B]** Descartado: llegar a esos datos solo por una vía manual.
 9. **La prueba de cada petición del centro** (correo, ticket o nota de la llamada) **la regula un documento de operación de Plataforma**: dónde se guarda, quién la custodia, cuánto tiempo y cómo se encuentra con la referencia. **[Decidido]** Lo valida la persona experta. Descartado: dejarla a cada ticket.
 10. **El acceso y la rectificación de la asistencia de quien ya no está en una unidad de día se atienden por una vía manual escrita** **[Decidido]**: el centro pide a ResidApp un extracto o la corrección. Lo valida la persona experta antes de datos reales. Descartado: una pantalla de solo lectura, que cambiaría el punto 15.
+
+## Decidido al construir el `0127`
+
+Orlando decidió el 2026-12-05, de una en una, sobre pruebas que ya existían. Enmienda en parte el punto 2 del apartado anterior («las pruebas con un solo servicio pasan sin tocarlas»): estas cambian de forma, no de intención, y el PR las enumera una a una.
+
+1. **Las dos pruebas que leían «el» servicio del centro pasan a leer la lista de servicios.** **[Decidido]** La aplicación lee ahora todos los servicios del centro (con uno, se comporta como antes). Descartado: conservar en la interfaz una lectura de un solo servicio solo para ellas.
+2. **Las preparaciones que atrasan la ficha de una persona atrasan también su entrada en la unidad.** **[Decidido]** Desde el `0127` la asistencia de un día depende de dónde estaba la persona ese día; sin una ubicación anterior, esos días quedarían fuera de cualquier unidad de día.
+3. **Un día anterior a la ficha no sale en la lista de ese día**, y anotarlo se rechaza diciendo por qué. **[Decidido]** Se aplica en las tres pruebas que lo miraban. Descartado: que salga y se rechace al anotar.
+4. **Las dos pruebas de las reglas provisionales del `0126` («exactamente un servicio») conservan su intención con las reglas del `0127`.** **[Decidido]** Un segundo servicio sin su línea de constancia se rechaza; con ella, entra.
+5. **Las ausencias programadas siguen la regla de la pauta (punto 17)** **[Decidido, 2026-12-05; lo encontró `qa-revisor-residapp`]**. Una ausencia solo cubre días de la etapa de día en la que se registró, y solo sale en las listas (también en «Terminadas») si se registró en la etapa actual; una nueva no empieza antes de la etapa actual (`ATTENDANCE_ABSENCE_BEFORE_STAGE`, error 51215) y no choca con una de una etapa anterior. Anular o acortar una ausencia anterior sigue siendo posible (punto 14). Se nota también con un solo servicio: tras una baja de uno o más días, las ausencias de antes dejan de contar. Descartado: que una ausencia cubra sus días sea cual sea la etapa, y preguntarlo antes a CJ (1.3 ya contestó lo mismo para la pauta).
+
+Además, por ingeniería **[Hecho en el `0127`]**:
+
+- **Constancia de la lista.** Sin ninguna línea solo entra el único servicio de un centro (la forma de un centro anterior a la constancia, como en el `0126`); un segundo servicio sin la suya, no.
+- **Con dos servicios, lo que depende de «el» servicio del centro se rechaza con un código cerrado** hasta el PR B: la corrección del servicio del centro (se corrige unidad a unidad), crear una unidad desde la Administración (`UNIT_CREATE_PLATFORM_ONLY`, la crea Plataforma) y guardar el horario de comunicados desde la pantalla actual, que es de un solo servicio (`FAMILY_COMMUNICATION_SCHEDULE_SEVERAL_SERVICES`). Reactivar una unidad de un servicio que el centro ya no ofrece se rechaza (`UNIT_SERVICE_NOT_OFFERED`).
+- **Desactivar la última unidad de día con la asistencia encendida la apaga**, con su fila y su `ATTENDANCE_CENTER_OFF`, como la baja del servicio.
+- **Horario de un comunicado (punto 6 del apartado anterior).** Si la persona no tiene ubicación abierta ni unidad del episodio y el centro tiene **un solo servicio**, se usa el horario de ese servicio: cualquier unidad suya daría el mismo, y así un centro de un servicio sigue como antes. Con varios, falla con `FAMILY_COMMUNICATION_SCHEDULE_UNAVAILABLE` y nunca se usa el horario de CJ.
+- **Al anotar la asistencia de un día fuera de la unidad de día**, la aplicación deja que la base diga el motivo (antes de la ficha, o fuera de una unidad de día: `ATTENDANCE_NOT_IN_DAY_UNIT`) en vez de «no encontrado».
+- **Las lecturas de los disparadores nuevos buscan por índice (`FORCESEEK`)**, también la de la frecuencia del resumen del horario: sin él, dos centros que fijaban su horario a la vez se bloqueaban entre sí. La excepción es `fn_intervalos_dia`, que indica su índice con `INDEX`: aplicada a muchas personas en una consulta, con `FORCESEEK` el optimizador podía no encontrar plan (error 8622, según las estadísticas de la base).
+- **El horario inicial de un servicio se ordena por la fila del centro**, no con `HOLDLOCK` sobre el horario: si la fila aún no existía, bloqueaba el hueco hasta la de otro centro, y el alta de un centro y la corrección de otro se interbloqueaban.
+- **La pauta de quien vuelve se puede guardar con los mismos días que la de su etapa anterior** (punto 17): la base solo trata «los mismos días que la anterior» como «sin cambios» si la anterior es de la etapa actual. Lo encontró una prueba pedida por `qa-revisor-residapp`.
+- **Encender la asistencia sin ninguna unidad de Centro de Día activa dice por qué** (`ATTENDANCE_NEEDS_DAY_UNIT`), en vez de «La asistencia no está activada en este centro»: desde el `0127` es lo que pasa tras el apagado automático, también con un solo servicio.
+- **La vía de la petición no admite espacios finales** en ninguno de los tres procedimientos: SQL Server no los cuenta al comparar y se habría guardado «OTRO » con su espacio.
 
 ## Qué enmienda
 

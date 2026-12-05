@@ -445,8 +445,8 @@ public class TipoServicioCentroTests
         var directory = new SqlCenterServiceTypes(TestDatabase.ConnectionFactory);
         var dayScope = await AdminScope(day);
 
-        Assert.Equal(CenterServiceType.CentroDeDia, await directory.FindForScopeAsync(day.AdminSubject, dayScope));
-        Assert.Equal(CenterServiceType.Residencia, await directory.FindForScopeAsync(residence.AdminSubject, await AdminScope(residence)));
+        Assert.Equal([CenterServiceType.CentroDeDia], await directory.FindForScopeAsync(day.AdminSubject, dayScope));
+        Assert.Equal([CenterServiceType.Residencia], await directory.FindForScopeAsync(residence.AdminSubject, await AdminScope(residence)));
         // El ámbito de otra cuenta (una cookie manipulada), un ámbito que no existe y el centro de Plataforma no dan tipo.
         Assert.Null(await directory.FindForScopeAsync(residence.AdminSubject, dayScope));
         Assert.Null(await directory.FindForScopeAsync(day.AdminSubject, Guid.NewGuid()));
@@ -457,7 +457,7 @@ public class TipoServicioCentroTests
         await connection.ExecuteAsync("UPDATE dbo.cuentas SET estado = 'SUSPENDED' WHERE id = @AdminAccountId", new { day.AdminAccountId });
         Assert.Null(await directory.FindForScopeAsync(day.AdminSubject, dayScope));
         await connection.ExecuteAsync("UPDATE dbo.cuentas SET estado = 'ACTIVE' WHERE id = @AdminAccountId", new { day.AdminAccountId });
-        Assert.Equal(CenterServiceType.CentroDeDia, await directory.FindForScopeAsync(day.AdminSubject, dayScope));
+        Assert.Equal([CenterServiceType.CentroDeDia], await directory.FindForScopeAsync(day.AdminSubject, dayScope));
         await connection.ExecuteAsync(
             "UPDATE dbo.ambitos_perfil SET estado = 'REVOKED', revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @Op WHERE id = @dayScope", new { Op = op.AccountId.Value, dayScope });
         Assert.Null(await directory.FindForScopeAsync(day.AdminSubject, dayScope));
@@ -872,12 +872,11 @@ public class TipoServicioCentroTests
         var oldCenter = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
         Assert.Equal("CENTER_SERVICES_HISTORY_INVALID", (await InsertAsync(oldCenter.CenterId.Value, "CENTRO_DE_DIA", 1, true, "ALTA_CENTRO")).Message);
         Assert.Equal("", await ServiceLinesAsync(oldCenter.CenterId.Value));
-        // Hasta el 0127 no hay petición del centro que añada o quite un servicio, ni con sus datos.
-        Assert.Equal("CENTER_SERVICES_HISTORY_INVALID", (await Assert.ThrowsAsync<SqlException>(() => owner.ExecuteAsync("""
-            INSERT INTO dbo.servicios_centro_constancia (id, centro_id, servicio_codigo, numero, vigente, motivo_codigo, referencia_solicitud, canal_codigo, solicitud_recibida_en,
-                                                         cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
-            VALUES (NEWID(), @centerId, N'CENTRO_DE_DIA', 1, 1, N'PETICION_CENTRO', N'REF-1', N'CORREO', SYSUTCDATETIME(), @accountId, N'PLATAFORMA', SYSUTCDATETIME())
-            """, new { centerId = center.CenterId, accountId = op.AccountId.Value }))).Message);
+        // Desde el 0127 hay petición del centro que añade o quita un servicio, pero nunca sin sus datos (referencia, canal y fecha de recepción).
+        Assert.Equal(547, (await Assert.ThrowsAsync<SqlException>(() => owner.ExecuteAsync("""
+            INSERT INTO dbo.servicios_centro_constancia (id, centro_id, servicio_codigo, numero, vigente, motivo_codigo, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+            VALUES (NEWID(), @centerId, N'CENTRO_DE_DIA', 1, 1, N'PETICION_CENTRO', @accountId, N'PLATAFORMA', SYSUTCDATETIME())
+            """, new { centerId = center.CenterId, accountId = op.AccountId.Value }))).Number);
         // El centro reservado no es un servicio, y los valores y el perfil son cerrados.
         Assert.Equal("CENTER_SERVICES_HISTORY_INVALID", (await InsertAsync(PlatformCenter.Id, "RESIDENCIA", 1, true, "ALTA_CENTRO")).Message);
         Assert.Equal(547, (await InsertAsync(center.CenterId, "OTRO", 1, true, "ERROR_DE_ALTA")).Number);
@@ -1082,7 +1081,7 @@ public class TipoServicioCentroTests
     }
 
     [Fact]
-    public async Task La_lista_solo_guarda_centro_y_servicio_y_hasta_el_0127_cada_centro_tiene_exactamente_uno_y_el_reservado_ninguno()
+    public async Task La_lista_solo_guarda_centro_y_servicio_cada_centro_tiene_al_menos_uno_con_su_constancia_y_el_reservado_ninguno()
     {
         var op = await CreateOperatorAsync();
         var center = await CreateCenterAsync(op, BuildPlatform(op), CenterServiceType.Residencia);
@@ -1091,22 +1090,23 @@ public class TipoServicioCentroTests
         // Sin texto libre, cifras, fechas ni cuentas: eso está en la constancia.
         Assert.Equal(["centro_id", "servicio_codigo"], await owner.QueryAsync<string>("SELECT name FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.servicios_centro') ORDER BY column_id"));
 
-        // Ni siendo dueño: un segundo servicio, quitar el único, pasarlo a otro centro (uno sin servicio, que se deshace con el error) o dárselo al reservado.
-        foreach (var sql in new[]
+        // Ni siendo dueño: un segundo servicio sin su línea de constancia (desde el 0127 un centro puede tener varios, pero solo con ella: anadir_servicio_centro), quitar el único, pasarlo a otro
+        // centro (uno sin servicio, que se deshace con el error) o dárselo al reservado.
+        foreach (var (sql, expected) in new[]
                  {
-                     "INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@centerId, N'CENTRO_DE_DIA')",
-                     "DELETE FROM dbo.servicios_centro WHERE centro_id = @centerId",
-                     """
+                     ("INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@centerId, N'CENTRO_DE_DIA')", "CENTER_SERVICE_TYPE_HISTORY_MISSING"),
+                     ("DELETE FROM dbo.servicios_centro WHERE centro_id = @centerId", "CENTER_SERVICES_INVALID"),
+                     ("""
                      BEGIN TRANSACTION;
                      INSERT INTO dbo.centros (id, codigo, nombre_visible, estado, creado_en) VALUES (@bareId, @bareCode, N'Centro sin servicio (ficticio)', 'ACTIVE', SYSUTCDATETIME());
                      UPDATE dbo.servicios_centro SET centro_id = @bareId WHERE centro_id = @centerId;
                      COMMIT;
-                     """,
-                     "INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@platformId, N'RESIDENCIA')",
+                     """, "CENTER_SERVICES_INVALID"),
+                     ("INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@platformId, N'RESIDENCIA')", "CENTER_SERVICES_INVALID"),
                  })
         {
             var bareId = Guid.NewGuid();
-            Assert.Equal("CENTER_SERVICES_INVALID", (await Assert.ThrowsAsync<SqlException>(() =>
+            Assert.Equal(expected, (await Assert.ThrowsAsync<SqlException>(() =>
                 owner.ExecuteAsync(sql, new { centerId = center.CenterId, bareId, bareCode = Code(), platformId = PlatformCenter.Id }))).Message);
             Assert.Equal(0, await owner.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.centros WHERE id = @bareId", new { bareId }));
         }

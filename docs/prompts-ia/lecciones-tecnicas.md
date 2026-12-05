@@ -198,6 +198,10 @@ Repite estos pasos antes de dar un bloque por cerrado:
   «buscando» por la clave primaria en dos tramos (menor y mayor que `@id`), que es leer la tabla entera: dos altas de unidades a la vez se interbloqueaban. Con una
   desigualdad se nombra el índice: `WITH (FORCESEEK (UX_tsu_numero (unidad_id)))`. Lo delata el grafo de `system_health`: la espera es en la clave primaria y no en el
   índice por el que se quería buscar.
+- **`FORCESEEK` dentro de una función en línea puede dejar sin plan la consulta que la aplica a muchas filas (script `0127`, 2026-12-05).** `fn_intervalos_dia` llevaba
+  `FORCESEEK (IX_rli_residente (residente_id))`; en un disparador (una fila de `inserted`) iba bien, pero `CROSS APPLY` a cada residente del centro dio el error 8622
+  («could not produce a query plan because of the hints») solo en una base recién creada: el optimizador convirtió el `APPLY` en un `JOIN` según las estadísticas.
+  En una función que se aplica por filas, el índice se indica con `INDEX (...)`, que nunca deja sin plan. Lo enseña la suite contra una base recién recreada, no una usada.
 - **La concurrencia falla distinto en local y en Azure (2026-11-25).** Azure tiene `READ_COMMITTED_SNAPSHOT` encendido y las bases locales apagado: una
   regla de disparador sin bloqueo previo acaba en local en error 1205 y en Azure deja pasar los dos cambios. Para verlo, crea una base temporal con
   `ALTER DATABASE ... SET READ_COMMITTED_SNAPSHOT ON`, aplica los scripts y apunta ahí las pruebas con `RESIDAPP_TEST_CONNECTION_STRING`.

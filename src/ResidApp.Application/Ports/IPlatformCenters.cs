@@ -10,7 +10,7 @@ public sealed record PlatformAccess(Guid ProfileScopeId, AccountId AccountId);
 
 /// <summary>Un centro del sistema distinto del reservado. UnitCount cuenta todas sus unidades, activas o no.</summary>
 public sealed record PlatformCenterSummary(
-    CenterId CenterId, string Code, string Name, bool Active, int UnitCount, DateTimeOffset CreatedAt, CenterServiceType ServiceType);
+    CenterId CenterId, string Code, string Name, bool Active, int UnitCount, DateTimeOffset CreatedAt, CenterServiceType? ServiceType);
 
 /// <summary>Lectura de los centros para el operador de plataforma. Solo trae datos del centro, nunca de residentes.</summary>
 public interface IPlatformCenterDirectory

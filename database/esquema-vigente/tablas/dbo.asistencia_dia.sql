@@ -32,8 +32,7 @@ CREATE TRIGGER dbo.TR_asd_immutable ON dbo.asistencia_dia INSTEAD OF UPDATE, DEL
     THROW 51152, 'ASSISTANCE_IMMUTABLE', 1;
 GO
 
-/* ---- 6. Las reglas de la asistencia leen la lista (PROVISIONAL HASTA EL 0127: «el centro tiene el servicio de Centro de Día»). El resto de cada disparador queda como en 0116 a 0118. ---- */
-
+-- La marca de un día (también su rectificación) exige que la persona estuviera ese día en una unidad de Centro de Día. Se conserva «no anterior al día en que se creó la ficha» (condición 3a.3).
 CREATE   TRIGGER dbo.TR_asd_reglas ON dbo.asistencia_dia AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
@@ -54,6 +53,10 @@ BEGIN
          WHERE i.fecha > CAST(CAST(SYSUTCDATETIME() AS DATETIMEOFFSET) AT TIME ZONE z.nombre_windows AS DATE)
             OR i.fecha < CAST(CAST(r.creado_en AS DATETIMEOFFSET) AT TIME ZONE z.nombre_windows AS DATE))
         THROW 51154, 'ASSISTANCE_DATE_INVALID', 1;
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+         WHERE NOT EXISTS (SELECT 1 FROM dbo.fn_etapas_dia(i.centro_id, i.residente_id) e WHERE e.inicio <= i.fecha AND (e.fin IS NULL OR e.fin >= i.fecha)))
+        THROW 51158, 'ASSISTANCE_NOT_IN_DAY_UNIT', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i
           LEFT JOIN dbo.asistencia_dia previous WITH (FORCESEEK (UX_asd_numero (centro_id, residente_id, fecha, numero)))

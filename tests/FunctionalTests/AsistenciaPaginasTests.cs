@@ -286,7 +286,12 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         using (var connection = await Db.OpenAsync())
         {
             // La ficha es de hace tres días y en los tres consta «No vino».
-            await connection.ExecuteAsync("UPDATE dbo.residentes SET creado_en = DATEADD(DAY, -3, creado_en) WHERE id = @resident", new { resident });
+            await connection.ExecuteAsync("""
+                UPDATE dbo.residentes SET creado_en = DATEADD(DAY, -3, creado_en) WHERE id = @resident;
+                INSERT INTO dbo.intervalos_ubicacion_residente (id, residente_id, centro_id, episodio_id, unidad_id, vigente_desde, vigente_hasta, modificado_en, modificado_por_cuenta_id, modificado_por_perfil)
+                SELECT TOP (1) NEWID(), residente_id, centro_id, episodio_id, unidad_id, DATEADD(DAY, -3, vigente_desde), vigente_desde, modificado_en, modificado_por_cuenta_id, modificado_por_perfil
+                  FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @resident ORDER BY vigente_desde;
+                """, new { resident });
             foreach (var (back, cause, note) in new[] { (3, "AVISO_FAMILIA", null), (2, "SIN_AVISO", null), (1, "OTRO", "nota que no sale") })
             {
                 await connection.ExecuteAsync("""
@@ -343,9 +348,9 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
 
         var today = CenterTime.TodayAt(DateTimeOffset.UtcNow);
 
-        // Un día anterior a la ficha: se dice por qué y no hay botones.
+        // Un día anterior a la ficha: la persona no sale en la lista de ese día (desde el 0127, solo quien ese día estaba en una unidad de Centro de Día) y no hay botones.
         var before = WebUtility.HtmlDecode(await nurse.GetStringAsync($"/Asistencia?fecha={today.AddDays(-1):yyyy-MM-dd}"));
-        Assert.Contains("Ese día todavía no tenía ficha en el centro: no se puede anotar.", before);
+        Assert.DoesNotContain("Persona de la lista (ficticia)", before);
         Assert.DoesNotContain("name=\"estado\"", before);
 
         var list = await nurse.GetStringAsync("/Asistencia");
@@ -392,8 +397,13 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
                 INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
                 SELECT NEWID(), id, centro_id, @unit, SYSUTCDATETIME(), @adminAccount FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ENFERMERIA';
                 INSERT INTO dbo.asistencia_centro (id, centro_id, numero, activa, confirma_informada, confirma_eipd, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
-                VALUES (NEWID(), @centerId, 1, 1, 1, 1, @adminAccount, 'ADMINISTRACION', SYSUTCDATETIME())
-                """, new { centerId = _centerId, unit, adminAccount });
+                VALUES (NEWID(), @centerId, 1, 1, 1, 1, @adminAccount, 'ADMINISTRACION', SYSUTCDATETIME());
+                -- Desde el 0127 una ausencia no empieza antes de la entrada en la unidad de día: la ficha y la entrada, de hace diez días (decisión 2 del ADR 0020).
+                UPDATE dbo.residentes SET creado_en = DATEADD(DAY, -10, creado_en) WHERE id = @resident;
+                INSERT INTO dbo.intervalos_ubicacion_residente (id, residente_id, centro_id, episodio_id, unidad_id, vigente_desde, vigente_hasta, modificado_en, modificado_por_cuenta_id, modificado_por_perfil)
+                SELECT TOP (1) NEWID(), residente_id, centro_id, episodio_id, unidad_id, DATEADD(DAY, -10, vigente_desde), vigente_desde, modificado_en, modificado_por_cuenta_id, modificado_por_perfil
+                  FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @resident ORDER BY vigente_desde;
+                """, new { centerId = _centerId, unit, adminAccount, resident });
         }
 
         var today = CenterTime.TodayAt(DateTimeOffset.UtcNow);
@@ -473,8 +483,13 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
                 INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
                 SELECT NEWID(), id, centro_id, @unit, SYSUTCDATETIME(), @adminAccount FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ENFERMERIA';
                 INSERT INTO dbo.asistencia_centro (id, centro_id, numero, activa, confirma_informada, confirma_eipd, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
-                VALUES (NEWID(), @centerId, 1, 1, 1, 1, @adminAccount, 'ADMINISTRACION', SYSUTCDATETIME())
-                """, new { centerId = _centerId, unit, adminAccount });
+                VALUES (NEWID(), @centerId, 1, 1, 1, 1, @adminAccount, 'ADMINISTRACION', SYSUTCDATETIME());
+                -- Desde el 0127 una ausencia no empieza antes de la entrada en la unidad de día: la ficha y la entrada, de hace diez días (decisión 2 del ADR 0020).
+                UPDATE dbo.residentes SET creado_en = DATEADD(DAY, -10, creado_en) WHERE id = @resident;
+                INSERT INTO dbo.intervalos_ubicacion_residente (id, residente_id, centro_id, episodio_id, unidad_id, vigente_desde, vigente_hasta, modificado_en, modificado_por_cuenta_id, modificado_por_perfil)
+                SELECT TOP (1) NEWID(), residente_id, centro_id, episodio_id, unidad_id, DATEADD(DAY, -10, vigente_desde), vigente_desde, modificado_en, modificado_por_cuenta_id, modificado_por_perfil
+                  FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @resident ORDER BY vigente_desde;
+                """, new { centerId = _centerId, unit, adminAccount, resident });
         }
 
         var today = CenterTime.TodayAt(DateTimeOffset.UtcNow);

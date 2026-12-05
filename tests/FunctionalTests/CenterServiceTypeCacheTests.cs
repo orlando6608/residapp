@@ -12,10 +12,10 @@ public class CenterServiceTypeCacheTests
     {
         public int Reads { get; private set; }
 
-        public Task<CenterServiceType?> FindForScopeAsync(string externalSubject, Guid profileScopeId, CancellationToken ct = default)
+        public Task<IReadOnlyList<CenterServiceType>?> FindForScopeAsync(string externalSubject, Guid profileScopeId, CancellationToken ct = default)
         {
             Reads++;
-            return Task.FromResult(read());
+            return Task.FromResult(read() is { } type ? (IReadOnlyList<CenterServiceType>?)[type] : null);
         }
     }
 
@@ -28,8 +28,8 @@ public class CenterServiceTypeCacheTests
 
     private static readonly Guid Scope = Guid.NewGuid();
 
-    private static Task<CenterServiceType?> Get(CenterServiceTypeCache cache, ICenterServiceTypeDirectory directory, TimeProvider clock, string subject = "cuenta", Guid? scope = null) =>
-        cache.GetAsync(subject, scope ?? Scope, directory, NullLogger.Instance, clock, CancellationToken.None);
+    private static async Task<CenterServiceType?> Get(CenterServiceTypeCache cache, ICenterServiceTypeDirectory directory, TimeProvider clock, string subject = "cuenta", Guid? scope = null) =>
+        await cache.GetAsync(subject, scope ?? Scope, directory, NullLogger.Instance, clock, CancellationToken.None) is [var only] ? only : null;
 
     [Fact]
     public async Task UnaSegundaLecturaDentroDelPlazoNoConsultaLaBaseDeDatos_YPasadoElPlazoSi()

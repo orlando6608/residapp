@@ -46,13 +46,13 @@ public sealed class SqlAccountLinkRepository(SqlConnectionFactory connections) :
             transaction, cancellationToken: ct));
         await SqlProfessionalAccountRepository.AuditAsync(connection, transaction, access, "ACCOUNT_LINK", id, "ACCOUNT_LINK_ISSUE", Utc(now), ct: ct);
         var center = await connection.QuerySingleOrDefaultAsync<CenterRow>(new CommandDefinition(
-            "SELECT center.nombre_visible AS Name, (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = center.id) AS ServiceTypeCode FROM dbo.centros center WHERE center.id = @CenterId",
+            $"SELECT center.nombre_visible AS Name, {CenterServiceCodes.ListSql} AS ServiceTypeCode FROM dbo.centros center WHERE center.id = @CenterId",
             new { CenterId = access.CenterId.Value }, transaction, cancellationToken: ct));
         var unitNames = await UnitNamesAsync(connection, transaction, [id], ct);
         transaction.Commit();
         return new IssuedAccountLink(
             center?.Name ?? string.Empty, profile, unitNames.GetValueOrDefault(id) ?? [], expiresAt,
-            center is null ? null : EnumCode.ParseCode<CenterServiceType>(center.ServiceTypeCode));
+            center is null ? null : CenterServiceCodes.Single(center.ServiceTypeCode));
     }
 
     public async Task<IReadOnlyList<AccountLinkSummary>> ListOpenAsync(AccountAdministrationAccess access, DateTime now, CancellationToken ct = default)
@@ -97,9 +97,9 @@ public sealed class SqlAccountLinkRepository(SqlConnectionFactory connections) :
     public async Task<LiveAccountLink?> FindLiveAsync(string tokenHash, DateTime now, CancellationToken ct = default)
     {
         using var connection = await connections.OpenAsync(ct);
-        var row = await connection.QuerySingleOrDefaultAsync<LiveRow>(new CommandDefinition("""
+        var row = await connection.QuerySingleOrDefaultAsync<LiveRow>(new CommandDefinition($"""
             SELECT link.id AS Id, center.nombre_visible AS CenterName, link.perfil_codigo AS ProfileCode, link.caduca_en AS ExpiresAt,
-                   (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = center.id) AS ServiceTypeCode
+                   {CenterServiceCodes.ListSql} AS ServiceTypeCode
               FROM dbo.vinculaciones_cuenta link
               JOIN dbo.centros center ON center.id = link.centro_id AND center.estado = 'ACTIVE'
              WHERE link.resumen_token = @TokenHash
@@ -115,7 +115,7 @@ public sealed class SqlAccountLinkRepository(SqlConnectionFactory connections) :
             "EXEC dbo.nombres_unidades_vinculacion @TokenHash, @Now", new { TokenHash = tokenHash, Now = now }, cancellationToken: ct))).ToList();
         return new LiveAccountLink(
             row.Id, row.CenterName, EnumCode.ParseCode<SystemProfile>(row.ProfileCode), units, row.ExpiresAt,
-            EnumCode.ParseCode<CenterServiceType>(row.ServiceTypeCode));
+            CenterServiceCodes.Single(row.ServiceTypeCode));
     }
 
     public async Task RedeemAsync(AccountId accountId, Guid linkId, DateTime now, CancellationToken ct = default)
@@ -258,9 +258,9 @@ public sealed class SqlAccountLinkRepository(SqlConnectionFactory connections) :
     private sealed record OpenRow(
         Guid Id, string ProfileCode, DateTime IssuedAt, DateTime ExpiresAt, string? RedeemedBySubject, string? RedeemedByName, DateTime? RedeemedAt);
 
-    private sealed record LiveRow(Guid Id, string CenterName, string ProfileCode, DateTime ExpiresAt, string ServiceTypeCode);
+    private sealed record LiveRow(Guid Id, string CenterName, string ProfileCode, DateTime ExpiresAt, string? ServiceTypeCode);
 
-    private sealed record CenterRow(string Name, string ServiceTypeCode);
+    private sealed record CenterRow(string Name, string? ServiceTypeCode);
 
     private sealed record LockedLinkRow(Guid CenterId, string ProfileCode, Guid IssuerId);
 
