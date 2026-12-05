@@ -27,6 +27,7 @@ CREATE TRIGGER dbo.TR_asp_immutable ON dbo.asistencia_pauta INSTEAD OF UPDATE, D
     THROW 51152, 'ASSISTANCE_IMMUTABLE', 1;
 GO
 
+-- Una pauta nueva exige que la persona esté AHORA en una unidad de Centro de Día (una etapa sin fin).
 CREATE   TRIGGER dbo.TR_asp_reglas ON dbo.asistencia_pauta AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
@@ -40,16 +41,20 @@ BEGIN
          WHERE r.estado <> N'ACTIVE'
             OR EXISTS (SELECT 1 FROM dbo.suspensiones_residente s WHERE s.residente_id = i.residente_id AND s.finalizada_en IS NULL))
         THROW 51153, 'ASSISTANCE_RESIDENT_INVALID', 1;
+    IF EXISTS (SELECT 1 FROM inserted i WHERE NOT EXISTS (SELECT 1 FROM dbo.fn_etapas_dia(i.centro_id, i.residente_id) e WHERE e.fin IS NULL))
+        THROW 51158, 'ASSISTANCE_NOT_IN_DAY_UNIT', 1;
+    -- Los mismos días que la anterior no son un cambio, salvo que la anterior sea de una etapa de día pasada: la de quien vuelve no vale y hay que poder guardarla otra vez (punto 17).
     IF EXISTS (
         SELECT 1 FROM inserted i
+          JOIN dbo.zonas_vigentes_centros z ON z.centro_id = i.centro_id
+          CROSS APPLY (SELECT e.inicio FROM dbo.fn_etapas_dia(i.centro_id, i.residente_id) e WHERE e.fin IS NULL) etapa
           LEFT JOIN dbo.asistencia_pauta previous WITH (FORCESEEK (UX_asp_numero (centro_id, residente_id, numero)))
                  ON previous.centro_id = i.centro_id AND previous.residente_id = i.residente_id AND previous.numero = i.numero - 1
-         WHERE i.numero > 1 AND (previous.id IS NULL OR previous.dias_esperados = i.dias_esperados))
+         WHERE i.numero > 1 AND (previous.id IS NULL
+            OR (previous.dias_esperados = i.dias_esperados AND CAST(CAST(previous.cambiado_en AS DATETIMEOFFSET) AT TIME ZONE z.nombre_windows AS DATE) >= etapa.inicio)))
         THROW 51151, 'ASSISTANCE_SEQUENCE_INVALID', 1;
-    -- La primera versión vale desde siempre.
     IF EXISTS (SELECT 1 FROM inserted i WHERE i.numero = 1 AND i.vigente_desde <> '00010101')
         THROW 51157, 'ASSISTANCE_PATTERN_DATE_INVALID', 1;
-    -- Una versión nueva: no anterior a la que está en vigor hoy, ni posterior a hoy + 90 días (hoy, en la zona del centro).
     IF EXISTS (
         SELECT 1 FROM inserted i
           JOIN dbo.zonas_vigentes_centros z ON z.centro_id = i.centro_id

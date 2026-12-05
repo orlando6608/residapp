@@ -24,6 +24,7 @@ CREATE TABLE dbo.tipos_servicio_unidad (
 );
 GO
 CREATE UNIQUE NONCLUSTERED INDEX UX_tsu_numero ON dbo.tipos_servicio_unidad (unidad_id, numero);
+CREATE UNIQUE NONCLUSTERED INDEX UX_tsu_referencia ON dbo.tipos_servicio_unidad (centro_id, referencia_solicitud) WHERE ([referencia_solicitud] IS NOT NULL);
 GO
 ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_centro_del_ambito]([centro_id])) ON dbo.tipos_servicio_unidad AFTER UPDATE;
 ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_estructura_escribe]([centro_id],[cambiado_por_cuenta_id],[cambiado_por_perfil])) ON dbo.tipos_servicio_unidad AFTER INSERT;
@@ -34,11 +35,9 @@ CREATE TRIGGER dbo.TR_tsu_immutable ON dbo.tipos_servicio_unidad INSTEAD OF UPDA
     THROW 51197, 'UNIT_SERVICE_TYPE_HISTORY_IMMUTABLE', 1;
 GO
 
-/* ALTA: solo la de una unidad recién creada, con su tipo, en el mismo instante que la unidad (unidades.creado_en), sin ninguna otra línea y creada después de aplicar este script (su
-   fila de dbo.scripts_aplicados; sin ella, ninguna): así nadie se atribuye el alta de una unidad anterior al script, que se queda sin línea, aunque copie su instante y su tipo (condición 3
-   del DPO y su segunda lectura). Hasta el 0127 ninguna línea lleva la petición del centro. ERROR_DE_ALTA: solo con permisos del dueño, sigue a la anterior (o es la primera de una
-   unidad anterior al script) y cambia de verdad el tipo; la línea se escribe ANTES de cambiar la unidad, que es lo que comprueba TR_units_service_type_guard. */
-CREATE TRIGGER dbo.TR_tsu_valid ON dbo.tipos_servicio_unidad AFTER INSERT AS
+/* La constancia del tipo de cada unidad: la línea ALTA lleva la petición del centro si y solo si el centro tiene más de un servicio, y una línea con petición solo la escribe el dueño (condiciones
+   6.8.1 y 6.8.2 del DPO). El resto, como en el 0126. */
+CREATE   TRIGGER dbo.TR_tsu_valid ON dbo.tipos_servicio_unidad AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
@@ -48,9 +47,13 @@ BEGIN
                 OR u.creado_en <= ISNULL((SELECT s.aplicado_en FROM dbo.scripts_aplicados s WHERE s.nombre = N'0126_servicios_centro_tipo_unidad.sql'), CONVERT(DATETIME2(3), '9999-12-31'))
                 OR EXISTS (SELECT 1 FROM dbo.tipos_servicio_unidad x WITH (FORCESEEK (UX_tsu_numero (unidad_id))) WHERE x.unidad_id = i.unidad_id AND x.id <> i.id)))
         THROW 51198, 'UNIT_SERVICE_TYPE_HISTORY_INVALID', 1;
-    IF EXISTS (SELECT 1 FROM inserted WHERE referencia_solicitud IS NOT NULL)
+    IF IS_MEMBER(N'db_owner') = 0 AND EXISTS (SELECT 1 FROM inserted WHERE referencia_solicitud IS NOT NULL OR motivo_codigo = N'ERROR_DE_ALTA')
         THROW 51198, 'UNIT_SERVICE_TYPE_HISTORY_INVALID', 1;
-    IF IS_MEMBER(N'db_owner') = 0 AND EXISTS (SELECT 1 FROM inserted WHERE motivo_codigo = N'ERROR_DE_ALTA')
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+         WHERE i.motivo_codigo = N'ALTA'
+           AND CASE WHEN i.referencia_solicitud IS NULL THEN 0 ELSE 1 END
+               <> CASE WHEN (SELECT COUNT(*) FROM dbo.servicios_centro s WITH (READCOMMITTEDLOCK, FORCESEEK) WHERE s.centro_id = i.centro_id) > 1 THEN 1 ELSE 0 END)
         THROW 51198, 'UNIT_SERVICE_TYPE_HISTORY_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i

@@ -55,12 +55,17 @@ public sealed class SqlCenterStructureRepository(SqlConnectionFactory connection
 
         await EnsureNameFreeAsync(connection, transaction, access, data.Name, null, ct);
 
+        // En un centro con un solo servicio la unidad lo toma sola (ADR 0020, punto 4); con varios, la crea Plataforma, que elige el servicio (script 0127). El centro ya está bloqueado.
+        var serviceType = CenterServiceCodes.Single(await connection.ExecuteScalarAsync<string?>(new CommandDefinition(
+            $"SELECT {CenterServiceCodes.ListSql} FROM dbo.centros center WHERE center.id = @CenterId",
+            new { CenterId = access.CenterId.Value }, transaction, cancellationToken: ct)))
+            ?? throw new DomainValidationException("UNIT_CREATE_PLATFORM_ONLY");
+
         var occurredAt = DateTimeOffset.UtcNow;
         await connection.ExecuteAsync(new CommandDefinition("""
-            -- En un centro con un solo servicio la unidad lo toma sola (ADR 0020, punto 4), con su línea de alta en el mismo instante que la unidad.
+            -- La línea de alta de la unidad, en el mismo instante que la unidad.
             INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
-            VALUES (@UnitId, @CenterId, @Code, @Name, 'ACTIVE', @OccurredAt,
-                    (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = @CenterId));
+            VALUES (@UnitId, @CenterId, @Code, @Name, 'ACTIVE', @OccurredAt, @ServiceType);
             INSERT INTO dbo.tipos_servicio_unidad (id, centro_id, unidad_id, numero, tipo_codigo, motivo_codigo, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
             SELECT NEWID(), centro_id, id, 1, tipo_de_servicio, N'ALTA', @ActorId, N'ADMINISTRACION', creado_en FROM dbo.unidades WHERE id = @UnitId;
 
@@ -69,7 +74,7 @@ public sealed class SqlCenterStructureRepository(SqlConnectionFactory connection
             """, new
         {
             UnitId = operationId, CenterId = access.CenterId.Value, Code = code, data.Name, OccurredAt = occurredAt,
-            access.ProfileScopeId, ActorId = access.AccountId.Value,
+            access.ProfileScopeId, ActorId = access.AccountId.Value, ServiceType = serviceType.ToCode(),
         }, transaction, cancellationToken: ct));
         await SqlProfessionalAccountRepository.AuditAsync(connection, transaction, access, "UNIT", operationId, "UNIT_CREATE", occurredAt, operationId, ct: ct);
         transaction.Commit();
@@ -117,7 +122,38 @@ public sealed class SqlCenterStructureRepository(SqlConnectionFactory connection
             throw new DomainValidationException("UNIT_HAS_RESIDENTS");
         }
 
+        // Reactivar una unidad de un servicio que el centro ya no ofrece no se puede (script 0127; la base lo vuelve a comprobar en TR_units_estado).
+        if (active && !await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
+                SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.unidades unit
+                                           JOIN dbo.servicios_centro service WITH (READCOMMITTEDLOCK) ON service.centro_id = unit.centro_id AND service.servicio_codigo = unit.tipo_de_servicio
+                                          WHERE unit.id = @UnitId AND unit.centro_id = @CenterId) THEN 1 ELSE 0 END
+                """, new { CenterId = access.CenterId.Value, UnitId = unitId.Value }, transaction, cancellationToken: ct)))
+        {
+            throw new DomainValidationException("UNIT_SERVICE_NOT_OFFERED");
+        }
+
         var occurredAt = DateTimeOffset.UtcNow;
+        if (!active)
+        {
+            // Desactivar la última unidad de Centro de Día activa apaga antes la asistencia, en la misma transacción (ADR 0020, punto 12; condiciones 6.5 del DPO): la fila de apagado la firma esta
+            // Administración, sin confirmaciones, con su auditoría. El centro ya está bloqueado y el interruptor se lee con bloqueo; la base lo vuelve a exigir en TR_units_estado.
+            await connection.ExecuteAsync(new CommandDefinition("""
+                DECLARE @Number INT, @On BIT;
+                SELECT TOP (1) @Number = numero, @On = activa FROM dbo.asistencia_centro WITH (UPDLOCK, HOLDLOCK) WHERE centro_id = @CenterId ORDER BY numero DESC;
+                IF @On = 1
+                   AND EXISTS (SELECT 1 FROM dbo.unidades WHERE id = @UnitId AND centro_id = @CenterId AND tipo_de_servicio = N'CENTRO_DE_DIA')
+                   AND NOT EXISTS (SELECT 1 FROM dbo.unidades WITH (READCOMMITTEDLOCK, FORCESEEK (UX_units_center_id (centro_id)))
+                                    WHERE centro_id = @CenterId AND id <> @UnitId AND estado = 'ACTIVE' AND tipo_de_servicio = N'CENTRO_DE_DIA')
+                BEGIN
+                    INSERT INTO dbo.asistencia_centro (id, centro_id, numero, activa, confirma_informada, confirma_eipd, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                    VALUES (@SwitchId, @CenterId, @Number + 1, 0, 0, 0, @ActorId, N'ADMINISTRACION', @OccurredAt);
+                    INSERT INTO dbo.eventos_auditoria (id, cuenta_id, perfil_activo, centro_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en)
+                    VALUES (NEWID(), @ActorId, N'ADMINISTRACION', @CenterId, N'ATTENDANCE', @SwitchId, N'ATTENDANCE_CENTER_OFF', @OccurredAt);
+                END;
+                """, new { CenterId = access.CenterId.Value, UnitId = unitId.Value, SwitchId = Guid.NewGuid(), ActorId = access.AccountId.Value, OccurredAt = occurredAt.UtcDateTime },
+                transaction, cancellationToken: ct));
+        }
+
         await connection.ExecuteAsync(new CommandDefinition(
             "UPDATE dbo.unidades SET estado = @StatusCode WHERE id = @UnitId AND centro_id = @CenterId",
             new { StatusCode = active ? "ACTIVE" : "INACTIVE", UnitId = unitId.Value, CenterId = access.CenterId.Value },

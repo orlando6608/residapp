@@ -17,7 +17,7 @@ namespace ResidApp.Infrastructure.Persistence;
 /// </summary>
 public sealed class SqlAccessInvitationRepository(SqlConnectionFactory connections) : IAccessInvitationRepository
 {
-    private const string SelectAccount = """
+    private const string SelectAccount = $"""
         SELECT account.id AS Id, account.sujeto_externo AS Subject, account.nombre_visible AS DisplayName,
                CAST(CASE WHEN account.estado = 'ACTIVE' THEN 1 ELSE 0 END AS BIT) AS Active,
                CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.ambitos_perfil other WHERE other.cuenta_id = account.id
@@ -25,7 +25,7 @@ public sealed class SqlAccessInvitationRepository(SqlConnectionFactory connectio
                CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.credenciales credential WHERE credential.cuenta_id = account.id
                                         AND credential.hash_contrasena IS NOT NULL) THEN 1 ELSE 0 END AS BIT) AS HasPassword,
                center.nombre_visible AS CenterName,
-               CASE WHEN center.codigo = N'PLATAFORMA' THEN NULL ELSE (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = center.id) END AS ServiceTypeCode
+               CASE WHEN center.codigo = N'PLATAFORMA' THEN NULL ELSE {CenterServiceCodes.ListSql} END AS ServiceTypeCode
           FROM dbo.cuentas account WITH (UPDLOCK, ROWLOCK)
           JOIN dbo.centros center ON center.id = @CenterId
         """;
@@ -228,7 +228,7 @@ public sealed class SqlAccessInvitationRepository(SqlConnectionFactory connectio
         }, transaction, cancellationToken: ct));
         return new IssuedAccessInvitation(
             kind, account.Subject, account.DisplayName, account.CenterName, expiresAt,
-            account.ServiceTypeCode is null ? null : EnumCode.ParseCode<CenterServiceType>(account.ServiceTypeCode));
+            CenterServiceCodes.Single(account.ServiceTypeCode));
     }
 
     private static DateTimeOffset Utc(DateTime now) => new(DateTime.SpecifyKind(now, DateTimeKind.Utc));

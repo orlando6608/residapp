@@ -1028,7 +1028,7 @@
         { "p": "«La asistencia no está activada en este centro.»", "r": "Administración tiene que activarla en **Asistencia** → **Ajustes**." },
         { "p": "Una persona que debería salir no sale.", "r": "Solo salen las personas de tus unidades. Una persona suspendida por un ingreso hospitalario no sale." },
         { "p": "Una persona tiene una ausencia programada y no sé si anotarla.", "r": "Sale como «Ausencia programada». Si ese día vino, anota **Vino**: lo anotado manda sobre la ausencia." },
-        { "p": "No me deja anotar un día.", "r": "No se anotan días futuros. Tampoco un día anterior a aquel en que se creó la ficha de la persona en el centro: su fila dice «Ese día todavía no tenía ficha en el centro: no se puede anotar.» y no tiene **Vino** ni **No vino**. Fuera de eso, Enfermería puede anotar o corregir días anteriores sin tope." },
+        { "p": "No me deja anotar un día.", "r": "No se anotan días futuros. Tampoco un día anterior a aquel en que se creó la ficha de la persona en el centro: ese día la persona no sale en la lista y, si se intenta anotar, se rechaza diciendo por qué. Fuera de eso, Enfermería puede anotar o corregir días anteriores sin tope." },
         { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha guardado nada y vuelves al Inicio. No significa que la asistencia esté desactivada: vuelve a intentarlo." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Anotar"],
@@ -1065,6 +1065,7 @@
         { "p": "«No hay cambios: los días son los mismos que los de la última pauta anotada.»", "r": "No se ha guardado nada. Para cambiar la fecha de **Vale desde**, cambia también algún día." },
         { "p": "«No se ha guardado: hay un cambio programado y esta pauta lo sustituiría.»", "r": "Si quieres que el cambio programado deje de valer, marca **Sustituir el cambio programado**, vuelve a marcar tus días y guarda. Si quieres conservarlo, no guardes." },
         { "p": "«Esa persona ya tiene una ausencia programada que coincide con esas fechas.»", "r": "Acorta o anula la que ya tiene, o elige otras fechas. Si no sale en **Vigentes y próximas**, búscala en **Terminadas**." },
+        { "p": "«La ausencia no puede empezar antes del día en que la persona entró en su unidad de Centro de Día.»", "r": "Elige un primer día igual o posterior. Las ausencias de antes de esa entrada (por ejemplo, de antes de una temporada en la residencia o de una baja) ya no cuentan ni salen en la lista." },
         { "p": "La ausencia no se deja registrar.", "r": "El último día no puede ser anterior al primero y no puede pasar de 90 días." },
         { "p": "Sin pauta, ¿qué días se espera a la persona?", "r": "Todos. Fíjale la pauta para que los días que no tocan salgan marcados." },
         { "p": "En «Ausencias programadas» sale «No se han podido cargar las personas, así que ahora no se puede registrar una ausencia. Vuelve a intentarlo.» y no está el formulario.", "r": "No se han podido leer: no significa que no haya personas. Vuelve a abrir la pantalla." },

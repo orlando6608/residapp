@@ -28,6 +28,7 @@ CREATE TABLE dbo.intervalos_ubicacion_residente (
 );
 GO
 CREATE NONCLUSTERED INDEX IX_rli_current_lookup ON dbo.intervalos_ubicacion_residente (centro_id, unidad_id, residente_id, vigente_hasta);
+CREATE NONCLUSTERED INDEX IX_rli_residente ON dbo.intervalos_ubicacion_residente (residente_id, vigente_desde) INCLUDE (centro_id, unidad_id, vigente_hasta);
 CREATE UNIQUE NONCLUSTERED INDEX UX_rli_active ON dbo.intervalos_ubicacion_residente (residente_id) WHERE ([vigente_hasta] IS NULL);
 CREATE UNIQUE NONCLUSTERED INDEX UX_rli_place_active ON dbo.intervalos_ubicacion_residente (plaza_id) WHERE ([vigente_hasta] IS NULL AND [plaza_id] IS NOT NULL);
 CREATE UNIQUE NONCLUSTERED INDEX UX_rli_scope ON dbo.intervalos_ubicacion_residente (id, residente_id, centro_id);

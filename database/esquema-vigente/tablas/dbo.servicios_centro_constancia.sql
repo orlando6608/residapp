@@ -24,6 +24,7 @@ CREATE TABLE dbo.servicios_centro_constancia (
 );
 GO
 CREATE UNIQUE NONCLUSTERED INDEX UX_scc_numero ON dbo.servicios_centro_constancia (centro_id, servicio_codigo, numero);
+CREATE UNIQUE NONCLUSTERED INDEX UX_scc_referencia ON dbo.servicios_centro_constancia (centro_id, referencia_solicitud) WHERE ([referencia_solicitud] IS NOT NULL);
 GO
 ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_centro_del_ambito]([centro_id])) ON dbo.servicios_centro_constancia AFTER UPDATE;
 ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_estructura_escribe]([centro_id],[cambiado_por_cuenta_id],[cambiado_por_perfil])) ON dbo.servicios_centro_constancia AFTER INSERT;
@@ -34,23 +35,17 @@ CREATE TRIGGER dbo.TR_scc_immutable ON dbo.servicios_centro_constancia INSTEAD O
     THROW 51193, 'CENTER_SERVICES_HISTORY_IMMUTABLE', 1;
 GO
 
-/* Solo la escriben los procedimientos (la aplicación tiene DENY; esto cubre además a quien la toque a mano). ALTA_CENTRO es la primera línea del centro. Cada línea sigue a la anterior de su
-   servicio y cambia su estado; la primera de un servicio de un centro anterior al script puede ser una corrección, sin línea previa. Cada línea anuncia el cambio de la lista que se hace justo
-   después, en la misma transacción (vigente si el servicio aún no está, no vigente si aún está), y TR_sc_reglas exige que la lista acabe como dice la última línea. */
-CREATE TRIGGER dbo.TR_scc_valid ON dbo.servicios_centro_constancia AFTER INSERT AS
+/* Su constancia: desde el 0127 admite PETICION_CENTRO (solo con permisos del dueño, como todas sus líneas). El resto, como en el 0126. Índice único de la referencia (condición 2.4 del DPO). */
+CREATE   TRIGGER dbo.TR_scc_valid ON dbo.servicios_centro_constancia AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
     IF IS_MEMBER(N'db_owner') = 0
        OR EXISTS (SELECT 1 FROM inserted i JOIN dbo.centros c ON c.id = i.centro_id WHERE c.codigo = N'PLATAFORMA')
         THROW 51194, 'CENTER_SERVICES_HISTORY_INVALID', 1;
-    -- Hasta el 0127 no hay vía para añadir ni dar de baja un servicio a petición del centro.
-    IF EXISTS (SELECT 1 FROM inserted WHERE motivo_codigo = N'PETICION_CENTRO')
-        THROW 51194, 'CENTER_SERVICES_HISTORY_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i
          WHERE i.motivo_codigo = N'ALTA_CENTRO'
            AND (EXISTS (SELECT 1 FROM dbo.servicios_centro_constancia x WITH (FORCESEEK (UX_scc_numero (centro_id))) WHERE x.centro_id = i.centro_id AND x.id <> i.id)
-                -- Ni en un centro que ya tiene servicio (uno anterior al script, sin líneas): la línea del alta precede a su fila de la lista.
                 OR EXISTS (SELECT 1 FROM dbo.servicios_centro s WITH (FORCESEEK) WHERE s.centro_id = i.centro_id)))
         THROW 51194, 'CENTER_SERVICES_HISTORY_INVALID', 1;
     IF EXISTS (

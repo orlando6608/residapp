@@ -108,9 +108,9 @@ public sealed class SqlCenterModuleRepository(SqlConnectionFactory connections) 
     {
         using var connection = await connections.OpenAsync(ct);
         await SqlPlatformCenterRepository.EnsureOperatorAsync(connection, null, access, ct);
-        var rows = await connection.QueryAsync<ExpiringRow>(new CommandDefinition("""
+        var rows = await connection.QueryAsync<ExpiringRow>(new CommandDefinition($"""
             SELECT center.id AS CenterId, center.nombre_visible AS CenterName, change.modulo_codigo AS ModuleCode, CAST(change.vigente_hasta AS DATETIME2(0)) AS ValidUntil,
-                   (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = center.id) AS ServiceTypeCode
+                   {CenterServiceCodes.ListSql} AS ServiceTypeCode
               FROM dbo.modulos_centro change
               JOIN dbo.centros center ON center.id = change.centro_id AND center.estado = 'ACTIVE'
              WHERE change.estado_codigo = 'ACTIVE' AND change.vigente_hasta BETWEEN @From AND @Until
@@ -118,7 +118,7 @@ public sealed class SqlCenterModuleRepository(SqlConnectionFactory connections) 
              ORDER BY change.vigente_hasta, center.nombre_visible, change.modulo_codigo
             """, new { From = from.ToDateTime(TimeOnly.MinValue), Until = until.ToDateTime(TimeOnly.MinValue) }, cancellationToken: ct));
         return rows.Select(row => new PlatformExpiringModule(
-            CenterId.From(row.CenterId), row.CenterName, row.ModuleCode, DateOnly.FromDateTime(row.ValidUntil), EnumCode.ParseCode<CenterServiceType>(row.ServiceTypeCode))).ToList();
+            CenterId.From(row.CenterId), row.CenterName, row.ModuleCode, DateOnly.FromDateTime(row.ValidUntil), CenterServiceCodes.Single(row.ServiceTypeCode))).ToList();
     }
 
     private static DateTimeOffset UtcOffset(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
@@ -178,7 +178,7 @@ public sealed class SqlCenterModuleRepository(SqlConnectionFactory connections) 
 
         public DateTime ValidUntil { get; set; }
 
-        public string ServiceTypeCode { get; set; } = "RESIDENCIA";
+        public string? ServiceTypeCode { get; set; }
     }
 
     private sealed class Row

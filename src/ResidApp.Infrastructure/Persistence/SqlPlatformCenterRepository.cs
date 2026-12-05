@@ -35,14 +35,14 @@ public sealed class SqlPlatformCenterRepository(SqlConnectionFactory connections
             "SELECT id FROM dbo.centros WITH (UPDLOCK, ROWLOCK) WHERE id = @PlatformCenterId",
             new { PlatformCenterId = PlatformCenter.Id }, transaction, cancellationToken: ct));
 
-        var previous = await connection.QuerySingleOrDefaultAsync<PreviousRow>(new CommandDefinition("""
+        var previous = await connection.QuerySingleOrDefaultAsync<PreviousRow>(new CommandDefinition($"""
             SELECT center.codigo AS Code, center.nombre_visible AS Name,
                    (SELECT TOP (1) unit.codigo FROM dbo.unidades unit WHERE unit.centro_id = center.id ORDER BY unit.creado_en) AS UnitCode,
                    (SELECT TOP (1) account.sujeto_externo
                       FROM dbo.ambitos_perfil profile JOIN dbo.cuentas account ON account.id = profile.cuenta_id
                      WHERE profile.centro_id = center.id AND profile.perfil_codigo = 'ADMINISTRACION' ORDER BY profile.concedido_en) AS AdminSubject,
                    ISNULL((SELECT TOP (1) zone.zona_codigo FROM dbo.zonas_centro zone WHERE zone.centro_id = center.id ORDER BY zone.numero DESC), @DefaultZone) AS ZoneCode,
-                   (SELECT service.servicio_codigo FROM dbo.servicios_centro service WHERE service.centro_id = center.id) AS ServiceTypeCode
+                   {CenterServiceCodes.ListSql} AS ServiceTypeCode
               FROM dbo.centros center WHERE center.id = @Id
             """, new { Id = operationId, DefaultZone = CenterTimeZoneRules.DefaultZoneCode }, transaction, cancellationToken: ct));
         if (previous is not null)
@@ -235,5 +235,5 @@ public sealed class SqlPlatformCenterRepository(SqlConnectionFactory connections
             Action = action, OccurredAt = occurredAt,
         }, transaction, cancellationToken: ct));
 
-    private sealed record PreviousRow(string Code, string Name, string? UnitCode, string? AdminSubject, string ZoneCode, string ServiceTypeCode);
+    private sealed record PreviousRow(string Code, string Name, string? UnitCode, string? AdminSubject, string ZoneCode, string? ServiceTypeCode);
 }

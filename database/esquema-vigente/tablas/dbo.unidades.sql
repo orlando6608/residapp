@@ -25,6 +25,28 @@ ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_centro_del_a
 ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_unidad_escribe]([centro_id])) ON dbo.unidades AFTER INSERT;
 ALTER SECURITY POLICY seg.pol_centro ADD FILTER PREDICATE ([seg].[fn_centro_o_plataforma]([centro_id])) ON dbo.unidades;
 GO
+
+/* Al reactivar una unidad, su tipo tiene que ser un servicio vigente del centro; y, con la asistencia encendida, el centro no se queda sin ninguna unidad de Centro de Día activa (ADR 0020, punto 12:
+   quien la deja sin ninguna, la apaga antes en la misma transacción). Lee con bloqueo, centro y después unidad, como todas las rutas que cambian unidades (condición 6.5.2 del DPO). */
+CREATE TRIGGER dbo.TR_units_estado ON dbo.unidades AFTER UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT (UPDATE(estado) OR UPDATE(tipo_de_servicio))
+        RETURN;
+    IF EXISTS (
+        SELECT 1 FROM inserted i JOIN deleted d ON d.id = i.id
+         WHERE i.estado = 'ACTIVE' AND d.estado <> 'ACTIVE'
+           AND NOT EXISTS (SELECT 1 FROM dbo.servicios_centro s WITH (READCOMMITTEDLOCK, FORCESEEK) WHERE s.centro_id = i.centro_id AND s.servicio_codigo = i.tipo_de_servicio))
+        THROW 51206, 'UNIT_SERVICE_NOT_OFFERED', 1;
+    IF EXISTS (
+        SELECT 1 FROM (SELECT DISTINCT centro_id FROM inserted) tocado
+         CROSS APPLY (SELECT TOP (1) sw.activa FROM dbo.asistencia_centro sw WITH (READCOMMITTEDLOCK) WHERE sw.centro_id = tocado.centro_id ORDER BY sw.numero DESC) interruptor
+         WHERE interruptor.activa = 1
+           AND NOT EXISTS (SELECT 1 FROM dbo.unidades u WITH (READCOMMITTEDLOCK, FORCESEEK (UX_units_center_id (centro_id)))
+                            WHERE u.centro_id = tocado.centro_id AND u.estado = 'ACTIVE' AND u.tipo_de_servicio = N'CENTRO_DE_DIA'))
+        THROW 51208, 'ATTENDANCE_NEEDS_DAY_UNIT', 1;
+END;
+GO
 CREATE TRIGGER dbo.TR_units_guard ON dbo.unidades AFTER UPDATE AS
 BEGIN
     SET NOCOUNT ON;
@@ -39,15 +61,20 @@ CREATE TRIGGER dbo.TR_units_no_delete ON dbo.unidades INSTEAD OF DELETE AS
     THROW 50431, 'UNIT_DELETE_FORBIDDEN', 1;
 GO
 
-/* Al crearla, el tipo tiene que ser un servicio del centro. La lista se lee con bloqueo: una unidad que entre mientras se corrige el servicio del centro espera y, si llega con el anterior, se
-   rechaza. Con varios servicios, la creará Plataforma (0127). */
-CREATE TRIGGER dbo.TR_units_service_type ON dbo.unidades AFTER INSERT AS
+/* ---- 4. Las unidades ---- */
+
+/* Al crearla, el tipo es un servicio del centro; en un centro con más de un servicio solo la crea un procedimiento con permisos del dueño (crear_unidad_plataforma; ADR 0020, punto 4). La lista se lee
+   con bloqueo: una baja de servicio o una corrección a la vez esperan. */
+CREATE   TRIGGER dbo.TR_units_service_type ON dbo.unidades AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
         SELECT 1 FROM inserted i
          WHERE NOT EXISTS (SELECT 1 FROM dbo.servicios_centro s WITH (READCOMMITTEDLOCK, FORCESEEK) WHERE s.centro_id = i.centro_id AND s.servicio_codigo = i.tipo_de_servicio))
         THROW 51195, 'UNIT_SERVICE_TYPE_INVALID', 1;
+    IF IS_MEMBER(N'db_owner') = 0
+       AND EXISTS (SELECT 1 FROM inserted i WHERE (SELECT COUNT(*) FROM dbo.servicios_centro s WITH (READCOMMITTEDLOCK, FORCESEEK) WHERE s.centro_id = i.centro_id) > 1)
+        THROW 51205, 'UNIT_CREATE_PLATFORM_ONLY', 1;
 END;
 GO
 

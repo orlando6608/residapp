@@ -147,9 +147,11 @@ internal static class ClinicalEventCloser
             if (communication.Decision == FamilyCommunicationDecision.Preparar)
             {
                 var communicationId = Guid.NewGuid();
-                // La hora de publicación se fija ahora con el horario que tenga el centro (script 0051): cambiarlo después no mueve este comunicado.
+                var episodeResidentId = await connection.ExecuteScalarAsync<Guid>(new CommandDefinition(
+                    "SELECT residente_id FROM dbo.eventos_asistenciales WHERE id = @EventId", new { input.EventId }, transaction, cancellationToken: ct));
+                // La hora de publicación se fija ahora con el horario del servicio de la persona (script 0051; ADR 0020, punto 18): cambiarlo después no mueve este comunicado.
                 var scheduledAt = FamilyCommunicationSchedule.ScheduledAt(
-                    occurredAt, await SqlFamilyCommunicationScheduleRepository.ReadEffectiveAsync(connection, transaction, input.CenterId, ct),
+                    occurredAt, await SqlFamilyCommunicationScheduleRepository.ReadForResidentAsync(connection, transaction, input.CenterId, episodeResidentId, input.EventId, ct),
                     await SqlCenterTimeZones.ReadEffectiveAsync(connection, transaction, input.CenterId, ct));
                 await connection.ExecuteAsync(new CommandDefinition("""
                     INSERT INTO dbo.comunicaciones_familiares

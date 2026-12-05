@@ -33,6 +33,8 @@ CREATE TRIGGER dbo.TR_aup_immutable ON dbo.ausencias_programadas INSTEAD OF UPDA
     THROW 51152, 'ASSISTANCE_IMMUTABLE', 1;
 GO
 
+-- Una ausencia nueva exige que la persona esté AHORA en una unidad de Centro de Día y no empieza antes de su etapa de día actual; anularla o acortarla, no (ADR 0020, punto 14: rectificar sigue
+-- siendo posible tras el traslado). Como la pauta, la de una etapa anterior no vale en la actual (Orlando, 2026-12-05): no choca con una nueva. El resto, como en 0118.
 CREATE   TRIGGER dbo.TR_aup_reglas ON dbo.ausencias_programadas AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
@@ -46,7 +48,14 @@ BEGIN
          WHERE r.estado <> N'ACTIVE'
             OR EXISTS (SELECT 1 FROM dbo.suspensiones_residente s WHERE s.residente_id = i.residente_id AND s.finalizada_en IS NULL))
         THROW 51153, 'ASSISTANCE_RESIDENT_INVALID', 1;
-    -- Una anulación o un acortamiento remite a una REGISTRADA del mismo centro y residente, todavía no anulada.
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+         WHERE i.tipo_codigo = N'REGISTRADA' AND NOT EXISTS (SELECT 1 FROM dbo.fn_etapas_dia(i.centro_id, i.residente_id) e WHERE e.fin IS NULL))
+        THROW 51158, 'ASSISTANCE_NOT_IN_DAY_UNIT', 1;
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+         WHERE i.tipo_codigo = N'REGISTRADA' AND EXISTS (SELECT 1 FROM dbo.fn_etapas_dia(i.centro_id, i.residente_id) e WHERE e.fin IS NULL AND i.desde < e.inicio))
+        THROW 51215, 'ASSISTANCE_ABSENCE_BEFORE_STAGE', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i
           LEFT JOIN dbo.ausencias_programadas base WITH (FORCESEEK (IX_aup_residente (centro_id, residente_id, ausencia_id)))
@@ -58,7 +67,6 @@ BEGIN
                             WHERE anulada.centro_id = i.centro_id AND anulada.residente_id = i.residente_id AND anulada.ausencia_id = base.id
                               AND anulada.tipo_codigo = N'ANULADA' AND anulada.id <> i.id)))
         THROW 51155, 'ASSISTANCE_ABSENCE_INVALID', 1;
-    -- Un acortamiento termina antes del último día vigente y no antes del primero.
     IF EXISTS (
         SELECT 1 FROM inserted i
           JOIN dbo.ausencias_programadas base WITH (FORCESEEK (IX_aup_residente (centro_id, residente_id, ausencia_id)))
@@ -69,12 +77,14 @@ BEGIN
                                 WHERE x.centro_id = i.centro_id AND x.residente_id = i.residente_id AND x.ausencia_id = base.id
                                   AND x.tipo_codigo IN (N'REGISTRADA', N'ACORTADA') AND x.id <> i.id)))
         THROW 51155, 'ASSISTANCE_ABSENCE_INVALID', 1;
-    -- Sin solapes entre ausencias vigentes del mismo residente.
     IF EXISTS (
         SELECT 1 FROM inserted i
+          JOIN dbo.zonas_vigentes_centros z ON z.centro_id = i.centro_id
+          CROSS APPLY (SELECT e.inicio FROM dbo.fn_etapas_dia(i.centro_id, i.residente_id) e WHERE e.fin IS NULL) etapa
           JOIN dbo.ausencias_programadas other WITH (FORCESEEK (IX_aup_residente (centro_id, residente_id)))
             ON other.centro_id = i.centro_id AND other.residente_id = i.residente_id AND other.tipo_codigo = N'REGISTRADA' AND other.id <> i.id
          WHERE i.tipo_codigo = N'REGISTRADA'
+           AND CAST(CAST(other.registrado_en AS DATETIMEOFFSET) AT TIME ZONE z.nombre_windows AS DATE) >= etapa.inicio
            AND NOT EXISTS (SELECT 1 FROM dbo.ausencias_programadas anulada WITH (FORCESEEK (IX_aup_residente (centro_id, residente_id, ausencia_id)))
                             WHERE anulada.centro_id = i.centro_id AND anulada.residente_id = i.residente_id AND anulada.ausencia_id = other.id
                               AND anulada.tipo_codigo = N'ANULADA')
