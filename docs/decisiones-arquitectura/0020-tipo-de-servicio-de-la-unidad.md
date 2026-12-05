@@ -36,7 +36,7 @@ Lo que existe hoy **[Hecho]**:
 ### C. La persona que cambia de servicio
 
 9. **Se cambia de servicio con un traslado, en los dos sentidos.** **[Decidido]** Hace lo mismo que un traslado de hoy (quién puede, qué conserva, `D1-P04`). Al pasar a la residencia, la habitación se elige en el traslado o queda «Ubicación pendiente»; al pasar al Centro de Día sin pauta anterior, sale en «Sin pauta». El formulario de traslado lleva un **aviso informativo, sin bloquear**, cuando el destino es de otro servicio: dice qué cambia en la aplicación (la pauta y las ausencias dejan o vuelven a contar; los comunicados salen con el horario del otro servicio). No habla de informar a la persona ni a su familia, que es cosa del centro.
-10. **El servicio de cada día sale de los intervalos de ubicación** **[Propuesta del DPO, adoptada]**, nunca de la tabla de traslados: también se cambia de servicio al reactivar a alguien en otra unidad. Qué servicio cuenta **el día del traslado** lo dirá CJ (`estancia-temporal-residencia-cj`, 2.1); la misma regla valdrá para escribir y para leer. Hasta que conteste, el script no fija ninguna y lo ya construido no se adelanta.
+10. **El servicio de cada día sale de los intervalos de ubicación** **[Propuesta del DPO, adoptada]**, nunca de la tabla de traslados: también se cambia de servicio al reactivar a alguien en otra unidad. **El día del traslado cuenta como día de Centro de Día, tanto el día que pasa a la residencia como el día que vuelve** (CJ, `estancia-temporal-residencia-cj`, 2.1, contestada el 2026-12-04): cuenta el día en que la persona estuvo en una unidad de día en algún momento. La misma regla vale para escribir y para leer, en una sola función de la base.
 11. **Escribir depende de lo que el centro y la persona tienen ahora; leer, de lo que tuvieron.** **[Propuesta del DPO, aceptada por Orlando en sus respuestas 2 y 7]** Cerrar o desactivar la unidad de día no hace desaparecer lo anotado (ADR 0019, punto 8). **Conservación de lo propio de la etapa de día** (asistencia, nota, pauta y ausencias): su plazo sigue **sin decidir** (ADR 0019, punto 11) **[Decidir: persona experta]**, y el ADR fija la pregunta de desde cuándo se cuenta. **[Propuesta del DPO, sin decidir]** Desde el último día en una unidad de Centro de Día, teniendo en cuenta varias etapas, y no desde la baja del centro; se calcula con los intervalos y el tipo inmutable, y una versión de pauta no se borra mientras explique un día que se conserva.
 
 ### D. La asistencia (enmienda del ADR 0019)
@@ -51,8 +51,8 @@ Lo que existe hoy **[Hecho]**:
     - leer **no** exige que el centro siga teniendo el servicio (hoy `RequireDayCenterAsync` lo exige: `SqlAttendanceRepository.cs:460-468`).
     Las reglas van en la base y en el caso de uso, con `FORCESEEK` donde haga falta (precedente de interbloqueos en `0117` y `0118`).
 15. **Quién ve la asistencia tras un traslado.** **[Decidido]** La lista de un día pasado la ve quien tiene en su ámbito la unidad de Centro de Día en la que la persona estaba **ese día** (hoy usa la unidad actual: `SqlAttendanceRepository.cs:40`). La pauta y las ausencias, también las terminadas con su motivo, solo se muestran de quien **está ahora** en una unidad de Centro de Día. Quien solo tiene la unidad de residencia no las ve. Lo clínico sigue con `D1-P04`. Si en la residencia sirviera saber cómo asistía, es una pregunta asistencial para CJ. Resuelve, para el cambio de servicio, lo que el ADR 0019 dejó «sin examinar».
-16. **El seguimiento de faltas cuenta solo desde el inicio de la etapa de día actual** **[Propuesta del DPO, adoptada]**: no salta por encima de una temporada en la residencia. Si la cuenta empieza de nuevo al volver lo confirma CJ (2.3).
-17. **La pauta de quien vuelve a la unidad de día vuelve a valer, con un aviso.** **[Provisional hasta la 1.3 de CJ]** En «Asistencia», junto a la persona, se avisa de que la pauta es anterior a su paso por la residencia y conviene revisarla; el aviso se quita al guardar una pauta, aunque sea la misma. Sale de las fechas que ya se guardan, sin datos nuevos. Si CJ contesta que los días se acuerdan de nuevo, se pasa a «Sin pauta».
+16. **El seguimiento de faltas cuenta solo desde el inicio de la etapa de día actual** **[Propuesta del DPO, adoptada]**: no salta por encima de una temporada en la residencia. Al volver, la cuenta empieza de cero (CJ, 2.3). Corta la etapa cualquier día completo fuera de una unidad de día, también una baja con reactivación posterior; un traslado entre dos unidades de día no la corta (Orlando, 2026-12-05, recomendación del DPO).
+17. **La pauta de quien vuelve a la unidad de día no vuelve a valer: sale en «Sin pauta».** **[Decidido: CJ, 1.3, contestada el 2026-12-04: «al volver se acuerdan de nuevo»]** Solo cuenta una pauta guardada durante la etapa de día actual. Sustituye al aviso provisional que se había previsto.
 
 ### E. Comunicados, etiqueta, palabras y filtro
 
@@ -109,6 +109,30 @@ Además, por ingeniería **[Hecho en el `0126`]**:
 - Las lecturas de los disparadores y procedimientos nuevos buscan por índice (`FORCESEEK`), para que dos altas a la vez no se esperen la una a la otra.
 - Tras la segunda lectura del DPO: nadie escribe la línea `ALTA` de una unidad creada antes de aplicar el `0126`, ni una `ALTA_CENTRO` en un centro que ya tiene servicio, y hasta el `0127` ninguna línea lleva la petición del centro (respuesta de ingeniería en `docs/privacidad/script-0126-lectura-dpo.md`).
 
+## Decidido antes del script `0127`
+
+La lectura del DPO del borrador está en `docs/privacidad/script-0127-lectura-dpo.md` (borrador, sin validar), con las condiciones de cada punto. Orlando decidió el 2026-12-05, de una en una:
+
+1. **El `0127` se parte en dos PR.** **[Decidido]**
+   - **PR A, script `0127`, sin pantallas nuevas:** el segundo servicio en la base, las unidades desde Plataforma y su corrección, la petición del centro, las reglas de la asistencia por persona (escritura y lectura), el horario de comunicados por servicio y el apagado automático. La aplicación se adapta a esas reglas.
+   - **PR B, lo que se ve:** pantallas de Plataforma, etiqueta, palabras por unidad, filtro, aviso del traslado, D2, Manual y guías.
+   - Descartado: un solo PR, por la misma razón que el punto 1 del apartado anterior.
+2. **Entre el PR A y el PR B la base admite dos servicios** **[Decidido]**, con las condiciones del DPO:
+   - las reglas por persona van en el mismo script;
+   - las pruebas con un solo servicio pasan sin tocarlas;
+   - la cabecera dice «PROVISIONAL HASTA EL PR B»;
+   - ningún centro con datos reales tiene dos servicios sin el PR B y sin revisar su EIPD.
+
+   Descartado: no dar permiso a la aplicación para ejecutar esos procedimientos hasta el PR B.
+3. **La auditoría del centro muestra «Plataforma» y la referencia de la petición, sin el nombre del operador.** **[Decidido]** Vale para todos los eventos de Plataforma, no solo los nuevos, y llega con el PR B. Descartado: seguir enseñando el nombre visible.
+4. **El día del traslado cuenta como día de Centro de Día en los dos sentidos.** **[Decidido; CJ lo confirmó en la 2.1]** Punto 10.
+5. **La etapa de día la corta cualquier día completo fuera de una unidad de día.** **[Decidido]** Punto 16. Descartado: que solo la corte el paso por la residencia, porque los días de baja saldrían como faltas.
+6. **Un comunicado toma el horario del servicio de la ubicación actual de la persona o, si no tiene (baja), el de la unidad del episodio.** **[Decidido]** Si no hay ninguna, falla con un código cerrado, y nunca se usa el horario por defecto. Descartado: fallar siempre sin ubicación actual.
+7. **D2, la auditoría del interruptor de la asistencia en la de Administración, va en el PR B como condición para fusionarlo.** **[Decidido]** Descartado: en el PR A, que dejaría de ser «sin cambios en pantalla».
+8. **Tras dar de baja el servicio de Centro de Día, «Asistencia» se abre en solo lectura** mientras haya algo anotado. **[Decidido; PR B]** Descartado: llegar a esos datos solo por una vía manual.
+9. **La prueba de cada petición del centro** (correo, ticket o nota de la llamada) **la regula un documento de operación de Plataforma**: dónde se guarda, quién la custodia, cuánto tiempo y cómo se encuentra con la referencia. **[Decidido]** Lo valida la persona experta. Descartado: dejarla a cada ticket.
+10. **El acceso y la rectificación de la asistencia de quien ya no está en una unidad de día se atienden por una vía manual escrita** **[Decidido]**: el centro pide a ResidApp un extracto o la corrección. Lo valida la persona experta antes de datos reales. Descartado: una pantalla de solo lectura, que cambiaría el punto 15.
+
 ## Qué enmienda
 
 - **ADR 0017:** los puntos 1 a 7 (el tipo pasa a la unidad y la fuente de verdad a la lista de servicios; la corrección, a la unidad), el punto 9 (aclaración del filtro, punto 21 de aquí) y el asunto abierto del paso entre servicios, que **queda resuelto dentro de un centro y sigue abierto entre centros distintos**. El punto 11 (papeles) se amplía en el punto 24 de aquí. Siguen igual los puntos 8 y 10.
@@ -128,7 +152,7 @@ Además, por ingeniería **[Hecho en el `0126`]**:
 
 ## Asuntos abiertos
 
-- **CJ** (`estancia-temporal-residencia-cj`): estancias temporales (1.1 a 1.3), qué servicio cuenta el día del cambio (2.1), si `D1-P04` vale igual entre servicios (2.2) y si la cuenta de días sin venir empieza de nuevo (2.3).
+- **CJ** (`estancia-temporal-residencia-cj`): **contestado el 2026-12-04**. Las estancias temporales en la residencia pasan alguna vez, «no es lo más frecuente», y a veces no se sabe cuándo vuelve (1.1, 1.2); al volver se acuerdan los días de nuevo (1.3, punto 17); el día del cambio cuenta como de Centro de Día (2.1, punto 10); `D1-P04` vale igual entre servicios (2.2: falta pasarlo a `gestion-basal-barthel.md`); la cuenta de días sin venir empieza de cero (2.3, punto 16).
 - **Persona experta** (lectura del DPO, apartado 10): que los dos servicios son de un mismo responsable y, si alguno es concertado o público, qué autoridad es competente y si se aplica el ENS; si el centro necesita DPD; bases y compatibilidad de fines al cambiar de servicio; el consentimiento escrito de ingreso (Llei 12/2007 art. 10.c), que es de la intervención y no del RGPD, y que la aplicación no pide; plazos, desde cuándo se cuentan, si un traslado es un alta de proceso y borrar o bloquear; quién ve los datos de la etapa de día; las autorizaciones de la familia tras el cambio; cláusulas, EIPD, registro de actividades y contrato de encargado.
 - **Plazo de conservación** de la constancia del tipo de las unidades y de la lista de servicios.
 - **Sin tratar:** las otras listas con filtro de unidad (cambios ordinarios de Enfermería, pendientes de Dirección).
