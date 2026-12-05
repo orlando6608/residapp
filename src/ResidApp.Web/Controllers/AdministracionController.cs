@@ -1211,8 +1211,10 @@ public sealed partial class AdministracionController(
 
     /// <summary>ADM-05: Activa es el estado que se quiere (false para inactivar, true para reactivar). Inactivar la última unidad de Centro de Día activa del centro con la asistencia
     /// encendida la apaga (script 0127): antes se pide confirmar en una página aparte (ADR 0020, punto 12). Si no se ha podido leer el estado de la asistencia, también, diciendo que no se ha
-    /// podido comprobar. Solo avisa: si entre la página y la confirmación cambia otra unidad, manda lo que encuentre la base al inactivar.</summary>
+    /// podido comprobar. Solo avisa: si entre la página y la confirmación cambia otra unidad, manda lo que encuentre la base al inactivar.
+    /// [Authorize] repite lo que ya exige la política global (sesión iniciada) para que CodeQL lo vea; el permiso lo comprueba el caso de uso.</summary>
     [HttpPost]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EstadoUnidad(Guid unidadId, bool activa, bool confirmada, CancellationToken ct)
     {
