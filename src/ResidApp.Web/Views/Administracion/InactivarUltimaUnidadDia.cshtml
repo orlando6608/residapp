@@ -1,0 +1,44 @@
+@model ResidApp.Web.Models.LastDayUnitViewModel
+@* ADR 0020, punto 12: antes de inactivar la última unidad de Centro de Día activa con la asistencia encendida, que se apaga sola (script 0127). Si no se ha podido leer el estado de
+   la asistencia, se dice y se pide confirmar igual. *@
+@{
+    var title = Model.Name is null ? "¿Inactivar esta unidad?" : $"¿Inactivar «{Model.Name}»?";
+    ViewData["Title"] = "Inactivar la unidad";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">Administración</a></li>
+        <li class="breadcrumb-item"><a asp-action="Estructura">Estructura</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Inactivar</li>
+    </ol>
+</nav>
+
+<h1 class="h3">@title</h1>
+
+<div class="alert alert-warning" role="alert">
+    @if (Model.StateUnread)
+    {
+        <p class="mb-2">No se ha podido comprobar si la asistencia está activada ni si esta es la última unidad de Centro de Día activa del centro.</p>
+        <p class="mb-2">Si lo es, al inactivarla la asistencia diaria se apagará: nadie podrá anotar quién viene ni registrar ausencias.</p>
+    }
+    else
+    {
+        <p class="mb-2">Es la última unidad de Centro de Día activa del centro.</p>
+        <p class="mb-2">Si la inactivas, la asistencia diaria se apagará: nadie podrá anotar quién viene ni registrar ausencias.</p>
+    }
+    <p class="mb-2">Lo ya anotado no se borra y se puede seguir consultando.</p>
+    <p class="mb-0">
+        Para volver a usarla, tendrás que reactivar una unidad de Centro de Día y activar la asistencia otra vez en
+        <strong>Asistencia</strong> → <strong>Ajustes</strong>, con las dos confirmaciones.
+    </p>
+</div>
+
+<form asp-action="EstadoUnidad" method="post" class="d-grid d-md-flex gap-2">
+    <input type="hidden" name="unidadId" value="@Model.UnitId" />
+    <input type="hidden" name="activa" value="false" />
+    <input type="hidden" name="confirmada" value="true" />
+    <button type="submit" class="btn btn-danger btn-lg">@(Model.StateUnread ? "Inactivar la unidad" : "Inactivar y apagar la asistencia")</button>
+    <a asp-action="Estructura" class="btn btn-outline-secondary btn-lg">Volver sin cambiar nada</a>
+</form>

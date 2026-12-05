@@ -53,6 +53,8 @@ public static class AdministrativeAudit
         ("CENTER_MODULE_DISABLE", AuditCategory.Estructura),
         ("CENTER_TIMEZONE_CHANGE", AuditCategory.Estructura),
         ("CENTER_SERVICE_TYPE_CHANGE", AuditCategory.Estructura),
+        ("ATTENDANCE_CENTER_ON", AuditCategory.Estructura), // D2 (ADR 0020, punto 7): el interruptor de la asistencia, también su apagado automático
+        ("ATTENDANCE_CENTER_OFF", AuditCategory.Estructura),
         ("UNIT_CREATE", AuditCategory.Estructura),
         ("UNIT_RENAME", AuditCategory.Estructura),
         ("UNIT_ACTIVATE", AuditCategory.Estructura),

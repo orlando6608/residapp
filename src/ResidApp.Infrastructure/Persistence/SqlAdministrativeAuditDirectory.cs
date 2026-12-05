@@ -11,6 +11,7 @@ namespace ResidApp.Infrastructure.Persistence;
 ///   - repite que quien consulta tiene su ámbito de Administración vigente (EnsureAdministratorAsync);
 ///   - se limita a las acciones de AdministrativeAudit, al centro del ámbito y, en los eventos con unidad, a las unidades
 ///     concedidas sin revocar a ese ámbito;
+///   - lo que hizo Plataforma sale como «Plataforma», sin el nombre de quien lo hizo (ADR 0020, punto 3), también lo anterior;
 ///   - resuelve por LEFT JOIN los nombres (quien actuó, la cuenta afectada vía ACCOUNT o PROFILE_SCOPE, la unidad, el residente);
 ///   - ordena por fecha descendente y trae un evento de más para saber si se trunca.
 /// No devuelve valores ni texto: la tabla no los guarda.
@@ -25,7 +26,7 @@ public sealed class SqlAdministrativeAuditDirectory(SqlConnectionFactory connect
         var rows = (await connection.QueryAsync<AuditRow>(new CommandDefinition($"""
             SELECT TOP ({AuditPage.MaxEntries + 1})
                    ev.ocurrido_en AS OccurredAt,
-                   COALESCE(actor.nombre_visible, actor.sujeto_externo) AS ActorName,
+                   CASE WHEN ev.perfil_activo = N'PLATAFORMA' THEN N'Plataforma' ELSE COALESCE(actor.nombre_visible, actor.sujeto_externo) END AS ActorName,
                    ev.perfil_activo AS ActorProfileCode,
                    ev.accion_codigo AS Action,
                    COALESCE(affected.nombre_visible, affected.sujeto_externo) AS AffectedName,

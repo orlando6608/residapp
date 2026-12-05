@@ -114,7 +114,9 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
         var dayCenter = await connection.ExecuteScalarAsync<bool>(new CommandDefinition(
             "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.servicios_centro WHERE centro_id = @CenterId AND servicio_codigo = N'CENTRO_DE_DIA') THEN 1 ELSE 0 END", Params(actor), cancellationToken: ct));
         var latest = await LatestSwitchAsync(connection, null, actor, lockRow: false, ct);
-        return new AttendanceCenterState(dayCenter, latest?.Active ?? false, latest?.Number ?? 0);
+        var dayUnits = await connection.QueryAsync<Guid>(new CommandDefinition(
+            "SELECT id FROM dbo.unidades WHERE centro_id = @CenterId AND estado = 'ACTIVE' AND tipo_de_servicio = N'CENTRO_DE_DIA'", Params(actor), cancellationToken: ct));
+        return new AttendanceCenterState(dayCenter, latest?.Active ?? false, latest?.Number ?? 0, [.. dayUnits.Select(UnitId.From)]);
     }
 
     public async Task<int> SetCenterAsync(AttendanceActor actor, int expectedNumber, bool enable, bool informed, bool impactAssessment, CancellationToken ct = default)

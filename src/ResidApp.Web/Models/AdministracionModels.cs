@@ -443,6 +443,9 @@ public sealed class RenameUnitFormModel
 
 public sealed record RenameUnitViewModel(StructureUnit Unit, RenameUnitFormModel Form);
 
+/// <summary>Confirmar la inactivación de la última unidad de Centro de Día con la asistencia encendida (ADR 0020, punto 12). <paramref name="Name"/> es null si no se ha podido leer.</summary>
+public sealed record LastDayUnitViewModel(Guid UnitId, string? Name, bool StateUnread);
+
 public sealed record NewUnitViewModel(NewUnitFormModel Form);
 
 /// <summary>CJ, 2026-10-07: desvincular a un familiar de un residente. El motivo es obligatorio.</summary>
