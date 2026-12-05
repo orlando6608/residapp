@@ -296,6 +296,7 @@ public class SegundoServicioTests
     }
 
     [Fact]
+    [Trait("Categoria", "Concurrencia")]
     public async Task Un_alta_en_una_unidad_cuyo_tipo_se_esta_corrigiendo_espera_y_entra_con_el_tipo_nuevo()
     {
         var mixed = await CreateMixedAsync();
@@ -322,6 +323,7 @@ public class SegundoServicioTests
     }
 
     [Fact]
+    [Trait("Categoria", "Concurrencia")]
     public async Task Una_pauta_que_llega_mientras_se_traslada_a_la_persona_a_la_residencia_espera_y_no_se_guarda()
     {
         var mixed = await CreateMixedAsync();

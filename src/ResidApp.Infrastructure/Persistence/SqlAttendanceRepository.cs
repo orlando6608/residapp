@@ -71,7 +71,13 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
     /// <summary>El día, en la zona del centro, del instante {T}: la misma conversión que los disparadores. Necesita <c>zone</c> (<see cref="ZoneJoinSql"/>) en la consulta.</summary>
     private const string LocalDateSql = "CAST(CAST({T} AS DATETIMEOFFSET) AT TIME ZONE zone.nombre_windows AS DATE)";
 
-    private const string ZoneJoinSql = "CROSS JOIN (SELECT center_zone.nombre_windows FROM dbo.zonas_vigentes_centros center_zone WHERE center_zone.centro_id = @CenterId) zone";
+    /// <summary>La zona vigente del centro de quien actúa, con la regla de la vista <c>zonas_vigentes_centros</c> (Madrid si no tiene fila). La vista no: está denegada a la aplicación (script 0110),
+    /// que sí lee <c>zonas_centro</c> y <c>zonas_horarias</c> de su propio centro, como <see cref="SqlCenterTimeZones"/>.</summary>
+    private const string ZoneJoinSql = """
+        CROSS JOIN (SELECT CAST(ISNULL((SELECT center_zone.nombre_windows FROM dbo.zonas_horarias center_zone
+                                         WHERE center_zone.codigo = (SELECT TOP (1) change.zona_codigo FROM dbo.zonas_centro change WHERE change.centro_id = @CenterId ORDER BY change.numero DESC)),
+                                        N'Romance Standard Time') AS NVARCHAR(64)) AS nombre_windows) zone
+        """;
 
     private static string Scope(string units, string resident, string? day = null) =>
         ResidentScopeSql.Replace("{UNITS}", units).Replace("{R}", resident).Replace("{D}", day ?? "NULL");

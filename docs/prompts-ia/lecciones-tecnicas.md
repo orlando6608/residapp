@@ -202,6 +202,12 @@ Repite estos pasos antes de dar un bloque por cerrado:
   `FORCESEEK (IX_rli_residente (residente_id))`; en un disparador (una fila de `inserted`) iba bien, pero `CROSS APPLY` a cada residente del centro dio el error 8622
   («could not produce a query plan because of the hints») solo en una base recién creada: el optimizador convirtió el `APPLY` en un `JOIN` según las estadísticas.
   En una función que se aplica por filas, el índice se indica con `INDEX (...)`, que nunca deja sin plan. Lo enseña la suite contra una base recién recreada, no una usada.
+- **En local las funcionales corren como dueño de la base; en la CI, como `residapp_app` (PR #511, 2026-12-05).** Una consulta nueva de la aplicación que leía la vista
+  `zonas_vigentes_centros` (denegada a la aplicación desde el `0110`) pasó en local y tumbó nueve funcionales en la CI: la seguridad por filas y los `DENY` no se aplican al
+  dueño. Si una consulta nueva de la aplicación toca una tabla o vista que no leía antes, repite las funcionales con el usuario limitado: contenedor de SQL Server 2022,
+  scripts aplicados, `database/seguridad/crear_usuario_aplicacion.sql` y `RESIDAPP_TEST_APP_CONNECTION_STRING` con `residapp_app` (las contraseñas, generadas en un fichero,
+  nunca en el chat). La zona del propio centro la lee la aplicación de `zonas_centro` y `zonas_horarias`, como `SqlCenterTimeZones`; las funciones y los disparadores sí
+  usan la vista, por la cadena de propiedad.
 - **La concurrencia falla distinto en local y en Azure (2026-11-25).** Azure tiene `READ_COMMITTED_SNAPSHOT` encendido y las bases locales apagado: una
   regla de disparador sin bloqueo previo acaba en local en error 1205 y en Azure deja pasar los dos cambios. Para verlo, crea una base temporal con
   `ALTER DATABASE ... SET READ_COMMITTED_SNAPSHOT ON`, aplica los scripts y apunta ahí las pruebas con `RESIDAPP_TEST_CONNECTION_STRING`.
