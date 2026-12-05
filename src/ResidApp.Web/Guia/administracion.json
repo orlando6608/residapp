@@ -111,7 +111,7 @@
         { "texto": "En el inicio, abre **Estructura del centro**. Ves las unidades de tu ámbito, con su estado («Activa» o «Inactiva»), su edificio y planta y cuántos residentes tienen ubicados.", "botones": ["Estructura del centro"] },
         { "texto": "Nueva: pulsa **Nueva unidad**, escribe el «Nombre» y pulsa **Crear unidad**.", "botones": ["Nueva unidad", "Crear unidad"], "campos": ["Nombre"] },
         { "texto": "Renombrar: en su fila, pulsa **Cambiar nombre**, escribe el nombre nuevo y pulsa **Guardar nombre**. El código no cambia.", "botones": ["Cambiar nombre", "Guardar nombre"] },
-        { "texto": "Inactivar o volver a activar: pulsa **Inactivar** (o **Reactivar**) en su fila. En un Centro de Día, si inactivas su última unidad, la asistencia del centro se apaga sola: para volver a usarla hay que activarla otra vez en **Asistencia** → **Ajustes**.", "botones": ["Inactivar", "Reactivar"] }
+        { "texto": "Inactivar o volver a activar: pulsa **Inactivar** (o **Reactivar**) en su fila. En un Centro de Día, si inactivas su última unidad con la asistencia activada, antes se te pide confirmarlo: pulsa **Inactivar y apagar la asistencia** o **Volver sin cambiar nada** (si no se ha podido comprobar el estado de la asistencia, la página lo dice y el botón es **Inactivar la unidad**). Al confirmar, la asistencia del centro se apaga sola: para volver a usarla hay que activarla otra vez en **Asistencia** → **Ajustes**.", "botones": ["Inactivar", "Reactivar", "Inactivar y apagar la asistencia", "Volver sin cambiar nada", "Inactivar la unidad"] }
       ],
       "despues": [
         { "para": "Administración", "texto": "La unidad nueva queda concedida a tu ámbito, pero a nadie más: después, desde **Usuarios**, se concede a cada perfil (ver ADM-13). Crear o cambiar una unidad no da acceso clínico a nadie." },
@@ -1825,7 +1825,7 @@
         { "texto": "En el Inicio, abre la tarjeta **Asistencia**. Si todavía está apagada, se abre directamente **Ajustes de la asistencia**.", "botones": ["Asistencia"] },
         { "texto": "Marca las dos confirmaciones y pulsa **Activar la asistencia**.", "botones": ["Activar la asistencia"], "campos": ["Antes de activarla, confirma estas dos cosas"] },
         { "texto": "Para ver quién ha venido, abre **Asistencia**: lista del día, con **Día anterior** para los días pasados. Tú la lees pero no anotas.", "botones": ["Día anterior"] },
-        { "texto": "Para apagarla, entra en **Ajustes** y pulsa **Desactivar la asistencia**: no pide confirmación. También se apaga sola si inactivas la última unidad de Centro de Día del centro; para volver a usarla, actívala otra vez con las dos confirmaciones.", "botones": ["Ajustes", "Desactivar la asistencia"] }
+        { "texto": "Para apagarla, entra en **Ajustes** y pulsa **Desactivar la asistencia**: no pide confirmación. También se apaga sola si inactivas la última unidad de Centro de Día del centro (antes te pide confirmarlo); para volver a usarla, actívala otra vez con las dos confirmaciones.", "botones": ["Ajustes", "Desactivar la asistencia"] }
       ],
       "despues": [
         { "para": "Tú", "texto": "Verás «La asistencia está activada. Ya se puede anotar quién viene cada día.» Queda guardado quién la activa, cuándo y con qué confirmaciones. Al desactivarla, lo ya anotado no se borra y se sigue pudiendo consultar; solo dejan de poder anotarse días nuevos." },

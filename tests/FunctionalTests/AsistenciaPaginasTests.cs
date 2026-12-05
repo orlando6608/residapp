@@ -542,4 +542,100 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
             Assert.Equal("/Asistencia", response.Headers.Location!.OriginalString);
         }
     }
+
+    /// <summary>ADR 0020, punto 12: inactivar la última unidad de Centro de Día activa con la asistencia encendida pide confirmar en una página aparte; al confirmar se inactiva y la asistencia
+    /// se apaga (script 0127). Con la asistencia apagada, inactivar no pide nada.</summary>
+    [Fact]
+    public async Task Inactivar_la_ultima_unidad_de_dia_con_la_asistencia_encendida_pide_confirmar_y_al_confirmar_la_apaga()
+    {
+        var admin = await LoginAdminOfNewCenterAsync("CentroDeDia");
+        Guid unit;
+        using (var connection = await Db.OpenAsync())
+        {
+            unit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId", new { centerId = _centerId });
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), perfil.id, perfil.centro_id, @unit, SYSUTCDATETIME(), perfil.cuenta_id
+                  FROM dbo.ambitos_perfil perfil JOIN dbo.cuentas cuenta ON cuenta.id = perfil.cuenta_id
+                 WHERE perfil.centro_id = @centerId AND cuenta.sujeto_externo LIKE 'asis-adm-%'
+                """, new { centerId = _centerId, unit });
+        }
+
+        async Task<HttpResponseMessage> ChangeAsync(bool active, bool confirmed)
+        {
+            var structure = await admin.GetStringAsync("/Administracion/Estructura");
+            return await admin.PostAsync("/Administracion/EstadoUnidad", new FormUrlEncodedContent(
+                [new(Token, ExtractValue(structure, Token)), new("unidadId", unit.ToString()), new("activa", active ? "true" : "false"), new("confirmada", confirmed ? "true" : "false")]));
+        }
+
+        async Task<string> UnitStateAsync()
+        {
+            using var connection = await Db.OpenAsync();
+            return (await connection.ExecuteScalarAsync<string>("SELECT estado FROM dbo.unidades WHERE id = @unit", new { unit }))!;
+        }
+
+        // Apagada: se inactiva sin pedir nada, y se reactiva.
+        Assert.Equal(HttpStatusCode.Redirect, (await ChangeAsync(active: false, confirmed: false)).StatusCode);
+        Assert.Equal("INACTIVE", await UnitStateAsync());
+        Assert.Equal(HttpStatusCode.Redirect, (await ChangeAsync(active: true, confirmed: false)).StatusCode);
+        Assert.Equal("ACTIVE", await UnitStateAsync());
+
+        var settings = await admin.GetStringAsync("/Asistencia/Ajustes");
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync("/Asistencia/Ajustes", new FormUrlEncodedContent(
+            [new(Token, ExtractValue(settings, Token)), new("version", ExtractValue(settings, "version")), new("encender", "true"), new("informada", "true"), new("eipd", "true")]))).StatusCode);
+
+        // Encendida y es la última: la página de confirmación, sin inactivar todavía.
+        var asked = await ChangeAsync(active: false, confirmed: false);
+        Assert.Equal(HttpStatusCode.OK, asked.StatusCode);
+        var page = WebUtility.HtmlDecode(await asked.Content.ReadAsStringAsync());
+        Assert.Contains("¿Inactivar «Sala 1»?", page);
+        Assert.Contains("Es la última unidad de Centro de Día activa del centro.", page);
+        Assert.Contains("Lo ya anotado no se borra y se puede seguir consultando.", page);
+        Assert.Contains("Inactivar y apagar la asistencia", page);
+        Assert.Contains("name=\"confirmada\" value=\"true\"", page);
+        Assert.Equal("ACTIVE", await UnitStateAsync());
+
+        // Al confirmar: inactiva y la asistencia queda apagada.
+        Assert.Equal(HttpStatusCode.Redirect, (await ChangeAsync(active: false, confirmed: true)).StatusCode);
+        Assert.Equal("INACTIVE", await UnitStateAsync());
+        Assert.Contains("Ahora la asistencia está desactivada.", WebUtility.HtmlDecode(await admin.GetStringAsync("/Asistencia/Ajustes")));
+    }
+
+    /// <summary>Si no se puede leer el estado de la asistencia, inactivar una unidad de un Centro de Día pide confirmar y dice que no se ha podido comprobar; no inactiva sin preguntar.</summary>
+    [Fact]
+    public async Task Inactivar_una_unidad_de_dia_sin_poder_leer_la_asistencia_lo_dice_y_pide_confirmar()
+    {
+        await LoginAdminOfNewCenterAsync("CentroDeDia");
+        Guid unit;
+        string subject;
+        using (var connection = await Db.OpenAsync())
+        {
+            unit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId", new { centerId = _centerId });
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), perfil.id, perfil.centro_id, @unit, SYSUTCDATETIME(), perfil.cuenta_id
+                  FROM dbo.ambitos_perfil perfil JOIN dbo.cuentas cuenta ON cuenta.id = perfil.cuenta_id
+                 WHERE perfil.centro_id = @centerId AND cuenta.sujeto_externo LIKE 'asis-adm-%'
+                """, new { centerId = _centerId, unit });
+            subject = (await connection.ExecuteScalarAsync<string>(
+                "SELECT cuenta.sujeto_externo FROM dbo.cuentas cuenta JOIN dbo.ambitos_perfil perfil ON perfil.cuenta_id = cuenta.id WHERE perfil.centro_id = @centerId AND cuenta.sujeto_externo LIKE 'asis-adm-%'",
+                new { centerId = _centerId }))!;
+        }
+
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                ResidentsFlowTests.FailMethod<IAttendanceStore>(services, nameof(IAttendanceStore.ReadCenterAsync))))
+            .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(failing, subject)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await failing.GetAsync("/ProfileScope/Select")).StatusCode);
+        var structure = await failing.GetStringAsync("/Administracion/Estructura");
+        var asked = await failing.PostAsync("/Administracion/EstadoUnidad", new FormUrlEncodedContent(
+            [new(Token, ExtractValue(structure, Token)), new("unidadId", unit.ToString()), new("activa", "false")]));
+
+        Assert.Equal(HttpStatusCode.OK, asked.StatusCode);
+        var page = WebUtility.HtmlDecode(await asked.Content.ReadAsStringAsync());
+        Assert.Contains("No se ha podido comprobar si la asistencia está activada", page);
+        Assert.Contains("Inactivar la unidad", page);
+        using var check = await Db.OpenAsync();
+        Assert.Equal("ACTIVE", await check.ExecuteScalarAsync<string>("SELECT estado FROM dbo.unidades WHERE id = @unit", new { unit }));
+    }
 }

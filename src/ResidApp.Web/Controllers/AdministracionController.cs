@@ -6,6 +6,7 @@ using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Accounts;
 using ResidApp.Domain.Families;
+using ResidApp.Domain.Platform;
 using ResidApp.Domain.Residents;
 using ResidApp.Shared;
 using ResidApp.Web.Models;
@@ -30,7 +31,8 @@ public sealed partial class AdministracionController(
     AdministrationOverviewApplicationService overview, AdministracionIntercambioApplicationService intercambio,
     AdministracionCentroApplicationService centro, ResidentPhotoApplicationService photos,
     AdministracionOrganigramaApplicationService organigrama, Microsoft.Extensions.Options.IOptions<PrivacidadOptions> privacidad,
-    ExternalAppointmentsApplicationService externalAppointments, ExternalAppointmentFamilySettingsApplicationService externalFamily) : Controller
+    ExternalAppointmentsApplicationService externalAppointments, ExternalAppointmentFamilySettingsApplicationService externalFamily,
+    AttendanceApplicationService attendance) : Controller
 {
     /// <summary>Quien no tiene activo el perfil de Administración no ve estas pantallas: se le lleva a su inicio, en vez de enseñarle una pantalla
     /// vacía con un aviso. Solo orienta (la cookie del ámbito no está firmada): cada caso de uso vuelve a autorizar. Los envíos (POST) pasan,
@@ -1207,15 +1209,28 @@ public sealed partial class AdministracionController(
         return View(new RenameUnitViewModel(unit, form));
     }
 
-    /// <summary>ADM-05: Activa es el estado que se quiere (false para inactivar, true para reactivar).</summary>
+    /// <summary>ADM-05: Activa es el estado que se quiere (false para inactivar, true para reactivar). Inactivar la última unidad de Centro de Día activa del centro con la asistencia
+    /// encendida la apaga (script 0127): antes se pide confirmar en una página aparte (ADR 0020, punto 12). Si no se ha podido leer el estado de la asistencia, también, diciendo que no se ha
+    /// podido comprobar. Solo avisa: si entre la página y la confirmación cambia otra unidad, manda lo que encuentre la base al inactivar.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EstadoUnidad(Guid unidadId, bool activa, CancellationToken ct)
+    public async Task<IActionResult> EstadoUnidad(Guid unidadId, bool activa, bool confirmada, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
         if (activeScope is null)
         {
             return RedirectToAction("Select", "ProfileScope");
+        }
+
+        var onlyResidence = CurrentCenterService.Offers(CenterServiceType.Residencia) && !CurrentCenterService.Offers(CenterServiceType.CentroDeDia);
+        if (!activa && !confirmada && !onlyResidence)
+        {
+            var state = await attendance.ReadCenterAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
+            if (!state.Ok || state.Value!.Active && state.Value.ActiveDayUnits is [var last] && last.Value == unidadId)
+            {
+                var unit = await FindStructureUnitAsync(activeScope, unidadId, ct);
+                return View("InactivarUltimaUnidadDia", new LastDayUnitViewModel(unidadId, unit?.Name, StateUnread: !state.Ok));
+            }
         }
 
         var result = await estructura.ChangeUnitStatusAsync(new ChangeUnitStatusCommand(

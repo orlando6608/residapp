@@ -11,8 +11,9 @@ namespace ResidApp.Application.Ports;
 /// <summary>Quién actúa: la cuenta, el ámbito y el perfil con el que entró.</summary>
 public sealed record AttendanceActor(AccountId AccountId, Guid ProfileScopeId, SystemProfile Profile, CenterId CenterId);
 
-/// <summary>El interruptor del centro. <paramref name="Number"/> es la versión que ve quien cambia (0 si nunca se tocó); <paramref name="DayCenter"/> es false en una Residencia (no se ofrece).</summary>
-public sealed record AttendanceCenterState(bool DayCenter, bool Active, int Number);
+/// <summary>El interruptor del centro. <paramref name="Number"/> es la versión que ve quien cambia (0 si nunca se tocó); <paramref name="DayCenter"/> es false en una Residencia (no se ofrece).
+/// <paramref name="ActiveDayUnits"/>: las unidades de Centro de Día activas de todo el centro, no solo las del ámbito; inactivar la última apaga la asistencia (ADR 0020, punto 12).</summary>
+public sealed record AttendanceCenterState(bool DayCenter, bool Active, int Number, IReadOnlyList<UnitId> ActiveDayUnits);
 
 /// <summary>Lo último anotado de un día. La nota es nula para quien no puede leerla.</summary>
 public sealed record AttendanceMark(int Number, AttendanceState State, AttendanceCause? Cause, string? Note);
