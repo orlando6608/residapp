@@ -19,8 +19,10 @@ namespace ResidApp.Web.Controllers;
 /// (ficha administrativa con historial de ubicación y corrección de identidad). Bloque 2: familiares, autorizaciones y
 /// contacto urgente. Bloque 3 (historia 4, 0023): ADM-12 y ADM-13, cuentas profesionales con sus perfiles, unidades y
 /// residentes de Auxiliar. Ninguna pantalla muestra basal, Barthel ni contenido clínico. Traduce a
-/// AdministracionApplicationService; la autorización no vive aquí.
+/// AdministracionApplicationService; la autorización no vive aquí. [Authorize] repite, para todas sus acciones (también las de los ficheros parciales),
+/// lo que ya exige la política global (sesión iniciada) para que CodeQL lo vea; el permiso lo comprueba cada caso de uso.
 /// </summary>
+[Authorize]
 public sealed partial class AdministracionController(
     AdministracionApplicationService service, ResidentTransferApplicationService transfers, ResidentStatusApplicationService statuses,
     ListActiveScopeUnits listUnits,
