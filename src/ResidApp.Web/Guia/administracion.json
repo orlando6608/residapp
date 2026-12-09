@@ -193,7 +193,8 @@
         { "p": "Quiero cambiar a un residente de habitación.", "r": "Crear o renombrar una habitación o una plaza no cambia dónde está ningún residente. Para moverlo, usa **Trasladar** en su ficha (ver ADM-22)." },
         { "p": "«Ya existe una habitación con ese nombre en la unidad.»", "r": "Usa un nombre distinto; con las plazas ocurre igual dentro de su habitación («Ya existe una plaza con ese nombre en la habitación.»). Al renombrar, el aviso dice «Ya existe otra habitación…» u «otra plaza…»." },
         { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha podido leer el tipo del centro: no se ha guardado nada y vuelves a Estructura. Vuelve a intentarlo." },
-        { "p": "«Un Centro de Día no tiene habitaciones ni plazas.»", "r": "Tu centro es un Centro de Día: esas pantallas no existen allí, aunque se abra la dirección a mano. Vuelves a Estructura y no se guarda nada." }
+        { "p": "«Un Centro de Día no tiene habitaciones ni plazas.»", "r": "Tu centro es un Centro de Día: esas pantallas no existen allí, aunque se abra la dirección a mano. Vuelves a Estructura y no se guarda nada." },
+        { "p": "«Esa unidad es de Centro de Día, que no tiene habitaciones ni plazas.»", "r": "Tu centro tiene los dos servicios y has abierto a mano la dirección de una unidad de Centro de Día: las habitaciones y las plazas solo son de las unidades de Residencia. Vuelves a Estructura y no se guarda nada." }
       ],
       "rutas": ["Administracion/Habitaciones", "Administracion/NuevaHabitacion", "Administracion/NuevaPlaza", "Administracion/NombreHabitacion", "Administracion/NombrePlaza", "Administracion/EstadoHabitacion", "Administracion/EstadoPlaza"],
       "mensajes": [

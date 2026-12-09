@@ -573,7 +573,17 @@ public class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : IClassFixtu
         Assert.Contains("/js/traslado.js", fromDay);
 
         // Las direcciones de cada persona no llevan el servicio ni el filtro.
-        Assert.DoesNotMatch("href=\"[^\"]*servicio=", all);
+        // Con el filtro puesto, ni los enlaces a cada persona ni los de volver a la lista (migas de la ficha y del traslado) llevan el servicio.
+        Assert.DoesNotMatch("href=\"[^\"]*servicio=", onlyResidence);
+        Assert.Contains($"/Administracion/Residente?residenteId={residenceResident}", onlyResidence);
+        foreach (var page in new[] { $"/Administracion/Residente?residenteId={residenceResident}", $"/Administracion/Trasladar?residenteId={residenceResident}" })
+        {
+            var detail = await GetAsync(admin, page);
+            Assert.DoesNotMatch("href=\"[^\"]*servicio=", detail);
+        }
+
+        // Un valor que no es un servicio no filtra.
+        Assert.Contains("Asistente Dia Ficticio", await GetAsync(admin, "/Administracion/Residentes?servicio=XYZ"));
     }
 
     [Fact]
@@ -651,6 +661,12 @@ public class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : IClassFixtu
         Assert.Equal(HttpStatusCode.Redirect, unreadPage.StatusCode);
         Assert.Equal("/Administracion/Estructura", unreadPage.Headers.Location!.OriginalString);
         Assert.Contains("No se ha podido comprobar de qué servicio es la unidad", WebUtility.HtmlDecode(await failing.GetStringAsync("/Administracion/Estructura")));
+
+        // Un envío con la lectura fallando tampoco escribe nada, ni siquiera en la unidad de residencia.
+        var unreadPost = await PostAsync(failing, "/Administracion/Estructura", "/Administracion/NuevaHabitacion",
+            [new("Form.OperacionId", Guid.NewGuid().ToString()), new("Form.UnidadId", residenceUnit.ToString()), new("Form.Nombre", "Habitación con lectura fallando")]);
+        Assert.Contains("No se ha podido comprobar de qué servicio es la unidad", unreadPost);
+        Assert.Equal(0, await CountAsync("SELECT COUNT(*) FROM dbo.habitaciones WHERE centro_id = @centerId AND nombre_visible = N'Habitación con lectura fallando'", new { centerId }));
     }
 
     [Fact]

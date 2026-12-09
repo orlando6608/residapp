@@ -47,7 +47,7 @@ public static class TransferTexts
     public static string? ServiceChangeNotice(ResidApp.Domain.Platform.CenterServiceType from, ResidApp.Domain.Platform.CenterServiceType to) => (from, to) switch
     {
         (ResidApp.Domain.Platform.CenterServiceType.Residencia, ResidApp.Domain.Platform.CenterServiceType.CentroDeDia) =>
-            "La unidad de destino es de Centro de Día. La persona pasa a verse en «Asistencia»: se anota su asistencia y, sin pauta anterior, aparece en «Sin pauta». Deja de tener habitación y plaza, y sus comunicados a la familia salen con el horario del Centro de Día.",
+            "La unidad de destino es de Centro de Día. La persona pasa a contar en «Asistencia» (si el centro la tiene activada): aparece en «Sin pauta» hasta que se anote su pauta; una pauta anterior no vuelve a valer. Deja de tener habitación y plaza, y sus comunicados a la familia salen con el horario del Centro de Día.",
         (ResidApp.Domain.Platform.CenterServiceType.CentroDeDia, ResidApp.Domain.Platform.CenterServiceType.Residencia) =>
             "La unidad de destino es de Residencia. Su pauta y sus ausencias programadas dejan de contar en «Asistencia» (no se borran). Puedes elegir habitación o plaza; si no, queda en «Ubicación pendiente». Sus comunicados a la familia salen con el horario de la Residencia.",
         (ResidApp.Domain.Platform.CenterServiceType.Residencia, ResidApp.Domain.Platform.CenterServiceType.Residencia) => null,
