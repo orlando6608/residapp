@@ -1,0 +1,25 @@
+@using ResidApp.Web.Models
+@using ResidApp.Web.Security
+@model AsistenciaTarjetaModel
+@inject AttendanceReadOnlyProbe Probe
+@* B3a (ADR 0020, punto 8): el centro ya no ofrece Centro de Día pero conserva lo anotado. La tarjeta lleva a la asistencia en solo consulta. Si no se ha podido saber, lo dice (el fallo del tipo del centro ya lo dice el aviso general del Inicio). *@
+@{
+    var state = await Probe.ReadAsync(Context);
+}
+@if (state == AttendanceReadOnlyState.ReadOnly)
+{
+    <div class="@Model.Columnas">
+        <a asp-controller="Asistencia" asp-action="Index" class="card text-decoration-none h-100" data-asistencia-solo-consulta>
+            <div class="card-body">
+                <h2 class="@(Model.Grande ? "h5 card-title d-flex align-items-center gap-2" : "h6 card-title d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-1 gap-sm-2")"><partial name="_Icono" model='"planificacion"' />Asistencia (solo consulta)</h2>
+                <p class="card-text @(Model.Grande ? null : "text-body-secondary") mb-0">El centro ya no ofrece Centro de Día. Lo anotado se puede consultar; ya no se anota nada.</p>
+            </div>
+        </a>
+    </div>
+}
+else if (state == AttendanceReadOnlyState.Unread && !UnreadCenterData.TypeUnread(Context))
+{
+    <div class="@Model.Columnas">
+        <div class="alert alert-warning mb-0 h-100" role="status" data-asistencia-no-disponible>No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo.</div>
+    </div>
+}

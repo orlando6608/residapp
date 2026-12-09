@@ -20,6 +20,9 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
 {
     private const string NoAccess = "No tienes acceso a esta pantalla.";
 
+    /// <summary>El centro ya no ofrece Centro de Día y la asistencia se abre solo para consultar lo anotado (ADR 0020, punto 8).</summary>
+    private bool ServiceEnded => SoloCentroDeDiaAttribute.ReadOnly(HttpContext);
+
     [HttpGet]
     public async Task<IActionResult> Index(DateOnly? fecha, CancellationToken ct)
     {
@@ -45,8 +48,9 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         }
 
         var result = await attendance.ListDayAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), day, ct);
+        // Sin el servicio de Centro de Día (solo consulta) nada se anota, aunque el interruptor siguiera encendido.
         return result.Ok
-            ? View(new AsistenciaDiaViewModel(day, today, result.Value!, scope.Profile, null, state.Value!.Active))
+            ? View(new AsistenciaDiaViewModel(day, today, result.Value!, scope.Profile, null, state.Value!.Active && !ServiceEnded, ServiceEnded))
             : View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, result.Error!.Message));
     }
 
@@ -84,7 +88,7 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
             return RedirectToAction(nameof(Index));
         }
 
-        return View(new AsistenciaPautaViewModel(result.Value!, AttendanceRules.CanManageAbsences(scope.Profile), CenterTime.Today, scope.Profile));
+        return View(new AsistenciaPautaViewModel(result.Value!, !ServiceEnded && AttendanceRules.CanManageAbsences(scope.Profile), CenterTime.Today, scope.Profile));
     }
 
     [HttpPost]
@@ -132,7 +136,7 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
             return RedirectToAction(nameof(Index));
         }
 
-        var canManage = AttendanceRules.CanManageAbsences(scope.Profile);
+        var canManage = !ServiceEnded && AttendanceRules.CanManageAbsences(scope.Profile);
         var residents = canManage ? await attendance.ListDayAsync(scope.ProfileScopeId, centerId, null, ct) : null;
         var ended = canManage ? await attendance.ListEndedAbsencesAsync(scope.ProfileScopeId, centerId, filter, ct) : null;
         // Sin permiso para gestionar no se leen (listas vacías); null es que no se han podido leer.
@@ -223,6 +227,12 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         if (Scope() is not { Profile: SystemProfile.Administracion } scope)
         {
             TempData["Error"] = "Solo Administración activa o desactiva la asistencia.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Sin el servicio de Centro de Día no se puede activar la asistencia: solo se consulta.
+        if (ServiceEnded)
+        {
             return RedirectToAction(nameof(Index));
         }
 

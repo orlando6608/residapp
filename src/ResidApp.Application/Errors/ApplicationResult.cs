@@ -197,7 +197,9 @@ public static class ApplicationResultRunner
         ["UNIT_SERVICE_TYPE_IMMUTABLE"] = (ApplicationFailureCode.Conflict,
             "El tipo de esta unidad no se puede cambiar: una unidad que ya ha tenido personas no cambia nunca. Para reconvertirla, crea otra unidad, traslada a cada persona y desactiva la antigua."),
         ["FAMILY_COMMUNICATION_SCHEDULE_SEVERAL_SERVICES"] = (ApplicationFailureCode.Conflict,
-            "Este centro ofrece más de un servicio y cada uno tiene su horario de comunicados: esta pantalla todavía no permite verlos ni cambiarlos."),
+            "Este centro ofrece más de un servicio y cada uno tiene su horario de comunicados: se ven y se cambian en la pantalla del horario por servicio. Vuelve a cargar la pantalla."),
+        ["FAMILY_COMMUNICATION_SCHEDULE_SINGLE_SERVICE"] = (ApplicationFailureCode.Conflict,
+            "Este centro ofrece un solo servicio, o lo ha cambiado mientras tanto: vuelve a cargar la pantalla del horario."),
         ["FAMILY_COMMUNICATION_SCHEDULE_UNAVAILABLE"] = (ApplicationFailureCode.Unavailable,
             "No se ha podido saber qué horario de comunicados le corresponde a esta persona, así que no se ha guardado nada. Vuelve a intentarlo y, si sigue igual, avisa a Plataforma."),
     };

@@ -516,3 +516,40 @@ public sealed class HorarioComunicadosFormModel
 /// <summary>View es null si no se pudo leer (perfil sin acceso); RestoredDefaults, que el formulario trae el horario sugerido sin guardarlo.</summary>
 public sealed record HorarioComunicadosViewModel(
     FamilyCommunicationScheduleView? View, HorarioComunicadosFormModel Form, bool RestoredDefaults = false);
+
+/// <summary>La hora y el margen de un servicio del centro en la pantalla del horario por servicio (B3a, ADR 0020, punto 18).</summary>
+public sealed class HorarioServicioFormModel
+{
+    public ResidApp.Domain.Platform.CenterServiceType Servicio { get; set; }
+
+    [Required(ErrorMessage = "Indica la hora de publicación.")]
+    [Display(Name = "Hora de publicación")]
+    public TimeOnly? HoraPublicacion { get; set; }
+
+    [Required(ErrorMessage = "Indica el margen en minutos.")]
+    [Range(0, FamilyCommunicationScheduleSettings.MaxMarginMinutes, ErrorMessage = "El margen va de 0 a {2} minutos.")]
+    [Display(Name = "Margen (minutos)")]
+    public int? MargenMinutos { get; set; }
+}
+
+/// <summary>El horario de todos los servicios del centro y la frecuencia del resumen, que es una por centro. Version es la leída, como en el horario de un solo servicio.</summary>
+public sealed class HorarioPorServicioFormModel
+{
+    public int Version { get; set; }
+
+    public List<HorarioServicioFormModel> Servicios { get; set; } = [];
+
+    [Display(Name = "Frecuencia del resumen")]
+    public FamilyCommunicationSummaryFrequency ResumenFrecuencia { get; set; } = FamilyCommunicationSummaryFrequency.Semanal;
+
+    public static HorarioPorServicioFormModel From(
+        IEnumerable<(ResidApp.Domain.Platform.CenterServiceType Service, FamilyCommunicationScheduleSettings Settings)> services, FamilyCommunicationSummaryFrequency frequency, int version) => new()
+    {
+        Version = version, ResumenFrecuencia = frequency,
+        Servicios = services.Select(s => new HorarioServicioFormModel { Servicio = s.Service, HoraPublicacion = s.Settings.PublicationTime, MargenMinutos = s.Settings.MarginMinutes }).ToList(),
+    };
+}
+
+/// <summary>View es null si no se pudo leer; RestoredDefaults, que el formulario trae el horario sugerido de cada servicio sin guardarlo.</summary>
+public sealed record HorarioPorServicioViewModel(
+    FamilyCommunicationSchedulesView? View, HorarioPorServicioFormModel Form, bool RestoredDefaults = false);

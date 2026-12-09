@@ -258,6 +258,67 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
             new { residentId = Guid.Parse(residentId) }));
     }
 
+    /// <summary>Un centro con los dos servicios (ADR 0020, B3a): la familia de una persona de cada servicio lee lo publicado de la suya, con el resumen de su horario, y nada de la otra.</summary>
+    [Fact]
+    public async Task CentroConLosDosServicios_LaFamiliaDeCadaPersonaLeeLoPublicadoDeLaSuya_YNadaDeLaOtra_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var dayUnit = Guid.NewGuid();
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.servicios_centro_constancia
+                (id, centro_id, servicio_codigo, numero, vigente, motivo_codigo, referencia_solicitud, canal_codigo, solicitud_recibida_en, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+            VALUES (NEWID(), @centerId, N'CENTRO_DE_DIA', 1, 1, N'PETICION_CENTRO', N'CENTRO_DE_DIA-0001', N'CORREO', DATEADD(MINUTE, -5, SYSUTCDATETIME()), (SELECT id FROM dbo.cuentas WHERE sujeto_externo = @admin), N'PLATAFORMA', SYSUTCDATETIME());
+            INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@centerId, N'CENTRO_DE_DIA');
+            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
+            VALUES (@dayUnit, @centerId, @code, @code, 'ACTIVE', SYSUTCDATETIME(), N'CENTRO_DE_DIA');
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            SELECT NEWID(), id, centro_id, @dayUnit, SYSUTCDATETIME(), cuenta_id FROM dbo.ambitos_perfil WHERE centro_id = @centerId;
+            DELETE FROM dbo.comunicados_horario_centro WHERE centro_id = @centerId;
+            INSERT INTO dbo.comunicados_horario_centro (centro_id, servicio_codigo, hora_publicacion, margen_minutos, resumen_frecuencia_codigo)
+            VALUES (@centerId, N'RESIDENCIA', '19:00', 60, N'SEMANAL'), (@centerId, N'CENTRO_DE_DIA', '18:00', 30, N'SEMANAL')
+            """, new { centerId = seed.CenterId, admin = seed.Admin, dayUnit, code = $"PORTAL-DIA-{Guid.NewGuid():N}"[..24] });
+        var admin = await LoginAsync(seed.Admin);
+        var nurse = await LoginAsync(seed.Nurse);
+        var residenceResident = await CreateResidentAsync(admin, seed, "Persona de la residencia Portal", "Hija de la residencia Portal");
+        var dayResident = await CreateResidentAsync(admin, seed with { UnitId = dayUnit }, "Persona del centro de día Portal", "Hijo del centro de día Portal");
+        Assert.NotEmpty(residenceResident);
+        Assert.NotEmpty(dayResident);
+        var now = DateTime.UtcNow;
+        await AddCommunicationAsync(nurse, seed.Nurse, residenceResident, "Comunicado de la persona de la residencia.", now.AddHours(-30), now.AddHours(-5));
+        await AddCommunicationAsync(nurse, seed.Nurse, dayResident, "Comunicado de la persona del centro de día.", now.AddHours(-30), now.AddHours(-5));
+
+        async Task<(HttpClient Family, Guid LinkId)> GrantAsync(string residentId)
+        {
+            var linkId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.residentes_familiares WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+            var url = $"/Administracion/AutorizacionFamiliar?residenteId={residentId}&vinculoId={linkId}";
+            var subject = $"familia-{Guid.NewGuid():N}"[..20];
+            await PostAsync(admin, "/Administracion/AccesoPortalFamiliar", url, new() { ["residenteId"] = residentId, ["vinculoId"] = linkId.ToString(), ["usuario"] = subject });
+            await PostAsync(admin, "/Administracion/AutorizacionFamiliar", url, new()
+            {
+                ["Form.ResidenteId"] = residentId, ["Form.VinculoId"] = linkId.ToString(), ["Form.CambiosEsperados"] = "0", ["Form.Cambio"] = "Abrir",
+            });
+            Assert.Contains("Autorización activada.", await PostAsync(admin, "/Administracion/AutorizacionFamiliar", url, new()
+            {
+                ["Form.ResidenteId"] = residentId, ["Form.VinculoId"] = linkId.ToString(), ["Form.CambiosEsperados"] = "1", ["Form.Cambio"] = "Activar",
+            }));
+            return (await LoginAsync(subject), linkId);
+        }
+
+        var (residenceFamily, residenceLink) = await GrantAsync(residenceResident);
+        var (dayFamily, dayLink) = await GrantAsync(dayResident);
+
+        var residenceList = await BodyAsync(await residenceFamily.GetAsync($"/Familia/Residente/{residenceLink}"));
+        var dayList = await BodyAsync(await dayFamily.GetAsync($"/Familia/Residente/{dayLink}"));
+        var crossed = await residenceFamily.GetAsync($"/Familia/Residente/{dayLink}");
+
+        Assert.Contains("Comunicado de la persona de la residencia.", residenceList);
+        Assert.DoesNotContain("Comunicado de la persona del centro de día.", residenceList);
+        Assert.Contains("Comunicado de la persona del centro de día.", dayList);
+        Assert.DoesNotContain("Comunicado de la persona de la residencia.", dayList);
+        Assert.Equal(HttpStatusCode.Forbidden, crossed.StatusCode);
+    }
+
     [Fact]
     public async Task Correctora_YRetirada_LaFamiliaVeLaCorreccionJuntoAlOriginal_YDespuesQueYaNoEstaDisponible_ConLaAppEntera()
     {
