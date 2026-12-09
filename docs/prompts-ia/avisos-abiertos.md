@@ -64,11 +64,11 @@ usuario cuando encajen:
 
 - **Rediseño visual, lo que queda (2026-10-04, tras el cierre):** párrafos introductorios largos en muchas pantallas (Planificación, Estructura, Usuarios…):
   el usuario decidió no acortarlos mientras la app siga en desarrollo.
-- **Dos etiquetas en rojo, preguntadas a CJ (2026-12-03):** «Basal pendiente» sale en rojo, como fija la guía «por exigencia estricta del PRD», y compite con las
-  urgencias reales; y «Vencido» es ámbar en Dirección y rojo en el resto (coherente dentro de cada perfil). No se cambia nada hasta que conteste
-  `docs/pendientes-cj/bajas-firma-basal-y-colores-cj.html` (preguntas 3.1 y 3.2). En el mismo documento se pregunta qué hacer con los avisos abiertos de una
-  baja que no es por fallecimiento (1.1; hoy se marcan «Residente de baja» en Dirección y siguen abiertos) y cómo se firma una aportación a un borrador de basal
-  ajeno (2.1).
+- **Dos etiquetas en rojo y bajas con avisos abiertos: CJ contestó el 2026-12-08 (`docs/pendientes-cj/bajas-firma-basal-y-colores-cj.html`); sin construir:**
+  «Basal pendiente» pasa a **ámbar** y el rojo se reserva para lo urgente (3.1; la guía de diseño lo fija en rojo «por exigencia estricta del PRD»: al cambiarlo, actualizar la guía, el PRD y el Manual y revisar en claro y en oscuro);
+  «Vencido» **se queda como está**, rojo para quien lo hace y ámbar para quien supervisa (3.2). Una baja que no es por fallecimiento **no se da mientras haya avisos abiertos**:
+  los cierra Enfermería explicando el motivo y después Administración da la baja (1.1; hoy Dirección marca «Residente de baja» y siguen abiertos; falta decidir si se bloquea o solo se avisa, y comprobar quién da la baja hoy en la aplicación y qué ve Enfermería de quien va a ser baja).
+  La firma de una aportación al basal (2.1), aclarada también, está en `pendientes-enfermeria.md`, historia 9.
 
 - **Interbloqueo en el cambio de Administración principal (2026-11-20):** entre el disparador `TR_apc_valid` y el `INSERT` en
   `administraciones_principales_cambios` (`PK_apc` y `UX_apc_numero`); 11 errores 1205 en 1 de 3 vueltas completas con base nueva, y ninguno en las 3
