@@ -361,7 +361,7 @@ public sealed class AdministracionIntercambioApplicationService(
             query.AmbitoPerfilId, query.CentroId, plan.UnitId, plan.Name, plan.BirthDate, plan.Sex, plan.Reference, EdificioId: null, PlantaId: null,
             plan.RoomId, plan.PlaceId, ResidentOperationId(query.CentroId, plan), UbicacionPendiente: true, FechaIngreso: plan.AdmissionDate), ct);
         return result.Ok
-            ? report with { Detail = $"Dado de alta ({ExchangeCatalog.Label(plan.Sex)})." }
+            ? report with { Detail = $"Dado de alta ({ExchangeCatalog.Label(plan.Sex)})." + (plan.RoomIgnoredNote is null ? "" : " " + plan.RoomIgnoredNote) }
             : report with
             {
                 Outcome = ImportOutcome.Error,

@@ -1131,7 +1131,7 @@
         que a mano: en la estructura, la unidad (con un código sacado del nombre si no lo trae), su edificio y planta, la habitación y la
         plaza; en residentes, el alta en su unidad, habitación y plaza. Una fila con error no impide importar las demás. Lo que ya existe no
         se repite: la estructura se reconoce por su nombre y el residente por su <strong>referencia interna</strong>, así que puedes corregir
-        el fichero y volver a importarlo.
+        el fichero y volver a importarlo. Una unidad de Centro de Día no tiene habitaciones ni plazas: en la estructura, una fila con habitación en una unidad de Centro de Día sale con error («Esa unidad es de Centro de Día, que no tiene habitaciones ni plazas.») y no la crea; en residentes, la persona se importa igualmente en esa unidad y la habitación o la cama del fichero se ignoran, y la fila lo dice.
     </p>
     <p>
         Si un residente del fichero tiene el <strong>mismo nombre y la misma fecha de nacimiento</strong> que uno activo (o que otra fila

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using ResidApp.Application.Ports;
+using ResidApp.Domain.Platform;
 using ResidApp.Domain.Residents;
 using ResidApp.Domain.Structure;
 using ResidApp.Shared;
@@ -275,7 +276,7 @@ public sealed class StructureImport
 /// <summary>Un residente que la importación va a dar de alta, ya resuelto contra la estructura del centro.</summary>
 public sealed record ResidentImportPlan(
     UnitId UnitId, Guid? RoomId, Guid? PlaceId, string Name, DateOnly BirthDate, DocumentedSexCode Sex, string? Reference,
-    DateOnly? AdmissionDate = null, int? ConfirmedRow = null);
+    DateOnly? AdmissionDate = null, int? ConfirmedRow = null, string? RoomIgnoredNote = null);
 
 /// <summary>
 /// ADR 0010: comprueba cada fila de residentes contra la estructura del ámbito y el censo, sin escribir. La importación de residentes no
@@ -374,7 +375,10 @@ public sealed class ResidentImportPlanner(
 
         LayoutRoom? room = null;
         LayoutPlace? place = null;
-        if (roomText is not null)
+        // Una unidad de Centro de Día no tiene habitaciones ni plazas (ADR 0020, punto 22): la habitación o la cama del fichero se ignoran y la fila lo dice (Orlando, 2026-12-09).
+        var ignoredRoom = roomText is not null && unit.Service == CenterServiceType.CentroDeDia;
+        var roomIgnoredNote = ignoredRoom ? $"Se ignora la habitación o la cama del fichero: la unidad «{unit.Name}» es de Centro de Día, que no tiene habitaciones ni plazas." : null;
+        if (roomText is not null && !ignoredRoom)
         {
             if (!_rooms.TryGetValue(unit.UnitId.Value, out var rooms))
             {
@@ -403,10 +407,11 @@ public sealed class ResidentImportPlanner(
             _placesTaken.Add(place.PlaceId);
         }
 
-        var detail = $"Se da de alta ({ExchangeCatalog.Label(sex)})." + (homonym is null ? "" : " Has marcado que es otra persona.");
+        var detail = $"Se da de alta ({ExchangeCatalog.Label(sex)})." + (homonym is null ? "" : " Has marcado que es otra persona.")
+            + (roomIgnoredNote is null ? "" : " " + roomIgnoredNote);
         return (new ImportRowReport(row.Number, label, ImportOutcome.Nueva, detail, CanConfirm: homonym is not null, Confirmed: homonym is not null),
             new ResidentImportPlan(unit.UnitId, room?.RoomId, place?.PlaceId, name, birth.Value, sex, reference, admission,
-                homonym is null ? null : row.Number));
+                homonym is null ? null : row.Number, roomIgnoredNote));
     }
 
     private static string Identity(string name, DateOnly birth) => $"id:{ExchangeText.Normalize(name)}|{birth:yyyy-MM-dd}";
