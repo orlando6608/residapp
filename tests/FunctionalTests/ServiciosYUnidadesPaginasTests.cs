@@ -499,6 +499,35 @@ public class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task El_filtro_Ubicacion_pendiente_solo_se_ofrece_si_el_ambito_tiene_una_unidad_de_Residencia()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, Guid.NewGuid(), "Planta Alta (ficticia)", "Residencia"));
+        Guid scopeId, residenceUnit;
+        using (var connection = await Db.OpenAsync())
+        {
+            scopeId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ADMINISTRACION'", new { centerId });
+            residenceUnit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId AND tipo_de_servicio = N'RESIDENCIA'", new { centerId });
+        }
+
+        // El centro ofrece los dos servicios, pero el ámbito solo tiene la unidad de Centro de Día: «Ubicación pendiente» nunca cuenta para él.
+        Assert.DoesNotContain("<option value=\"UbicacionPendiente\"", await GetAsync(admin, "/Administracion/Residentes"));
+
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), a.id, a.centro_id, @residenceUnit, SYSUTCDATETIME(), a.cuenta_id FROM dbo.ambitos_perfil a WHERE a.id = @scopeId
+                """, new { scopeId, residenceUnit });
+        }
+
+        Assert.Contains("<option value=\"UbicacionPendiente\"", await GetAsync(admin, "/Administracion/Residentes"));
+    }
+
+    [Fact]
     public async Task La_lista_de_residentes_de_Administracion_ofrece_el_filtro_Servicio_solo_con_dos_servicios_y_filtra_en_el_servidor()
     {
         var platform = await LoginPlatformAsync();

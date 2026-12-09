@@ -72,6 +72,9 @@ public sealed record AdministrativeResidentListViewModel(
     /// <summary>El filtro «Servicio» y el servicio de cada fila solo salen si el ámbito tiene unidades de más de un servicio (ADR 0020, punto 21).</summary>
     public bool ServiceFilterOffered => Services is { Count: > 1 };
 
+    /// <summary>«Ubicación pendiente» solo cuenta a las personas de unidades de Residencia (ADR 0020, punto 22): si el ámbito no tiene ninguna, el filtro no se ofrece. Sin servicios conocidos, sí.</summary>
+    public bool LocationPendingFilterOffered => Services is not { Count: > 0 } || Services.Contains(ResidApp.Domain.Platform.CenterServiceType.Residencia);
+
     public static AdministrativeResidentListViewModel From(
         IReadOnlyList<AdministrativeResidentSummary> all, AdministrativeResidentFilter filter, DateOnly today,
         IReadOnlyList<ResidentAttention>? attention = null, IReadOnlyList<ResidApp.Domain.Platform.CenterServiceType>? scopeServices = null)
