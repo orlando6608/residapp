@@ -61,7 +61,7 @@ else if (!Model.DayCenter)
     <section class="card mb-3 grafico-bloque" aria-labelledby="ocupacion-actual">
         <div class="card-body">
             <h2 class="h5 card-title" id="ocupacion-actual">Ocupación actual</h2>
-            @if (Model.Occupancy is not { } occupancy)
+            @if (Model.Occupancy?.ResidenceOnly is not { } occupancy)
             {
                 <p class="text-body-secondary mb-0">@failed</p>
             }
@@ -79,7 +79,7 @@ else if (!Model.DayCenter)
     <section class="card mb-3 grafico-bloque" aria-labelledby="ocupacion-unidades">
         <div class="card-body">
             <h2 class="h5 card-title" id="ocupacion-unidades">Ocupación por unidad y edificio</h2>
-            @if (Model.Occupancy is not { } units)
+            @if (Model.Occupancy?.ResidenceOnly is not { } units)
             {
                 <p class="text-body-secondary mb-0">@failed</p>
             }

@@ -60,16 +60,19 @@ public sealed record DashboardPeriod(DashboardRange Range, DateTimeOffset Now, T
 /// <summary>
 /// Una unidad del ámbito. Residents son sus residentes activos; Places, sus plazas activas en habitaciones activas (0: no tiene plazas definidas); Occupied,
 /// las ocupadas. ResidentsBefore y OccupiedBefore, lo mismo al empezar el periodo: la ocupación pasada se calcula con las plazas de hoy. Una unidad
-/// inactiva (Active en falso) ya no tiene residentes ni plazas, pero pudo tenerlos entonces: cuenta en lo pasado y no se enseña.
+/// inactiva (Active en falso) ya no tiene residentes ni plazas, pero pudo tenerlos entonces: cuenta en lo pasado y no se enseña. Residence dice si es de residencia: solo esas entran en la ocupación (ADR 0020, punto 22).
 /// </summary>
 public sealed record DashboardUnit(
     Guid UnitId, string UnitName, string? BuildingName, int Residents, int Places, int Occupied, int ResidentsBefore, int OccupiedBefore,
-    bool Active = true);
+    bool Active = true, bool Residence = true);
 
 /// <summary>Las unidades del ámbito, por nombre. Los totales de plazas solo suman las unidades que las tienen.</summary>
 public sealed record DashboardOccupancy(IReadOnlyList<DashboardUnit> Units)
 {
     public IEnumerable<DashboardUnit> ActiveUnits => Units.Where(u => u.Active);
+
+    /// <summary>Solo las unidades de residencia: la ocupación no cuenta las de un Centro de Día, que no tienen plazas. Los residentes de todas siguen en <see cref="Residents"/> del conjunto.</summary>
+    public DashboardOccupancy ResidenceOnly => new(Units.Where(u => u.Residence).ToList());
 
     public int Residents => Units.Sum(u => u.Residents);
 

@@ -37,7 +37,7 @@ else
                             <h2 class="h5 card-title mb-1">
                                 <a asp-action="Residente" asp-route-residenteId="@resident.ResidentId.Value" class="stretched-link text-body text-decoration-none">@resident.DisplayName</a>
                             </h2>
-                            <p class="card-text text-muted mb-2">@resident.LocationLabel</p>
+                            <p class="card-text text-muted mb-2">@resident.LocationLabel @if (Model.ServiceFilterOffered) {<partial name="_EtiquetaTipoServicio" model="(ResidApp.Domain.Platform.CenterServiceType?)resident.Service" />}</p>
                             <span class="badge @(resident.TieneBasalVigente ? "text-bg-success" : "text-bg-danger")">
                                 @(resident.TieneBasalVigente ? "Basal vigente" : "Basal pendiente")
                             </span>

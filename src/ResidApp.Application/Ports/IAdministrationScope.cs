@@ -42,4 +42,8 @@ public sealed record PlatformAdministrationScope(
 /// <summary>Un centro con sus unidades y sus ámbitos de Administración, para el operador de plataforma.</summary>
 public sealed record PlatformCenterDetail(
     CenterId CenterId, string Code, string Name, IReadOnlyList<(UnitId UnitId, string Name)> Units,
-    IReadOnlyList<PlatformAdministrationScope> Administrations, CenterServiceType? ServiceType);
+    IReadOnlyList<PlatformAdministrationScope> Administrations, IReadOnlyList<CenterServiceType> Services)
+{
+    /// <summary>El servicio si el centro tiene uno solo; nulo si tiene varios o ninguno.</summary>
+    public CenterServiceType? ServiceType => Services is [var only] ? only : null;
+}

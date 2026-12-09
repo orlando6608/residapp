@@ -49,6 +49,49 @@ public sealed partial class AdministracionController(
         base.OnActionExecuting(context);
     }
 
+    /// <summary>
+    /// Habitaciones y plazas solo existen en las unidades de residencia (ADR 0020, punto 22). Con los dos servicios, `SoloResidencia` deja pasar al centro (tiene Residencia) y aquí se comprueba la unidad
+    /// de la petición, con su tipo leído de la base: una unidad de Centro de Día, o una cuyo tipo no se ha podido leer, no abre ni cambia nada, aunque la dirección se escriba a mano. Con un solo
+    /// servicio no hace falta: lo decide `SoloResidencia`.
+    /// </summary>
+    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        if (context.ActionDescriptor.EndpointMetadata.OfType<SoloResidenciaAttribute>().Any()
+            && CurrentCenterService.Offers(CenterServiceType.Residencia) && CurrentCenterService.Offers(CenterServiceType.CentroDeDia)
+            && ActiveProfileScopeCookie.Read(Request) is { } scope && UnitIdOf(context) is { } unitId)
+        {
+            var units = await estructura.ListStructureUnitsAsync(Query(scope), context.HttpContext.RequestAborted);
+            var unit = units.Ok ? units.Value!.FirstOrDefault(u => u.UnitId.Value == unitId) : null;
+            if (!units.Ok || unit is not null && unit.Service != CenterServiceType.Residencia)
+            {
+                TempData["Error"] = !units.Ok ? "No se ha podido comprobar de qué servicio es la unidad, así que no se abre ni se guarda nada. Vuelve a intentarlo." : SoloResidenciaAttribute.AvisoUnidad;
+                context.Result = RedirectToAction(nameof(Estructura));
+                return;
+            }
+        }
+
+        await base.OnActionExecutionAsync(context, next);
+    }
+
+    /// <summary>La unidad a la que se refiere la petición de habitaciones y plazas: el argumento `unidadId` o la propiedad `UnidadId` del formulario.</summary>
+    private static Guid? UnitIdOf(ActionExecutingContext context)
+    {
+        foreach (var argument in context.ActionArguments)
+        {
+            if (argument is { Key: "unidadId", Value: Guid id })
+            {
+                return id;
+            }
+
+            if (argument.Value?.GetType().GetProperty("UnidadId")?.GetValue(argument.Value) is Guid formId)
+            {
+                return formId;
+            }
+        }
+
+        return null;
+    }
+
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);

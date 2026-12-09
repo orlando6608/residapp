@@ -13,6 +13,9 @@ public sealed class SoloResidenciaAttribute(string accionDeVuelta) : ActionFilte
 {
     public const string Aviso = "Un Centro de Día no tiene habitaciones ni plazas.";
 
+    /// <summary>Con los dos servicios: la unidad es de Centro de Día.</summary>
+    public const string AvisoUnidad = "Esa unidad es de Centro de Día, que no tiene habitaciones ni plazas.";
+
     public override void OnActionExecuting(ActionExecutingContext context)
     {
         var unread = UnreadCenterData.TypeUnread(context.HttpContext);

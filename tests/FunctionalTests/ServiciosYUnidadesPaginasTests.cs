@@ -499,6 +499,161 @@ public class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task La_lista_de_residentes_de_Administracion_ofrece_el_filtro_Servicio_solo_con_dos_servicios_y_filtra_en_el_servidor()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+        Guid scopeId, dayUnit;
+        using (var connection = await Db.OpenAsync())
+        {
+            scopeId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ADMINISTRACION'", new { centerId });
+            dayUnit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId", new { centerId });
+        }
+
+        Task<string> CreateResidentAsync(Guid unit, string name) => PostAsync(admin, "/Residents/Create", "/Residents/Create",
+        [
+            new("OperacionId", Guid.NewGuid().ToString()), new("AmbitoPerfilId", scopeId.ToString()), new("CentroId", centerId.ToString()), new("UnidadId", unit.ToString()),
+            new("NombreVisible", name), new("FechaNacimiento", "1938-02-20"), new("SexoDocumentadoCodigo", "Hombre"),
+            new("Familiares[0].NombreVisible", "Hija ficticia"), new("Familiares[0].Relacion", "Hija"), new("Familiares[0].Telefono", "600123456"),
+            new("Familiares[0].ContactoPrioritario", "true"),
+        ]);
+        var dayCreated = await CreateResidentAsync(dayUnit, "Asistente Dia Ficticio");
+        Assert.Contains("Id del residente", dayCreated);
+        var dayResident = Regex.Match(dayCreated, "Id del residente: <code>([0-9a-f-]{36})</code>").Groups[1].Value;
+
+        // Con un solo servicio no hay filtro ni etiqueta en las filas.
+        var single = await GetAsync(admin, "/Administracion/Residentes");
+        Assert.DoesNotContain("id=\"filtro-servicio\"", single);
+        Assert.DoesNotMatch(new Regex("Sala 1[^<]*<span class=\"badge"), single);
+
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, Guid.NewGuid(), "Planta Alta (ficticia)", "Residencia"));
+        Guid residenceUnit;
+        using (var connection = await Db.OpenAsync())
+        {
+            residenceUnit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId AND tipo_de_servicio = N'RESIDENCIA'", new { centerId });
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), a.id, a.centro_id, @residenceUnit, SYSUTCDATETIME(), a.cuenta_id FROM dbo.ambitos_perfil a WHERE a.id = @scopeId
+                """, new { scopeId, residenceUnit });
+        }
+
+        var residenceCreated = await CreateResidentAsync(residenceUnit, "Residente Planta Ficticio");
+        Assert.Contains("Id del residente", residenceCreated);
+        var residenceResident = Regex.Match(residenceCreated, "Id del residente: <code>([0-9a-f-]{36})</code>").Groups[1].Value;
+
+        // Con los dos servicios: el filtro empieza en «Todos», cada fila dice su servicio y se filtra en el servidor.
+        var all = await GetAsync(admin, "/Administracion/Residentes");
+        Assert.Contains("id=\"filtro-servicio\"", all);
+        Assert.Matches(new Regex("id=\"filtro-servicio\".*?<option value=\"\">Todos</option>", RegexOptions.Singleline), all);
+        Assert.DoesNotMatch(new Regex("id=\"filtro-servicio\"(?:(?!</select>).)*selected", RegexOptions.Singleline), all);
+        Assert.Contains("Asistente Dia Ficticio", all);
+        Assert.Contains("Residente Planta Ficticio", all);
+        Assert.Matches(new Regex("Sala 1[^<]*<span class=\"badge[^>]*data-tipo-servicio=\"CENTRO_DE_DIA\""), all);
+        Assert.Matches(new Regex(@"Planta Alta [(]ficticia[)][^<]*<span class=""badge[^>]*data-tipo-servicio=""RESIDENCIA"""), all);
+
+        var onlyResidence = await GetAsync(admin, "/Administracion/Residentes?servicio=Residencia");
+        Assert.Contains("Residente Planta Ficticio", onlyResidence);
+        Assert.DoesNotContain("Asistente Dia Ficticio", onlyResidence);
+        var onlyDay = await GetAsync(admin, "/Administracion/Residentes?servicio=CentroDeDia");
+        Assert.Contains("Asistente Dia Ficticio", onlyDay);
+        Assert.DoesNotContain("Residente Planta Ficticio", onlyDay);
+
+        // El formulario de traslado avisa, sin bloquear, solo de lo que cambia al pasar al otro servicio (ADR 0020, punto 9).
+        var fromResidence = await GetAsync(admin, $"/Administracion/Trasladar?residenteId={residenceResident}");
+        Assert.Contains("data-aviso-destino=\"CENTRO_DE_DIA\"", fromResidence);
+        Assert.Contains("La unidad de destino es de Centro de Día.", fromResidence);
+        Assert.DoesNotContain("La unidad de destino es de Residencia.", fromResidence);
+        Assert.DoesNotContain("disabled", Regex.Match(fromResidence, "<button type=\"submit\"[^>]*>Trasladar</button>").Value);
+        var fromDay = await GetAsync(admin, $"/Administracion/Trasladar?residenteId={dayResident}");
+        Assert.Contains("data-aviso-destino=\"RESIDENCIA\"", fromDay);
+        Assert.Contains("La unidad de destino es de Residencia.", fromDay);
+        Assert.DoesNotContain("La unidad de destino es de Centro de Día.", fromDay);
+        Assert.Contains("/js/traslado.js", fromDay);
+
+        // Las direcciones de cada persona no llevan el servicio ni el filtro.
+        Assert.DoesNotMatch("href=\"[^\"]*servicio=", all);
+    }
+
+    [Fact]
+    public async Task Un_centro_con_los_dos_servicios_lleva_una_sola_etiqueta_con_los_dos_nombres_en_el_mismo_orden()
+    {
+        var platform = await LoginPlatformAsync();
+        // El servicio de alta es Centro de Día y se añade Residencia después: la etiqueta no sigue el orden de alta, sino el de siempre.
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        var single = await GetAsync(platform, "/Plataforma");
+        Assert.Contains("data-tipo-servicio=\"CENTRO_DE_DIA\"", single);
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+
+        var list = await GetAsync(platform, "/Plataforma");
+        Assert.Contains("data-tipo-servicio=\"RESIDENCIA,CENTRO_DE_DIA\"", list);
+        Assert.Contains(">Residencia y Centro de Día</span>", list);
+
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+        var home = await GetAsync(admin, "/Administracion/Estructura");
+        Assert.Contains("data-tipo-servicio=\"RESIDENCIA,CENTRO_DE_DIA\"", home);
+        Assert.Contains(">Residencia y Centro de Día</span>", home);
+        Assert.DoesNotContain(">Centro de Día</span>", home);
+        Assert.DoesNotContain(">Residencia</span>", home);
+    }
+
+    [Fact]
+    public async Task En_un_centro_con_los_dos_servicios_las_habitaciones_y_plazas_solo_se_ofrecen_y_se_crean_en_unidades_de_residencia()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, Guid.NewGuid(), "Planta Alta (ficticia)", "Residencia"));
+        Guid dayUnit, residenceUnit;
+        using (var connection = await Db.OpenAsync())
+        {
+            dayUnit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId AND tipo_de_servicio = N'CENTRO_DE_DIA'", new { centerId });
+            residenceUnit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId AND tipo_de_servicio = N'RESIDENCIA'", new { centerId });
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), a.id, a.centro_id, @residenceUnit, SYSUTCDATETIME(), a.cuenta_id FROM dbo.ambitos_perfil a
+                 WHERE a.centro_id = @centerId AND a.perfil_codigo = 'ADMINISTRACION'
+                   AND NOT EXISTS (SELECT 1 FROM dbo.ambitos_perfil_unidad ya WHERE ya.ambito_perfil_id = a.id AND ya.unidad_id = @residenceUnit)
+                """, new { centerId, residenceUnit });
+        }
+
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+        var structure = await GetAsync(admin, "/Administracion/Estructura");
+        // Solo la unidad de residencia ofrece «Habitaciones y plazas».
+        Assert.NotEmpty(Regex.Matches(structure, "Habitaciones y plazas</a>"));
+        Assert.Equal(Regex.Matches(structure, "Habitaciones y plazas</a>").Count, Regex.Matches(structure, Regex.Escape($"Habitaciones?unidadId={residenceUnit}")).Count);
+        Assert.Contains($"/Administracion/Habitaciones?unidadId={residenceUnit}", structure);
+        Assert.DoesNotContain($"/Administracion/Habitaciones?unidadId={dayUnit}", structure);
+        Assert.Contains("de cada unidad de residencia", structure);
+
+        // La dirección escrita a mano de la unidad de día no abre nada, y un envío no crea ni nombra nada.
+        var blockedPage = await admin.GetAsync($"/Administracion/Habitaciones?unidadId={dayUnit}");
+        Assert.Equal(HttpStatusCode.Redirect, blockedPage.StatusCode);
+        Assert.Equal("/Administracion/Estructura", blockedPage.Headers.Location!.OriginalString);
+        var blocked = await PostAsync(admin, "/Administracion/Estructura", "/Administracion/NuevaHabitacion",
+            [new("Form.OperacionId", Guid.NewGuid().ToString()), new("Form.UnidadId", dayUnit.ToString()), new("Form.Nombre", "Habitación en un Centro de Día")]);
+        Assert.Contains("Esa unidad es de Centro de Día, que no tiene habitaciones ni plazas.", blocked);
+        Assert.Equal(0, await CountAsync("SELECT COUNT(*) FROM dbo.habitaciones WHERE centro_id = @centerId", new { centerId }));
+
+        // En la unidad de residencia sí.
+        var created = await PostAsync(admin, "/Administracion/Estructura", "/Administracion/NuevaHabitacion",
+            [new("Form.OperacionId", Guid.NewGuid().ToString()), new("Form.UnidadId", residenceUnit.ToString()), new("Form.Nombre", "Habitación 1 (ficticia)")]);
+        Assert.Contains("Habitación creada.", created);
+        Assert.Equal(1, await CountAsync("SELECT COUNT(*) FROM dbo.habitaciones WHERE centro_id = @centerId AND unidad_id = @residenceUnit", new { centerId, residenceUnit }));
+
+        // Si no se puede leer de qué servicio es la unidad, no se abre ni se guarda nada.
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => FailMethod<ICenterStructureDirectory>(services, nameof(ICenterStructureDirectory.ListUnitsAsync))))
+            .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(failing, $"b2-admin-{suffix}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await failing.GetAsync("/ProfileScope/Select")).StatusCode);
+        var unreadPage = await failing.GetAsync($"/Administracion/Habitaciones?unidadId={residenceUnit}");
+        Assert.Equal(HttpStatusCode.Redirect, unreadPage.StatusCode);
+        Assert.Equal("/Administracion/Estructura", unreadPage.Headers.Location!.OriginalString);
+        Assert.Contains("No se ha podido comprobar de qué servicio es la unidad", WebUtility.HtmlDecode(await failing.GetStringAsync("/Administracion/Estructura")));
+    }
+
+    [Fact]
     public async Task Quien_no_es_Plataforma_no_llega_a_las_acciones_de_servicios_y_unidades()
     {
         var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });

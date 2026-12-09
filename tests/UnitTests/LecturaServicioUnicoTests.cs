@@ -11,7 +11,8 @@ public class LecturaServicioUnicoTests
 {
     // Cifra vigente (2026-12-05): la lista entera (CenterServiceCodes.ListSql), tres «¿ofrece Centro de Día?» con EXISTS y el servicio de una unidad con JOIN.
     // 2026-12-09: +1, la lista entera de servicios de la ficha de Plataforma (SqlCenterServices, B2); lee todas las filas, sirve con dos servicios.
-    private const int Reads = 6;
+    // 2026-12-09: -1, «Ubicación pendiente» del Panel ya no pregunta por los servicios del centro sino por el tipo de cada unidad (B3b, ADR 0020 punto 22).
+    private const int Reads = 5;
 
     private static readonly Regex Read = new(@"dbo\.servicios_centro\b", RegexOptions.Compiled);
 

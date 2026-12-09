@@ -16,6 +16,9 @@ public static class CenterServiceTypeDisplay
         _ => type.ToString(),
     };
 
+    /// <summary>La etiqueta única de los servicios de un centro, siempre en el mismo orden: «Residencia», «Centro de Día» o «Residencia y Centro de Día» (ADR 0020, punto 19). Vacía si no hay ninguno.</summary>
+    public static string LabelOfServices(IEnumerable<CenterServiceType> services) => string.Join(" y ", services.Distinct().Order().Select(Label));
+
     /// <summary>La etiqueta, o vacío si no hay tipo (el centro de Plataforma).</summary>
     public static string LabelOrEmpty(CenterServiceType? type) => type is { } value ? Label(value) : "";
 

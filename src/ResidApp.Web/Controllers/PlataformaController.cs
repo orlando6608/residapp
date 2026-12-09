@@ -464,7 +464,7 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
         return View("HojaInvitacion", new HojaInvitacionViewModel(
             issued.Details.Kind, issued.Details.Subject, issued.Details.DisplayName, issued.Details.CenterName, issued.Details.ExpiresAt,
             Url.Action("Invitacion", "Acceso", new { id = issued.Token }, Request.Scheme)!, Url.Action(nameof(Centro), new { centroId })!,
-            issued.Details.ServiceType));
+            issued.Details.Services));
     }
 
     [HttpPost]
@@ -537,7 +537,7 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
         return View("HojaInvitacion", new HojaInvitacionViewModel(
             issued.Details.Kind, issued.Details.Subject, issued.Details.DisplayName, issued.Details.CenterName, issued.Details.ExpiresAt,
             Url.Action("Invitacion", "Acceso", new { id = issued.Token }, Request.Scheme)!, Url.Action(nameof(Cuentas))!,
-            issued.Details.ServiceType));
+            issued.Details.Services));
     }
 
     [HttpPost]

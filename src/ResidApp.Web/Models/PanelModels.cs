@@ -161,7 +161,8 @@ public static class AdministrationPanelDisplay
     private static StatCard OccupancyCard(AdministrationPanelViewModel model)
     {
         const string title = "Ocupación";
-        if (model.Occupancy is not { } occupancy)
+        // Solo las unidades de residencia: un Centro de Día no tiene plazas (ADR 0020, punto 22).
+        if (model.Occupancy?.ResidenceOnly is not { } occupancy)
         {
             return StatCard.Missing(title);
         }

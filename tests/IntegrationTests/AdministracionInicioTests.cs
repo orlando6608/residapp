@@ -4,6 +4,7 @@ using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Appointments;
 using ResidApp.Domain.Families;
+using ResidApp.Domain.Platform;
 using ResidApp.Domain.Residents;
 using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
@@ -51,6 +52,26 @@ public class AdministracionInicioTests
             CenterId = admin.CenterId.Value, LinkId = linkId, Number = number, Yesterday = Today.AddDays(-1).ToDateTime(TimeOnly.MinValue),
             AccountId = admin.AccountId.Value,
         });
+    }
+
+    [Fact]
+    public async Task UbicacionPendiente_SoloCuentaEnUnidadesDeResidencia_AunqueElCentroTengaTambienCentroDeDia()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var dayUnit = UnitId.From(await DayCenterFixture.AddOtherServiceWithUnitAsync(admin.CenterId.Value, CenterServiceType.CentroDeDia));
+        await GrantUnitAsync(admin, dayUnit);
+        async Task<ResidentId> CreateAsync(string name, UnitId unit) =>
+            (await new SqlResidentRepository(TestDatabase.ConnectionFactory).CreateWithInitialLocationAsync(new CreateResidentInput(
+                admin.AccountId, SystemProfile.Administracion, admin.CenterId, unit, name, new DateOnly(1940, 5, 20), DocumentedSexCode.NoConsta,
+                null, null, null, null, null, Guid.NewGuid(), LocationPending: true))).ResidentId;
+        var inResidence = await CreateAsync("Sin habitación en la residencia", admin.UnitId);
+        var inDayUnit = await CreateAsync("Sin habitación en el Centro de Día", dayUnit);
+
+        // Un Centro de Día no tiene habitaciones que asignar: solo la persona de la unidad de residencia queda con la ubicación pendiente (ADR 0020, punto 22).
+        var attention = (await AttentionAsync(admin)).ToDictionary(a => a.ResidentId);
+        Assert.True(attention[inResidence].LocationPending);
+        Assert.False(attention[inDayUnit].LocationPending);
+        Assert.Equal(1, (await OverviewAsync(admin)).ResidentsLocationPending);
     }
 
     [Fact]

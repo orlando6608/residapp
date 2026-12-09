@@ -38,6 +38,19 @@
                     </select>
                 </div>
             }
+            @if (Model.ServiceFilterOffered)
+            {
+                <div class="col-12 col-md-4">
+                    <label for="filtro-servicio" class="form-label">Servicio</label>
+                    <select id="filtro-servicio" name="servicio" class="form-select form-select-lg">
+                        <option value="">Todos</option>
+                        @foreach (var service in Model.Services!)
+                        {
+                            <option value="@service" selected="@(filtro.Servicio == service)">@ResidApp.Web.Models.CenterServiceTypeDisplay.Label(service)</option>
+                        }
+                    </select>
+                </div>
+            }
             <div class="col-12 col-md-6">
                 <label for="filtro-atencion" class="form-label">Requiere atención</label>
                 <select id="filtro-atencion" name="atencion" class="form-select form-select-lg">
@@ -100,7 +113,7 @@ else
                         <p class="text-body-secondary mb-0">
                             @AdministrativeResidentDisplay.Age(resident.BirthDate, Model.Today) años · @EnumDisplay.Label(resident.DocumentedSex)
                         </p>
-                        <p class="text-body-secondary mb-0">@resident.LocationLabel</p>
+                        <p class="text-body-secondary mb-0">@resident.LocationLabel @if (Model.ServiceFilterOffered) {<partial name="_EtiquetaTipoServicio" model="(ResidApp.Domain.Platform.CenterServiceType?)resident.Service" />}</p>
                         <p class="text-body-secondary small mb-0">Alta el @CenterTime.Local(resident.AdmittedAt).ToString("dd/MM/yyyy")</p>
                     </div>
                     <span class="fs-3 text-body-secondary" aria-hidden="true">›</span>
@@ -132,7 +145,7 @@ else
                         </th>
                         <td class="text-end">@AdministrativeResidentDisplay.Age(resident.BirthDate, Model.Today)</td>
                         <td>@EnumDisplay.Label(resident.DocumentedSex)</td>
-                        <td>@resident.LocationLabel</td>
+                        <td>@resident.LocationLabel @if (Model.ServiceFilterOffered) {<partial name="_EtiquetaTipoServicio" model="(ResidApp.Domain.Platform.CenterServiceType?)resident.Service" />}</td>
                         <td>@CenterTime.Local(resident.AdmittedAt).ToString("dd/MM/yyyy")</td>
                     </tr>
                 }

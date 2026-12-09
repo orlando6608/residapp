@@ -118,7 +118,7 @@ public sealed class SqlCenterModuleRepository(SqlConnectionFactory connections) 
              ORDER BY change.vigente_hasta, center.nombre_visible, change.modulo_codigo
             """, new { From = from.ToDateTime(TimeOnly.MinValue), Until = until.ToDateTime(TimeOnly.MinValue) }, cancellationToken: ct));
         return rows.Select(row => new PlatformExpiringModule(
-            CenterId.From(row.CenterId), row.CenterName, row.ModuleCode, DateOnly.FromDateTime(row.ValidUntil), CenterServiceCodes.Single(row.ServiceTypeCode))).ToList();
+            CenterId.From(row.CenterId), row.CenterName, row.ModuleCode, DateOnly.FromDateTime(row.ValidUntil), CenterServiceCodes.Parse(row.ServiceTypeCode))).ToList();
     }
 
     private static DateTimeOffset UtcOffset(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));

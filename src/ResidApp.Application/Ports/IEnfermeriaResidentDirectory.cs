@@ -1,3 +1,4 @@
+using ResidApp.Domain.Platform;
 using ResidApp.Shared;
 
 namespace ResidApp.Application.Ports;
@@ -9,10 +10,10 @@ namespace ResidApp.Application.Ports;
 /// si existe al menos una restricción, solo esos residentes lo son.</summary>
 public sealed record ScopeResidentSummary(
     ResidentId ResidentId, string DisplayName, UnitId UnitId, string? UnitName, bool TieneBasalVigente,
-    string? RoomName = null, string? PlaceName = null, DateTimeOffset? PhotoUpdatedAt = null)
+    string? RoomName = null, string? PlaceName = null, DateTimeOffset? PhotoUpdatedAt = null, CenterServiceType? Service = null)
 {
     /// <summary>La unidad con la habitación y la plaza actuales, si las tiene (script 0029).</summary>
-    public string LocationLabel => ResidentLocationLabel.Format(UnitName, RoomName, PlaceName);
+    public string LocationLabel => ResidentLocationLabel.Format(UnitName, RoomName, PlaceName, Service);
 }
 
 /// <summary>Texto de ubicación actual de un residente para las pantallas de Enfermería, Medicina, Auxiliar y Administración: «Unidad ·
@@ -24,6 +25,10 @@ public static class ResidentLocationLabel
 
     public static string Format(string? unitName, string? roomName, string? placeName) =>
         Format(unitName, roomName, placeName, ResidApp.Domain.Platform.CurrentCenterService.IsDayCenter);
+
+    /// <summary>Según el servicio de la unidad de la persona (ADR 0020, punto 20); sin él, según el centro.</summary>
+    public static string Format(string? unitName, string? roomName, string? placeName, ResidApp.Domain.Platform.CenterServiceType? service) =>
+        Format(unitName, roomName, placeName, !ResidApp.Domain.Platform.CenterVocabulary.HasRooms(service));
 
     /// <summary>En un Centro de Día no hay habitaciones: no se avisa de que falta una (ADR 0017, fase 2); si algún día consta una, se muestra.</summary>
     public static string Format(string? unitName, string? roomName, string? placeName, bool dayCenter) =>

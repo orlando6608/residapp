@@ -1,3 +1,4 @@
+using ResidApp.Domain.Platform;
 using ResidApp.Domain.Structure;
 using ResidApp.Shared;
 
@@ -8,7 +9,7 @@ namespace ResidApp.Application.Ports;
 /// unidad (historia 2, script 0029), si los tiene.</summary>
 public sealed record StructureUnit(
     UnitId UnitId, string Code, string Name, bool Active, int CurrentResidents, Guid? BuildingId = null, string? BuildingName = null,
-    Guid? FloorId = null, string? FloorName = null);
+    Guid? FloorId = null, string? FloorName = null, CenterServiceType? Service = null);
 
 /// <summary>ADM-05: lectura de las unidades del ámbito de quien gestiona, activas e inactivas.</summary>
 public interface ICenterStructureDirectory

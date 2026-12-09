@@ -51,20 +51,27 @@ public sealed class AdministrativeResidentFilter
     [Display(Name = "Unidad")]
     public Guid? Unidad { get; set; }
 
+    /// <summary>Solo se ofrece si la lista tiene personas de más de un servicio (ADR 0020, punto 21). Se filtra en el servidor y solo reduce lo que el ámbito ya ve.</summary>
+    [Display(Name = "Servicio")]
+    public ResidApp.Domain.Platform.CenterServiceType? Servicio { get; set; }
+
     /// <summary>«Requiere atención» (?atencion=SinContactoUrgente, UbicacionPendiente, AutorizacionPendiente, AutorizacionCaducada, AutorizacionPorCaducar o
     /// FotoAntigua): los enlaces del inicio de Administración.</summary>
     [Display(Name = "Requiere atención")]
     public ResidentAttentionKind? Atencion { get; set; }
 
-    public bool IsEmpty => string.IsNullOrWhiteSpace(Q) && Unidad is null && Atencion is null;
+    public bool IsEmpty => string.IsNullOrWhiteSpace(Q) && Unidad is null && Atencion is null && Servicio is null;
 }
 
 /// <summary>ADM-02: la lista del ámbito (ya autorizada) filtrada en memoria, como la de Enfermería: el nombre se busca
 /// sin distinguir mayúsculas ni acentos, y la unidad solo se ofrece si hay más de una.</summary>
 public sealed record AdministrativeResidentListViewModel(
     IReadOnlyList<AdministrativeResidentSummary> Residents, int TotalCount, AdministrativeResidentFilter Filter,
-    IReadOnlyList<(Guid Id, string Name)> Units, DateOnly Today)
+    IReadOnlyList<(Guid Id, string Name)> Units, DateOnly Today, IReadOnlyList<ResidApp.Domain.Platform.CenterServiceType>? Services = null)
 {
+    /// <summary>El filtro «Servicio» y el servicio de cada fila solo salen si la lista tiene personas de más de un servicio.</summary>
+    public bool ServiceFilterOffered => Services is { Count: > 1 };
+
     public static AdministrativeResidentListViewModel From(
         IReadOnlyList<AdministrativeResidentSummary> all, AdministrativeResidentFilter filter, DateOnly today,
         IReadOnlyList<ResidentAttention>? attention = null)
@@ -78,13 +85,14 @@ public sealed record AdministrativeResidentListViewModel(
             .Where(r => string.IsNullOrEmpty(name) || CultureInfo.InvariantCulture.CompareInfo.IndexOf(
                 r.DisplayName, name, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)
             .Where(r => filter.Unidad is null || r.UnitId.Value == filter.Unidad)
+            .Where(r => filter.Servicio is null || r.Service == filter.Servicio)
             .ToList();
         var units = all
             .GroupBy(r => r.UnitId.Value)
             .Select(g => (g.Key, g.First().UnitName))
             .OrderBy(u => u.Item2)
             .ToList();
-        return new(shown, all.Count, filter, units, today);
+        return new(shown, all.Count, filter, units, today, all.Select(r => r.Service).OfType<ResidApp.Domain.Platform.CenterServiceType>().Distinct().Order().ToList());
     }
 }
 

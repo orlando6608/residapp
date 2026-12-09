@@ -4,6 +4,7 @@ using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Accounts;
 using ResidApp.Domain.Families;
+using ResidApp.Domain.Platform;
 using ResidApp.Domain.Residents;
 using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
@@ -41,6 +42,27 @@ public class AdministracionPanelTests
     {
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         await connection.ExecuteAsync(sql, parameters);
+    }
+
+    [Fact]
+    public async Task Ocupacion_SoloContaranLasUnidadesDeResidencia_YLosResidentesDeTodasSiguiendoEnElTotal()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var dayUnitId = await DayCenterFixture.AddOtherServiceWithUnitAsync(admin.CenterId.Value, CenterServiceType.CentroDeDia);
+        var dayUnit = UnitId.From(dayUnitId);
+        await GrantUnitAsync(admin, dayUnit);
+        await CreateAsync(admin, "De la residencia");
+        await CreateAsync(admin, "Del Centro de Día", dayUnit);
+
+        var occupancy = await Reader().ReadOccupancyAsync(AccessOf(admin), DateTime.UtcNow.AddMinutes(1));
+
+        // Las dos personas cuentan como residentes del ámbito; la ocupación solo mira la unidad de residencia.
+        Assert.Equal(2, occupancy.Residents);
+        Assert.Equal(2, occupancy.Units.Count);
+        var residence = Assert.Single(occupancy.ResidenceOnly.Units);
+        Assert.Equal(admin.UnitId.Value, residence.UnitId);
+        Assert.Equal(1, occupancy.ResidenceOnly.Residents);
+        Assert.False(occupancy.Units.Single(u => u.UnitId == dayUnitId).Residence);
     }
 
     [Fact]

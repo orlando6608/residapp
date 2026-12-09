@@ -9,7 +9,11 @@ namespace ResidApp.Application.Ports;
 /// visible de la cuenta (0023), null si nadie se lo ha puesto.</summary>
 public sealed record ActiveProfileScope(
     Guid ProfileScopeId, AccountId AccountId, CenterId CenterId, string CenterName, SystemProfile Profile,
-    string? AccountDisplayName = null, CenterServiceType? ServiceType = null);
+    string? AccountDisplayName = null, IReadOnlyList<CenterServiceType>? Services = null)
+{
+    /// <summary>El servicio si el centro tiene uno solo; nulo si tiene varios o ninguno.</summary>
+    public CenterServiceType? ServiceType => Services is [var only] ? only : null;
+}
 
 /// <summary>
 /// Lista los ambitos_perfil ACTIVOS de una cuenta, sin resolver ningún AuthorizationTarget. A diferencia de
@@ -31,4 +35,4 @@ public interface IProfileScopeDirectoryProvider
         string externalSubject, Guid profileScopeId, CenterId centerId, CancellationToken ct = default);
 }
 
-public sealed record ScopeUnit(UnitId UnitId, string Name);
+public sealed record ScopeUnit(UnitId UnitId, string Name, CenterServiceType? Service = null);

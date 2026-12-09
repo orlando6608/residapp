@@ -13,6 +13,9 @@ public static class CurrentCenterService
     /// <summary>El servicio del centro del ámbito activo si tiene uno solo; nulo si no se conoce (sin sesión, sin ámbito o centro de Plataforma) o si tiene varios.</summary>
     public static CenterServiceType? Type => Current.Value is [var only] ? only : null;
 
+    /// <summary>Los servicios del centro del ámbito activo, siempre en el mismo orden (Residencia, Centro de Día); vacío si no se conocen.</summary>
+    public static IReadOnlyList<CenterServiceType> Services => Current.Value?.Order().ToList() ?? [];
+
     /// <summary>Solo un Centro de Día (sin otro servicio) cambia las pantallas: sin tipo conocido, es el comportamiento de una Residencia.</summary>
     public static bool IsDayCenter => Type == CenterServiceType.CentroDeDia;
 

@@ -1,0 +1,9 @@
+@using ResidApp.Domain.Platform
+@using ResidApp.Shared
+@using ResidApp.Web.Models
+@model IReadOnlyList<CenterServiceType>?
+@* Etiqueta de los servicios de un centro (ADR 0020, punto 19): una sola, con sus nombres siempre en el mismo orden («Residencia y Centro de Día»). La lista sale de la base de datos (el middleware para el centro del ámbito activo), nunca de la cookie. Sin servicios (el centro de Plataforma, que no es un servicio) no pinta nada. *@
+@if (Model is { Count: > 0 } services)
+{
+    <span class="badge text-bg-light border align-middle" data-tipo-servicio="@string.Join(",", services.Distinct().Order().Select(service => service.ToCode()))">@CenterServiceTypeDisplay.LabelOfServices(services)</span>
+}

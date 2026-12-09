@@ -25,7 +25,7 @@ public sealed class SqlPlatformCenterDirectory(SqlConnectionFactory connections)
             """, new { PlatformCenterId = PlatformCenter.Id }, cancellationToken: ct));
         return rows.Select(row => new PlatformCenterSummary(
             CenterId.From(row.CenterId), row.Code, row.Name, row.Active, row.UnitCount,
-            new DateTimeOffset(DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc)), CenterServiceCodes.Single(row.ServiceTypeCode))).ToList();
+            new DateTimeOffset(DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc)), CenterServiceCodes.Parse(row.ServiceTypeCode))).ToList();
     }
 
     public async Task<PlatformCenterDetail?> FindAsync(PlatformAccess access, CenterId centerId, CancellationToken ct = default)
@@ -60,7 +60,7 @@ public sealed class SqlPlatformCenterDirectory(SqlConnectionFactory connections)
                 await SqlAdministrationScope.ListUnitsAsync(connection, null, centerId, scope.ProfileScopeId, ct)));
         }
 
-        return new PlatformCenterDetail(centerId, center.Code, center.Name, units, administrations, CenterServiceCodes.Single(center.ServiceTypeCode));
+        return new PlatformCenterDetail(centerId, center.Code, center.Name, units, administrations, CenterServiceCodes.Parse(center.ServiceTypeCode));
     }
 
     public async Task<IReadOnlyList<PlatformMultiCenterAccount>> ListMultiCenterAccountsAsync(
@@ -105,7 +105,7 @@ public sealed class SqlPlatformCenterDirectory(SqlConnectionFactory connections)
             """, new { Ids = accounts.Select(account => account.AccountId).ToList() }, cancellationToken: ct)))
             .GroupBy(scope => scope.AccountId)
             .ToDictionary(group => group.Key, group => (IReadOnlyList<PlatformAccountScope>)group.Select(scope => new PlatformAccountScope(
-                scope.Center, EnumCode.ParseCode<SystemProfile>(scope.Profile), CenterServiceCodes.Single(scope.ServiceTypeCode))).ToList());
+                scope.Center, EnumCode.ParseCode<SystemProfile>(scope.Profile), CenterServiceCodes.Parse(scope.ServiceTypeCode))).ToList());
         return accounts.Select(account => new PlatformMultiCenterAccount(
             AccountId.From(account.AccountId), account.Subject, account.DisplayName, account.Active, account.HasPassword,
             account.LiveInvitationExpiresAt, scopes.GetValueOrDefault(account.AccountId) ?? [])).ToList();
