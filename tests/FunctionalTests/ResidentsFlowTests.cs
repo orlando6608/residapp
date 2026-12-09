@@ -4160,6 +4160,32 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task ListasDeResidentes_SinPoderLeerLosServiciosDelAmbito_AvisanQuePuedeFaltarElFiltroServicio_YSiguenMostrandoLaLista_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        await CreateResidentAsync(admin, seed, "Residente Filtro Servicio Funcional");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var doctorSubject = await GrantMedicineAsync(seed);
+        const string error = "No se han podido comprobar los servicios de tu ámbito, así que puede faltar el filtro «Servicio». Vuelve a intentarlo.";
+
+        foreach (var (subject, url) in new[] { (seed.ExternalSubject, "/Administracion/Residentes"), (nurseSubject, "/Enfermeria/Residentes"), (doctorSubject, "/Medicina/Residentes") })
+        {
+            var readable = _factory.WithWebHostBuilder(builder => { }).CreateClient();
+            (await SesionTests.PostLoginAsync(readable, subject)).EnsureSuccessStatusCode();
+            var ok = WebUtility.HtmlDecode(await readable.GetStringAsync(url));
+            Assert.DoesNotContain(error, ok);
+
+            var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                FailMethod<IProfileScopeDirectoryProvider>(services, nameof(IProfileScopeDirectoryProvider.ListUnitsAsync)))).CreateClient();
+            (await SesionTests.PostLoginAsync(failing, subject)).EnsureSuccessStatusCode();
+            var unread = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+            Assert.Contains(error, unread);
+            Assert.Contains("Residente Filtro Servicio Funcional", unread);
+        }
+    }
+
+    [Fact]
     public async Task ListasDeAdministracionIlegibles_NoDicenQueNoHayaNadaNiEnsenanCeros_ConLaAppEntera()
     {
         var seed = await SeedAsync();

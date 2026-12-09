@@ -77,7 +77,7 @@
       ],
       "pasos": [
         { "texto": "En el Inicio de Enfermería, pulsa la tarjeta **Residentes**.", "botones": ["Residentes"] },
-        { "texto": "Si quieres filtrar, escribe un «Nombre», elige el «Estado basal» o la «Unidad» y pulsa **Buscar**. Si en la lista hay personas de más de un servicio (Residencia y Centro de Día), cada tarjeta lleva la etiqueta de su servicio y sale también el filtro «Servicio». **Limpiar** vuelve a mostrarlos todos.", "botones": ["Buscar", "Limpiar"], "campos": ["Nombre", "Estado basal", "Unidad", "Servicio"] },
+        { "texto": "Si quieres filtrar, escribe un «Nombre», elige el «Estado basal» o la «Unidad» y pulsa **Buscar**. Si tu ámbito tiene unidades de más de un servicio (Residencia y Centro de Día), cada tarjeta lleva la etiqueta de su servicio y sale también el filtro «Servicio», aunque no haya nadie en uno de ellos. Si no se pueden comprobar los servicios del ámbito, la lista sale con un aviso y puede faltar el filtro. **Limpiar** vuelve a mostrarlos todos.", "botones": ["Buscar", "Limpiar"], "campos": ["Nombre", "Estado basal", "Unidad", "Servicio"] },
         { "texto": "Cada tarjeta muestra la foto, el nombre, la ubicación y **Basal vigente** o **Basal pendiente**. Pulsa la tarjeta para abrir la ficha.", "campos": ["Basal vigente", "Basal pendiente"] },
         { "texto": "En la ficha ves el «Estado basal vigente», los «Eventos abiertos» (escalados a Medicina incluidos, con **Ver detalle**) y el contacto urgente. Arriba están **Registrar evento** y **Ver historial**.", "botones": ["Registrar evento", "Ver historial", "Ver detalle"], "campos": ["Estado basal vigente", "Eventos abiertos"] }
       ],

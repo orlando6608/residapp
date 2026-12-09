@@ -149,6 +149,18 @@ public sealed partial class AdministracionController(
             return View(AdministrativeResidentListViewModel.From([], filtro, today));
         }
 
+        // El filtro «Servicio» sale si el ámbito tiene unidades de más de un servicio (ADR 0020, punto 21); si no se han podido leer, se avisa.
+        var scopeUnits = await listUnits.ExecuteAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
+        IReadOnlyList<CenterServiceType>? scopeServices = null;
+        if (scopeUnits.Ok)
+        {
+            scopeServices = ResidentListViewModel.ServicesOf(scopeUnits.Value!);
+        }
+        else
+        {
+            ModelState.AddModelError(string.Empty, ReadFailure(scopeUnits.Error!, "No se han podido comprobar los servicios de tu ámbito, así que puede faltar el filtro «Servicio». Vuelve a intentarlo."));
+        }
+
         // Los motivos de atención solo se leen si se filtra por uno.
         IReadOnlyList<ResidentAttention>? attention = null;
         if (filtro.Atencion is not null)
@@ -157,13 +169,13 @@ public sealed partial class AdministracionController(
             if (!flagged.Ok)
             {
                 ModelState.AddModelError(string.Empty, ReadFailure(flagged.Error!, "No se ha podido comprobar qué residentes requieren atención. Vuelve a intentarlo."));
-                return View(AdministrativeResidentListViewModel.From(result.Value!, filtro, today));
+                return View(AdministrativeResidentListViewModel.From(result.Value!, filtro, today, scopeServices: scopeServices));
             }
 
             attention = flagged.Value;
         }
 
-        return View(AdministrativeResidentListViewModel.From(result.Value!, filtro, today, attention));
+        return View(AdministrativeResidentListViewModel.From(result.Value!, filtro, today, attention, scopeServices));
     }
 
     /// <summary>ADM-03: si el residente no existe o no está en el ámbito, se vuelve a la lista sin distinguir el motivo.</summary>
