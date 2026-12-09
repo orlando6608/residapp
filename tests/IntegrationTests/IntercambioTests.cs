@@ -73,6 +73,26 @@ public class IntercambioTests
         "Norte;Principal;Planta 1;102;",
         $"{seededUnit};;;201;A");
 
+    [Fact]
+    public async Task Estructura_UnaHabitacionEnUnaUnidadDeCentroDeDia_NoSeCreaYLaFilaDiceElMotivo()
+    {
+        var (admin, dayUnit) = await HabitacionesUnidadDeDiaTests.MixedCenterAsync();
+        using var connection = await Connections.OpenAsync();
+        var dayName = await connection.ExecuteScalarAsync<string>("SELECT nombre_visible FROM dbo.unidades WHERE id = @Id", new { Id = dayUnit.Value }) ?? "";
+        var file = Csv("Unidad;Habitación;Cama", $"{dayName};101;A");
+        var service = Build(admin.ExternalSubject);
+        var analysis = await service.AnalyzeImportAsync(Query(admin), ExchangeEntity.Estructura, file, null);
+        Assert.True(analysis.Ok, analysis.Error?.Message);
+
+        var run = await service.RunImportAsync(Query(admin), ExchangeEntity.Estructura, file, Accept(analysis.Value!), null);
+
+        Assert.True(run.Ok, run.Error?.Message);
+        var row = Assert.Single(run.Value!.Rows);
+        Assert.Equal(ImportOutcome.Error, row.Outcome);
+        Assert.Contains(ResidApp.Domain.Structure.CenterLayout.RoomUnitNotResidenceText, row.Detail);
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.habitaciones WHERE unidad_id = @Unit", new { Unit = dayUnit.Value }));
+    }
+
     private static readonly byte[] ResidentsFile = Csv(
         "Nombre;Apellidos;F. Nacimiento;Sexo;Unidad;Hab.;Cama;Nº Expediente;Diagnóstico",
         "Ana;Pérez López;05/03/1940;M;Norte;101;A;E-1;Texto que no se importa",

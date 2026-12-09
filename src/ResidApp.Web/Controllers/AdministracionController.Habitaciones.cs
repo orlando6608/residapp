@@ -266,7 +266,7 @@ public sealed partial class AdministracionController
         }
         else if (error!.Code != ApplicationFailureCode.AccessDenied)
         {
-            TempData["Error"] = error.Code switch
+            TempData["Error"] = error.Message == ResidApp.Domain.Structure.CenterLayout.RoomUnitNotResidenceText ? error.Message : error.Code switch
             {
                 ApplicationFailureCode.InvalidInput => invalid,
                 ApplicationFailureCode.Conflict => conflict,

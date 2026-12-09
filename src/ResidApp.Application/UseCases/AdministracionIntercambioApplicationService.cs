@@ -4,6 +4,7 @@ using ResidApp.Application.Errors;
 using ResidApp.Application.Intercambio;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Residents;
+using ResidApp.Domain.Structure;
 using ResidApp.Shared;
 
 namespace ResidApp.Application.UseCases;
@@ -475,7 +476,7 @@ public sealed class AdministracionIntercambioApplicationService(
 
         private static T Value<T>(ApplicationResult<T> result, string what) => result.Ok
             ? result.Value!
-            : throw new ImportStepException(result.Error!.Code switch
+            : throw new ImportStepException(result.Error!.Message == CenterLayout.RoomUnitNotResidenceText ? $"No se ha podido crear {what}: {CenterLayout.RoomUnitNotResidenceText}" : result.Error!.Code switch
             {
                 ApplicationFailureCode.Conflict => $"No se ha podido crear {what}: ya existe con ese nombre o código en el centro (puede que fuera de tu ámbito).",
                 ApplicationFailureCode.InvalidInput => $"No se ha podido crear {what}: revisa el nombre.",
