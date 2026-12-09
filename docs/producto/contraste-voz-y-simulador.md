@@ -1,6 +1,6 @@
 # Contraste de dos propuestas con lo ya decidido: asistente de voz y simulador de pruebas
 
-> **Estado:** análisis (2026-12-09). **No decide nada ni autoriza construir.** Contrasta con el repositorio las dos propuestas del 2026-12-08:
+> **Estado:** análisis (2026-12-09) con las decisiones de Orlando del mismo día (§6). **No autoriza construir.** Contrasta con el repositorio las dos propuestas del 2026-12-08:
 > [asistente-voz-interactivo-propuesta.md](asistente-voz-interactivo-propuesta.md) y [simulador-agentes-pruebas-propuesta.md](simulador-agentes-pruebas-propuesta.md).
 > Cada afirmación del repositorio se comprobó leyendo el fichero o el código (las dudas van marcadas **[A verificar]**). Lo que está por decidir va como **[Decidir]** y dice quién decide.
 > Palabras técnicas: *puerto* = interfaz que dice qué se necesita sin decir quién lo hace; *STT* = voz a texto; *TTS* = texto a voz; *LLM* = modelo de lenguaje.
@@ -115,3 +115,21 @@
 - No he consultado a `dpo-residapp` ni a `qa-revisor-residapp`: este documento es análisis, no ADR, esquema ni integración. Hay que hacerlo antes de redactar el ADR de voz (§2.4, punto 2).
 - No he comprobado nada fuera del repositorio (modelos y regiones de Mistral, voces de Azure, voces locales por Android): todo eso son **[A verificar]**.
 - No he tocado código, scripts SQL ni los ADR existentes.
+
+## 6. Decisiones de Orlando (2026-12-09)
+
+Tomadas al revisar este contraste, de una en una. **Siguen sin autorizar construir:** quedan los pasos de §2.4 (pendientes previos, `dpo-residapp`, CJ, PoC y ADR) y, en el simulador, el permiso para instalar `axe-core` (§3.2, punto 5).
+
+**Voz**
+
+1. **Perfiles de la primera versión:** Auxiliar y Enfermería. Medicina, Dirección y Administración, después; Portal Familiar y Plataforma, aparte y con `dpo-residapp`.
+2. **Idiomas:** solo castellano. El catalán entra con la guía de cada área traducida (ADR 0018, punto 12); el inglés solo si Orlando lo decide expresamente.
+3. **Módulo:** se amplía `DICTADO_VOZ` en un único módulo de voz (una sola activación comercial). Consecuencia: ficha de privacidad v2 y que cada centro la acepte de nuevo; hoy ningún centro real lo tiene, así que es el momento barato. Queda dicho que Plataforma no encaja en «módulo por centro» (§2.2, punto 6).
+4. **Leer valores clínicos en voz alta:** solo si se supera una **prueba del auricular al empezar** (frase neutra y respuesta Sí/No de la persona); sin ella, solo pitidos y frases neutras. Se descarta `enumerateDevices()` como puerta. Guardar nunca es por voz. Esto reabre del ADR 0009 «no por respuesta hablada»: antes, `dpo-residapp` y CJ. La lectura de valores, por la voz local del aparato (propuesta de §2.2, punto 2; Orlando aún no la ha confirmado por separado).
+
+**Simulador**
+
+5. **Arranque:** S0 y después S2 parcial (imprescindibles de las guías 1 y 8).
+6. **Ubicación del código:** `tools/simulador-pruebas/` (como propone el documento original; se distancia de la recomendación de ampliar la skill). Importará `comun.js` de `probar-en-navegador` por ruta relativa para no duplicar la entrada ni la siembra.
+7. **Informes:** en el scratchpad o carpeta de usuario, nunca en el repositorio.
+8. **Capa 2:** la propia sesión de Claude Code, sin ejecutor ni clave nuevos, con tope de pasos. Solo local y con datos ficticios.
