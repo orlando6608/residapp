@@ -146,12 +146,21 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
             ViewData["Zona"] = new PlatformCenterTimeZoneViewModel(centroId, zone.Value!, await ZonesAsync(activeScope, ct));
         }
 
-        var serviceType = await service.GetCenterServiceTypeAsync(new PlatformCenterQuery(
-            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), CenterId.From(centroId)), ct);
-        if (serviceType.Ok)
+        // Servicios y unidades (ADR 0020, B2): cada parte se lee por separado; la que no se pueda leer llega nula y la pantalla lo dice sin ofrecer sus acciones. La corrección de un error de alta del centro
+        // (el tipo y su constancia) solo se lee con un servicio.
+        var centerQuery = new PlatformCenterQuery(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), CenterId.From(centroId));
+        var services = await service.GetCenterServicesAsync(centerQuery, ct);
+        CenterServiceTypeState? singleState = null;
+        if (services.Ok && services.Value!.Services.Count == 1)
         {
-            ViewData["TipoServicio"] = new PlatformCenterServiceTypeViewModel(centroId, serviceType.Value!);
+            var serviceType = await service.GetCenterServiceTypeAsync(centerQuery, ct);
+            singleState = serviceType.Ok ? serviceType.Value : null;
         }
+
+        var units = await service.GetCenterUnitsAsync(centerQuery, ct);
+        ViewData["Servicios"] = new PlatformCenterServicesViewModel(
+            centroId, services.Ok ? services.Value : null, singleState, units.Ok ? units.Value : null,
+            result.Value!.Administrations.Any(administration => administration.IsPrincipal), Guid.NewGuid());
 
         ViewData["Modulos"] = new PlatformCenterModulesViewModel(
             centroId, modules.Ok ? modules.Value : null, CenterModules.All.Where(m => m.UsesThirdParty && !moduleSettings.IsThirdPartyConfigured(m.Code)).Select(m => m.Code).ToHashSet(),
@@ -204,6 +213,144 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
             serviceTypeCache.Clear();
         }
 
+        return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
+    }
+
+    /// <summary>ADR 0020, B2: añade un servicio al centro a petición suya. Solo Plataforma; la petición (canal y hora) y la casilla de confirmación son obligatorias, y la base lo comprueba todo otra vez.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AnadirServicio(CenterServiceChangeFormModel form, CancellationToken ct)
+    {
+        var activeScope = ActiveProfileScopeCookie.Read(Request);
+        if (activeScope is null)
+        {
+            return RedirectToAction("Select", "ProfileScope");
+        }
+
+        if (!form.Confirmo)
+        {
+            TempData["Error"] = "Marca la casilla para confirmar que el centro ha pedido añadir el servicio.";
+            return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
+        }
+
+        var result = await service.AddCenterServiceAsync(new ChangeCenterServiceCommand(
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), CenterId.From(form.CentroId), form.Servicio, MadridInstant(form.SolicitudRecibidaEn), form.Canal), ct);
+        TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
+            ? $"Servicio añadido (referencia {result.Value}). En tu respuesta al centro, anota esa referencia y recuérdale que debe revisar su EIPD, su registro de actividades, la información a las personas atendidas y sus familias, y su contrato con ResidApp. Desde ahora solo Plataforma crea las unidades de este centro. Queda en la auditoría del centro."
+            : result.Error!.Message;
+        if (result.Ok)
+        {
+            serviceTypeCache.Clear();
+        }
+
+        return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
+    }
+
+    /// <summary>ADR 0020, B2: da de baja un servicio del centro a petición suya (nunca el único ni con una unidad activa de él: lo comprueba la base).</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> QuitarServicio(CenterServiceChangeFormModel form, CancellationToken ct)
+    {
+        var activeScope = ActiveProfileScopeCookie.Read(Request);
+        if (activeScope is null)
+        {
+            return RedirectToAction("Select", "ProfileScope");
+        }
+
+        if (!form.Confirmo)
+        {
+            TempData["Error"] = "Marca la casilla para confirmar que el centro ha pedido dar de baja el servicio.";
+            return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
+        }
+
+        var result = await service.RemoveCenterServiceAsync(new ChangeCenterServiceCommand(
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), CenterId.From(form.CentroId), form.Servicio, MadridInstant(form.SolicitudRecibidaEn), form.Canal), ct);
+        TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
+            ? $"Servicio dado de baja (referencia {result.Value}). Anota esa referencia en tu respuesta al centro. Queda en la auditoría del centro."
+            : result.Error!.Message;
+        if (result.Ok)
+        {
+            serviceTypeCache.Clear();
+        }
+
+        return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
+    }
+
+    /// <summary>
+    /// ADR 0020, B2: crea una unidad de un servicio del centro (solo con más de un servicio). El código se deriva del nombre. El identificador de la unidad lo trae el formulario: un reenvío no crea otra.
+    /// La unidad no se concede a nadie: la Administración principal del centro la añade a sus unidades.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CrearUnidad(PlatformUnitFormModel form, CancellationToken ct)
+    {
+        var activeScope = ActiveProfileScopeCookie.Read(Request);
+        if (activeScope is null)
+        {
+            return RedirectToAction("Select", "ProfileScope");
+        }
+
+        if (!form.Confirmo)
+        {
+            TempData["Error"] = "Marca la casilla para confirmar que el centro ha pedido la unidad.";
+            return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
+        }
+
+        var result = await service.CreatePlatformUnitAsync(new CreatePlatformUnitCommand(
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), CenterId.From(form.CentroId), form.OperacionId, null, form.Nombre, form.Servicio,
+            MadridInstant(form.SolicitudRecibidaEn), form.Canal), ct);
+        TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
+            ? $"Unidad creada (referencia {result.Value}). Nadie la tiene concedida todavía: avisa al centro para que su Administración principal la añada a sus unidades. Anota esa referencia en tu respuesta al centro."
+            : result.Error!.Message;
+        return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
+    }
+
+    /// <summary>ADR 0020, B2: abre la corrección del tipo de <b>una</b> unidad; la base dice si se puede (nunca como columna de una lista).</summary>
+    [HttpGet]
+    public async Task<IActionResult> CorregirTipoUnidad(Guid centroId, Guid unidadId, CancellationToken ct)
+    {
+        var activeScope = ActiveProfileScopeCookie.Read(Request);
+        if (activeScope is null)
+        {
+            return RedirectToAction("Select", "ProfileScope", new { returnUrl = Url.Action(nameof(CorregirTipoUnidad), new { centroId, unidadId }) });
+        }
+
+        var result = await service.GetUnitTypeCorrectionAsync(new PlatformUnitQuery(
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), CenterId.From(centroId), unidadId), ct);
+        if (!result.Ok)
+        {
+            // Lo que no se ha podido leer no se muestra como si no existiera: el aviso dice qué pasa y no se ofrece ninguna corrección.
+            TempData["Error"] = result.Error!.Code == ApplicationFailureCode.Unavailable
+                ? "No se ha podido cargar la unidad. Vuelve a intentarlo."
+                : result.Error.Message;
+            return RedirectToAction(nameof(Centro), new { centroId });
+        }
+
+        return View(new PlatformUnitTypeViewModel(centroId, result.Value!));
+    }
+
+    /// <summary>ADR 0020, B2: corrige el tipo de una unidad que nunca ha tenido personas (error de alta, sin petición del centro). La base lo comprueba todo otra vez.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CorregirTipoUnidad(UnitTypeFormModel form, CancellationToken ct)
+    {
+        var activeScope = ActiveProfileScopeCookie.Read(Request);
+        if (activeScope is null)
+        {
+            return RedirectToAction("Select", "ProfileScope");
+        }
+
+        if (!form.Confirmo)
+        {
+            TempData["Error"] = "Marca la casilla para confirmar la corrección del tipo de la unidad.";
+            return RedirectToAction(nameof(CorregirTipoUnidad), new { centroId = form.CentroId, unidadId = form.UnidadId });
+        }
+
+        var result = await service.CorrectUnitTypeAsync(new CorrectUnitTypeCommand(
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), CenterId.From(form.CentroId), form.UnidadId, form.TipoDeServicio), ct);
+        TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
+            ? "Tipo de la unidad corregido. Queda en la auditoría del centro."
+            : result.Error!.Message;
         return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
     }
 

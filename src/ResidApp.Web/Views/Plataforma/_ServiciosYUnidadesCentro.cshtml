@@ -1,0 +1,230 @@
+@using ResidApp.Domain.Platform
+@using ResidApp.Shared
+@using ResidApp.Web.Models
+@model PlatformCenterServicesViewModel
+@* Servicios y unidades de un centro (ADR 0020, B2). Los servicios que ofrece (uno o los dos) y sus unidades; cada cambio es a petición del centro y deja su referencia en la auditoría del centro. Cada parte se lee por
+   separado: la que no se ha podido leer lo dice y no ofrece sus acciones. Plataforma nunca ve personas. *@
+@{
+    var services = Model.Services;
+    var several = services is { Services.Count: > 1 };
+    var missing = services is null
+        ? []
+        : Enum.GetValues<CenterServiceType>().Where(type => services.Services.All(entry => entry.Type != type)).ToList();
+}
+<section aria-labelledby="servicios-titulo" class="mt-5">
+    <h2 class="h4" id="servicios-titulo">Servicios y unidades</h2>
+    <p class="text-muted">
+        Los servicios que ofrece el centro (Residencia, Centro de Día o los dos) y sus unidades. Todo cambio se hace <strong>a petición del centro</strong>, queda con su referencia en la auditoría del centro y no muestra personas.
+    </p>
+
+    <section aria-labelledby="servicios-centro-titulo" class="mb-4" data-servicios-del-centro>
+        <h3 class="h5" id="servicios-centro-titulo">Servicios del centro</h3>
+        @if (services is null)
+        {
+            <div class="alert alert-danger" role="alert">No se han podido cargar los servicios del centro. Vuelve a intentarlo.</div>
+        }
+        else
+        {
+            <ul class="list-group mb-3">
+                @foreach (var entry in services.Services)
+                {
+                    var removeBlocked = services.Services.Count == 1 ? "Es el único servicio del centro." : entry.HasActiveUnits ? "Tiene unidades activas: su Administración tiene que desactivarlas antes." : null;
+                    var removeId = $"baja-{entry.Type.ToCode()}";
+                    <li class="list-group-item" data-servicio="@entry.Type.ToCode()">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <partial name="_EtiquetaTipoServicio" model="(CenterServiceType?)entry.Type" />
+                            @if (removeBlocked is not null)
+                            {
+                                <span class="small text-body-secondary" data-baja-no-disponible>No se puede dar de baja: @removeBlocked</span>
+                            }
+                        </div>
+                        @if (removeBlocked is null)
+                        {
+                            <details class="mt-2">
+                                <summary class="fw-semibold">Dar de baja el servicio de @CenterServiceTypeDisplay.Label(entry.Type)</summary>
+                                <form asp-action="QuitarServicio" method="post" class="mt-3" data-formulario-quitar-servicio>
+                                    <input type="hidden" name="CentroId" value="@Model.CenterId" />
+                                    <input type="hidden" name="Servicio" value="@entry.Type" />
+                                    <partial name="_SolicitudModulo" model="removeId" />
+                                    <div class="alert alert-warning mt-3" role="status">
+                                        El centro dejará de ofrecer @CenterServiceTypeDisplay.Label(entry.Type). Si es el Centro de Día, su asistencia pasa a solo lectura mientras haya algo anotado. Queda en la auditoría del centro
+                                        con la referencia de la petición.
+                                    </div>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" name="Confirmo" id="confirmo-@removeId" value="true" required />
+                                        <label class="form-check-label" for="confirmo-@removeId">Confirmo que el centro ha pedido dar de baja el servicio de @CenterServiceTypeDisplay.Label(entry.Type).</label>
+                                    </div>
+                                    <button type="submit" class="btn btn-outline-danger btn-lg">Dar de baja @CenterServiceTypeDisplay.Label(entry.Type)</button>
+                                </form>
+                            </details>
+                        }
+                    </li>
+                }
+            </ul>
+
+            @if (missing.Count > 0)
+            {
+                <details class="mb-3">
+                    <summary class="fw-semibold">Añadir un servicio</summary>
+                    <form asp-action="AnadirServicio" method="post" class="mt-3" data-formulario-anadir-servicio>
+                        <input type="hidden" name="CentroId" value="@Model.CenterId" />
+                        <div class="mb-3">
+                            <label class="form-label" for="servicio-alta">Servicio que se añade</label>
+                            <select class="form-select form-select-lg" id="servicio-alta" name="Servicio" required>
+                                <option value="">Elige…</option>
+                                @foreach (var type in missing)
+                                {
+                                    <option value="@type">@CenterServiceTypeDisplay.Label(type)</option>
+                                }
+                            </select>
+                        </div>
+                        <partial name="_SolicitudModulo" model="@("servicio-alta")" />
+                        <div class="alert alert-warning mt-3" role="status">
+                            Desde este momento <strong>solo Plataforma crea las unidades de este centro</strong>: su Administración deja de poder crearlas. Queda en la auditoría del centro con la referencia de la petición.
+                        </div>
+                        <div class="alert alert-info" role="status" data-recordatorio-privacidad>
+                            Al abrir un segundo servicio, el centro (no Plataforma) tiene que revisar: su EIPD (el análisis de riesgos que hace antes de tratar datos de salud), su registro de actividades,
+                            la información que da a las personas atendidas, a sus representantes, a sus familias y a su personal, y su contrato con ResidApp para que nombre el servicio nuevo. En tu respuesta al centro,
+                            recuérdaselo y anota la referencia de esta petición. Si el servicio es Centro de Día, su asistencia empieza apagada: la enciende el centro y, al hacerlo, confirma que ya lo ha hecho.
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="Confirmo" id="confirmo-servicio-alta" value="true" required />
+                            <label class="form-check-label" for="confirmo-servicio-alta">Confirmo que el centro ha pedido añadir este servicio.</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg">Añadir el servicio</button>
+                    </form>
+                </details>
+            }
+
+            @if (several)
+            {
+                <p class="small text-body-secondary" data-tipo-por-unidad>El tipo de servicio ya no se corrige aquí: con más de un servicio se corrige unidad a unidad.</p>
+            }
+            else if (Model.SingleState is { } single)
+            {
+                <partial name="_TipoServicioCentro" model="@(new PlatformCenterServiceTypeViewModel(Model.CenterId, single))" />
+            }
+            else
+            {
+                <div class="alert alert-danger" role="alert">No se ha podido cargar el tipo de servicio. Vuelve a intentarlo.</div>
+            }
+        }
+    </section>
+
+    <section aria-labelledby="unidades-centro-titulo" class="mb-4" data-unidades-del-centro>
+        <h3 class="h5" id="unidades-centro-titulo">Unidades</h3>
+        @if (Model.Units is null)
+        {
+            <div class="alert alert-danger" role="alert">No se han podido cargar las unidades del centro. Vuelve a intentarlo.</div>
+        }
+        else
+        {
+            @if (Model.Units.Units.Count == 0)
+            {
+                <p class="estado-vacio">El centro no tiene ninguna unidad.</p>
+            }
+            else
+            {
+                <ul class="list-group mb-3">
+                    @foreach (var unit in Model.Units.Units)
+                    {
+                        <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2" data-unidad="@unit.UnitId.Value">
+                            <span>
+                                @unit.Name <code class="ms-1">@unit.Code</code>
+                                <partial name="_EtiquetaTipoServicio" model="(CenterServiceType?)unit.Type" />
+                                <span class="badge @(unit.Active ? "text-bg-success" : "text-bg-secondary") align-middle">@(unit.Active ? "Activa" : "Inactiva")</span>
+                                <span class="small text-body-secondary d-block">Desde el @CenterTime.Local(unit.Since).ToString("dd/MM/yyyy")</span>
+                            </span>
+                            @if (several)
+                            {
+                                <a class="btn btn-outline-primary" asp-action="CorregirTipoUnidad" asp-route-centroId="@Model.CenterId" asp-route-unidadId="@unit.UnitId.Value">Corregir tipo…</a>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+
+            @if (services is not null && !several)
+            {
+                <p class="small text-body-secondary">Con un solo servicio, la Administración del centro crea sus unidades y toman ese tipo. Para que Plataforma las cree, añade antes el segundo servicio.</p>
+            }
+            else if (several)
+            {
+                <details class="mb-3">
+                    <summary class="fw-semibold">Crear una unidad</summary>
+                    <form asp-action="CrearUnidad" method="post" class="mt-3" data-formulario-crear-unidad>
+                        <input type="hidden" name="CentroId" value="@Model.CenterId" />
+                        <input type="hidden" name="OperacionId" value="@Model.NewUnitOperationId" />
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label" for="unidad-nombre">Nombre de la unidad</label>
+                                <input class="form-control form-control-lg" id="unidad-nombre" name="Nombre" maxlength="200" required />
+                                <div class="form-text">El código de la unidad se deriva del nombre.</div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label" for="unidad-servicio">Servicio de la unidad</label>
+                                <select class="form-select form-select-lg" id="unidad-servicio" name="Servicio" required>
+                                    <option value="">Elige…</option>
+                                    @foreach (var entry in services!.Services)
+                                    {
+                                        <option value="@entry.Type">@CenterServiceTypeDisplay.Label(entry.Type)</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <partial name="_SolicitudModulo" model="@("unidad-nueva")" />
+                        @if (!Model.HasPrincipalAdministration)
+                        {
+                            <div class="alert alert-warning mt-3" role="status" data-sin-administracion-principal>
+                                El centro no tiene ninguna Administración principal. Marca una antes de avisar al centro de la unidad nueva: nadie podría añadírsela a sus unidades.
+                            </div>
+                        }
+                        <div class="alert alert-info mt-3" role="status">
+                            La unidad no se concede a nadie: la Administración principal del centro la añade a sus unidades y la reparte al personal. Queda en la auditoría del centro con la referencia de la petición.
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="Confirmo" id="confirmo-unidad-nueva" value="true" required />
+                            <label class="form-check-label" for="confirmo-unidad-nueva">Confirmo que el centro ha pedido esta unidad.</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg">Crear la unidad</button>
+                    </form>
+                </details>
+            }
+        }
+    </section>
+
+    @{
+        // Con un solo servicio, el alta y las correcciones ya salen en la constancia del tipo de servicio; aquí solo lo nuevo. Con varios, todo.
+        var history = services is null || Model.Units is null
+            ? null
+            : services.History.Concat(Model.Units.History)
+                .Where(entry => several || entry.Kind is CenterServicesHistoryKind.ServiceAdded or CenterServicesHistoryKind.ServiceRemoved or CenterServicesHistoryKind.UnitCreated or CenterServicesHistoryKind.UnitTypeCorrected)
+                .OrderByDescending(entry => entry.At).ToList();
+    }
+    @if (history is null)
+    {
+        <section aria-labelledby="constancia-servicios-titulo" data-constancia-servicios>
+            <h3 class="h5" id="constancia-servicios-titulo">Constancia de lo que firma Plataforma</h3>
+            <div class="alert alert-danger" role="alert">No se ha podido cargar la constancia de servicios y unidades. Vuelve a intentarlo.</div>
+        </section>
+    }
+    else if (history.Count > 0)
+    {
+        <section aria-labelledby="constancia-servicios-titulo" data-constancia-servicios>
+            <h3 class="h5" id="constancia-servicios-titulo">Constancia de lo que firma Plataforma</h3>
+            <ul class="list-group">
+                @foreach (var line in history)
+                {
+                    <li class="list-group-item">
+                        <span class="fw-semibold">@CenterServiceTypeDisplay.HistoryKind(line.Kind)@(line.UnitName is null ? "" : $": {line.UnitName}")</span> · @CenterServiceTypeDisplay.Label(line.Service)
+                        @if (line.Reference is not null)
+                        {
+                            <span> · Petición <code>@line.Reference</code></span>
+                        }
+                        <span class="small text-body-secondary d-block">@CenterTime.Local(line.At).ToString("dd/MM/yyyy HH:mm")</span>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+</section>

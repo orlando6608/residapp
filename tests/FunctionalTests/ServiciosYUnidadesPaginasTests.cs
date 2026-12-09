@@ -1,0 +1,410 @@
+using System.Net;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using Dapper;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using ResidApp.Application.Ports;
+using ResidApp.Infrastructure.Persistence;
+using ResidApp.Shared;
+using static ResidApp.FunctionalTests.ResidentsFlowTests;
+
+namespace ResidApp.FunctionalTests;
+
+/// <summary>
+/// Servicios y unidades de un centro en la ficha de Plataforma (ADR 0020, B2), por HTTP y con SQL real: añadir y dar de baja un servicio y crear una unidad con la petición del centro, el reenvío que no crea otra,
+/// la corrección del tipo de una unidad, lo que ve la Administración en su auditoría y, con cada lectura fallando, que la pantalla lo dice y no ofrece sus acciones.
+/// </summary>
+public class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : IClassFixture<WebAppFactory>
+{
+    private const string Token = "__RequestVerificationToken";
+    private const string PlatformCenterId = "5F3A1C00-0000-4000-8000-000000000001";
+
+    private static SqlConnectionFactory Db => new(WebAppFactory.TestConnectionString);
+
+    private static string ExtractValue(string html, string inputName) =>
+        Regex.Match(html, $"name=\"{Regex.Escape(inputName)}\"[^>]*value=\"([^\"]*)\"").Groups[1].Value;
+
+    private static string Recibida() => CenterTime.Local(DateTimeOffset.UtcNow.AddHours(-1)).DateTime.ToString("yyyy-MM-ddTHH:mm");
+
+    private async Task<string> CreatePlatformSubjectAsync()
+    {
+        var accountId = Guid.NewGuid();
+        var subject = $"b2-plat-{Guid.NewGuid():N}"[..28];
+        using var connection = await Db.OpenAsync();
+        await connection.ExecuteAsync($"""
+            INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@accountId, @subject, 'ACTIVE', SYSUTCDATETIME());
+            INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @accountId, '{PlatformCenterId}', 'PLATAFORMA', 'ACTIVE', SYSUTCDATETIME(), @accountId)
+            """, new { accountId, subject });
+        return subject;
+    }
+
+    private async Task<HttpClient> LoginAsync(string subject)
+    {
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(client, subject)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/ProfileScope/Select")).StatusCode);
+        return client;
+    }
+
+    private async Task<HttpClient> LoginPlatformAsync() => await LoginAsync(await CreatePlatformSubjectAsync());
+
+    /// <summary>Envía un formulario con su token y, si responde con una redirección, devuelve la página a la que lleva (con su aviso).</summary>
+    private static async Task<string> PostAsync(HttpClient client, string getPage, string postPage, IEnumerable<KeyValuePair<string, string>> fields)
+    {
+        var html = await client.GetStringAsync(getPage);
+        var all = new List<KeyValuePair<string, string>> { new(Token, ExtractValue(html, Token)) };
+        all.AddRange(fields);
+        var response = await client.PostAsync(postPage, new FormUrlEncodedContent(all));
+        return response.StatusCode == HttpStatusCode.Redirect
+            ? "REDIRECT:" + WebUtility.HtmlDecode(await client.GetStringAsync(response.Headers.Location!))
+            : WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+    }
+
+    private async Task<string> GetAsync(HttpClient client, string url) => WebUtility.HtmlDecode(await client.GetStringAsync(url));
+
+    private async Task<(Guid CenterId, string Suffix)> CreateCenterAsync(HttpClient platform, string type)
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..10];
+        var name = $"Centro B2 {suffix} (ficticio)";
+        var result = await PostAsync(platform, "/Plataforma/NuevoCentro", "/Plataforma/NuevoCentro",
+        [
+            new("Form.OperacionId", Guid.NewGuid().ToString()), new("Form.NombreCentro", name), new("Form.NombreUnidad", "Sala 1"),
+            new("Form.IdentificadorAdministrador", $"b2-admin-{suffix}"), new("Form.NombreAdministrador", "Admin B2 (ficticio)"),
+            new("Form.TipoDeServicio", type), new("Form.ConfirmoTipo", "true"),
+        ]);
+        Assert.Contains("Centro creado.", result);
+        using var connection = await Db.OpenAsync();
+        return (await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.centros WITH (NOLOCK) WHERE nombre_visible = @name", new { name }), suffix);
+    }
+
+    private static string CenterUrl(Guid centerId) => $"/Plataforma/Centro?centroId={centerId}";
+
+    private static List<KeyValuePair<string, string>> ServiceFields(Guid centerId, string service, string? channel = "Correo", bool confirm = true)
+    {
+        var fields = new List<KeyValuePair<string, string>> { new("CentroId", centerId.ToString()), new("Servicio", service), new("SolicitudRecibidaEn", Recibida()) };
+        if (channel is not null)
+        {
+            fields.Add(new("Canal", channel));
+        }
+
+        if (confirm)
+        {
+            fields.Add(new("Confirmo", "true"));
+        }
+
+        return fields;
+    }
+
+    private static List<KeyValuePair<string, string>> UnitFields(Guid centerId, Guid operationId, string name, string service, bool confirm = true)
+    {
+        var fields = new List<KeyValuePair<string, string>>
+        {
+            new("CentroId", centerId.ToString()), new("OperacionId", operationId.ToString()), new("Nombre", name), new("Servicio", service),
+            new("SolicitudRecibidaEn", Recibida()), new("Canal", "Telefono"),
+        };
+        if (confirm)
+        {
+            fields.Add(new("Confirmo", "true"));
+        }
+
+        return fields;
+    }
+
+    private static async Task<int> CountAsync(string sql, object parameters)
+    {
+        using var connection = await Db.OpenAsync();
+        return await connection.ExecuteScalarAsync<int>(sql, parameters);
+    }
+
+    [Fact]
+    public async Task La_ficha_de_un_centro_de_un_servicio_ofrece_anadir_el_otro_no_dar_de_baja_el_unico_ni_crear_unidades()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+
+        var sheet = await GetAsync(platform, CenterUrl(centerId));
+
+        Assert.Contains("Servicios y unidades", sheet);
+        Assert.Contains("Añadir un servicio", sheet);
+        // Solo se ofrece el servicio que falta, sin preseleccionar.
+        Assert.Matches(new Regex("<option value=\"Residencia\">Residencia</option>"), sheet);
+        Assert.DoesNotMatch(new Regex("<select[^>]*name=\"Servicio\"[^>]*>(?:(?!</select>).)*<option value=\"CentroDeDia\">", RegexOptions.Singleline), sheet);
+        Assert.Contains("No se puede dar de baja: Es el único servicio del centro.", sheet);
+        Assert.DoesNotContain("data-formulario-quitar-servicio", sheet);
+        Assert.Contains("Corregir un error de alta", sheet);
+        Assert.Contains("Sala 1", sheet);
+        Assert.DoesNotContain("data-formulario-crear-unidad", sheet);
+        Assert.Contains("Con un solo servicio, la Administración del centro crea sus unidades", sheet);
+        Assert.DoesNotContain("Corregir tipo…", sheet);
+    }
+
+    [Fact]
+    public async Task Anadir_un_servicio_pide_confirmacion_y_peticion_y_con_dos_servicios_la_ficha_ofrece_las_unidades()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+
+        var before = await GetAsync(platform, CenterUrl(centerId));
+        var unconfirmed = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia", confirm: false));
+        var noChannel = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia", channel: null));
+        var added = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var again = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+
+        Assert.Contains("Marca la casilla para confirmar que el centro ha pedido añadir el servicio.", unconfirmed);
+        Assert.Contains("La petición del centro no es válida", noChannel);
+        Assert.Contains("Servicio añadido (referencia RESIDENCIA-0001)", added);
+        Assert.Contains("data-tipo-servicio=\"RESIDENCIA\"", added);
+        Assert.Contains("data-tipo-servicio=\"CENTRO_DE_DIA\"", added);
+        // Con dos servicios: ya no se corrige el tipo del centro, se crean unidades y se corrige unidad a unidad.
+        Assert.DoesNotContain("Tipo actual:", added);
+        Assert.Contains("se corrige unidad a unidad", added);
+        Assert.Contains("data-formulario-crear-unidad", added);
+        Assert.Contains("Corregir tipo…", added);
+        Assert.Contains("Desde este momento", before);
+        // Recordatorio de privacidad (DPO, 2026-12-09): el centro revisa su EIPD, su registro y su información; el aviso previo no depende de ningún dato.
+        Assert.Contains("data-recordatorio-privacidad", before);
+        Assert.Contains("el centro (no Plataforma) tiene que revisar", before);
+        Assert.Contains("recuérdale que debe revisar su EIPD, su registro de actividades", added);
+        Assert.Contains("Servicio añadido por petición del centro", added);
+        Assert.Contains("Petición <code>RESIDENCIA-0001</code>", added);
+        Assert.Contains("Alta del centro", added);
+        Assert.Contains("El centro ya ofrece ese servicio", again);
+    }
+
+    [Fact]
+    public async Task Crear_una_unidad_no_pide_codigo_da_su_referencia_y_un_reenvio_no_crea_otra()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var form = await GetAsync(platform, CenterUrl(centerId));
+        var operationId = Guid.Parse(Regex.Match(form, "name=\"OperacionId\" value=\"([0-9a-f-]{36})\"").Groups[1].Value);
+
+        var unconfirmed = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, operationId, "Planta Alta (ficticia)", "Residencia", confirm: false));
+        var created = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, operationId, "Planta Alta (ficticia)", "Residencia"));
+        var resent = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, operationId, "Planta Alta (ficticia)", "Residencia"));
+
+        // El formulario no pide el código: se deriva del nombre.
+        Assert.DoesNotContain("name=\"Codigo\"", form);
+        Assert.Contains("El código de la unidad se deriva del nombre.", form);
+        Assert.Contains("Marca la casilla para confirmar que el centro ha pedido la unidad.", unconfirmed);
+        Assert.Contains("Unidad creada (referencia UNIDAD-0001)", created);
+        Assert.Contains("Nadie la tiene concedida todavía", created);
+        Assert.Contains("Unidad creada (referencia UNIDAD-0001)", resent);
+        Assert.Equal(1, await CountAsync("SELECT COUNT(*) FROM dbo.unidades WHERE centro_id = @centerId AND nombre_visible = N'Planta Alta (ficticia)'", new { centerId }));
+        Assert.Contains("PLANTA-ALTA-FICTICIA", created);
+        Assert.Contains("Unidad creada: Planta Alta (ficticia)", created);
+        Assert.Contains("Petición <code>UNIDAD-0001</code>", created);
+    }
+
+    [Fact]
+    public async Task Corregir_el_tipo_de_una_unidad_se_abre_en_su_pagina_pide_confirmacion_y_cambia_el_tipo()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var operationId = Guid.NewGuid();
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, operationId, "Unidad Mal Elegida (ficticia)", "Residencia"));
+        var page = $"/Plataforma/CorregirTipoUnidad?centroId={centerId}&unidadId={operationId}";
+
+        var opened = await GetAsync(platform, page);
+        var unconfirmed = await PostAsync(platform, page, "/Plataforma/CorregirTipoUnidad", [new("CentroId", centerId.ToString()), new("UnidadId", operationId.ToString()), new("TipoDeServicio", "CentroDeDia")]);
+        var corrected = await PostAsync(platform, page, "/Plataforma/CorregirTipoUnidad",
+            [new("CentroId", centerId.ToString()), new("UnidadId", operationId.ToString()), new("TipoDeServicio", "CentroDeDia"), new("Confirmo", "true")]);
+
+        Assert.Contains("Corregir el tipo de «Unidad Mal Elegida (ficticia)»", opened);
+        Assert.Contains("data-formulario-tipo-unidad", opened);
+        Assert.Contains("La unidad pasará de <strong>Residencia</strong> a <strong>Centro de Día</strong>", opened);
+        Assert.DoesNotContain("name=\"Canal\"", opened);
+        Assert.Contains("Marca la casilla para confirmar la corrección del tipo de la unidad.", unconfirmed);
+        Assert.Contains("Tipo de la unidad corregido.", corrected);
+        Assert.Equal("CENTRO_DE_DIA", await ScalarTypeAsync(operationId));
+        Assert.Contains("Tipo de una unidad corregido", corrected);
+        // El aviso de que puede apagarse la asistencia solo sale en una unidad que hoy es de Centro de Día.
+        Assert.DoesNotContain("data-aviso-asistencia", opened);
+        var reopened = await GetAsync(platform, page);
+        Assert.Contains("data-aviso-asistencia", reopened);
+        Assert.Contains("la asistencia se apaga (queda en la auditoría)", reopened);
+    }
+
+    private static async Task<string> ScalarTypeAsync(Guid unitId)
+    {
+        using var connection = await Db.OpenAsync();
+        return await connection.ExecuteScalarAsync<string>("SELECT tipo_de_servicio FROM dbo.unidades WHERE id = @unitId", new { unitId }) ?? "";
+    }
+
+    [Fact]
+    public async Task Dar_de_baja_un_servicio_sin_unidades_activas_se_ofrece_y_se_hace_con_su_peticion()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+
+        var sheet = await GetAsync(platform, CenterUrl(centerId));
+        var unconfirmed = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/QuitarServicio", ServiceFields(centerId, "Residencia", confirm: false));
+        var removed = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/QuitarServicio", ServiceFields(centerId, "Residencia"));
+        var blocked = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/QuitarServicio", ServiceFields(centerId, "CentroDeDia"));
+
+        // La Residencia no tiene unidad: se ofrece darla de baja; el Centro de Día sí la tiene, y se dice por qué no.
+        Assert.Contains("Dar de baja el servicio de Residencia", sheet);
+        Assert.DoesNotContain("Dar de baja el servicio de Centro de Día", sheet);
+        Assert.Contains("No se puede dar de baja: Tiene unidades activas", sheet);
+        Assert.Contains("Marca la casilla para confirmar que el centro ha pedido dar de baja el servicio.", unconfirmed);
+        Assert.Contains("Servicio dado de baja (referencia RESIDENCIA-0002)", removed);
+        Assert.Contains("Servicio dado de baja por petición del centro", removed);
+        Assert.Contains("No se puede dar de baja el único servicio del centro", blocked);
+    }
+
+    [Fact]
+    public async Task La_administracion_del_centro_ve_en_su_auditoria_lo_que_hace_Plataforma_con_la_referencia_de_la_peticion()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var operationId = Guid.NewGuid();
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, operationId, "Unidad Auditada (ficticia)", "Residencia"));
+        await PostAsync(platform, $"/Plataforma/CorregirTipoUnidad?centroId={centerId}&unidadId={operationId}", "/Plataforma/CorregirTipoUnidad",
+            [new("CentroId", centerId.ToString()), new("UnidadId", operationId.ToString()), new("TipoDeServicio", "CentroDeDia"), new("Confirmo", "true")]);
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+
+        var audit = await GetAsync(admin, "/Administracion/Auditoria");
+
+        Assert.Contains("Servicio añadido por petición del centro", audit);
+        Assert.Contains("Servicio: Residencia", audit);
+        Assert.Contains("RESIDENCIA-0001", audit);
+        Assert.Contains("Unidad creada", audit);
+        Assert.Contains("Unidad Auditada (ficticia)", audit);
+        Assert.Contains("UNIDAD-0001", audit);
+        Assert.Contains("Tipo de servicio de una unidad corregido", audit);
+        Assert.Contains("<th scope=\"col\">Petición</th>", audit);
+    }
+
+    [Fact]
+    public async Task Con_dos_servicios_la_Administracion_no_ve_Nueva_unidad_sino_que_las_crea_Plataforma()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+        var single = await GetAsync(admin, "/Administracion/Estructura");
+
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        // La Administración ya había cargado su página (y el servicio del centro, en caché): tras añadir el servicio, ve el cambio de inmediato.
+        var several = await GetAsync(admin, "/Administracion/Estructura");
+
+        Assert.Contains("Nueva unidad", single);
+        Assert.DoesNotContain("data-unidades-solo-plataforma", single);
+        Assert.DoesNotContain("Nueva unidad", several);
+        Assert.Contains("data-unidades-solo-plataforma", several);
+        Assert.Contains("Tu centro ofrece más de un servicio: las unidades nuevas las crea Plataforma. Pídeselo a Plataforma.", several);
+    }
+
+    /// <summary>La página con un método del repositorio de servicios fallando, a la que se entra como Plataforma.</summary>
+    private async Task<string> FailingAsync(string subject, string method, string url)
+    {
+        var client = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddScoped<ICenterServiceTypeRepository>(provider =>
+        {
+            var proxy = DispatchProxy.Create<ICenterServiceTypeRepository, FailingMethod>();
+            var settings = (FailingMethod)(object)proxy;
+            settings.Target = provider.GetRequiredService<SqlCenterServiceTypes>();
+            settings.Method = method;
+            return proxy;
+        }))).CreateClient();
+        (await SesionTests.PostLoginAsync(client, subject)).EnsureSuccessStatusCode();
+        return WebUtility.HtmlDecode(await client.GetStringAsync(url));
+    }
+
+    [Fact]
+    public async Task Con_la_lectura_de_los_servicios_fallando_la_ficha_lo_dice_y_no_ofrece_ni_anadir_ni_dar_de_baja_ni_crear()
+    {
+        var subject = await CreatePlatformSubjectAsync();
+        var platform = await LoginAsync(subject);
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+
+        var readable = await GetAsync(platform, CenterUrl(centerId));
+        var unread = await FailingAsync(subject, nameof(ICenterServiceTypeRepository.GetServicesAsync), CenterUrl(centerId));
+
+        Assert.Contains("Dar de baja el servicio de Residencia", readable);
+        Assert.DoesNotContain("No se han podido cargar los servicios del centro.", readable);
+        Assert.Contains("No se han podido cargar los servicios del centro. Vuelve a intentarlo.", unread);
+        Assert.DoesNotContain("Dar de baja el servicio", unread);
+        Assert.DoesNotContain("data-formulario-anadir-servicio", unread);
+        // Sin la lista de servicios tampoco se puede saber si hay que corregir el tipo ni crear una unidad ni qué constancia hay.
+        Assert.DoesNotContain("data-formulario-crear-unidad", unread);
+        Assert.Contains("No se ha podido cargar la constancia de servicios y unidades. Vuelve a intentarlo.", unread);
+    }
+
+    [Fact]
+    public async Task Con_la_lectura_de_las_unidades_fallando_la_ficha_lo_dice_y_no_ofrece_crear_ni_corregir()
+    {
+        var subject = await CreatePlatformSubjectAsync();
+        var platform = await LoginAsync(subject);
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+
+        var readable = await GetAsync(platform, CenterUrl(centerId));
+        var unread = await FailingAsync(subject, nameof(ICenterServiceTypeRepository.GetUnitsAsync), CenterUrl(centerId));
+
+        Assert.Contains("data-formulario-crear-unidad", readable);
+        Assert.Contains("Corregir tipo…", readable);
+        Assert.DoesNotContain("No se han podido cargar las unidades del centro.", readable);
+        Assert.Contains("No se han podido cargar las unidades del centro. Vuelve a intentarlo.", unread);
+        Assert.DoesNotContain("data-formulario-crear-unidad", unread);
+        Assert.DoesNotContain("Corregir tipo…", unread);
+        Assert.DoesNotContain("El centro no tiene ninguna unidad.", unread);
+        // Los servicios sí se leyeron: se siguen ofreciendo.
+        Assert.Contains("Dar de baja el servicio de Residencia", unread);
+    }
+
+    [Fact]
+    public async Task Con_la_lectura_de_la_correccion_de_una_unidad_fallando_no_se_ofrece_ninguna_correccion()
+    {
+        var subject = await CreatePlatformSubjectAsync();
+        var platform = await LoginAsync(subject);
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var operationId = Guid.NewGuid();
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, operationId, "Unidad Ilegible (ficticia)", "Residencia"));
+        var url = $"/Plataforma/CorregirTipoUnidad?centroId={centerId}&unidadId={operationId}";
+
+        var readable = await GetAsync(platform, url);
+        var unread = await FailingAsync(subject, nameof(ICenterServiceTypeRepository.GetUnitTypeCorrectionAsync), url);
+
+        Assert.Contains("data-formulario-tipo-unidad", readable);
+        Assert.DoesNotContain("No se ha podido cargar la unidad.", readable);
+        Assert.Contains("No se ha podido cargar la unidad. Vuelve a intentarlo.", unread);
+        Assert.DoesNotContain("data-formulario-tipo-unidad", unread);
+    }
+
+    [Fact]
+    public async Task La_correccion_de_una_unidad_ajena_o_inexistente_se_rechaza_y_no_se_ofrece_nada()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+
+        var response = await platform.GetAsync($"/Plataforma/CorregirTipoUnidad?centroId={centerId}&unidadId={Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var unknown = WebUtility.HtmlDecode(await platform.GetStringAsync(response.Headers.Location!));
+
+        Assert.Contains("La unidad no existe en este centro", unknown);
+        Assert.DoesNotContain("data-formulario-tipo-unidad", unknown);
+    }
+
+    [Fact]
+    public async Task Quien_no_es_Plataforma_no_llega_a_las_acciones_de_servicios_y_unidades()
+    {
+        var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        foreach (var path in new[] { "/Plataforma/AnadirServicio", "/Plataforma/QuitarServicio", "/Plataforma/CrearUnidad", "/Plataforma/CorregirTipoUnidad" })
+        {
+            var response = await anonymous.PostAsync(path, new FormUrlEncodedContent([new("CentroId", Guid.NewGuid().ToString())]));
+            Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        Assert.NotEqual(HttpStatusCode.OK, (await anonymous.GetAsync($"/Plataforma/CorregirTipoUnidad?centroId={Guid.NewGuid()}&unidadId={Guid.NewGuid()}")).StatusCode);
+    }
+}

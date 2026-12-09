@@ -159,6 +159,65 @@ public sealed class CenterServiceTypeFormModel
 
 public sealed record PlatformCenterServiceTypeViewModel(Guid CenterId, CenterServiceTypeState State);
 
+/// <summary>
+/// Añadir o dar de baja un servicio del centro a petición suya (ADR 0020, B2). <see cref="SolicitudRecibidaEn"/> es la hora local de Madrid de un campo datetime-local; la referencia no se teclea: la asigna ResidApp.
+/// </summary>
+public sealed class CenterServiceChangeFormModel
+{
+    public Guid CentroId { get; set; }
+
+    public CenterServiceType? Servicio { get; set; }
+
+    public DateTime? SolicitudRecibidaEn { get; set; }
+
+    public ResidApp.Domain.Modules.ModuleRequestChannel? Canal { get; set; }
+
+    public bool Confirmo { get; set; }
+}
+
+/// <summary>
+/// Crear una unidad desde Plataforma. No lleva código: se deriva del nombre. <see cref="OperacionId"/> es el identificador de la unidad, generado al dibujar el formulario: pulsar dos veces no crea otra
+/// (decidido por Orlando el 2026-12-09).
+/// </summary>
+public sealed class PlatformUnitFormModel
+{
+    public Guid CentroId { get; set; }
+
+    public Guid OperacionId { get; set; }
+
+    public string? Nombre { get; set; }
+
+    public CenterServiceType? Servicio { get; set; }
+
+    public DateTime? SolicitudRecibidaEn { get; set; }
+
+    public ResidApp.Domain.Modules.ModuleRequestChannel? Canal { get; set; }
+
+    public bool Confirmo { get; set; }
+}
+
+/// <summary>Corregir el tipo de una unidad que nunca ha tenido personas. Sin petición del centro: es un error de alta.</summary>
+public sealed class UnitTypeFormModel
+{
+    public Guid CentroId { get; set; }
+
+    public Guid UnidadId { get; set; }
+
+    public CenterServiceType? TipoDeServicio { get; set; }
+
+    public bool Confirmo { get; set; }
+}
+
+/// <summary>
+/// La sección «Servicios y unidades» de la ficha del centro. Cada parte se lee por separado y, si no se ha podido leer, es nula: la pantalla lo dice y no ofrece sus acciones.
+/// <see cref="SingleState"/> solo se lee con un servicio (la corrección de un error de alta del centro). <see cref="NewUnitOperationId"/> es el identificador de la unidad que se crearía con el formulario.
+/// </summary>
+public sealed record PlatformCenterServicesViewModel(
+    Guid CenterId, CenterServicesState? Services, CenterServiceTypeState? SingleState, CenterUnitsState? Units, bool HasPrincipalAdministration, Guid NewUnitOperationId);
+
+/// <summary>La corrección del tipo de una unidad, para su página.</summary>
+public sealed record PlatformUnitTypeViewModel(Guid CenterId, UnitTypeCorrectionState State);
+
 /// <summary>Los textos de la zona horaria del centro en pantalla: lista cerrada de motivos y su historia.</summary>
 public static class CenterTimeZoneDisplay
 {

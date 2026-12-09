@@ -22,6 +22,18 @@ public static class CenterServiceTypeDisplay
     /// <summary>El tipo de una fila de la constancia, por su código de base de datos.</summary>
     public static string LabelOfCode(string code) => EnumCode.TryParseCode<CenterServiceType>(code, out var type) ? Label(type) : code;
 
+    /// <summary>Qué recoge una línea de la constancia de servicios y unidades de Plataforma (lista cerrada). El nombre de la unidad se escribe aparte.</summary>
+    public static string HistoryKind(CenterServicesHistoryKind kind) => kind switch
+    {
+        CenterServicesHistoryKind.ServiceOrigin => "Alta del centro",
+        CenterServicesHistoryKind.ServiceAdded => "Servicio añadido por petición del centro",
+        CenterServicesHistoryKind.ServiceRemoved => "Servicio dado de baja por petición del centro",
+        CenterServicesHistoryKind.ServiceCorrected => "Corrección de un error de alta",
+        CenterServicesHistoryKind.UnitCreated => "Unidad creada",
+        CenterServicesHistoryKind.UnitTypeCorrected => "Tipo de una unidad corregido",
+        _ => kind.ToString(),
+    };
+
     /// <summary>El motivo de una fila de la constancia: el alta o la corrección de un error de alta (lista cerrada, sin texto libre).</summary>
     public static string ReasonOfCode(string code) => code switch
     {

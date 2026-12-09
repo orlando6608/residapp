@@ -1,4 +1,5 @@
 using ResidApp.Domain.Platform;
+using ResidApp.Domain.Structure;
 using ResidApp.Shared;
 
 namespace ResidApp.Application.Ports;
@@ -30,4 +31,34 @@ public interface ICenterServiceTypeRepository
     /// CENTER_SERVICE_TYPE_FORBIDDEN.
     /// </summary>
     Task ChangeAsync(PlatformAccess access, CenterId centerId, CenterServiceType type, CancellationToken ct = default);
+
+    // ---- Servicios y unidades del centro (ADR 0020, B2). Cada alta o baja y cada unidad que crea Plataforma van con la petición del centro; la base lo comprueba todo otra vez y deja la constancia y la auditoría.
+
+    /// <summary>Los servicios vigentes del centro y su constancia. El centro de Plataforma o uno que no existe: CENTER_SERVICE_TYPE_CENTER_INVALID.</summary>
+    Task<CenterServicesState> GetServicesAsync(PlatformAccess access, CenterId centerId, CancellationToken ct = default);
+
+    /// <summary>Las unidades del centro, activas o no, y la constancia de las que Plataforma ha creado o corregido. Nunca personas.</summary>
+    Task<CenterUnitsState> GetUnitsAsync(PlatformAccess access, CenterId centerId, CancellationToken ct = default);
+
+    /// <summary>Añade un servicio a petición del centro y devuelve la referencia de la petición. Ya lo tiene: CENTER_SERVICE_PRESENT.</summary>
+    Task<string> AddServiceAsync(PlatformAccess access, CenterId centerId, CenterServiceType service, CenterServiceRequest request, CancellationToken ct = default);
+
+    /// <summary>Da de baja un servicio a petición del centro y devuelve la referencia. Nunca el único (CENTER_SERVICE_LAST) ni con una unidad activa de él (CENTER_SERVICE_HAS_UNITS).</summary>
+    Task<string> RemoveServiceAsync(PlatformAccess access, CenterId centerId, CenterServiceType service, CenterServiceRequest request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Crea una unidad de un servicio del centro (solo con más de un servicio) y devuelve la referencia de la petición. <paramref name="unitId"/> lo genera el formulario al dibujarse: un reenvío con el mismo identificador
+    /// y los mismos datos devuelve la referencia de la unidad ya creada, sin crear otra; con otros datos, IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST. Un código derivado del nombre recibe -2, -3… si ya existe.
+    /// </summary>
+    Task<string> CreateUnitAsync(
+        PlatformAccess access, CenterId centerId, Guid unitId, CenterUnitData unit, CenterServiceType service, CenterServiceRequest request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Qué pasa si se corrige el tipo de <b>esta</b> unidad: a qué servicio pasaría y si se puede. Lo decide la propia base con el procedimiento de corrección, dentro de una transacción que siempre se deshace: nada se
+    /// escribe y no hay una segunda copia de la regla de «nunca ha tenido personas».
+    /// </summary>
+    Task<UnitTypeCorrectionState> GetUnitTypeCorrectionAsync(PlatformAccess access, CenterId centerId, UnitId unitId, CancellationToken ct = default);
+
+    /// <summary>Corrige el tipo de una unidad que nunca ha tenido personas (error de alta). Sin petición del centro.</summary>
+    Task CorrectUnitTypeAsync(PlatformAccess access, CenterId centerId, UnitId unitId, CenterServiceType service, CancellationToken ct = default);
 }

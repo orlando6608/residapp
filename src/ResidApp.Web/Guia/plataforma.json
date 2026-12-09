@@ -1,11 +1,12 @@
 {
   "perfil": "Plataforma",
-  "proposito": "Plataforma es el perfil de quien opera ResidApp, no del personal de un centro. Su trabajo es dar de alta los centros nuevos, entregar su primer acceso a la Administración de cada uno, dar soporte de accesos y activar o apagar los módulos opcionales de cada centro a petición suya, y consultar los documentos de apoyo de la plataforma. Este perfil no ve residentes ni contenido clínico.",
+  "proposito": "Plataforma es el perfil de quien opera ResidApp, no del personal de un centro. Su trabajo es dar de alta los centros nuevos, entregar su primer acceso a la Administración de cada uno, dar soporte de accesos y activar o apagar los módulos opcionales de cada centro a petición suya, cambiar los servicios de un centro (Residencia, Centro de Día o los dos) y crear sus unidades cuando ofrece más de uno, y consultar los documentos de apoyo de la plataforma. Este perfil no ve residentes ni contenido clínico.",
   "rutina": [
     "Cuando un centro se incorpora: das de alta el centro con su primera unidad y su primer administrador, y le entregas la invitación en mano.",
     "Cuando una Administración pierde el acceso y no tiene otra en su centro que se lo dé: creas tú su invitación de recuperación.",
     "Cuando alguien trabaja en más de un centro con la misma cuenta: eres tú quien la suspende, la reactiva o le entrega la invitación, porque afecta a todos sus centros.",
     "Cuando un centro contrata (o deja de usar) un módulo opcional, como el dictado por voz: lo activas, lo renuevas o lo apagas tú, a petición del centro, y le avisas por escrito. Mira de vez en cuando el panel «Módulos que vencen».",
+    "Cuando un centro pide ofrecer un segundo servicio, o dejar de ofrecer uno: lo añades o das de baja tú desde la ficha del centro, con la petición del centro, y le das la referencia.",
     "Cuando un centro se dio de alta con la zona horaria equivocada, o cambia de ubicación: la corriges tú desde el detalle del centro.",
     "Entras siempre con tu passkey y llegas a tu inicio, con las tarjetas **Centros** y **Documentos**."
   ],
@@ -19,7 +20,11 @@
     "Ver, suspender y reactivar las cuentas que trabajan en más de un centro, y entregarles su invitación.",
     "Activar, renovar y apagar los módulos opcionales de un centro, a petición suya, y ver su historial y los que vencen.",
     "Corregir la zona horaria de un centro, con un motivo y habiendo visto lo que se ve afectado.",
-    "Corregir el tipo de servicio de un centro (Residencia o Centro de Día) si se eligió mal al darlo de alta, solo mientras el centro no tenga ninguna persona.",
+    "Corregir el tipo de servicio de un centro de un solo servicio (Residencia o Centro de Día) si se eligió mal al darlo de alta, solo mientras el centro no tenga ninguna persona.",
+    "Añadir un servicio a un centro, a petición suya, con la referencia de la petición.",
+    "Dar de baja un servicio de un centro, a petición suya, si no es el único ni tiene unidades activas.",
+    "Crear una unidad en un centro que ofrece los dos servicios, a petición suya.",
+    "Corregir el tipo de servicio de una unidad que nunca ha tenido personas.",
     "Consultar los documentos de apoyo de la plataforma (guías de trabajo, protocolos, documentos informativos y especificaciones).",
     "Añadir y quitar tus passkeys."
   ],
@@ -188,7 +193,7 @@
       "permisos": [],
       "antes": [
         "Que la unidad exista y esté activa en el centro.",
-        "Saber para qué sirve: la Administración principal ya se añade sola las unidades que no tiene. Esto sirve para otra Administración, o para recuperar una unidad que se ha quedado sin Administración."
+        "Saber para qué sirve: la Administración principal ya se añade sola las unidades que no tiene. Esto sirve para otra Administración, o para recuperar una unidad que se ha quedado sin Administración. **Añadir a su ámbito** concede una unidad que ya existe; la unidad nueva de un centro con dos servicios la crea Plataforma (PLA-16)."
       ],
       "pasos": [
         { "texto": "Abre **Centros** y, en el centro, pulsa **Administraciones y unidades**.", "botones": ["Centros", "Administraciones y unidades"] },
@@ -463,12 +468,13 @@
       "palabras": ["tipo de servicio", "residencia", "centro de día", "corregir tipo", "error de alta", "constancia"],
       "permisos": [],
       "antes": [
-        "Saber qué es: el **tipo de servicio** dice si el centro es una *Residencia* o un *Centro de Día*. Se elige al dar de alta el centro (ver PLA-02) y **no se cambia**.",
+        "Saber qué es: el **tipo de servicio** dice si el centro es una *Residencia* o un *Centro de Día*. Se elige al dar de alta el centro (ver PLA-02) y **no se cambia**, salvo como corrección de un error de alta (esta ficha) o añadiendo un segundo servicio (PLA-14).",
         "Que sea una **corrección de un error de alta**: solo Plataforma puede hacerla, y **solo mientras el centro no tenga ninguna persona dada de alta** (ni residentes, de cualquier estado, ni familiares). Para pasar a *Centro de Día*, además, el centro no puede tener habitaciones activas. La Administración del centro no puede.",
+        "Que el centro ofrezca **un solo servicio**. Con dos, el tipo se corrige unidad a unidad (PLA-17).",
         "Si el centro **ya tiene personas** y se eligió mal, no hay corrección posible: hay que crear un centro nuevo."
       ],
       "pasos": [
-        { "texto": "Abre **Centros** y, en el centro, pulsa **Administraciones y unidades**. Baja a **Tipo de servicio**: ahí ves el «Tipo actual» y, más abajo, la «Constancia del tipo de servicio».", "botones": ["Centros", "Administraciones y unidades"], "campos": ["Tipo de servicio", "Constancia del tipo de servicio"] },
+        { "texto": "Abre **Centros** y, en el centro, pulsa **Administraciones y unidades**. Baja a **Servicios y unidades** y, en **Servicios del centro**, a «Tipo actual»: ahí ves el «Tipo actual» y, más abajo, la «Constancia del tipo de servicio».", "botones": ["Centros", "Administraciones y unidades"], "campos": ["Servicios del centro", "Constancia del tipo de servicio"] },
         { "texto": "Abre **Corregir un error de alta**. Lee el aviso amarillo: te dice de qué tipo a qué tipo pasará el centro y que, en cuanto tenga una persona dada de alta, ya no se podrá corregir.", "botones": ["Corregir un error de alta"] },
         { "texto": "Marca «Confirmo que el centro es de tipo «…» y que se eligió mal al darlo de alta.» y pulsa **Cambiar a** el otro tipo (el botón dice «Cambiar a Residencia» o «Cambiar a Centro de Día»).", "botones": ["Cambiar a"], "campos": ["Confirmo que el centro es de tipo"] },
         { "texto": "Sale un aviso verde: «Tipo de servicio corregido. Queda en la auditoría del centro.» y la constancia suma una fila con el motivo «Corrección de un error de alta»." }
@@ -478,12 +484,13 @@
         { "para": "Plataforma", "texto": "Sigues viendo el tipo de cada centro en «Centros», en la ficha del centro, en las cuentas de varios centros y en los módulos que vencen. La constancia no muestra la cuenta de quien lo cambió, pero la acción queda en la auditoría." }
       ],
       "dudas": [
+        { "p": "No sale «Corregir un error de alta» y en su lugar dice «El tipo de servicio ya no se corrige aquí: con más de un servicio se corrige unidad a unidad.»", "r": "El centro ofrece dos servicios: usa **Corregir tipo…** en cada unidad (PLA-17)." },
         { "p": "No sale «Corregir un error de alta», solo un aviso gris: «Este centro ya tiene personas dadas de alta…».", "r": "El centro ya tiene al menos un residente o un familiar, así que el tipo no se puede cambiar. Si se eligió mal, crea un centro nuevo." },
         { "p": "«El centro ya tiene personas dadas de alta (residentes o familiares): su tipo de servicio no se puede cambiar. Si se eligió mal, hay que crear un centro nuevo.»", "r": "Alguien dio de alta a una persona entre que abriste la pantalla y pulsaste el botón. No se ha cambiado nada." },
         { "p": "«El centro tiene habitaciones activas, y un Centro de Día no tiene habitaciones: antes de corregirlo, la Administración del centro tiene que desactivarlas.»", "r": "Solo pasa al corregir de Residencia a Centro de Día. No se ha cambiado nada. Pide a la Administración del centro que inactive las habitaciones (en «Habitaciones y plazas» de cada unidad, botón «Inactivar»); después vuelve a pulsar «Cambiar a Centro de Día»." },
         { "p": "«El centro ya tiene ese tipo de servicio, o alguien lo ha cambiado mientras tanto: vuelve a cargar la pantalla.»", "r": "Recarga la ficha del centro: verás el tipo actual y su constancia." },
         { "p": "«Marca la casilla para confirmar la corrección del tipo de servicio.»", "r": "Falta la casilla de confirmación: márcala y vuelve a pulsar el botón." },
-        { "p": "En «Tipo de servicio» solo sale «No se ha podido cargar el tipo de servicio. Vuelve a intentarlo.», sin «Tipo actual» ni «Constancia del tipo de servicio».", "r": "No se ha podido leer, así que ahora no se puede corregir: no significa que no haya constancia. Vuelve a abrir la ficha del centro." }
+        { "p": "En «Servicios del centro» solo sale «No se ha podido cargar el tipo de servicio. Vuelve a intentarlo.», sin «Tipo actual» ni «Constancia del tipo de servicio».", "r": "No se ha podido leer, así que ahora no se puede corregir: no significa que no haya constancia. Vuelve a abrir la ficha del centro." }
       ],
       "rutas": ["Plataforma/Centro", "Plataforma/CorregirTipoServicio"],
       "mensajes": [
@@ -492,6 +499,157 @@
         "El centro ya tiene personas dadas de alta (residentes o familiares)",
         "El centro tiene habitaciones activas, y un Centro de Día no tiene habitaciones",
         "No se ha podido cargar el tipo de servicio. Vuelve a intentarlo."
+      ],
+      "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
+      "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" },
+      "acceso": { "id": "soporte", "titulo": "Qué hace Plataforma o soporte" }
+    },
+    {
+      "codigo": "PLA-14",
+      "pregunta": "¿Cómo añado un servicio a un centro (por ejemplo, un Centro de Día a una Residencia)?",
+      "palabras": ["añadir servicio", "segundo servicio", "residencia", "centro de día", "petición del centro", "referencia"],
+      "permisos": [],
+      "antes": [
+        "Que **el centro te lo haya pedido** (por correo, teléfono, etc.). Sin petición no se añade nada: la pantalla te la pide y queda en la auditoría del centro.",
+        "Saber qué cambia: desde que el centro ofrece **dos servicios**, **solo Plataforma crea sus unidades** (la Administración del centro deja de poder crearlas) y el tipo de servicio se corrige **unidad a unidad**, no ya en el centro entero.",
+        "Recordar que el **centro** (no Plataforma) debe revisar su EIPD, su registro de actividades, la información a las personas atendidas y a sus familias y su contrato con ResidApp antes de usar el servicio nuevo con datos reales. La pantalla te lo recuerda; tu respuesta escrita al centro, con la referencia, es la constancia de que se lo recordaste."
+      ],
+      "pasos": [
+        { "texto": "Abre **Centros**, entra en el centro y baja a **Servicios y unidades**. En «Servicios del centro» abre **Añadir un servicio**.", "botones": ["Centros"], "campos": ["Servicios y unidades", "Servicios del centro"] },
+        { "texto": "Elige el «Servicio que se añade» (solo sale el que el centro no tiene) y rellena la petición del centro: «Recibida el (hora de Madrid)» y «Canal».", "campos": ["Servicio que se añade", "Recibida el (hora de Madrid)", "Canal"] },
+        { "texto": "Lee el aviso amarillo («Desde este momento solo Plataforma crea las unidades de este centro…») y el azul («Al abrir un segundo servicio, el centro (no Plataforma) tiene que revisar…»), marca «Confirmo que el centro ha pedido añadir este servicio.» y pulsa **Añadir el servicio**.", "botones": ["Añadir el servicio"], "campos": ["Confirmo que el centro ha pedido añadir este servicio."] },
+        { "texto": "Sale un aviso verde con la **referencia** de la petición (por ejemplo «RESIDENCIA-0001»). En tu respuesta al centro, anota esa referencia (es el número con el que la petición queda en su auditoría y en «Constancia de lo que firma Plataforma») y recuérdale que debe revisar su EIPD, su registro de actividades, su información a las personas y su contrato con ResidApp." }
+      ],
+      "despues": [
+        { "para": "Administración", "texto": "Ve en su Auditoría «Servicio añadido por petición del centro», con la referencia en la columna «Petición». Ya no puede crear unidades: al intentarlo sale «Este centro ofrece más de un servicio: una unidad nueva la crea Plataforma…»." },
+        { "para": "Plataforma", "texto": "La ficha del centro muestra los dos servicios y el título del centro lleva las dos etiquetas. Ya puedes **crear unidades** (PLA-16) y corregir el tipo de cada una (PLA-17)." }
+      ],
+      "dudas": [
+        { "p": "No sale «Añadir un servicio».", "r": "El centro ya ofrece los dos servicios (Residencia y Centro de Día), o no se han podido cargar: mira si sale «No se han podido cargar los servicios del centro. Vuelve a intentarlo.»." },
+        { "p": "«La petición del centro no es válida: elige el canal e indica una fecha de recepción que no sea futura ni de hace más de un año.»", "r": "Falta el canal, o la fecha de «Recibida el» es futura o de hace más de un año. Corrígelos y vuelve a pulsar." },
+        { "p": "«El centro ya ofrece ese servicio, o alguien lo ha añadido mientras tanto: vuelve a cargar la pantalla.»", "r": "Recarga la ficha: verás los servicios que tiene ahora. No se ha añadido nada dos veces." },
+        { "p": "«Marca la casilla para confirmar que el centro ha pedido añadir el servicio.»", "r": "Falta la casilla de confirmación: márcala y vuelve a pulsar." }
+      ],
+      "rutas": ["Plataforma/Centro", "Plataforma/AnadirServicio"],
+      "mensajes": [
+        "Servicio añadido (referencia",
+        "Al abrir un segundo servicio, el centro (no Plataforma) tiene que revisar",
+        "Marca la casilla para confirmar que el centro ha pedido añadir el servicio.",
+        "El centro ya ofrece ese servicio",
+        "La petición del centro no es válida",
+        "No se han podido cargar los servicios del centro. Vuelve a intentarlo."
+      ],
+      "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
+      "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" },
+      "acceso": { "id": "soporte", "titulo": "Qué hace Plataforma o soporte" }
+    },
+    {
+      "codigo": "PLA-15",
+      "pregunta": "¿Cómo doy de baja un servicio de un centro?",
+      "palabras": ["dar de baja", "quitar servicio", "baja del servicio", "petición del centro", "único servicio"],
+      "permisos": [],
+      "antes": [
+        "Que **el centro te lo haya pedido**.",
+        "Que el servicio **no sea el único** del centro y **no tenga unidades activas**. Si las tiene, la Administración del centro tiene que desactivarlas antes. Si el único servicio se eligió mal al dar de alta el centro, no se da de baja: se usa «Corregir un error de alta» (PLA-13)."
+      ],
+      "pasos": [
+        { "texto": "En la ficha del centro, **Servicios y unidades**, busca el servicio. Si se puede dar de baja, ábrelo con **Dar de baja el servicio de** Residencia (o Centro de Día). Si no, ves el motivo: «No se puede dar de baja: …».", "campos": ["Servicios del centro"] },
+        { "texto": "Rellena la petición del centro («Recibida el (hora de Madrid)» y «Canal»), lee el aviso amarillo, marca «Confirmo que el centro ha pedido dar de baja el servicio de …» y pulsa el botón **Dar de baja** con el nombre del servicio.", "botones": ["Dar de baja"], "campos": ["Recibida el (hora de Madrid)", "Canal"] },
+        { "texto": "Sale un aviso verde con la **referencia**. Anótala en tu respuesta al centro." }
+      ],
+      "despues": [
+        { "para": "Administración", "texto": "Ve en su Auditoría «Servicio dado de baja por petición del centro». Si queda con un solo servicio, vuelve a poder crear sus propias unidades." },
+        { "para": "Plataforma", "texto": "Con un solo servicio vuelve a salir «Corregir un error de alta» y desaparece «Crear una unidad»." }
+      ],
+      "dudas": [
+        { "p": "«No se puede dar de baja: Es el único servicio del centro.»", "r": "Un centro siempre ofrece al menos un servicio. Para cambiar el único servicio por error de alta, usa «Corregir un error de alta» (PLA-13)." },
+        { "p": "«No se puede dar de baja: Tiene unidades activas: su Administración tiene que desactivarlas antes.»", "r": "Pide a la Administración del centro que desactive las unidades de ese servicio y vuelve a la ficha." },
+        { "p": "«El centro no ofrece ese servicio, o alguien lo ha dado de baja mientras tanto: vuelve a cargar la pantalla.»", "r": "Recarga la ficha. No se ha cambiado nada." }
+      ],
+      "rutas": ["Plataforma/Centro", "Plataforma/QuitarServicio"],
+      "mensajes": [
+        "Servicio dado de baja (referencia",
+        "Marca la casilla para confirmar que el centro ha pedido dar de baja el servicio.",
+        "No se puede dar de baja:",
+        "No se puede dar de baja el único servicio del centro."
+      ],
+      "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
+      "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" },
+      "acceso": { "id": "soporte", "titulo": "Qué hace Plataforma o soporte" }
+    },
+    {
+      "codigo": "PLA-16",
+      "pregunta": "¿Cómo creo una unidad en un centro que ofrece los dos servicios?",
+      "palabras": ["crear unidad", "unidad nueva", "dos servicios", "referencia", "administración principal"],
+      "permisos": [],
+      "antes": [
+        "Que el centro **ofrezca dos servicios**. Con uno solo, la Administración del centro crea sus propias unidades (la unidad toma ese tipo). Con dos, solo Plataforma las crea, porque hay que saber de qué servicio es.",
+        "Que **el centro te lo haya pedido**.",
+        "Que el centro tenga una **Administración principal** (PLA-04): la unidad nueva **no se concede a nadie**, y es la Administración principal quien la añade a sus unidades y la reparte al personal."
+      ],
+      "pasos": [
+        { "texto": "En la ficha del centro, **Servicios y unidades**, bajo «Unidades», abre **Crear una unidad**.", "botones": ["Crear una unidad"], "campos": ["Unidades"] },
+        { "texto": "Escribe el «Nombre de la unidad». **No hay que escribir un código**: se deriva del nombre (si ya existe uno igual, se le añade -2, -3…). Elige el «Servicio de la unidad» y rellena la petición del centro («Recibida el (hora de Madrid)» y «Canal»).", "campos": ["Nombre de la unidad", "Servicio de la unidad", "Recibida el (hora de Madrid)", "Canal"] },
+        { "texto": "Marca «Confirmo que el centro ha pedido esta unidad.» y pulsa **Crear la unidad**. Si pulsas dos veces, no se crea una segunda unidad.", "botones": ["Crear la unidad"], "campos": ["Confirmo que el centro ha pedido esta unidad."] },
+        { "texto": "Sale un aviso verde con la **referencia** («UNIDAD-0001»…). Anótala en tu respuesta al centro y avisa a su Administración principal para que añada la unidad a las suyas." }
+      ],
+      "despues": [
+        { "para": "Administración", "texto": "La Administración **principal** del centro añade la unidad a sus unidades («Unidades» de su Estructura) y después la reparte al personal. Ve en su Auditoría «Unidad creada» con la referencia en «Petición»." },
+        { "para": "Plataforma", "texto": "La unidad sale en «Unidades» con su tipo, y en «Constancia de lo que firma Plataforma»." }
+      ],
+      "dudas": [
+        { "p": "No sale «Crear una unidad», solo «Con un solo servicio, la Administración del centro crea sus unidades…».", "r": "El centro ofrece un solo servicio. Añade antes el segundo (PLA-14)." },
+        { "p": "Sale el aviso amarillo «El centro no tiene ninguna Administración principal…».", "r": "Marca una (PLA-04) antes de avisar al centro: sin ella nadie puede añadir la unidad a sus unidades." },
+        { "p": "«Ya existe una unidad con ese nombre en el centro.»", "r": "Elige otro nombre. Si fue un doble clic, la unidad ya está creada: míralo en «Unidades»." },
+        { "p": "«El servicio del centro ha cambiado mientras tanto: vuelve a cargar la pantalla y crea la unidad otra vez.»", "r": "Alguien dio de baja el servicio entre que abriste la pantalla y pulsaste el botón. Recarga y empieza otra vez." },
+        { "p": "En «Unidades» solo sale «No se han podido cargar las unidades del centro. Vuelve a intentarlo.».", "r": "No se han podido leer, así que no se ofrece crear ninguna: no significa que el centro no tenga unidades. Vuelve a abrir la ficha." }
+      ],
+      "rutas": ["Plataforma/Centro", "Plataforma/CrearUnidad"],
+      "mensajes": [
+        "Unidad creada (referencia",
+        "Marca la casilla para confirmar que el centro ha pedido la unidad.",
+        "Ya existe una unidad con ese nombre en el centro.",
+        "El centro no tiene ninguna Administración principal.",
+        "No se han podido cargar las unidades del centro. Vuelve a intentarlo."
+      ],
+      "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
+      "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" },
+      "acceso": { "id": "soporte", "titulo": "Qué hace Plataforma o soporte" }
+    },
+    {
+      "codigo": "PLA-17",
+      "pregunta": "¿Cómo corrijo el tipo de servicio de una unidad?",
+      "palabras": ["corregir tipo", "tipo de la unidad", "error de alta", "unidad", "habitaciones"],
+      "permisos": [],
+      "antes": [
+        "Que el centro ofrezca **dos servicios** (con uno solo, el tipo se corrige en el centro: PLA-13).",
+        "Que sea la corrección de **un error de alta**: no lleva petición del centro y solo es posible si la **unidad no ha tenido nunca personas**. Para pasar a Centro de Día, además, **no puede tener habitaciones activas**.",
+        "Si la unidad ya ha tenido personas, no hay corrección: se crea otra unidad, se traslada a cada persona y se desactiva la antigua."
+      ],
+      "pasos": [
+        { "texto": "En la ficha del centro, **Servicios y unidades**, en «Unidades», pulsa **Corregir tipo…** en la unidad. Se abre una página aparte («Corregir el tipo de …»): ahí ves el «Tipo actual».", "botones": ["Corregir tipo…"], "campos": ["Tipo actual"] },
+        { "texto": "Si se puede, lee el aviso amarillo (de qué tipo a qué tipo pasa). Si la unidad es de Centro de Día, un segundo aviso te recuerda que, si es la última unidad de Centro de Día activa del centro y su asistencia está encendida, la asistencia se apaga. Marca «Confirmo que la unidad es de «…» y que se eligió mal al crearla.» y pulsa **Cambiar a** el otro tipo.", "botones": ["Cambiar a"] },
+        { "texto": "Sale un aviso verde: «Tipo de la unidad corregido. Queda en la auditoría del centro.»" }
+      ],
+      "despues": [
+        { "para": "Administración", "texto": "Ve en su Auditoría «Tipo de servicio de una unidad corregido»; las pantallas de esa unidad pasan a las del tipo nuevo." },
+        { "para": "Plataforma", "texto": "La unidad sale con su tipo nuevo y la constancia suma una fila «Tipo de la unidad corregido»." }
+      ],
+      "dudas": [
+        { "p": "En la página no hay formulario, solo «Esta unidad ya ha tenido personas: su tipo no cambia nunca…».", "r": "La unidad ha tenido al menos una persona. Sigue lo que dice el aviso: crea otra unidad, traslada a cada persona y desactiva la antigua." },
+        { "p": "«Esta unidad tiene habitaciones activas y un Centro de Día no tiene habitaciones…».", "r": "Pide a la Administración del centro que desactive las habitaciones de la unidad y vuelve a abrir «Corregir tipo…»." },
+        { "p": "«La unidad no existe en este centro, o falta su nombre o su código: vuelve a cargar la pantalla.»", "r": "Vuelve a la ficha del centro y entra desde la lista de «Unidades»." },
+        { "p": "«No se ha podido cargar la unidad. Vuelve a intentarlo.»", "r": "No se ha podido leer si se puede corregir, así que no se ofrece el formulario. Vuelve a pulsar **Corregir tipo…**." },
+        { "p": "No sale **Corregir tipo…** en ninguna unidad.", "r": "El centro ofrece un solo servicio: el tipo se corrige en el centro entero (PLA-13)." }
+      ],
+      "rutas": ["Plataforma/Centro", "Plataforma/CorregirTipoUnidad"],
+      "mensajes": [
+        "Tipo de la unidad corregido. Queda en la auditoría del centro.",
+        "Marca la casilla para confirmar la corrección del tipo de la unidad.",
+        "Esta unidad ya ha tenido personas",
+        "Esta unidad tiene habitaciones activas",
+        "Si es la última unidad de Centro de Día activa del centro y su asistencia está encendida, la asistencia se apaga",
+        "No se ha podido cargar la unidad. Vuelve a intentarlo."
       ],
       "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
       "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" },
