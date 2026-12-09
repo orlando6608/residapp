@@ -93,6 +93,27 @@ public class IntercambioTests
         Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.habitaciones WHERE unidad_id = @Unit", new { Unit = dayUnit.Value }));
     }
 
+    [Fact]
+    public async Task Residentes_ConHabitacionEnUnaUnidadDeCentroDeDia_SeImportanSinHabitacionYLaFilaLoDice()
+    {
+        var (admin, dayUnit) = await HabitacionesUnidadDeDiaTests.MixedCenterAsync();
+        using var connection = await Connections.OpenAsync();
+        var dayName = await connection.ExecuteScalarAsync<string>("SELECT nombre_visible FROM dbo.unidades WHERE id = @Id", new { Id = dayUnit.Value }) ?? "";
+        var file = Csv("Nombre;Apellidos;F. Nacimiento;Sexo;Unidad;Hab.;Cama", $"Ana;Pérez López;05/03/1940;M;{dayName};101;A", $"Luis;Gil;12/11/1938;H;{dayName};;");
+
+        var preview = await ImportAsync(admin, ExchangeEntity.Residentes, file, write: false);
+        var run = await ImportAsync(admin, ExchangeEntity.Residentes, file);
+
+        Assert.Equal([ImportOutcome.Nueva, ImportOutcome.Nueva], run.Rows.Select(r => r.Outcome));
+        Assert.Contains("Se ignora la habitación o la cama del fichero", preview.Rows[0].Detail);
+        Assert.Contains("Se ignora la habitación o la cama del fichero", run.Rows[0].Detail);
+        Assert.DoesNotContain("Se ignora", run.Rows[1].Detail);
+        var census = await CensusAsync(admin);
+        Assert.All(census, entry => { Assert.Null(entry.RoomName); Assert.Null(entry.PlaceName); });
+        Assert.Equal(2, census.Count);
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.habitaciones WHERE unidad_id = @Unit", new { Unit = dayUnit.Value }));
+    }
+
     private static readonly byte[] ResidentsFile = Csv(
         "Nombre;Apellidos;F. Nacimiento;Sexo;Unidad;Hab.;Cama;Nº Expediente;Diagnóstico",
         "Ana;Pérez López;05/03/1940;M;Norte;101;A;E-1;Texto que no se importa",
