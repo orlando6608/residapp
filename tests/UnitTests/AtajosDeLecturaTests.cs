@@ -14,7 +14,8 @@ public class AtajosDeLecturaTests
     // revisar el atajo nuevo; se bajan al quitar uno (así el tope no se queda holgado y un atajo nuevo no entra a cambio de uno viejo).
     private const int EmptyListShortcuts = 19;
     // 2026-12-09: +3 (servicios, unidades y corrección de tipo de la ficha de Plataforma, ADR 0020 B2); la vista los distingue de «no hay» y cada uno tiene su prueba funcional con la lectura fallando.
-    private const int NullShortcuts = 82;
+    // 2026-12-09 (B3a): +1 (el horario de comunicados por servicio al volver a mostrar la pantalla tras un error al guardar); la vista lo distingue de «no hay» (data-horario-no-disponible) y la lectura fallando tiene su prueba funcional.
+    private const int NullShortcuts = 83;
 
     private static readonly Regex EmptyList = new(@"\.Value\s*\?\?\s*(\[\]|new\b|Array\.Empty|Enumerable\.Empty)", RegexOptions.Compiled);
     private static readonly Regex NullOnFailure = new(@"\bOk\s*\?\s*[\w.!?]+\.Value[\w.!]*\s*:\s*null\b", RegexOptions.Compiled);

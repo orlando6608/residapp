@@ -657,4 +657,202 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         using var check = await Db.OpenAsync();
         Assert.Equal("ACTIVE", await check.ExecuteScalarAsync<string>("SELECT estado FROM dbo.unidades WHERE id = @unit", new { unit }));
     }
+
+    [Fact]
+    public async Task Tras_dar_de_baja_el_Centro_de_Dia_sin_haber_encendido_nunca_la_asistencia_no_hay_nada_que_consultar()
+    {
+        var admin = await LoginAdminOfNewCenterAsync("CentroDeDia");
+        Guid unit;
+        using (var connection = await Db.OpenAsync())
+        {
+            unit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId", new { centerId = _centerId });
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), perfil.id, perfil.centro_id, @unit, SYSUTCDATETIME(), perfil.cuenta_id
+                  FROM dbo.ambitos_perfil perfil WHERE perfil.centro_id = @centerId AND perfil.perfil_codigo = 'ADMINISTRACION'
+                   AND NOT EXISTS (SELECT 1 FROM dbo.ambitos_perfil_unidad ya WHERE ya.ambito_perfil_id = perfil.id AND ya.unidad_id = @unit)
+                """, new { centerId = _centerId, unit });
+        }
+
+        await PlatformServiceAsync("AnadirServicio", "Residencia");
+        var structure = await admin.GetStringAsync("/Administracion/Estructura");
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync("/Administracion/EstadoUnidad", new FormUrlEncodedContent(
+            [new(Token, ExtractValue(structure, Token)), new("unidadId", unit.ToString()), new("activa", "false"), new("confirmada", "true")]))).StatusCode);
+        await PlatformServiceAsync("QuitarServicio", "CentroDeDia");
+
+        // Nunca se encendió: no hay nada anotado, así que ni tarjeta ni pantalla; vuelve al Inicio con el aviso de siempre.
+        var home = WebUtility.HtmlDecode(await admin.GetStringAsync("/Administracion"));
+        Assert.DoesNotContain("data-asistencia-solo-consulta", home);
+        Assert.DoesNotContain("href=\"/Asistencia\"", home);
+        var response = await admin.GetAsync("/Asistencia");
+        Assert.Equal("/", response.Headers.Location!.OriginalString);
+        Assert.Contains(ResidApp.Web.Security.SoloCentroDeDiaAttribute.Aviso, WebUtility.HtmlDecode(await admin.GetStringAsync("/")));
+    }
+
+    /// <summary>Entra con otro perfil del último centro creado.</summary>
+    private async Task<HttpClient> LoginExtraProfileAsync(string profile)
+    {
+        var accountId = Guid.NewGuid();
+        var subject = $"asis-ext-{Guid.NewGuid():N}"[..28];
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@accountId, @subject, 'ACTIVE', SYSUTCDATETIME());
+                INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+                VALUES (NEWID(), @accountId, @centerId, @profile, 'ACTIVE', SYSUTCDATETIME(), @accountId)
+                """, new { accountId, subject, centerId = _centerId, profile });
+        }
+
+        return await LoginAsync(subject);
+    }
+
+    /// <summary>Plataforma añade o da de baja un servicio del último centro creado, con la petición del centro.</summary>
+    private async Task PlatformServiceAsync(string action, string service)
+    {
+        var platform = await LoginPlatformAsync();
+        var page = await platform.GetStringAsync($"/Plataforma/Centro?centroId={_centerId}");
+        var response = await platform.PostAsync($"/Plataforma/{action}", new FormUrlEncodedContent(
+        [
+            new(Token, ExtractValue(page, Token)), new("CentroId", _centerId.ToString()), new("Servicio", service),
+            new("SolicitudRecibidaEn", CenterTime.Local(DateTimeOffset.UtcNow.AddHours(-1)).DateTime.ToString("yyyy-MM-ddTHH:mm")), new("Canal", "Correo"), new("Confirmo", "true"),
+        ]));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains(action == "AnadirServicio" ? "Servicio añadido" : "Servicio dado de baja", WebUtility.HtmlDecode(await platform.GetStringAsync(response.Headers.Location!)));
+    }
+
+    [Fact]
+    public async Task Un_centro_con_los_dos_servicios_ofrece_la_asistencia_en_el_Inicio_de_cada_perfil_como_uno_de_solo_Centro_de_Dia()
+    {
+        var admin = await LoginAdminOfNewCenterAsync("CentroDeDia");
+        var nurse = await LoginExtraProfileAsync("ENFERMERIA");
+        var doctor = await LoginExtraProfileAsync("MEDICINA");
+        var auxiliary = await LoginExtraProfileAsync("AUXILIAR");
+
+        await PlatformServiceAsync("AnadirServicio", "Residencia");
+
+        // Con los dos servicios, la tarjeta y el botón siguen ahí (antes solo salían con un único Centro de Día), y no es todavía solo consulta.
+        foreach (var (client, path) in new[] { (admin, "/Administracion"), (nurse, "/Enfermeria"), (doctor, "/Medicina"), (auxiliary, "/Auxiliar") })
+        {
+            var home = WebUtility.HtmlDecode(await client.GetStringAsync(path));
+            Assert.Contains("href=\"/Asistencia\"", home);
+            Assert.DoesNotContain("data-asistencia-solo-consulta", home);
+            Assert.DoesNotContain("data-asistencia-no-disponible", home);
+        }
+
+        // La pantalla se abre (Administración, que aún no la enciende, va a los ajustes) y la base no deja anotar a quien no está en una unidad de día.
+        Assert.Equal("/Asistencia/Ajustes", (await admin.GetAsync("/Asistencia")).Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await nurse.GetAsync("/Asistencia")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Tras_dar_de_baja_el_Centro_de_Dia_la_asistencia_se_abre_solo_para_consultar_y_no_anota_ni_cambia_nada()
+    {
+        var admin = await LoginAdminOfNewCenterAsync("CentroDeDia");
+        var nurse = await LoginExtraProfileAsync("ENFERMERIA");
+        var auxiliary = await LoginExtraProfileAsync("AUXILIAR");
+        var doctor = await LoginExtraProfileAsync("MEDICINA");
+        Guid unit;
+        using (var connection = await Db.OpenAsync())
+        {
+            unit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId", new { centerId = _centerId });
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), perfil.id, perfil.centro_id, @unit, SYSUTCDATETIME(), perfil.cuenta_id
+                  FROM dbo.ambitos_perfil perfil WHERE perfil.centro_id = @centerId AND perfil.perfil_codigo IN ('ADMINISTRACION', 'ENFERMERIA') AND NOT EXISTS (SELECT 1 FROM dbo.ambitos_perfil_unidad ya WHERE ya.ambito_perfil_id = perfil.id AND ya.unidad_id = @unit)
+                """, new { centerId = _centerId, unit });
+        }
+
+        await PlatformServiceAsync("AnadirServicio", "Residencia");
+        // Administración enciende la asistencia, desactiva la última unidad de día (se apaga sola) y Plataforma da de baja el servicio.
+        var settings = WebUtility.HtmlDecode(await admin.GetStringAsync("/Asistencia/Ajustes"));
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync("/Asistencia/Ajustes", new FormUrlEncodedContent(
+            [new(Token, ExtractValue(settings, Token)), new("version", ExtractValue(settings, "version")), new("encender", "true"), new("informada", "true"), new("eipd", "true")]))).StatusCode);
+        var structure = await admin.GetStringAsync("/Administracion/Estructura");
+        Assert.Equal(HttpStatusCode.Redirect, (await admin.PostAsync("/Administracion/EstadoUnidad", new FormUrlEncodedContent(
+            [new(Token, ExtractValue(structure, Token)), new("unidadId", unit.ToString()), new("activa", "false"), new("confirmada", "true")]))).StatusCode);
+        await PlatformServiceAsync("QuitarServicio", "CentroDeDia");
+
+        // El Inicio de Administración y de Enfermería ofrece la tarjeta de solo consulta, y no la de siempre; el Auxiliar no tiene nada que anotar.
+        foreach (var (client, path) in new[] { (admin, "/Administracion"), (nurse, "/Enfermeria"), (doctor, "/Medicina") })
+        {
+            var home = WebUtility.HtmlDecode(await client.GetStringAsync(path));
+            Assert.Contains("Asistencia (solo consulta)", home);
+            Assert.Contains("data-asistencia-solo-consulta", home);
+        }
+
+        var auxiliaryHome = WebUtility.HtmlDecode(await auxiliary.GetStringAsync("/Auxiliar"));
+        Assert.DoesNotContain("href=\"/Asistencia\"", auxiliaryHome);
+        Assert.Equal("/", (await auxiliary.GetAsync("/Asistencia")).Headers.Location!.OriginalString);
+
+        // La pantalla se abre para leer, dice por qué y no ofrece anotar, cambiar la pauta, registrar ausencias ni activar la función.
+        foreach (var client in new[] { admin, nurse, doctor })
+        {
+            var index = WebUtility.HtmlDecode(await client.GetStringAsync("/Asistencia"));
+            Assert.Contains("El centro ya no ofrece Centro de Día: esta asistencia es solo de consulta.", index);
+            Assert.DoesNotContain("name=\"estado\"", index);
+            Assert.DoesNotContain("href=\"/Asistencia/Ajustes\"", index);
+            var absences = WebUtility.HtmlDecode(await client.GetStringAsync("/Asistencia/Ausencias"));
+            Assert.DoesNotContain("RegistrarAusencia", absences);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/Asistencia/Seguimiento")).StatusCode);
+        var ajustes = await admin.GetAsync("/Asistencia/Ajustes");
+        Assert.Equal("/Asistencia", ajustes.Headers.Location!.OriginalString);
+
+        // Las peticiones que escriben se rechazan aunque se escriba la dirección a mano.
+        var index2 = await nurse.GetStringAsync("/Asistencia");
+        foreach (var (path, fields) in new (string, (string, string)[])[]
+        {
+            ("/Asistencia/Anotar", [("residenteId", Guid.NewGuid().ToString()), ("fecha", CenterTime.TodayAt(DateTimeOffset.UtcNow).ToString("yyyy-MM-dd")), ("estado", "Asistio")]),
+            ("/Asistencia/RegistrarAusencia", [("residenteId", Guid.NewGuid().ToString()), ("desde", "2026-12-01"), ("hasta", "2026-12-02"), ("motivo", "Vacaciones")]),
+            ("/Asistencia/Pauta", [("residenteId", Guid.NewGuid().ToString()), ("version", "0"), ("dias", "1")]),
+            ("/Asistencia/AnularAusencia", [("ausenciaId", Guid.NewGuid().ToString())]),
+            ("/Asistencia/AcortarAusencia", [("ausenciaId", Guid.NewGuid().ToString()), ("nuevoHasta", "2026-12-01")]),
+        })
+        {
+            var response = await nurse.PostAsync(path, new FormUrlEncodedContent(fields.Select(f => new KeyValuePair<string, string>(f.Item1, f.Item2)).Prepend(new(Token, ExtractValue(index2, Token)))));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Equal("/", response.Headers.Location!.OriginalString);
+        }
+
+        // Administración tampoco puede volver a encenderla sin el servicio, aunque escriba la dirección a mano.
+        var adminIndex = await admin.GetStringAsync("/Asistencia");
+        var turnOn = await admin.PostAsync("/Asistencia/Ajustes", new FormUrlEncodedContent(
+            [new(Token, ExtractValue(adminIndex, Token)), new("version", "2"), new("encender", "true"), new("informada", "true"), new("eipd", "true")]));
+        Assert.Equal(HttpStatusCode.Redirect, turnOn.StatusCode);
+        Assert.Equal("/", turnOn.Headers.Location!.OriginalString);
+        using (var check = await Db.OpenAsync())
+        {
+            Assert.Equal("2|0", await check.ExecuteScalarAsync<string>("SELECT CONCAT(COUNT(*), '|', (SELECT TOP (1) CAST(activa AS INT) FROM dbo.asistencia_centro WHERE centro_id = @centerId ORDER BY numero DESC)) FROM dbo.asistencia_centro WHERE centro_id = @centerId", new { centerId = _centerId }));
+        }
+
+        // Volver a añadir el servicio devuelve la asistencia a lo de siempre: apagada (con lo anotado a la vista) y sin el aviso de solo consulta.
+        await PlatformServiceAsync("AnadirServicio", "CentroDeDia");
+        Assert.DoesNotContain("data-asistencia-solo-consulta", WebUtility.HtmlDecode(await admin.GetStringAsync("/Administracion")));
+        Assert.Contains("La asistencia está desactivada", WebUtility.HtmlDecode(await admin.GetStringAsync("/Asistencia")));
+        await PlatformServiceAsync("QuitarServicio", "CentroDeDia");
+
+        // Si no se ha podido leer el estado de la asistencia, no se sabe si hay algo que consultar: se dice y no se abre.
+        string subject;
+        using (var connection = await Db.OpenAsync())
+        {
+            subject = (await connection.ExecuteScalarAsync<string>("""
+                SELECT cuenta.sujeto_externo FROM dbo.cuentas cuenta JOIN dbo.ambitos_perfil perfil ON perfil.cuenta_id = cuenta.id
+                 WHERE perfil.centro_id = @centerId AND perfil.perfil_codigo = 'ENFERMERIA'
+                """, new { centerId = _centerId }))!;
+        }
+
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                ResidentsFlowTests.FailMethod<IAttendanceStore>(services, nameof(IAttendanceStore.ReadCenterAsync))))
+            .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(failing, subject)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await failing.GetAsync("/ProfileScope/Select")).StatusCode);
+        var unreadHome = WebUtility.HtmlDecode(await failing.GetStringAsync("/Enfermeria"));
+        Assert.Contains("data-asistencia-no-disponible", unreadHome);
+        Assert.DoesNotContain("data-asistencia-solo-consulta", unreadHome);
+        var blocked = await failing.GetAsync("/Asistencia");
+        Assert.Equal(HttpStatusCode.Redirect, blocked.StatusCode);
+        Assert.Equal("/", blocked.Headers.Location!.OriginalString);
+        Assert.Contains(ResidApp.Web.Security.UnreadCenterData.TypeBlocked, WebUtility.HtmlDecode(await failing.GetStringAsync("/")));
+    }
 }

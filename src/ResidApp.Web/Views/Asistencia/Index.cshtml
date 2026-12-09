@@ -60,11 +60,18 @@
     @if (Model.Profile == SystemProfile.Administracion)
     {
         <a class="btn btn-outline-primary btn-lg" asp-action="Seguimiento">Lista de seguimiento</a>
-        <a class="btn btn-outline-secondary btn-lg" asp-action="Ajustes">Ajustes</a>
+        @if (!Model.ServiceEnded)
+        {
+            <a class="btn btn-outline-secondary btn-lg" asp-action="Ajustes">Ajustes</a>
+        }
     }
 </div>
 
-@if (!Model.Active)
+@if (Model.ServiceEnded)
+{
+    <div class="alert alert-warning" role="status" data-asistencia-solo-consulta>El centro ya no ofrece Centro de Día: esta asistencia es solo de consulta. Puedes ver lo que quedó anotado, pero no anotar ni cambiar nada.</div>
+}
+else if (!Model.Active)
 {
     <div class="alert alert-warning" role="status">La asistencia está desactivada: puedes consultar lo ya anotado, pero no anotar días nuevos. Administración puede activarla en Ajustes.</div>
 }
@@ -82,7 +89,7 @@
 
 @if (Model.Entries.Count == 0)
 {
-    <div class="alert alert-info" role="status">No hay personas que anotar en tu ámbito.</div>
+    <div class="alert alert-info" role="status">@(Model.ServiceEnded ? "No hay nada anotado ese día en tu ámbito." : "No hay personas que anotar en tu ámbito.")</div>
 }
 else
 {

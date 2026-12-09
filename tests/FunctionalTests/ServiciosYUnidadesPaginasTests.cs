@@ -394,6 +394,110 @@ public class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : IClassFixtu
         Assert.DoesNotContain("data-formulario-tipo-unidad", unknown);
     }
 
+    private static List<KeyValuePair<string, string>> ScheduleFields(int version, string residenceHour, string residenceMargin, string dayHour = "18:00", string dayMargin = "30", string frequency = "Semanal") =>
+    [
+        new("Form.Version", version.ToString()), new("Form.ResumenFrecuencia", frequency),
+        new("Form.Servicios[0].Servicio", "Residencia"), new("Form.Servicios[0].HoraPublicacion", residenceHour), new("Form.Servicios[0].MargenMinutos", residenceMargin),
+        new("Form.Servicios[1].Servicio", "CentroDeDia"), new("Form.Servicios[1].HoraPublicacion", dayHour), new("Form.Servicios[1].MargenMinutos", dayMargin),
+    ];
+
+    [Fact]
+    public async Task Con_dos_servicios_el_horario_de_los_comunicados_es_uno_por_servicio_se_guarda_con_historial_y_un_conflicto_no_sobrescribe()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+        var single = await GetAsync(admin, "/Administracion/HorarioComunicados");
+
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var page = await GetAsync(admin, "/Administracion/HorarioComunicados");
+        var suggested = await GetAsync(admin, "/Administracion/HorarioComunicados?sugeridos=true");
+
+        // Con un solo servicio, la pantalla de siempre; con dos, una tarjeta por servicio con su horario de partida, sin tocar el del otro.
+        Assert.DoesNotContain("data-horario-por-servicio", single);
+        Assert.Contains("data-horario-por-servicio", page);
+        Assert.Matches(new Regex("data-servicio-horario=\"Residencia\".*?name=\"Form.Servicios\\[0\\].HoraPublicacion\"[^>]*value=\"19:00\".*?name=\"Form.Servicios\\[0\\].MargenMinutos\"[^>]*value=\"60\"", RegexOptions.Singleline), page);
+        Assert.Matches(new Regex("data-servicio-horario=\"CentroDeDia\".*?name=\"Form.Servicios\\[1\\].HoraPublicacion\"[^>]*value=\"18:00\".*?name=\"Form.Servicios\\[1\\].MargenMinutos\"[^>]*value=\"30\"", RegexOptions.Singleline), page);
+        Assert.Contains("la misma para todo el centro", page);
+        Assert.Contains("Este centro sigue con el horario sugerido de cada servicio.", page);
+        Assert.Contains("Aquí tienes el horario sugerido de cada servicio", suggested);
+
+        var saved = await PostAsync(admin, "/Administracion/HorarioComunicados", "/Administracion/HorarioComunicadosServicios", ScheduleFields(0, "20:00", "90"));
+        Assert.Contains("Horario de los comunicados guardado.", saved);
+        Assert.Matches(new Regex("data-servicio-horario=\"Residencia\".*?name=\"Form.Servicios\\[0\\].HoraPublicacion\"[^>]*value=\"20:00\".*?value=\"90\"", RegexOptions.Singleline), saved);
+        Assert.Contains("Residencia:", saved);
+        Assert.Contains("19:00, 60 min y resumen semanal", saved);
+        Assert.Contains("→ 20:00, 90 min y resumen semanal", saved);
+        Assert.DoesNotContain("Centro de Día:", saved.Split("data-historial-horario")[1]);
+        Assert.Equal(1, await CountAsync("SELECT COUNT(*) FROM dbo.comunicados_horario_centro_historial WHERE centro_id = @centerId AND servicio_codigo = 'RESIDENCIA'", new { centerId }));
+
+        // Otra persona abrió la pantalla antes de ese cambio: no se sobrescribe, se dice y lo escrito se conserva.
+        var stale = await PostAsync(admin, "/Administracion/HorarioComunicados", "/Administracion/HorarioComunicadosServicios", ScheduleFields(0, "21:00", "45"));
+        Assert.Contains("Otra persona ha cambiado el horario o los servicios del centro", stale);
+        Assert.Contains("value=\"21:00\"", stale);
+        Assert.Equal(1, await CountAsync("SELECT COUNT(*) FROM dbo.comunicados_horario_centro WHERE centro_id = @centerId AND servicio_codigo = 'RESIDENCIA' AND hora_publicacion = '20:00'", new { centerId }));
+
+        // Una hora o un margen fuera de rango no guardan nada.
+        var invalid = await PostAsync(admin, "/Administracion/HorarioComunicados", "/Administracion/HorarioComunicadosServicios", ScheduleFields(1, "20:00", "5000"));
+        Assert.DoesNotContain("REDIRECT:", invalid);
+        Assert.Equal(1, await CountAsync("SELECT COUNT(*) FROM dbo.comunicados_horario_centro_historial WHERE centro_id = @centerId", new { centerId }));
+    }
+
+    [Fact]
+    public async Task Con_la_lectura_del_horario_por_servicio_fallando_la_pantalla_lo_dice_y_no_ofrece_guardar()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var subject = $"b2-admin-{suffix}";
+        var admin = await LoginAsync(subject);
+        var client = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddScoped<IFamilyCommunicationScheduleRepository>(provider =>
+        {
+            var proxy = DispatchProxy.Create<IFamilyCommunicationScheduleRepository, FailingMethod>();
+            var settings = (FailingMethod)(object)proxy;
+            settings.Target = new SqlFamilyCommunicationScheduleRepository(provider.GetRequiredService<SqlConnectionFactory>());
+            settings.Method = nameof(IFamilyCommunicationScheduleRepository.ReadByServiceAsync);
+            return proxy;
+        }))).CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(client, subject)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/ProfileScope/Select")).StatusCode);
+
+        var readable = await GetAsync(admin, "/Administracion/HorarioComunicados");
+        var unread = await GetAsync(client, "/Administracion/HorarioComunicados");
+
+        Assert.Contains("data-horario-por-servicio", readable);
+        Assert.Contains("data-horario-no-disponible", unread);
+        Assert.DoesNotContain("data-horario-por-servicio", unread);
+        Assert.DoesNotContain("Guardar", unread);
+        Assert.DoesNotContain("Este centro sigue con el horario sugerido", unread);
+    }
+
+    [Fact]
+    public async Task Si_tras_un_guardado_rechazado_no_se_puede_releer_el_horario_por_servicio_se_dice_y_no_se_ofrece_guardar()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var subject = $"b2-admin-{suffix}";
+        var client = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddScoped<IFamilyCommunicationScheduleRepository>(provider =>
+        {
+            var proxy = DispatchProxy.Create<IFamilyCommunicationScheduleRepository, FailingMethod>();
+            var settings = (FailingMethod)(object)proxy;
+            settings.Target = new SqlFamilyCommunicationScheduleRepository(provider.GetRequiredService<SqlConnectionFactory>());
+            settings.Method = nameof(IFamilyCommunicationScheduleRepository.ReadByServiceAsync);
+            return proxy;
+        }))).CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(client, subject)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/ProfileScope/Select")).StatusCode);
+
+        // Un margen fuera de rango se rechaza; al volver a mostrar la pantalla la lectura falla: no se finge un formulario ni un horario.
+        var page = await PostAsync(client, "/Administracion/Estructura", "/Administracion/HorarioComunicadosServicios", ScheduleFields(0, "20:00", "5000"));
+
+        Assert.DoesNotContain("REDIRECT:", page);
+        Assert.Contains("data-horario-no-disponible", page);
+        Assert.DoesNotContain("data-horario-por-servicio", page);
+    }
+
     [Fact]
     public async Task Quien_no_es_Plataforma_no_llega_a_las_acciones_de_servicios_y_unidades()
     {

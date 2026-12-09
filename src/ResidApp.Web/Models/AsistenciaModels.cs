@@ -5,10 +5,10 @@ using ResidApp.Shared;
 namespace ResidApp.Web.Models;
 
 /// <summary>La lista de un día. <paramref name="Error"/> es el motivo por el que no hay lista (función apagada, sin acceso).</summary>
-public sealed record AsistenciaDiaViewModel(DateOnly Day, DateOnly Today, IReadOnlyList<AttendanceDayEntry> Entries, SystemProfile Profile, string? Error, bool Active = true)
+public sealed record AsistenciaDiaViewModel(DateOnly Day, DateOnly Today, IReadOnlyList<AttendanceDayEntry> Entries, SystemProfile Profile, string? Error, bool Active = true, bool ServiceEnded = false)
 {
     public bool CanRecord => Active && AttendanceRules.CanRecord(Profile);
-    public bool CanManage => AttendanceRules.CanManageAbsences(Profile);
+    public bool CanManage => !ServiceEnded && AttendanceRules.CanManageAbsences(Profile);
     public bool CanSeeNote => AttendanceRules.CanReadNote(Profile);
 }
 
@@ -84,3 +84,6 @@ public static class AsistenciaDisplay
 
     public static string Date(DateOnly day) => day.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.GetCultureInfo("es-ES"));
 }
+
+/// <summary>La tarjeta «Asistencia (solo consulta)» del Inicio: las columnas que ocupa en su rejilla y si su título es el grande (Administración) o el de las fichas pequeñas.</summary>
+public sealed record AsistenciaTarjetaModel(string Columnas, bool Grande);

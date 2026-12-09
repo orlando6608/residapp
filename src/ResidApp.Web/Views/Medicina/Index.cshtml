@@ -79,7 +79,7 @@
             </div>
         </a>
     </div>
-    @if (ResidApp.Domain.Platform.CurrentCenterService.IsDayCenter)
+    @if (ResidApp.Domain.Platform.CurrentCenterService.Offers(ResidApp.Domain.Platform.CenterServiceType.CentroDeDia))
     {
         <div class="col-6 col-lg-4">
             <a asp-controller="Asistencia" asp-action="Index" class="card text-decoration-none h-100">
@@ -90,6 +90,7 @@
             </a>
         </div>
     }
+    <partial name="_AsistenciaSoloConsulta" model='new ResidApp.Web.Models.AsistenciaTarjetaModel("col-6 col-lg-4", false)' />
     <div class="col-6 col-lg-4">
         <a asp-action="Comunicaciones" class="card text-decoration-none h-100">
             <div class="card-body">

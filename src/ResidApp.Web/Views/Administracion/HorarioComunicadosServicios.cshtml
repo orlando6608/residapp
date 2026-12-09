@@ -1,0 +1,135 @@
+@using ResidApp.Domain.Enfermeria
+@using ResidApp.Domain.Platform
+@using ResidApp.Web.Models
+@model HorarioPorServicioViewModel
+@* B3a (ADR 0020, punto 18): el horario de los comunicados con más de un servicio. Una tarjeta por servicio con su hora y su margen, y una sola frecuencia de resumen para el centro. Si no se ha podido leer, el aviso lo dice y no se ofrece guardar. *@
+@{
+    ViewData["Title"] = "Horario de los comunicados";
+    var typeUnread = ResidApp.Web.Security.UnreadCenterData.TypeUnread(Context);
+    string ResumenLabel(FamilyCommunicationSummaryFrequency frequency) => frequency == FamilyCommunicationSummaryFrequency.Diaria ? "diario" : "semanal";
+    string Suggested(CenterServiceType service)
+    {
+        var suggested = FamilyCommunicationScheduleSettings.SuggestedFor(service);
+        return $"{CenterServiceTypeDisplay.Label(service)}: {suggested.PublicationTime:HH:mm} y {suggested.MarginMinutes} minutos";
+    }
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">Administración</a></li>
+        <li class="breadcrumb-item"><a asp-action="Comunicados">Comunicados a la familia</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Horario</li>
+    </ol>
+</nav>
+
+<h1 class="h3">Horario de los comunicados a la familia</h1>
+<p class="text-muted">
+    Quien prepara un comunicado lo aprueba al guardarlo. El comunicado se publica a la hora que fijes aquí para <strong>el servicio de la persona</strong>, siempre que al guardarlo falte al menos el
+    margen (el tiempo mínimo para corregir errores); si no, se publica a esa hora del día siguiente. Hasta que se publica se puede corregir.
+    @if (typeUnread)
+    {
+        <text>No se ha podido cargar el horario sugerido, que depende del servicio. Vuelve a intentarlo.</text>
+    }
+    else
+    {
+        <text>El horario de partida es el sugerido de cada servicio (@Suggested(CenterServiceType.Residencia); @Suggested(CenterServiceType.CentroDeDia)).</text>
+    }
+    Un cambio de hora o de margen solo vale para los comunicados que se guarden a partir de entonces: los que ya están guardados conservan su hora. La frecuencia del resumen es la misma para todo el centro.
+</p>
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <div class="alert alert-success" role="status">@mensaje</div>
+}
+<div asp-validation-summary="All" class="text-danger"></div>
+
+@if (Model.View is null)
+{
+    <div class="alert alert-warning" role="status" data-horario-no-disponible>No se puede mostrar el horario.</div>
+}
+else
+{
+    @if (Model.RestoredDefaults)
+    {
+        <div class="alert alert-info" role="status">Aquí tienes el horario sugerido de cada servicio. No se guarda hasta que pulses «Guardar».</div>
+    }
+
+    <form asp-action="HorarioComunicadosServicios" method="post" data-horario-por-servicio>
+        <input type="hidden" name="Form.Version" value="@Model.Form.Version" />
+        <div class="row g-3 mb-3">
+            @for (var i = 0; i < Model.Form.Servicios.Count; i++)
+            {
+                var entry = Model.Form.Servicios[i];
+                <div class="col-12 col-lg-6">
+                    <fieldset class="card h-100" data-servicio-horario="@entry.Servicio">
+                        <div class="card-body">
+                            <legend class="h5 card-title float-none w-auto">@CenterServiceTypeDisplay.Label(entry.Servicio)</legend>
+                            <input type="hidden" name="Form.Servicios[@i].Servicio" value="@entry.Servicio" />
+                            <div class="row g-3">
+                                <div class="col-12 col-sm-6">
+                                    <label for="Form_Servicios_@(i)__HoraPublicacion" class="form-label">Hora de publicación</label>
+                                    <input id="Form_Servicios_@(i)__HoraPublicacion" name="Form.Servicios[@i].HoraPublicacion" type="time" class="form-control form-control-lg"
+                                           value="@entry.HoraPublicacion?.ToString("HH:mm")" />
+                                    <span asp-validation-for="Form.Servicios[i].HoraPublicacion" class="text-danger"></span>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label for="Form_Servicios_@(i)__MargenMinutos" class="form-label">Margen (minutos)</label>
+                                    <input id="Form_Servicios_@(i)__MargenMinutos" name="Form.Servicios[@i].MargenMinutos" type="number" min="0" max="@FamilyCommunicationScheduleSettings.MaxMarginMinutes"
+                                           class="form-control form-control-lg" inputmode="numeric" value="@entry.MargenMinutos" />
+                                    <div class="form-text">De 0 a @FamilyCommunicationScheduleSettings.MaxMarginMinutes minutos (1 h = 60).</div>
+                                    <span asp-validation-for="Form.Servicios[i].MargenMinutos" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </fieldset>
+                </div>
+            }
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-md-6">
+                <label asp-for="Form.ResumenFrecuencia" class="form-label">Frecuencia del resumen (la misma para todo el centro)</label>
+                <select asp-for="Form.ResumenFrecuencia" class="form-select form-select-lg" asp-items="Html.GetEnumSelectList<FamilyCommunicationSummaryFrequency>()"></select>
+                <div class="form-text">
+                    Cada cuánto ve la familia, además de los comunicados de siempre, un resumen de los publicados en ese tiempo. El resumen se corta a la hora de
+                    publicación de la persona: el diario, cada día; el semanal, el domingo. Si en ese tiempo no se publicó nada, no hay resumen.
+                </div>
+                <span asp-validation-for="Form.ResumenFrecuencia" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="d-grid d-md-flex justify-content-md-end gap-2">
+            @if (!typeUnread)
+            {
+                <a asp-action="HorarioComunicados" asp-route-sugeridos="true" class="btn btn-outline-secondary btn-lg">Ver el horario sugerido</a>
+            }
+            <button type="submit" class="btn btn-primary btn-lg">Guardar</button>
+        </div>
+    </form>
+
+    <h2 class="h5 mt-4">Historial de cambios</h2>
+    @if (Model.View.History.Count == 0)
+    {
+        <p class="estado-vacio">Este centro sigue con el horario sugerido de cada servicio.</p>
+    }
+    else
+    {
+        <ul class="list-group" data-historial-horario>
+            @foreach (var change in Model.View.History)
+            {
+                <li class="list-group-item">
+                    <div>
+                        <span class="fw-semibold">@(change.Service is { } service ? CenterServiceTypeDisplay.Label(service) : "Antes del segundo servicio"):</span>
+                        @change.Previous.PublicationTime.ToString("HH:mm"), @change.Previous.MarginMinutes min y resumen @ResumenLabel(change.Previous.SummaryFrequency)
+                        → @change.New.PublicationTime.ToString("HH:mm"), @change.New.MarginMinutes min y resumen @ResumenLabel(change.New.SummaryFrequency)
+                    </div>
+                    <div class="small text-body-secondary">
+                        @CenterTime.Local(change.ChangedAt).ToString("dd/MM/yyyy HH:mm") · Administración@(change.ChangedByCurrentAccount ? " · tú" : "")
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+}
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

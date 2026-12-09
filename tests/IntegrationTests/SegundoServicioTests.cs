@@ -487,6 +487,79 @@ public class SegundoServicioTests
             """, new { mixed.Center.CenterId }));
     }
 
+    private static FamilyCommunicationScheduleApplicationService Schedules(SeededProfile admin) => new(
+        new AdministrationAccessResolver(new SqlProfileScopeDirectoryProvider(TestDatabase.ConnectionFactory), new FixedIdentity(admin.ExternalSubject)),
+        new SqlFamilyCommunicationScheduleRepository(TestDatabase.ConnectionFactory));
+
+    private static SaveFamilyCommunicationSchedulesCommand SaveSchedules(
+        SeededProfile admin, int version, (CenterServiceType Service, int Hour, int Margin)[] services, FamilyCommunicationSummaryFrequency frequency = FamilyCommunicationSummaryFrequency.Semanal) =>
+        new(admin.ProfileScopeId, admin.CenterId, version, services.Select(s => new ServiceScheduleInput(s.Service, new TimeOnly(s.Hour, 0), s.Margin)).ToList(), frequency);
+
+    [Fact]
+    public async Task El_horario_por_servicio_se_lee_y_se_guarda_con_version_historial_por_servicio_y_una_sola_frecuencia()
+    {
+        var mixed = await CreateMixedAsync();
+        var admin = await StaffAsync(SystemProfile.Administracion, mixed.Center.CenterId, mixed.Center.AccountId, mixed.Center.UnitId, mixed.ResidenceUnitId);
+        var schedules = Schedules(admin);
+
+        var initial = (await schedules.ReadByServiceAsync(admin.ProfileScopeId, admin.CenterId)).Value!;
+        Assert.Equal([CenterServiceType.Residencia, CenterServiceType.CentroDeDia], initial.Services.Select(s => s.Service));
+        Assert.Equal(FamilyCommunicationScheduleSettings.Default, initial.Services[0].Settings);
+        Assert.Equal(FamilyCommunicationScheduleSettings.DayCenterDefault, initial.Services[1].Settings);
+        Assert.Empty(initial.History);
+        Assert.Equal(0, initial.Version);
+
+        // Solo cambia un servicio: una fila de historial, con su servicio, y el otro horario queda como estaba.
+        var first = await schedules.SaveByServiceAsync(SaveSchedules(admin, 0, [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.CentroDeDia, 18, 30)]));
+        Assert.Equal(1, first.Value);
+        // Sin cambios no se anota nada ni sube la versión.
+        var unchanged = await schedules.SaveByServiceAsync(SaveSchedules(admin, 1, [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.CentroDeDia, 18, 30)]));
+        Assert.Equal(1, unchanged.Value);
+        // La frecuencia es una por centro: cambiarla escribe una fila de historial por servicio.
+        var second = await schedules.SaveByServiceAsync(SaveSchedules(admin, 1, [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.CentroDeDia, 18, 30)], FamilyCommunicationSummaryFrequency.Diaria));
+        Assert.Equal(3, second.Value);
+
+        var view = (await schedules.ReadByServiceAsync(admin.ProfileScopeId, admin.CenterId)).Value!;
+        Assert.Equal(3, view.Version);
+        Assert.Equal(FamilyCommunicationSummaryFrequency.Diaria, view.SummaryFrequency);
+        Assert.All(view.Services, s => Assert.Equal(FamilyCommunicationSummaryFrequency.Diaria, s.Settings.SummaryFrequency));
+        Assert.Equal(new TimeOnly(20, 0), view.Services[0].Settings.PublicationTime);
+        Assert.Equal(new TimeOnly(18, 0), view.Services[1].Settings.PublicationTime);
+        Assert.Equal(3, view.History.Count);
+        Assert.Equal("CENTRO_DE_DIA;RESIDENCIA;RESIDENCIA", string.Join(';', view.History.Select(h => h.Service!.Value.ToCode()).Order()));
+        Assert.Equal(2, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE centro_id = @CenterId AND accion_codigo = 'FAMILY_SCHEDULE_UPDATE'", new { mixed.Center.CenterId }));
+    }
+
+    [Fact]
+    public async Task El_horario_por_servicio_rechaza_una_version_vieja_servicios_que_no_son_los_vigentes_un_centro_de_un_servicio_y_a_quien_no_es_Administracion()
+    {
+        var mixed = await CreateMixedAsync();
+        var admin = await StaffAsync(SystemProfile.Administracion, mixed.Center.CenterId, mixed.Center.AccountId, mixed.Center.UnitId, mixed.ResidenceUnitId);
+        var nurse = await StaffAsync(SystemProfile.Enfermeria, mixed.Center.CenterId, mixed.Center.AccountId, mixed.Center.UnitId, mixed.ResidenceUnitId);
+        var schedules = Schedules(admin);
+        (CenterServiceType, int, int)[] both = [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.CentroDeDia, 18, 30)];
+
+        Assert.Equal(1, (await schedules.SaveByServiceAsync(SaveSchedules(admin, 0, both))).Value);
+        var stale = await schedules.SaveByServiceAsync(SaveSchedules(admin, 0, [(CenterServiceType.Residencia, 21, 90), (CenterServiceType.CentroDeDia, 18, 30)]));
+        Assert.Equal(ApplicationFailureCode.Conflict, stale.Error!.Code);
+
+        foreach (var invalid in new (CenterServiceType, int, int)[][] { [(CenterServiceType.Residencia, 20, 90)], [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.Residencia, 21, 90)], [] })
+        {
+            var result = await schedules.SaveByServiceAsync(SaveSchedules(admin, 1, invalid));
+            Assert.False(result.Ok);
+        }
+
+        Assert.False((await Schedules(nurse).ReadByServiceAsync(nurse.ProfileScopeId, nurse.CenterId)).Ok);
+        Assert.False((await Schedules(nurse).SaveByServiceAsync(SaveSchedules(nurse, 1, both))).Ok);
+
+        // Un centro con un solo servicio no usa esta pantalla.
+        var single = await DayCenterFixture.CreateAsync(CenterServiceType.CentroDeDia);
+        var singleAdmin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, CenterId.From(single.CenterId), UnitId.From(single.UnitId));
+        var read = await Schedules(singleAdmin).ReadByServiceAsync(singleAdmin.ProfileScopeId, singleAdmin.CenterId);
+        Assert.Equal(ApplicationFailureCode.Conflict, read.Error!.Code);
+        Assert.Contains("ofrece un solo servicio", read.Error.Message);
+    }
+
     public static TheoryData<string> PlatformProcedures => new() { "anadir_servicio_centro", "quitar_servicio_centro", "crear_unidad_plataforma", "corregir_tipo_unidad" };
 
     /// <summary>Llama a uno de los cuatro procedimientos con el ámbito de la sesión y la cuenta indicados, y devuelve el número de error.</summary>
