@@ -10,7 +10,11 @@ public sealed record PlatformAccess(Guid ProfileScopeId, AccountId AccountId);
 
 /// <summary>Un centro del sistema distinto del reservado. UnitCount cuenta todas sus unidades, activas o no.</summary>
 public sealed record PlatformCenterSummary(
-    CenterId CenterId, string Code, string Name, bool Active, int UnitCount, DateTimeOffset CreatedAt, CenterServiceType? ServiceType);
+    CenterId CenterId, string Code, string Name, bool Active, int UnitCount, DateTimeOffset CreatedAt, IReadOnlyList<CenterServiceType> Services)
+{
+    /// <summary>El servicio si el centro tiene uno solo; nulo si tiene varios o ninguno.</summary>
+    public CenterServiceType? ServiceType => Services is [var only] ? only : null;
+}
 
 /// <summary>Lectura de los centros para el operador de plataforma. Solo trae datos del centro, nunca de residentes.</summary>
 public interface IPlatformCenterDirectory
@@ -55,5 +59,5 @@ public sealed record PlatformMultiCenterAccount(
     AccountId AccountId, string Subject, string? DisplayName, bool Active, bool HasPassword, DateTime? LiveInvitationExpiresAt,
     IReadOnlyList<PlatformAccountScope> Scopes);
 
-/// <summary>Un perfil vigente de una cuenta en un centro. ServiceType es el tipo de servicio del centro (ADR 0017); null en el centro reservado de Plataforma, que no es un servicio.</summary>
-public sealed record PlatformAccountScope(string CenterName, SystemProfile Profile, CenterServiceType? ServiceType = null);
+/// <summary>Un perfil vigente de una cuenta en un centro. Services son los servicios del centro (ADR 0017 y 0020); vacío o nulo en el centro reservado de Plataforma, que no es un servicio.</summary>
+public sealed record PlatformAccountScope(string CenterName, SystemProfile Profile, IReadOnlyList<CenterServiceType>? Services = null);

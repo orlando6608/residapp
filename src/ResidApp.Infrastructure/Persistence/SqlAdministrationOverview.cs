@@ -28,11 +28,11 @@ public sealed class SqlAdministrationOverview(SqlConnectionFactory connections) 
         """;
 
     /// <summary>Ubicación pendiente (CJ, tercera 4.1): sin habitación, o sin cama en una unidad que tiene camas configuradas (en las que no tienen,
-    /// la cama es opcional). Nunca en un Centro de Día (ADR 0017, fase 2): no tiene habitaciones que asignar. Alias scoped.</summary>
+    /// la cama es opcional). Solo en unidades de residencia (ADR 0020, punto 22): un Centro de Día no tiene habitaciones que asignar. Alias scoped.</summary>
     internal const string LocationPending = """
         EXISTS (SELECT 1 FROM dbo.intervalos_ubicacion_residente location
                  WHERE location.residente_id = scoped.ResidentId AND location.centro_id = @CenterId AND location.vigente_hasta IS NULL
-                   AND NOT EXISTS (SELECT 1 FROM dbo.servicios_centro service WHERE service.centro_id = @CenterId AND service.servicio_codigo = N'CENTRO_DE_DIA')
+                   AND EXISTS (SELECT 1 FROM dbo.unidades location_unit WHERE location_unit.id = location.unidad_id AND location_unit.centro_id = @CenterId AND location_unit.tipo_de_servicio = N'RESIDENCIA')
                    AND (location.habitacion_id IS NULL
                         OR (location.plaza_id IS NULL
                             AND EXISTS (SELECT 1 FROM dbo.plazas place

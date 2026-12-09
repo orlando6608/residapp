@@ -1,6 +1,7 @@
 using System.Globalization;
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
+using ResidApp.Domain.Platform;
 using ResidApp.Domain.Residents;
 
 namespace ResidApp.Web.Models;
@@ -74,7 +75,13 @@ public sealed record DonutChart(int Occupied, int Places)
 public sealed record AdministrationPanelViewModel(
     DashboardPeriod Period, DateTime GeneratedAt, DashboardOccupancy? Occupancy, DashboardMovements? Movements,
     IReadOnlyList<DashboardAppointmentBucket>? Appointments, IReadOnlyList<DashboardAuthorizationBucket>? Authorizations,
-    AdministrationOverview? Overview, AdministrationCommunicationsSummary? Communications, bool DayCenter = false, bool TypeUnread = false);
+    AdministrationOverview? Overview, AdministrationCommunicationsSummary? Communications, bool DayCenter = false, bool TypeUnread = false)
+{
+    /// <summary>Un ámbito de un centro con los dos servicios que solo tiene unidades de Centro de Día no tiene plazas de las que hablar (ADR 0020, punto 22): no se enseña la ocupación.</summary>
+    public bool OnlyDayUnits => Occupancy is { } occupancy && CurrentCenterService.Services.Count > 1 && occupancy.Units.Count > 0 && !occupancy.ResidenceOnly.Units.Any();
+
+    public bool ShowOccupancy => !DayCenter && !TypeUnread && !OnlyDayUnits;
+}
 
 /// <summary>Cómo se escribe el cuadro de mando: las cifras con su variación y los datos de cada gráfico.</summary>
 public static class AdministrationPanelDisplay
@@ -138,7 +145,7 @@ public static class AdministrationPanelDisplay
     public static IReadOnlyList<StatCard> Cards(AdministrationPanelViewModel model)
     {
         List<StatCard> cards = [ResidentsCard(model), AdmissionsCard(model), DischargesCard(model), AppointmentsCard(model), CommunicationsCard(model)];
-        if (!model.DayCenter && !model.TypeUnread)
+        if (model.ShowOccupancy)
         {
             cards.Insert(1, OccupancyCard(model));
         }
@@ -161,7 +168,8 @@ public static class AdministrationPanelDisplay
     private static StatCard OccupancyCard(AdministrationPanelViewModel model)
     {
         const string title = "Ocupación";
-        if (model.Occupancy is not { } occupancy)
+        // Solo las unidades de residencia: un Centro de Día no tiene plazas (ADR 0020, punto 22).
+        if (model.Occupancy?.ResidenceOnly is not { } occupancy)
         {
             return StatCard.Missing(title);
         }

@@ -2,7 +2,7 @@
 @model ResidentListViewModel
 @*
     ENF-17/MED-19: buscar por nombre y filtrar por estado basal y unidad. Formulario GET a la acción en curso
-    (Enfermería o Medicina), así que el filtro queda en la URL. La unidad solo se ofrece si hay más de una.
+    (Enfermería o Medicina), así que el filtro queda en la URL. La unidad solo se ofrece si hay más de una, y el servicio, si hay personas de más de uno (ADR 0020, punto 21).
 *@
 <form method="get" asp-action="Residentes" role="search" class="card mb-3">
     <div class="card-body">
@@ -31,6 +31,19 @@
                         @foreach (var unit in Model.Units)
                         {
                             <option value="@unit.Id" selected="@(Model.Filter.Unidad == unit.Id)">@unit.Name</option>
+                        }
+                    </select>
+                </div>
+            }
+            @if (Model.ServiceFilterOffered)
+            {
+                <div class="col-12 col-md-3">
+                    <label for="filtro-servicio" class="form-label">Servicio</label>
+                    <select id="filtro-servicio" name="servicio" class="form-select form-select-lg">
+                        <option value="">Todos</option>
+                        @foreach (var service in Model.Services!)
+                        {
+                            <option value="@service" selected="@(Model.Filter.Servicio == service)">@ResidApp.Web.Models.CenterServiceTypeDisplay.Label(service)</option>
                         }
                     </select>
                 </div>

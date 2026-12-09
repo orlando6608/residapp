@@ -228,7 +228,7 @@ public sealed class SqlAccessInvitationRepository(SqlConnectionFactory connectio
         }, transaction, cancellationToken: ct));
         return new IssuedAccessInvitation(
             kind, account.Subject, account.DisplayName, account.CenterName, expiresAt,
-            CenterServiceCodes.Single(account.ServiceTypeCode));
+            CenterServiceCodes.Parse(account.ServiceTypeCode));
     }
 
     private static DateTimeOffset Utc(DateTime now) => new(DateTime.SpecifyKind(now, DateTimeKind.Utc));

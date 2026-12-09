@@ -49,4 +49,4 @@ public sealed record PlatformModuleChange(
     ModuleDisableReason? DisableReason, DateTimeOffset RequestReceivedAt, ModuleRequestChannel Channel, string RequestReference, DateTimeOffset ChangedAt);
 
 /// <summary>Un módulo cuya última alta vence (o venció sin renovarse) en el periodo consultado.</summary>
-public sealed record PlatformExpiringModule(CenterId CenterId, string CenterName, string ModuleCode, DateOnly ValidUntil, CenterServiceType? ServiceType);
+public sealed record PlatformExpiringModule(CenterId CenterId, string CenterName, string ModuleCode, DateOnly ValidUntil, IReadOnlyList<CenterServiceType> Services);

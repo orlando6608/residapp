@@ -61,6 +61,31 @@ internal static class DayCenterFixture
         return new Day(centerId, admin, resident, unit, adminSubject);
     }
 
+    /// <summary>Añade a un centro de un servicio el otro servicio, como lo haría Plataforma (constancia incluida), con una unidad de ese servicio; devuelve la unidad.</summary>
+    public static async Task<Guid> AddOtherServiceWithUnitAsync(Guid centerId, CenterServiceType service)
+    {
+        var accountId = Guid.NewGuid();
+        var scopeId = Guid.NewGuid();
+        var subject = $"test-otro-{Guid.NewGuid():N}"[..28];
+        var unitId = Guid.NewGuid();
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.cuentas (id, sujeto_externo, nombre_visible, estado, creado_en) VALUES (@accountId, @subject, N'Operador de servicios', 'ACTIVE', SYSUTCDATETIME());
+                INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+                VALUES (@scopeId, @accountId, @platform, 'PLATAFORMA', 'ACTIVE', SYSUTCDATETIME(), @accountId)
+                """, new { accountId, subject, scopeId, platform = PlatformCenter.Id });
+        }
+
+        using var asPlatform = await new SqlConnectionFactory(TestDatabase.ConnectionString, new FixedTenant(new TenantScope(subject, scopeId))).OpenAsync();
+        await asPlatform.ExecuteAsync("""
+            DECLARE @referencia NVARCHAR(40), @ahora DATETIME2(3) = DATEADD(MINUTE, -5, SYSUTCDATETIME());
+            EXEC dbo.anadir_servicio_centro @centerId, @service, N'CORREO', @ahora, @accountId, @referencia OUTPUT;
+            EXEC dbo.crear_unidad_plataforma @centerId, @unitId, @code, N'Unidad del otro servicio (ficticia)', @service, N'CORREO', @ahora, @accountId, @referencia OUTPUT;
+            """, new { centerId, accountId, unitId, service = service.ToCode(), code = $"otro-{Guid.NewGuid():N}"[..20] });
+        return unitId;
+    }
+
     /// <summary>Otro residente activo, sin habitación, en la unidad indicada.</summary>
     public static async Task<Guid> AddResidentAsync(Guid adminAccountId, Guid centerId, Guid unitId, string name) =>
         (await new SqlResidentRepository(TestDatabase.ConnectionFactory).CreateWithInitialLocationAsync(new CreateResidentInput(

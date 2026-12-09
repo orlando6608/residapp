@@ -1,5 +1,6 @@
 using Dapper;
 using ResidApp.Application.Ports;
+using ResidApp.Domain.Platform;
 using ResidApp.Domain.Residents;
 using ResidApp.Shared;
 
@@ -26,7 +27,8 @@ public sealed class SqlAssignedResidentDirectory(SqlConnectionFactory connection
             SELECT resident.id AS ResidentId, resident.nombre_visible AS DisplayName, unit.id AS UnitId, unit.nombre_visible AS UnitName,
                    CAST(CASE WHEN current_baseline.residente_id IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS TieneBasalVigente,
                    CAST(CASE WHEN closure_today.id IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS CerradoHoy,
-                   room.nombre_visible AS RoomName, place.nombre_visible AS PlaceName, photo.actualizada_en AS PhotoUpdatedAt
+                   room.nombre_visible AS RoomName, place.nombre_visible AS PlaceName, photo.actualizada_en AS PhotoUpdatedAt,
+                   unit.tipo_de_servicio AS ServiceCode
               FROM dbo.ambitos_perfil profile
               JOIN dbo.ambitos_perfil_unidad unit_scope ON unit_scope.ambito_perfil_id = profile.id
                    AND unit_scope.centro_id = profile.centro_id AND unit_scope.revocado_en IS NULL
@@ -56,13 +58,14 @@ public sealed class SqlAssignedResidentDirectory(SqlConnectionFactory connection
         return rows
             .Select(row => new AssignedResidentSummary(
                 ResidentId.From(row.ResidentId), row.DisplayName, UnitId.From(row.UnitId), row.UnitName,
-                row.TieneBasalVigente, row.CerradoHoy, row.RoomName, row.PlaceName, Utc(row.PhotoUpdatedAt)))
+                row.TieneBasalVigente, row.CerradoHoy, row.RoomName, row.PlaceName, Utc(row.PhotoUpdatedAt),
+                row.ServiceCode is { } code ? EnumCode.ParseCode<CenterServiceType>(code) : null))
             .ToList();
     }
 
     private sealed record Row(
         Guid ResidentId, string DisplayName, Guid UnitId, string? UnitName, bool TieneBasalVigente, bool CerradoHoy,
-        string? RoomName, string? PlaceName, DateTime? PhotoUpdatedAt);
+        string? RoomName, string? PlaceName, DateTime? PhotoUpdatedAt, string? ServiceCode);
 
     private static DateTimeOffset? Utc(DateTime? value) => value is { } at ? new(at, TimeSpan.Zero) : null;
 }

@@ -88,6 +88,7 @@ public sealed partial class AdministracionController
         return new TransferResidentViewModel(
             resident.ResidentId, resident.DisplayName, resident.UnitName, form,
             units.Ok ? units.Value!.Select(u => new SelectListItem(u.Name, u.UnitId.Value.ToString())).ToList() : null,
-            locations.Ok ? locations.Value : null);
+            locations.Ok ? locations.Value : null, resident.Service,
+            units.Ok ? units.Value!.Where(u => u.Service is not null).ToDictionary(u => u.UnitId.Value, u => u.Service!.Value) : null);
     }
 }

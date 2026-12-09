@@ -17,7 +17,7 @@
 
 <h1 class="h3 d-flex align-items-center gap-2 informe-impreso"><partial name="_Icono" model='"indicadores"' />Panel de gestión</h1>
 <p class="text-muted">
-    Cifras de gestión, sin nombres, calculadas al abrir la pantalla. Residentes, @(Model.DayCenter || Model.TypeUnread ? "" : "plazas, ")altas, bajas y autorizaciones son de las unidades de tu
+    Cifras de gestión, sin nombres, calculadas al abrir la pantalla. Residentes, @(!Model.ShowOccupancy ? "" : "plazas, ")altas, bajas y autorizaciones son de las unidades de tu
     ámbito; las citas y los comunicados se cuentan como en sus pantallas. Lo que hay que atender sigue en el <a asp-action="Index">Inicio de Administración</a>.
 </p>
 @* Solo si hay un error: vacío, el resumen de ASP.NET escribe un style en línea. *@
@@ -56,12 +56,12 @@
 {
     <div class="alert alert-danger" role="alert">No se ha podido comprobar el tipo de tu centro, así que no se enseña la ocupación. Vuelve a intentarlo.</div>
 }
-else if (!Model.DayCenter)
+else if (Model.ShowOccupancy)
 {
     <section class="card mb-3 grafico-bloque" aria-labelledby="ocupacion-actual">
         <div class="card-body">
             <h2 class="h5 card-title" id="ocupacion-actual">Ocupación actual</h2>
-            @if (Model.Occupancy is not { } occupancy)
+            @if (Model.Occupancy?.ResidenceOnly is not { } occupancy)
             {
                 <p class="text-body-secondary mb-0">@failed</p>
             }
@@ -79,7 +79,7 @@ else if (!Model.DayCenter)
     <section class="card mb-3 grafico-bloque" aria-labelledby="ocupacion-unidades">
         <div class="card-body">
             <h2 class="h5 card-title" id="ocupacion-unidades">Ocupación por unidad y edificio</h2>
-            @if (Model.Occupancy is not { } units)
+            @if (Model.Occupancy?.ResidenceOnly is not { } units)
             {
                 <p class="text-body-secondary mb-0">@failed</p>
             }

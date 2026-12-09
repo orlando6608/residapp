@@ -1,8 +1,9 @@
+@using ResidApp.Shared
 @using ResidApp.Web.Models
 @model TransferResidentViewModel
 @* El formulario de traslado, común a Administración y a Enfermería con permiso: cada uno pone su camino de migas y su título. *@
 <p class="text-muted">
-    Cambia al residente @ResidApp.Domain.Platform.CenterVocabulary.TransferChanges. Los episodios abiertos pasan a la unidad de
+    Cambia al residente @ResidApp.Domain.Platform.CenterVocabulary.TransferChangesOf(Model.Service). Los episodios abiertos pasan a la unidad de
     destino y la unidad de origen deja de verlos. Si tenía un borrador de basal a medias y cambia de unidad, el borrador se cancela y el basal
     se rehace en la unidad de destino. Los episodios cerrados no cambian de unidad.
 </p>
@@ -42,9 +43,26 @@
 
                 <div class="mb-3">
                     <label asp-for="Form.UnidadDestinoId" class="form-label"></label>
-                    <select asp-for="Form.UnidadDestinoId" class="form-select form-select-lg" asp-items="Model.Units"></select>
+                    <select asp-for="Form.UnidadDestinoId" class="form-select form-select-lg" asp-items="Model.Units" data-servicio-actual="@(Model.Service?.ToCode())"
+                            aria-describedby="@(Model.OffersServiceNotice ? "aviso-servicio" : null)">
+                    </select>
                     <span asp-validation-for="Form.UnidadDestinoId" class="text-danger"></span>
                 </div>
+                @if (Model.OffersServiceNotice)
+                {
+                    @* Informativo, no bloquea (ADR 0020, punto 9). Un aviso por servicio de destino; el script muestra el que toca al elegir la unidad, y aquí sale ya el de la unidad elegida. *@
+                    var selected = Model.Form.UnidadDestinoId ?? (Guid.TryParse(Model.Units.FirstOrDefault()?.Value, out var first) ? first : null);
+                    <div id="aviso-servicio" role="status" aria-live="polite" data-unidades-servicio="@string.Join(";", Model.UnitServices!.Select(u => u.Key + ":" + u.Value.ToCode()))">
+                        @foreach (var destination in Enum.GetValues<ResidApp.Domain.Platform.CenterServiceType>())
+                        {
+                            var notice = TransferTexts.ServiceChangeNotice(Model.Service!.Value, destination);
+                            if (notice is not null)
+                            {
+                                <div class="alert alert-info" data-aviso-destino="@destination.ToCode()" hidden="@(Model.DestinationService(selected) != destination)">@notice</div>
+                            }
+                        }
+                    </div>
+                }
                 @if (Model.Locations.Count > 0)
                 {
                     <div class="mb-3">

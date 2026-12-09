@@ -31,7 +31,7 @@ public sealed class SqlProfileScopeDirectoryProvider(SqlConnectionFactory connec
             .Select(row => new ActiveProfileScope(
                 row.ProfileScopeId, AccountId.From(row.AccountId), CenterId.From(row.CenterId), row.CenterName,
                 EnumCode.ParseCode<SystemProfile>(row.Profile), row.AccountDisplayName,
-                CenterServiceCodes.Single(row.ServiceTypeCode)))
+                CenterServiceCodes.Parse(row.ServiceTypeCode)))
             .ToList();
     }
 
@@ -40,7 +40,7 @@ public sealed class SqlProfileScopeDirectoryProvider(SqlConnectionFactory connec
     {
         using var connection = await connections.OpenAsync(ct);
         var rows = await connection.QueryAsync<UnitRow>(new CommandDefinition("""
-            SELECT unit.id AS UnitId, unit.nombre_visible AS Name
+            SELECT unit.id AS UnitId, unit.nombre_visible AS Name, unit.tipo_de_servicio AS ServiceCode
               FROM dbo.cuentas account
               JOIN dbo.ambitos_perfil profile ON profile.cuenta_id = account.id
                   AND profile.id = @ProfileScopeId AND profile.centro_id = @CenterId
@@ -54,7 +54,7 @@ public sealed class SqlProfileScopeDirectoryProvider(SqlConnectionFactory connec
             """, new { ExternalSubject = externalSubject, ProfileScopeId = profileScopeId, CenterId = centerId.Value },
             cancellationToken: ct));
 
-        return rows.Select(row => new ScopeUnit(UnitId.From(row.UnitId), row.Name)).ToList();
+        return rows.Select(row => new ScopeUnit(UnitId.From(row.UnitId), row.Name, row.ServiceCode is { } code ? EnumCode.ParseCode<CenterServiceType>(code) : null)).ToList();
     }
 
     public async Task<IReadOnlyList<string>> ListPermissionsAsync(
@@ -78,5 +78,5 @@ public sealed class SqlProfileScopeDirectoryProvider(SqlConnectionFactory connec
 
     private sealed record Row(Guid ProfileScopeId, Guid AccountId, Guid CenterId, string CenterName, string Profile, string? AccountDisplayName, string? ServiceTypeCode);
 
-    private sealed record UnitRow(Guid UnitId, string Name);
+    private sealed record UnitRow(Guid UnitId, string Name, string? ServiceCode);
 }

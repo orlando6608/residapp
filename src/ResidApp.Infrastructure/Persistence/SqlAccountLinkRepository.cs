@@ -52,7 +52,7 @@ public sealed class SqlAccountLinkRepository(SqlConnectionFactory connections) :
         transaction.Commit();
         return new IssuedAccountLink(
             center?.Name ?? string.Empty, profile, unitNames.GetValueOrDefault(id) ?? [], expiresAt,
-            center is null ? null : CenterServiceCodes.Single(center.ServiceTypeCode));
+            center is null ? null : CenterServiceCodes.Parse(center.ServiceTypeCode));
     }
 
     public async Task<IReadOnlyList<AccountLinkSummary>> ListOpenAsync(AccountAdministrationAccess access, DateTime now, CancellationToken ct = default)
@@ -115,7 +115,7 @@ public sealed class SqlAccountLinkRepository(SqlConnectionFactory connections) :
             "EXEC dbo.nombres_unidades_vinculacion @TokenHash, @Now", new { TokenHash = tokenHash, Now = now }, cancellationToken: ct))).ToList();
         return new LiveAccountLink(
             row.Id, row.CenterName, EnumCode.ParseCode<SystemProfile>(row.ProfileCode), units, row.ExpiresAt,
-            CenterServiceCodes.Single(row.ServiceTypeCode));
+            CenterServiceCodes.Parse(row.ServiceTypeCode));
     }
 
     public async Task RedeemAsync(AccountId accountId, Guid linkId, DateTime now, CancellationToken ct = default)

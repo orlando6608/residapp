@@ -1,5 +1,6 @@
 using Dapper;
 using ResidApp.Application.Ports;
+using ResidApp.Domain.Platform;
 using ResidApp.Shared;
 
 namespace ResidApp.Infrastructure.Persistence;
@@ -16,7 +17,8 @@ public sealed class SqlCenterStructureDirectory(SqlConnectionFactory connections
                    CAST(CASE WHEN unit.estado = 'ACTIVE' THEN 1 ELSE 0 END AS BIT) AS Active,
                    (SELECT COUNT(*) FROM dbo.intervalos_ubicacion_residente location
                      WHERE location.centro_id = unit.centro_id AND location.unidad_id = unit.id AND location.vigente_hasta IS NULL) AS CurrentResidents,
-                   unit.edificio_id AS BuildingId, building.nombre_visible AS BuildingName, unit.planta_id AS FloorId, fl.nombre_visible AS FloorName
+                   unit.edificio_id AS BuildingId, building.nombre_visible AS BuildingName, unit.planta_id AS FloorId, fl.nombre_visible AS FloorName,
+                   unit.tipo_de_servicio AS ServiceCode
               FROM dbo.ambitos_perfil profile
               JOIN dbo.centros center ON center.id = profile.centro_id AND center.estado = 'ACTIVE'
               JOIN dbo.cuentas account ON account.id = profile.cuenta_id AND account.estado = 'ACTIVE'
@@ -30,9 +32,10 @@ public sealed class SqlCenterStructureDirectory(SqlConnectionFactory connections
              ORDER BY unit.estado, unit.nombre_visible, unit.codigo
             """, new { access.ProfileScopeId, CenterId = access.CenterId.Value, AccountId = access.AccountId.Value }, cancellationToken: ct));
         return rows.Select(row => new StructureUnit(
-            UnitId.From(row.UnitId), row.Code, row.Name, row.Active, row.CurrentResidents, row.BuildingId, row.BuildingName, row.FloorId, row.FloorName)).ToList();
+            UnitId.From(row.UnitId), row.Code, row.Name, row.Active, row.CurrentResidents, row.BuildingId, row.BuildingName, row.FloorId, row.FloorName,
+            row.ServiceCode is { } code ? EnumCode.ParseCode<CenterServiceType>(code) : null)).ToList();
     }
 
     private sealed record UnitRow(
-        Guid UnitId, string Code, string Name, bool Active, int CurrentResidents, Guid? BuildingId, string? BuildingName, Guid? FloorId, string? FloorName);
+        Guid UnitId, string Code, string Name, bool Active, int CurrentResidents, Guid? BuildingId, string? BuildingName, Guid? FloorId, string? FloorName, string? ServiceCode);
 }

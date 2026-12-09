@@ -26,14 +26,35 @@ public sealed class TransferResidentFormModel
     public (Guid? RoomId, Guid? PlaceId)? ParseLocation() => CreateResidentFormModel.ParseLocation(Ubicacion);
 }
 
-/// <summary>Units o Locations a null: no se han podido leer (no es lo mismo que no tener ninguna).</summary>
+/// <summary>Units o Locations a null: no se han podido leer (no es lo mismo que no tener ninguna). Service es el de la unidad actual del residente, si se conoce.</summary>
 public sealed record TransferResidentViewModel(
     ResidentId ResidentId, string DisplayName, string UnitName, TransferResidentFormModel Form, IReadOnlyList<SelectListItem>? Units,
-    IReadOnlyList<LocationOption>? Locations);
+    IReadOnlyList<LocationOption>? Locations, ResidApp.Domain.Platform.CenterServiceType? Service = null,
+    IReadOnlyDictionary<Guid, ResidApp.Domain.Platform.CenterServiceType>? UnitServices = null)
+{
+    /// <summary>El servicio de la unidad de destino, si se conoce.</summary>
+    public ResidApp.Domain.Platform.CenterServiceType? DestinationService(Guid? unitId) =>
+        unitId is { } id && UnitServices is not null && UnitServices.TryGetValue(id, out var service) ? service : null;
+
+    /// <summary>El aviso de cambio de servicio solo sale si el residente y las unidades ofrecen más de un servicio.</summary>
+    public bool OffersServiceNotice => Service is not null && UnitServices is not null && UnitServices.Values.Any(s => s != Service);
+}
 
 /// <summary>Los textos del traslado, comunes a Administración y a Enfermería con permiso.</summary>
 public static class TransferTexts
 {
+    /// <summary>El aviso informativo, sin bloquear, cuando el destino es de otro servicio (ADR 0020, punto 9): dice qué cambia en la aplicación; no habla de informar a la persona ni a su familia, que es cosa del centro. Nulo si no cambia de servicio.</summary>
+    public static string? ServiceChangeNotice(ResidApp.Domain.Platform.CenterServiceType from, ResidApp.Domain.Platform.CenterServiceType to) => (from, to) switch
+    {
+        (ResidApp.Domain.Platform.CenterServiceType.Residencia, ResidApp.Domain.Platform.CenterServiceType.CentroDeDia) =>
+            "La unidad de destino es de Centro de Día. La persona pasa a contar en «Asistencia» (si el centro la tiene activada): aparece en «Sin pauta» hasta que se anote su pauta; una pauta anterior no vuelve a valer. Deja de tener habitación y plaza, y sus comunicados a la familia salen con el horario del Centro de Día.",
+        (ResidApp.Domain.Platform.CenterServiceType.CentroDeDia, ResidApp.Domain.Platform.CenterServiceType.Residencia) =>
+            "La unidad de destino es de Residencia. Su pauta y sus ausencias programadas dejan de contar en «Asistencia» (no se borran). Puedes elegir habitación o plaza; si no, queda en «Ubicación pendiente». Sus comunicados a la familia salen con el horario de la Residencia.",
+        (ResidApp.Domain.Platform.CenterServiceType.Residencia, ResidApp.Domain.Platform.CenterServiceType.Residencia) => null,
+        (ResidApp.Domain.Platform.CenterServiceType.CentroDeDia, ResidApp.Domain.Platform.CenterServiceType.CentroDeDia) => null,
+        _ => throw new ArgumentOutOfRangeException(nameof(to), to, null),
+    };
+
     public static string Success(TransferResidentResult result) =>
         "Residente trasladado."
         + (result.OpenEventsMoved > 0

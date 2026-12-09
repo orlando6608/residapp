@@ -3,6 +3,7 @@ using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Auxiliar;
 using ResidApp.Domain.Enfermeria;
+using ResidApp.Domain.Platform;
 using ResidApp.Shared;
 
 namespace ResidApp.Web.Models;
@@ -27,15 +28,23 @@ public sealed class ResidentListFilter
     [Display(Name = "Unidad")]
     public Guid? Unidad { get; set; }
 
-    public bool IsEmpty => string.IsNullOrWhiteSpace(Q) && Basal is null && Unidad is null;
+    /// <summary>Solo se ofrece si la lista tiene personas de más de un servicio (ADR 0020, punto 21). Se filtra en el servidor y solo reduce lo que el ámbito ya ve.</summary>
+    [Display(Name = "Servicio")]
+    public CenterServiceType? Servicio { get; set; }
+
+    public bool IsEmpty => string.IsNullOrWhiteSpace(Q) && Basal is null && Unidad is null && Servicio is null;
 }
 
 /// <summary>ENF-17/MED-19: la lista del ámbito (ya autorizada) filtrada en memoria. El nombre se busca sin distinguir
 /// mayúsculas ni acentos («jose» encuentra «José»). Units son las unidades con residentes en el ámbito; el filtro de
 /// unidad solo se ofrece si hay más de una.</summary>
 public sealed record ResidentListViewModel(
-    IReadOnlyList<ScopeResidentSummary> Residents, int TotalCount, ResidentListFilter Filter, IReadOnlyList<(Guid Id, string Name)> Units)
+    IReadOnlyList<ScopeResidentSummary> Residents, int TotalCount, ResidentListFilter Filter, IReadOnlyList<(Guid Id, string Name)> Units,
+    IReadOnlyList<CenterServiceType>? Services = null)
 {
+    /// <summary>El filtro «Servicio» y el servicio de cada fila solo salen si la lista tiene personas de más de un servicio.</summary>
+    public bool ServiceFilterOffered => Services is { Count: > 1 };
+
     public static ResidentListViewModel From(IReadOnlyList<ScopeResidentSummary> all, ResidentListFilter filter)
     {
         var name = filter.Q?.Trim();
@@ -44,13 +53,14 @@ public sealed record ResidentListViewModel(
                 r.DisplayName, name, System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0)
             .Where(r => filter.Basal is null || r.TieneBasalVigente == (filter.Basal == ResidentBaselineFilter.Vigente))
             .Where(r => filter.Unidad is null || r.UnitId.Value == filter.Unidad)
+            .Where(r => filter.Servicio is null || r.Service == filter.Servicio)
             .ToList();
         var units = all
             .GroupBy(r => r.UnitId.Value)
             .Select(g => (g.Key, g.First().UnitName ?? "Sin unidad"))
             .OrderBy(u => u.Item2)
             .ToList();
-        return new(shown, all.Count, filter, units);
+        return new(shown, all.Count, filter, units, all.Select(r => r.Service).OfType<CenterServiceType>().Distinct().Order().ToList());
     }
 }
 

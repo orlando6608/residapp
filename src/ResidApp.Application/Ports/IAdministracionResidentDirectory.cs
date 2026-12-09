@@ -1,4 +1,5 @@
 using ResidApp.Domain.Families;
+using ResidApp.Domain.Platform;
 using ResidApp.Domain.Residents;
 using ResidApp.Shared;
 
@@ -10,10 +11,10 @@ namespace ResidApp.Application.Ports;
 public sealed record AdministrativeResidentSummary(
     ResidentId ResidentId, string DisplayName, DateOnly BirthDate, DocumentedSexCode DocumentedSex, UnitId UnitId,
     string UnitName, DateTimeOffset AdmittedAt, string? RoomName = null, string? PlaceName = null, DateTimeOffset? PhotoUpdatedAt = null,
-    DateOnly? AdmissionDate = null)
+    DateOnly? AdmissionDate = null, CenterServiceType? Service = null)
 {
     /// <summary>La unidad con la habitación y la plaza actuales (script 0029).</summary>
-    public string LocationLabel => ResidentLocationLabel.Format(UnitName, RoomName, PlaceName);
+    public string LocationLabel => ResidentLocationLabel.Format(UnitName, RoomName, PlaceName, Service);
 }
 
 /// <summary>RES-04: un intervalo del historial de ubicación. Until es null en el vigente.</summary>

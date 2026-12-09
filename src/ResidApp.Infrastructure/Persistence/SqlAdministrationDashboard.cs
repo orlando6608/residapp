@@ -31,7 +31,8 @@ public sealed class SqlAdministrationDashboard(SqlConnectionFactory connections)
             WITH scoped AS ({SqlAdministracionResidentDirectory.ScopedResidentsSelect}),
             units AS (
                 SELECT unit.id AS UnitId, unit.nombre_visible AS UnitName, building.nombre_visible AS BuildingName,
-                       CAST(CASE WHEN unit.estado = 'ACTIVE' THEN 1 ELSE 0 END AS BIT) AS Active
+                       CAST(CASE WHEN unit.estado = 'ACTIVE' THEN 1 ELSE 0 END AS BIT) AS Active,
+                       CAST(CASE WHEN unit.tipo_de_servicio = N'RESIDENCIA' THEN 1 ELSE 0 END AS BIT) AS Residence
                   FROM dbo.ambitos_perfil_unidad unit_scope
                   JOIN dbo.unidades unit ON unit.id = unit_scope.unidad_id AND unit.centro_id = unit_scope.centro_id
                   LEFT JOIN dbo.edificios building ON building.id = unit.edificio_id AND building.centro_id = unit.centro_id
@@ -61,7 +62,7 @@ public sealed class SqlAdministrationDashboard(SqlConnectionFactory connections)
                    (SELECT COUNT(*) FROM past_location past WHERE past.UnitId = units.UnitId) AS ResidentsBefore,
                    (SELECT COUNT(*) FROM past_location past JOIN active_places place ON place.PlaceId = past.PlaceId
                      WHERE past.UnitId = units.UnitId) AS OccupiedBefore,
-                   units.Active
+                   units.Active, units.Residence
               FROM units
              ORDER BY units.UnitName, units.UnitId
             """, new { access.ProfileScopeId, CenterId = access.CenterId.Value, Before = beforeUtc }, cancellationToken: ct));
