@@ -77,7 +77,7 @@
       ],
       "pasos": [
         { "texto": "En el Inicio de Enfermería, pulsa la tarjeta **Residentes**.", "botones": ["Residentes"] },
-        { "texto": "Si quieres filtrar, escribe un «Nombre», elige el «Estado basal» o la «Unidad» y pulsa **Buscar**. **Limpiar** vuelve a mostrarlos todos.", "botones": ["Buscar", "Limpiar"], "campos": ["Nombre", "Estado basal", "Unidad"] },
+        { "texto": "Si quieres filtrar, escribe un «Nombre», elige el «Estado basal» o la «Unidad» y pulsa **Buscar**. Si en la lista hay personas de más de un servicio (Residencia y Centro de Día), cada tarjeta lleva la etiqueta de su servicio y sale también el filtro «Servicio». **Limpiar** vuelve a mostrarlos todos.", "botones": ["Buscar", "Limpiar"], "campos": ["Nombre", "Estado basal", "Unidad", "Servicio"] },
         { "texto": "Cada tarjeta muestra la foto, el nombre, la ubicación y **Basal vigente** o **Basal pendiente**. Pulsa la tarjeta para abrir la ficha.", "campos": ["Basal vigente", "Basal pendiente"] },
         { "texto": "En la ficha ves el «Estado basal vigente», los «Eventos abiertos» (escalados a Medicina incluidos, con **Ver detalle**) y el contacto urgente. Arriba están **Registrar evento** y **Ver historial**.", "botones": ["Registrar evento", "Ver historial", "Ver detalle"], "campos": ["Estado basal vigente", "Eventos abiertos"] }
       ],
@@ -230,7 +230,7 @@
       ],
       "despues": [
         { "para": "Enfermería", "texto": "Verás «Evento cerrado.» (con la comunicación programada, si la preparaste). El evento sale de las bandejas, pasa al Historial y la valoración ya no se modifica. Pulsar dos veces no lo cierra dos veces." },
-        { "para": "Familia", "texto": "Si preparaste la comunicación, se publica a la hora del centro (por defecto, en una Residencia las 19:00 con 1 hora de margen, y en un Centro de Día las 18:00 con 30 minutos), firmada «Equipo asistencial del centro», nunca con tu nombre. Una ordinaria se ve 30 días y una relevante, 6 meses." }
+        { "para": "Familia", "texto": "Si preparaste la comunicación, se publica a la hora del centro (por defecto, en una Residencia las 19:00 con 1 hora de margen, y en un Centro de Día las 18:00 con 30 minutos; si el centro tiene los dos servicios, la del servicio de la unidad del residente), firmada «Equipo asistencial del centro», nunca con tu nombre. Una ordinaria se ve 30 días y una relevante, 6 meses." }
       ],
       "dudas": [
         { "p": "«No se puede cerrar el evento mientras queden indicaciones de Medicina sin cumplir: léelas y registra si se realizaron.»", "r": "Lee y registra el resultado de cada indicación (ENF-11). Al cumplir la última te lleva al detalle, con el botón «Cerrar episodio»." },
@@ -969,7 +969,7 @@
       ],
       "pasos": [
         { "texto": "En la ficha del residente, pulsa **Trasladar**. Ves su ubicación actual.", "botones": ["Trasladar"] },
-        { "texto": "Elige la «Unidad de destino» y, si quieres, la «Habitación o plaza en la unidad (opcional)». Si no eliges ninguna, queda «Sin habitación ni plaza» y el residente pierde la que tenía. Las plazas ocupadas no se ofrecen.", "campos": ["Unidad de destino", "Habitación o plaza en la unidad (opcional)"] },
+        { "texto": "Elige la «Unidad de destino» y, si quieres, la «Habitación o plaza en la unidad (opcional)». Si no eliges ninguna, queda «Sin habitación ni plaza» y el residente pierde la que tenía. Las plazas ocupadas no se ofrecen. Si la unidad de destino es de otro servicio que la de origen (Residencia o Centro de Día), sale debajo un aviso informativo que explica qué cambia (la asistencia, la habitación y la plaza, el horario de los comunicados); no impide el traslado.", "campos": ["Unidad de destino", "Habitación o plaza en la unidad (opcional)"] },
         { "texto": "Pulsa **Trasladar**.", "botones": ["Trasladar"] }
       ],
       "despues": [

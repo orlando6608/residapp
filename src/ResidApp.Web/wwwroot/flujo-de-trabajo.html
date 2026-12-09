@@ -985,7 +985,7 @@
     <ol class="pasos">
       <li class="plat">
         <div class="paso-cab"><span class="n">1</span><strong>Nuevo centro</strong> <span class="estrella">★</span><span class="perfil plat">Plataforma</span></div>
-        <span>En «Centros», «Nuevo centro»: el nombre del centro, su zona horaria, su tipo de servicio (Residencia o Centro de Día; no viene elegido, se confirma con una casilla y después solo Plataforma puede corregir un error de alta, mientras el centro no tenga personas), su primera unidad y su primer administrador; los códigos se generan solos. Se crea todo a la vez o nada.</span>
+        <span>En «Centros», «Nuevo centro»: el nombre del centro, su zona horaria, su tipo de servicio (Residencia, Centro de Día o, si ofrece los dos, Residencia y Centro de Día; no viene elegido, se confirma con una casilla y después solo Plataforma puede corregir un error de alta, mientras el centro no tenga personas), su primera unidad y su primer administrador; los códigos se generan solos. Se crea todo a la vez o nada.</span>
         <span class="pasa">Le llega a <strong>Administración</strong>: la cuenta nace activa, con la unidad concedida, y es la Administración principal. Para que pueda entrar, Plataforma pulsa en el centro «Crear invitación de acceso o de recuperación» y le entrega la hoja: con ella elige su contraseña.</span>
       </li>
       <li class="adm">
@@ -994,7 +994,7 @@
       </li>
       <li class="adm">
         <div class="paso-cab"><span class="n">3</span><strong>Estructura del centro</strong><span class="perfil adm">Administración</span></div>
-        <span>«Estructura del centro»: unidades con su código y su nombre y, si se quiere, edificios y plantas para agruparlas. En cada unidad de una Residencia, «Habitaciones y plazas» (un Centro de Día no las tiene). Nada se borra: se inactiva.</span>
+        <span>«Estructura del centro»: unidades con su código y su nombre y, si se quiere, edificios y plantas para agruparlas. En cada unidad de Residencia, «Habitaciones y plazas» (una unidad de Centro de Día no las tiene). Nada se borra: se inactiva.</span>
       </li>
       <li class="adm">
         <div class="paso-cab"><span class="n">4</span><strong>Usuarios, perfiles y permisos</strong> <span class="estrella">★</span><span class="perfil adm">Administración</span></div>
@@ -1008,7 +1008,7 @@
       </li>
       <li class="adm">
         <div class="paso-cab"><span class="n">6</span><strong>Hora de los comunicados</strong><span class="perfil adm">Administración</span></div>
-        <span>En «Comunicados a la familia», la hora de publicación del centro, el margen y la frecuencia del resumen: por defecto, las 19:00 y 60 minutos en una Residencia y las 18:00 y 30 minutos en un Centro de Día.</span>
+        <span>En «Comunicados a la familia», la hora de publicación del centro, el margen y la frecuencia del resumen: por defecto, las 19:00 y 60 minutos en una Residencia y las 18:00 y 30 minutos en un Centro de Día; si el centro tiene los dos servicios, cada comunicado sale con el horario del servicio de la unidad del residente.</span>
       </li>
       <li class="adm">
         <div class="paso-cab"><span class="n">7</span><strong>Citas con la familia y citas externas</strong><span class="perfil adm">Administración</span></div>
@@ -1124,7 +1124,7 @@
       <li class="adm">
         <div class="paso-cab"><span class="n">1</span><strong>Alta del residente</strong> <span class="estrella">★</span><span class="perfil adm">Administración</span></div>
         <span>En el inicio, «Alta de residente»: unidad, habitación o plaza libre si la hay, nombre, fecha de nacimiento y sexo documentado, y hasta tres familiares con sus marcas: «Contacto prioritario», «Familiar referente» y «Tutor legal». Hace falta al menos un contacto prioritario o, si no hay nadie a quien avisar, el motivo. Después, en la ficha, «Foto de identificación», indicando quién firmó el consentimiento y la fecha de la firma (también la puede poner Enfermería, con permiso).</span>
-        <span class="pasa">Le llega a <strong>Enfermería y Medicina</strong>: el residente aparece en sus listas con su foto, su ubicación («Sin habitación asignada» si no la tiene; en un Centro de Día, solo la unidad) y el basal pendiente, con franja roja. La Auxiliar lo ve igual cuando se lo asignan.</span>
+        <span class="pasa">Le llega a <strong>Enfermería y Medicina</strong>: el residente aparece en sus listas con su foto, su ubicación («Sin habitación asignada» si no la tiene; en una unidad de Centro de Día, solo la unidad) y el basal pendiente, con franja roja. La Auxiliar lo ve igual cuando se lo asignan.</span>
       </li>
       <li class="adm">
         <div class="paso-cab"><span class="n">2</span><strong>Familiar y autorización</strong><span class="perfil adm">Administración</span></div>
@@ -1730,7 +1730,7 @@
     </div>
     <p class="pista">Si el aviso por correo está activado y el familiar tiene correo con la dirección confirmada (Administración la confirma leyéndosela a la persona, desde la ficha del familiar; sin confirmar no se envía ningún aviso, y tampoco se manda después aunque se confirme más tarde), al proponer un horario le llega un correo genérico con un enlace a ResidApp. Si además está activado el aviso de cambio, a los pocos minutos de que Administración reprograme o cancele una cita confirmada, quien la reservó recibe otro correo genérico (sin día, hora ni motivo) si tiene la dirección confirmada y acceso al portal. Los correos salen de no-responder@avisos.residapp.es y pueden acabar en el correo no deseado: al confirmar la dirección, pide a la persona que la añada a sus contactos. Los avisos están apagados por defecto y son un complemento: avisa siempre a la familia por teléfono. Si además está activado el recordatorio, el día antes de una cita confirmada (entre las 10:00 y las 18:59) quien la reservó recibe un correo genérico («Tienes una cita mañana»), sin hora ni detalles, con las mismas condiciones de dirección confirmada y acceso al portal; si Administración cambia o cancela la cita después, puede llegar también el aviso de cambio. Ninguno de estos avisos le llega a quien está de baja de los avisos: Administración anota la baja en «Editar familiar» cuando la persona lo pide. El código para entrar y el correo que se manda a la dirección anterior cuando Administración cambia o borra el correo de un familiar con acceso no son avisos de citas: salen sin confirmación y aunque la persona esté de baja.</p>
     <h3 class="sub">Las citas fuera del centro</h3>
-    <p class="prose">Son las pruebas, consultas y tratamientos del residente fuera de la residencia. Es una parte del Portal Familiar que cada centro abre cuando está preparado: viene cerrada, y también los correos de aviso.</p>
+    <p class="prose">Son las pruebas, consultas y tratamientos del residente fuera del centro (la pantalla dice «fuera de la residencia», «fuera del centro de día» o «fuera del centro» según los servicios del centro). Es una parte del Portal Familiar que cada centro abre cuando está preparado: viene cerrada, y también los correos de aviso.</p>
     <div class="diagrama">
       <svg viewBox="0 0 1120 420" style="min-width: 960px" role="img" aria-labelledby="d-citasfuera-t d-citasfuera-d">
         <title id="d-citasfuera-t">Citas fuera del centro: el personal registra, la familia se ofrece, el personal confirma y Enfermería anota al terminar</title>
@@ -1892,7 +1892,7 @@
       </svg>
     </div>
     <ul class="lista prose">
-      <li><strong>Trasladar</strong>, desde la ficha (Administración, o Enfermería si tiene el permiso): a otra unidad, habitación o plaza. Los episodios abiertos pasan a la unidad nueva; los cerrados no cambian. Si cambia de unidad con un borrador de basal a medias, el borrador se cancela y se rehace allí; quien lo creó ve un aviso con la fecha si sigue viendo al residente.</li>
+      <li><strong>Trasladar</strong>, desde la ficha (Administración, o Enfermería si tiene el permiso): a otra unidad, habitación o plaza. Si la unidad de destino es de otro servicio (Residencia o Centro de Día), al elegirla sale un aviso informativo que explica qué cambia (la asistencia, la habitación y plaza, el horario de los comunicados); no impide el traslado. Los episodios abiertos pasan a la unidad nueva; los cerrados no cambian. Si cambia de unidad con un borrador de basal a medias, el borrador se cancela y se rehace allí; quien lo creó ve un aviso con la fecha si sigue viendo al residente.</li>
       <li><strong>Suspender (ingreso hospitalario)</strong>: sigue activo, pero nadie puede registrar nada sobre él (cambios, eventos, constantes, basales ni comunicados) hasta «Reanudar atención». No es una baja.</li>
       <li><strong>Dar de baja</strong>, con motivo: fallecimiento, alta voluntaria, traslado a otro centro u otro. Sale de las listas y pasa a «Residentes dados de baja». Sus datos se conservan 15 años; solo se borra la foto de identificación, y la lista de bajas avisa de los plazos vencidos o a punto de vencer. Si es por fallecimiento, sus episodios abiertos se cierran solos. También se cancelan solas sus citas y sus citas externas futuras.</li>
       <li><strong>Reactivar</strong> lo devuelve a la unidad que se elija, con una estancia nueva; su historial anterior se conserva. Si le quedó un episodio abierto o un borrador de basal a medias, solo vuelve a la unidad que tenía al darle de baja; para cambiarlo de unidad, se traslada después.</li>
