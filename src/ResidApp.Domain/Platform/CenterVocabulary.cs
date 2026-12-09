@@ -37,7 +37,10 @@ public static class CenterVocabulary
     public static string TheService => Pick(OfCenter, "la residencia", "el centro de día", "el centro");
 
     /// <summary>«fuera de la residencia», «fuera del centro de día» o «fuera del centro».</summary>
-    public static string OutsideTheService => Pick(OfCenter, "fuera de la residencia", "fuera del centro de día", "fuera del centro");
+    public static string OutsideTheService => OutsideTheServiceOf(null);
+
+    /// <summary>Lo mismo para una persona, según el servicio de su unidad actual; sin él, según el centro (ADR 0020, punto 20).</summary>
+    public static string OutsideTheServiceOf(CenterServiceType? unitService) => Pick(OfUnit(unitService), "fuera de la residencia", "fuera del centro de día", "fuera del centro");
 
     /// <summary>Igual, con la inicial en mayúscula, para empezar una frase.</summary>
     public static string TheServiceStart => Pick(OfCenter, "La residencia", "El centro de día", "El centro");

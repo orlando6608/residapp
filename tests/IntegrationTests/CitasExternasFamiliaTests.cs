@@ -100,6 +100,40 @@ public class CitasExternasFamiliaTests
     }
 
     [Fact]
+    public async Task LaListaLlevaElServicioDeLaUnidadActualDelResidente_EnUnCentroConLosDosServicios()
+    {
+        // ADR 0020, punto 20: «fuera de la residencia» o «fuera del centro de día» según la unidad de la persona, no según el centro.
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var dayUnit = UnitId.From(await DayCenterFixture.AddOtherServiceWithUnitAsync(admin.CenterId.Value, ResidApp.Domain.Platform.CenterServiceType.CentroDeDia));
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                VALUES (NEWID(), @ProfileScopeId, @CenterId, @UnitId, SYSUTCDATETIME(), @AccountId)
+                """, new { admin.ProfileScopeId, CenterId = admin.CenterId.Value, UnitId = dayUnit.Value, AccountId = admin.AccountId.Value });
+        }
+
+        async Task<Setup> FamilyOfAsync(string name, UnitId unit)
+        {
+            var residentId = await CreateResidentAsync(admin, name, unit);
+            var linkId = await AddFamilyAsync(admin, residentId);
+            var subject = $"portal-{Guid.NewGuid():N}"[..20];
+            var grant = await Build(admin.ExternalSubject).GrantFamilyPortalAccessAsync(new GrantFamilyPortalAccessCommand(admin.ProfileScopeId, admin.CenterId, residentId, linkId, subject));
+            Assert.True(grant.Ok, grant.Error?.Message);
+            await ChangeAsync(admin, residentId, linkId, FamilyAuthorizationChange.Abrir, 0);
+            await ChangeAsync(admin, residentId, linkId, FamilyAuthorizationChange.Activar, 1);
+            return new Setup(admin, admin, residentId, linkId, subject);
+        }
+
+        var inResidence = await FamilyOfAsync("Residente Residencia Cita Servicio", admin.UnitId);
+        var inDay = await FamilyOfAsync("Residente Centro de Dia Cita Servicio", dayUnit);
+        await OpenCenterAsync(inResidence);
+
+        Assert.Equal(ResidApp.Domain.Platform.CenterServiceType.Residencia, (await ListAsync(inResidence)).Value!.UnitService);
+        Assert.Equal(ResidApp.Domain.Platform.CenterServiceType.CentroDeDia, (await ListAsync(inDay)).Value!.UnitService);
+    }
+
+    [Fact]
     public async Task ConElCentroApagado_LaFamiliaNoVeNada_NiElEnlace_NiLaCita_NiPorLaDireccionDirecta()
     {
         var setup = await SetupAsync("Residente Familia Apagado");

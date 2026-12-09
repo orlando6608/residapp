@@ -42,6 +42,17 @@ public class CenterVocabularyVariosServiciosTests
     }
 
     [Fact]
+    public void FueraDelCentro_ParaUnaPersona_SigueElServicioDeSuUnidad_YSinUnidadMandaElCentro()
+    {
+        using var _ = CurrentCenterService.Use(Both);
+
+        Assert.Equal("fuera de la residencia", CenterVocabulary.OutsideTheServiceOf(CenterServiceType.Residencia));
+        Assert.Equal("fuera del centro de día", CenterVocabulary.OutsideTheServiceOf(CenterServiceType.CentroDeDia));
+        Assert.Equal("fuera del centro", CenterVocabulary.OutsideTheServiceOf(null));
+        Assert.Equal("fuera del centro", CenterVocabulary.OutsideTheService);
+    }
+
+    [Fact]
     public void ConUnSoloServicio_ElServicioDeLaUnidadNoCambiaLoDeSiempre()
     {
         using (CurrentCenterService.Use(CenterServiceType.Residencia))
