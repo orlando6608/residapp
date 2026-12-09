@@ -58,7 +58,7 @@ textos**.
 ## Fuera de alcance
 
 - Traducir la parte profesional (hoy y en el piloto).
-- Más idiomas que `es` y `ca` (cada uno exige revisión del DPO por cada plantilla y texto legal).
+- Más idiomas que `es` y `ca` (cada uno exige revisión del DPO por cada plantilla y texto legal). **Ajuste (2026-12-09):** el [ADR 0018](0018-aplicacion-en-catalan-y-castellano.md) (propuesta) deja el valor cerrado como «uno de los idiomas activos»; hoy siguen siendo `es` y `ca`.
 - Traducción automática de los comunicados.
 
 ## Orden de construcción propuesto

@@ -2,6 +2,8 @@
 
 **Estado a 2026-11-20: propuesta de Orlando, sin ADR ni código. CJ contestó las 9 preguntas del documento `docs/pendientes-cj/app-catalan-castellano-cj.html` (bajadas el 2026-11-20; resumen en el apartado 3 bis).** **Actualización 2026-11-24:** lectura del DPO hecha (`docs/privacidad/app-catalan-castellano-lectura-dpo.md`, borrador por validar) y siete decisiones de Orlando tomadas (apartado 6 bis). Falta el ADR, las decisiones 2 y 3 del apartado 6 (prioridad y módulo base) y la validación experta; todavía no se construye nada.
 
+**Actualización 2026-12-09:** Orlando decide que el mecanismo admita **más de dos idiomas activos** (apartado 9), aunque solo se traducen `es` y `ca`. Inglés: para familias de centros en España y Cataluña, después del catalán; para un mercado futuro, ADR propio. El ADR 0018 sigue como propuesta.
+
 ## 1. Qué se quiere (Orlando, conversación del 2026-11-19)
 
 - **Toda la aplicación de los centros en castellano y catalán desde el primer uso en Cataluña.** Cada persona elige el idioma de su pantalla (cómo y dónde se guarda: apartado 5, sin decidir).
@@ -137,3 +139,21 @@ Las respuestas viven en el servidor (`respuestas-cj-local/app-catalan-castellano
 - No traducir lo que escribe el personal, ni con IA (el ADR 0011 no lo aprueba).
 - No deducir el idioma de nadie por su nombre, su IP, el centro ni `Accept-Language`.
 - No dejar una pantalla a medias: se entrega por áreas completas.
+
+## 9. Más idiomas: inglés (decisión de Orlando del 2026-12-09, lectura del DPO)
+
+**Decidido:** el mecanismo se construye para N idiomas activos (ADR 0018, decisiones 3, 8 y 13); solo se traducen `es` y `ca`. El inglés no compite con el catalán: entra después de que el catalán esté completo en las áreas del personal.
+
+**Al crear el script del idioma de la cuenta y del centro** (apartado 5, paso 2): código corto sin restricción cerrada a `es`/`ca`; el valor se valida contra la lista de idiomas activos, que vive en un solo sitio. Ahora es el momento más barato de decidirlo: un script ya aplicado no se edita.
+
+**Qué cuesta lo mismo ahora o después (no se adelanta):** las cadenas, el Manual, las guías y los PDF; un glosario clínico validado por cada idioma; los textos legales con su jurista; la revisión y las pruebas por área.
+
+**Inglés para familias en España y Cataluña (después del catalán):**
+- Empezar por las pantallas de entrada y el Portal Familiar (unos 300 a 400 textos).
+- No se ofrece un idioma para entrar sin sus textos legales validados (el respaldo en castellano no vale para cláusulas ni consentimientos; RGPD art. 12.1). Sin traducción validada no se recoge consentimiento en ese idioma.
+- Traducción fiel de las cláusulas, validada por un jurista, con versión y fecha; si discrepan, prevalecen castellano y catalán.
+- Preguntas para una persona experta (el DPO real o un abogado): fórmula de prevalencia para el inglés; si la normativa lingüística catalana (Estatut, Llei 1/1998, Codi de consum; no están en `normativa-local`) cambia algo para una residencia privada, concertada o pública.
+
+**Mercado futuro:** no se hace nada hasta que haya un país concreto, y entonces con ADR propio (RGPD y representante, transferencias fuera de la UE, EIPD, normativa clínica local, equivalente de CJ para los valores clínicos, premisas de los ADR 0007 y 0011). No escribir en el repositorio ningún país, titular ni dirección.
+
+**Por actualizar al aceptar el ADR:** la línea del art. 30 («idioma de la interfaz del personal») y la información al personal, en `docs/privacidad/`; el borrador lo hace `dpo-residapp` y lo valida una persona.
