@@ -1142,7 +1142,19 @@ public sealed partial class EnfermeriaController(
             return View(ResidentListViewModel.From([], filtro));
         }
 
-        return View(ResidentListViewModel.From(result.Value!, filtro));
+        // El filtro «Servicio» sale si el ámbito tiene unidades de más de un servicio (ADR 0020, punto 21); si no se han podido leer, se avisa.
+        var scopeUnits = await listUnits.ExecuteAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
+        IReadOnlyList<ResidApp.Domain.Platform.CenterServiceType>? scopeServices = null;
+        if (scopeUnits.Ok)
+        {
+            scopeServices = ResidentListViewModel.ServicesOf(scopeUnits.Value!);
+        }
+        else
+        {
+            ModelState.AddModelError(string.Empty, "No se han podido comprobar los servicios de tu ámbito, así que puede faltar el filtro «Servicio». Vuelve a intentarlo.");
+        }
+
+        return View(ResidentListViewModel.From(result.Value!, filtro, scopeServices));
     }
 
     public async Task<IActionResult> Residente(Guid residenteId, CancellationToken ct)

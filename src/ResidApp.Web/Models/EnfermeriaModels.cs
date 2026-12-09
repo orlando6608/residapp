@@ -28,7 +28,7 @@ public sealed class ResidentListFilter
     [Display(Name = "Unidad")]
     public Guid? Unidad { get; set; }
 
-    /// <summary>Solo se ofrece si la lista tiene personas de más de un servicio (ADR 0020, punto 21). Se filtra en el servidor y solo reduce lo que el ámbito ya ve.</summary>
+    /// <summary>Solo se ofrece si el ámbito tiene unidades de más de un servicio (ADR 0020, punto 21). Se filtra en el servidor y solo reduce lo que el ámbito ya ve.</summary>
     [Display(Name = "Servicio")]
     public CenterServiceType? Servicio { get; set; }
 
@@ -42,10 +42,14 @@ public sealed record ResidentListViewModel(
     IReadOnlyList<ScopeResidentSummary> Residents, int TotalCount, ResidentListFilter Filter, IReadOnlyList<(Guid Id, string Name)> Units,
     IReadOnlyList<CenterServiceType>? Services = null)
 {
-    /// <summary>El filtro «Servicio» y el servicio de cada fila solo salen si la lista tiene personas de más de un servicio.</summary>
+    /// <summary>El filtro «Servicio» y el servicio de cada fila solo salen si el ámbito tiene unidades de más de un servicio (ADR 0020, punto 21).</summary>
     public bool ServiceFilterOffered => Services is { Count: > 1 };
 
-    public static ResidentListViewModel From(IReadOnlyList<ScopeResidentSummary> all, ResidentListFilter filter)
+    /// <summary>Los servicios de las unidades del ámbito, en el orden de siempre.</summary>
+    public static IReadOnlyList<CenterServiceType> ServicesOf(IEnumerable<ScopeUnit> units) =>
+        units.Select(u => u.Service).OfType<CenterServiceType>().Distinct().Order().ToList();
+
+    public static ResidentListViewModel From(IReadOnlyList<ScopeResidentSummary> all, ResidentListFilter filter, IReadOnlyList<CenterServiceType>? scopeServices = null)
     {
         var name = filter.Q?.Trim();
         var shown = all
@@ -60,7 +64,8 @@ public sealed record ResidentListViewModel(
             .Select(g => (g.Key, g.First().UnitName ?? "Sin unidad"))
             .OrderBy(u => u.Item2)
             .ToList();
-        return new(shown, all.Count, filter, units, all.Select(r => r.Service).OfType<CenterServiceType>().Distinct().Order().ToList());
+        // Los servicios de las unidades del ámbito; si no se han podido leer, los de las personas de la lista (el controlador lo avisa).
+        return new(shown, all.Count, filter, units, scopeServices ?? all.Select(r => r.Service).OfType<CenterServiceType>().Distinct().Order().ToList());
     }
 }
 

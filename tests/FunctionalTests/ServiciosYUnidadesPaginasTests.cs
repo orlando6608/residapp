@@ -587,6 +587,40 @@ public class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task El_filtro_Servicio_sale_segun_las_unidades_del_ambito_y_no_segun_las_personas_de_la_lista()
+    {
+        // ADR 0020, punto 21 (Orlando, 2026-12-09): «si el ámbito tiene más de un servicio», haya o no personas en los dos.
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, Guid.NewGuid(), "Planta Alta (ficticia)", "Residencia"));
+        Guid scopeId, residenceUnit;
+        using (var connection = await Db.OpenAsync())
+        {
+            scopeId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ADMINISTRACION'", new { centerId });
+            residenceUnit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId AND tipo_de_servicio = N'RESIDENCIA'", new { centerId });
+        }
+
+        // El centro ya ofrece los dos servicios, pero el ámbito de esta Administración solo tiene la unidad de Centro de Día: sin filtro.
+        Assert.DoesNotContain("id=\"filtro-servicio\"", await GetAsync(admin, "/Administracion/Residentes"));
+
+        // Con la unidad de Residencia en su ámbito sale el filtro, aunque no haya ninguna persona en ella.
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), a.id, a.centro_id, @residenceUnit, SYSUTCDATETIME(), a.cuenta_id FROM dbo.ambitos_perfil a WHERE a.id = @scopeId
+                """, new { scopeId, residenceUnit });
+        }
+
+        var withBoth = await GetAsync(admin, "/Administracion/Residentes");
+        Assert.Contains("id=\"filtro-servicio\"", withBoth);
+        Assert.Contains("<option value=\"Residencia\"", withBoth);
+        Assert.Contains("<option value=\"CentroDeDia\"", withBoth);
+    }
+
+    [Fact]
     public async Task Un_centro_con_los_dos_servicios_lleva_una_sola_etiqueta_con_los_dos_nombres_en_el_mismo_orden()
     {
         var platform = await LoginPlatformAsync();
