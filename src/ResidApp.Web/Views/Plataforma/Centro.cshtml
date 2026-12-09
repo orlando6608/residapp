@@ -12,7 +12,20 @@
     </ol>
 </nav>
 
-<h1 class="h3">@Model.Name <small class="text-body-secondary"><code>@Model.Code</code></small> <partial name="_EtiquetaTipoServicio" model="(ResidApp.Domain.Platform.CenterServiceType?)Model.ServiceType" /></h1>
+<h1 class="h3">@Model.Name <small class="text-body-secondary"><code>@Model.Code</code></small>
+    @if (ViewData["Servicios"] is ResidApp.Web.Models.PlatformCenterServicesViewModel { Services: { } centerServices })
+    {
+        @* Con dos servicios, las dos etiquetas (ADR 0020, B2). *@
+        @foreach (var centerService in centerServices.Services)
+        {
+            <partial name="_EtiquetaTipoServicio" model="(ResidApp.Domain.Platform.CenterServiceType?)centerService.Type" />
+        }
+    }
+    else
+    {
+        <partial name="_EtiquetaTipoServicio" model="(ResidApp.Domain.Platform.CenterServiceType?)Model.ServiceType" />
+    }
+</h1>
 <p class="text-muted">
     Las Administraciones y los módulos opcionales del centro. La <strong>principal</strong> ve todas las unidades del centro y se añade las que no tiene; aquí puedes marcarla o
     quitar la marca, y añadir una unidad al ámbito de cualquier Administración (por ejemplo, para recuperar una unidad sin Administración). Cada cambio
@@ -92,16 +105,9 @@ else
     }
 }
 
-@if (ViewData["TipoServicio"] is ResidApp.Web.Models.PlatformCenterServiceTypeViewModel tipoServicio)
+@if (ViewData["Servicios"] is ResidApp.Web.Models.PlatformCenterServicesViewModel servicios)
 {
-    <partial name="_TipoServicioCentro" model="tipoServicio" />
-}
-else
-{
-    <section class="mt-5" aria-labelledby="tipo-servicio-titulo">
-        <h2 class="h4" id="tipo-servicio-titulo">Tipo de servicio</h2>
-        <div class="alert alert-danger" role="alert">No se ha podido cargar el tipo de servicio. Vuelve a intentarlo.</div>
-    </section>
+    <partial name="_ServiciosYUnidadesCentro" model="servicios" />
 }
 
 @if (ViewData["Zona"] is ResidApp.Web.Models.PlatformCenterTimeZoneViewModel zona)

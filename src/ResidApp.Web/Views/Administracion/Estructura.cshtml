@@ -29,8 +29,18 @@
 
 @if (ViewData.ModelState.IsValid)
 {
+    @* Con los dos servicios, solo Plataforma crea unidades (ADR 0020, punto 4): no se ofrece un formulario que no se puede enviar. Si no se conocen los servicios, el botón sale como siempre. *@
+    var severalServices = ResidApp.Domain.Platform.CurrentCenterService.Offers(ResidApp.Domain.Platform.CenterServiceType.Residencia)
+        && ResidApp.Domain.Platform.CurrentCenterService.Offers(ResidApp.Domain.Platform.CenterServiceType.CentroDeDia);
     <div class="d-flex flex-wrap gap-2 mb-3">
-        <a asp-action="NuevaUnidad" class="btn btn-primary btn-lg">Nueva unidad</a>
+        @if (severalServices)
+        {
+            <p class="mb-0 align-self-center" data-unidades-solo-plataforma>Tu centro ofrece más de un servicio: las unidades nuevas las crea Plataforma. Pídeselo a Plataforma.</p>
+        }
+        else
+        {
+            <a asp-action="NuevaUnidad" class="btn btn-primary btn-lg">Nueva unidad</a>
+        }
         <a asp-action="Edificios" class="btn btn-outline-secondary btn-lg">Edificios y plantas</a>
     </div>
 }

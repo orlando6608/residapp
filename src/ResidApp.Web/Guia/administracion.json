@@ -105,7 +105,8 @@
       "permisos": [],
       "antes": [
         "Para una unidad nueva: un **nombre**. De él se genera solo el código de la unidad (si ya existe, se añade -2, -3…), que **no se puede cambiar después**; el nombre sí.",
-        "Para inactivarla: que **no tenga residentes ubicados** en ella."
+        "Para inactivarla: que **no tenga residentes ubicados** en ella.",
+        "Si tu centro ofrece **más de un servicio** (Residencia y Centro de Día), **no puedes crear unidades** y el botón **Nueva unidad** no sale: en su lugar, «Tu centro ofrece más de un servicio: las unidades nuevas las crea Plataforma. Pídeselo a Plataforma.». Las crea Plataforma, a petición del centro, porque hay que saber de qué servicio es cada una; después, la Administración principal añade esa unidad a sus unidades."
       ],
       "pasos": [
         { "texto": "En el inicio, abre **Estructura del centro**. Ves las unidades de tu ámbito, con su estado («Activa» o «Inactiva»), su edificio y planta y cuántos residentes tienen ubicados.", "botones": ["Estructura del centro"] },
@@ -119,6 +120,7 @@
       ],
       "dudas": [
         { "p": "«Ya existe una unidad con ese nombre en el centro.»", "r": "Cambia el nombre: el nombre no puede repetirse en el centro." },
+        { "p": "No sale el botón **Nueva unidad** y en su lugar dice «Tu centro ofrece más de un servicio: las unidades nuevas las crea Plataforma. Pídeselo a Plataforma.» (o, si llegas al formulario, «Este centro ofrece más de un servicio: una unidad nueva la crea Plataforma…»).", "r": "Tu centro ofrece los dos servicios, y con dos solo Plataforma crea unidades. Pídeselo a Plataforma; cuando la cree, la Administración principal la añade a sus unidades." },
         { "p": "«No se puede inactivar una unidad con residentes ubicados en ella.»", "r": "Primero hay que cambiar de unidad a sus residentes (un traslado) o darlos de baja." },
         { "p": "«Ya existe otra unidad con ese nombre en el centro.»", "r": "Al renombrar, el nombre tampoco puede repetirse." }
       ],
@@ -601,10 +603,10 @@
       "pasos": [
         { "texto": "En el inicio, abre **Auditoría**.", "botones": ["Auditoría"] },
         { "texto": "Elige «Desde» y «Hasta», el «Tipo de acción» (o «Todas») y la «Cuenta afectada», y pulsa **Buscar**. **Limpiar** vuelve a empezar.", "botones": ["Buscar", "Limpiar"], "campos": ["Desde", "Hasta", "Tipo de acción", "Cuenta afectada"] },
-        { "texto": "Cada evento dice qué ocurrió, cuándo, quién lo hizo y con qué perfil (lo que hizo el equipo de ResidApp sale como **Plataforma**, sin el nombre de la persona), y, según el caso, la cuenta, el cargo, la unidad o el residente afectados." }
+        { "texto": "Cada evento dice qué ocurrió, cuándo, quién lo hizo y con qué perfil (lo que hizo el equipo de ResidApp sale como **Plataforma**, sin el nombre de la persona), y, según el caso, la cuenta, el cargo, la unidad o el residente afectados. Lo que Plataforma hace **a petición del centro** (añadir o dar de baja un servicio, crear una unidad) lleva además la **Petición** (su referencia, por ejemplo «RESIDENCIA-0001») y el servicio; y la corrección del tipo de una unidad sale como «Tipo de servicio de una unidad corregido»." }
       ],
       "despues": [
-        { "para": "Administración", "texto": "Ves cuentas, perfiles, permisos, estructura, residentes y familias de tu ámbito. El registro no se puede modificar ni borrar, y las acciones clínicas no aparecen." }
+        { "para": "Administración", "texto": "Ves cuentas, perfiles, permisos, estructura, servicios del centro («Servicio añadido por petición del centro», «Servicio dado de baja por petición del centro»), residentes y familias de tu ámbito. El registro no se puede modificar ni borrar, y las acciones clínicas no aparecen." }
       ],
       "dudas": [
         { "p": "«Ningún evento coincide con la búsqueda.»", "r": "Amplía el periodo o quita el tipo de acción." },

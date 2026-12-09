@@ -1,3 +1,4 @@
+using ResidApp.Domain.Platform;
 using ResidApp.Shared;
 
 namespace ResidApp.Application.Ports;
@@ -10,11 +11,12 @@ public sealed record AdministrativeAuditQuery(DateTime FromUtc, DateTime ToExclu
 /// ADM-28: un evento de auditoría administrativa. Solo nombres y códigos: la tabla no guarda valores ni texto, y este tipo no tiene
 /// ningún campo de texto libre ni contadores (AUD-02). ActorName es el nombre visible de la cuenta (o su identificador de acceso);
 /// AffectedName, la cuenta afectada si la hay; UnitName y ResidentName, cuando constan. PositionName es el nombre del cargo
-/// en los eventos del organigrama (un cargo no se borra, así que sigue resolviéndose).
+/// en los eventos del organigrama (un cargo no se borra, así que sigue resolviéndose). RequestReference y Service, solo en lo que Plataforma hace a petición del centro (ADR 0020, punto 3): la referencia
+/// que asignó ResidApp y el servicio afectado; ninguna cuenta ni texto libre.
 /// </summary>
 public sealed record AuditEntry(
     DateTimeOffset OccurredAt, string ActorName, SystemProfile ActorProfile, string Action, string? AffectedName, string? UnitName,
-    string? ResidentName, string? PositionName = null);
+    string? ResidentName, string? PositionName = null, string? RequestReference = null, CenterServiceType? Service = null);
 
 /// <summary>Los eventos más recientes primero. Truncated dice que había más de MaxEntries y se han quitado los más antiguos.</summary>
 public sealed record AuditPage(IReadOnlyList<AuditEntry> Entries, bool Truncated)

@@ -4,6 +4,7 @@ using ResidApp.Application.Ports;
 using ResidApp.Domain.Accounts;
 using ResidApp.Domain.Modules;
 using ResidApp.Domain.Platform;
+using ResidApp.Domain.Structure;
 using ResidApp.Shared;
 
 namespace ResidApp.Application.UseCases;
@@ -45,6 +46,19 @@ public sealed record ChangeCenterTimeZoneCommand(
     Guid AmbitoPerfilId, CenterId CentroId, CenterId CentroDestinoId, string? ZonaHoraria, CenterTimeZoneChangeReason? Motivo, CenterTimeZoneImpact Confirmado);
 
 /// <summary>Corrige el tipo de servicio de un centro (ADR 0017, script 0113): solo un error de alta y solo con el centro sin personas.</summary>
+/// <summary>Añadir o dar de baja un servicio a petición del centro: la petición lleva el canal y la hora de recepción (hora de Madrid ya pasada a instante).</summary>
+public sealed record ChangeCenterServiceCommand(
+    Guid AmbitoPerfilId, CenterId CentroId, CenterId CentroDestinoId, CenterServiceType? Servicio, DateTimeOffset? SolicitudRecibidaEn, ResidApp.Domain.Modules.ModuleRequestChannel? Canal);
+
+/// <summary>Crear una unidad desde Plataforma. <c>OperacionId</c> es el identificador de la unidad, generado al dibujar el formulario: un reenvío lo repite.</summary>
+public sealed record CreatePlatformUnitCommand(
+    Guid AmbitoPerfilId, CenterId CentroId, CenterId CentroDestinoId, Guid OperacionId, string? Codigo, string? Nombre, CenterServiceType? Servicio,
+    DateTimeOffset? SolicitudRecibidaEn, ResidApp.Domain.Modules.ModuleRequestChannel? Canal);
+
+public sealed record PlatformUnitQuery(Guid AmbitoPerfilId, CenterId CentroId, CenterId CentroDestinoId, Guid UnidadId);
+
+public sealed record CorrectUnitTypeCommand(Guid AmbitoPerfilId, CenterId CentroId, CenterId CentroDestinoId, Guid UnidadId, CenterServiceType? Servicio);
+
 public sealed record ChangeCenterServiceTypeCommand(
     Guid AmbitoPerfilId, CenterId CentroId, CenterId CentroDestinoId, CenterServiceType? TipoDeServicio);
 
@@ -201,6 +215,65 @@ public sealed class PlatformApplicationService(
         {
             var access = await AccessAsync(command.AmbitoPerfilId, command.CentroId, ct);
             await serviceTypes.ChangeAsync(access, command.CentroDestinoId, CenterServiceTypeRules.Validate(command.TipoDeServicio), ct);
+            return true;
+        });
+
+    /// <summary>Los servicios vigentes del centro y su constancia (ADR 0020, B2).</summary>
+    public Task<ApplicationResult<CenterServicesState>> GetCenterServicesAsync(PlatformCenterQuery query, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+            await serviceTypes.GetServicesAsync(await AccessAsync(query.AmbitoPerfilId, query.CentroId, ct), query.CentroDestinoId, ct));
+
+    /// <summary>Las unidades del centro tal como las ve Plataforma: nombre, código, servicio, estado y fecha; nunca personas.</summary>
+    public Task<ApplicationResult<CenterUnitsState>> GetCenterUnitsAsync(PlatformCenterQuery query, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+            await serviceTypes.GetUnitsAsync(await AccessAsync(query.AmbitoPerfilId, query.CentroId, ct), query.CentroDestinoId, ct));
+
+    /// <summary>Añade un servicio al centro a petición suya. Devuelve la referencia de la petición, que se anota en la respuesta al centro.</summary>
+    public Task<ApplicationResult<string>> AddCenterServiceAsync(ChangeCenterServiceCommand command, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+        {
+            var access = await AccessAsync(command.AmbitoPerfilId, command.CentroId, ct);
+            var request = CenterServiceRequestRules.Validate(command.Canal, command.SolicitudRecibidaEn, clock.GetUtcNow());
+            return await serviceTypes.AddServiceAsync(access, command.CentroDestinoId, CenterServiceTypeRules.Validate(command.Servicio), request, ct);
+        });
+
+    /// <summary>Da de baja un servicio del centro a petición suya (nunca el único ni con una unidad activa de él). Devuelve la referencia.</summary>
+    public Task<ApplicationResult<string>> RemoveCenterServiceAsync(ChangeCenterServiceCommand command, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+        {
+            var access = await AccessAsync(command.AmbitoPerfilId, command.CentroId, ct);
+            var request = CenterServiceRequestRules.Validate(command.Canal, command.SolicitudRecibidaEn, clock.GetUtcNow());
+            return await serviceTypes.RemoveServiceAsync(access, command.CentroDestinoId, CenterServiceTypeRules.Validate(command.Servicio), request, ct);
+        });
+
+    /// <summary>Crea una unidad de un servicio del centro (solo con más de un servicio). Sin código escrito, se deriva del nombre. Devuelve la referencia; un reenvío con el mismo identificador devuelve la misma.</summary>
+    public Task<ApplicationResult<string>> CreatePlatformUnitAsync(CreatePlatformUnitCommand command, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+        {
+            var access = await AccessAsync(command.AmbitoPerfilId, command.CentroId, ct);
+            if (command.OperacionId == Guid.Empty)
+            {
+                throw new DomainValidationException(CenterUnit.InvalidCode);
+            }
+
+            var generated = string.IsNullOrWhiteSpace(command.Codigo);
+            var unit = CenterUnit.Validate(generated ? ExchangeText.UnitCode(command.Nombre ?? "") : command.Codigo, command.Nombre) with { CodeGenerated = generated };
+            var request = CenterServiceRequestRules.Validate(command.Canal, command.SolicitudRecibidaEn, clock.GetUtcNow());
+            return await serviceTypes.CreateUnitAsync(
+                access, command.CentroDestinoId, command.OperacionId, unit, CenterServiceTypeRules.Validate(command.Servicio), request, ct);
+        });
+
+    /// <summary>Qué pasa si se corrige el tipo de una unidad: a qué servicio pasaría y si se puede.</summary>
+    public Task<ApplicationResult<UnitTypeCorrectionState>> GetUnitTypeCorrectionAsync(PlatformUnitQuery query, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+            await serviceTypes.GetUnitTypeCorrectionAsync(await AccessAsync(query.AmbitoPerfilId, query.CentroId, ct), query.CentroDestinoId, UnitId.From(query.UnidadId), ct));
+
+    /// <summary>Corrige el tipo de una unidad que nunca ha tenido personas (error de alta).</summary>
+    public Task<ApplicationResult<bool>> CorrectUnitTypeAsync(CorrectUnitTypeCommand command, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+        {
+            var access = await AccessAsync(command.AmbitoPerfilId, command.CentroId, ct);
+            await serviceTypes.CorrectUnitTypeAsync(access, command.CentroDestinoId, UnitId.From(command.UnidadId), CenterServiceTypeRules.Validate(command.Servicio), ct);
             return true;
         });
 

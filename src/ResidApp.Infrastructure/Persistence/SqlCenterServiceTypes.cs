@@ -13,7 +13,7 @@ namespace ResidApp.Infrastructure.Persistence;
 /// solo servicio; desde el 0127, uno o varios. Cada consulta lee el conjunto (<see cref="CenterServiceCodes"/>), nunca uno elegido con MAX o TOP. La constancia es <c>servicios_centro_constancia</c> y, de antes del 0126, <c>tipos_servicio_centro</c>, que ya no admite filas.
 /// «Tiene personas» lo contesta <c>centro_tiene_personas</c> (sí o no, nunca cuántas).
 /// </summary>
-public sealed class SqlCenterServiceTypes(SqlConnectionFactory connections) : ICenterServiceTypeRepository, ICenterServiceTypeDirectory
+public sealed partial class SqlCenterServiceTypes(SqlConnectionFactory connections) : ICenterServiceTypeRepository, ICenterServiceTypeDirectory
 {
     public async Task<IReadOnlyList<CenterServiceType>?> FindForScopeAsync(string externalSubject, Guid profileScopeId, CancellationToken ct = default)
     {

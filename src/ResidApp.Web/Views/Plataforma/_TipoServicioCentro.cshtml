@@ -3,11 +3,11 @@
 @using ResidApp.Web.Models
 @model PlatformCenterServiceTypeViewModel
 @* Tipo de servicio de un centro (ADR 0017, script 0113). Lo elige Plataforma al crear el centro; después solo se corrige un error de alta, y solo si el centro no tiene ninguna persona. Sin la cuenta de quien lo fijó. *@
-<section aria-labelledby="tipo-servicio-titulo" class="mt-5">
-    <h2 class="h4" id="tipo-servicio-titulo">Tipo de servicio</h2>
+<section aria-labelledby="tipo-servicio-titulo" class="mt-4">
+    <h4 class="h6" id="tipo-servicio-titulo">Tipo de servicio</h4>
     <p class="text-muted">
-        Dice si el centro es una Residencia o un Centro de Día. Lo elige quien da de alta el centro y <strong>no se cambia</strong>: solo Plataforma puede corregir un error de alta, y solo mientras el centro no tenga
-        ninguna persona dada de alta (ni residentes ni familiares). Si el centro ya tiene personas y se eligió mal, hay que crear un centro nuevo.
+        Lo elige quien da de alta el centro. Para que el centro ofrezca además el otro servicio, usa «Añadir un servicio»; <strong>el tipo con el que se dio de alta no se cambia</strong>: solo Plataforma puede corregir un
+        error de alta, y solo mientras el centro no tenga ninguna persona dada de alta (ni residentes ni familiares). Si el centro ya tiene personas y se eligió mal, hay que crear un centro nuevo.
     </p>
     <p class="fw-semibold mb-3">Tipo actual: <partial name="_EtiquetaTipoServicio" model="(CenterServiceType?)Model.State.Current" /></p>
 
@@ -38,7 +38,7 @@
         </details>
     }
 
-    <h3 class="h5 mt-4">Constancia del tipo de servicio</h3>
+    <h5 class="h6 mt-4">Constancia del tipo de servicio</h5>
     <ul class="list-group">
         @foreach (var change in Model.State.History)
         {

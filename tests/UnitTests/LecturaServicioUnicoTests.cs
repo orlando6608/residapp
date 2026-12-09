@@ -10,7 +10,8 @@ namespace ResidApp.UnitTests;
 public class LecturaServicioUnicoTests
 {
     // Cifra vigente (2026-12-05): la lista entera (CenterServiceCodes.ListSql), tres «¿ofrece Centro de Día?» con EXISTS y el servicio de una unidad con JOIN.
-    private const int Reads = 5;
+    // 2026-12-09: +1, la lista entera de servicios de la ficha de Plataforma (SqlCenterServices, B2); lee todas las filas, sirve con dos servicios.
+    private const int Reads = 6;
 
     private static readonly Regex Read = new(@"dbo\.servicios_centro\b", RegexOptions.Compiled);
 

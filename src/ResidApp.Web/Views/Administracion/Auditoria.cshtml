@@ -119,6 +119,14 @@
                     {
                         <div class="small">Residente: @entry.ResidentName</div>
                     }
+                    @if (entry.Service is { } service)
+                    {
+                        <div class="small">Servicio: @CenterServiceTypeDisplay.Label(service)</div>
+                    }
+                    @if (entry.RequestReference is not null)
+                    {
+                        <div class="small">Petición: @entry.RequestReference</div>
+                    }
                 </li>
             }
         </ul>
@@ -133,6 +141,7 @@
                         <th scope="col">Cuenta afectada</th>
                         <th scope="col">Unidad</th>
                         <th scope="col">Residente</th>
+                        <th scope="col">Petición</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -142,6 +151,10 @@
                             <td>@CenterTime.Local(entry.OccurredAt).DateTime.ToString("g")</td>
                             <th scope="row">
                                 @AuditActionDisplay.Label(entry.Action)
+                                @if (entry.Service is { } service)
+                                {
+                                    <div class="small fw-normal text-body-secondary">Servicio: @CenterServiceTypeDisplay.Label(service)</div>
+                                }
                                 @if (entry.PositionName is not null)
                                 {
                                     <div class="small fw-normal text-body-secondary">Cargo: @entry.PositionName</div>
@@ -151,6 +164,7 @@
                             <td>@(entry.AffectedName ?? "—")</td>
                             <td>@(entry.UnitName ?? "—")</td>
                             <td>@(entry.ResidentName ?? "—")</td>
+                            <td>@(entry.RequestReference ?? "—")</td>
                         </tr>
                     }
                 </tbody>

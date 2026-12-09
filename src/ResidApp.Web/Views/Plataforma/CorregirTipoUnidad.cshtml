@@ -1,0 +1,63 @@
+@using ResidApp.Domain.Platform
+@using ResidApp.Shared
+@using ResidApp.Web.Models
+@model PlatformUnitTypeViewModel
+@* ADR 0020, B2: la corrección del tipo de UNA unidad. Si se puede lo decide la base al abrir esta página (nunca como columna de una lista); si no se puede, no hay formulario. Sin petición del centro: es un error de alta. *@
+@{
+    var state = Model.State;
+    ViewData["Title"] = $"Corregir el tipo de {state.Unit.Name}";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">Centros</a></li>
+        <li class="breadcrumb-item"><a asp-action="Centro" asp-route-centroId="@Model.CenterId">Centro</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Corregir el tipo de una unidad</li>
+    </ol>
+</nav>
+
+<h1 class="h3">Corregir el tipo de «@state.Unit.Name»</h1>
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+<p class="fw-semibold">Tipo actual: <partial name="_EtiquetaTipoServicio" model="(CenterServiceType?)state.Unit.Type" /></p>
+
+@switch (state.Block)
+{
+    case UnitTypeCorrectionBlock.HasHadPeople:
+        <div class="alert alert-secondary" role="status" data-tipo-unidad-bloqueado>
+            Esta unidad ya ha tenido personas: su tipo no cambia nunca. Para reconvertirla, crea otra unidad, traslada a cada persona y desactiva la antigua.
+        </div>
+        break;
+    case UnitTypeCorrectionBlock.HasRooms:
+        <div class="alert alert-secondary" role="status" data-tipo-unidad-bloqueado>
+            Esta unidad tiene habitaciones activas y un Centro de Día no tiene habitaciones: la Administración del centro tiene que desactivarlas antes de corregir su tipo.
+        </div>
+        break;
+    default:
+        <form asp-action="CorregirTipoUnidad" method="post" data-formulario-tipo-unidad>
+            <input type="hidden" name="CentroId" value="@Model.CenterId" />
+            <input type="hidden" name="UnidadId" value="@state.Unit.UnitId.Value" />
+            <input type="hidden" name="TipoDeServicio" value="@state.Target" />
+            <div class="alert alert-warning" role="status">
+                La unidad pasará de <strong>@CenterServiceTypeDisplay.Label(state.Unit.Type)</strong> a <strong>@CenterServiceTypeDisplay.Label(state.Target)</strong>. Es la corrección de un error de alta: no lleva petición del centro,
+                queda en la auditoría del centro y, en cuanto la unidad tenga una persona, ya no se podrá corregir.
+            </div>
+            @if (state.Unit.Type == CenterServiceType.CentroDeDia)
+            {
+                <div class="alert alert-warning" role="status" data-aviso-asistencia>
+                    Si es la última unidad de Centro de Día activa del centro y su asistencia está encendida, la asistencia se apaga (queda en la auditoría).
+                </div>
+            }
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" name="Confirmo" id="tipo-unidad-confirmo" value="true" required />
+                <label class="form-check-label" for="tipo-unidad-confirmo">Confirmo que la unidad es de «@CenterServiceTypeDisplay.Label(state.Target)» y que se eligió mal al crearla.</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg">Cambiar a @CenterServiceTypeDisplay.Label(state.Target)</button>
+        </form>
+        break;
+}
+
+<p class="mt-4"><a asp-action="Centro" asp-route-centroId="@Model.CenterId">Volver al centro</a></p>

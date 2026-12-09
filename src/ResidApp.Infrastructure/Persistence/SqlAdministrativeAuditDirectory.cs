@@ -2,6 +2,7 @@ using Dapper;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Audit;
 using ResidApp.Domain.Modules;
+using ResidApp.Domain.Platform;
 using ResidApp.Shared;
 
 namespace ResidApp.Infrastructure.Persistence;
@@ -30,10 +31,12 @@ public sealed class SqlAdministrativeAuditDirectory(SqlConnectionFactory connect
                    ev.perfil_activo AS ActorProfileCode,
                    ev.accion_codigo AS Action,
                    COALESCE(affected.nombre_visible, affected.sujeto_externo) AS AffectedName,
-                   unit.nombre_visible AS UnitName,
+                   COALESCE(unit.nombre_visible, platform_unit.nombre_visible) AS UnitName,
                    resident.nombre_visible AS ResidentName,
                    cargo.nombre AS PositionName,
-                   module.modulo_codigo AS ModuleCode
+                   module.modulo_codigo AS ModuleCode,
+                   COALESCE(service_line.referencia_solicitud, created_line.referencia_solicitud) AS RequestReference,
+                   COALESCE(service_line.servicio_codigo, unit_line.tipo_codigo, created_line.tipo_codigo) AS ServiceCode
               FROM dbo.eventos_auditoria ev
               JOIN dbo.cuentas actor ON actor.id = ev.cuenta_id
               LEFT JOIN dbo.ambitos_perfil profile_scope ON ev.tipo_recurso = 'PROFILE_SCOPE' AND profile_scope.id = ev.recurso_id
@@ -41,6 +44,14 @@ public sealed class SqlAdministrativeAuditDirectory(SqlConnectionFactory connect
                                                                  WHEN 'ACCOUNT' THEN ev.recurso_id
                                                                  WHEN 'PROFILE_SCOPE' THEN profile_scope.cuenta_id END
               LEFT JOIN dbo.unidades unit ON unit.centro_id = ev.centro_id AND unit.id = ev.unidad_id
+              -- Lo que Plataforma hace a petición del centro (ADR 0020, punto 3): la línea de constancia que el evento guarda en recurso_id; el centro la lee con su seguridad por filas. Una unidad que
+              -- Plataforma crea o corrige y nadie tiene concedida no lleva unidad_id: su nombre se busca por el recurso.
+              LEFT JOIN dbo.servicios_centro_constancia service_line ON ev.tipo_recurso = 'CENTER_SERVICE' AND service_line.centro_id = ev.centro_id AND service_line.id = ev.recurso_id
+              LEFT JOIN dbo.tipos_servicio_unidad unit_line ON ev.tipo_recurso = 'UNIT_SERVICE_TYPE' AND unit_line.centro_id = ev.centro_id AND unit_line.id = ev.recurso_id
+              LEFT JOIN dbo.tipos_servicio_unidad created_line ON ev.tipo_recurso = 'UNIT' AND ev.unidad_id IS NULL AND created_line.centro_id = ev.centro_id
+                                                                 AND created_line.unidad_id = ev.recurso_id AND created_line.numero = 1 AND created_line.cambiado_por_perfil = N'PLATAFORMA'
+              LEFT JOIN dbo.unidades platform_unit ON platform_unit.centro_id = ev.centro_id
+                                                  AND platform_unit.id = CASE WHEN ev.tipo_recurso = 'UNIT' AND ev.unidad_id IS NULL THEN ev.recurso_id WHEN ev.tipo_recurso = 'UNIT_SERVICE_TYPE' THEN unit_line.unidad_id END
               LEFT JOIN dbo.residentes resident ON resident.centro_id = ev.centro_id AND resident.id = ev.residente_id
               LEFT JOIN dbo.cargos cargo ON ev.tipo_recurso = 'POSITION' AND cargo.centro_id = ev.centro_id AND cargo.id = ev.recurso_id
               LEFT JOIN dbo.modulos_centro module ON ev.tipo_recurso = 'CENTER_MODULE' AND module.centro_id = ev.centro_id AND module.id = ev.recurso_id
@@ -64,11 +75,12 @@ public sealed class SqlAdministrativeAuditDirectory(SqlConnectionFactory connect
             rows.Take(AuditPage.MaxEntries).Select(row => new AuditEntry(
                 new DateTimeOffset(DateTime.SpecifyKind(row.OccurredAt, DateTimeKind.Utc)), row.ActorName,
                 EnumCode.ParseCode<SystemProfile>(row.ActorProfileCode), row.Action, row.AffectedName ?? CenterModules.Find(row.ModuleCode)?.Name, row.UnitName,
-                row.ResidentName, row.PositionName)).ToList(),
+                row.ResidentName, row.PositionName, row.RequestReference,
+                row.ServiceCode is null ? null : EnumCode.ParseCode<CenterServiceType>(row.ServiceCode))).ToList(),
             truncated);
     }
 
     private sealed record AuditRow(
         DateTime OccurredAt, string ActorName, string ActorProfileCode, string Action, string? AffectedName, string? UnitName,
-        string? ResidentName, string? PositionName, string? ModuleCode);
+        string? ResidentName, string? PositionName, string? ModuleCode, string? RequestReference, string? ServiceCode);
 }

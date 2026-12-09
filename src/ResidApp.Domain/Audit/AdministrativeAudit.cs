@@ -53,6 +53,9 @@ public static class AdministrativeAudit
         ("CENTER_MODULE_DISABLE", AuditCategory.Estructura),
         ("CENTER_TIMEZONE_CHANGE", AuditCategory.Estructura),
         ("CENTER_SERVICE_TYPE_CHANGE", AuditCategory.Estructura),
+        ("CENTER_SERVICE_ADD", AuditCategory.Estructura), // B2 (ADR 0020, punto 3): lo que Plataforma hace a petición del centro; el centro lo ve con la referencia de la petición
+        ("CENTER_SERVICE_REMOVE", AuditCategory.Estructura),
+        ("UNIT_SERVICE_TYPE_CHANGE", AuditCategory.Estructura),
         ("ATTENDANCE_CENTER_ON", AuditCategory.Estructura), // D2 (ADR 0020, punto 7): el interruptor de la asistencia, también su apagado automático
         ("ATTENDANCE_CENTER_OFF", AuditCategory.Estructura),
         ("UNIT_CREATE", AuditCategory.Estructura),
