@@ -13,6 +13,9 @@ public static class CenterLayout
     public const string FloorInvalidCode = "FLOOR_INVALID";
     public const string RoomInvalidCode = "ROOM_INVALID";
     public const string PlaceInvalidCode = "PLACE_INVALID";
+    /// <summary>Una habitación solo existe en una unidad de Residencia (ADR 0020, punto 22). Lo comprueba el repositorio, dentro de la transacción, para cualquier camino (pantalla e importación).</summary>
+    public const string RoomUnitNotResidenceCode = "ROOM_UNIT_NOT_RESIDENCE";
+    public const string RoomUnitNotResidenceText = "Esa unidad es de Centro de Día, que no tiene habitaciones ni plazas.";
 
     public static string ValidateBuildingName(string? name) => Validate(name, BuildingInvalidCode);
 

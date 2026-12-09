@@ -17,11 +17,12 @@ public sealed partial class SqlCenterLayoutRepository
     {
         using var connection = await connections.OpenAsync(ct);
         using var transaction = await BeginAsync(connection, access, ct);
-        var unitStatus = await connection.ExecuteScalarAsync<string?>(new CommandDefinition($"""
-            SELECT unit.estado FROM dbo.unidades unit WITH (UPDLOCK, ROWLOCK)
+        var unit = await connection.QuerySingleOrDefaultAsync<UnitServiceRow>(new CommandDefinition($"""
+            SELECT unit.estado AS StatusCode, unit.tipo_de_servicio AS ServiceCode FROM dbo.unidades unit WITH (UPDLOCK, ROWLOCK)
              WHERE unit.id = @UnitId AND unit.centro_id = @CenterId AND {SqlSchedulingDirectory.AdministratorUnitGrant("unit.id")}
             """, new { UnitId = unitId.Value, CenterId = access.CenterId.Value, access.ProfileScopeId }, transaction, cancellationToken: ct))
             ?? throw new AccessDeniedException();
+        var unitStatus = unit.StatusCode;
         var previous = await connection.QuerySingleOrDefaultAsync<RoomRow>(new CommandDefinition(
             "SELECT centro_id AS CenterId, unidad_id AS UnitId, nombre_visible AS Name, estado AS StatusCode FROM dbo.habitaciones WHERE id = @Id",
             new { Id = operationId }, transaction, cancellationToken: ct));
@@ -30,6 +31,11 @@ public sealed partial class SqlCenterLayoutRepository
             return previous.CenterId == access.CenterId.Value && previous.UnitId == unitId.Value && string.Equals(previous.Name, name, StringComparison.Ordinal)
                 ? operationId
                 : throw new DomainValidationException("IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST");
+        }
+
+        if (unit.ServiceCode != "RESIDENCIA")
+        {
+            throw new DomainValidationException(CenterLayout.RoomUnitNotResidenceCode);
         }
 
         if (unitStatus != "ACTIVE")
@@ -87,6 +93,13 @@ public sealed partial class SqlCenterLayoutRepository
                 """, new { Id = roomId, CenterId = access.CenterId.Value }, transaction, cancellationToken: ct)) > 0)
         {
             throw new DomainValidationException("LAYOUT_HAS_RESIDENTS");
+        }
+
+        if (active && await connection.ExecuteScalarAsync<string?>(new CommandDefinition(
+                "SELECT tipo_de_servicio FROM dbo.unidades WITH (UPDLOCK, ROWLOCK) WHERE id = @UnitId AND centro_id = @CenterId",
+                new { room.UnitId, CenterId = access.CenterId.Value }, transaction, cancellationToken: ct)) != "RESIDENCIA")
+        {
+            throw new DomainValidationException(CenterLayout.RoomUnitNotResidenceCode);
         }
 
         var occurredAt = DateTimeOffset.UtcNow;
@@ -230,6 +243,8 @@ public sealed partial class SqlCenterLayoutRepository
             throw new DomainValidationException("PLACE_NAME_TAKEN");
         }
     }
+
+    private sealed record UnitServiceRow(string StatusCode, string ServiceCode);
 
     private sealed record RoomRow(Guid CenterId, Guid UnitId, string Name, string StatusCode);
 

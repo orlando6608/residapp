@@ -157,6 +157,7 @@ public static class ApplicationResultRunner
     /// CENTER_SERVICE_TYPE_* y UNIT_SERVICE_TYPE_*.</summary>
     private static readonly Dictionary<string, (ApplicationFailureCode Code, string Text)> CenterServiceTypeFailures = new()
     {
+        [ResidApp.Domain.Structure.CenterLayout.RoomUnitNotResidenceCode] = (ApplicationFailureCode.Conflict, ResidApp.Domain.Structure.CenterLayout.RoomUnitNotResidenceText),
         ["CENTER_SERVICE_TYPE_INVALID"] = (ApplicationFailureCode.InvalidInput, "Elige el tipo de servicio: Residencia o Centro de Día."),
         ["CENTER_SERVICE_TYPE_CENTER_INVALID"] = (ApplicationFailureCode.InvalidInput,
             "El centro no existe, es el de Plataforma, o ofrece más de un servicio: con varios, el tipo se corrige unidad a unidad."),
