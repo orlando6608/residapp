@@ -108,7 +108,8 @@ public sealed record ExternalAppointmentForFamily(
 }
 
 /// <summary>Las citas externas de un residente para su familia, en orden de fecha y hora (sin hora, al final del día), y el residente al que pertenecen.</summary>
-public sealed record FamilyExternalAppointments(FamilyPortalResident Resident, DateOnly Today, IReadOnlyList<ExternalAppointmentForFamily> Appointments);
+public sealed record FamilyExternalAppointments(
+    FamilyPortalResident Resident, DateOnly Today, IReadOnlyList<ExternalAppointmentForFamily> Appointments, ResidApp.Domain.Platform.CenterServiceType? UnitService = null);
 
 /// <summary>
 /// Lectura de las citas externas por la familia (PR 5, solo ver). Toda operación empieza por el criterio de acceso del portal, <c>AccessibleLinks</c> (vínculo, autorización activa y vigente, residente activo y no

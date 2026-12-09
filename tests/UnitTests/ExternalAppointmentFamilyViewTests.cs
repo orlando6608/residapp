@@ -31,7 +31,9 @@ public class ExternalAppointmentFamilyViewTests
     {
         var names = typeof(FamilyExternalAppointments).GetProperties().Select(p => p.Name).ToArray();
 
-        Assert.Equal(["Appointments", "Resident", "Today"], names.OrderBy(n => n));
+        // UnitService (Orlando, 2026-12-09): el servicio de la unidad actual, «Residencia» o «Centro de Día», solo para que la pantalla diga «fuera de la residencia» o «fuera del centro de día» (ADR 0020, punto 20).
+        // No lleva el nombre ni el código de la unidad ni ningún dato de la persona o de la cita. Pendiente de que lo confirme la persona experta en protección de datos.
+        Assert.Equal(["Appointments", "Resident", "Today", "UnitService"], names.OrderBy(n => n));
         Assert.Equal(typeof(IReadOnlyList<ExternalAppointmentForFamily>), typeof(FamilyExternalAppointments).GetProperty("Appointments")!.PropertyType);
     }
 

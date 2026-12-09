@@ -58,8 +58,15 @@ public sealed partial class SqlFamilyExternalAppointments(SqlConnectionFactory c
             {SelectSql}
              ORDER BY e.fecha, CASE WHEN e.hora IS NULL THEN 1 ELSE 0 END, e.hora, e.creada_en
             """, Parameters(access, link.ResidentId, todayAtCenter, link.LinkId), cancellationToken: ct));
+        // El servicio de la unidad actual del residente: la pantalla dice «fuera de la residencia» o «fuera del centro de día» según él (ADR 0020, punto 20). Sin unidad, queda en nulo y manda el centro.
+        var serviceCode = await connection.ExecuteScalarAsync<string?>(new CommandDefinition("""
+            SELECT TOP (1) unit.tipo_de_servicio FROM dbo.intervalos_ubicacion_residente location
+              JOIN dbo.unidades unit ON unit.id = location.unidad_id AND unit.centro_id = location.centro_id
+             WHERE location.residente_id = @ResidentId AND location.centro_id = @CenterId AND location.vigente_hasta IS NULL
+            """, new { CenterId = access.CenterId.Value, link.ResidentId }, cancellationToken: ct));
         return new FamilyExternalAppointments(
-            new FamilyPortalResident(link.LinkId, link.ResidentName, link.Relationship), todayAtCenter, rows.Select(ToAppointment).ToList());
+            new FamilyPortalResident(link.LinkId, link.ResidentName, link.Relationship), todayAtCenter, rows.Select(ToAppointment).ToList(),
+            serviceCode is { } code ? EnumCode.ParseCode<ResidApp.Domain.Platform.CenterServiceType>(code) : null);
     }
 
     public async Task<(FamilyPortalResident Resident, ExternalAppointmentForFamily Appointment)?> FindAsync(
