@@ -85,9 +85,11 @@ usuario cuando encajen:
   - **De baja:** el evento que quedó abierto se puede cerrar con «Preparar comunicado»; ninguna pantalla de Enfermería ni de Medicina marca la baja, y «Comunicados» de
     Administración y Dirección lo da por publicado a su hora, sin marca. CJ ya contestó el 2026-12-08 que una baja sin fallecimiento no se dé con cosas abiertas (aviso
     «Dos etiquetas en rojo y bajas…», más arriba): al construirlo deja de pasar en las bajas nuevas. No hay que volver a preguntárselo.
-  - **Suspendida por ingreso:** con la suspensión puesta no se puede cerrar ni preparar nada (script `0041`). Pero la actualización relevante de una derivación
-    (`docs/flujos-clinicos/derivacion-urgencias.md`) preparada **antes** de suspender queda oculta hasta reanudar; la llamada se sigue exigiendo, pero solo el intento.
-    Deducido del código, sin probar ese recorrido. **Preguntar a CJ.**
+  - **Suspendida por ingreso:** Administración puede suspender con una derivación sin terminar, sin aviso en pantalla, y entonces no se puede firmar el informe, anotar la
+    llamada ni cerrar el episodio hasta reanudar (comprobado ejecutándolo el 2026-12-10). Además, la actualización relevante de la derivación
+    (`docs/flujos-clinicos/derivacion-urgencias.md`) preparada antes de suspender queda oculta hasta reanudar, y la llamada basta con intentarla (deducido del código).
+    Preguntado a CJ en `docs/pendientes-cj/ingreso-hospitalario-cj.html`. CJ ya había decidido que al suspender se corta el acceso y que la derivación se avisa por
+    teléfono (preguntas 1.3 y 2.1 del portal): no volver a preguntarlo.
 - **Vulnerabilidad alta de .NET, denegación de servicio (CVE-2026-128145, GHSA-jhxf-6qff-p2jg, publicada el 2026-12-10):** datos JSON o CBOR preparados, sin iniciar sesión,
   agotan el procesador; no permite leer ni cambiar datos. Afecta al motor de .NET hasta la 10.0.15 y se corrige en la 10.0.16. El paquete `Microsoft.Bcl.Cryptography` se fijó
   en 10.0.16 (quita el `NU1903`), **pero eso no corrige el motor**: la web se publica sin .NET dentro y usa el que tenga Azure. **Pendiente:** comprobar la versión en Azure dev
