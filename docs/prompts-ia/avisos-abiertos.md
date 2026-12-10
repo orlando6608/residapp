@@ -26,6 +26,7 @@ usuario cuando encajen:
   `SqlResidentStatusRepository.ResumeAsync`: su `SELECT … WITH (UPDLOCK, ROWLOCK)` chocó con un `UPDATE` de `suspensiones_residente`. Pasó al relanzar el job con el mismo código. Es del mismo
   tipo que los que arreglaron `0056`, `0117` y `0118` (búsquedas sin `FORCESEEK` o bloqueos en distinto orden); no se examinó la causa. En uso real, «No se ha podido completar la operación.» y repetir funciona. Se repitió el 2026-12-04 en la suite completa en local (rama del `0126`, que no toca
   `suspensiones_residente`), en esa prueba y en `CitasExternasFamiliaTests.SinAccesoAlPortal_…` (línea 320), las dos en `ResumeAsync`; solas pasaron dos veces.
+- **Prueba intermitente de Plataforma (2026-12-10):** `ResidentsFlowTests.PlataformaEInvitacionIlegibles_VencimientosCentroYAcceso_NoDesaparecen_…` falló una vez en la suite completa en local (base temporal con muchos centros, los tres proyectos a la vez); pasó dos veces sola y en las funcionales completas. No se examinó la causa.
 - **Prueba intermitente de avisos de citas externas (2026-12-04):** en la suite completa en local (rama del `0126`, base recién creada),
   `AvisosCitasExternasCorreoTests.LaBajaGeneralEntreReservarYEnviar_…` y `ElAvisoSeVuelveAComprobarAlEnviar_…(«se apagan los correos»)` acabaron en `FALLIDO / RESULTADO_DESCONOCIDO`
   en vez de `OMITIDO`; en otra pasada, el caso «el residente se restringe». Solas pasaron dos veces seguidas. Causa probable, sin demostrar: otras clases (`CitasExternasFamiliaActuaBaseTests`, `RecordatorioCitaTests`) lanzan a la vez

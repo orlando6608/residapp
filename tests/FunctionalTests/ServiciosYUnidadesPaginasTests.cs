@@ -394,7 +394,7 @@ public class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : IClassFixtu
         Assert.DoesNotContain("data-formulario-tipo-unidad", unknown);
     }
 
-    private static List<KeyValuePair<string, string>> ScheduleFields(int version, string residenceHour, string residenceMargin, string dayHour = "18:00", string dayMargin = "30", string frequency = "Semanal") =>
+    private static List<KeyValuePair<string, string>> ScheduleFields(int version, string residenceHour, string residenceMargin, string dayHour = "17:30", string dayMargin = "30", string frequency = "Semanal") =>
     [
         new("Form.Version", version.ToString()), new("Form.ResumenFrecuencia", frequency),
         new("Form.Servicios[0].Servicio", "Residencia"), new("Form.Servicios[0].HoraPublicacion", residenceHour), new("Form.Servicios[0].MargenMinutos", residenceMargin),
@@ -417,7 +417,7 @@ public class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : IClassFixtu
         Assert.DoesNotContain("data-horario-por-servicio", single);
         Assert.Contains("data-horario-por-servicio", page);
         Assert.Matches(new Regex("data-servicio-horario=\"Residencia\".*?name=\"Form.Servicios\\[0\\].HoraPublicacion\"[^>]*value=\"19:00\".*?name=\"Form.Servicios\\[0\\].MargenMinutos\"[^>]*value=\"60\"", RegexOptions.Singleline), page);
-        Assert.Matches(new Regex("data-servicio-horario=\"CentroDeDia\".*?name=\"Form.Servicios\\[1\\].HoraPublicacion\"[^>]*value=\"18:00\".*?name=\"Form.Servicios\\[1\\].MargenMinutos\"[^>]*value=\"30\"", RegexOptions.Singleline), page);
+        Assert.Matches(new Regex("data-servicio-horario=\"CentroDeDia\".*?name=\"Form.Servicios\\[1\\].HoraPublicacion\"[^>]*value=\"17:30\".*?name=\"Form.Servicios\\[1\\].MargenMinutos\"[^>]*value=\"30\"", RegexOptions.Singleline), page);
         Assert.Contains("la misma para todo el centro", page);
         Assert.Contains("Este centro sigue con el horario sugerido de cada servicio.", page);
         Assert.Contains("Aquí tienes el horario sugerido de cada servicio", suggested);
@@ -441,6 +441,35 @@ public class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : IClassFixtu
         var invalid = await PostAsync(admin, "/Administracion/HorarioComunicados", "/Administracion/HorarioComunicadosServicios", ScheduleFields(1, "20:00", "5000"));
         Assert.DoesNotContain("REDIRECT:", invalid);
         Assert.Equal(1, await CountAsync("SELECT COUNT(*) FROM dbo.comunicados_horario_centro_historial WHERE centro_id = @centerId", new { centerId }));
+    }
+
+    [Fact]
+    public async Task Un_Centro_de_Dia_que_conserva_las_18_00_no_dice_que_sigue_con_el_horario_sugerido_y_nadie_se_las_cambia()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        // Como quedó un centro anterior al script 0128.
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("UPDATE dbo.comunicados_horario_centro SET hora_publicacion = '18:00' WHERE centro_id = @centerId", new { centerId });
+        }
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+
+        var single = await GetAsync(admin, "/Administracion/HorarioComunicados");
+        var singleSuggested = await GetAsync(admin, "/Administracion/HorarioComunicados?sugeridos=true");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var both = await GetAsync(admin, "/Administracion/HorarioComunicados");
+
+        foreach (var page in new[] { single, both })
+        {
+            Assert.Contains("El horario sugerido", page);
+            Assert.Contains("17:30 y 30 minutos", page);
+            Assert.Contains("value=\"18:00\"", page);
+            Assert.Contains("Nadie ha cambiado el horario de este centro.", page);
+            Assert.DoesNotContain("sigue con el horario sugerido", page);
+        }
+        Assert.Contains("value=\"17:30\"", singleSuggested);
+        Assert.Equal(1, await CountAsync("SELECT COUNT(*) FROM dbo.comunicados_horario_centro WHERE centro_id = @centerId AND servicio_codigo = 'CENTRO_DE_DIA' AND hora_publicacion = '18:00'", new { centerId }));
     }
 
     [Fact]

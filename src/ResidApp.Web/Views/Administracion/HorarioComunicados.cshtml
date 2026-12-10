@@ -27,7 +27,7 @@
     }
     else
     {
-        <text>El horario de partida es el sugerido (@defaults.PublicationTime.ToString("HH:mm") y @defaults.MarginMinutes minutos).</text>
+        <text>El horario sugerido es @defaults.PublicationTime.ToString("HH:mm") y @defaults.MarginMinutes minutos.</text>
     }
     Un cambio de hora o de margen solo vale para los comunicados que se guarden a partir de entonces: los que ya están guardados conservan su hora.
 </p>
@@ -85,7 +85,10 @@ else
     <h2 class="h5 mt-4">Historial de cambios</h2>
     @if (Model.View.History.Count == 0)
     {
-        <p class="estado-vacio">Este centro sigue con el horario sugerido.</p>
+        @* Un centro puede conservar un horario de partida anterior al sugerido de hoy (script 0128): entonces no se dice que sigue con el sugerido. *@
+        var current = Model.View.Settings;
+        var matchesSuggested = !typeUnread && current.PublicationTime == defaults.PublicationTime && current.Margin == defaults.Margin;
+        <p class="estado-vacio">@(matchesSuggested ? "Este centro sigue con el horario sugerido." : "Nadie ha cambiado el horario de este centro.")</p>
     }
     else
     {

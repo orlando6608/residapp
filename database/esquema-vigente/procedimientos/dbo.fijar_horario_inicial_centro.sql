@@ -41,7 +41,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM dbo.comunicados_horario_centro WITH (FORCESEEK) WHERE centro_id = @centro_id AND servicio_codigo = @tipo)
         INSERT INTO dbo.comunicados_horario_centro (centro_id, servicio_codigo, hora_publicacion, margen_minutos, resumen_frecuencia_codigo)
         VALUES (@centro_id, @tipo,
-                CASE WHEN @tipo = N'CENTRO_DE_DIA' THEN CAST('18:00' AS TIME(0)) ELSE CAST('19:00' AS TIME(0)) END,
+                CASE WHEN @tipo = N'CENTRO_DE_DIA' THEN CAST('17:30' AS TIME(0)) ELSE CAST('19:00' AS TIME(0)) END,
                 CASE WHEN @tipo = N'CENTRO_DE_DIA' THEN 30 ELSE 60 END,
                 @frecuencia);
     ELSE

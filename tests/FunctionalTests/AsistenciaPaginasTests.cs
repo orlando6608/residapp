@@ -138,7 +138,7 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         var schedule = WebUtility.HtmlDecode(await failing.GetStringAsync("/Administracion/HorarioComunicados?sugeridos=true"));
         Assert.Contains("No se ha podido cargar el horario sugerido", schedule);
         Assert.DoesNotContain("Ver el horario sugerido", schedule);
-        Assert.DoesNotContain("El horario de partida es el sugerido", schedule);
+        Assert.DoesNotContain("El horario sugerido es", schedule);
         Assert.DoesNotContain("Aquí tienes el horario sugerido", schedule);
 
         var attendance = await FollowAsync(await failing.GetAsync("/Asistencia"), "/");
