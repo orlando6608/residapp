@@ -69,7 +69,7 @@ Tres decisiones relacionadas siguen diferidas y denegadas por defecto — no exi
 
 La misma regla vale cuando el traslado cambia de servicio, entre una unidad de Centro de Día y una de Residencia del mismo centro, en los dos sentidos (CJ, 2026-12-04, `estancia-temporal-residencia-cj` 2.2; ADR 0020).
 
-La baja y la reactivación del residente, la otra parte de `D1-P04`, también las respondió CJ el 2026-10-07 y están hechas (script `0041`). Si al darle de baja quedaba un episodio abierto o un borrador de basal a medias, solo se puede reactivar en la unidad que tenía entonces; para cambiarlo de unidad se traslada después, y el traslado se lleva los episodios abiertos y cancela el borrador (Orlando, 2026-12-03).
+La baja y la reactivación del residente, la otra parte de `D1-P04`, también las respondió CJ el 2026-10-07 y están hechas (script `0041`). Si al darle de baja quedaba un episodio abierto o un borrador de basal a medias, solo se puede reactivar en la unidad que tenía entonces; para cambiarlo de unidad se traslada después, y el traslado se lleva los episodios abiertos y cancela el borrador (Orlando, 2026-12-03). Salvo por fallecimiento, no se puede dar de baja a un residente con episodios abiertos: antes hay que cerrarlos (CJ, 2026-12-08), así que lo del episodio abierto solo alcanza ya a las bajas anteriores.
 
 ## Reglas de negocio adicionales
 

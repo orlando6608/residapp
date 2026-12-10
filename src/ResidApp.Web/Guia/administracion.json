@@ -802,10 +802,11 @@
       "permisos": [],
       "antes": [
         "El **motivo** de la baja: Fallecimiento, Alta voluntaria, Traslado a otro centro u Otro motivo (con este, hay que escribir cuál).",
+        "Salvo por fallecimiento, que **no le queden episodios abiertos** (cambios por valorar, escalados o seguimientos): antes los cierran Enfermería o Medicina (Dirección Clínica, si quedan indicaciones médicas sin cumplir). ResidApp no les avisa de que hay una baja esperando: díselo tú.",
         "Una forma de **avisar tú a la familia**: ResidApp no le manda ningún aviso."
       ],
       "pasos": [
-        { "texto": "En la ficha del residente, pulsa **Dar de baja**. La pantalla dice cuántas citas futuras, citas externas y solicitudes de cita abiertas se cancelarán o cerrarán solas.", "botones": ["Dar de baja"] },
+        { "texto": "En la ficha del residente, pulsa **Dar de baja**. La pantalla dice cuántas citas futuras, citas externas y solicitudes de cita abiertas se cancelarán o cerrarán solas y, si tiene episodios abiertos, cuántos son, en un aviso amarillo.", "botones": ["Dar de baja"] },
         { "texto": "Elige el «Motivo de la baja» y, si es «Otro motivo», escribe el «Detalle del motivo (obligatorio con «Otro motivo»)».", "campos": ["Motivo de la baja", "Detalle del motivo (obligatorio con «Otro motivo»)"] },
         { "texto": "Pulsa **Dar de baja**. Vuelves a «Residentes dados de baja», con el aviso «… se ha dado de baja. Sus datos se conservan 15 años.» (y, si había citas, «Se canceló 1 cita futura.» o «Se canceló 1 cita externa.», y «La familia no recibe aviso: avísala tú.»).", "botones": ["Dar de baja"] }
       ],
@@ -816,7 +817,8 @@
       "dudas": [
         { "p": "«Si el motivo es «Otro motivo», escribe cuál (hasta 500 caracteres).»", "r": "Rellena el detalle del motivo." },
         { "p": "«El estado del residente ha cambiado mientras preparabas la baja. Revisa su ficha.»", "r": "Otra persona cambió su estado antes: abre la ficha y vuelve a empezar si sigue siendo lo que quieres." },
-        { "p": "En la pantalla de la baja sale «No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo.» y no está el botón «Dar de baja».", "r": "No se ha podido leer, así que la pantalla no dice si hay citas o solicitudes y no deja confirmar, porque lo cancelado no se restaura. Pulsa «Cancelar» para volver a la ficha y abre de nuevo «Dar de baja»." }
+        { "p": "«No se puede dar la baja: tiene episodios abiertos. Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina…»", "r": "No se ha dado la baja ni se ha cambiado nada. Pide a Enfermería o Medicina que cierren los episodios (a Dirección Clínica, si quedan indicaciones médicas sin cumplir) y vuelve a «Dar de baja». Si está suspendido, reanuda antes su atención en la ficha (ver ADM-23)." },
+        { "p": "En la pantalla de la baja sale «No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo. Tampoco se ha podido comprobar si tiene episodios abiertos.» y no está el botón «Dar de baja».", "r": "No se ha podido leer, así que la pantalla no dice si hay citas, solicitudes o episodios abiertos y no deja confirmar, porque lo cancelado no se restaura. Pulsa «Cancelar» para volver a la ficha y abre de nuevo «Dar de baja»." }
       ],
       "rutas": ["Administracion/Residente", "Administracion/DarDeBaja"],
       "mensajes": [
@@ -824,7 +826,9 @@
         "Al dar de baja se cancelarán solas las citas externas abiertas",
         "Si el motivo es «Otro motivo», escribe cuál (hasta 500 caracteres).",
         "El estado del residente ha cambiado mientras preparabas la baja. Revisa su ficha.",
-        "No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo."
+        "No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo.",
+        "Tampoco se ha podido comprobar si tiene episodios abiertos.",
+        "No se puede dar la baja: tiene episodios abiertos."
       ],
       "manual": { "id": "residentes-administracion", "titulo": "Residentes y ficha administrativa" },
       "flujo": { "id": "estancia", "titulo": "La estancia cambia: traslado, ingreso y baja" }

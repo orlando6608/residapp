@@ -256,7 +256,8 @@ public class DireccionSupervisionTests
         Assert.Equal((1, false, false), after);
     }
 
-    // Una baja que no es por fallecimiento deja abiertos los episodios: Dirección los ve marcados y no se cierra nada (Orlando, 2026-12-03).
+    // Una baja que no es por fallecimiento y dejó abiertos los episodios (hoy ya no se puede dar, CJ 2026-12-08, pero puede haberlas de antes):
+    // Dirección los ve marcados y no se cierra nada (Orlando, 2026-12-03).
     [Fact]
     public async Task ResidenteDadoDeBaja_SuEpisodioAbiertoSigueContando_YSaleMarcadoHastaQueSeReactiva()
     {
@@ -277,9 +278,11 @@ public class DireccionSupervisionTests
         }
 
         var before = await ReadAsync();
-        var discharged = await statuses.DischargeAsync(new DischargeResidentCommand(
-            admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), ResidentDischargeReason.AltaVoluntaria, null));
-        Assert.True(discharged.Ok, discharged.Error?.Message);
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await BajaAnteriorAlBloqueo.RegistrarAsync(connection, residentId.Value, admin.AccountId.Value);
+        }
+
         var during = await ReadAsync();
         var reactivated = await statuses.ReactivateAsync(new ReactivateResidentCommand(
             admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), direccion.UnitId, null, null));

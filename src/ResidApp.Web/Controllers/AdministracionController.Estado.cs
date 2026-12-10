@@ -89,6 +89,7 @@ public sealed partial class AdministracionController
 
             ModelState.AddModelError(string.Empty, result.Error!.Code switch
             {
+                _ when result.Error.Message == ApplicationResultRunner.DischargeOpenEventsMessage => result.Error.Message,
                 ApplicationFailureCode.InvalidInput => "Si el motivo es «Otro motivo», escribe cuál (hasta 500 caracteres).",
                 ApplicationFailureCode.Conflict => "El estado del residente ha cambiado mientras preparabas la baja. Revisa su ficha.",
                 _ => result.Error.Message,

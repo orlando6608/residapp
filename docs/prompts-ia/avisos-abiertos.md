@@ -69,11 +69,12 @@ usuario cuando encajen:
 
 - **Rediseño visual, lo que queda (2026-10-04, tras el cierre):** párrafos introductorios largos en muchas pantallas (Planificación, Estructura, Usuarios…):
   el usuario decidió no acortarlos mientras la app siga en desarrollo.
-- **Dos etiquetas en rojo y bajas con avisos abiertos: CJ contestó el 2026-12-08 (`docs/pendientes-cj/bajas-firma-basal-y-colores-cj.html`); sin construir:**
-  «Basal pendiente» pasa a **ámbar** y el rojo se reserva para lo urgente (3.1; la guía de diseño lo fija en rojo «por exigencia estricta del PRD»: al cambiarlo, actualizar la guía, el PRD y el Manual y revisar en claro y en oscuro);
-  «Vencido» **se queda como está**, rojo para quien lo hace y ámbar para quien supervisa (3.2). Una baja que no es por fallecimiento **no se da mientras haya avisos abiertos**:
-  los cierra Enfermería explicando el motivo y después Administración da la baja (1.1; hoy Dirección marca «Residente de baja» y siguen abiertos; falta decidir si se bloquea o solo se avisa, y comprobar quién da la baja hoy en la aplicación y qué ve Enfermería de quien va a ser baja).
-  La firma de una aportación al basal (2.1), aclarada también, está en `pendientes-enfermeria.md`, historia 9.
+- **Baja con episodios abiertos y color de «Basal pendiente» (CJ, 2026-12-08, `docs/pendientes-cj/bajas-firma-basal-y-colores-cj.html`): construidos el 2026-12-10, sin scripts SQL.**
+  Salvo por fallecimiento, la baja se rechaza mientras haya episodios abiertos y la pantalla dice cuántos (1.1); «Basal pendiente» va en ámbar (3.1); «Vencido» se queda como está (3.2).
+  **Queda:** no hay un cierre propio «por baja» ni un campo de motivo (CJ cuenta con que Enfermería lo explique; hoy va en la valoración normal): confirmarlo con CJ.
+  Enfermería no recibe aviso de que hay una baja esperando: Administración tiene que decírselo. Con indicaciones médicas sin cumplir, el episodio solo lo cierra Dirección Clínica.
+  Un episodio registrado en el mismo instante que la baja podría colarse (como antes; sin tratar).
+  La firma de una aportación al basal (2.1) sigue sin construir: `pendientes-enfermeria.md`, historia 9.
 
 - **Interbloqueo en el cambio de Administración principal (2026-11-20):** entre el disparador `TR_apc_valid` y el `INSERT` en
   `administraciones_principales_cambios` (`PK_apc` y `UX_apc_numero`); 11 errores 1205 en 1 de 3 vueltas completas con base nueva, y ninguno en las 3
