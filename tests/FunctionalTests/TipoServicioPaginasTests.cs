@@ -253,7 +253,7 @@ public class TipoServicioPaginasTests(WebAppFactory factory) : IClassFixture<Web
     }
 
     [Theory]
-    [InlineData("CentroDeDia", "18:00", "30")]
+    [InlineData("CentroDeDia", "17:30", "30")]
     [InlineData("Residencia", "19:00", "60")]
     public async Task El_horario_de_los_comunicados_de_un_centro_nuevo_es_el_de_su_tipo_y_lo_sugerido_tambien(string formType, string time, string margin)
     {

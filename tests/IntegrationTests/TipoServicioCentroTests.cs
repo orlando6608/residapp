@@ -226,7 +226,7 @@ public class TipoServicioCentroTests
 
     [Theory]
     [InlineData(CenterServiceType.Residencia, "19:00:00", 60)]
-    [InlineData(CenterServiceType.CentroDeDia, "18:00:00", 30)]
+    [InlineData(CenterServiceType.CentroDeDia, "17:30:00", 30)]
     public async Task Un_centro_nuevo_nace_con_su_fila_de_horario_de_comunicados_segun_su_tipo_y_sin_historial(CenterServiceType type, string time, int margin)
     {
         var op = await CreateOperatorAsync();
@@ -263,7 +263,7 @@ public class TipoServicioCentroTests
         ScalarAsync<int>("SELECT COUNT(*) FROM dbo.comunicados_horario_centro_historial WHERE centro_id = @centerId", new { centerId });
 
     [Theory]
-    [InlineData(CenterServiceType.Residencia, CenterServiceType.CentroDeDia, "18:00:00|30|SEMANAL")]
+    [InlineData(CenterServiceType.Residencia, CenterServiceType.CentroDeDia, "17:30:00|30|SEMANAL")]
     [InlineData(CenterServiceType.CentroDeDia, CenterServiceType.Residencia, "19:00:00|60|SEMANAL")]
     public async Task Al_corregir_el_tipo_un_horario_de_comunicados_nunca_cambiado_pasa_al_inicial_del_tipo_nuevo_sin_historial(
         CenterServiceType from, CenterServiceType to, string expected)
@@ -314,7 +314,7 @@ public class TipoServicioCentroTests
 
         Assert.True((await BuildPlatform(op).ChangeCenterServiceTypeAsync(ChangeOf(op, oldCenter.CenterId.Value, CenterServiceType.CentroDeDia))).Ok);
 
-        Assert.Equal("18:00:00|30|SEMANAL", await ScheduleRowAsync(oldCenter.CenterId.Value));
+        Assert.Equal("17:30:00|30|SEMANAL", await ScheduleRowAsync(oldCenter.CenterId.Value));
     }
 
     [Fact]

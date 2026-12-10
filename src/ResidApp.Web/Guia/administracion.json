@@ -1253,6 +1253,7 @@
         { "p": "«Otra persona ha cambiado el horario desde que abriste la pantalla. Recarga para ver el vigente; lo que has escrito sigue aquí.»", "r": "Recarga y vuelve a guardar si sigue siendo lo que quieres." },
         { "p": "«Revisa la hora, el margen (de 0 a 1440 minutos) y la frecuencia del resumen.»", "r": "Falta la hora, el margen se pasa del rango o no has elegido la frecuencia. Normalmente el navegador lo avisa antes de enviar el formulario." },
         { "p": "«Este centro sigue con el horario sugerido.»", "r": "Aún no se ha cambiado nunca; abajo aparece el historial de cambios cuando los haya." },
+        { "p": "«Nadie ha cambiado el horario de este centro.»", "r": "El centro conserva un horario de partida distinto del sugerido de hoy: por ejemplo, un Centro de Día creado cuando se partía de las 18:00. Para pasar al sugerido, pulsa **Ver el horario sugerido** y **Guardar**. También sale si no se ha podido comprobar el tipo del centro (arriba aparece «No se ha podido cargar el horario sugerido…»): vuelve a abrir la pantalla." },
         { "p": "«No se ha podido cargar el horario sugerido, que depende del tipo de centro. Vuelve a intentarlo.»", "r": "No sale «Ver el horario sugerido». El horario vigente se ve y se puede cambiar." }
       ],
       "rutas": ["Administracion/Comunicados", "Administracion/HorarioComunicados"],
