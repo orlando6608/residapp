@@ -25,10 +25,19 @@
 
 @if (Model.Load is not { } load)
 {
-    <div class="alert alert-danger" role="alert" id="aviso-citas">No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo.</div>
+    <div class="alert alert-danger" role="alert" id="aviso-citas">No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo. Tampoco se ha podido comprobar si tiene episodios abiertos.</div>
 }
 else
 {
+    if (load.OpenEvents > 0)
+    {
+        <div class="alert alert-warning" role="status" id="aviso-episodios">
+            <strong>@resident.DisplayName tiene @load.OpenEvents @(load.OpenEvents == 1 ? "episodio abierto" : "episodios abiertos")</strong>
+            (cambios por valorar, escalados o seguimientos). Salvo por fallecimiento, que los cierra solos, no se puede dar la baja hasta que
+            se cierren: lo hacen Enfermería o Medicina (Dirección Clínica, si quedan indicaciones médicas sin cumplir). Si está suspendido,
+            reanuda antes su atención desde la ficha.
+        </div>
+    }
     if (load.ExternalAppointments > 0)
     {
         <div class="alert alert-warning" role="status" id="aviso-citas-externas">

@@ -30,7 +30,7 @@ else
         {
             <div class="col-12 col-md-6 col-lg-4">
                 @* La tarjeta entera abre la ficha: el enlace del nombre se estira sobre ella (guía, 2.B). *@
-                <div class="card h-100 border-start border-4 @(resident.TieneBasalVigente ? "border-success" : "border-danger")">
+                <div class="card h-100 border-start border-4 @(resident.TieneBasalVigente ? "border-success" : "border-warning")">
                     <div class="card-body d-flex align-items-center gap-3">
                         <partial name="_FotoResidente" model="new ResidentPhotoViewModel(resident.ResidentId.Value, resident.DisplayName, resident.PhotoUpdatedAt)" />
                         <div class="flex-grow-1">
@@ -38,7 +38,7 @@ else
                                 <a asp-action="Residente" asp-route-residenteId="@resident.ResidentId.Value" class="stretched-link text-body text-decoration-none">@resident.DisplayName</a>
                             </h2>
                             <p class="card-text text-muted mb-2">@resident.LocationLabel @if (Model.ServiceLabelsShown) {<partial name="_EtiquetaTipoServicio" model="(ResidApp.Domain.Platform.CenterServiceType?)resident.Service" />}</p>
-                            <span class="badge @(resident.TieneBasalVigente ? "text-bg-success" : "text-bg-danger")">
+                            <span class="badge @(resident.TieneBasalVigente ? "text-bg-success" : "text-bg-warning")">
                                 @(resident.TieneBasalVigente ? "Basal vigente" : "Basal pendiente")
                             </span>
                         </div>

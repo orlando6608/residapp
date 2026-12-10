@@ -161,8 +161,9 @@ public class PortalFamiliarTests
         await AssertWithAccessAsync();
 
         // Baja: igual, y vuelve al reactivarlo. La autorización no se toca: sigue Activa todo el tiempo.
+        // Por fallecimiento, que cierra solo el episodio que deja la preparación del comunicado: con otro motivo no se podría dar la baja.
         Assert.True((await status.DischargeAsync(new DischargeResidentCommand(
-            setup.Admin.ProfileScopeId, setup.Admin.CenterId, setup.ResidentId, Guid.NewGuid(), ResidApp.Domain.Residents.ResidentDischargeReason.AltaVoluntaria, null))).Ok);
+            setup.Admin.ProfileScopeId, setup.Admin.CenterId, setup.ResidentId, Guid.NewGuid(), ResidApp.Domain.Residents.ResidentDischargeReason.Fallecimiento, null))).Ok);
         await AssertWithoutAccessAsync();
         Assert.True((await status.ReactivateAsync(new ReactivateResidentCommand(
             setup.Admin.ProfileScopeId, setup.Admin.CenterId, setup.ResidentId, Guid.NewGuid(), setup.Admin.UnitId, null, null))).Ok);

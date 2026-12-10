@@ -22,3 +22,13 @@
 - **Punto 9:** cerrar con comunicado a una persona de cada servicio; cambiar después un horario (los guardados no se mueven, los nuevos toman la hora nueva); y quien se traslada entre el registro del evento y el cierre toma el de donde está al cerrar.
 - **Punto 10:** sin ubicación abierta y con episodio (de baja); sin episodio, con uno y con dos servicios; y sin la fila del horario en un centro con dos (error, nunca el horario de CJ).
 - **Cómo:** rama `test/adr-0020-horario-centro-mixto` desde `main`; cada prueba se comprueba rompiendo la regla; van contra `ResidAppPruebas` (en el `0128`, sin variable de entorno). Al acabar, borrar los puntos 9 y 10 de la lista.
+
+### Estado sustituido el 2026-12-10 (baja con episodios abiertos y basal pendiente en ámbar: dos párrafos de «Siguiente tarea»)
+
+No hay ninguna tarea decidida: preguntar a Orlando. Lo que espera depende de Orlando o de CJ: las respuestas de CJ del 2026-12-09 sin construir (basal pendiente en ámbar, baja bloqueada con avisos abiertos, firma del basal, parte a la familia, plazos en espera), la escala de Lawton (antes, dos aclaraciones de CJ), la medicación (1 de 11 respuestas) y la prueba de voz con auricular (`tools/prueba-voz/RELEVO.md`: **recuérdasela a Orlando**). El PR de release 0.6.0 solo lo fusiona Orlando.
+
+CJ contestó el 2026-12-08 las 4 preguntas del documento de bajas, firma del basal y colores (sin construir: `avisos-abiertos.md` y `pendientes-enfermeria.md`, historia 9). Sin respuesta de CJ: que un fallo de lectura no bloquea las actuaciones asistenciales.
+
+### Estado sustituido el 2026-12-10 (baja con episodios abiertos: línea de «Últimas pruebas»)
+
+- **Últimas pruebas (2026-12-10, `ResidAppPruebas`, en el `0128`):** los puntos 9 y 10 del ADR 0020 (horario de comunicados en un centro con dos servicios) tienen ya pruebas en `SegundoServicioTests` y no destaparon ningún fallo de la regla; pasan las 39 de esa clase y `HorarioComunicadosTests`. La última pasada completa, sobre `main` antes de añadirlas: unitarias 845 y funcionales 870 en verde; integración 1249 de 1250: un interbloqueo en `TipoServicioCentroTests`, que pasa al repetir la clase (anotado en `avisos-abiertos.md`).

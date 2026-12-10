@@ -81,7 +81,7 @@
       ],
       "dudas": [
         { "p": "Un episodio sale con la marca «Residente suspendido».", "r": "El residente está suspendido por un ingreso hospitalario: el episodio sigue contando, pero no se puede registrar nada sobre él hasta que Administración reanude la atención." },
-        { "p": "Un episodio sale con la marca «Residente de baja».", "r": "El residente se ha dado de baja por un motivo distinto del fallecimiento y ese episodio se quedó abierto. La marca solo avisa." },
+        { "p": "Un episodio sale con la marca «Residente de baja».", "r": "El residente se dio de baja por un motivo distinto del fallecimiento y ese episodio se quedó abierto. Ya no se puede dar una baja así con episodios abiertos, de modo que la marca es de bajas anteriores a esa regla. Solo avisa." },
         { "p": "Un seguimiento escalado a Medicina no sale como seguimiento.", "r": "Aquí consta como escalado a Medicina. En **Indicadores e informe de actividad** sigue contando como seguimiento hasta que se cierra el episodio." },
         { "p": "«No hay episodios abiertos.»", "r": "No hay ninguno abierto en las unidades de tu ámbito, con filtro o sin él. Si los hay pero ninguno cumple el filtro, pone «Ningún episodio coincide con la búsqueda.»." },
         { "p": "«Ahora mismo no se puede mostrar la lista de pendientes.»", "r": "No se ha podido leer la lista, así que no se sabe si hay episodios abiertos. Mira el mensaje de arriba y vuelve a abrir la pantalla." },

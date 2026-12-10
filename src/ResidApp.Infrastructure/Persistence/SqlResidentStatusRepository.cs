@@ -41,6 +41,14 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
             }
 
             await LockResidentAsync(connection, transaction, p.ResidentId, p.CenterId, "ACTIVE", ct);
+            // CJ (2026-12-08): salvo por fallecimiento, que los cierra solos, no se da la baja con episodios abiertos; antes los cierran Enfermería o Medicina.
+            if (input.Reason != ResidentDischargeReason.Fallecimiento && await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                    "SELECT COUNT(*) FROM dbo.eventos_asistenciales WITH (FORCESEEK) WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO'",
+                    p, transaction, cancellationToken: ct)) > 0)
+            {
+                throw new DomainValidationException("RESIDENT_DISCHARGE_OPEN_EVENTS");
+            }
+
             var current = await connection.QuerySingleOrDefaultAsync<CurrentLocationRow>(new CommandDefinition("""
                 SELECT location.id AS IntervalId, location.episodio_id AS EpisodeId, location.unidad_id AS UnitId, location.vigente_desde AS Since
                   FROM dbo.intervalos_ubicacion_residente location WITH (UPDLOCK, ROWLOCK)

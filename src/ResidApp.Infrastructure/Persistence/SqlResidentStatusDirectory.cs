@@ -72,7 +72,9 @@ public sealed class SqlResidentStatusDirectory(SqlConnectionFactory connections)
                    (SELECT COUNT(*) FROM dbo.citas_solicitudes WITH (FORCESEEK)
                      WHERE centro_id = @CenterId AND residente_id = @ResidentId AND estado_codigo IN ('PENDIENTE', 'PROPUESTA')) AS OpenRequests,
                    (SELECT COUNT(*) FROM dbo.citas_externas WITH (FORCESEEK)
-                     WHERE centro_id = @CenterId AND residente_id = @ResidentId AND estado_codigo IN ('PROGRAMADA', 'CONFIRMADA_HOSPITAL') AND fecha >= @Today) AS ExternalAppointments
+                     WHERE centro_id = @CenterId AND residente_id = @ResidentId AND estado_codigo IN ('PROGRAMADA', 'CONFIRMADA_HOSPITAL') AND fecha >= @Today) AS ExternalAppointments,
+                   (SELECT COUNT(*) FROM dbo.eventos_asistenciales WITH (FORCESEEK)
+                     WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO') AS OpenEvents
             """, new { CenterId = centerId.Value, ResidentId = residentId.Value, Now = now.UtcDateTime, Today = CenterTime.TodayAt(now) }, cancellationToken: ct));
     }
 

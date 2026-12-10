@@ -500,16 +500,20 @@
         de baja («última unidad»; si esa unidad está inactiva, reactívala antes) y trasládalo después: el traslado se lleva los episodios abiertos y
         cancela el basal a medias.</strong> Si no se puede leer la lista de bajas, dice <strong>No se han podido cargar los residentes dados de baja. Vuelve a intentarlo.</strong> y no salen la lista, <strong>Reactivar</strong> ni el aviso del plazo de conservación: no significa que no haya bajas ni plazos vencidos. Si la pantalla de reactivación no puede leer las unidades o las
         ubicaciones, muestra los mismos avisos que la de traslado y solo ofrece <strong>Cancelar</strong>, que te devuelve a la lista de bajas. Si la baja es por fallecimiento, los episodios
-        que tuviera abiertos se cierran solos, con la anotación «cerrado por el sistema al dar de baja al residente por fallecimiento»; con
-        cualquier otro motivo no
-        se cierran con la baja. La baja también <strong>cancela solas las citas futuras</strong> del residente y <strong>cierra sus solicitudes de cita
+        que tuviera abiertos se cierran solos, con la anotación «cerrado por el sistema al dar de baja al residente por fallecimiento».
+        <strong>Con cualquier otro motivo no se puede dar de baja a un residente que tenga episodios abiertos</strong> (cambios por valorar, escalados o
+        seguimientos): antes los tienen que cerrar Enfermería o Medicina (Dirección Clínica, si quedan indicaciones médicas sin cumplir). La pantalla de la
+        baja dice en un aviso amarillo cuántos son y, si aun así envías la baja, no se hace y sale <strong>No se puede dar la baja: tiene episodios abiertos.
+        Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina (o Dirección Clínica, si quedan indicaciones médicas sin cumplir). Si está
+        suspendido, reanuda antes su atención en la ficha.</strong> ResidApp no avisa a Enfermería ni a Medicina de que hay una baja esperando: díselo tú.
+        La baja también <strong>cancela solas las citas futuras</strong> del residente y <strong>cierra sus solicitudes de cita
         abiertas</strong> (las de ese residente, no las de la misma familia con otros residentes): quedan en el historial como «sistema, a causa de la baja
         del residente», con la cuenta de Administración que dio la baja, y el hueco de una propuesta cerrada queda libre. Antes de confirmar, la pantalla dice
         cuántas citas y solicitudes se verán afectadas. Cancela también, del mismo modo, las <strong>citas externas</strong> abiertas de hoy en adelante (ver «Citas externas de los residentes»), y la pantalla las cuenta aparte. <strong>La familia no recibe ningún aviso</strong> de la baja (la aplicación no manda ningún correo al dar de baja): avísala tú. Si
-        después reactivas al residente, esas citas no se restauran y la familia tendrá que pedirlas de nuevo. La suspensión no toca ni citas ni solicitudes. Si ResidApp no puede comprobar a qué citas y solicitudes afectaría la baja, la pantalla dice
-        <strong>No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo.</strong> No cuenta ninguna
+        después reactivas al residente, esas citas no se restauran y la familia tendrá que pedirlas de nuevo. La suspensión no toca ni citas ni solicitudes. Si ResidApp no puede comprobar a qué citas y solicitudes afectaría la baja ni si tiene episodios abiertos, la pantalla dice
+        <strong>No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo. Tampoco se ha podido comprobar si tiene episodios abiertos.</strong> No cuenta ninguna
         y no ofrece el botón <strong>Dar de baja</strong>, porque lo cancelado no se restaura; <strong>Cancelar</strong> te devuelve a la ficha.
-        No significa que no haya citas: abre de nuevo la pantalla.
+        No significa que no haya citas ni episodios abiertos: abre de nuevo la pantalla.
     </p>
     <p class="mb-0">
         <strong>Suspender (ingreso hospitalario)</strong> es para un ingreso prolongado: el residente sigue activo, pero no se puede
@@ -1540,7 +1544,7 @@
         indicaciones, y no ofrece ninguna acción asistencial. Un seguimiento con hora prevista sale como pendiente cuando pasa esa hora, y el detalle la
         enseña. Un residente suspendido por un ingreso hospitalario lleva la marca <strong>Residente suspendido</strong> en la lista y en el detalle: su
         episodio sigue contando, pero no se puede registrar nada sobre él. Si a un residente se le ha dado de baja y le queda un episodio abierto, ese
-        episodio lleva la marca <strong>Residente de baja</strong> en la lista y en el detalle: es solo un aviso. La baja por fallecimiento sí cierra los episodios abiertos; con cualquier otro motivo siguen abiertos. Un seguimiento de Enfermería escalado a Medicina consta aquí como escalado, no
+        episodio lleva la marca <strong>Residente de baja</strong> en la lista y en el detalle: es solo un aviso. La baja por fallecimiento cierra los episodios abiertos, y con cualquier otro motivo ya no se puede dar la baja mientras quede alguno, así que la marca es de bajas anteriores a esa regla. Un seguimiento de Enfermería escalado a Medicina consta aquí como escalado, no
         como seguimiento (en «Indicadores» sigue contando como seguimiento hasta que se cierra el episodio).
     </p>
     <p>
@@ -1665,7 +1669,7 @@
         Muestra únicamente los residentes con asignación vigente para tu ámbito de trabajo. Cada tarjeta lleva la foto
         del residente (o sus iniciales, si no tiene) y su ubicación: unidad, habitación y plaza, o «Sin habitación asignada» (en una unidad de Centro de Día, solo la unidad). También
         indica, con una franja a la izquierda y una etiqueta, si el residente ya tiene un estado basal vigente (verde)
-        o sigue pendiente (rojo). Pulsa en cualquier punto de la tarjeta para abrir el registro cotidiano del
+        o sigue pendiente (ámbar). Pulsa en cualquier punto de la tarjeta para abrir el registro cotidiano del
         residente: la foto, la identidad mínima y un resumen del basal vigente con el total de Barthel (nunca versiones históricas,
         borradores, respuestas detalladas de Barthel, firma ni corrección), con acceso a la consulta completa de las
         nueve áreas. Si ResidApp no puede leer el basal, el bloque <strong>Estado basal vigente</strong> del registro cotidiano y la consulta
@@ -1723,7 +1727,7 @@
         si tu ámbito tiene restringido el acceso a residentes concretos, solo esos. Cada tarjeta lleva la foto del residente
         (o sus iniciales) y su ubicación (unidad, habitación y plaza, o «Sin habitación asignada»; en una unidad de Centro de Día, solo la unidad), e indica, con una
         franja a la izquierda y una etiqueta, si el residente ya tiene un estado basal vigente (verde) o sigue pendiente
-        (rojo). Pulsa en cualquier punto de la tarjeta para abrir la ficha del residente.
+        (ámbar). Pulsa en cualquier punto de la tarjeta para abrir la ficha del residente.
     </p>
     <p>
         Encima de la lista puedes <strong>buscar por nombre</strong> (sin importar mayúsculas ni acentos: «jose»

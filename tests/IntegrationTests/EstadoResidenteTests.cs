@@ -186,7 +186,7 @@ public class EstadoResidenteTests
     }
 
     /// <summary>Un residente dado de baja (no por fallecimiento) con un episodio abierto, o con un basal a medias, en su unidad, y otra unidad en el
-    /// ámbito de Administración. EventId solo vale si es un episodio.</summary>
+    /// ámbito de Administración. EventId solo vale si es un episodio. Con un episodio abierto esa baja ya no se puede dar: queda en las anteriores.</summary>
     private static async Task<(SeededProfile Admin, SeededProfile Nurse, ResidentId Resident, Guid EventId, UnitId OtherUnit)> SeedDischargedWithPendingAsync(bool basalDraft)
     {
         var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
@@ -218,7 +218,16 @@ public class EstadoResidenteTests
                 nurse.ProfileScopeId, nurse.CenterId, resident, "Tos desde la mañana.", DailyChangeClassification.Ordinario, null, Guid.NewGuid()))).Value!.EventId;
         }
 
-        Assert.True((await Build(admin.ExternalSubject).DischargeAsync(Discharge(admin, resident, ResidentDischargeReason.AltaVoluntaria))).Ok);
+        if (basalDraft)
+        {
+            Assert.True((await Build(admin.ExternalSubject).DischargeAsync(Discharge(admin, resident, ResidentDischargeReason.AltaVoluntaria))).Ok);
+        }
+        else
+        {
+            using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+            await BajaAnteriorAlBloqueo.RegistrarAsync(connection, resident.Value, admin.AccountId.Value);
+        }
+
         return (admin, nurse, resident, eventId, otherUnit);
     }
 
@@ -274,16 +283,67 @@ public class EstadoResidenteTests
         var service = Build(admin.ExternalSubject);
 
         var closed = await service.DischargeAsync(Discharge(admin, deceased, ResidentDischargeReason.Fallecimiento));
-        var notClosed = await service.DischargeAsync(Discharge(admin, leaving, ResidentDischargeReason.AltaVoluntaria));
+        var rejected = await service.DischargeAsync(Discharge(admin, leaving, ResidentDischargeReason.AltaVoluntaria));
 
         Assert.Equal(1, closed.Value!.EventsClosed);
-        Assert.Equal(0, notClosed.Value!.EventsClosed);
+        Assert.Equal(ApplicationFailureCode.Conflict, rejected.Error!.Code);
         Assert.Equal("CERRADO", await QueryAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @id", new { id = deceasedEvent }));
         Assert.Equal("FALLECIMIENTO", await QueryAsync<string>("SELECT cierre_sistema_codigo FROM dbo.eventos_asistenciales WHERE id = @id", new { id = deceasedEvent }));
         Assert.Equal(admin.AccountId.Value, await QueryAsync<Guid>("SELECT cerrado_por_cuenta_id FROM dbo.eventos_asistenciales WHERE id = @id", new { id = deceasedEvent }));
         Assert.Equal("PENDIENTE", await QueryAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @id", new { id = leavingEvent }));
         var detail = (await nursing.FindPendingChangeDetailAsync(new FindPendingChangeDetailCommand(nurse.ProfileScopeId, nurse.CenterId, deceasedEvent))).Value;
         Assert.True(detail!.Closure!.ClosedBySystemForDeath);
+    }
+
+    // CJ, 2026-12-08: salvo por fallecimiento, no se da de baja a un residente con episodios abiertos.
+    [Theory]
+    [InlineData(ResidentDischargeReason.AltaVoluntaria)]
+    [InlineData(ResidentDischargeReason.TrasladoOtroCentro)]
+    [InlineData(ResidentDischargeReason.Otro)]
+    public async Task Baja_ConUnEpisodioAbierto_SeRechazaSinEscribirNada_YTrasCerrarloSiSeHace(ResidentDischargeReason reason)
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId);
+        var resident = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Baja Con Episodio");
+        var nursing = EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject);
+        var eventId = (await nursing.RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
+            nurse.ProfileScopeId, nurse.CenterId, resident, "Tos desde la mañana.", DailyChangeClassification.Ordinario, null, Guid.NewGuid()))).Value!.EventId;
+        var service = Build(admin.ExternalSubject);
+
+        var load = await service.PreviewDischargeAsync(admin.ProfileScopeId, admin.CenterId, resident);
+        var rejected = await service.DischargeAsync(Discharge(admin, resident, reason, "Motivo de la baja."));
+
+        Assert.Equal(1, load.Value!.OpenEvents);
+        Assert.Equal(ApplicationFailureCode.Conflict, rejected.Error!.Code);
+        Assert.Equal(ApplicationResultRunner.DischargeOpenEventsMessage, rejected.Error.Message);
+        Assert.Equal("ACTIVE", await QueryAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @id", new { id = resident.Value }));
+        Assert.Equal(0, await QueryAsync<int>("SELECT COUNT(*) FROM dbo.bajas_residente WHERE residente_id = @id", new { id = resident.Value }));
+        Assert.Equal("PENDIENTE", await QueryAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @id", new { id = eventId }));
+
+        var revision = await EnfermeriaApplicationServiceTests.StartAndSaveAsync(nurse, eventId);
+        Assert.True((await nursing.CloseClinicalEventAsync(new CloseClinicalEventCommand(
+            nurse.ProfileScopeId, nurse.CenterId, eventId, revision, Guid.NewGuid(), FamilyCommunicationDecision.NoComunicar, null, null))).Ok);
+
+        Assert.Equal(0, (await service.PreviewDischargeAsync(admin.ProfileScopeId, admin.CenterId, resident)).Value!.OpenEvents);
+        Assert.True((await service.DischargeAsync(Discharge(admin, resident, reason, "Motivo de la baja."))).Ok);
+    }
+
+    // Un suspendido no deja cerrar nada: hay que reanudar la atención antes de poder darle de baja.
+    [Fact]
+    public async Task Baja_DeUnSuspendidoConUnEpisodioAbierto_SeRechaza_YSigueSuspendido()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId);
+        var resident = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Suspendido Con Episodio");
+        Assert.True((await EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject).RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
+            nurse.ProfileScopeId, nurse.CenterId, resident, "Caída.", DailyChangeClassification.Ordinario, null, Guid.NewGuid()))).Ok);
+        var service = Build(admin.ExternalSubject);
+        Assert.True((await service.SuspendAsync(Suspend(admin, resident))).Ok);
+
+        var rejected = await service.DischargeAsync(Discharge(admin, resident, ResidentDischargeReason.TrasladoOtroCentro));
+
+        Assert.Equal(ApplicationResultRunner.DischargeOpenEventsMessage, rejected.Error!.Message);
+        Assert.NotNull((await service.FindSuspensionAsync(admin.ProfileScopeId, admin.CenterId, resident)).Value);
     }
 
     [Fact]

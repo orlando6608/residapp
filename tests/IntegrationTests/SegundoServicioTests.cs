@@ -684,7 +684,12 @@ public class SegundoServicioTests
         var residentId = dayUnit ? mixed.Center.ResidentId : mixed.ResidenceResidentId;
         var eventId = await RegisterEventAsync(nurse, residentId);
 
-        await DischargeAsync(admin, residentId);
+        // Con el evento sin cerrar esta baja ya no se puede dar (CJ, 2026-12-08): solo queda en las anteriores.
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await BajaAnteriorAlBloqueo.RegistrarAsync(connection, residentId, admin.AccountId.Value);
+        }
+
         await HorarioComunicadosTests.CloseWithCommunicationAsync(nurse, eventId, "Comunicado de una persona de baja (ficticio).");
 
         await AssertScheduledWithAsync(eventId, dayUnit ? FamilyCommunicationScheduleSettings.DayCenterDefault : FamilyCommunicationScheduleSettings.Default);

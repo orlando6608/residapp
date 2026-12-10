@@ -12,6 +12,7 @@ using Microsoft.Extensions.Hosting;
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Infrastructure.Persistence;
+using ResidApp.IntegrationTests.TestSupport;
 using ResidApp.Shared;
 using ResidApp.Web.Models;
 using ResidApp.Web.Security;
@@ -1469,6 +1470,60 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.DoesNotContain(confirm, failed);
     }
 
+    // CJ, 2026-12-08: salvo por fallecimiento, no se da de baja a un residente con episodios abiertos.
+    [Fact]
+    public async Task DarDeBaja_ConUnEpisodioAbierto_LoAvisa_YSoloLaAdmitePorFallecimiento_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Baja Episodio Abierto");
+        var nurse = await LoginAsync(await GrantNursingAsync(seed));
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IResidentStatusDirectory>(services, nameof(IResidentStatusDirectory.CountAppointmentLoadAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.ExternalSubject)).EnsureSuccessStatusCode();
+        var url = $"/Administracion/DarDeBaja?residenteId={residentId}";
+
+        var registration = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
+        (await nurse.PostAsync("/Enfermeria/RegistrarEvento", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(registration, "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId,
+            ["OperacionId"] = ExtractValue(registration, "OperacionId"),
+            ["Observacion"] = "Tos desde la mañana.",
+            ["Clasificacion"] = "Ordinario",
+        }))).EnsureSuccessStatusCode();
+
+        async Task<string> DischargeAsync(string reason)
+        {
+            var page = await admin.GetStringAsync(url);
+            return WebUtility.HtmlDecode(await (await admin.PostAsync("/Administracion/DarDeBaja", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken"),
+                ["Form.ResidenteId"] = residentId,
+                ["Form.OperacionId"] = ExtractValue(page, "Form.OperacionId"),
+                ["Form.Motivo"] = reason,
+            }))).Content.ReadAsStringAsync());
+        }
+
+        Task<string?> StateAsync() => connection.ExecuteScalarAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @residentId", new { residentId });
+
+        var readable = WebUtility.HtmlDecode(await admin.GetStringAsync(url));
+        var failed = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+        var refused = await DischargeAsync("TrasladoOtroCentro");
+        var afterRefusal = await StateAsync();
+        var deceased = await DischargeAsync("Fallecimiento");
+
+        const string warning = "tiene 1 episodio abierto";
+        Assert.Contains(warning, readable);
+        Assert.DoesNotContain(warning, failed);
+        Assert.Contains("Tampoco se ha podido comprobar si tiene episodios abiertos.", failed);
+        Assert.Contains(ApplicationResultRunner.DischargeOpenEventsMessage, refused);
+        Assert.Equal("ACTIVE", afterRefusal);
+        Assert.Contains("se ha dado de baja", deceased);
+        Assert.Equal("INACTIVE", await StateAsync());
+    }
+
     // Una unidad inactiva puede quedarse en un edificio o una planta que se inactivan después (solo lo impiden las unidades activas).
     // La pantalla tiene que seguir enseñando dónde está: si el desplegable caía en «Sin edificio», «Guardar» le quitaba la ubicación.
     [Theory]
@@ -2924,13 +2979,13 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
 
         await PostAsync(nurse, "/Enfermeria/RegistrarEvento", $"/Enfermeria/RegistrarEvento?residenteId={residentId}",
             new() { ["ResidenteId"] = residentId, ["OperacionId"] = "", ["Observacion"] = "Tos desde la mañana.", ["Clasificacion"] = "Ordinario" });
-        var discharged = await PostAsync(admin, "/Administracion/DarDeBaja", $"/Administracion/DarDeBaja?residenteId={residentId}",
-            new() { ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = "", ["Form.Motivo"] = "TrasladoOtroCentro" });
+        // Con el episodio abierto esta baja ya no se puede dar (CJ, 2026-12-08): solo queda en las anteriores.
+        var accountId = await connection.ExecuteScalarAsync<Guid>("SELECT cuenta_id FROM dbo.ambitos_perfil WHERE id = @scope", new { scope = seed.ProfileScopeId });
+        await BajaAnteriorAlBloqueo.RegistrarAsync(connection, Guid.Parse(residentId), accountId);
 
         var refused = await PostAsync(admin, "/Administracion/Reactivar", $"/Administracion/Reactivar?residenteId={residentId}",
             new() { ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = "", ["Form.UnidadId"] = otherUnitId.ToString() });
 
-        Assert.Contains("se ha dado de baja", discharged);
         Assert.Contains(ApplicationResultRunner.ReactivationOtherUnitMessage, refused);
         Assert.Contains("última unidad:", refused);
         Assert.Equal("INACTIVE", await connection.ExecuteScalarAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @residentId", new { residentId }));

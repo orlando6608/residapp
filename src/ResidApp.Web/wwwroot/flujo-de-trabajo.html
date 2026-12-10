@@ -38,6 +38,7 @@
     --arrow: #55686c;
     --danger: #b3261e;
     --danger-bg: #fbeceb;
+    --warn: #9a6700;
     --ok: #22703a;
     --ok-bg: #e7f4ea;
     --lane-aux: #6b4fa0;
@@ -71,6 +72,7 @@
       --arrow: #9aafb2;
       --danger: #f2b8b5;
       --danger-bg: #2c1716;
+      --warn: #f0c35e;
       --ok: #8fd3a2;
       --ok-bg: #15261a;
       --lane-aux: #b9a2e6;
@@ -101,6 +103,7 @@
     --arrow: #9aafb2;
     --danger: #f2b8b5;
     --danger-bg: #2c1716;
+    --warn: #f0c35e;
     --ok: #8fd3a2;
     --ok-bg: #15261a;
     --lane-aux: #b9a2e6;
@@ -281,7 +284,7 @@
   svg .box.neutro { stroke: var(--muted); }
   svg .box.nota { stroke: var(--muted); stroke-dasharray: 4 4; fill: var(--bg); }
   svg .box.urg { stroke: var(--danger); stroke-width: 2.5; }
-  svg .box.pend { stroke: var(--danger); stroke-width: 2; }
+  svg .box.pend { stroke: var(--warn); stroke-width: 2; }
   svg .box.ok { stroke: var(--ok); fill: var(--ok-bg); stroke-width: 2.5; }
   svg .box.residente { stroke: var(--ink); stroke-width: 2; fill: var(--bg); }
   svg a { cursor: pointer; }
@@ -315,7 +318,7 @@
   .estados > li + li::before { content: "→"; display: flex; align-items: center; justify-content: center; width: 34px; color: var(--arrow); font-size: 1.3rem; }
   .estados .pildora { background: var(--surface); border: 2px solid var(--rule); border-radius: 14px; padding: 8px 14px; width: 200px; display: flex; flex-direction: column; gap: 2px; }
   .estados .pildora span { color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
-  .estados .pildora.pend { border-color: var(--danger); }
+  .estados .pildora.pend { border-color: var(--warn); }
   .estados .pildora.ok { border-color: var(--ok); background: var(--ok-bg); }
   .estados .pildora.hist { border-style: dashed; border-color: var(--muted); }
   .estados .pildora.dir { border-color: var(--lane-dir); }
@@ -362,6 +365,7 @@
       --arrow: #55686c;
       --danger: #b3261e;
       --danger-bg: #fbeceb;
+      --warn: #9a6700;
       --ok: #22703a;
       --ok-bg: #e7f4ea;
       --lane-aux: #6b4fa0;
@@ -636,7 +640,7 @@
         <div class="hito">
           <div class="hito-cab"><span class="cuando">Día 1 · 10:00</span><span class="perfil adm">Administración</span></div>
           <p><strong>Alta de Rosa.</strong> Administración la da de alta en la Planta 1, habitación 104, plaza B, con su fecha de nacimiento y su sexo documentado, y registra a su hija Elena como contacto prioritario. Con su consentimiento, le pone una foto de identificación.</p>
-          <p class="pasa">Le llega a <strong>Enfermería y Medicina</strong>: Rosa aparece en sus listas con su foto, su habitación y su plaza, y el basal pendiente, en rojo.</p>
+          <p class="pasa">Le llega a <strong>Enfermería y Medicina</strong>: Rosa aparece en sus listas con su foto, su habitación y su plaza, y el basal pendiente, en ámbar.</p>
           <p class="ir"><a href="#llegada">Más en «Llega un residente»</a></p>
         </div>
       </li>
@@ -1096,7 +1100,7 @@
           <text class="bt det" x="702" y="293.4" text-anchor="middle">resumen del basal</text>
         <rect class="box enf pend" x="130" y="386" width="148" height="64" rx="8"/>
           <text class="bt tit" x="204" y="406.7" text-anchor="middle">Basal pendiente</text>
-          <text class="bt det" x="204" y="423.4" text-anchor="middle">franja roja</text>
+          <text class="bt det" x="204" y="423.4" text-anchor="middle">franja ámbar</text>
           <text class="bt det" x="204" y="439.4" text-anchor="middle">en las listas</text>
         <rect class="box enf" x="296" y="386" width="148" height="64" rx="8"/>
           <text class="bt tit" x="370" y="406.7" text-anchor="middle"><tspan class="n">5</tspan> · Borrador</text>
@@ -1124,7 +1128,7 @@
       <li class="adm">
         <div class="paso-cab"><span class="n">1</span><strong>Alta del residente</strong> <span class="estrella">★</span><span class="perfil adm">Administración</span></div>
         <span>En el inicio, «Alta de residente»: unidad, habitación o plaza libre si la hay, nombre, fecha de nacimiento y sexo documentado, y hasta tres familiares con sus marcas: «Contacto prioritario», «Familiar referente» y «Tutor legal». Hace falta al menos un contacto prioritario o, si no hay nadie a quien avisar, el motivo. Después, en la ficha, «Foto de identificación», indicando quién firmó el consentimiento y la fecha de la firma (también la puede poner Enfermería, con permiso).</span>
-        <span class="pasa">Le llega a <strong>Enfermería y Medicina</strong>: el residente aparece en sus listas con su foto, su ubicación («Sin habitación asignada» si no la tiene; en una unidad de Centro de Día, solo la unidad) y el basal pendiente, con franja roja. La Auxiliar lo ve igual cuando se lo asignan.</span>
+        <span class="pasa">Le llega a <strong>Enfermería y Medicina</strong>: el residente aparece en sus listas con su foto, su ubicación («Sin habitación asignada» si no la tiene; en una unidad de Centro de Día, solo la unidad) y el basal pendiente, con franja ámbar. La Auxiliar lo ve igual cuando se lo asignan.</span>
       </li>
       <li class="adm">
         <div class="paso-cab"><span class="n">2</span><strong>Familiar y autorización</strong><span class="perfil adm">Administración</span></div>
@@ -1160,7 +1164,7 @@
     </ol>
     <h3 class="sub">Los estados del basal</h3>
     <ol class="estados">
-      <li><div class="pildora pend"><strong>Pendiente</strong><span>Recién dado de alta. Franja roja en las listas.</span></div></li>
+      <li><div class="pildora pend"><strong>Pendiente</strong><span>Recién dado de alta. Franja ámbar en las listas.</span></div></li>
       <li><div class="pildora"><strong>Borrador</strong><span>Uno a la vez. Se puede cancelar con un motivo.</span></div></li>
       <li><div class="pildora ok"><strong>Vigente</strong><span>Firmado: la referencia de todo lo que se observa. Franja verde.</span></div></li>
       <li><div class="pildora hist"><strong>Histórico</strong><span>Al firmar una reevaluación, el anterior pasa aquí. No se borra.</span></div></li>
@@ -1504,7 +1508,7 @@
           <text class="bt det" x="560" y="393.4" text-anchor="middle">sale de las bandejas y pasa al historial, con la decisión sobre el comunicado a la familia</text>
       </svg>
     </div>
-    <p class="pista">Desde los estados de cada recuadro se puede cerrar el episodio. Si un residente fallece y se le da de baja, sus episodios abiertos se cierran solos, con una anotación.</p>
+    <p class="pista">Desde los estados de cada recuadro se puede cerrar el episodio. Si un residente fallece y se le da de baja, sus episodios abiertos se cierran solos, con una anotación. Con cualquier otro motivo, hay que cerrarlos antes de dar la baja.</p>
     <h3 class="sub">Reglas que conviene saber</h3>
     <ul class="lista prose">
       <li><strong>Nadie es dueño del episodio.</strong> Queda registrado quién empieza cada valoración, pero cualquier profesional del mismo perfil y unidad puede continuarla.</li>
@@ -1894,7 +1898,7 @@
     <ul class="lista prose">
       <li><strong>Trasladar</strong>, desde la ficha (Administración, o Enfermería si tiene el permiso): a otra unidad, habitación o plaza. Si la unidad de destino es de otro servicio (Residencia o Centro de Día), al elegirla sale un aviso informativo que explica qué cambia (la asistencia, la habitación y plaza, el horario de los comunicados); no impide el traslado. Los episodios abiertos pasan a la unidad nueva; los cerrados no cambian. Si cambia de unidad con un borrador de basal a medias, el borrador se cancela y se rehace allí; quien lo creó ve un aviso con la fecha si sigue viendo al residente.</li>
       <li><strong>Suspender (ingreso hospitalario)</strong>: sigue activo, pero nadie puede registrar nada sobre él (cambios, eventos, constantes, basales ni comunicados) hasta «Reanudar atención». No es una baja.</li>
-      <li><strong>Dar de baja</strong>, con motivo: fallecimiento, alta voluntaria, traslado a otro centro u otro. Sale de las listas y pasa a «Residentes dados de baja». Sus datos se conservan 15 años; solo se borra la foto de identificación, y la lista de bajas avisa de los plazos vencidos o a punto de vencer. Si es por fallecimiento, sus episodios abiertos se cierran solos. También se cancelan solas sus citas y sus citas externas futuras.</li>
+      <li><strong>Dar de baja</strong>, con motivo: fallecimiento, alta voluntaria, traslado a otro centro u otro. Sale de las listas y pasa a «Residentes dados de baja». Sus datos se conservan 15 años; solo se borra la foto de identificación, y la lista de bajas avisa de los plazos vencidos o a punto de vencer. Si es por fallecimiento, sus episodios abiertos se cierran solos; con cualquier otro motivo no se puede dar la baja mientras tenga alguno abierto: antes los cierran Enfermería o Medicina (Dirección Clínica, si quedan indicaciones médicas sin cumplir) y, si está suspendido, hay que reanudar antes su atención. También se cancelan solas sus citas y sus citas externas futuras.</li>
       <li><strong>Reactivar</strong> lo devuelve a la unidad que se elija, con una estancia nueva; su historial anterior se conserva. Si le quedó un episodio abierto o un borrador de basal a medias, solo vuelve a la unidad que tenía al darle de baja; para cambiarlo de unidad, se traslada después.</li>
     </ul>
   </section>

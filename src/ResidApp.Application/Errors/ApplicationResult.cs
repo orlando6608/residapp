@@ -270,6 +270,11 @@ public static class ApplicationResultRunner
         "Tiene un episodio abierto o un basal a medias en otra unidad. Reactívalo en la que tenía al darle de baja («última unidad»; si esa unidad " +
         "está inactiva, reactívala antes) y trasládalo después: el traslado se lleva los episodios abiertos y cancela el basal a medias.";
 
+    /// <summary>Una baja que no es por fallecimiento con episodios abiertos (CJ, 2026-12-08): la pantalla lo reconoce por este texto.</summary>
+    public const string DischargeOpenEventsMessage =
+        "No se puede dar la baja: tiene episodios abiertos. Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina " +
+        "(o Dirección Clínica, si quedan indicaciones médicas sin cumplir). Si está suspendido, reanuda antes su atención en la ficha.";
+
     /// <summary>Con el código por correo, dar acceso o invitar a un familiar sin dirección: las pantallas lo reconocen por este texto.</summary>
     public const string FamilyEmailRequiredMessage =
         "Este familiar no tiene correo en su ficha y lo necesita para entrar en el portal: añádelo antes.";
@@ -300,6 +305,11 @@ public static class ApplicationResultRunner
         if (message == "RESIDENT_REACTIVATION_OTHER_UNIT")
         {
             return new ApplicationFailure(ApplicationFailureCode.InvalidInput, ReactivationOtherUnitMessage);
+        }
+
+        if (message == "RESIDENT_DISCHARGE_OPEN_EVENTS")
+        {
+            return new ApplicationFailure(ApplicationFailureCode.Conflict, DischargeOpenEventsMessage);
         }
 
         if (message == "RESIDENT_SUSPENDED")
