@@ -136,7 +136,7 @@
       ],
       "pasos": [
         { "texto": "En el Inicio, abre **Bandeja prioritaria** o **Cambios ordinarios**.", "botones": ["Bandeja prioritaria", "Cambios ordinarios"] },
-        { "texto": "Cada fila muestra el residente, la unidad, el área observada (en la prioritaria, el motivo inicial y el aviso directo), quién lo registró, cuándo, su antigüedad y su estado: «Pendiente» o «En valoración». Van del más antiguo al más reciente.", "campos": ["Pendiente", "En valoración"] },
+        { "texto": "Cada fila muestra el residente, la unidad, el área observada (en la prioritaria, el motivo inicial y el aviso directo), quién lo registró, cuándo, su antigüedad y su estado: «Pendiente» o «En valoración». Van del más antiguo al más reciente. Si tu ámbito tiene unidades de Residencia y de Centro de Día, en la prioritaria (no en la de cambios ordinarios) la unidad lleva al lado la etiqueta de su servicio; también en las listas de Escalados a Medicina, Seguimientos, Para cerrar, Protocolos urgentes e Indicaciones.", "campos": ["Pendiente", "En valoración"] },
         { "texto": "En la de cambios ordinarios puedes filtrar por «Residente», «Unidad» (solo sale si tu ámbito tiene más de una unidad) y «Estado», y pulsar **Buscar**. **Limpiar** quita el filtro.", "botones": ["Buscar", "Limpiar"], "campos": ["Residente", "Unidad", "Estado"] },
         { "texto": "Pulsa **Ver detalle** para abrir un evento: ves la observación original (inmutable), la temperatura si se registró y el basal vigente resumido.", "botones": ["Ver detalle"] }
       ],

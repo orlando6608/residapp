@@ -440,6 +440,7 @@ builder.Services.AddScoped<ExternalAppointmentsApplicationService>();
 builder.Services.AddScoped<ExternalAppointmentFamilySettingsApplicationService>();
 builder.Services.AddScoped<AttendanceApplicationService>();
 builder.Services.AddScoped<ResidApp.Web.Security.AttendanceReadOnlyProbe>();
+builder.Services.AddScoped<ResidApp.Web.Security.ServiceLabelProbe>();
 builder.Services.AddScoped<FamilyExternalAppointmentsApplicationService>();
 builder.Services.AddScoped<SqlAdministrationScope>();
 builder.Services.AddScoped<IAdministrationScopeDirectory>(sp => sp.GetRequiredService<SqlAdministrationScope>());

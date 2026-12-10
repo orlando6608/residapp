@@ -40,7 +40,7 @@ else if (Model.Count > 0)
                         </h2>
                         <p class="mb-1">
                             <span class="badge @ClinicalEventStatusDisplay.BadgeClass(item.Status, prioritario: true)">@ClinicalEventStatusDisplay.Label(item.Status)</span>
-                            <span class="text-body-secondary small">hace @ElapsedTimeDisplay.Since(item.OccurredAt) · @(item.UnitName ?? "Sin unidad")</span>
+                            <span class="text-body-secondary small">hace @ElapsedTimeDisplay.Since(item.OccurredAt) · @(item.UnitName ?? "Sin unidad") <partial name="_ServicioFila" model="item.UnitService" /></span>
                         </p>
                         <p class="mb-1">@(item.Origin == ClinicalEventOrigin.EventoEnfermeria ? "Evento observado por Enfermería" : item.PriorityReason is null ? "—" : DailyChangePriorityReasonDisplay.Label(item.PriorityReason.Value))</p>
                         @if (item.DirectNoticeNotes is not null)
@@ -71,7 +71,7 @@ else if (Model.Count > 0)
                 {
                     <tr>
                         <td>@item.ResidentDisplayName</td>
-                        <td>@(item.UnitName ?? "Sin unidad")</td>
+                        <td>@(item.UnitName ?? "Sin unidad") <partial name="_ServicioFila" model="item.UnitService" /></td>
                         <td>@(item.Origin == ClinicalEventOrigin.EventoEnfermeria ? "Evento observado por Enfermería" : item.PriorityReason is null ? "—" : DailyChangePriorityReasonDisplay.Label(item.PriorityReason.Value))</td>
                         <td>@(item.DirectNoticeNotes ?? "—")</td>
                         <td>@ElapsedTimeDisplay.Since(item.OccurredAt)</td>

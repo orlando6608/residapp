@@ -1,0 +1,8 @@
+@using ResidApp.Domain.Platform
+@model CenterServiceType?
+@inject ResidApp.Web.Security.ServiceLabelProbe Probe
+@* ADR 0020, punto 21: junto a la unidad de cada fila de una lista por urgencia, el servicio de ESA unidad. Solo si el ámbito tiene los dos (o no se ha podido comprobar). *@
+@if (Model is not null && await Probe.ShownAsync(Context))
+{
+    <partial name="_EtiquetaTipoServicio" model="Model" />
+}

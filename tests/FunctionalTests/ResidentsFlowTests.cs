@@ -4185,6 +4185,239 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ListasPorUrgencia_DicenElServicioDeLaUnidadDeCadaFila_SoloConLosDosEnElAmbito_AunSinPoderLeerLasUnidades_ConLaAppEntera(bool twoServices)
+    {
+        var seed = await SeedAsync();
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        // Con los dos servicios, los episodios van en la unidad de Centro de Día: la etiqueta de la fila no puede salir de suponer Residencia.
+        var work = seed;
+        if (twoServices)
+        {
+            work = seed with { UnitId = Guid.NewGuid() };
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.servicios_centro_constancia
+                    (id, centro_id, servicio_codigo, numero, vigente, motivo_codigo, referencia_solicitud, canal_codigo, solicitud_recibida_en, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                SELECT NEWID(), centro_id, N'CENTRO_DE_DIA', 1, 1, N'PETICION_CENTRO', N'CENTRO_DE_DIA-0001', N'CORREO', DATEADD(MINUTE, -5, SYSUTCDATETIME()), cuenta_id, N'PLATAFORMA', SYSUTCDATETIME()
+                  FROM dbo.ambitos_perfil WHERE id = @profileScopeId;
+                INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@centerId, N'CENTRO_DE_DIA');
+                INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
+                VALUES (@unitId, @centerId, @code, N'Sala de día (ficticia)', 'ACTIVE', SYSUTCDATETIME(), N'CENTRO_DE_DIA');
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), id, centro_id, @unitId, SYSUTCDATETIME(), cuenta_id FROM dbo.ambitos_perfil WHERE id = @profileScopeId
+                """, new { centerId = work.CenterId, unitId = work.UnitId, code = $"FUNC-DIA-{work.UnitId:N}"[..30], profileScopeId = work.ProfileScopeId });
+        }
+
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var nurseSubject = await GrantNursingAsync(work);
+        var doctorSubject = await GrantMedicineAsync(work);
+        if (twoServices)
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), scope.id, scope.centro_id, @unitId, SYSUTCDATETIME(), scope.cuenta_id
+                  FROM dbo.ambitos_perfil scope JOIN dbo.cuentas account ON account.id = scope.cuenta_id
+                 WHERE account.sujeto_externo IN (@nurseSubject, @doctorSubject)
+                """, new { unitId = seed.UnitId, nurseSubject, doctorSubject });
+        }
+        var nurse = await LoginAsync(nurseSubject);
+        var doctor = await LoginAsync(doctorSubject);
+
+        async Task<string> PostAsync(HttpClient client, string url, string getUrl, Dictionary<string, string> fields)
+        {
+            var page = await client.GetStringAsync(getUrl);
+            fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+            if (fields.ContainsKey("OperacionId"))
+            {
+                fields["OperacionId"] = ExtractValue(page, "OperacionId");
+            }
+            var response = await client.PostAsync(url, new FormUrlEncodedContent(fields));
+            response.EnsureSuccessStatusCode();
+            return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        }
+
+        Task<int> RevisionAsync(Guid eventId) => connection.ExecuteScalarAsync<int>(
+            "SELECT revision FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId });
+        async Task<Guid> RegisterAsync(string residentId, string classification)
+        {
+            await PostAsync(nurse, "/Enfermeria/RegistrarEvento", $"/Enfermeria/RegistrarEvento?residenteId={residentId}", new()
+            {
+                ["ResidenteId"] = residentId, ["OperacionId"] = "", ["Observacion"] = "Febrícula (prueba funcional).", ["Clasificacion"] = classification,
+            });
+            return await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+        }
+
+        async Task<Guid> AssessedAsync(string name)
+        {
+            var eventId = await RegisterAsync(await CreateResidentAsync(admin, work, name), "Ordinario");
+            await PostAsync(nurse, "/Enfermeria/EmpezarValoracion", $"/Enfermeria/DetalleCambio?eventoId={eventId}", new()
+            {
+                ["eventoId"] = eventId.ToString(), ["revision"] = (await RevisionAsync(eventId)).ToString(),
+            });
+            await PostAsync(nurse, "/Enfermeria/Valoracion", $"/Enfermeria/Valoracion?eventoId={eventId}", new()
+            {
+                ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionAsync(eventId)).ToString(), ["Form.Hallazgos"] = "Febrícula.",
+            });
+            return eventId;
+        }
+
+        async Task<Guid> AssessedByMedicineAsync(string name)
+        {
+            var eventId = await AssessedAsync(name);
+            await PostAsync(nurse, "/Enfermeria/Escalar", $"/Enfermeria/Escalar?eventoId={eventId}", new()
+            {
+                ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionAsync(eventId)).ToString(), ["Form.Motivo"] = "Persiste.",
+            });
+            await PostAsync(doctor, "/Medicina/EmpezarValoracion", $"/Medicina/Escalado?eventoId={eventId}", new()
+            {
+                ["eventoId"] = eventId.ToString(), ["revision"] = (await RevisionAsync(eventId)).ToString(),
+            });
+            await PostAsync(doctor, "/Medicina/Valoracion", $"/Medicina/Valoracion?eventoId={eventId}", new()
+            {
+                ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionAsync(eventId)).ToString(), ["Form.HallazgosExploracion"] = "Sin foco.",
+            });
+            return eventId;
+        }
+
+        async Task<Guid> WithIndicationAsync(string name)
+        {
+            var eventId = await AssessedByMedicineAsync(name);
+            await PostAsync(doctor, "/Medicina/Indicacion", $"/Medicina/Indicacion?eventoId={eventId}", new()
+            {
+                ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionAsync(eventId)).ToString(),
+                ["Form.Texto"] = "Control de temperatura.", ["Form.Criterio"] = "Si sube, avisar.",
+            });
+            return eventId;
+        }
+
+        // Un episodio por lista.
+        await RegisterAsync(await CreateResidentAsync(admin, work, "Fila Prioritaria"), "Prioritario");
+
+        var escalated = await AssessedAsync("Fila Escalada");
+        await PostAsync(nurse, "/Enfermeria/Escalar", $"/Enfermeria/Escalar?eventoId={escalated}", new()
+        {
+            ["Form.EventoId"] = escalated.ToString(), ["Form.Revision"] = (await RevisionAsync(escalated)).ToString(), ["Form.Motivo"] = "Persiste.",
+        });
+
+        var nursingFollowUp = await AssessedAsync("Fila Seguimiento Enfermeria");
+        await PostAsync(nurse, "/Enfermeria/IniciarSeguimiento", $"/Enfermeria/IniciarSeguimiento?eventoId={nursingFollowUp}", new()
+        {
+            ["Form.EventoId"] = nursingFollowUp.ToString(), ["Form.Revision"] = (await RevisionAsync(nursingFollowUp)).ToString(),
+            ["Form.Criterio"] = "Control mañana.",
+        });
+
+        var medicalFollowUp = await AssessedByMedicineAsync("Fila Seguimiento Medicina");
+        await PostAsync(doctor, "/Medicina/IniciarSeguimiento", $"/Medicina/IniciarSeguimiento?eventoId={medicalFollowUp}", new()
+        {
+            ["Form.EventoId"] = medicalFollowUp.ToString(), ["Form.Revision"] = (await RevisionAsync(medicalFollowUp)).ToString(),
+            ["Form.Criterio"] = "Control mañana.", ["Form.Objetivo"] = "Vigilar la febrícula.",
+        });
+
+        var protocol = await AssessedAsync("Fila Protocolo");
+        await PostAsync(nurse, "/Enfermeria/ActivarProtocolo", $"/Enfermeria/ActivarProtocolo?eventoId={protocol}", new()
+        {
+            ["Form.EventoId"] = protocol.ToString(), ["Form.Revision"] = (await RevisionAsync(protocol)).ToString(),
+        });
+
+        var medicalProtocol = await AssessedByMedicineAsync("Fila Protocolo Medico");
+        await PostAsync(doctor, "/Medicina/ActivarProtocolo", $"/Medicina/ActivarProtocolo?eventoId={medicalProtocol}", new()
+        {
+            ["Form.EventoId"] = medicalProtocol.ToString(), ["Form.Revision"] = (await RevisionAsync(medicalProtocol)).ToString(),
+        });
+
+        await WithIndicationAsync("Fila Indicacion Pendiente");
+        var fulfilled = await WithIndicationAsync("Fila Para Cerrar");
+        var indicationId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.indicaciones_medicas WHERE evento_id = @fulfilled", new { fulfilled });
+        foreach (var done in new[] { null, "true" })
+        {
+            var fields = new Dictionary<string, string>
+            {
+                ["eventoId"] = fulfilled.ToString(), ["indicacionId"] = indicationId.ToString(),
+                ["revision"] = (await connection.ExecuteScalarAsync<int>("SELECT revision FROM dbo.indicaciones_medicas WHERE id = @indicationId", new { indicationId })).ToString(),
+            };
+            if (done is not null)
+            {
+                fields["realizada"] = done;
+            }
+            await PostAsync(nurse, "/Enfermeria/ProgresoIndicacion", "/Enfermeria/Indicaciones", fields);
+        }
+
+        var unitName = await connection.ExecuteScalarAsync<string>("SELECT nombre_visible FROM dbo.unidades WHERE id = @unitId", new { unitId = work.UnitId });
+        var failingFactory = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IProfileScopeDirectoryProvider>(services, nameof(IProfileScopeDirectoryProvider.ListUnitsAsync))));
+        async Task<HttpClient> FailingAsync(string subject)
+        {
+            var client = failingFactory.CreateClient();
+            (await SesionTests.PostLoginAsync(client, subject)).EnsureSuccessStatusCode();
+            return client;
+        }
+        var unreadNurse = await FailingAsync(nurseSubject);
+        var unreadDoctor = await FailingAsync(doctorSubject);
+
+        // La cabecera ya dice los servicios del centro: lo que haya de más en una lista son etiquetas de fila.
+        async Task<int> LabelsAsync(HttpClient client, string url) => Regex.Matches(await client.GetStringAsync(url), "data-tipo-servicio=").Count;
+
+        // En «Residentes», todavía todas las personas son del mismo servicio: sin poder leer las unidades, la etiqueta no se puede perder.
+        foreach (var (client, url) in new[]
+        {
+            (await FailingAsync(seed.ExternalSubject), "/Administracion/Residentes"), (unreadNurse, "/Enfermeria/Residentes"), (unreadDoctor, "/Medicina/Residentes"),
+        })
+        {
+            var page = WebUtility.HtmlDecode(await client.GetStringAsync(url));
+            Assert.Contains("No se han podido comprobar los servicios de tu ámbito", page);
+            Assert.Contains("Fila Prioritaria", page);
+            Assert.True(twoServices == page.Contains("data-tipo-servicio=\"CENTRO_DE_DIA\""), url);
+            Assert.True(twoServices || await LabelsAsync(client, url) == await LabelsAsync(client, url[..url.LastIndexOf('/')]), url);
+        }
+
+        const string residentialRow = "Fila Prioritaria de Residencia";
+        if (twoServices)
+        {
+            await RegisterAsync(await CreateResidentAsync(admin, seed, residentialRow), "Prioritario");
+        }
+
+        string Label(string unit, string code) => $@"{Regex.Escape(unit)}\s*<span[^>]*data-tipo-servicio=""{code}""";
+        foreach (var (nursing, medicine) in new[] { (nurse, doctor), (unreadNurse, unreadDoctor) })
+        {
+            foreach (var (client, url, row) in new[]
+            {
+                (nursing, "/Enfermeria/Prioritarios", "Fila Prioritaria"),
+                (nursing, "/Enfermeria/Escalados", "Fila Escalada"),
+                (nursing, "/Enfermeria/Seguimientos", "Fila Seguimiento Enfermeria"),
+                (nursing, "/Enfermeria/Protocolos", "Fila Protocolo"),
+                (nursing, "/Enfermeria/Indicaciones", "Fila Indicacion Pendiente"),
+                (nursing, "/Enfermeria/ParaCerrar", "Fila Para Cerrar"),
+                (medicine, "/Medicina/Escalados", "Fila Escalada"),
+                (medicine, "/Medicina/Seguimientos", "Fila Seguimiento Medicina"),
+                (medicine, "/Medicina/Protocolos", "Fila Protocolo Medico"),
+                (medicine, "/Medicina/Indicaciones", "Fila Indicacion Pendiente"),
+            })
+            {
+                var page = WebUtility.HtmlDecode(await client.GetStringAsync(url));
+                Assert.True(page.Contains(row), $"{url}: falta la fila.");
+                if (twoServices)
+                {
+                    Assert.True(Regex.IsMatch(page, Label(unitName!, "CENTRO_DE_DIA")), $"{url}: falta el servicio de la fila.");
+                }
+                else
+                {
+                    Assert.True(await LabelsAsync(client, url) == await LabelsAsync(client, url[..url.LastIndexOf('/')]), $"{url}: con un solo servicio no se etiqueta la fila.");
+                }
+            }
+
+            if (twoServices)
+            {
+                // Cada fila dice el de su unidad, no uno para toda la lista.
+                var priority = WebUtility.HtmlDecode(await nursing.GetStringAsync("/Enfermeria/Prioritarios"));
+                Assert.Contains(residentialRow, priority);
+                Assert.Matches(Label((await connection.ExecuteScalarAsync<string>(
+                    "SELECT nombre_visible FROM dbo.unidades WHERE id = @unitId", new { unitId = seed.UnitId }))!, "RESIDENCIA"), priority);
+            }
+        }
+    }
+
     [Fact]
     public async Task ListasDeAdministracionIlegibles_NoDicenQueNoHayaNadaNiEnsenanCeros_ConLaAppEntera()
     {

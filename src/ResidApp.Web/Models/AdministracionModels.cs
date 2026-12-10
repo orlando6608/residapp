@@ -67,10 +67,13 @@ public sealed class AdministrativeResidentFilter
 /// sin distinguir mayúsculas ni acentos, y la unidad solo se ofrece si hay más de una.</summary>
 public sealed record AdministrativeResidentListViewModel(
     IReadOnlyList<AdministrativeResidentSummary> Residents, int TotalCount, AdministrativeResidentFilter Filter,
-    IReadOnlyList<(Guid Id, string Name)> Units, DateOnly Today, IReadOnlyList<ResidApp.Domain.Platform.CenterServiceType>? Services = null)
+    IReadOnlyList<(Guid Id, string Name)> Units, DateOnly Today, IReadOnlyList<ResidApp.Domain.Platform.CenterServiceType>? Services = null, bool ServicesUnread = false)
 {
-    /// <summary>El filtro «Servicio» y el servicio de cada fila solo salen si el ámbito tiene unidades de más de un servicio (ADR 0020, punto 21).</summary>
+    /// <summary>El filtro «Servicio» solo sale si el ámbito tiene unidades de más de un servicio (ADR 0020, punto 21).</summary>
     public bool ServiceFilterOffered => Services is { Count: > 1 };
+
+    /// <summary>El servicio de cada fila: cuando se ofrece el filtro y también si no se han podido leer las unidades del ámbito (el servicio de cada persona sí se ha leído), salvo en un centro de un solo servicio.</summary>
+    public bool ServiceLabelsShown => ServiceFilterOffered || (ServicesUnread && ResidApp.Domain.Platform.CurrentCenterService.Services.Count != 1);
 
     /// <summary>«Ubicación pendiente» solo cuenta a las personas de unidades de Residencia (ADR 0020, punto 22): si el ámbito no tiene ninguna, el filtro no se ofrece. Sin servicios conocidos, sí.</summary>
     public bool LocationPendingFilterOffered => Services is not { Count: > 0 } || Services.Contains(ResidApp.Domain.Platform.CenterServiceType.Residencia);
@@ -96,7 +99,7 @@ public sealed record AdministrativeResidentListViewModel(
             .OrderBy(u => u.Item2)
             .ToList();
         // Los servicios de las unidades del ámbito; si no se han podido leer, los de las personas de la lista (el controlador lo avisa).
-        return new(shown, all.Count, filter, units, today, scopeServices ?? all.Select(r => r.Service).OfType<ResidApp.Domain.Platform.CenterServiceType>().Distinct().Order().ToList());
+        return new(shown, all.Count, filter, units, today, scopeServices ?? all.Select(r => r.Service).OfType<ResidApp.Domain.Platform.CenterServiceType>().Distinct().Order().ToList(), scopeServices is null);
     }
 }
 

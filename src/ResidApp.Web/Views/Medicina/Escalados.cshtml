@@ -32,7 +32,7 @@ else
             <div class="card-body">
                 <h2 class="h5 card-title">@item.ResidentDisplayName</h2>
                 <p class="text-muted mb-2">
-                    @(item.UnitName ?? "Sin unidad") ·
+                    @(item.UnitName ?? "Sin unidad") <partial name="_ServicioFila" model="item.UnitService" /> ·
                     <span class="badge @ClinicalEventStatusDisplay.BadgeClass(item.Status, false)">@ClinicalEventStatusDisplay.Label(item.Status)</span>
                     · @(item.Reason is null ? "observado por Medicina" : "escalado") el @CenterTime.Local(item.ReceivedAt).ToString("g") (@ElapsedTimeDisplay.Since(item.ReceivedAt))
                 </p>

@@ -42,7 +42,7 @@ else
                     Próxima revisión: @FollowUpDisplay.Plan(item.DueDate, item.DueTime, item.Criterion)
                 </p>
                 <p class="text-muted mb-0">
-                    Equipo: Enfermería de @(item.UnitName ?? "la unidad") ·
+                    Equipo: Enfermería de @(item.UnitName ?? "la unidad") <partial name="_ServicioFila" model="item.UnitService" /> ·
                     @if (item.LastActionType is { } tipo)
                     {
                         <span>Última actuación: @FollowUpDisplay.Label(tipo), @CenterTime.Local(item.LastActionAt!.Value).ToString("g")</span>
