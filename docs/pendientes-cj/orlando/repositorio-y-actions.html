@@ -76,7 +76,7 @@
       <li>Hay <strong>cuatro trabajos automáticos</strong>: probar y publicar, buscar fallos de seguridad, preparar las versiones y ahorrar en la base de datos.</li>
       <li>El repositorio <strong>hoy es público</strong>: cualquiera puede leer el código.</li>
       <li>Con el plan gratuito de GitHub, hacerlo privado <strong>deja sin protección la versión principal del código</strong>. Lo hemos probado.</li>
-      <li>La solución decidida: una <strong>organización provisional</strong> en GitHub y contratar el plan <strong>Team</strong> (4 dólares por persona y mes) justo al hacerlo privado. Ese precio <strong>no incluye</strong> buscar fallos de seguridad en el código ni contraseñas subidas por error.</li>
+      <li>La solución decidida: una <strong>organización provisional</strong> en GitHub y contratar el plan <strong>Team</strong> (4 dólares por persona y mes) justo al hacerlo privado. A ese precio se suman los minutos que gastan los trabajos automáticos: hoy saldría por unos <strong>26 dólares al mes</strong>, y eso sin buscar fallos de seguridad ni contraseñas subidas por error.</li>
       <li><strong>Todavía no se ha cambiado nada</strong> en GitHub ni en Azure.</li>
     </ul>
   </section>
@@ -207,19 +207,30 @@
 
   <section aria-labelledby="coste">
     <h2 id="coste">Lo que cuesta de verdad en privado</h2>
-    <p>Con una sola persona que sube cambios al código:</p>
+    <p>Lo que más pesa no es el plan, sino los <strong>minutos</strong> que GitHub dedica a ejecutar los trabajos. Hoy son gratis porque el repositorio es público. En privado, Team incluye 3.000 al mes y cada minuto de más cuesta 0,006 dólares.</p>
+    <p>En los 30 días anteriores al 10 de diciembre se gastaron unos <strong>10.500 minutos</strong>, con 323 cambios fusionados. Antes habíamos calculado 3.300: esa cifra, y los precios de 4, 34 y 53 dólares que ponía esta página, se quedaban muy cortos.</p>
     <div class="tabla">
       <table>
-        <thead><tr><th scope="col">Opción</th><th scope="col">Dólares al mes</th><th scope="col">Qué tienes</th></tr></thead>
+        <thead><tr><th scope="col">Opción en privado</th><th scope="col">Dólares al mes, hoy</th><th scope="col">Con los recortes</th></tr></thead>
         <tbody>
-          <tr><td>Solo Team</td><td>4</td><td>Reglas de <code>main</code>, sin análisis del código ni de secretos.</td></tr>
-          <tr><td>Team y CodeQL</td><td>34</td><td>Falta el escaneo de secretos.</td></tr>
-          <tr><td>Team, CodeQL y escaneo de secretos</td><td>53</td><td>Lo mismo que hoy.</td></tr>
-          <tr><td>Seguir en público</td><td>0</td><td>Lo mismo que hoy, con el código a la vista.</td></tr>
+          <tr><td>Team, sin análisis del código</td><td>26</td><td>18</td></tr>
+          <tr><td>Team y CodeQL</td><td>79</td><td>60</td></tr>
+          <tr><td>Team, CodeQL y escaneo de secretos</td><td>98</td><td>79</td></tr>
+          <tr><td>Seguir en público</td><td>0</td><td>0</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Precios de la página oficial de GitHub, leídos el 10 de diciembre de 2026, sin probar.</p>
+    <p>Cifras aproximadas, con una sola persona que sube cambios. Salen de la duración real de los trabajos y de los precios oficiales; no están probadas. En privado GitHub usa máquinas menos potentes: si todo tardara un 50 % más (es una suposición, para ver el margen), con recortes serían 34 sin análisis y 82 con CodeQL.</p>
+    <h3>Los recortes posibles</h3>
+    <ul>
+      <li><strong>Proponer la versión nueva una vez al día, no tras cada fusión:</strong> unos 960 minutos menos al mes. Se pierde inmediatez: antes de publicar una versión se lanzaría a mano.</li>
+      <li><strong>No repetir CodeQL después de fusionar</strong> (queda en cada PR y los lunes): unos 1.400 menos. La lista de avisos de <code>main</code> se actualizaría una vez por semana. Solo cuenta si se paga CodeQL.</li>
+      <li><strong>En cambios de solo documentación, pasar solo las pruebas que leen la documentación:</strong> unos 750 menos (calculado, sin medir). Hay que definir muy bien qué es «solo documentación».</li>
+    </ul>
+    <p>No se propone dejar de probar antes de publicar: GitHub no obliga aquí a que cada rama esté al día con <code>main</code>, así que la pasada de después de fusionar es la única que prueba el resultado ya combinado.</p>
+    <p>También se ahorra sin tocar ningún trabajo: 88 de los 323 cambios solo tocaban documentación y costaron unos 1.800 minutos. Meter esa documentación en el mismo PR que el código evitaría buena parte.</p>
+    <p class="nota">Nada de esto hace falta ahora: en público los minutos son gratis. Se aplica justo antes de privatizar. El límite de gasto tendrá que quedar por encima de lo previsto: si se agota, los trabajos se paran y no se puede fusionar nada.</p>
+    <p>También se miraron GitLab, Azure DevOps y Bitbucket. Ninguna es claramente mejor: el gasto viene de cuántas veces se ejecutan los trabajos, y cambiar obligaría a rehacerlos.</p>
     <p>Existen dos herramientas gratuitas: <strong>Semgrep</strong> (en lugar de CodeQL) y <strong>gitleaks</strong> (secretos). Las probamos el 10 de diciembre y decidiste <strong>no ponerlas todavía</strong>: mientras el repositorio es público, GitHub hace lo mismo gratis y mejor, y habría que mantenerlas.</p>
     <ul>
       <li><strong>Semgrep ve menos.</strong> De siete fallos puestos a propósito, sus reglas públicas solo vieron dos. Para ver los siete hubo que escribirle reglas a medida para esos mismos fallos.</li>
@@ -259,7 +270,7 @@
     <ul>
       <li>El nombre de la organización.</li>
       <li>Si CJ necesita acceso al código. Si entra, firma antes confidencialidad y cesión de sus aportaciones.</li>
-      <li>El límite de gasto de los trabajos automáticos. En privado GitHub incluye una cantidad al mes; calculamos unos 3.300 minutos, sin medir.</li>
+      <li>El límite de gasto de los trabajos automáticos y qué recortes de minutos se aplican.</li>
       <li>La forma de aprobar la publicación en producción.</li>
       <li>Justo antes de privatizar: pagar CodeQL y el escaneo de secretos, poner los sustitutos gratuitos o quedarse sin ellos.</li>
       <li>Con una persona experta: el acuerdo de tratamiento de datos de GitHub y el registro de actividades; con un abogado: la cesión y la licencia.</li>
