@@ -116,6 +116,18 @@ public partial class ServiciosYUnidadesPaginasTests
         Assert.DoesNotMatch("href=\"[^\"]*servicio=", await GetAsync(staff, $"{area}/Residente?residenteId={center.ResidenceResident}"));
     }
 
+    [Fact]
+    public async Task La_tarjeta_del_Panel_no_nombra_la_ocupacion_en_un_centro_que_ofrece_Centro_de_Dia()
+    {
+        // Orlando, 2026-12-10: el Inicio no sabe qué unidades tiene el ámbito, y a quien solo tiene las de día el Panel no se la enseña.
+        var center = await CreateMixedCenterAsync();
+
+        var home = await GetAsync(center.Admin, "/");
+
+        Assert.Contains("Cifras y gráficos de altas y bajas", home);
+        Assert.DoesNotContain("Cifras y gráficos de ocupación", home);
+    }
+
     [Theory]
     [InlineData("ADMINISTRACION", "/Administracion")]
     [InlineData("ENFERMERIA", "/Enfermeria")]

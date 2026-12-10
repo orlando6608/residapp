@@ -228,13 +228,14 @@ public sealed class SqlResidentRepository(SqlConnectionFactory connections) : IR
         return new ResolvedLocation(unit.BuildingId, unit.FloorId, roomId, placeIdInput);
     }
 
-    /// <summary>Si la unidad tiene alguna plaza activa, en una habitación activa, que no ocupe nadie.</summary>
+    /// <summary>Si la unidad es de Residencia y tiene alguna plaza activa, en una habitación activa, que no ocupe nadie. Una que haya quedado en una unidad de Centro de Día no cuenta (ADR 0020, punto 22).</summary>
     private static async Task<bool> HasFreePlaceAsync(
         IDbConnection connection, IDbTransaction transaction, CenterId centerId, UnitId unitId, CancellationToken ct) =>
         await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
             SELECT COUNT(*)
               FROM dbo.plazas place
               JOIN dbo.habitaciones room ON room.id = place.habitacion_id AND room.centro_id = place.centro_id AND room.estado = 'ACTIVE'
+              JOIN dbo.unidades unit ON unit.id = place.unidad_id AND unit.centro_id = place.centro_id AND unit.tipo_de_servicio = N'RESIDENCIA'
              WHERE place.centro_id = @CenterId AND place.unidad_id = @UnitId AND place.estado = 'ACTIVE'
                AND NOT EXISTS (SELECT 1 FROM dbo.intervalos_ubicacion_residente location
                                 WHERE location.plaza_id = place.id AND location.vigente_hasta IS NULL)

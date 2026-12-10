@@ -12,7 +12,7 @@ public class ResidentLocationLabelTests
     [InlineData(null, null, null, "Sin unidad · Sin habitación asignada")]
     [InlineData("Unidad 1", "", "", "Unidad 1 · Sin habitación asignada")]
     public void Format_DiceSiNoTieneHabitacion_YOmiteLaPlazaQueNoConsta(string? unit, string? room, string? place, string expected) =>
-        Assert.Equal(expected, ResidentLocationLabel.Format(unit, room, place));
+        Assert.Equal(expected, ResidentLocationLabel.Format(unit, room, place, service: null));
 
     [Theory]
     [InlineData("Sala 1", null, null, "Sala 1")]
@@ -26,15 +26,15 @@ public class ResidentLocationLabelTests
     [Fact]
     public void Format_SinIndicarElTipo_UsaElDelCentroDeLaPeticion()
     {
-        Assert.Equal("Unidad 1 · Sin habitación asignada", ResidentLocationLabel.Format("Unidad 1", null, null));
+        Assert.Equal("Unidad 1 · Sin habitación asignada", ResidentLocationLabel.Format("Unidad 1", null, null, service: null));
         using (CurrentCenterService.Use(CenterServiceType.CentroDeDia))
         {
-            Assert.Equal("Unidad 1", ResidentLocationLabel.Format("Unidad 1", null, null));
+            Assert.Equal("Unidad 1", ResidentLocationLabel.Format("Unidad 1", null, null, service: null));
         }
 
         using (CurrentCenterService.Use(CenterServiceType.Residencia))
         {
-            Assert.Equal("Unidad 1 · Sin habitación asignada", ResidentLocationLabel.Format("Unidad 1", null, null));
+            Assert.Equal("Unidad 1 · Sin habitación asignada", ResidentLocationLabel.Format("Unidad 1", null, null, service: null));
         }
     }
 }
