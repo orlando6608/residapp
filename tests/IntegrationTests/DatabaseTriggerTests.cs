@@ -210,7 +210,7 @@ public class DatabaseTriggerTests
             residentScopeId, signedDraftId.Value, cancelled.DraftId.Value);
     }
 
-    private static async Task<BaselineDraftId> SignFullDraftAsync(
+    internal static async Task<BaselineDraftId> SignFullDraftAsync(
         SqlBaselineRepository repository, SeededProfile enfermeria, ResidentId residentId, BaselineReason reason)
     {
         var created = await repository.CreateDraftAsync(DraftInput(enfermeria, residentId, reason));

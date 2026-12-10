@@ -3,6 +3,7 @@ using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Attendance;
+using ResidApp.Domain.Baseline;
 using ResidApp.Domain.Platform;
 using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
@@ -366,6 +367,144 @@ public class EtapasDiaTests
         using var check = await TestDatabase.ConnectionFactory.OpenAsync();
         Assert.Equal(today.AddDays(-5).ToDateTime(TimeOnly.MinValue), await check.ExecuteScalarAsync<DateTime>(
             "SELECT vigente_desde FROM dbo.asistencia_pauta WHERE residente_id = @resident AND numero = 2", new { resident }));
+    }
+
+    private static async Task GrantUnitAsync(Center center, SeededProfile who, Guid unit)
+    {
+        using var owner = await TestDatabase.ConnectionFactory.OpenAsync();
+        await owner.ExecuteAsync("""
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @ProfileScopeId, @CenterId, @unit, SYSUTCDATETIME(), @AccountId)
+            """, new { who.ProfileScopeId, center.Day.CenterId, unit, center.Day.AccountId });
+    }
+
+    /// <summary>El traslado de verdad, con el caso de uso que usan las pantallas, sin habitación ni plaza.</summary>
+    private static async Task TransferAsync(SeededProfile admin, ResidentId resident, Guid from, Guid to)
+    {
+        var service = new ResidentTransferApplicationService(
+            new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new FixedIdentity(admin.ExternalSubject), new SqlResidentTransferRepository(TestDatabase.ConnectionFactory));
+        var result = await service.TransferAsync(new TransferResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, resident, UnitId.From(from), UnitId.From(to), null, null, Guid.NewGuid()));
+        Assert.True(result.Ok, result.Error?.Message);
+    }
+
+    [Fact]
+    public async Task Con_el_traslado_real_ir_a_la_residencia_deja_de_contar_la_asistencia_y_volver_el_mismo_dia_conserva_la_pauta_el_basal_y_la_familia()
+    {
+        // ADR 0020, puntos 4, 16 y 17. Sin un día completo fuera, la etapa de día no se corta: es también como se deshace un traslado equivocado.
+        var center = await CreateCenterAsync("Europe/Madrid");
+        var (dayUnit, residenceUnit) = (center.Day.UnitId, center.ResidenceUnit);
+        var centerId = CenterId.From(center.Day.CenterId);
+        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, centerId, UnitId.From(dayUnit));
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, centerId, UnitId.From(dayUnit), ["BASELINE_INITIAL_COMPLETE"]);
+        await GrantUnitAsync(center, admin, residenceUnit);
+        await GrantUnitAsync(center, nurse, residenceUnit);
+        using var centerZone = CenterTime.Use(center.Zone);
+
+        // Lo que es de la persona: basal firmado, familiar, pauta y una ausencia por venir.
+        var resident = await AdministracionResidentesTests.CreateResidentAsync(admin, "Persona que va y vuelve (ficticia)");
+        await DatabaseTriggerTests.SignFullDraftAsync(new SqlBaselineRepository(TestDatabase.ConnectionFactory), nurse, resident, BaselineReason.Alta);
+        await PortalFamiliarTests.AddFamilyAsync(admin, resident);
+        var today = LocalToday(center);
+        var monday = AttendanceRules.Mask(DayOfWeek.Monday);
+        var on = await Attendance(admin).SetCenterAsync(new SetAttendanceCenterCommand(admin.ProfileScopeId, admin.CenterId, 0, true, true, true));
+        Assert.True(on.Ok, on.Error?.Message);
+        var pattern = await Attendance(nurse).SetPatternAsync(new SetAttendancePatternCommand(nurse.ProfileScopeId, nurse.CenterId, resident, 0, monday));
+        Assert.True(pattern.Ok, pattern.Error?.Message);
+        var absence = await Attendance(nurse).RegisterAbsenceAsync(new RegisterAbsenceCommand(
+            nurse.ProfileScopeId, nurse.CenterId, resident, today.AddDays(3), today.AddDays(6), AbsenceReason.Vacaciones));
+        Assert.True(absence.Ok, absence.Error?.Message);
+
+        async Task<int> LocationPendingAsync() =>
+            (await new SqlAdministrationOverview(TestDatabase.ConnectionFactory).ReadAsync(
+                new AccountAdministrationAccess(admin.ProfileScopeId, admin.AccountId, admin.CenterId), AdministrationOverviewApplicationService.PeriodAt(DateTimeOffset.UtcNow, center.Zone))).ResidentsLocationPending;
+        async Task<IReadOnlyList<Guid>> AbsencesAsync()
+        {
+            var list = await Attendance(nurse).ListAbsencesAsync(nurse.ProfileScopeId, nurse.CenterId, null);
+            Assert.True(list.Ok, list.Error?.Message);
+            return [.. list.Value!.Select(a => a.Id)];
+        }
+
+        Assert.Equal(0, await LocationPendingAsync());
+        await TransferAsync(admin, resident, dayUnit, residenceUnit);
+
+        // En la residencia sin habitación: ubicación pendiente, y la asistencia ya no admite ni enseña nada nuevo suyo.
+        Assert.Equal(1, await LocationPendingAsync());
+        Assert.False((await Attendance(nurse).SetPatternAsync(new SetAttendancePatternCommand(nurse.ProfileScopeId, nurse.CenterId, resident, 1, 0))).Ok);
+        Assert.False((await Attendance(nurse).RegisterAbsenceAsync(new RegisterAbsenceCommand(
+            nurse.ProfileScopeId, nurse.CenterId, resident, today.AddDays(20), today.AddDays(21), AbsenceReason.Otro))).Ok);
+        Assert.DoesNotContain(absence.Value, await AbsencesAsync());
+        Assert.False((await Attendance(nurse).ReadPatternAsync(nurse.ProfileScopeId, nurse.CenterId, resident)).Ok);
+
+        await TransferAsync(admin, resident, residenceUnit, dayUnit);
+
+        Assert.Equal(0, await LocationPendingAsync());
+        Assert.Equal("0|", await StagesAsync(center, resident.Value));
+        var read = await Attendance(nurse).ReadPatternAsync(nurse.ProfileScopeId, nurse.CenterId, resident);
+        Assert.True(read.Ok, read.Error?.Message);
+        Assert.Equal((1, monday), (read.Value!.Number, read.Value.DaysMask));
+        Assert.Contains(absence.Value, await AbsencesAsync());
+        using var check = await TestDatabase.ConnectionFactory.OpenAsync();
+        Assert.Equal("1|1|0", await check.ExecuteScalarAsync<string>("""
+            SELECT CONCAT((SELECT COUNT(*) FROM dbo.basales_version WHERE residente_id = @id), '|',
+                          (SELECT COUNT(*) FROM dbo.residentes_familiares WHERE residente_id = @id), '|',
+                          (SELECT COUNT(*) FROM dbo.asistencia_dia WHERE residente_id = @id))
+            """, new { id = resident.Value }));
+    }
+
+    [Fact]
+    public async Task Al_volver_con_el_traslado_real_tras_dias_en_la_residencia_sale_sin_pauta_y_la_ausencia_antigua_no_vale()
+    {
+        // ADR 0020, punto 17; CJ, 1.3. La ida se siembra con fechas pasadas (la base no deja cambiarlas después); la vuelta es el traslado de verdad.
+        var center = await CreateCenterAsync("Europe/Madrid");
+        var (dayUnit, residenceUnit) = (center.Day.UnitId, center.ResidenceUnit);
+        var resident = await PersonAsync(center, residenceUnit,
+            new Stay(dayUnit, At(center, 20, 12), At(center, 6, 12)), new Stay(residenceUnit, At(center, 6, 12)));
+        var id = ResidentId.From(resident);
+        var today = LocalToday(center);
+        var monday = AttendanceRules.Mask(DayOfWeek.Monday);
+        var oldAbsence = Guid.NewGuid();
+        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, CenterId.From(center.Day.CenterId), UnitId.From(dayUnit));
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, CenterId.From(center.Day.CenterId), UnitId.From(dayUnit));
+        await GrantUnitAsync(center, admin, residenceUnit);
+        using var centerZone = CenterTime.Use(center.Zone);
+        var on = await Attendance(admin).SetCenterAsync(new SetAttendanceCenterCommand(admin.ProfileScopeId, admin.CenterId, 0, true, true, true));
+        Assert.True(on.Ok, on.Error?.Message);
+
+        await TransferAsync(admin, id, residenceUnit, dayUnit);
+        Assert.Equal("20|6;0|", await StagesAsync(center, resident));
+
+        // La pauta y la ausencia de la etapa anterior, con la fecha en que se anotaron entonces (el día 15).
+        using (var owner = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            var registeredAt = CenterTime.FromLocal(At(center, 15, 10), center.Zone).UtcDateTime;
+            await owner.ExecuteAsync("""
+                INSERT INTO dbo.asistencia_pauta (id, centro_id, residente_id, numero, dias_esperados, vigente_desde, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                VALUES (NEWID(), @CenterId, @resident, 1, @monday, '00010101', @AccountId, N'ENFERMERIA', @registeredAt);
+                INSERT INTO dbo.ausencias_programadas
+                    (id, centro_id, residente_id, tipo_codigo, ausencia_id, desde, hasta, motivo_codigo, causa_codigo, registrado_por_cuenta_id, registrado_por_perfil, registrado_en)
+                VALUES (@oldAbsence, @CenterId, @resident, N'REGISTRADA', @oldAbsence, @from, @to, N'VACACIONES', NULL, @AccountId, N'ADMINISTRACION', @registeredAt)
+                """, new
+            {
+                oldAbsence, center.Day.CenterId, resident, monday, center.Day.AccountId, registeredAt,
+                from = today.ToDateTime(TimeOnly.MinValue), to = today.AddDays(5).ToDateTime(TimeOnly.MinValue),
+            });
+        }
+
+        var list = await Attendance(nurse).ListDayAsync(nurse.ProfileScopeId, nurse.CenterId, today);
+        Assert.True(list.Ok, list.Error?.Message);
+        var entry = list.Value!.Single(e => e.ResidentId == id);
+        Assert.False(entry.HasPattern);
+        Assert.NotEqual(AttendanceDayStatus.AusenciaProgramada, entry.Status);
+        var read = await Attendance(nurse).ReadPatternAsync(nurse.ProfileScopeId, nurse.CenterId, id);
+        Assert.True(read.Ok, read.Error?.Message);
+        Assert.Equal((1, 0), (read.Value!.Number, read.Value.DaysMask));
+        var absences = await Attendance(nurse).ListAbsencesAsync(nurse.ProfileScopeId, nurse.CenterId, id);
+        Assert.True(absences.Ok, absences.Error?.Message);
+        Assert.Empty(absences.Value!);
+        var followUp = await Attendance(admin).ListFollowUpAsync(admin.ProfileScopeId, admin.CenterId);
+        Assert.True(followUp.Ok, followUp.Error?.Message);
+        Assert.Contains(followUp.Value!.WithoutPattern, w => w.ResidentId == id);
     }
 
     [Fact]

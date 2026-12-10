@@ -5,6 +5,9 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **El aviso del traslado hacia el Centro de Día es inexacto si no ha pasado un día completo fuera (2026-12-10, lo fijan las pruebas de `EtapasDiaTests`):** dice «aparece en «Sin pauta»… una pauta anterior no vuelve a valer»
+  (`TransferTexts.ServiceChangeNotice`), pero la etapa de día solo la corta un día completo fuera (ADR 0020, punto 16), así que al deshacer el mismo día o al siguiente un traslado equivocado la pauta y las ausencias siguen valiendo. La regla es la correcta; falta
+  decidir con Orlando si se afina el texto (y el Manual y ADM-05, que citan el aviso).
 - **Documentación de usuario que falta (2026-12-10, `doc-usuario-residapp`):** (1) «Asistencia (solo consulta)», la que queda en una Residencia que antes tuvo Centro de Día con la asistencia encendida, no está en el Manual ni en las guías, y
   `Manual.cshtml` y la guía de Administración dicen que una Residencia no tiene la función; (2) la pantalla «Horario» de un centro con dos servicios (una tarjeta por servicio, frecuencia común) no la describen el Manual ni ADM-36. Aparte, dos pruebas que
   habrían detectado texto viejo: comparar la hora de «Flujo de trabajo» con `DayCenterDefault`, y añadir a `mensajes` de ADM-36 las dos frases del historial vacío.
