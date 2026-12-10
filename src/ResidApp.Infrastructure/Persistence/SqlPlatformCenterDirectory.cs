@@ -48,7 +48,10 @@ public sealed class SqlPlatformCenterDirectory(SqlConnectionFactory connections)
             SELECT profile.id AS ProfileScopeId, account.sujeto_externo AS Subject, account.nombre_visible AS AccountName,
                    CAST(CASE WHEN account.estado = 'ACTIVE' THEN 1 ELSE 0 END AS BIT) AS Active,
                    CAST(CASE WHEN (SELECT TOP (1) change.principal FROM dbo.administraciones_principales_cambios change
-                                    WHERE change.ambito_perfil_id = profile.id ORDER BY change.numero DESC) = 1 THEN 1 ELSE 0 END AS BIT) AS IsPrincipal
+                                    WHERE change.ambito_perfil_id = profile.id ORDER BY change.numero DESC) = 1 THEN 1 ELSE 0 END AS BIT) AS IsPrincipal,
+                   (SELECT TOP (1) invitation.caduca_en FROM dbo.invitaciones_acceso invitation
+                     WHERE invitation.cuenta_id = account.id AND invitation.usada_en IS NULL AND invitation.anulada_en IS NULL
+                       AND invitation.caduca_en <= SYSUTCDATETIME()) AS ExpiredInvitationAt
               FROM dbo.ambitos_perfil profile JOIN dbo.cuentas account ON account.id = profile.cuenta_id
              WHERE profile.centro_id = @CenterId AND profile.perfil_codigo = 'ADMINISTRACION' AND profile.estado = 'ACTIVE' AND profile.revocado_en IS NULL
             """, new { CenterId = centerId.Value }, cancellationToken: ct))).ToList();
@@ -57,7 +60,7 @@ public sealed class SqlPlatformCenterDirectory(SqlConnectionFactory connections)
         {
             administrations.Add(new PlatformAdministrationScope(
                 scope.ProfileScopeId, scope.Subject, scope.AccountName, scope.Active, scope.IsPrincipal,
-                await SqlAdministrationScope.ListUnitsAsync(connection, null, centerId, scope.ProfileScopeId, ct)));
+                await SqlAdministrationScope.ListUnitsAsync(connection, null, centerId, scope.ProfileScopeId, ct), scope.ExpiredInvitationAt));
         }
 
         return new PlatformCenterDetail(centerId, center.Code, center.Name, units, administrations, CenterServiceCodes.Parse(center.ServiceTypeCode));
@@ -86,7 +89,10 @@ public sealed class SqlPlatformCenterDirectory(SqlConnectionFactory connections)
                                            AND credential.hash_contrasena IS NOT NULL) THEN 1 ELSE 0 END AS BIT) AS HasPassword,
                    (SELECT TOP (1) invitation.caduca_en FROM dbo.invitaciones_acceso invitation
                      WHERE invitation.cuenta_id = account.id AND invitation.usada_en IS NULL AND invitation.anulada_en IS NULL
-                       AND invitation.caduca_en > @Now) AS LiveInvitationExpiresAt
+                       AND invitation.caduca_en > @Now) AS LiveInvitationExpiresAt,
+                   (SELECT TOP (1) invitation.caduca_en FROM dbo.invitaciones_acceso invitation
+                     WHERE invitation.cuenta_id = account.id AND invitation.usada_en IS NULL AND invitation.anulada_en IS NULL
+                       AND invitation.caduca_en <= @Now) AS ExpiredInvitationAt
               FROM dbo.cuentas account
              WHERE account.id IN @Ids
             """, new { Ids = ids, Now = now }, cancellationToken: ct)))
@@ -108,17 +114,17 @@ public sealed class SqlPlatformCenterDirectory(SqlConnectionFactory connections)
                 scope.Center, EnumCode.ParseCode<SystemProfile>(scope.Profile), CenterServiceCodes.Parse(scope.ServiceTypeCode))).ToList());
         return accounts.Select(account => new PlatformMultiCenterAccount(
             AccountId.From(account.AccountId), account.Subject, account.DisplayName, account.Active, account.HasPassword,
-            account.LiveInvitationExpiresAt, scopes.GetValueOrDefault(account.AccountId) ?? [])).ToList();
+            account.LiveInvitationExpiresAt, scopes.GetValueOrDefault(account.AccountId) ?? [], account.ExpiredInvitationAt)).ToList();
     }
 
     private sealed record CenterNameRow(string Code, string Name, string? ServiceTypeCode);
 
     private sealed record UnitNameRow(Guid UnitId, string Name);
 
-    private sealed record AdministrationRow(Guid ProfileScopeId, string Subject, string? AccountName, bool Active, bool IsPrincipal);
+    private sealed record AdministrationRow(Guid ProfileScopeId, string Subject, string? AccountName, bool Active, bool IsPrincipal, DateTime? ExpiredInvitationAt);
 
     private sealed record MultiCenterRow(
-        Guid AccountId, string Subject, string? DisplayName, bool Active, bool HasPassword, DateTime? LiveInvitationExpiresAt);
+        Guid AccountId, string Subject, string? DisplayName, bool Active, bool HasPassword, DateTime? LiveInvitationExpiresAt, DateTime? ExpiredInvitationAt);
 
     private sealed record CenterRow(Guid CenterId, string Code, string Name, bool Active, int UnitCount, DateTime CreatedAt, string? ServiceTypeCode);
 }

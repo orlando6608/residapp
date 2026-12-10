@@ -37,7 +37,8 @@ public interface IAdministrationScopeRepository
 
 /// <summary>Un ámbito de Administración de un centro, tal como lo ve el operador de plataforma: sin datos de residentes.</summary>
 public sealed record PlatformAdministrationScope(
-    Guid ProfileScopeId, string AccountSubject, string? AccountName, bool Active, bool IsPrincipal, IReadOnlyList<CenterUnitScope> Units);
+    Guid ProfileScopeId, string AccountSubject, string? AccountName, bool Active, bool IsPrincipal, IReadOnlyList<CenterUnitScope> Units,
+    DateTime? ExpiredInvitationAt = null);
 
 /// <summary>Un centro con sus unidades y sus ámbitos de Administración, para el operador de plataforma.</summary>
 public sealed record PlatformCenterDetail(
