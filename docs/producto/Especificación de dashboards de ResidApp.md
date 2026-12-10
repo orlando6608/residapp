@@ -4,7 +4,7 @@ Nov 10, 2026 · @Orlando Santos
 
 Estado: **propuesta revisada el 2026-11-10** contra las decisiones ya tomadas (ADR 0006, 0008 y 0015, lectura del DPO de módulos, guía de diseño y directrices PWA). Lo que contradecía alguna de ellas se ha quitado o rebajado; el apartado «Qué se descartó y por qué» lo recoge.
 
-**Construido (2026-11-27): la base común y Administración (fases 1 y 2) y, el mismo día, los avisos de Dirección que ya tenían datos (ver «Dirección»).** Lo demás sigue sin construir. Al construirlas, Orlando decidió, y esto manda sobre lo que diga más abajo:
+**Construido (2026-11-27): la base común y Administración (fases 1 y 2) y, el mismo día, los avisos de Dirección que ya tenían datos (ver «Dirección»). El 2026-12-10, la primera entrega de Plataforma «Servicio» (ver «Dashboard de Plataforma»).** Lo demás sigue sin construir. Al construir la base y Administración, Orlando decidió, y esto manda sobre lo que diga más abajo:
 
 1. **Dos sitios.** Los avisos siguen en «Requiere atención» del Inicio de Administración, que gana los dos nuevos; las cifras y los gráficos van en una página aparte, «Panel de gestión» (`/Administracion/Panel`), con su tarjeta en «Inicio», al lado de la de «Administración» (Orlando, 2026-11-27).
 2. **Sin caché de servidor** hasta medir que una pantalla va lenta (las condiciones del apartado «Datos, histórico y rendimiento» se aplicarán si se añade).
@@ -127,6 +127,19 @@ Barras apiladas por estado, línea de episodios nuevos y cerrados, medianas de t
 ## Dashboard de Plataforma
 
 Plataforma es quien opera ResidApp, no el personal de un centro, no ve residentes ni contenido clínico (ADR 0006) y no es un módulo (ADR 0015). Su dashboard mide el **funcionamiento del servicio**: cuentas, invitaciones y accesos, nada asistencial. Solo usa tablas que la aplicación ya lee para Plataforma o que no están bajo seguridad por filas (la regla que impide que un centro lea datos de otro, ADR 0008), de modo que **no hay que ampliar sus permisos** (en la sección «Servicio»; la fase 2 de «Operación técnica» añade una tabla con lectura por procedimiento).
+
+### Primera entrega, construida el 2026-12-10
+
+Avisos, centros, unidades, cuentas e invitaciones. Sin SQL nuevo ni permisos nuevos. Lo que sigue **manda sobre las tablas de «Avisos» e «Indicadores y gráficos»** de más abajo:
+
+1. **Dos sitios** (Orlando): «Requiere atención» arriba en «Centros» (`/Plataforma`) y las cifras en `/Plataforma/Panel` («Panel de servicio»), con su tarjeta en «Inicio».
+2. **Avisos, en este orden y solo de centros activos:** invitaciones caducadas que Plataforma puede volver a crear (de Administración de un solo centro y de cuentas de varios centros) y solo de quien todavía no puede entrar: una recuperación caducada de quien ya entra no avisa, aunque se siga contando en la tabla (Orlando); ninguna cuenta de Administración puede entrar (alta sin terminar, es decir, sin contraseña o sin el código del móvil, o suspendida), que sustituye a «aún no ha hecho su primer acceso»; en un centro con varios servicios, un servicio sin ninguna unidad activa; y unidades activas que ninguna Administración tiene asignadas (los dos últimos, decisión de Orlando por los centros con dos servicios, ADR 0020). Los módulos que vencen siguen en su propio bloque, debajo. La tabla por perfil del gráfico solo se ve en pantallas anchas, como las demás.
+3. **Centros con dos servicios:** los centros se cuentan en tres grupos (solo Residencia, solo Centro de Día, Residencia y Centro de Día) y las unidades activas, por tipo. Nunca ocupación ni personas, y **las cuentas no se desglosan por servicio** (una persona puede tener unidades de los dos).
+4. **Cuentas: solo personal**, sin Familia (Orlando). «Sin unidades»: cuentas activas con algún perfil sin ninguna unidad activa en ese centro.
+5. **Sin selector de periodo** hasta que lleguen los accesos; solo hay una cifra con plazo fijo, los centros dados de alta en los últimos 30 días.
+6. La pantalla del centro y «Cuentas de varios centros» dicen ahora cuándo caducó una invitación sin usar, para que el aviso se pueda resolver.
+
+**Falta (segunda entrega):** accesos, cuentas bloqueadas, passkeys y las frases de privacidad. **Con datos reales, solo cuando estén decididos el plazo del registro de accesos y la cifra mínima:** la tabla del gráfico enseña cuentas por perfil y centro, que en un centro pequeño son cifras de una o dos personas.
 
 ### Avisos (de más a menos urgente)
 
@@ -298,7 +311,7 @@ Reglas de implementación:
 1. **Base común (sin SQL nuevo).** Estructura de tres capas, componentes de tarjeta, aviso y gráfico SVG con tabla accesible, y selector de periodo. Se da por terminada cuando se ve igual en claro, oscuro, móvil de 375 px e impresión.
 2. **Administración.** Avisos existentes más invitaciones y bajas por vencer; ocupación, altas y bajas, citas y autorizaciones. Se prueba con Los Almendros y Los Olmos. Se añaden sus historias de usuario a `docs\historias-usuarios\administracion.md`.
 3. **Dirección / Coordinación Clínica (solo base).** Hechos los cuatro avisos que ya tenían datos (2026-11-27). Queda el de episodios antiguos, tras decidir el umbral con CJ, y, antes de datos reales, la ausencia de cifra mínima en los indicadores de hoy. El módulo gráfico es una propuesta aparte.
-4. **Plataforma.** Con las cifras de servicio de arriba («Servicio»). Se prueba con los dos centros de pruebas y la cuenta de Plataforma de pruebas. La sección «Operación técnica» tiene sus propias dos fases (ver su apartado) y empieza cuando Orlando lo decida (el PR 6 de las citas externas y el hito 0.5.0 ya están cerrados).
+4. **Plataforma.** Con las cifras de servicio de arriba («Servicio»): hecha la primera entrega (2026-12-10), faltan los accesos, las cuentas bloqueadas y las passkeys. Se prueba con los dos centros de pruebas y la cuenta de Plataforma de pruebas. La sección «Operación técnica» tiene sus propias dos fases (ver su apartado) y empieza cuando Orlando lo decida (el PR 6 de las citas externas y el hito 0.5.0 ya están cerrados).
 5. **Panel de turno para Medicina y Enfermería (fase posterior).** No es un cuadro de gestión sino una lista accionable del turno: eventos prioritarios abiertos, escalados recibidos (Medicina), indicaciones sin leer (Enfermería), seguimientos con la fecha pasada, protocolos urgentes activos y residentes sin basal. Casi sin gráficos y sin cifras por profesional, para que no se lea como un ranking de personas. Borrador de zonas: *Enfermería*, avisos de hitos, bandeja prioritaria (cambios prioritarios), protocolos urgentes, seguimientos pendientes y transferidos entre turnos, indicaciones pendientes o sin leer, episodios que se pueden cerrar, eventos pendientes de valoración, escalados enviados a Medicina y comunicados pendientes de publicar; *Medicina*, solo los escalados a Medicina y los eventos médicos propios (no todos los de Enfermería), protocolos urgentes, seguimientos pendientes, programados y vencidos, e indicaciones sin leer, con incidencia o en seguimiento. Ninguna acción cambia de dueño: Medicina no realiza indicaciones en nombre de Enfermería. Cada zona se contrasta con su pantalla y su permiso actuales antes de construirla.
 
 Cada fase actualiza el Manual, la Guía por perfil y el Flujo de trabajo con el agente que ya mantiene la documentación (`doc-usuario-residapp`), y se revisa con `qa-revisor-residapp` antes de darla por cerrada. Antes de la fase 2 se consulta a `dpo-residapp` sobre la finalidad nueva de los gráficos de Administración.

@@ -24,7 +24,7 @@
         <li><strong>Dirección Clínica:</strong> supervisión operativa por unidad, calidad de proceso y sus plazos, indicadores e informe de actividad, y la consulta
             auditada del basal.</li>
         <li><strong>Familiar:</strong> el Portal Familiar, con las novedades de su residente, las citas con el centro y, si el centro lo abre, sus citas fuera del centro (en las que puede ofrecerse a llevar o acompañar).</li>
-        <li><strong>Plataforma:</strong> alta de centros nuevos, Administración principal de cada centro, módulos opcionales de cada centro, cuentas que trabajan en varios centros y los documentos de apoyo de la plataforma.</li>
+        <li><strong>Plataforma:</strong> alta de centros nuevos, Administración principal de cada centro, módulos opcionales de cada centro, cuentas que trabajan en varios centros, lo que requiere atención y las cifras del servicio, y los documentos de apoyo de la plataforma.</li>
     </ul>
     Lo que falta aparece al final, en "Próximamente". Se entra con <strong>usuario y contraseña</strong> y, además,
     el personal con un código de su móvil y la familia con un código que le llega por correo. El personal puede entrar en su lugar con una
@@ -62,6 +62,7 @@
             <a class="list-group-item list-group-item-action" href="#turnos-equipos-administracion">Turnos, equipos y planificación (Administración)</a>
             <a class="list-group-item list-group-item-action" href="#organigrama-cargos">Organigrama y cargos (todos los profesionales; gestiona Administración)</a>
             <a class="list-group-item list-group-item-action" href="#plataforma-centros">Centros nuevos (Plataforma)</a>
+            <a class="list-group-item list-group-item-action" href="#plataforma-panel">Requiere atención y panel de servicio (Plataforma)</a>
             <a class="list-group-item list-group-item-action" href="#plataforma-modulos">Módulos opcionales de un centro (Plataforma)</a>
             <a class="list-group-item list-group-item-action" href="#plataforma-documentos">Documentos de apoyo (Plataforma)</a>
             <a class="list-group-item list-group-item-action" href="#firmar-basal">Crear, completar y firmar el estado basal</a>
@@ -355,7 +356,7 @@
                 <tr>
                     <td><code>plataforma-cj</code></td>
                     <td>Plataforma</td>
-                    <td>Centros nuevos y, en cada centro, las Administraciones y su marca de principal y los módulos opcionales, y los documentos de apoyo de la plataforma. No ve residentes.</td>
+                    <td>Centros nuevos y, en cada centro, las Administraciones y su marca de principal y los módulos opcionales, lo que requiere atención y el panel de servicio, y los documentos de apoyo de la plataforma. No ve residentes.</td>
                 </tr>
             </tbody>
         </table>
@@ -1311,8 +1312,8 @@
         <span class="badge text-bg-secondary align-middle">Perfil: Plataforma</span>
     </h2>
     <p>
-        El perfil <strong>Plataforma</strong> es de quien opera ResidApp, no del personal de un centro. Su inicio tiene una tarjeta,
-        <strong>Centros</strong>, que lista los centros (nombre, tipo de servicio, código, estado y número de unidades) y permite crear uno con
+        El perfil <strong>Plataforma</strong> es de quien opera ResidApp, no del personal de un centro. Su inicio tiene tres tarjetas:
+        <strong>Centros</strong>, <strong>Panel de servicio</strong> (ver «Requiere atención y panel de servicio») y <strong>Documentos</strong>. <strong>Centros</strong> lista los centros (nombre, tipo de servicio, código, estado y número de unidades) y permite crear uno con
         <strong>Nuevo centro</strong>. El formulario pide el nombre del centro, su <strong>zona horaria</strong> (viene elegida «Península y Baleares (Madrid)»; en la lista salen solo las zonas que Plataforma tiene activas, hoy también «Canarias»), su <strong>tipo de servicio</strong> (<strong>Residencia</strong> o <strong>Centro de Día</strong>; no viene elegido y hay que marcar «Confirmo que el tipo de servicio elegido es el correcto y que no se podrá cambiar cuando el centro tenga personas.»), el nombre de su primera unidad y su primer
         administrador (identificador de acceso y nombre). Opcionalmente puedes subir ya el <strong>logo del centro</strong> (PNG o JPEG, que se encuadra igual que en «Nombre y logo del centro»); después lo cambia la Administración del propio centro, no Plataforma. Los códigos del centro y de la unidad no se escriben: se generan solos a partir de los nombres (en mayúsculas, sin
         acentos y con guiones; si el del centro ya existe se añade -2, -3…), no se pueden cambiar y el del centro se ve después en la lista «Centros». Se crea todo a la vez o nada: el centro, la unidad y la cuenta del administrador, que nace activa con el perfil
@@ -1335,11 +1336,12 @@
         cuenta, con sus perfiles en cada uno. Ninguna Administración puede suspenderlas, cambiarles el nombre ni entregarles una invitación, porque
         afectaría a los demás centros: lo hace Plataforma, con <strong>«Invitación de recuperación»</strong> (o de acceso) y
         <strong>«Suspender»</strong> o <strong>«Reactivar»</strong>, que valen para todos sus centros y quedan en la auditoría de cada uno.
+        Si la invitación de una de esas cuentas caducó sin usarse y la cuenta no está suspendida, su fila dice «Su invitación caducó sin usarse el dd/mm/aaaa hh:mm.».
     </p>
     <p>
         En la lista de centros, <strong>Administraciones y unidades</strong> abre un centro con sus unidades y las Administraciones vigentes. Desde ahí el
         soporte puede <strong>marcar o quitar la marca de Administración principal</strong> y <strong>añadir una unidad al ámbito</strong> de cualquier
-        Administración del centro (por ejemplo, para recuperar una unidad que se quedó sin nadie). Cada cambio queda en la auditoría. No se ven residentes
+        Administración del centro (por ejemplo, para recuperar una unidad que se quedó sin nadie). Cada cambio queda en la auditoría. Si la invitación de una Administración caducó sin usarse y su cuenta no está suspendida, su ficha dice «Su invitación caducó sin usarse el dd/mm/aaaa hh:mm.». No se ven residentes
         ni contenido clínico. Si ResidApp no puede leer el centro al abrirlo, te devuelve a la lista <strong>Centros</strong> y dice <strong>No se ha podido cargar el centro. Vuelve a intentarlo.</strong> Ábrelo de nuevo; si venías de guardar un cambio, comprueba allí cómo ha quedado.
     </p>
     <p>
@@ -1376,6 +1378,31 @@
         y, para pasar a Centro de Día, si no tiene habitaciones activas; si no, la página lo dice y no ofrece el cambio. La <strong>Constancia de lo que firma Plataforma</strong> lista lo añadido, dado de baja, creado y corregido, con su referencia.
         Cada parte (servicios, unidades, constancia) avisa por separado si no se ha podido leer («No se han podido cargar los servicios del centro. Vuelve a intentarlo.», «…las unidades del centro…», «…la constancia de servicios y unidades…»)
         y entonces no ofrece sus acciones.
+    </p>
+</section>
+
+<section id="plataforma-panel" class="mb-4">
+    <h2 class="h5">
+        Requiere atención y panel de servicio
+        <span class="badge text-bg-secondary align-middle">Perfil: Plataforma</span>
+    </h2>
+    <p>
+        <strong>Requiere atención</strong> sale arriba de <strong>Centros</strong>, encima de <strong>Módulos que vencen</strong>. Solo mira los centros activos y pone, por este orden:
+        las invitaciones caducadas sin usar de quien todavía no puede entrar (las de Administración de quien trabaja en un solo centro y las de cuentas de varios centros); los centros en los
+        que ninguna cuenta de Administración puede entrar (alta sin terminar, es decir, sin contraseña o sin el código del móvil, o cuenta suspendida); en los centros con dos servicios, el
+        servicio sin ninguna unidad activa; y las unidades activas que ninguna Administración tiene asignadas. El nombre del centro abre su ficha y la línea de las cuentas de varios centros
+        abre <strong>Cuentas de varios centros</strong>; si las Administraciones de un centro trabajan además en otro, al lado sale <strong>Se resuelve en «Cuentas de varios centros».</strong>
+        Sin nada que atender dice «No hay nada pendiente.» (o «Lo único pendiente son los módulos que vencen, más abajo.»). Si no se ha podido leer todo, dice
+        <strong>No se ha podido cargar todo lo que requiere atención. Vuelve a intentarlo.</strong> y puede faltar alguna línea.
+    </p>
+    <p>
+        La tarjeta <strong>Panel de servicio</strong> está en <strong>Inicio</strong> (desde otra pantalla, «Inicio» en las migas de pan; «Mi panel», en la cabecera, lleva a «Centros», que no
+        tiene esta tarjeta). Muestra cifras sin nombres de personas, calculadas al abrir la pantalla; no hay residentes ni contenido clínico. Arriba: <strong>Centros</strong> (por
+        combinación de servicios), <strong>Centros activos</strong> (con los inactivos y los dados de alta en los últimos 30 días), <strong>Unidades activas</strong>,
+        <strong>Cuentas de personal</strong> (sin Familia, con las suspendidas), <strong>Cuentas en varios centros</strong> e <strong>Invitaciones sin usar</strong> (válidas y caducadas).
+        Debajo, una fila por centro (servicios, unidades activas, cuentas de personal, invitaciones sin usar y si alguna cuenta de Administración «Puede entrar» o «No puede entrar») y el
+        gráfico <strong>Cuentas de personal por centro</strong>, con «Ver en tabla» por perfil en pantallas anchas. <strong>Imprimir / guardar como PDF</strong> lo saca con la fecha en que
+        se generó y «Datos agregados, no reidentificar.». Lo que no se puede leer lo dice en su sitio y nunca sale como cero. Solo lo ve Plataforma.
     </p>
 </section>
 
@@ -1423,7 +1450,7 @@
         <span class="badge text-bg-secondary align-middle">Perfil: Plataforma</span>
     </h2>
     <p>
-        En tu inicio de Plataforma, la tarjeta <strong>Documentos</strong> (junto a «Centros») abre la lista de los documentos de apoyo al trabajo de la plataforma:
+        En tu inicio de Plataforma, la tarjeta <strong>Documentos</strong> (con «Centros» y «Panel de servicio») abre la lista de los documentos de apoyo al trabajo de la plataforma:
         guías de trabajo, protocolos, documentos informativos y metodológicos y especificaciones. Salen agrupados por tema; cada uno indica para quién es y de qué trata, y el botón
         <strong>Abrir</strong> lo muestra como una página aparte, con su índice y en claro u oscuro según tu tema. Cada documento dice en qué estado está: algunos son borradores que
         valida una persona experta antes de usarlos con datos reales. No contienen datos de residentes ni del personal de ningún centro.

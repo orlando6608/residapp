@@ -1,0 +1,43 @@
+@using ResidApp.Web.Models
+@model PlatformAttentionViewModel
+@* Lo que Plataforma tiene que resolver, de más a menos urgente (docs/producto/Especificación de dashboards de ResidApp.md). Cada línea lleva a donde se resuelve. *@
+@{
+    var lines = Model.Lines;
+}
+<section class="mb-4" aria-labelledby="atencion">
+    <h2 class="h5 d-flex align-items-center gap-2" id="atencion"><partial name="_Icono" model='"prioritarios"' />Requiere atención</h2>
+    @if (Model.Unread)
+    {
+        <div class="alert alert-danger" role="alert">No se ha podido cargar todo lo que requiere atención. Vuelve a intentarlo.</div>
+    }
+    @if (lines.Count > 0)
+    {
+        <ul class="list-group mb-0">
+            @foreach (var line in lines)
+            {
+                <li class="list-group-item">
+                    @if (line.CenterId is { } center)
+                    {
+                        <a asp-action="Centro" asp-route-centroId="@center.Value">@line.CenterName</a><span>: @line.Text</span>
+                        @if (line.ResolvedInAccounts)
+                        {
+                            <a asp-action="Cuentas">Se resuelve en «Cuentas de varios centros».</a>
+                        }
+                    }
+                    else
+                    {
+                        <a asp-action="Cuentas">@line.Text</a>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    else if (!Model.Unread)
+    {
+        <p class="mb-0">
+            @(Model.ModulesUnread ? "No hay nada más pendiente, aunque no se han podido comprobar los módulos que vencen (más abajo)."
+                : Model.ModulesPending ? "Lo único pendiente son los módulos que vencen, más abajo."
+                : "No hay nada pendiente.")
+        </p>
+    }
+</section>

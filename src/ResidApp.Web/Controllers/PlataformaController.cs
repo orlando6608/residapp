@@ -17,7 +17,7 @@ namespace ResidApp.Web.Controllers;
 /// </summary>
 public sealed partial class PlataformaController(PlatformApplicationService service, IModuleSettings moduleSettings, TimeProvider clock, DocumentosCatalogo documents, CenterZoneCache zoneCache, CenterServiceTypeCache serviceTypeCache) : Controller
 {
-    public async Task<IActionResult> Index(CancellationToken ct)
+    public async Task<IActionResult> Index([FromServices] PlatformDashboardApplicationService dashboard, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
         if (activeScope is null)
@@ -36,6 +36,15 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
         if (expiring.Ok || expiring.Error!.Code != ApplicationFailureCode.AccessDenied)
         {
             ViewData["Vencimientos"] = new PlatformExpiringModulesViewModel(expiring.Ok ? expiring.Value : null, CenterModuleRules.TodayInMadrid(clock.GetUtcNow()));
+        }
+
+        // Lo que requiere atención (panel de Plataforma «Servicio»). Sin acceso no se pinta el bloque: la lista de centros ya lo dice.
+        if (result.Ok || result.Error!.Code != ApplicationFailureCode.AccessDenied)
+        {
+            var figures = await dashboard.ReadCentersAsync(Query(activeScope), ct);
+            var invitations = await dashboard.ReadInvitationsAsync(Query(activeScope), ct);
+            ViewData["Atencion"] = new PlatformAttentionViewModel(
+                figures.Value, invitations.Value, ModulesPending: expiring.Ok && expiring.Value!.Count > 0, ModulesUnread: !expiring.Ok);
         }
 
         return View(result.Value ?? []);

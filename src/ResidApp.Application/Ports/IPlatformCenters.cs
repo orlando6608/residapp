@@ -54,10 +54,10 @@ public interface IPlatformCenterRepository
 }
 
 /// <summary>Una cuenta con perfiles vigentes en dos o más centros (ADR 0007, I2b). Ninguna Administración la suspende ni le entrega
-/// invitaciones: lo hace Plataforma. LiveInvitationExpiresAt, la de la invitación sin usar, si la hay.</summary>
+/// invitaciones: lo hace Plataforma. LiveInvitationExpiresAt, la de la invitación sin usar, si la hay; ExpiredInvitationAt, la de la que caducó sin usarse.</summary>
 public sealed record PlatformMultiCenterAccount(
     AccountId AccountId, string Subject, string? DisplayName, bool Active, bool HasPassword, DateTime? LiveInvitationExpiresAt,
-    IReadOnlyList<PlatformAccountScope> Scopes);
+    IReadOnlyList<PlatformAccountScope> Scopes, DateTime? ExpiredInvitationAt = null);
 
 /// <summary>Un perfil vigente de una cuenta en un centro. Services son los servicios del centro (ADR 0017 y 0020); vacío o nulo en el centro reservado de Plataforma, que no es un servicio.</summary>
 public sealed record PlatformAccountScope(string CenterName, SystemProfile Profile, IReadOnlyList<CenterServiceType>? Services = null);

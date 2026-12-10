@@ -1,5 +1,7 @@
 # Historias de usuario — Plataforma y módulos opcionales por centro
 
+La historia 6 (2026-12-10) no es de módulos: es del panel de Plataforma.
+
 Plataforma es el perfil del proveedor (ResidApp): provisiona los centros y, desde el ADR 0015, **enciende y apaga los módulos opcionales de cada centro**, solo a petición del centro. Un módulo es una función que no tienen todos los centros; hoy solo existe **Dictado por voz** (`DICTADO_VOZ`). Todo lo demás es base. Estas historias cubren Plataforma y lo que ven los demás perfiles; el procedimiento de operación está en `docs/privacidad/procedimiento-corte-global-dictado.md` y la ficha de privacidad en `docs/privacidad/ficha-modulo-dictado-voz.md`.
 
 ## Cómo leer estas historias
@@ -74,6 +76,21 @@ Criterios de aceptación:
 
 Códigos de origen: ADR 0015 (punto 6), `procedimiento-corte-global-dictado.md`.
 
+### 6. Ver lo que requiere atención y las cifras del servicio
+
+**Como** Plataforma, **quiero** que «Centros» me diga lo que solo yo puedo resolver y ver en una pantalla las cifras de los centros, **para** que ningún centro se quede sin poder trabajar sin que nadie se entere.
+
+Criterios de aceptación:
+- «Requiere atención», arriba en «Centros», solo mira centros activos y va en este orden: invitaciones caducadas que Plataforma puede volver a crear (de Administración con cuenta en un solo centro, por centro; y de cuentas de varios centros), solo de quien todavía no puede entrar; centros en los que ninguna cuenta de Administración puede entrar (sin contraseña, sin el código del móvil o suspendida); en centros con varios servicios, cada servicio sin ninguna unidad activa; y unidades activas que ninguna Administración tiene asignadas. Cada línea enlaza a la pantalla donde se resuelve; si las Administraciones de un centro trabajan además en otro, lleva también a «Cuentas de varios centros».
+- «No hay nada pendiente» solo sale si se ha podido leer todo y no vence ningún módulo.
+- El «Panel de servicio», con su tarjeta en «Inicio», muestra los centros (en tres grupos: solo Residencia, solo Centro de Día, Residencia y Centro de Día), los activos, las unidades activas por tipo, las cuentas de personal, las de varios centros y las invitaciones sin usar; una fila por centro, en orden de nombre; y un gráfico de cuentas por centro, con su tabla por perfil en pantallas anchas.
+- Las cuentas son solo de personal (sin Familia ni Plataforma) y no se desglosan por servicio. No salen nombres de personas, residentes ni ocupación.
+- Un bloque que no se puede leer lo dice en su sitio («Sin cargar» en su columna) y los demás se ven; nunca se pinta como cero.
+- Se calcula al abrirlo y no guarda ninguna cifra. Solo lo ve Plataforma: a cualquier otro perfil se le dice que no, sin cifras ni nombres de centros.
+- Al imprimir sale con la fecha y «Datos agregados, no reidentificar». No se usa con datos reales hasta decidir la cifra mínima y el plazo del registro de accesos.
+
+Códigos de origen: (sin código del PRD; `docs\producto\Especificación de dashboards de ResidApp.md`), ADR 0006, ADR 0020.
+
 ## Tabla resumen de trazabilidad
 
 | Historia | Códigos de origen |
@@ -83,6 +100,7 @@ Códigos de origen: ADR 0015 (punto 6), `procedimiento-corte-global-dictado.md`.
 | 3. Vencimientos e historial | ADR 0015, `PLA-09` |
 | 4. Un módulo vencido o apagado deja de aparecer | ADR 0015, ADR 0009, ADR 0011 |
 | 5. Corte global del dictado | ADR 0015, `procedimiento-corte-global-dictado.md` |
+| 6. Requiere atención y cifras del servicio | (sin código del PRD; especificación de dashboards), ADR 0006, ADR 0020 |
 
 ## Nota de procedencia
 
