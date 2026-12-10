@@ -677,6 +677,9 @@
         «Ver el horario sugerido» propone el del tipo de centro sin guardarlo: 19:00 y 60 minutos en una Residencia, 17:30 y 30 minutos en un Centro de Día, y resumen semanal. Se propone igual a un Centro de Día que ya existía y conserva las 18:00: no cambia hasta que se guarde.
         Si no se puede comprobar el tipo del centro, la pantalla dice <strong>No se ha podido cargar el horario sugerido, que depende del tipo de centro. Vuelve a intentarlo.</strong> y no sale «Ver el horario sugerido»; el horario vigente se ve y se puede cambiar.
         Si otra persona cambia el horario mientras lo editas, no se pisa su cambio. Cada cambio queda en el historial de la pantalla y en la auditoría.
+        En un centro con los dos servicios, la pantalla tiene una tarjeta por servicio (<strong>Residencia</strong> y <strong>Centro de Día</strong>), cada una con su <strong>Hora de publicación</strong> y su <strong>Margen (minutos)</strong>, y una sola <strong>Frecuencia del resumen (la misma para todo el centro)</strong>.
+        Cada comunicado sale con el horario del servicio de la unidad del residente, y el resumen se corta a esa hora. «Ver el horario sugerido» trae el de cada servicio y no guarda nada; <strong>Guardar</strong> guarda los dos a la vez. En el <strong>Historial de cambios</strong> cada línea dice de qué servicio es; las anteriores al segundo servicio salen como «Antes del segundo servicio».
+        Si otra persona cambia el horario o los servicios del centro mientras lo editas, no se guarda nada, lo escrito sigue en pantalla y se pide recargar. Si no se puede leer, dice <strong>No se puede mostrar el horario.</strong> y no se ofrece guardar.
     </p>
 </section>
 
@@ -899,7 +902,7 @@
         <span class="badge text-bg-secondary align-middle">Perfil: Auxiliar, Enfermería, Medicina y Administración</span>
     </h2>
     <p>
-        En un <strong>Centro de Día</strong> se anota cada día si cada persona <strong>vino o no vino</strong>. No se anota la hora de llegada ni de salida. Una Residencia no tiene esta función y no la ve: si abre su dirección a mano, vuelve al Inicio con <strong>La asistencia diaria solo existe en un Centro de Día.</strong> Si no se puede comprobar el tipo del centro, la asistencia no se abre ni se guarda nada y vuelves al Inicio con el aviso; no significa que esté desactivada.
+        En un <strong>Centro de Día</strong> se anota cada día si cada persona <strong>vino o no vino</strong>. No se anota la hora de llegada ni de salida. Una Residencia no tiene esta función y no la ve (salvo la que antes ofrecía Centro de Día y llegó a activar la asistencia, ver «Asistencia (solo consulta)» más abajo): si abre su dirección a mano, vuelve al Inicio con <strong>La asistencia diaria solo existe en un Centro de Día.</strong> Si no se puede comprobar el tipo del centro, la asistencia no se abre ni se guarda nada y vuelves al Inicio con el aviso; no significa que esté desactivada.
         «<strong>Sin anotar</strong>» no es «no vino»: es que nadie lo ha anotado todavía.
     </p>
     <p>
@@ -943,6 +946,12 @@
     <p>
         <strong>Quién ve qué.</strong> Administración lee la lista pero no anota ni corrige, y no ve la nota de «Otro motivo». Dirección Clínica no tiene asistencia. Queda registrado quién anota cada día; la auditoría guarda solo identificadores, nunca si vino,
         la causa, la nota ni el motivo de una ausencia.
+    </p>
+    <p>
+        <strong>Asistencia (solo consulta).</strong> Si Plataforma da de baja el servicio de Centro de Día de un centro que había llegado a activar la asistencia, Administración, Enfermería y Medicina tienen en su Inicio la tarjeta
+        <strong>Asistencia (solo consulta)</strong>: «El centro ya no ofrece Centro de Día. Lo anotado se puede consultar; ya no se anota nada.». Al abrirla se ve, día a día, lo que quedó anotado, y la pantalla avisa: <strong>El centro ya no ofrece Centro de Día: esta asistencia es solo de consulta. Puedes ver lo que quedó anotado, pero no anotar ni cambiar nada.</strong>
+        No salen <strong>Ajustes</strong> ni los botones de anotar, y no se pueden registrar ausencias ni cambiar pautas, aunque se escriba la dirección a mano. El Auxiliar no tiene esta tarjeta. Si ResidApp no puede comprobarlo, en el lugar de la tarjeta dice <strong>No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo.</strong> No significa que no haya nada anotado.
+        Si el centro vuelve a ofrecer Centro de Día, la asistencia vuelve apagada, con lo anotado a la vista, hasta que Administración la active de nuevo.
     </p>
     <p>
         <strong>Valores sin validar.</strong> Los 7 días de corrección, las 80 letras de la nota, los 90 días de una ausencia y qué perfil ve el motivo son propuestos y los confirmará CJ antes de usar la función con datos reales.
@@ -1361,7 +1370,7 @@
         Todo cambio se hace <strong>a petición del centro</strong>: la pantalla pide la fecha de «Recibida el (hora de Madrid)» (no futura ni de hace más de un año), el «Canal» y la casilla de confirmación, ResidApp
         da una <strong>referencia</strong> (por ejemplo «RESIDENCIA-0001» o «UNIDAD-0001») que Plataforma anota en su respuesta al centro, y queda en la Auditoría de la Administración, en la columna «Petición».
         <strong>Añadir un servicio</strong> ofrece solo el que falta; desde ese momento solo Plataforma crea las unidades del centro y el tipo se corrige unidad a unidad, no ya en el centro.
-        <strong>Dar de baja el servicio de</strong> Residencia o de Centro de Día no está disponible si es el único servicio del centro (el motivo aparece como «No se puede dar de baja: …») ni si tiene unidades activas, que la Administración tiene que desactivar antes.
+        <strong>Dar de baja el servicio de</strong> Residencia o de Centro de Día no está disponible si es el único servicio del centro (el motivo aparece como «No se puede dar de baja: …») ni si tiene unidades activas, que la Administración tiene que desactivar antes. Si se da de baja el Centro de Día y su asistencia llegó a activarse, queda en solo consulta (ver «Asistencia»).
         <strong>Crear una unidad</strong> (solo con dos servicios) pide el nombre y el servicio: el código no se escribe, se deriva del nombre. Pulsar dos veces no crea otra unidad. La unidad nueva no se concede a nadie:
         la Administración principal del centro la añade a sus unidades, y si el centro no tiene Administración principal la pantalla lo avisa. <strong>Corregir tipo…</strong> abre una página aparte para esa unidad: solo es posible si nunca ha tenido personas
         y, para pasar a Centro de Día, si no tiene habitaciones activas; si no, la página lo dice y no ofrece el cambio. La <strong>Constancia de lo que firma Plataforma</strong> lista lo añadido, dado de baja, creado y corregido, con su referencia.

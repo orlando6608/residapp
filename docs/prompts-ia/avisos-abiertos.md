@@ -5,9 +5,9 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
-- **Documentación de usuario que falta (2026-12-10, `doc-usuario-residapp`):** (1) «Asistencia (solo consulta)», la que queda en una Residencia que antes tuvo Centro de Día con la asistencia encendida, no está en el Manual ni en las guías, y
-  `Manual.cshtml` y la guía de Administración dicen que una Residencia no tiene la función; (2) la pantalla «Horario» de un centro con dos servicios (una tarjeta por servicio, frecuencia común) no la describen el Manual ni ADM-36. Aparte, dos pruebas que
-  habrían detectado texto viejo: comparar la hora de «Flujo de trabajo» con `DayCenterDefault`, y añadir a `mensajes` de ADM-36 las dos frases del historial vacío.
+- **Falta una prueba (2026-12-10, `doc-usuario-residapp`):** comparar la hora de «Flujo de trabajo» con `DayCenterDefault`; habría detectado un texto viejo.
+- **En «Asistencia (solo consulta)», «Ausencias programadas» y «Lista de seguimiento» salen vacías (2026-12-10, deducido del código, sin probar):** solo cuentan a quien está ahora en una unidad de Centro de Día (ADR 0020, punto 15), y tras la
+  baja del servicio no queda nadie. La pantalla dice «No hay ausencias programadas…» aunque las hubiera. Falta mirarlo en la app y decidir con Orlando si se quitan los botones o se explica.
 - **Dirección europea de Mistral sin comprobar (2026-12-03):** falta `GET /v1/models` con la clave de Orlando y un dictado completo contra `api.eu.mistral.ai` (en dev, con
   `IA__Mistral__SoloUe=true`), y la respuesta escrita de Mistral sobre transcripción, retención cero y países (la [documentación](https://docs.mistral.ai/inference/regional-inference)
   dice UE y AELC, y un 10 % de recargo). Ver `antes-de-datos-reales.md`, apartado 13. En dev la voz de quien prueba sale a la dirección general: si va a probar alguien distinto de Orlando,
