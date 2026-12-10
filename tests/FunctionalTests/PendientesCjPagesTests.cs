@@ -48,8 +48,8 @@ public class PendientesCjPagesTests : IClassFixture<ResidentsFlowTests.WebAppFac
         "pruebas-1-auxiliar-enfermeria-flujo", "pruebas-2-medicina-indicaciones-flujo", "pruebas-3-basal-barthel-flujo",
         "pruebas-4-direccion-flujo", "pruebas-5-administracion-flujo", "pruebas-6-comunicados-portal-flujo", "pruebas-7-citas-flujo",
         "pruebas-8-aislamiento-flujo", "pruebas-9-citas-externas-flujo",
-        "confirmaciones-tercera-tanda-cj", "portal-familiar-dos-idiomas-cj", "modulos-base-y-opcionales-cj",
-        "medicina-alergias-y-plazos-cj", "citas-externas-modulo-cj", "guia-cumplimiento-datos-cj", "app-catalan-castellano-cj", "centro-de-dia-parte-diario-cj", "bajas-firma-basal-y-colores-cj", "estancia-temporal-residencia-cj", "medicacion-modulo-propuesta-cj", "ingreso-hospitalario-cj", "baja-basal-y-otras-dudas-cj", "orlando","orlando/dominio-y-correo", "orlando/aviso-correo-decisiones", "orlando/guia-pruebas-dictado", "orlando/repositorio-y-actions",
+        "portal-familiar-dos-idiomas-cj",
+        "guia-cumplimiento-datos-cj", "app-catalan-castellano-cj", "centro-de-dia-parte-diario-cj", "medicacion-modulo-propuesta-cj", "ingreso-hospitalario-cj", "baja-basal-y-otras-dudas-cj", "orlando","orlando/dominio-y-correo", "orlando/aviso-correo-decisiones", "orlando/guia-pruebas-dictado", "orlando/repositorio-y-actions",
     ];
 
     [Theory]
@@ -265,6 +265,12 @@ public class PendientesCjPagesTests : IClassFixture<ResidentsFlowTests.WebAppFac
     [InlineData("/pendientes-cj/portal-familiar-cuarta-tanda-cj.html")]
     [InlineData("/pendientes-cj/direccion-y-traslados-confirmaciones-cj.html")]
     [InlineData("/pendientes-cj/direccion-y-traslados-confirmaciones-cj.respuestas.json")]
+    [InlineData("/pendientes-cj/bajas-firma-basal-y-colores-cj.html")]
+    [InlineData("/pendientes-cj/citas-externas-modulo-cj.html")]
+    [InlineData("/pendientes-cj/confirmaciones-tercera-tanda-cj.html")]
+    [InlineData("/pendientes-cj/estancia-temporal-residencia-cj.html")]
+    [InlineData("/pendientes-cj/medicina-alergias-y-plazos-cj.html")]
+    [InlineData("/pendientes-cj/modulos-base-y-opcionales-cj.html")]
     public async Task LasRutasAntiguasDeLosArchivados_YaNoExisten(string path)
     {
         var response = await (await LoggedInAsync()).GetAsync(path);
