@@ -6,7 +6,7 @@ Estado: **propuesta** (2026-11-08, solo documentación; no se ha creado nada en 
 y propia de ResidApp**; **privatizar el repositorio antes** (adelanta el disparador del PR #185) y **transferir la propiedad del repositorio a una organización de GitHub** (nombre y
 titular por decidir). **Aplazado por Orlando (2026-11-08): este plan queda en pausa** hasta que (1) se decida pasar el repositorio a privado y, más adelante, (2) exista el **nombre de la
 organización y la sociedad titular**, que será la dueña del repositorio y de la cuenta y la suscripción de Azure como activos intangibles de la sociedad. Hasta entonces el ADR es la
-referencia de diseño y no se ejecuta ningún paso. Todo lo demás está sin decidir salvo lo marcado como **[Hecho]**. Lectura de protección de datos previa, que este ADR recoge: `docs/privacidad/entorno-produccion-lectura-dpo.md` (borrador
+referencia de diseño y no se ejecuta ningún paso. **Enmienda del 2026-12-10 (Orlando):** la pausa se levanta **solo para el repositorio** (organización provisional, apartado 8, punto 4); la suscripción de Azure y la producción siguen esperando a la sociedad. Todo lo demás está sin decidir salvo lo marcado como **[Hecho]**. Lectura de protección de datos previa, que este ADR recoge: `docs/privacidad/entorno-produccion-lectura-dpo.md` (borrador
 del agente `dpo-residapp`; lo valida una persona antes de usarlo con datos reales). Sin ADR previo de entornos, de copias de seguridad ni de escalado: lo más cercano es
 `docs/producto/roadmap.md` (línea 48: «SLA, RPO, RTO y copias de seguridad: pendiente de definir antes de producción»).
 
@@ -227,6 +227,7 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
        probado el despliegue**: con Free, el despliegue falla o queda sin la protección prevista. **[A verificar]** dos puntos en que la documentación se contradice: si CodeQL está
        incluido en Team y si Team permite revisores obligatorios en entornos de repositorios privados (la página de precios lo da solo para Enterprise, 21 USD; importa si producción real
        vuelve a llevar revisor, como medida técnica y organizativa apropiada del art. 32.1 RGPD; la separación de funciones es buena práctica, el artículo no la nombra).
+       Resuelto en parte por la enmienda del 2026-12-10 (final de este punto 4).
    - **Lo que se rompe al transferir** (el sujeto de OIDC es **[Hecho]**, comprobado con `gh api …/actions/oidc/customization/sub`; el resto **[A verificar]** y sin probar):
      - **Las dos credenciales federadas de Azure** (`residapp-main-branch` y `residapp-env-production`, en la aplicación de Entra `residapp-github-actions`): el sujeto pasa a ser
        `repo:<org>@<idOrg>/residapp@1366636161:…`, así que dejan de coincidir y fallan `azure/login` en `ci-cd.yml` (despliegue) y en `sql-dev-nivel.yml` (cada noche a la 01:00 UTC). El
@@ -244,18 +245,17 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
        de git) y la memoria de trabajo. `CHANGELOG.md` conserva 38 enlaces al propietario viejo: GitHub los redirige mientras nadie cree otro repositorio con ese nombre, y los nuevos los
        genera release-please solos. **Esa redirección no vale para OIDC ni para el token.** Cada copia local (la de Orlando, los *worktrees* y la de CJ) necesita `git remote set-url origin`.
    - **Orden: transferir primero y privatizar después, ya dentro de la organización** (para no contratar GitHub Pro personal, que dejaría de servir al transferir):
-     0. Decidir titular y nombre; crear la organización; elegir el plan de pago de la organización (probablemente Team, por usuario; **[A verificar]** el precio y que incluye ruleset y
-        aprobación de despliegues en repositorios privados) y fijar un **límite de gasto de Actions** (~15 USD sugeridos; estimación de ~3.300 minutos al mes **[sin medir en privado]**);
-        añadir a Orlando (revisor) y a CJ (rol Read).
+     0. Decidir el nombre; crear la organización **en plan Free**, con Orlando como propietario (enmienda de abajo); fijar un **límite de gasto de Actions** (~15 USD sugeridos; estimación de
+        ~3.300 minutos al mes **[sin medir en privado]**); añadir a CJ (rol Read) solo si cumple las condiciones de abajo. El plan **Team** se contrata antes del paso 7.
      1. Preparar en público y sin coste el **análisis estático sustituto de CodeQL** (Semgrep OSS, trabajo `analisis-estatico`) y el **escaneo de secretos** (gitleaks, ya probado el 2026-11-05);
         añadir el check nuevo al ruleset «Proteger main» y **solo después** quitar `analyze` (si no, ningún PR se puede fusionar); exportar el JSON del ruleset.
      2. `gh api orgs/<org> --jq .id` y crear en Azure las **dos credenciales federadas nuevas** con ese identificador.
      3. Transferir el repositorio; `git remote set-url origin` en cada copia; reinvitar a CJ.
-     4. Verificar que sobreviven el ruleset, el entorno con su revisor y los secretos; recrear lo que falte.
+     4. Verificar que sobreviven el ruleset, el entorno y los secretos; recrear lo que falte.
      5. Recrear `RELEASE_PLEASE_TOKEN` (o la GitHub App) y comprobar que se abre el PR de release.
      6. Borrar las credenciales viejas de Azure.
-     7. Privatizar: `gh repo edit <org>/residapp --visibility private --accept-visibility-change-consequences`, con Orlando delante.
-     8. Comprobar: `curl` sin sesión a la página del repositorio da 404; un PR de prueba con los checks nuevos; un despliegue completo con aprobación; `sql-dev-nivel` lanzado a mano; release-please.
+     7. Privatizar, **con Team ya activo** (nunca, ni un momento, privado en Free): `gh repo edit <org>/residapp --visibility private --accept-visibility-change-consequences`, con Orlando delante.
+     8. Comprobar: `curl` sin sesión a la página del repositorio da 404; **un push directo a `main` se rechaza**; un PR de prueba con los checks nuevos; un despliegue completo; `sql-dev-nivel` lanzado a mano; release-please.
      9. Reactivar las alertas de Dependabot; actualizar las referencias de arriba, B7, la memoria y el relevo.
    - Lo que cambia o hay que tener presente: `LICENSE` («se publican solo para su consulta») queda obsoleta; los enlaces antiguos de `CHANGELOG.md` dependen de la redirección; los commits llevan el
      correo de Orlando (se puede ocultar hacia delante con la dirección `noreply`, no hacia atrás sin reescribir historia); **lo ya clonado o leído mientras fue público no se recupera** y a la
@@ -264,6 +264,36 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
      entra en el registro de actividades como proveedor de desarrollo con la regla escrita «ningún dato personal en el repositorio, PR, issues ni registros de CI» (en el despliegue de
      producción, ningún paso imprime resultados de consultas). **Pendiente de la lectura del DPO:** el efecto de la transferencia en datos personales (el titular de la organización, GitHub
      como proveedor, residencia de datos del plan elegido); la lectura de `docs/privacidad/entorno-produccion-lectura-dpo.md` es anterior a esta decisión.
+     Esa lectura está desde el 2026-12-10 en su apartado «Actualización».
+   - **Enmienda del 2026-12-10 (Orlando): organización provisional.** Sustituye a lo que este ADR diga en contra sobre el titular de la organización y el momento de transferir.
+     - **Por qué:** la sociedad titular tardará varios meses y el repositorio seguiría público todo ese tiempo.
+     - **Qué es:** una organización con Orlando, persona física, como propietario. No es la sociedad titular ni le transmite derechos. Sin sociedad no se crea la suscripción de producción, no se
+       firma con ningún centro y no se cargan datos reales.
+     - **Al constituirse la sociedad:** cesión escrita de los derechos sobre el código (ser dueño de la organización no los da; `LICENSE` los atribuye a «ResidApp», que no es una persona
+       jurídica), cambio de propietarios y de pago de la organización, contrato con GitHub a nombre de la sociedad y actualización del registro de actividades. **[A verificar]** que basta con
+       cambiar los propietarios, sin volver a transferir el repositorio, y que las condiciones de GitHub admiten ese traspaso.
+     - **Orden:** crear en Free, transferir con el repositorio **aún público**, verificar y solo entonces contratar **Team** (4 USD por usuario y mes) y privatizar.
+     - **Prueba del 2026-12-09 en un repositorio desechable de cuenta Free [Hecho]:** en privado no se puede crear la protección de `main` (ni la clásica ni un ruleset: HTTP 403) y un ruleset
+       creado en público **deja de aplicarse al privatizar, sin aviso** (un push directo pasó). Los secretos de repositorio y de entorno sí llegan a un workflow, también tras pasar a público y
+       volver a privado (la documentación decía lo contrario para el entorno). El revisor obligatorio del entorno se rechaza (HTTP 422).
+     - **Team según la documentación oficial (leída el 2026-12-10; sin probar):** da ruleset y limitación del entorno a la rama `main` en privado; **no** da revisor obligatorio ni temporizador de
+       espera en privado, que son solo de Enterprise (21 USD). No hay prueba gratuita de Team. Fuentes:
+       `docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments` y `github.com/pricing`.
+     - **Aprobación del despliegue a producción real [Decidir] (se elige en la Puerta 2; la credencial de producción no se crea hasta que esté elegido):**
+       (a) Team más una aprobación en un entorno de **Azure DevOps** solo para producción, con el código en GitHub: cubre también los scripts SQL; es un segundo sistema y un tratamiento nuevo
+       (identidad de quien aprueba y registros), con ubicación europea; coste de las aprobaciones **[A verificar]**.
+       (b) **GitHub Enterprise**: revisor en el entorno actual, sin segundo sistema.
+       No bastan como aprobación el intercambio de *slot* a mano (los scripts SQL se aplican antes y el *slot* usa la base de producción) ni el lanzamiento manual del workflow. Si quien aprueba
+       es quien despliega, es una pausa deliberada y **no** una segunda persona. El RGPD no nombra la segunda persona (art. 32.1: medidas apropiadas al riesgo); el ENS sí puede pedirla
+       (`op.acc.3`, nivel medio o superior) si llega a aplicar por el tipo de centro.
+     - **GitHub como proveedor:** proveedor de desarrollo, no subencargado de datos de residentes mientras no entren (si entran, es una brecha). La organización Team **no ofrece residencia de
+       datos en la UE**: eso es Enterprise Cloud en GHE.com, que es una migración (usuarios gestionados y sin repositorios públicos), no una subida de plan. El RGPD no exige residencia en la
+       UE; admite la transferencia con garantías (arts. 44 a 46). **[A verificar]** que el acuerdo de tratamiento de GitHub cubre una organización Team pagada por un particular.
+     - **Datos personales en el repositorio:** la regla es «ningún dato de residentes, familiares, personal de centros ni terceros en repositorio, PR, issues, registros o artefactos de CI; de
+       colaboradores, los mínimos». Hoy la historia y algún documento llevan datos de contacto de colaboradores: usar la dirección `noreply` desde ahora, activar el bloqueo de push que exponga
+       el correo y limpiar hacia adelante, sin reescribir la historia solo por correos propios.
+     - **Acceso de CJ [Decidir]:** primero, si lo necesita (si solo valida en la aplicación, no se le da). Si entra: cuenta propia con 2FA, rol Read, permiso base mínimo, sin forks privados,
+       baja con borrado de su copia, información sobre el tratamiento de los datos de su cuenta y, por escrito, confidencialidad y cesión de sus aportaciones (la cesión conviene aunque no entre).
 5. **Antes de abrir producción**: protección de etiquetas `v*` (solo Orlando puede crear una), 2FA en toda cuenta con escritura, acciones fijadas por SHA (M5).
 
 ### 9. Separación entre dev y producción
@@ -300,7 +330,8 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
   supresiones y cerrar sesiones.
 - Transferir y privatizar el repositorio es un paso aparte, con coste y con un orden obligatorio; este ADR **no lo ejecuta**, solo lo registra como decidido. Si se transfiere sin haber creado antes
   las credenciales federadas nuevas, el despliegue y `sql-dev-nivel.yml` quedan caídos hasta crearlas, y si no se recrea el token, release-please deja de abrir el PR de release.
-- El **titular de la organización** (persona física o sociedad) condiciona el contrato con los centros, el registro de actividades y la propiedad del código: se decide antes de crearla.
+- El **titular de la organización** (persona física o sociedad) condiciona el contrato con los centros, el registro de actividades y la propiedad del código: es provisionalmente Orlando (apartado
+  8, enmienda del 2026-12-10) y pasa a la sociedad antes de firmar con un centro.
 - `docs/seguridad/hallazgos.md` (fuera de git a propósito) debería actualizar B6 («la retención de las copias **no** sigue al plazo clínico») y B7; `docs/privacidad/expurgo-y-supresion.md:434`
   espera «que no hay retención a largo plazo»: o se cambia esa línea o se mantiene esta propuesta, pero no las dos cosas a medias.
 
@@ -311,10 +342,12 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
 3. Objetivos de RPO y RTO, y cifras de la prueba de carga (**Orlando y CJ**).
 4. Plazos de los registros de seguridad y plazo máximo de aviso de brecha a cada centro; quién cubre la guardia (**DPO y Orlando**).
 5. Segunda persona para operaciones irreversibles; PIM o equivalente; inquilino de Entra de la suscripción nueva (**Orlando**).
-6. **Nombre de la organización de GitHub, plan de pago y límite de gasto de Actions** (**Orlando**). Decididos ya: privatizar antes, transferir a una organización y que CJ entre con rol de lectura.
+6. **Nombre de la organización de GitHub, límite de gasto de Actions y si CJ necesita acceso** (**Orlando**). Decididos ya: privatizar antes, transferir a una organización (provisional, plan Team al
+   privatizar) y que, si entra, CJ lo haga con rol de lectura. Para producción: Enterprise o aprobación en Azure DevOps.
 7. Dominio de envío de producción y de dev; si se usa un WAF regional o ninguno (**Orlando**).
 8. Titular de ResidApp: **la sociedad** propietaria del repositorio, de la organización de GitHub y de la cuenta y suscripción de Azure como activos intangibles (**Orlando**). Condiciona los
-   contratos con los centros y es **previo a todo lo demás**: sin ella no se crea la organización, ni la suscripción, ni se transfiere el repositorio.
+   contratos con los centros. Sin ella no se crea la suscripción de producción, no se firma con ningún centro y no se cargan datos reales. La organización y la transferencia del repositorio **no
+   esperan** a la sociedad (organización provisional, enmienda del 2026-12-10).
 9. Defender para SQL y para la nube (**Orlando**, coste).
 10. Cuándo y cada cuánto se hace el simulacro de restauración (**Orlando y el DPO**).
 
@@ -326,6 +359,6 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
 | 1 | Preparar en dev: prueba de salud, Data Protection con claves compartidas, registros filtrados (A4 y B10), paquete sin documentos de CJ y prueba de 404, parametrizar el workflow, entorno `dev` | Sin empezar |
 | 2 | Crear la suscripción (a nombre de la sociedad) y `rg-residapp-prod` con Bicep (`what-if` en PR), identidades separadas, rol a medida y bloqueos; **Puerta 1** | Aplazado hasta que exista la sociedad |
 | 3 | Ensayos: restauración de una copia, prueba de carga, simulacro de swap y de reversión, simulacro de brecha | Sin empezar |
-| 4 | **Crear la organización, transferir el repositorio y privatizarlo** (apartado 8, punto 4, pasos 0 a 9). Va **antes** de fusionar el despliegue de producción y de firmar con un centro, y antes de crear la credencial de producción (fila 2) | Decidido el 2026-11-08; **aplazado hasta que se decida privatizar y exista la sociedad titular**; falta nombre y titular |
+| 4 | **Crear la organización, transferir el repositorio y privatizarlo** (apartado 8, punto 4, pasos 0 a 9). Va **antes** de fusionar el despliegue de producción y de firmar con un centro, y antes de crear la credencial de producción (fila 2) | Decidido el 2026-11-08; desde el 2026-12-10, con organización provisional, sin esperar a la sociedad. Sin empezar; falta el nombre |
 | 5 | Cargar datos reales: **Puerta 2** y lista de `antes-de-datos-reales.md` | Sin empezar |
 | 6 | DNS `app.residapp.es`, certificado, correo de producción y primer centro | Sin empezar; DNS solo después del recurso |

@@ -1,0 +1,248 @@
+<!doctype html>
+<!--
+  Explicación para Orlando (2026-12-10): los trabajos automáticos de GitHub y el análisis para privatizar el repositorio. No es un cuestionario.
+  Fuentes: .github/workflows/, docs/decisiones-arquitectura/0014-entorno-produccion.md (apartado 8, punto 4). Si cambia un workflow o se ejecuta
+  el plan de privatización, actualiza esta página. Repositorio público: sin direcciones de correo, claves ni identificadores.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub: trabajos automáticos y repositorio privado · Para Orlando</title>
+<style>
+  :root {
+    --bg: #f5f7f7;
+    --surface: #ffffff;
+    --ink: #1a2427;
+    --muted: #55686c;
+    --rule: #d3dcdd;
+    --accent: #1b5f6b;
+    --accent-soft: #e3eff0;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: Consolas, "Courier New", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #101618;
+      --surface: #172023;
+      --ink: #e2eaeb;
+      --muted: #9aafb2;
+      --rule: #2a383b;
+      --accent: #72c0cb;
+      --accent-soft: #1b2e32;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; padding-inline: 16px; }
+  .page { max-width: 820px; margin: 0 auto; padding-block: 40px 64px; display: flex; flex-direction: column; gap: 36px; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.25; margin: 0; }
+  h1 { font-size: 2rem; }
+  h2 { font-size: 1.4rem; }
+  h3 { font-size: 1.15rem; }
+  p, ol, ul, dl, dd { margin: 0; }
+  a { color: var(--accent); }
+  code { font-family: var(--mono); background: var(--accent-soft); border-radius: 4px; padding: 1px 6px; overflow-wrap: anywhere; }
+  .back { font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 16px; }
+  .eyebrow { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  header, section { display: flex; flex-direction: column; gap: 14px; }
+  .lead { font-size: 1.08rem; }
+  ul, ol { padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+  .caja { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .nota { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 4px; padding: 10px 14px; }
+  dt { font-weight: 600; }
+  dd { color: var(--muted); margin-bottom: 8px; }
+  .tabla { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  th { font-family: var(--serif); }
+  td code { overflow-wrap: normal; }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header>
+    <nav class="back" aria-label="Navegación"><a href="../orlando.html">← Para Orlando</a> <a href="/">Volver a ResidApp</a></nav>
+    <p class="eyebrow">ResidApp · Para Orlando · Escrito el 10 de diciembre de 2026</p>
+    <h1>Los trabajos automáticos de GitHub y cómo hacer privado el repositorio</h1>
+    <p class="lead">Qué hace cada cosa que GitHub ejecuta sola, por qué la necesitas, y qué hemos averiguado para que el código deje de ser público sin perder esas protecciones. No tienes que rellenar nada.</p>
+  </header>
+
+  <section aria-labelledby="resumen">
+    <h2 id="resumen">En pocas palabras</h2>
+    <ul>
+      <li>Hay <strong>cuatro trabajos automáticos</strong>: probar y publicar, buscar fallos de seguridad, preparar las versiones y ahorrar en la base de datos.</li>
+      <li>El repositorio <strong>hoy es público</strong>: cualquiera puede leer el código.</li>
+      <li>Con el plan gratuito de GitHub, hacerlo privado <strong>deja sin protección la versión principal del código</strong>. Lo hemos probado.</li>
+      <li>La solución decidida: una <strong>organización provisional</strong> en GitHub y contratar el plan <strong>Team</strong> (4 dólares por persona y mes) justo al hacerlo privado.</li>
+      <li><strong>Todavía no se ha cambiado nada</strong> en GitHub ni en Azure.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="palabras">
+    <h2 id="palabras">Palabras que vas a leer</h2>
+    <dl>
+      <dt>Repositorio</dt>
+      <dd>La carpeta del proyecto en GitHub, con el código y todo su historial de cambios.</dd>
+      <dt>Rama y <code>main</code></dt>
+      <dd>Una rama es una copia de trabajo para preparar un cambio. <code>main</code> es la principal: lo que está ahí es lo que se publica.</dd>
+      <dt>PR (solicitud de cambios)</dt>
+      <dd>La petición para pasar lo hecho en una rama a <code>main</code>. Permite revisarlo y probarlo antes. «Fusionar» es aceptarlo.</dd>
+      <dt>GitHub Actions, <em>workflow</em> y <em>action</em></dt>
+      <dd>Actions es el servicio de GitHub que ejecuta tareas solo, en un ordenador suyo. Un <em>workflow</em> es cada tarea completa. Una <em>action</em> es una pieza ya hecha que un workflow reutiliza.</dd>
+      <dt><em>Check</em></dt>
+      <dd>El resultado, verde o rojo, de un trabajo sobre un PR.</dd>
+      <dt>Reglas de <code>main</code> (<em>ruleset</em>)</dt>
+      <dd>Lo que GitHub impide hacer con <code>main</code>: entrar sin PR, entrar con un check en rojo, borrarla o reescribir su historia.</dd>
+      <dt>Entorno y secreto</dt>
+      <dd>El entorno es la ficha de un destino de despliegue (hoy, Azure de pruebas). Un secreto es una contraseña que GitHub guarda y que no se puede volver a leer en pantalla.</dd>
+      <dt>Desplegar</dt>
+      <dd>Poner la versión nueva de la aplicación en el servidor.</dd>
+    </dl>
+  </section>
+
+  <section aria-labelledby="porque">
+    <h2 id="porque">Por qué hacen falta estos trabajos</h2>
+    <p>Sin ellos, cada cambio dependería de que alguien se acordara de compilar, pasar las pruebas, revisar la seguridad, aplicar los cambios de la base de datos y copiar la aplicación al servidor, en ese orden y sin saltarse nada. Automatizado ocurre siempre igual, queda anotado, y un cambio que falla <strong>no puede entrar</strong> en <code>main</code>.</p>
+    <p>Las reglas de <code>main</code> son hoy estas: solo se entra con un PR, y con los checks <code>build-and-test</code> y <code>analyze</code> en verde.</p>
+  </section>
+
+  <section aria-labelledby="trabajos">
+    <h2 id="trabajos">Qué hace cada uno</h2>
+
+    <div class="caja">
+      <h3>1. CI/CD: probar y publicar</h3>
+      <p><strong>Cuándo:</strong> en cada PR (solo la primera parte) y al fusionar en <code>main</code> (las dos). Si al fusionar solo cambia documentación que la aplicación no publica, no se ejecuta.</p>
+      <p><strong>Parte «probar» (<code>build-and-test</code>):</strong></p>
+      <ul>
+        <li>Crea una base de datos de usar y tirar y le aplica los cambios de estructura.</li>
+        <li>Compila la aplicación y pasa las pruebas automáticas.</li>
+        <li>Comprueba que cada centro solo ve sus propios datos.</li>
+      </ul>
+      <p><strong>Parte «publicar» (<code>deploy</code>):</strong></p>
+      <ul>
+        <li>Entra en Azure sin contraseñas guardadas: Azure reconoce a GitHub por un permiso previamente configurado.</li>
+        <li>Abre el cortafuegos de la base de datos solo mientras trabaja y lo cierra después, aunque algo falle.</li>
+        <li>Aplica los cambios pendientes de la base de datos y los datos ficticios.</li>
+        <li>Ajusta la configuración de la web de pruebas (zona horaria, HTTPS, módulos) y publica la versión nueva.</li>
+      </ul>
+      <p class="nota"><strong>Si faltara:</strong> habría que probar y publicar a mano, y un error podría llegar al servidor sin que nadie lo notara.</p>
+    </div>
+
+    <div class="caja">
+      <h3>2. CodeQL: buscar fallos de seguridad (<code>analyze</code>)</h3>
+      <p><strong>Cuándo:</strong> en cada PR, al fusionar y además cada lunes.</p>
+      <p><strong>Qué hace:</strong> lee el código de la web buscando patrones peligrosos (por ejemplo, que un texto escrito por un usuario pueda acabar ejecutándose). No ejecuta la aplicación ni toca datos. Los lunes se repite porque la lista de patrones se actualiza aunque tu código no cambie.</p>
+      <p class="nota"><strong>Al hacer privado el repositorio:</strong> CodeQL pasa a ser de pago aparte, también con Team. Se sustituirá por una herramienta gratuita (Semgrep).</p>
+    </div>
+
+    <div class="caja">
+      <h3>3. Release: preparar las versiones</h3>
+      <p><strong>Cuándo:</strong> al fusionar en <code>main</code>.</p>
+      <p><strong>Qué hace:</strong> mantiene abierto un PR que propone el número de la siguiente versión y la lista de novedades. <strong>No cambia la versión solo:</strong> eso ocurre cuando tú fusionas ese PR, al cerrar un hito.</p>
+      <p class="nota"><strong>Depende de un permiso tuyo</strong> (<code>RELEASE_PLEASE_TOKEN</code>) que caduca hacia el 3 de febrero de 2027 y que habrá que rehacer al pasar el repositorio a la organización.</p>
+    </div>
+
+    <div class="caja">
+      <h3>4. Nivel de la base de Azure dev: ahorrar</h3>
+      <p><strong>Cuándo:</strong> cada noche (01:00 en hora universal; las 02:00 o las 03:00 en Madrid) y cuando lo lanzas a mano.</p>
+      <p><strong>Qué hace:</strong> devuelve la base de datos de pruebas al nivel más barato (<em>Basic</em>, unos 0,14 € al día). A mano también puedes subirlo para una prueba; así no pagas varios euros al día por haberte olvidado de bajarlo.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="piezas">
+    <h2 id="piezas">Las piezas ajenas que usan (las <em>actions</em>)</h2>
+    <p>No escribimos todo desde cero. Cada pieza está fijada a una versión exacta, identificada por una huella, para que nadie pueda cambiarla por sorpresa; el repositorio además exige esa huella.</p>
+    <div class="tabla">
+      <table>
+        <thead><tr><th scope="col">Pieza</th><th scope="col">De quién</th><th scope="col">Para qué</th></tr></thead>
+        <tbody>
+          <tr><td><code>actions/<wbr>checkout</code></td><td>GitHub</td><td>Traer el código al ordenador que hace el trabajo.</td></tr>
+          <tr><td><code>actions/<wbr>setup-dotnet</code></td><td>GitHub</td><td>Instalar la herramienta que compila la aplicación.</td></tr>
+          <tr><td><code>actions/<wbr>upload-artifact</code></td><td>GitHub</td><td>Guardar un día el paquete ya probado.</td></tr>
+          <tr><td><code>actions/<wbr>download-artifact</code></td><td>GitHub</td><td>Recogerlo para publicar exactamente lo que se probó.</td></tr>
+          <tr><td><code>azure/<wbr>login</code></td><td>Microsoft</td><td>Entrar en Azure sin guardar contraseñas.</td></tr>
+          <tr><td><code>azure/<wbr>webapps-deploy</code></td><td>Microsoft</td><td>Publicar la web.</td></tr>
+          <tr><td><code>github/<wbr>codeql-action</code></td><td>GitHub</td><td>El análisis de seguridad.</td></tr>
+          <tr><td><code>googleapis/<wbr>release-please-action</code></td><td>Google</td><td>Proponer la versión y las novedades.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>GitHub tiene además tres vigilantes que no son workflows tuyos: <strong>Dependabot</strong> (propone actualizar las piezas y librerías), el <strong>escaneo de secretos</strong> (avisa si se sube una contraseña) y el <strong>bloqueo al subir</strong> (la rechaza antes de que entre). Al hacerlo privado, el escaneo de secretos pasa a ser de pago (se sustituirá por la herramienta gratuita gitleaks) y habrá que volver a activar las alertas de Dependabot.</p>
+  </section>
+
+  <section aria-labelledby="prueba">
+    <h2 id="prueba">Lo que probamos el 9 de diciembre</h2>
+    <p>Creaste un repositorio desechable, sin nada de ResidApp, en tu cuenta gratuita, y ya está borrado. Esto pasa con un repositorio <strong>privado y gratuito</strong>:</p>
+    <div class="tabla">
+      <table>
+        <thead><tr><th scope="col">Qué</th><th scope="col">Resultado</th></tr></thead>
+        <tbody>
+          <tr><td>Guardar contraseñas y que un trabajo las use</td><td>Funciona.</td></tr>
+          <tr><td>Proteger <code>main</code></td><td><strong>No se puede.</strong></td></tr>
+          <tr><td>Protección creada siendo público y luego hacerlo privado</td><td><strong>Se deja de aplicar sin avisar:</strong> un cambio directo a <code>main</code> entró.</td></tr>
+          <tr><td>Exigir que una persona apruebe antes de publicar</td><td><strong>Rechazado</strong> por el plan.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Conclusión: hacerlo privado sin pagar <strong>queda descartado</strong>. Cualquier cambio podría llegar a <code>main</code>, y de ahí al servidor, sin pruebas.</p>
+  </section>
+
+  <section aria-labelledby="planes">
+    <h2 id="planes">Los planes de GitHub (repositorio privado)</h2>
+    <div class="tabla">
+      <table>
+        <thead><tr><th scope="col">Función</th><th scope="col">Gratis</th><th scope="col">Team · 4 USD</th><th scope="col">Enterprise · 21 USD</th></tr></thead>
+        <tbody>
+          <tr><td>Proteger <code>main</code></td><td>No</td><td>Sí</td><td>Sí</td></tr>
+          <tr><td>Publicar solo desde <code>main</code></td><td>No</td><td>Sí</td><td>Sí</td></tr>
+          <tr><td>Aprobación de una persona antes de publicar</td><td>No</td><td><strong>No</strong></td><td>Sí</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Precios por persona y mes. En la columna Gratis hemos probado la protección de <code>main</code> y la aprobación; el resto de la tabla sale de la documentación oficial de GitHub, sin probar. No existe prueba gratuita de Team.</p>
+  </section>
+
+  <section aria-labelledby="aprobacion">
+    <h2 id="aprobacion">La aprobación antes de publicar en producción (se decide más adelante)</h2>
+    <p>Hoy la web de pruebas se publica sin que nadie apruebe, porque así lo decidiste. Para el servidor real, con datos reales, hay dos caminos:</p>
+    <ul>
+      <li><strong>Team más Azure DevOps:</strong> el código sigue en GitHub y solo la publicación en el servidor real espera tu aprobación en Azure DevOps (otro servicio de Microsoft). Más barato, pero hay que montar y mantener un segundo sistema. Que las aprobaciones no tengan coste está sin confirmar.</li>
+      <li><strong>Enterprise:</strong> se activa en lo que ya tienes. Más sencillo y más caro.</li>
+    </ul>
+    <p>No sirven como aprobación lanzar la publicación a mano ni preparar una copia de la web y cambiarla después: los cambios de la base de datos ya se habrían aplicado. Y si apruebas tú mismo lo que tú publicas, es una pausa para revisar, <strong>no una segunda persona</strong>.</p>
+  </section>
+
+  <section aria-labelledby="decidido">
+    <h2 id="decidido">Lo decidido y cómo se hará</h2>
+    <p>La sociedad que será dueña de ResidApp tardará meses, así que no se espera: se crea una <strong>organización provisional</strong> (una cuenta de empresa dentro de GitHub) a tu nombre.</p>
+    <ol>
+      <li>Preparar los sustitutos gratuitos de CodeQL y del escaneo de secretos.</li>
+      <li>Crear la organización en plan gratuito.</li>
+      <li>Preparar en Azure los permisos para la organización.</li>
+      <li>Pasar el repositorio a la organización, <strong>todavía público</strong>.</li>
+      <li>Comprobar que reglas, trabajos y versiones siguen funcionando.</li>
+      <li>Contratar Team y, solo entonces, hacerlo privado.</li>
+      <li>Comprobar que un cambio directo a <code>main</code> se rechaza.</li>
+    </ol>
+    <p>El orden importa: <strong>nunca</strong> debe estar ni un momento privado en el plan gratuito.</p>
+    <p class="nota">Cuando exista la sociedad: habrá que firmar una <strong>cesión escrita</strong> de los derechos sobre el código (ser dueño de la organización no los da) y pasarle la organización. Que eso evite repetir el traslado está sin comprobar.</p>
+  </section>
+
+  <section aria-labelledby="pendiente">
+    <h2 id="pendiente">Lo que queda por decidir o confirmar</h2>
+    <ul>
+      <li>El nombre de la organización.</li>
+      <li>Si CJ necesita acceso al código. Si entra, firma antes confidencialidad y cesión de sus aportaciones.</li>
+      <li>El límite de gasto de los trabajos automáticos. En privado GitHub incluye una cantidad al mes; calculamos unos 3.300 minutos, sin medir.</li>
+      <li>La forma de aprobar la publicación en producción.</li>
+      <li>Con una persona experta: el acuerdo de tratamiento de datos de GitHub y el registro de actividades; con un abogado: la cesión y la licencia.</li>
+    </ul>
+    <p>El detalle técnico está en el repositorio: <code>docs/decisiones-arquitectura/0014-entorno-produccion.md</code>, apartado 8, punto 4.</p>
+  </section>
+</div>
+
+</body>
+</html>
