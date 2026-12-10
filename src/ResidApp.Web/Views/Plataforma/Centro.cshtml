@@ -62,6 +62,10 @@ else
                     }
                 </h2>
                 <p class="small text-body-secondary">Identificador de acceso: <code>@scope.AccountSubject</code></p>
+                @if (scope.Active && scope.ExpiredInvitationAt is { } expiredAt)
+                {
+                    <p class="small">Su invitación caducó sin usarse el @CenterTime.Local(expiredAt).ToString("dd/MM/yyyy HH:mm").</p>
+                }
                 @if (scope.Active)
                 {
                     @* ADR 0007, I2: la del primer administrador, o la recuperación de uno que no tiene otra Administración que se la dé. *@

@@ -25,6 +25,11 @@
 }
 <div asp-validation-summary="All" class="text-danger"></div>
 
+@if (ViewData["Atencion"] is ResidApp.Web.Models.PlatformAttentionViewModel atencion)
+{
+    <partial name="_RequiereAtencion" model="atencion" />
+}
+
 @if (ViewData["Vencimientos"] is ResidApp.Web.Models.PlatformExpiringModulesViewModel vencimientos)
 {
     <partial name="_VencimientosModulos" model="vencimientos" />

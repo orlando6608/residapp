@@ -482,6 +482,8 @@ builder.Services.AddScoped<AdministracionTurnosApplicationService>();
 builder.Services.AddScoped<AdministracionOrganigramaApplicationService>();
 builder.Services.AddScoped<OrganigramaApplicationService>();
 builder.Services.AddScoped<PlatformApplicationService>();
+builder.Services.AddScoped<IPlatformDashboardReader, SqlPlatformDashboard>();
+builder.Services.AddScoped<PlatformDashboardApplicationService>();
 
 builder.Services.AddScoped<ReferenceRangesApplicationService>();
 

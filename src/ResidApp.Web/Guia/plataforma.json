@@ -1,6 +1,6 @@
 {
   "perfil": "Plataforma",
-  "proposito": "Plataforma es el perfil de quien opera ResidApp, no del personal de un centro. Su trabajo es dar de alta los centros nuevos, entregar su primer acceso a la Administración de cada uno, dar soporte de accesos y activar o apagar los módulos opcionales de cada centro a petición suya, cambiar los servicios de un centro (Residencia, Centro de Día o los dos) y crear sus unidades cuando ofrece más de uno, y consultar los documentos de apoyo de la plataforma. Este perfil no ve residentes ni contenido clínico.",
+  "proposito": "Plataforma es el perfil de quien opera ResidApp, no del personal de un centro. Su trabajo es dar de alta los centros nuevos, entregar su primer acceso a la Administración de cada uno, dar soporte de accesos y activar o apagar los módulos opcionales de cada centro a petición suya, cambiar los servicios de un centro (Residencia, Centro de Día o los dos) y crear sus unidades cuando ofrece más de uno, ver lo que requiere atención y las cifras del servicio, y consultar los documentos de apoyo de la plataforma. Este perfil no ve residentes ni contenido clínico.",
   "rutina": [
     "Cuando un centro se incorpora: das de alta el centro con su primera unidad y su primer administrador, y le entregas la invitación en mano.",
     "Cuando una Administración pierde el acceso y no tiene otra en su centro que se lo dé: creas tú su invitación de recuperación.",
@@ -8,12 +8,13 @@
     "Cuando un centro contrata (o deja de usar) un módulo opcional, como el dictado por voz: lo activas, lo renuevas o lo apagas tú, a petición del centro, y le avisas por escrito. Mira de vez en cuando el panel «Módulos que vencen».",
     "Cuando un centro pide ofrecer un segundo servicio, o dejar de ofrecer uno: lo añades o das de baja tú desde la ficha del centro, con la petición del centro, y le das la referencia.",
     "Cuando un centro se dio de alta con la zona horaria equivocada, o cambia de ubicación: la corriges tú desde el detalle del centro.",
-    "Entras siempre con tu passkey y llegas a tu inicio, con las tarjetas **Centros** y **Documentos**."
+    "Entras siempre con tu passkey y llegas a tu inicio, con las tarjetas **Centros**, **Panel de servicio** y **Documentos**. En **Centros**, mira primero «Requiere atención»."
   ],
   "dependeDe": [],
   "entregaA": ["Administración"],
   "siempre": [
     "Ver la lista de centros.",
+    "Ver lo que requiere atención en los centros y el panel de servicio, con cifras sin nombres de personas.",
     "Crear un centro nuevo con su primera unidad y su primer administrador.",
     "Crear la invitación de acceso o de recuperación de una Administración.",
     "Marcar o quitar la marca de Administración principal, y añadir una unidad al ámbito de una Administración.",
@@ -35,7 +36,7 @@
     "Entregarte una invitación a ti ni suspender tu propia cuenta."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-29",
+  "revisado": "2026-12-10",
   "fichas": [
     {
       "codigo": "PLA-01",
@@ -49,7 +50,7 @@
       "pasos": [
         { "texto": "En la pantalla **Iniciar sesión**, pulsa **Entrar con passkey**. No escribas nada.", "botones": ["Entrar con passkey"], "campos": ["Iniciar sesión"] },
         { "texto": "Tu dispositivo te pide la huella, la cara o el PIN. Confírmalo." },
-        { "texto": "Entras a tu inicio. Con un solo ámbito no hay que elegir nada y ves las tarjetas **Centros** y **Documentos**." }
+        { "texto": "Entras a tu inicio. Con un solo ámbito no hay que elegir nada y ves las tarjetas **Centros**, **Panel de servicio** y **Documentos**." }
       ],
       "despues": [
         { "para": "Plataforma", "texto": "Con la passkey no te pide ningún otro factor. Si te da un error, cuenta como un intento fallido para el límite de la conexión." }
@@ -138,6 +139,7 @@
         { "para": "Plataforma", "texto": "La hoja se enseña **una sola vez**. Si se pierde o caduca, crea otra: la nueva anula la anterior. La acción queda en la auditoría de ese centro." }
       ],
       "dudas": [
+        { "p": "«Su invitación caducó sin usarse el …».", "r": "La hoja ya no vale. Si la persona todavía la necesita, crea otra y entrégala en mano." },
         { "p": "No aparece el botón «Crear invitación de acceso o de recuperación».", "r": "La cuenta está suspendida (lo indica la etiqueta «Cuenta suspendida»): no se puede invitar a una cuenta suspendida." },
         { "p": "«Esa cuenta tiene perfiles vigentes en otros centros: no se le entrega desde aquí.»", "r": "Usa «Cuentas de varios centros» (ver PLA-07)." },
         { "p": "Una Administración se quedó sin acceso y no hay otra en su centro.", "r": "Es el caso para el que sirve esta ficha: Plataforma le crea una invitación de recuperación." },
@@ -150,7 +152,8 @@
         "La cuenta está suspendida.",
         "Esa cuenta tiene perfiles vigentes en otros centros: no se le entrega desde aquí.",
         "Esta hoja solo se enseña ahora.",
-        "No se ha podido cargar el centro. Vuelve a intentarlo."
+        "No se ha podido cargar el centro. Vuelve a intentarlo.",
+        "Su invitación caducó sin usarse el"
       ],
       "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
       "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" },
@@ -271,6 +274,7 @@
         { "para": "Plataforma", "texto": "Si es de recuperación, la persona vuelve a elegir contraseña y a preparar el código del móvil, y sus sesiones abiertas se cierran cuando use la hoja. La hoja se enseña **una sola vez**; si se pierde, crea otra: la nueva anula la anterior." }
       ],
       "dudas": [
+        { "p": "En la fila sale «Su invitación caducó sin usarse el …».", "r": "La hoja ya no vale. Si la persona todavía la necesita, crea otra y entrégala en mano." },
         { "p": "No hay botón de invitación en la fila.", "r": "La cuenta está suspendida: primero reactívala (ver PLA-06)." },
         { "p": "«Esa cuenta ya no tiene perfiles en varios centros, o es la tuya.»", "r": "Si ahora trabaja solo en un centro, su invitación se crea desde «Administraciones y unidades» (ver PLA-03). No puedes crearte una invitación a ti." },
         { "p": "En la fila sale «Tiene una invitación sin usar hasta…».", "r": "Ya hay una invitación viva; si creas otra, anula la anterior." }
@@ -278,7 +282,8 @@
       "rutas": ["Plataforma/Cuentas", "Plataforma/InvitacionCuenta"],
       "mensajes": [
         "Esa cuenta ya no tiene perfiles en varios centros, o es la tuya.",
-        "Tiene una invitación sin usar hasta el"
+        "Tiene una invitación sin usar hasta el",
+        "Su invitación caducó sin usarse el"
       ],
       "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
       "acceso": { "id": "otro-centro", "titulo": "Trabajar en otro centro con la misma cuenta" }
@@ -405,7 +410,7 @@
         "Saber qué son: guías de trabajo, protocolos, documentos informativos y metodológicos y especificaciones de apoyo a la plataforma. Cada uno dice en qué estado está: algunos son borradores que valida una persona experta antes de usarlos con datos reales. No llevan datos de residentes ni del personal de ningún centro."
       ],
       "pasos": [
-        { "texto": "En tu inicio, pulsa la tarjeta **Documentos** (junto a la de **Centros**).", "botones": ["Centros", "Documentos"] },
+        { "texto": "En tu inicio, pulsa la tarjeta **Documentos** (junto a las de **Centros** y **Panel de servicio**).", "botones": ["Centros", "Panel de servicio", "Documentos"] },
         { "texto": "Los documentos salen agrupados por tema. Cada uno dice para quién es y de qué trata." },
         { "texto": "Pulsa **Abrir** en el que quieras: se muestra como una página aparte, con su índice. Para volver, usa «← Volver a Documentos».", "botones": ["Abrir"] }
       ],
@@ -654,6 +659,70 @@
       "manual": { "id": "plataforma-centros", "titulo": "Centros nuevos" },
       "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" },
       "acceso": { "id": "soporte", "titulo": "Qué hace Plataforma o soporte" }
+    },
+    {
+      "codigo": "PLA-18",
+      "pregunta": "¿Cómo veo y resuelvo lo que requiere atención en los centros?",
+      "palabras": ["requiere atención", "pendiente", "invitación caducada", "unidad sin administración", "no puede entrar", "servicio sin unidad"],
+      "permisos": [],
+      "antes": [
+        "Estar dentro con el perfil **Plataforma** (ver PLA-01).",
+        "Saber que solo mira los centros **activos**."
+      ],
+      "pasos": [
+        { "texto": "Abre **Centros**. Arriba, antes de «Módulos que vencen», está **Requiere atención**.", "botones": ["Centros"], "campos": ["Requiere atención"] },
+        { "texto": "Si habla de invitaciones de Administración caducadas, o de que ninguna cuenta de Administración puede entrar, pulsa el nombre del centro y crea la invitación (ver PLA-03). Una cuenta suspendida no admite invitación; si trabaja solo en ese centro, lo resuelve quien administra la base de datos." },
+        { "texto": "Si la línea habla de cuentas de varios centros, o añade «Se resuelve en «Cuentas de varios centros».», abre **Cuentas de varios centros** (ver PLA-06 y PLA-07).", "botones": ["Cuentas de varios centros"] },
+        { "texto": "Si dice que el centro ofrece un servicio sin ninguna unidad activa, crea la unidad (ver PLA-16)." },
+        { "texto": "Si dice que ninguna Administración tiene asignada una unidad, abre el centro y pulsa **Añadir a su ámbito** (ver PLA-05).", "botones": ["Añadir a su ámbito"] }
+      ],
+      "despues": [
+        { "para": "Plataforma", "texto": "No hay que marcar nada como hecho: la línea deja de salir cuando el motivo deja de darse." }
+      ],
+      "dudas": [
+        { "p": "«No se ha podido cargar todo lo que requiere atención. Vuelve a intentarlo.»", "r": "Puede faltar alguna línea: no significa que no haya nada. Vuelve a abrir «Centros»." },
+        { "p": "«No hay nada más pendiente, aunque no se han podido comprobar los módulos que vencen (más abajo).»", "r": "Lo demás se ha leído. Vuelve a abrir «Centros» para comprobar los módulos." },
+        { "p": "El panel o la ficha enseñan una invitación caducada y aquí no sale.", "r": "Esa persona ya puede entrar: la invitación caducada no le impide nada y no hace falta hacer nada." }
+      ],
+      "rutas": ["Plataforma/Index", "Plataforma/Centro", "Plataforma/Cuentas"],
+      "mensajes": [
+        "No se ha podido cargar todo lo que requiere atención. Vuelve a intentarlo.",
+        "Ninguna cuenta de Administración puede entrar (alta sin terminar o suspendida).",
+        "Se resuelve en «Cuentas de varios centros».",
+        "No hay nada pendiente.",
+        "Lo único pendiente son los módulos que vencen, más abajo."
+      ],
+      "manual": { "id": "plataforma-panel", "titulo": "Requiere atención y panel de servicio" }
+    },
+    {
+      "codigo": "PLA-19",
+      "pregunta": "¿Cómo consulto el panel de servicio?",
+      "palabras": ["panel de servicio", "cifras", "indicadores", "centros activos", "cuentas de personal", "imprimir"],
+      "permisos": [],
+      "antes": [
+        "Estar dentro con el perfil **Plataforma** (ver PLA-01)."
+      ],
+      "pasos": [
+        { "texto": "Pulsa **Inicio** (en las migas de pan, si vienes de otra pantalla) y abre la tarjeta **Panel de servicio**.", "botones": ["Inicio", "Panel de servicio"] },
+        { "texto": "Mira las cifras, la tabla de centros y el gráfico «Cuentas de personal por centro». En pantallas anchas, **Ver en tabla** añade las cuentas por perfil.", "botones": ["Ver en tabla"] },
+        { "texto": "El nombre de un centro de la tabla abre su ficha. Lo que hay que atender está en «Centros» (ver PLA-18)." },
+        { "texto": "Si lo necesitas en papel, pulsa **Imprimir / guardar como PDF**.", "botones": ["Imprimir / guardar como PDF"] }
+      ],
+      "despues": [
+        { "para": "Plataforma", "texto": "Son cifras sin nombres de personas, calculadas al abrir la pantalla: no se guarda nada." }
+      ],
+      "dudas": [
+        { "p": "Una cifra dice «Ahora mismo no se puede mostrar.», o una columna «Sin cargar».", "r": "No se ha podido leer: no significa que sea cero. Vuelve a abrir el panel." }
+      ],
+      "rutas": ["Plataforma/Panel"],
+      "mensajes": [
+        "Ahora mismo no se puede mostrar.",
+        "No se ha podido cargar la lista de centros. Vuelve a intentarlo.",
+        "No se han podido cargar las cuentas de los centros. Vuelve a intentarlo.",
+        "No se han podido cargar las invitaciones de los centros. Vuelve a intentarlo.",
+        "No se han podido cargar las cuentas por centro. Vuelve a intentarlo."
+      ],
+      "manual": { "id": "plataforma-panel", "titulo": "Requiere atención y panel de servicio" }
     }
   ]
 }

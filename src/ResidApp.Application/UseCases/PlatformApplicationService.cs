@@ -301,7 +301,12 @@ public sealed class PlatformApplicationService(
             return true;
         });
 
-    private async Task<PlatformAccess> AccessAsync(Guid profileScopeId, CenterId centerId, CancellationToken ct)
+    private Task<PlatformAccess> AccessAsync(Guid profileScopeId, CenterId centerId, CancellationToken ct) =>
+        ResolveAccessAsync(scopes, session, profileScopeId, centerId, ct);
+
+    /// <summary>La regla de acceso de Plataforma, compartida con el panel (<see cref="PlatformDashboardApplicationService"/>).</summary>
+    internal static async Task<PlatformAccess> ResolveAccessAsync(
+        IProfileScopeDirectoryProvider scopes, ISessionIdentityProvider session, Guid profileScopeId, CenterId centerId, CancellationToken ct)
     {
         var identity = await session.GetVerifiedIdentityAsync(ct) ?? throw new AccessDeniedException();
         var activeScopes = await scopes.ListActiveAsync(identity.ExternalSubject, ct);
