@@ -148,7 +148,7 @@ Criterios de aceptación:
 - «Ubicación pendiente», el rótulo «Sin habitación asignada» y la ocupación del Panel solo cuentan para unidades de Residencia. «Residentes activos» cuenta a todos.
 - Las listas ordenadas por urgencia (prioritarios, escalados, seguimientos, para cerrar, protocolos e indicaciones) no se separan ni se filtran, pero **cada fila dice el servicio**, junto a la unidad y solo si mi ámbito tiene los dos (Orlando, 2026-12-04 y confirmado el 2026-12-09). **Sin construir todavía.** La lista de Auxiliar sigue como estaba y las de Dirección no cambian.
 - Ese servicio es el de **la unidad que muestra la fila**, no el de la unidad actual de la persona (Orlando, 2026-12-10, a propuesta de protección de datos): en un episodio cerrado, quien solo tiene la unidad de origen no se entera de dónde está ahora. En un episodio abierto coinciden.
-- Si no se puede saber el servicio, la lista sale igual, dice qué falta (el filtro y la etiqueta) y no supone ninguno. **Hoy el aviso de «Residentes» solo nombra el filtro: por corregir.**
+- Si no se pueden leer los servicios de mi ámbito, la lista sale igual, lo dice y no supone ningún servicio. Hoy, en «Residentes», si además todas las personas de la lista son del mismo servicio, tampoco salen sus etiquetas y el aviso solo nombra el filtro (sin decidir si se corrige).
 - Las demás listas que filtran por unidad (cambios ordinarios de Enfermería, pendientes de Dirección) no llevan el filtro «Servicio» (Orlando, 2026-12-09).
 
 Códigos de origen: ADR 0020 (puntos 19 a 23), ADR 0017 (punto 9).

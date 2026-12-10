@@ -24,6 +24,8 @@ Nada de lo consultado es inadmisible. Lo que más conviene cuidar: que las lista
 
 Listas «Residentes» (construido): correctas. Un matiz: si falla la lectura de las unidades del ámbito, desaparecen el filtro **y la etiqueta de cada fila**, y el aviso solo nombra el filtro (`EnfermeriaController.cs:1154`, `MedicinaController.cs:1006`, `AdministracionController.cs:161`). El aviso debe nombrar las dos cosas.
 
+> **Corrección de ingeniería (2026-12-10):** solo ocurre cuando todas las personas de la lista son del mismo servicio. Si la lectura falla, la lista toma los servicios de las personas que muestra (`ResidentListViewModel.From` y `AdministrativeResidentListViewModel.From`), así que con personas de los dos siguen saliendo el filtro y las etiquetas.
+
 Listas por urgencia (sin construir), condiciones:
 
 1. **El servicio es el de la unidad que muestra la fila** (`ea.unidad_id`, ya unida en `SqlChangeInboxDirectory.cs:34`), no el de la unidad actual de la persona. En un episodio abierto coinciden, porque el traslado lo mueve (`SqlResidentTransferRepository.cs:134-136`). En uno cerrado (puede salir en «Indicaciones»), el actual diría a quien solo tiene la unidad de origen dónde está ahora la persona.
