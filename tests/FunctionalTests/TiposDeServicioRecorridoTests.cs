@@ -37,7 +37,7 @@ public class TiposDeServicioRecorridoTests
     {
         using (CurrentCenterService.Use([type]))
         {
-            Assert.Equal(type == CenterServiceType.Residencia, ResidentLocationLabel.Format("Unidad", null, null).Contains(ResidentLocationLabel.WithoutRoom));
+            Assert.Equal(type == CenterServiceType.Residencia, ResidentLocationLabel.Format("Unidad", null, null, service: null).Contains(ResidentLocationLabel.WithoutRoom));
         }
 
         using (CurrentCenterService.Use(Enum.GetValues<CenterServiceType>()))

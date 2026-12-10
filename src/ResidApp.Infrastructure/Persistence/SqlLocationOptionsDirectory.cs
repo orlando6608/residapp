@@ -23,6 +23,7 @@ public sealed class SqlLocationOptionsDirectory(SqlConnectionFactory connections
               JOIN dbo.ambitos_perfil_unidad unit_scope ON unit_scope.ambito_perfil_id = profile.id
                   AND unit_scope.centro_id = profile.centro_id AND unit_scope.revocado_en IS NULL
               JOIN dbo.unidades unit ON unit.id = unit_scope.unidad_id AND unit.centro_id = profile.centro_id AND unit.estado = 'ACTIVE'
+                  AND unit.tipo_de_servicio = N'RESIDENCIA'
               JOIN dbo.habitaciones room ON room.centro_id = unit.centro_id AND room.unidad_id = unit.id AND room.estado = 'ACTIVE'
               LEFT JOIN dbo.plazas place ON place.habitacion_id = room.id AND place.estado = 'ACTIVE'
                   AND NOT EXISTS (SELECT 1 FROM dbo.intervalos_ubicacion_residente location

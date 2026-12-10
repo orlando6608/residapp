@@ -52,6 +52,35 @@ public class HabitacionesUnidadDeDiaTests
     }
 
     [Fact]
+    public async Task UnaHabitacionActivaAntiguaEnUnaUnidadDeCentroDeDia_NiSeOfreceNiObligaAElegirCama_YEnLaDeResidenciaSi()
+    {
+        // Orlando, 2026-12-10: solo puede venir de antes de cerrar el hueco, y desde la aplicación no se puede desactivar. Se ignora al leer.
+        var (admin, dayUnit) = await MixedCenterAsync();
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            foreach (var unit in new[] { dayUnit.Value, admin.UnitId.Value })
+            {
+                await connection.ExecuteAsync("""
+                    DECLARE @room UNIQUEIDENTIFIER = NEWID();
+                    INSERT INTO dbo.habitaciones (id, centro_id, unidad_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+                    VALUES (@room, @CenterId, @unit, N'Habitación sembrada', 'ACTIVE', SYSUTCDATETIME(), @AccountId);
+                    INSERT INTO dbo.plazas (id, centro_id, unidad_id, habitacion_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+                    VALUES (NEWID(), @CenterId, @unit, @room, N'Cama sembrada', 'ACTIVE', SYSUTCDATETIME(), @AccountId)
+                    """, new { CenterId = admin.CenterId.Value, unit, AccountId = admin.AccountId.Value });
+            }
+        }
+
+        var offered = await new SqlLocationOptionsDirectory(TestDatabase.ConnectionFactory).ListAsync(admin.ExternalSubject, admin.ProfileScopeId, admin.CenterId);
+
+        Assert.NotEmpty(offered);
+        Assert.All(offered, option => Assert.Equal(admin.UnitId, option.UnitId));
+        // Sin cama elegida y sin «Pendiente de asignar»: en la unidad de día el alta entra; en la de Residencia, que tiene una libre, no.
+        Assert.NotEqual(Guid.Empty, (await CreateResidentAsync(admin, "Alta en la unidad de día (ficticia)", dayUnit)).Value);
+        var rejected = await Assert.ThrowsAsync<DomainValidationException>(() => CreateResidentAsync(admin, "Alta sin cama (ficticia)", admin.UnitId));
+        Assert.Equal("PLACE_REQUIRED", rejected.Code);
+    }
+
+    [Fact]
     public async Task ReactivarUnaHabitacionAntiguaEnUnaUnidadDeCentroDeDia_SeRechaza()
     {
         var (admin, dayUnit) = await MixedCenterAsync();

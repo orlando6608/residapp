@@ -23,9 +23,6 @@ public static class ResidentLocationLabel
 {
     public const string WithoutRoom = "Sin habitación asignada";
 
-    public static string Format(string? unitName, string? roomName, string? placeName) =>
-        Format(unitName, roomName, placeName, ResidApp.Domain.Platform.CurrentCenterService.IsDayCenter);
-
     /// <summary>Según el servicio de la unidad de la persona (ADR 0020, punto 20); sin él, según el centro.</summary>
     public static string Format(string? unitName, string? roomName, string? placeName, ResidApp.Domain.Platform.CenterServiceType? service) =>
         Format(unitName, roomName, placeName, !ResidApp.Domain.Platform.CenterVocabulary.HasRooms(service));
