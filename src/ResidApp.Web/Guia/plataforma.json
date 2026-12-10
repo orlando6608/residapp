@@ -558,7 +558,7 @@
         { "texto": "Sale un aviso verde con la **referencia**. Anótala en tu respuesta al centro." }
       ],
       "despues": [
-        { "para": "Administración", "texto": "Ve en su Auditoría «Servicio dado de baja por petición del centro». Si queda con un solo servicio, vuelve a poder crear sus propias unidades." },
+        { "para": "Administración", "texto": "Ve en su Auditoría «Servicio dado de baja por petición del centro». Si queda con un solo servicio, vuelve a poder crear sus propias unidades. Si era el Centro de Día y su asistencia llegó a activarse, queda en solo consulta." },
         { "para": "Plataforma", "texto": "Con un solo servicio vuelve a salir «Corregir un error de alta» y desaparece «Crear una unidad»." }
       ],
       "dudas": [

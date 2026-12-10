@@ -1242,25 +1242,34 @@
       ],
       "pasos": [
         { "texto": "En **Comunicados a la familia**, pulsa «Cambiar la hora de publicación y el margen del centro».", "botones": ["Comunicados a la familia"] },
-        { "texto": "Escribe la «Hora de publicación» y el «Margen (minutos)» y elige la «Frecuencia del resumen».", "campos": ["Hora de publicación", "Margen (minutos)", "Frecuencia del resumen"] },
-        { "texto": "Pulsa **Guardar**. Para volver a empezar desde los valores de partida, pulsa **Ver el horario sugerido**: los trae al formulario (con el aviso «Aquí tienes el horario sugerido. No se guarda hasta que pulses «Guardar».») y no guarda nada hasta que pulses Guardar. Abajo queda el **Historial de cambios**, con el horario anterior, el nuevo y quién lo cambió.", "botones": ["Guardar", "Ver el horario sugerido"] }
+        { "texto": "Escribe la «Hora de publicación» y el «Margen (minutos)» y elige la «Frecuencia del resumen». Si tu centro ofrece los dos servicios, hay una tarjeta para **Residencia** y otra para **Centro de Día**, cada una con su hora y su margen, y una sola «Frecuencia del resumen (la misma para todo el centro)».", "campos": ["Hora de publicación", "Margen (minutos)", "Frecuencia del resumen"] },
+        { "texto": "Pulsa **Guardar**. Para volver a empezar desde los valores de partida, pulsa **Ver el horario sugerido**: los trae al formulario (con el aviso «Aquí tienes el horario sugerido. No se guarda hasta que pulses «Guardar».») y no guarda nada hasta que pulses Guardar. Abajo queda el **Historial de cambios**, con el horario anterior, el nuevo y quién lo cambió. Con los dos servicios el aviso es «Aquí tienes el horario sugerido de cada servicio. No se guarda hasta que pulses «Guardar».».", "botones": ["Guardar", "Ver el horario sugerido"] }
       ],
       "despues": [
-        { "para": "Enfermería", "texto": "Un comunicado se publica a la hora fijada si al guardarlo faltaba al menos el margen; si no, a esa hora del día siguiente. El cambio de hora o de margen vale solo para los comunicados que se guarden a partir de entonces: los ya guardados conservan su hora." },
-        { "para": "Familia", "texto": "Además de los comunicados de siempre, ve un resumen de los publicados en ese tiempo: el diario se corta cada día a la hora de publicación y el semanal, el domingo. Si no se publicó nada, no hay resumen. La frecuencia del resumen vale desde ya." }
+        { "para": "Enfermería", "texto": "Un comunicado se publica a la hora fijada si al guardarlo faltaba al menos el margen; si no, a esa hora del día siguiente. El cambio de hora o de margen vale solo para los comunicados que se guarden a partir de entonces: los ya guardados conservan su hora. Con los dos servicios, la hora y el margen son los del servicio de la unidad del residente." },
+        { "para": "Familia", "texto": "Además de los comunicados de siempre, ve un resumen de los publicados en ese tiempo: el diario se corta cada día a la hora de publicación de la persona y el semanal, el domingo. Si no se publicó nada, no hay resumen. La frecuencia del resumen vale desde ya." }
       ],
       "dudas": [
         { "p": "«Otra persona ha cambiado el horario desde que abriste la pantalla. Recarga para ver el vigente; lo que has escrito sigue aquí.»", "r": "Recarga y vuelve a guardar si sigue siendo lo que quieres." },
         { "p": "«Revisa la hora, el margen (de 0 a 1440 minutos) y la frecuencia del resumen.»", "r": "Falta la hora, el margen se pasa del rango o no has elegido la frecuencia. Normalmente el navegador lo avisa antes de enviar el formulario." },
         { "p": "«Este centro sigue con el horario sugerido.»", "r": "Aún no se ha cambiado nunca; abajo aparece el historial de cambios cuando los haya." },
         { "p": "«Nadie ha cambiado el horario de este centro.»", "r": "El centro conserva un horario de partida distinto del sugerido de hoy: por ejemplo, un Centro de Día creado cuando se partía de las 18:00. Para pasar al sugerido, pulsa **Ver el horario sugerido** y **Guardar**. También sale si no se ha podido comprobar el tipo del centro (arriba aparece «No se ha podido cargar el horario sugerido…»): vuelve a abrir la pantalla." },
+        { "p": "«Otra persona ha cambiado el horario o los servicios del centro desde que abriste la pantalla. Recarga para ver lo vigente; lo que has escrito sigue aquí.»", "r": "Recarga y vuelve a guardar si sigue siendo lo que quieres." },
+        { "p": "«Revisa la hora y el margen (de 0 a 1440 minutos) de cada servicio y la frecuencia del resumen.»", "r": "Falta una hora, un margen se pasa del rango o no has elegido la frecuencia." },
+        { "p": "«Este centro sigue con el horario sugerido de cada servicio.»", "r": "No se ha cambiado nunca; abajo aparecerá el historial cuando haya cambios." },
         { "p": "«No se ha podido cargar el horario sugerido, que depende del tipo de centro. Vuelve a intentarlo.»", "r": "No sale «Ver el horario sugerido». El horario vigente se ve y se puede cambiar." }
       ],
-      "rutas": ["Administracion/Comunicados", "Administracion/HorarioComunicados"],
+      "rutas": ["Administracion/Comunicados", "Administracion/HorarioComunicados", "Administracion/HorarioComunicadosServicios"],
       "mensajes": [
         "Horario de los comunicados guardado. La hora y el margen se aplican a los comunicados que se guarden a partir de ahora; la frecuencia del resumen, desde ya.",
         "Otra persona ha cambiado el horario desde que abriste la pantalla.",
-        "Revisa la hora, el margen (de 0 a 1440 minutos) y la frecuencia del resumen.", "No se ha podido cargar el horario sugerido, que depende del tipo de centro. Vuelve a intentarlo."
+        "Revisa la hora, el margen (de 0 a 1440 minutos) y la frecuencia del resumen.", "No se ha podido cargar el horario sugerido, que depende del tipo de centro. Vuelve a intentarlo.",
+        "Horario de los comunicados guardado. La hora y el margen de cada servicio se aplican a los comunicados que se guarden a partir de ahora; la frecuencia del resumen, desde ya.",
+        "Otra persona ha cambiado el horario o los servicios del centro desde que abriste la pantalla.",
+        "Revisa la hora y el margen (de 0 a 1440 minutos) de cada servicio y la frecuencia del resumen.",
+        "Este centro sigue con el horario sugerido.",
+        "Este centro sigue con el horario sugerido de cada servicio.",
+        "Nadie ha cambiado el horario de este centro."
       ],
       "manual": { "id": "familiares-administracion", "titulo": "Familiares, autorizaciones y contacto urgente" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }
@@ -1822,7 +1831,7 @@
       "palabras": ["asistencia", "activar", "desactivar", "centro de día", "ajustes", "vino", "no vino", "confirmaciones"],
       "permisos": [],
       "antes": [
-        "Que tu centro sea un **Centro de Día**. En una Residencia no existe esta función.",
+        "Que tu centro ofrezca **Centro de Día**. En una Residencia no existe esta función, salvo para consultar lo anotado si el centro ofrecía antes Centro de Día y llegó a activar la asistencia (tarjeta **Asistencia (solo consulta)**).",
         "Que el centro haya **informado** a las personas que acuden, a sus representantes y a sus familias de que se anotará su asistencia, y que haya revisado su evaluación de impacto en protección de datos y su registro de actividades de tratamiento, o dejado por escrito por qué no hacía falta."
       ],
       "pasos": [
@@ -1841,12 +1850,16 @@
         { "p": "«Para activar la asistencia, el centro necesita al menos una unidad de Centro de Día activa. Reactiva una en Estructura del centro y vuelve a intentarlo.»", "r": "Todas las unidades de Centro de Día están inactivas (al inactivar la última, la asistencia se apagó sola). Reactiva una en **Estructura del centro** y vuelve a activarla aquí." },
         { "p": "No veo la nota de «Otro motivo» ni el motivo de una ausencia.", "r": "Es así a propósito: la nota y el motivo solo los ven quienes atienden a la persona (Enfermería y Medicina; la nota, también el Auxiliar que la anota)." },
         { "p": "¿Puede la familia ver la asistencia?", "r": "No: por ahora la familia no ve nada de esta función." },
-        { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha guardado nada y vuelves al Inicio. No significa que la asistencia esté desactivada: vuelve a intentarlo." }
+        { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha guardado nada y vuelves al Inicio. No significa que la asistencia esté desactivada: vuelve a intentarlo." },
+        { "p": "Veo la tarjeta «Asistencia (solo consulta)».", "r": "Tu centro ya no ofrece Centro de Día pero conserva lo anotado: puedes consultarlo, pero no anotar, cambiar ni activar nada." },
+        { "p": "«No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya nada anotado. Vuelve a abrir el Inicio." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Ajustes"],
       "mensajes": [
         "La asistencia está activada. Ya se puede anotar quién viene cada día.",
-        "Para activar la asistencia tienes que marcar las dos confirmaciones."
+        "Para activar la asistencia tienes que marcar las dos confirmaciones.",
+        "El centro ya no ofrece Centro de Día: esta asistencia es solo de consulta.",
+        "No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo."
       ],
       "manual": { "id": "asistencia", "titulo": "Asistencia (solo Centro de Día)" },
       "flujo": { "id": "asistencia", "titulo": "Asistencia del Centro de Día" }

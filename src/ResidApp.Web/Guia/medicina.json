@@ -707,7 +707,7 @@
       "palabras": ["asistencia", "vino", "no vino", "ha venido", "centro de día", "falta", "sin anotar", "causa", "pauta", "qué días viene"],
       "permisos": [],
       "antes": [
-        "Que tu centro sea un **Centro de Día** y que Administración haya **activado la asistencia**. En una Residencia no existe esta pantalla.",
+        "Que tu centro sea un **Centro de Día** y que Administración haya **activado la asistencia**. En una Residencia no existe esta pantalla, salvo, solo para consultar, si el centro ofrecía antes Centro de Día y llegó a activar la asistencia (tarjeta **Asistencia (solo consulta)**: se ve lo anotado y no se anota nada).",
         "Saber que Medicina puede anotar y corregir días anteriores **sin tope** de antigüedad, pero nunca un día futuro ni uno anterior a aquel en que se creó la ficha de la persona en el centro.",
         "Saber que hay personas que llegan con horas de retraso: si aún no sabes si vendrá, espera a que termine el horario del centro para marcar **No vino**."
       ],
