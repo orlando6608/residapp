@@ -180,7 +180,7 @@ public class HorarioComunicadosTests
         Assert.NotEqual("CERRADO", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId }));
     }
 
-    private static async Task<Guid> CloseWithCommunicationAsync(SeededProfile enfermera, Guid eventId, string text)
+    internal static async Task<Guid> CloseWithCommunicationAsync(SeededProfile enfermera, Guid eventId, string text)
     {
         var revision = await EnfermeriaApplicationServiceTests.StartAndSaveAsync(enfermera, eventId);
         var closed = await EnfermeriaApplicationServiceTests.BuildService(enfermera.ExternalSubject).CloseClinicalEventAsync(

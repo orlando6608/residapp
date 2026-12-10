@@ -80,3 +80,9 @@ usuario cuando encajen:
   siguientes. Rompió `RlsCentroTests.Una_cuenta_con_ambitos_en_dos_centros_solo_ve_la_estructura_del_ambito_activo`. Es del mismo tipo que el que arregló `0056`:
   si reaparece, candidato a `FORCESEEK` en la búsqueda del disparador. Receta: «Cómo reproducir el CI en local» de `lecciones-tecnicas.md`, sin `--filter`.
 - **Zonas lejanas: lo que queda como está (2026-11-22).** Con zonas a 4–6 h de UTC siguen usando el día UTC, a propósito o por ser el lado seguro: `RetainUntil` de una baja (día UTC de la baja + 15 años, script `0086`: sale un día más largo, nunca más corto), el tope de año de las fichas de antecedentes (`0096`, `0097`) y la vigencia de los contratos de módulos, que es hora de Madrid por decisión de Orlando (2026-11-16): con UTC-5 un contrato «hasta el día 30» vence a las 18:00 locales del 29. Ver `docs/producto/zonas-horarias-por-centro-estudio.md`, apartado 3.8.
+- **Comunicado a la familia de una persona ya dada de baja (2026-12-10, visto al escribir las pruebas del horario):** el evento que quedó abierto se puede cerrar con
+  «Preparar comunicado» y se guarda con su hora, pero el Portal Familiar solo enseña a residentes de alta (`SqlFamilyPortalReader`, `AccessibleLinks`): la familia no lo ve
+  mientras siga de baja. Sin comprobar qué dice la pantalla de cierre a Enfermería y Medicina ni si Dirección lo ve como pendiente de publicar. Decidir si se avisa o se
+  impide (toca a Orlando y, si es asistencial, a CJ).
+- **`Microsoft.Bcl.Cryptography` 10.0.15 con vulnerabilidad alta (2026-12-10):** `NU1903` al compilar (GHSA-jhxf-6qff-p2jg). Llega de rebote por `Microsoft.Data.SqlClient`
+  8.0.0 y `…Extensions.Azure`. No bloquea el CI. Sin examinar si nos afecta ni qué versión lo corrige.
