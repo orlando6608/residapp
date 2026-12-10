@@ -3,6 +3,9 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Dapper;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using ResidApp.Application.Ports;
 using ResidApp.Web.Controllers;
 using ResidApp.Web.Security;
 
@@ -56,7 +59,11 @@ public partial class ServiciosYUnidadesPaginasTests
     }
 
     /// <summary>Una cuenta del centro con ese perfil, esas unidades y esos permisos, ya con la sesión iniciada.</summary>
-    private async Task<HttpClient> LoginStaffAsync(Guid centerId, string profile, Guid[] units, params string[] permissions)
+    private async Task<HttpClient> LoginStaffAsync(Guid centerId, string profile, Guid[] units, params string[] permissions) =>
+        await LoginAsync(await CreateStaffAsync(centerId, profile, units, permissions));
+
+    /// <summary>La misma cuenta sin la sesión iniciada: devuelve su identificador de entrada.</summary>
+    private static async Task<string> CreateStaffAsync(Guid centerId, string profile, Guid[] units, params string[] permissions)
     {
         var accountId = Guid.NewGuid();
         var scopeId = Guid.NewGuid();
@@ -85,7 +92,7 @@ public partial class ServiciosYUnidadesPaginasTests
             }
         }
 
-        return await LoginAsync(subject);
+        return subject;
     }
 
     [Theory]
@@ -171,6 +178,51 @@ public partial class ServiciosYUnidadesPaginasTests
         var form = await GetAsync(onlyResidence, $"/Enfermeria/Trasladar?residenteId={center.ResidenceResident}");
         Assert.Contains("Unidad de destino", form);
         Assert.DoesNotContain("data-aviso-destino", form);
+    }
+
+    [Fact]
+    public async Task El_aviso_de_pasar_al_Centro_de_Dia_depende_de_si_la_persona_ha_estado_un_dia_completo_fuera()
+    {
+        // Orlando, 2026-12-10: sin un día completo fuera, la etapa de día no se corta y lo anotado sigue valiendo (CJ, 1.3).
+        var center = await CreateMixedCenterAsync();
+        var neverInDay = await GetAsync(center.Admin, $"/Administracion/Trasladar?residenteId={center.ResidenceResident}");
+        Assert.Contains("una pauta anterior no vuelve a valer", neverInDay);
+        Assert.DoesNotContain("siguen valiendo la pauta", neverInDay);
+
+        var moved = await PostAsync(center.Admin, $"/Administracion/Trasladar?residenteId={center.DayResident}", "/Administracion/Trasladar",
+        [
+            new("Form.ResidenteId", center.DayResident), new("Form.UnidadOrigenId", center.DayUnit.ToString()), new("Form.OperacionId", Guid.NewGuid().ToString()),
+            new("Form.UnidadDestinoId", center.ResidenceUnit.ToString()), new("Form.Ubicacion", ""),
+        ]);
+        Assert.Contains("Residente trasladado.", moved);
+
+        var leftToday = await GetAsync(center.Admin, $"/Administracion/Trasladar?residenteId={center.DayResident}");
+        Assert.Contains("siguen valiendo la pauta y las ausencias programadas que tenía", leftToday);
+        Assert.DoesNotContain("no vuelve a valer", leftToday);
+    }
+
+    [Theory]
+    [InlineData("ADMINISTRACION", "/Administracion")]
+    [InlineData("ENFERMERIA", "/Enfermeria")]
+    public async Task Si_no_se_puede_comprobar_si_lo_anotado_sigue_valiendo_el_traslado_lo_dice_y_no_se_bloquea(string profile, string area)
+    {
+        var center = await CreateMixedCenterAsync();
+        var subject = profile == "ADMINISTRACION"
+            ? $"b2-admin-{center.Suffix}"
+            : await CreateStaffAsync(center.CenterId, profile, [center.DayUnit, center.ResidenceUnit], "RESIDENT_TRANSFER");
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                ResidentsFlowTests.FailMethod<IResidentTransferRepository>(services, nameof(IResidentTransferRepository.KeepsDayRecordsAsync))))
+            .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(failing, subject)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await failing.GetAsync("/ProfileScope/Select")).StatusCode);
+
+        var form = await GetAsync(failing, $"{area}/Trasladar?residenteId={center.ResidenceResident}");
+
+        Assert.Contains("alert-warning\" data-aviso-destino=\"CENTRO_DE_DIA\"", form);
+        Assert.Contains("No se ha podido comprobar si siguen valiendo su pauta y sus ausencias programadas anteriores. Vuelve a intentarlo.", form);
+        Assert.DoesNotContain("no vuelve a valer", form);
+        Assert.DoesNotContain("siguen valiendo la pauta", form);
+        Assert.DoesNotContain("disabled", Regex.Match(form, "<button type=\"submit\"[^>]*>Trasladar</button>").Value);
     }
 
     [Fact]

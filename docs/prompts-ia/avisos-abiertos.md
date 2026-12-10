@@ -5,9 +5,6 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
-- **El aviso del traslado hacia el Centro de Día es inexacto si no ha pasado un día completo fuera (2026-12-10, lo fijan las pruebas de `EtapasDiaTests`):** dice «aparece en «Sin pauta»… una pauta anterior no vuelve a valer»
-  (`TransferTexts.ServiceChangeNotice`), pero la etapa de día solo la corta un día completo fuera (ADR 0020, punto 16), así que al deshacer el mismo día o al siguiente un traslado equivocado la pauta y las ausencias siguen valiendo. La regla es la correcta; falta
-  decidir con Orlando si se afina el texto (y el Manual y ADM-05, que citan el aviso).
 - **Documentación de usuario que falta (2026-12-10, `doc-usuario-residapp`):** (1) «Asistencia (solo consulta)», la que queda en una Residencia que antes tuvo Centro de Día con la asistencia encendida, no está en el Manual ni en las guías, y
   `Manual.cshtml` y la guía de Administración dicen que una Residencia no tiene la función; (2) la pantalla «Horario» de un centro con dos servicios (una tarjeta por servicio, frecuencia común) no la describen el Manual ni ADM-36. Aparte, dos pruebas que
   habrían detectado texto viejo: comparar la hora de «Flujo de trabajo» con `DayCenterDefault`, y añadir a `mensajes` de ADM-36 las dos frases del historial vacío.
@@ -47,6 +44,7 @@ usuario cuando encajen:
   `tipos_servicio_centro`; un espacio final en `unidades` y en `tipos_servicio_unidad`; y los dos mensajes nuevos por HTTP. La prueba `Con_la_correccion_parada_antes_de_cambiar_la_lista_…` acepta
   el 1205 en los dos hilos. Si un centro que no es el reservado se queda sin fila en la lista (solo a mano), `SqlCenterServiceTypes` lo trata como Plataforma, sin aviso.
 - **Prueba intermitente de traslado (2026-11-27):** `TrasladoResidenteTests.Trasladar_EnfermeriaConUnaSolaUnidad_…` falló una vez en la integración en local con «No se ha podido completar la operación.» y pasó al repetirla. No se examinó la causa.
+- **Prueba intermitente de la lista de centros (2026-12-10):** `TipoServicioCentroTests.Plataforma_ve_el_tipo_en_la_lista_de_centros_…` falló una vez en la suite completa en local (`ListCentersAsync` devolvió un fallo) y su clase sola pasó entera (52/52). No se examinó la causa.
 - **Integración casi parada con la base acumulada (2026-11-27):** repetida sobre una base con unos 3.400 centros de pasadas anteriores, en 35 minutos apenas avanzó (la consulta en curso era el cálculo de avisos de citas externas); con la base recién creada pasó entera. Causa probable, sin demostrar. El 2026-12-03 el script `0125` quitó el recorrido que hacía lento ese cálculo (de 17-23 s a unos 2 s por reserva con unos 1.200 centros); no se ha repetido con una base acumulada así.
 - **Dashboards de Administración, lo que quedó sin corregir (2026-11-27, revisión de calidad):** (1) Si falla la lectura del resumen del Inicio, los dos avisos
   nuevos (invitaciones y bajas) no salen aunque se hayan leído. (2) El aviso de invitaciones no cuenta las cuentas solo de familia. (3) La rosquilla no tiene

@@ -30,4 +30,15 @@ public sealed class ResidentTransferApplicationService(
                 resident, profile, command.AmbitoPerfilId, command.OperacionId, command.UnidadOrigenEsperadaId, command.UnidadDestinoId,
                 command.HabitacionId, command.PlazaId), ct);
         });
+
+    /// <summary>Para el aviso del formulario: si, al pasar hoy a una unidad de Centro de Día, siguen valiendo su pauta y sus ausencias de antes. Lo puede
+    /// saber quien puede trasladar a esa persona.</summary>
+    public Task<ApplicationResult<bool>> KeepsDayRecordsAsync(Guid ambitoPerfilId, CenterId centroId, ResidentId residenteId, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+        {
+            var (resident, _) = RequestAuthorizationContextResolver.RequireResidentTransfer(
+                await RequestAuthorizationContextResolver.ResolveAsync(
+                    evidenceProvider, session, new AuthorizationSelection(ambitoPerfilId, centroId), new AuthorizationTarget.Transfer(residenteId), ct: ct));
+            return await transfers.KeepsDayRecordsAsync(resident, CenterTime.Today, ct);
+        });
 }

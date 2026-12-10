@@ -55,10 +55,11 @@
                     <div id="aviso-servicio" role="status" aria-live="polite" data-unidades-servicio="@string.Join(";", Model.UnitServices!.Select(u => u.Key + ":" + u.Value.ToCode()))">
                         @foreach (var destination in Enum.GetValues<ResidApp.Domain.Platform.CenterServiceType>())
                         {
-                            var notice = TransferTexts.ServiceChangeNotice(Model.Service!.Value, destination);
+                            var notice = TransferTexts.ServiceChangeNotice(Model.Service!.Value, destination, Model.KeepsDayRecords);
                             if (notice is not null)
                             {
-                                <div class="alert alert-info" data-aviso-destino="@destination.ToCode()" hidden="@(Model.DestinationService(selected) != destination)">@notice</div>
+                                var unread = destination == ResidApp.Domain.Platform.CenterServiceType.CentroDeDia && Model.MayEnterDayUnit && Model.KeepsDayRecords is null;
+                                <div class="alert @(unread ? "alert-warning" : "alert-info")" data-aviso-destino="@destination.ToCode()" hidden="@(Model.DestinationService(selected) != destination)">@notice</div>
                             }
                         }
                     </div>

@@ -166,6 +166,17 @@ public sealed class SqlResidentTransferRepository(SqlConnectionFactory connectio
         }
     }
 
+    public async Task<bool> KeepsDayRecordsAsync(AdministrativeResidentTarget target, DateOnly today, CancellationToken ct = default)
+    {
+        using var connection = await connections.OpenAsync(ct);
+        // La misma regla con la que fn_etapas_dia une dos etapas: entre el último día de la anterior y hoy no queda ningún día completo.
+        return await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
+            SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.fn_etapas_dia(@CenterId, @ResidentId) stage WHERE stage.fin IS NULL OR stage.fin >= @Yesterday)
+                        THEN 1 ELSE 0 END
+            """, new { CenterId = target.CenterId.Value, ResidentId = target.ResidentId.Value, Yesterday = today.AddDays(-1).ToDateTime(TimeOnly.MinValue) },
+            cancellationToken: ct));
+    }
+
     private sealed record PreviousRow(Guid ResidentId, Guid DestinationUnitId, int OpenEventsMoved, bool BaselineDraftCancelled);
 
     private sealed record CurrentRow(Guid IntervalId, Guid EpisodeId, Guid UnitId, Guid? RoomId, Guid? PlaceId, DateTime Since);

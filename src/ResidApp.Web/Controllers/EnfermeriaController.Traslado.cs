@@ -105,10 +105,17 @@ public sealed partial class EnfermeriaController
         var centerId = CenterId.From(activeScope.CenterId);
         var units = await listUnits.ExecuteAsync(activeScope.ProfileScopeId, centerId, ct);
         var locations = await listLocations.ExecuteAsync(activeScope.ProfileScopeId, centerId, ct);
-        return new TransferResidentViewModel(
+        var model = new TransferResidentViewModel(
             resident.ResidentId, resident.DisplayName, resident.UnitName ?? string.Empty, form,
             units.Ok ? units.Value!.Select(u => new SelectListItem(u.Name, u.UnitId.Value.ToString())).ToList() : null,
             locations.Ok ? locations.Value : null, resident.Service,
             units.Ok ? units.Value!.Where(u => u.Service is not null).ToDictionary(u => u.UnitId.Value, u => u.Service!.Value) : null);
+        if (!model.MayEnterDayUnit)
+        {
+            return model;
+        }
+
+        var keeps = await transfers.KeepsDayRecordsAsync(activeScope.ProfileScopeId, centerId, model.ResidentId, ct);
+        return model with { KeepsDayRecords = keeps.Ok ? keeps.Value : null };
     }
 }
