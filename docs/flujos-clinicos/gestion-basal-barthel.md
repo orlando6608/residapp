@@ -67,6 +67,8 @@ Tres decisiones relacionadas siguen diferidas y denegadas por defecto — no exi
 
 `D1-P04` (traslado) la respondió CJ el 2026-10-07 (`docs/pendientes-cj/archivados/traslado-y-baja-residente.html`): solo entre unidades del mismo centro, los episodios abiertos pasan a la unidad de destino y el borrador de basal a medias se rehace en ella; hecho en el script `0040`. Los episodios **cerrados** no se mueven; la unidad de destino los abre (historial, línea temporal y detalle, en solo lectura) solo si lo pide con un motivo, 1 hora, auditado (CJ, tercera tanda 5.2 C; script `0077`).
 
+La misma regla vale cuando el traslado cambia de servicio, entre una unidad de Centro de Día y una de Residencia del mismo centro, en los dos sentidos (CJ, 2026-12-04, `estancia-temporal-residencia-cj` 2.2; ADR 0020).
+
 La baja y la reactivación del residente, la otra parte de `D1-P04`, también las respondió CJ el 2026-10-07 y están hechas (script `0041`). Si al darle de baja quedaba un episodio abierto o un borrador de basal a medias, solo se puede reactivar en la unidad que tenía entonces; para cambiarlo de unidad se traslada después, y el traslado se lleva los episodios abiertos y cancela el borrador (Orlando, 2026-12-03).
 
 ## Reglas de negocio adicionales
