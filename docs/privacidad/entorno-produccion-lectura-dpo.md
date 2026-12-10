@@ -290,3 +290,20 @@ Repositorio: archivos y líneas citados. Externas (leídas por una herramienta q
 20. Texto literal de los arts. 5.1.e, 28.3.g y 32 del RGPD (leídos en resumen) y del art. 12 de la Llei 21/2000 aplicado a residencias (`expurgo-y-supresion.md`, apartado 1.1).
 
 **Lo que valida una persona antes de usarlo:** todo lo anterior. Yo no soy DPO designado ni abogado.
+
+## Actualización 2026-12-10: organización provisional de GitHub y repositorio privado
+
+Borrador del agente `dpo-residapp` sobre la enmienda del ADR 0014 (apartado 8, punto 4), con las mismas reservas. **Admisible con condiciones.** Normativa leída de la copia local (RGPD y ENS) y fuentes web
+leídas por resumen automático.
+
+- **Organización a nombre de una persona física:** sin impedimento (RGPD art. 4.7 y 4.8; no es una actividad doméstica, art. 2.2.c). Mientras no haya sociedad, responde Orlando.
+- **Obligatorio:** entrada «desarrollo y colaboradores» en el registro de actividades, con GitHub como proveedor y la transferencia a EE. UU. (art. 30.1.d y e; la exención de menos de 250 personas
+  no vale si el tratamiento no es ocasional, art. 30.5). Acuerdo de tratamiento vigente al privatizar si GitHub trata datos por cuenta de ResidApp (art. 28.3).
+- **Al pasar a la sociedad:** cesión escrita de derechos (TRLPI art. 45), contrato a su nombre, registro actualizado e información a los colaboradores del cambio de responsable (arts. 13 y 14).
+- **Datos personales en el repositorio:** la regla «ninguno» no describe hoy la historia ni algún documento (datos de contacto de colaboradores). Se redacta como mínimos y se limpia hacia
+  adelante (buena práctica); no se recomienda reescribir la historia solo por correos propios.
+- **Residencia en la UE para GitHub:** el RGPD no la exige (arts. 44 y siguientes). Se mira en la Puerta 2 si un pliego o contrato la pide.
+- **Segunda persona para aprobar despliegues:** el RGPD no la nombra (art. 32.1: medidas apropiadas); si aplica el ENS (RD 311/2022 art. 2.3) con nivel medio o superior, `op.acc.3` pide dos o más
+  personas en tareas críticas. Se decide en la Puerta 2.
+- **Validan personas:** DPO real (registro, acuerdo de GitHub, regla de datos) y abogado (cesiones, `LICENSE`, traspaso). **A verificar con GitHub:** el acuerdo de tratamiento para un particular en
+  Team y el cambio de propietarios sin volver a transferir.
