@@ -89,6 +89,8 @@ Una parte de los datos la introduce la Administración del centro a partir de lo
 
 El Portal Familiar **no** da acceso al historial clínico interno.
 
+Tus entradas e intentos fallidos se cuentan, junto con los de todas las demás cuentas, en una cifra de todo el servicio por día o por semana, que ResidApp usa para vigilar su seguridad y su funcionamiento. Esa cifra no muestra quién eres, tu centro ni tu dirección IP.
+
 ### 2.3 Personal del centro
 
 Los datos los introduce la Administración del centro. Son:
@@ -103,11 +105,13 @@ Los datos los introduce la Administración del centro. Son:
 
 **Para qué:** que solo entren las personas autorizadas, que cada una vea solo lo que le corresponde y poder demostrar quién consultó o cambió qué dato de salud. **Este registro sirve para la seguridad y para detectar accesos indebidos. ResidApp no incluye listas ni clasificaciones de personal por rendimiento.**
 
+**Cifras del servicio:** con el registro de entradas de todas las cuentas, ResidApp cuenta cuántas entradas correctas y cuántos intentos fallidos hay cada día o cada semana en todo el servicio. De las cuentas del personal cuenta además cuántas están bloqueadas en ese momento (en todo el servicio) y cuántas tienen llave de acceso («passkey») (en total y en cada centro). Estas cifras no muestran nombres de personas, cuentas ni direcciones IP. Las ve el perfil de «Plataforma» de ResidApp para vigilar la seguridad y el funcionamiento del servicio. **[PENDIENTE: el delegado de protección de datos confirma este uso y desde qué número se enseña cada cifra: con pocas cuentas, puede ser de una sola persona.]**
+
 ### 2.4 Quien visita esta web sin cuenta
 
 Esta página y la hoja de ayuda se pueden ver sin iniciar sesión. Al visitarlas, el servidor recibe tu dirección IP y los datos técnicos que envía tu navegador, necesarios para mostrarte la página. **[PENDIENTE: confirmar qué registros técnicos del servidor se guardan y durante cuánto tiempo.]**
 
-Al intentar iniciar sesión, la IP se usa también para limitar los intentos repetidos (para frenar a quien pruebe contraseñas al azar).
+Al intentar iniciar sesión, la IP se usa también para limitar los intentos repetidos (para frenar a quien pruebe contraseñas al azar). Cuando la contraseña, el código, la passkey o la invitación no son válidos, queda anotado con tu dirección IP en el registro de entradas, aunque no tengas cuenta, y entra en el recuento de intentos fallidos del servicio.
 
 ## 3. Con qué base legal
 

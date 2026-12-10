@@ -2,6 +2,7 @@ using System.Globalization;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Platform;
 using ResidApp.Shared;
+using ResidApp.Web.Security;
 
 namespace ResidApp.Web.Models;
 
@@ -70,14 +71,20 @@ public sealed record PlatformAttentionViewModel(
     private static PlatformAttentionLine Of(PlatformCenterFigures center, string text) => new(center.CenterId, center.Name, text);
 }
 
-/// <summary>El panel de Plataforma «Servicio». Un bloque null no se pudo leer.</summary>
+/// <summary>El panel de Plataforma «Servicio». Un bloque null no se pudo leer. <paramref name="Period"/> es solo el de los accesos; lo demás es de ahora.</summary>
 public sealed record PlatformPanelViewModel(
-    DateTime GeneratedAt, DateTimeOffset Now, IReadOnlyList<PlatformCenterFigures>? Centers, PlatformAccounts? Accounts, PlatformInvitations? Invitations);
+    DateTime GeneratedAt, DateTimeOffset Now, IReadOnlyList<PlatformCenterFigures>? Centers, PlatformAccounts? Accounts, PlatformInvitations? Invitations,
+    DashboardPeriod Period, IReadOnlyList<PlatformAccessCount>? Access);
 
 /// <summary>Cómo se escribe el panel de Plataforma: las cifras, las celdas de la tabla de centros y el gráfico de cuentas.</summary>
 public static class PlatformPanelDisplay
 {
     public const int NewCenterDays = 30;
+
+    /// <summary>Los periodos de los accesos: no hay 12 meses para que el gráfico no condicione cuánto se guarda el registro (dashboards-lectura-dpo.md).</summary>
+    public static readonly IReadOnlyList<DashboardRange> AccessRanges = [DashboardRange.SieteDias, DashboardRange.TreintaDias];
+
+    public static DashboardRange Range(string? code) => code == "30d" ? DashboardRange.TreintaDias : DashboardRange.SieteDias;
 
     private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-ES");
 
@@ -135,8 +142,18 @@ public static class PlatformPanelDisplay
         return expired == 0 ? Number(open) : $"{open} ({expired} {Plural(expired, "caducada", "caducadas")})";
     }
 
+    /// <summary>«1 de 3»: cuántas cuentas de personal del centro tienen passkey.</summary>
+    public static string Passkeys(PlatformAccounts accounts, CenterId center)
+    {
+        var row = accounts.Centers.FirstOrDefault(c => c.CenterId == center);
+        return $"{row?.WithPasskey ?? 0} de {(row?.Active ?? 0) + (row?.Suspended ?? 0) + (row?.WithoutUnits ?? 0)}";
+    }
+
     public static IReadOnlyList<StatCard> Cards(PlatformPanelViewModel model) =>
-        [CentersCard(model), ActivityCard(model), UnitsCard(model), AccountsCard(model), SeveralCentersCard(model), InvitationsCard(model)];
+    [
+        CentersCard(model), ActivityCard(model), UnitsCard(model), AccountsCard(model), SeveralCentersCard(model), InvitationsCard(model),
+        LockedCard(model), PasskeysCard(model),
+    ];
 
     private static StatCard CentersCard(PlatformPanelViewModel model)
     {
@@ -203,6 +220,41 @@ public static class PlatformPanelDisplay
         var open = invitations.Pending + invitations.Expired;
         return new(title, Number(open), Plural(open, "invitación de personal", "invitaciones de personal"),
             [$"Todavía válidas: {invitations.Pending}", $"Caducadas: {invitations.Expired}"]);
+    }
+
+    private static StatCard LockedCard(PlatformPanelViewModel model)
+    {
+        const string title = "Cuentas bloqueadas ahora";
+        return model.Accounts is not { } accounts ? StatCard.Missing(title)
+            : new(title, Number(accounts.Locked), Plural(accounts.Locked, "cuenta de personal", "cuentas de personal"),
+                [$"Se bloquean {AccesoOptions.DuracionBloqueo.TotalMinutes:0} minutos tras {AccesoOptions.IntentosAntesDeBloquear} intentos fallidos y se desbloquean solas"]);
+    }
+
+    private static StatCard PasskeysCard(PlatformPanelViewModel model)
+    {
+        const string title = "Cuentas con passkey";
+        return model.Accounts is not { } accounts ? StatCard.Missing(title)
+            : new(title, Number(accounts.WithPasskey), Plural(accounts.WithPasskey, "cuenta de personal", "cuentas de personal"),
+                [$"De {accounts.Total} {Plural(accounts.Total, "cuenta", "cuentas")} de personal"]);
+    }
+
+    /// <summary>Entradas correctas e intentos fallidos por día (7 días) o por semana (30 días), con los mismos tramos que el panel de Administración.</summary>
+    public static BarChart Accesses(DashboardPeriod period, IReadOnlyList<PlatformAccessCount> counts)
+    {
+        string[] series = ["Entradas correctas", "Intentos fallidos"];
+        var rows = new List<ChartRow>();
+        var table = new List<ChartTableRow>();
+        foreach (var bucket in period.Buckets)
+        {
+            var inBucket = counts.Where(c => c.Day >= bucket.From && c.Day <= bucket.To).ToList();
+            var entries = inBucket.Where(c => PlatformAccessTypes.Entries.Contains(c.Type)).Sum(c => c.Count);
+            var failures = inBucket.Where(c => PlatformAccessTypes.Failures.Contains(c.Type)).Sum(c => c.Count);
+            var label = AdministrationPanelDisplay.BucketLabel(period.Range, bucket);
+            rows.Add(new(label, [entries, failures], $"Entradas {entries} · Fallidos {failures}"));
+            table.Add(new(label, [Number(entries), Number(failures)]));
+        }
+
+        return new(series, false, rows, new("Entradas e intentos fallidos", AdministrationPanelDisplay.BucketHeader(period.Range), series, table));
     }
 
     /// <summary>Una barra por centro, siempre en orden de nombre; la tabla añade cuántas cuentas hay de cada perfil.</summary>

@@ -4,7 +4,7 @@ Nov 10, 2026 · @Orlando Santos
 
 Estado: **propuesta revisada el 2026-11-10** contra las decisiones ya tomadas (ADR 0006, 0008 y 0015, lectura del DPO de módulos, guía de diseño y directrices PWA). Lo que contradecía alguna de ellas se ha quitado o rebajado; el apartado «Qué se descartó y por qué» lo recoge.
 
-**Construido (2026-11-27): la base común y Administración (fases 1 y 2) y, el mismo día, los avisos de Dirección que ya tenían datos (ver «Dirección»). El 2026-12-10, la primera entrega de Plataforma «Servicio» (ver «Dashboard de Plataforma»).** Lo demás sigue sin construir. Al construir la base y Administración, Orlando decidió, y esto manda sobre lo que diga más abajo:
+**Construido (2026-11-27): la base común y Administración (fases 1 y 2) y, el mismo día, los avisos de Dirección que ya tenían datos (ver «Dirección»). El 2026-12-10, las dos entregas de Plataforma «Servicio» (ver «Dashboard de Plataforma»).** Lo demás sigue sin construir. Al construir la base y Administración, Orlando decidió, y esto manda sobre lo que diga más abajo:
 
 1. **Dos sitios.** Los avisos siguen en «Requiere atención» del Inicio de Administración, que gana los dos nuevos; las cifras y los gráficos van en una página aparte, «Panel de gestión» (`/Administracion/Panel`), con su tarjeta en «Inicio», al lado de la de «Administración» (Orlando, 2026-11-27).
 2. **Sin caché de servidor** hasta medir que una pantalla va lenta (las condiciones del apartado «Datos, histórico y rendimiento» se aplicarán si se añade).
@@ -139,7 +139,17 @@ Avisos, centros, unidades, cuentas e invitaciones. Sin SQL nuevo ni permisos nue
 5. **Sin selector de periodo** hasta que lleguen los accesos; solo hay una cifra con plazo fijo, los centros dados de alta en los últimos 30 días.
 6. La pantalla del centro y «Cuentas de varios centros» dicen ahora cuándo caducó una invitación sin usar, para que el aviso se pueda resolver.
 
-**Falta (segunda entrega):** accesos, cuentas bloqueadas, passkeys y las frases de privacidad. **Con datos reales, solo cuando estén decididos el plazo del registro de accesos y la cifra mínima:** la tabla del gráfico enseña cuentas por perfil y centro, que en un centro pequeño son cifras de una o dos personas.
+**Con datos reales, solo cuando estén decididos el plazo del registro de accesos y la cifra mínima:** la tabla del gráfico enseña cuentas por perfil y centro, que en un centro pequeño son cifras de una o dos personas.
+
+### Segunda entrega, construida el 2026-12-10
+
+Accesos, cuentas bloqueadas, passkeys y las frases de privacidad. Sin SQL nuevo ni permisos nuevos. Manda sobre las tablas de más abajo:
+
+1. **Accesos** (Orlando): de **todas las cuentas**, también familias y Plataforma, diciéndolo en pantalla. Barras (no líneas) de entradas correctas e intentos fallidos, por días de la península: 7 días día a día (al abrir) o 30 días **por semanas** de lunes a domingo, con los mismos tramos que el panel de Administración. Sin cuenta, IP, centro ni hora: la lectura solo devuelve día, tipo y número.
+2. **Qué cuenta:** correcta, la entrada con contraseña y código o con passkey; fallido, contraseña, código, passkey o invitación no aceptados, también los de dentro de «Mi cuenta» y el alta de una passkey rechazada. El bloqueo no se suma, porque se anota además del fallo que lo provoca. Lo que frena el límite por dirección IP no se anota ni se cuenta, así que un ataque desde una sola dirección no hace crecer el gráfico más allá de ese límite; la pantalla lo dice.
+3. **«Cuentas bloqueadas ahora»** es una tarjeta, no un aviso de «Requiere atención»: se desbloquean solas. Incluye las cuentas suspendidas.
+4. **Passkeys:** una tarjeta y la columna «Con passkey» en la tabla de centros, no un gráfico.
+5. **Antes de datos reales** hay que decidir también si se mantiene la vista por días y si se enseña el día en curso (`docs/privacidad/antes-de-datos-reales.md`, apartado 21).
 
 ### Avisos (de más a menos urgente)
 
@@ -311,7 +321,7 @@ Reglas de implementación:
 1. **Base común (sin SQL nuevo).** Estructura de tres capas, componentes de tarjeta, aviso y gráfico SVG con tabla accesible, y selector de periodo. Se da por terminada cuando se ve igual en claro, oscuro, móvil de 375 px e impresión.
 2. **Administración.** Avisos existentes más invitaciones y bajas por vencer; ocupación, altas y bajas, citas y autorizaciones. Se prueba con Los Almendros y Los Olmos. Se añaden sus historias de usuario a `docs\historias-usuarios\administracion.md`.
 3. **Dirección / Coordinación Clínica (solo base).** Hechos los cuatro avisos que ya tenían datos (2026-11-27). Queda el de episodios antiguos, tras decidir el umbral con CJ, y, antes de datos reales, la ausencia de cifra mínima en los indicadores de hoy. El módulo gráfico es una propuesta aparte.
-4. **Plataforma.** Con las cifras de servicio de arriba («Servicio»): hecha la primera entrega (2026-12-10), faltan los accesos, las cuentas bloqueadas y las passkeys. Se prueba con los dos centros de pruebas y la cuenta de Plataforma de pruebas. La sección «Operación técnica» tiene sus propias dos fases (ver su apartado) y empieza cuando Orlando lo decida (el PR 6 de las citas externas y el hito 0.5.0 ya están cerrados).
+4. **Plataforma.** Con las cifras de servicio de arriba («Servicio»): hechas las dos entregas (2026-12-10). Se prueba con los dos centros de pruebas y la cuenta de Plataforma de pruebas. La sección «Operación técnica» tiene sus propias dos fases (ver su apartado) y empieza cuando Orlando lo decida (el PR 6 de las citas externas y el hito 0.5.0 ya están cerrados).
 5. **Panel de turno para Medicina y Enfermería (fase posterior).** No es un cuadro de gestión sino una lista accionable del turno: eventos prioritarios abiertos, escalados recibidos (Medicina), indicaciones sin leer (Enfermería), seguimientos con la fecha pasada, protocolos urgentes activos y residentes sin basal. Casi sin gráficos y sin cifras por profesional, para que no se lea como un ranking de personas. Borrador de zonas: *Enfermería*, avisos de hitos, bandeja prioritaria (cambios prioritarios), protocolos urgentes, seguimientos pendientes y transferidos entre turnos, indicaciones pendientes o sin leer, episodios que se pueden cerrar, eventos pendientes de valoración, escalados enviados a Medicina y comunicados pendientes de publicar; *Medicina*, solo los escalados a Medicina y los eventos médicos propios (no todos los de Enfermería), protocolos urgentes, seguimientos pendientes, programados y vencidos, e indicaciones sin leer, con incidencia o en seguimiento. Ninguna acción cambia de dueño: Medicina no realiza indicaciones en nombre de Enfermería. Cada zona se contrasta con su pantalla y su permiso actuales antes de construirla.
 
 Cada fase actualiza el Manual, la Guía por perfil y el Flujo de trabajo con el agente que ya mantiene la documentación (`doc-usuario-residapp`), y se revisa con `qa-revisor-residapp` antes de darla por cerrada. Antes de la fase 2 se consulta a `dpo-residapp` sobre la finalidad nueva de los gráficos de Administración.

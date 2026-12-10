@@ -354,6 +354,15 @@ El `0127` permite que un centro tenga los dos servicios y aplica las reglas de l
 - **Pendiente de escribir antes de datos reales:** el documento de operación de Plataforma que regula la prueba de cada petición del centro (dónde se guarda, quién la custodia, cuánto tiempo y cómo se encuentra con la referencia; decisión 9), y la vía manual escrita de acceso y rectificación de la asistencia de quien ya no está en una unidad de día (decisión 10). Esa vía abarca también las ausencias programadas de una etapa anterior, con su motivo y su historial (anuladas y acortadas): desde el `0127` no se muestran en la pantalla aunque se conservan (ADR 0020, «Decidido al construir el `0127`», punto 5), y ocultarlas no sustituye al derecho. Los dos los valida la persona experta.
 - **Lectura del 2026-12-10** (`unidades-dos-tipos-etiqueta-y-familia-lectura-dpo.md`): la información del centro a residentes y representantes dice que la familia autorizada ve en el portal si la persona está en la residencia o en el centro de día (RGPD arts. 12 y 13); la vía manual de rectificación cubre expresamente el centro que dio de baja el servicio de Centro de Día; y la persona experta valida la propiedad del servicio en las citas de la familia y la solo consulta.
 
+## 21. Panel de servicio de Plataforma (`/Plataforma/Panel`; lecturas de `dpo-residapp` del 2026-11-10 y del 2026-12-10, borradores)
+
+Cuenta entradas e intentos fallidos de todas las cuentas (también familias y Plataforma; Orlando, 2026-12-10), por día o por semana, y las cuentas de personal bloqueadas y con passkey. Solo recuentos. **Con datos de prueba sí; con datos reales no hasta cerrar los puntos 1 y 2** (ningún ajuste lo impide: el freno es esta lista).
+
+1. Plazo y vía de borrado de `eventos_acceso` (apartados 8 y 10).
+2. Cifra mínima: desde qué número se enseña cada cifra. Agrupar por semana no basta (en «7 días» se ve por día y las semanas de los extremos pueden ser de un solo día). La cifra de hoy cambia al recargar, así que con pocos usuarios dejaría ver a qué hora entra alguien: valorar enseñar solo días cerrados.
+3. **Registro de actividades y contrato de encargado.** El registro de ResidApp como encargada (RGPD art. 30.2) está sin redactar y debe recoger la finalidad de seguridad y disponibilidad del servicio, con el registro de entradas de todas las cuentas y los recuentos del panel. El contrato de encargado con cada centro debe incluir esa finalidad como instrucción (arts. 28.3 y 28.3.a), sin uso comercial ni para medir la actividad de personas o centros (art. 28.10).
+4. Información al personal y a las familias (política, apartados 2.2 a 2.4): la valida una persona experta.
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)
