@@ -81,6 +81,11 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
             return RedirectToAction("Index", "Home");
         }
 
+        if (ServiceEnded)
+        {
+            return NotInReadOnly();
+        }
+
         var result = await attendance.ReadPatternAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), ResidentId.From(residenteId), ct);
         if (!result.Ok)
         {
@@ -125,6 +130,11 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         if (Scope() is not { } scope)
         {
             return RedirectToAction("Index", "Home");
+        }
+
+        if (ServiceEnded)
+        {
+            return NotInReadOnly();
         }
 
         var centerId = CenterId.From(scope.CenterId);
@@ -200,6 +210,10 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         return RedirectToAction(nameof(Ausencias));
     }
 
+    /// <summary>En solo consulta, las pautas, las ausencias y el seguimiento solo cuentan a quien está ahora en una unidad de día (ADR 0020, punto 15), que ya no es nadie: en vez de una pantalla
+    /// que diga «no hay», una que dice que ahí no se consultan (Orlando, 2026-12-10).</summary>
+    private ViewResult NotInReadOnly() => View("NoDisponibleEnSoloConsulta");
+
     /// <summary>Solo Administración. Una consulta: no guarda nada, no avisa a nadie y no se imprime. Sin datos en la dirección ni en el título; la caché del navegador no la guarda.</summary>
     [HttpGet]
     public async Task<IActionResult> Seguimiento(CancellationToken ct)
@@ -208,6 +222,11 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         {
             TempData["Error"] = "La lista de seguimiento es solo de Administración.";
             return RedirectToAction(nameof(Index));
+        }
+
+        if (ServiceEnded)
+        {
+            return NotInReadOnly();
         }
 
         Response.Headers.CacheControl = "no-store";

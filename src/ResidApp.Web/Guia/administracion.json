@@ -1851,7 +1851,7 @@
         { "p": "No veo la nota de «Otro motivo» ni el motivo de una ausencia.", "r": "Es así a propósito: la nota y el motivo solo los ven quienes atienden a la persona (Enfermería y Medicina; la nota, también el Auxiliar que la anota)." },
         { "p": "¿Puede la familia ver la asistencia?", "r": "No: por ahora la familia no ve nada de esta función." },
         { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha guardado nada y vuelves al Inicio. No significa que la asistencia esté desactivada: vuelve a intentarlo." },
-        { "p": "Veo la tarjeta «Asistencia (solo consulta)».", "r": "Tu centro ya no ofrece Centro de Día pero conserva lo anotado: puedes consultarlo, pero no anotar, cambiar ni activar nada." },
+        { "p": "Veo la tarjeta «Asistencia (solo consulta)».", "r": "Tu centro ya no ofrece Centro de Día pero conserva lo anotado: puedes consultar lo anotado de cada día, pero no anotar, cambiar ni activar nada. Las pautas, la lista de ausencias programadas y la de seguimiento no se pueden consultar ahí, aunque las pautas y las ausencias no se han borrado." },
         { "p": "«No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya nada anotado. Vuelve a abrir el Inicio." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Ajustes"],

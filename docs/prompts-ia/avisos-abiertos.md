@@ -6,8 +6,6 @@ Se detectaron durante otros bloques. No se han corregido porque quedaban fuera d
 usuario cuando encajen:
 
 - **Falta una prueba (2026-12-10, `doc-usuario-residapp`):** comparar la hora de «Flujo de trabajo» con `DayCenterDefault`; habría detectado un texto viejo.
-- **En «Asistencia (solo consulta)», «Ausencias programadas» y «Lista de seguimiento» salen vacías (2026-12-10, deducido del código, sin probar):** solo cuentan a quien está ahora en una unidad de Centro de Día (ADR 0020, punto 15), y tras la
-  baja del servicio no queda nadie. La pantalla dice «No hay ausencias programadas…» aunque las hubiera. Falta mirarlo en la app y decidir con Orlando si se quitan los botones o se explica.
 - **Dirección europea de Mistral sin comprobar (2026-12-03):** falta `GET /v1/models` con la clave de Orlando y un dictado completo contra `api.eu.mistral.ai` (en dev, con
   `IA__Mistral__SoloUe=true`), y la respuesta escrita de Mistral sobre transcripción, retención cero y países (la [documentación](https://docs.mistral.ai/inference/regional-inference)
   dice UE y AELC, y un 10 % de recargo). Ver `antes-de-datos-reales.md`, apartado 13. En dev la voz de quien prueba sale a la dirección general: si va a probar alguien distinto de Orlando,
@@ -44,7 +42,7 @@ usuario cuando encajen:
   `tipos_servicio_centro`; un espacio final en `unidades` y en `tipos_servicio_unidad`; y los dos mensajes nuevos por HTTP. La prueba `Con_la_correccion_parada_antes_de_cambiar_la_lista_…` acepta
   el 1205 en los dos hilos. Si un centro que no es el reservado se queda sin fila en la lista (solo a mano), `SqlCenterServiceTypes` lo trata como Plataforma, sin aviso.
 - **Prueba intermitente de traslado (2026-11-27):** `TrasladoResidenteTests.Trasladar_EnfermeriaConUnaSolaUnidad_…` falló una vez en la integración en local con «No se ha podido completar la operación.» y pasó al repetirla. No se examinó la causa.
-- **Prueba intermitente de la lista de centros (2026-12-10):** `TipoServicioCentroTests.Plataforma_ve_el_tipo_en_la_lista_de_centros_…` falló una vez en la suite completa en local (`ListCentersAsync` devolvió un fallo) y su clase sola pasó entera (52/52). No se examinó la causa.
+- **Prueba intermitente de la lista de centros (2026-12-10):** `TipoServicioCentroTests.Plataforma_ve_el_tipo_en_la_lista_de_centros_…` falló una vez en la suite completa en local (`ListCentersAsync` devolvió un fallo) y su clase sola pasó entera (52/52). No se examinó la causa. Ese mismo día falló igual, otra vez en la suite completa, `PlataformaCentrosTests.Alta_CreaCentroUnidadYAdministrador_…` (una lectura de Plataforma devolvió un fallo; sola, 16/16). Son dos lecturas de Plataforma en un día: conviene mirar qué error dan antes de que se repita.
 - **Integración casi parada con la base acumulada (2026-11-27):** repetida sobre una base con unos 3.400 centros de pasadas anteriores, en 35 minutos apenas avanzó (la consulta en curso era el cálculo de avisos de citas externas); con la base recién creada pasó entera. Causa probable, sin demostrar. El 2026-12-03 el script `0125` quitó el recorrido que hacía lento ese cálculo (de 17-23 s a unos 2 s por reserva con unos 1.200 centros); no se ha repetido con una base acumulada así.
 - **Dashboards de Administración, lo que quedó sin corregir (2026-11-27, revisión de calidad):** (1) Si falla la lectura del resumen del Inicio, los dos avisos
   nuevos (invitaciones y bajas) no salen aunque se hayan leído. (2) El aviso de invitaciones no cuenta las cuentas solo de familia. (3) La rosquilla no tiene

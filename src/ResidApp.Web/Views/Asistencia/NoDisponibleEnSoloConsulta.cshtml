@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "No disponible en solo consulta";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">Asistencia</a></li>
+        <li class="breadcrumb-item active" aria-current="page">No disponible</li>
+    </ol>
+</nav>
+
+<h1 class="h3 d-flex align-items-center gap-2"><partial name="_Icono" model='"planificacion"' />No disponible en solo consulta</h1>
+
+<div class="alert alert-warning" role="status" data-asistencia-no-consultable>
+    El centro ya no ofrece Centro de Día. En solo consulta no se pueden ver las pautas, la lista de ausencias programadas ni la de seguimiento. Las pautas y las ausencias no se han borrado.
+</div>
+
+<a class="btn btn-outline-secondary btn-lg" asp-action="Index">Volver a la asistencia</a>
