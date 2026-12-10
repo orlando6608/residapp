@@ -388,6 +388,33 @@ public class EtapasDiaTests
         Assert.True(result.Ok, result.Error?.Message);
     }
 
+    [Theory]
+    [InlineData("Europe/Madrid")]
+    [InlineData("Atlantic/Canary")]
+    public async Task El_aviso_del_traslado_dice_que_lo_anotado_sigue_valiendo_solo_sin_un_dia_completo_fuera(string zone)
+    {
+        // La lectura del formulario de traslado, con las mismas fronteras que la etapa de día; «hoy» es el del centro.
+        var center = await CreateCenterAsync(zone);
+        var repository = new SqlResidentTransferRepository(TestDatabase.ConnectionFactory);
+        async Task<bool> KeepsAsync(params Stay[] past)
+        {
+            var resident = await PersonAsync(center, center.ResidenceUnit, past);
+            return await repository.KeepsDayRecordsAsync(new AdministrativeResidentTarget(
+                AccountId.From(center.Day.AccountId), CenterId.From(center.Day.CenterId), UnitId.From(center.ResidenceUnit), ResidentId.From(resident)), LocalToday(center));
+        }
+
+        Stay Until(int daysAgo, int hour) => new(center.Day.UnitId, At(center, 10, 12), At(center, daysAgo, hour));
+
+        Assert.True(await KeepsAsync(new Stay(center.Day.UnitId, At(center, 10, 12))));
+        Assert.True(await KeepsAsync(Until(1, 12)));
+        // Cerrado hoy a las 00:00: su último día fue ayer y no falta ninguno.
+        Assert.True(await KeepsAsync(Until(0, 0)));
+        // Cerrado ayer a las 00:00: ayer entero estuvo fuera.
+        Assert.False(await KeepsAsync(Until(1, 0)));
+        Assert.False(await KeepsAsync(Until(2, 12)));
+        Assert.False(await KeepsAsync());
+    }
+
     [Fact]
     public async Task Con_el_traslado_real_ir_a_la_residencia_deja_de_contar_la_asistencia_y_volver_el_mismo_dia_conserva_la_pauta_el_basal_y_la_familia()
     {

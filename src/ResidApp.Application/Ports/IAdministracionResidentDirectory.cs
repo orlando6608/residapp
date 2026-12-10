@@ -270,4 +270,8 @@ public sealed record TransferResidentResult(int OpenEventsMoved, bool BaselineDr
 public interface IResidentTransferRepository
 {
     Task<TransferResidentResult> TransferAsync(TransferResidentInput input, CancellationToken ct = default);
+
+    /// <summary>Si volver hoy a una unidad de Centro de Día deja valiendo la pauta y las ausencias programadas de antes: sí, cuando la última etapa de día
+    /// llega hasta ayer o hoy (no ha pasado ningún día completo fuera). Solo se usa para el aviso del formulario de traslado.</summary>
+    Task<bool> KeepsDayRecordsAsync(AdministrativeResidentTarget target, DateOnly today, CancellationToken ct = default);
 }
