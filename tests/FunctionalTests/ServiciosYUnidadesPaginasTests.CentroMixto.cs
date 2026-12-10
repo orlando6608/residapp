@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using ResidApp.Application.Ports;
+using ResidApp.Shared;
 using ResidApp.Web.Controllers;
 using ResidApp.Web.Security;
 
@@ -223,6 +224,51 @@ public partial class ServiciosYUnidadesPaginasTests
         Assert.DoesNotContain("no vuelve a valer", form);
         Assert.DoesNotContain("siguen valiendo la pauta", form);
         Assert.DoesNotContain("disabled", Regex.Match(form, "<button type=\"submit\"[^>]*>Trasladar</button>").Value);
+    }
+
+    [Fact]
+    public async Task En_solo_consulta_no_se_ofrecen_pautas_ausencias_ni_seguimiento_y_ninguna_pantalla_dice_que_no_hay()
+    {
+        // Visto en Azure dev el 2026-12-10: solo cuentan a quien está ahora en una unidad de día, que tras la baja no es nadie, y afirmaban «no hay» sin haber mirado a nadie.
+        var center = await CreateMixedCenterAsync();
+        var resident = center.DayResident;
+        async Task SendAsync(string getPage, string postPage, params KeyValuePair<string, string>[] fields)
+        {
+            var html = await center.Admin.GetStringAsync(getPage);
+            var response = await center.Admin.PostAsync(postPage, new FormUrlEncodedContent([new(Token, ExtractValue(html, Token)), .. fields]));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        }
+
+        var today = CenterTime.TodayAt(DateTimeOffset.UtcNow);
+        var settings = await center.Admin.GetStringAsync("/Asistencia/Ajustes");
+        await SendAsync("/Asistencia/Ajustes", "/Asistencia/Ajustes", new("version", ExtractValue(settings, "version")), new("encender", "true"), new("informada", "true"), new("eipd", "true"));
+        await SendAsync($"/Asistencia/Pauta?residenteId={resident}", "/Asistencia/Pauta", new("residenteId", resident), new("version", "0"), new("dias", "Monday"));
+        await SendAsync("/Asistencia/Ausencias", "/Asistencia/RegistrarAusencia",
+            new("residenteId", resident), new("desde", today.AddDays(1).ToString("yyyy-MM-dd")), new("hasta", today.AddDays(2).ToString("yyyy-MM-dd")), new("motivo", "Vacaciones"));
+
+        Assert.Contains("Ver su pauta", await GetAsync(await LoginStaffAsync(center.CenterId, "MEDICINA", [center.DayUnit]), "/Asistencia"));
+        await SendAsync($"/Administracion/Trasladar?residenteId={resident}", "/Administracion/Trasladar",
+            new("Form.ResidenteId", resident), new("Form.UnidadOrigenId", center.DayUnit.ToString()), new("Form.OperacionId", Guid.NewGuid().ToString()),
+            new("Form.UnidadDestinoId", center.ResidenceUnit.ToString()), new("Form.Ubicacion", ""));
+        await SendAsync("/Administracion/Estructura", "/Administracion/EstadoUnidad", new("unidadId", center.DayUnit.ToString()), new("activa", "false"), new("confirmada", "true"));
+        var platform = await LoginPlatformAsync();
+        await PostAsync(platform, CenterUrl(center.CenterId), "/Plataforma/QuitarServicio", ServiceFields(center.CenterId, "CentroDeDia"));
+
+        var index = await GetAsync(center.Admin, "/Asistencia");
+        Assert.Contains(DayName, index);
+        Assert.Contains("Aquí no se pueden consultar las pautas, la lista de ausencias programadas ni la de seguimiento", index);
+        Assert.DoesNotContain("href=\"/Asistencia/Ausencias\"", index);
+        Assert.DoesNotContain("href=\"/Asistencia/Seguimiento\"", index);
+        Assert.DoesNotContain("Ver su pauta", index);
+
+        // Con la dirección escrita a mano, la pantalla dice que ahí no se consulta, no que no haya nada.
+        foreach (var url in new[] { "/Asistencia/Ausencias", "/Asistencia/Seguimiento", $"/Asistencia/Pauta?residenteId={resident}" })
+        {
+            var page = await GetAsync(center.Admin, url);
+            Assert.Contains("En solo consulta no se pueden ver las pautas", page);
+            Assert.DoesNotContain("No hay ausencias programadas", page);
+            Assert.DoesNotContain("Todas las personas tienen pauta", page);
+        }
     }
 
     [Fact]
