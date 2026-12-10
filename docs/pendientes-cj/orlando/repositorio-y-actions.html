@@ -67,16 +67,16 @@
     <nav class="back" aria-label="Navegación"><a href="../orlando.html">← Para Orlando</a> <a href="/">Volver a ResidApp</a></nav>
     <p class="eyebrow">ResidApp · Para Orlando · Escrito el 10 de diciembre de 2026</p>
     <h1>Los trabajos automáticos de GitHub y cómo hacer privado el repositorio</h1>
-    <p class="lead">Qué hace cada cosa que GitHub ejecuta sola, por qué la necesitas, y qué hemos averiguado para que el código deje de ser público sin perder esas protecciones. No tienes que rellenar nada.</p>
+    <p class="lead">Qué hace cada cosa que GitHub ejecuta sola, por qué la necesitas, y qué hemos averiguado para que el código deje de ser público sin perder esas protecciones. Por ahora <strong>sigue público</strong>. No tienes que rellenar nada.</p>
   </header>
 
   <section aria-labelledby="resumen">
     <h2 id="resumen">En pocas palabras</h2>
     <ul>
       <li>Hay <strong>cuatro trabajos automáticos</strong>: probar y publicar, buscar fallos de seguridad, preparar las versiones y ahorrar en la base de datos.</li>
-      <li>El repositorio <strong>hoy es público</strong>: cualquiera puede leer el código.</li>
+      <li>El repositorio <strong>es público</strong>: cualquiera puede leer el código. <strong>Decidiste el 10 de diciembre que siga así por ahora</strong> y hacerlo privado antes de la primera demo a un tercero o antes de fusionar el despliegue en el servidor real, lo que ocurra primero.</li>
       <li>Con el plan gratuito de GitHub, hacerlo privado <strong>deja sin protección la versión principal del código</strong>. Lo hemos probado.</li>
-      <li>La solución decidida: una <strong>organización provisional</strong> en GitHub y contratar el plan <strong>Team</strong> (4 dólares por persona y mes) justo al hacerlo privado. A ese precio se suman los minutos que gastan los trabajos automáticos: hoy saldría por unos <strong>26 dólares al mes</strong>, y eso sin buscar fallos de seguridad ni contraseñas subidas por error.</li>
+      <li>Cuando llegue ese momento: una <strong>organización</strong> en GitHub y el plan <strong>Team</strong> (4 dólares por persona y mes). A ese precio se suman los minutos que gastan los trabajos automáticos: al ritmo actual saldría por unos <strong>26 dólares al mes</strong>, y eso sin buscar fallos de seguridad ni contraseñas subidas por error.</li>
       <li><strong>Todavía no se ha cambiado nada</strong> en GitHub ni en Azure.</li>
     </ul>
   </section>
@@ -251,7 +251,14 @@
 
   <section aria-labelledby="decidido">
     <h2 id="decidido">Lo decidido y cómo se hará</h2>
-    <p>La sociedad que será dueña de ResidApp tardará meses, así que no se espera: se crea una <strong>organización provisional</strong> (una cuenta de empresa dentro de GitHub) a tu nombre.</p>
+    <p><strong>De momento, el código sigue público</strong> (10 de diciembre).</p>
+    <ul>
+      <li><strong>Lo que ganas:</strong> no cuesta nada, los minutos no tienen límite, las protecciones siguen siendo gratis y no hay que trasladar nada. La ley no obliga a que el código sea privado, y los datos de los residentes no están en el repositorio.</li>
+      <li><strong>Lo que arriesgas:</strong> que copien el producto, incluidos los flujos clínicos y las historias de usuario, y que se vea cómo te defiendes. Lo publicado ya no se recupera: hacerlo privado después no borra las copias.</li>
+      <li><strong>Mientras tanto:</strong> ningún dato real ni contraseña en el repositorio, y precios, estrategia y estudios comerciales, fuera.</li>
+    </ul>
+    <p>El plazo para hacerlo privado: antes de la primera demo a un tercero o antes de fusionar el despliegue en el servidor real, lo que ocurra primero. Lleva trabajo (traslado, permisos de Azure y de las versiones), así que conviene empezar unos días antes.</p>
+    <p>Llegado ese momento, si la sociedad que será dueña de ResidApp aún no existe, no se espera: se crea una <strong>organización provisional</strong> (una cuenta de empresa dentro de GitHub) a tu nombre y se siguen estos pasos.</p>
     <ol>
       <li>Crear la organización en plan gratuito.</li>
       <li>Preparar en Azure los permisos para la organización.</li>
@@ -267,6 +274,7 @@
 
   <section aria-labelledby="pendiente">
     <h2 id="pendiente">Lo que queda por decidir o confirmar</h2>
+    <p>La mayoría puede esperar a que llegue el momento de hacerlo privado.</p>
     <ul>
       <li>El nombre de la organización.</li>
       <li>Si CJ necesita acceso al código. Si entra, firma antes confidencialidad y cesión de sus aportaciones.</li>
