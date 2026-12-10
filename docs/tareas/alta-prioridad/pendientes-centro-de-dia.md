@@ -256,12 +256,7 @@ Sustituye a las listas «sin decidir» de B2, B3a y B3b y a lo que la revisión 
 7. Una petición mal formada al guardar el horario por servicio muestra «Otra persona ha cambiado el horario o los servicios…», que no es lo que ha pasado.
 8. Al guardar un alta, un reingreso o un traslado no se comprueba el servicio de la unidad: un envío preparado a mano con una habitación o plaza antigua de una unidad de Centro de Día se aceptaría (las pantallas no la ofrecen).
 
-**Pruebas que faltan, primero** (afectan a lo que recibe la familia)
-
-9. Cerrar un evento con comunicado en un centro con los dos servicios: el comunicado toma el horario del servicio de la persona, y un cambio de hora solo vale para los posteriores.
-10. Horario de una persona sin ubicación: dada de baja (vale la unidad del episodio), sin episodio con uno y con dos servicios, y con la fila del horario borrada en un centro con dos.
-
-**Pruebas que faltan, después**
+**Pruebas que faltan**
 
 11. Solo consulta: lo anotado antes de la baja se lee; Dirección y Plataforma no entran; si falla la lista del día, se dice.
 12. Servicios y unidades de Plataforma: rechazo a un perfil equivocado con sesión real y formulario válido, y a otro centro al enviar el formulario. La prueba actual envía sin sesión ni código antifalsificación, así que podría pasar aunque faltara el permiso (sospecha, sin comprobar).

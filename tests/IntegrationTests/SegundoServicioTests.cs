@@ -5,8 +5,10 @@ using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Attendance;
+using ResidApp.Domain.Auxiliar;
 using ResidApp.Domain.Enfermeria;
 using ResidApp.Domain.Platform;
+using ResidApp.Domain.Residents;
 using ResidApp.Domain.Structure;
 using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
@@ -583,6 +585,166 @@ public class SegundoServicioTests
         var read = await Schedules(singleAdmin).ReadByServiceAsync(singleAdmin.ProfileScopeId, singleAdmin.CenterId);
         Assert.Equal(ApplicationFailureCode.Conflict, read.Error!.Code);
         Assert.Contains("ofrece un solo servicio", read.Error.Message);
+    }
+
+    private static async Task<Guid> RegisterEventAsync(SeededProfile nurse, Guid residentId)
+    {
+        var registered = await EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject).RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
+            nurse.ProfileScopeId, nurse.CenterId, ResidentId.From(residentId), "Evento de la prueba (ficticio).", DailyChangeClassification.Ordinario, null, Guid.NewGuid()));
+        Assert.True(registered.Ok, registered.Error?.Message);
+        return registered.Value!.EventId;
+    }
+
+    private static async Task<Guid> CloseNewEventAsync(SeededProfile nurse, Guid residentId)
+    {
+        var eventId = await RegisterEventAsync(nurse, residentId);
+        await HorarioComunicadosTests.CloseWithCommunicationAsync(nurse, eventId, "Comunicado de la prueba (ficticio).");
+        return eventId;
+    }
+
+    /// <summary>La hora guardada del comunicado de ese evento es la de ese horario, aplicado al momento en que se preparó.</summary>
+    private static async Task AssertScheduledWithAsync(Guid eventId, FamilyCommunicationScheduleSettings settings)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        var (preparedAt, scheduledAt) = await connection.QuerySingleAsync<(DateTime, DateTime)>(
+            "SELECT preparado_en, publicacion_programada_en FROM dbo.comunicaciones_familiares WHERE evento_id = @eventId", new { eventId });
+        Assert.Equal(FamilyCommunicationSchedule.ScheduledAt(new DateTimeOffset(preparedAt, TimeSpan.Zero), settings, CenterTime.Zone).UtcDateTime, scheduledAt);
+    }
+
+    private static async Task DischargeAsync(SeededProfile admin, Guid residentId)
+    {
+        var discharged = await EstadoResidenteTests.Build(admin.ExternalSubject).DischargeAsync(new DischargeResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, ResidentId.From(residentId), Guid.NewGuid(), ResidentDischargeReason.AltaVoluntaria, null));
+        Assert.True(discharged.Ok, discharged.Error?.Message);
+    }
+
+    private static async Task<FamilyCommunicationScheduleSettings> ScheduleWithoutEventAsync(Guid centerId, Guid residentId)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        return await SqlFamilyCommunicationScheduleRepository.ReadForResidentAsync(connection, null, CenterId.From(centerId), residentId, null, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task El_comunicado_de_cada_persona_lleva_el_horario_de_su_servicio_y_cambiarlo_solo_vale_para_los_posteriores()
+    {
+        var mixed = await CreateMixedAsync();
+        var units = new[] { mixed.Center.UnitId, mixed.ResidenceUnitId };
+        var admin = await StaffAsync(SystemProfile.Administracion, mixed.Center.CenterId, mixed.Center.AccountId, units);
+        var nurse = await StaffAsync(SystemProfile.Enfermeria, mixed.Center.CenterId, mixed.Center.AccountId, units);
+
+        var dayBefore = await CloseNewEventAsync(nurse, mixed.Center.ResidentId);
+        var residenceBefore = await CloseNewEventAsync(nurse, mixed.ResidenceResidentId);
+        await AssertScheduledWithAsync(dayBefore, FamilyCommunicationScheduleSettings.DayCenterDefault);
+        await AssertScheduledWithAsync(residenceBefore, FamilyCommunicationScheduleSettings.Default);
+
+        var saved = await Schedules(admin).SaveByServiceAsync(SaveSchedules(admin, 0, [(CenterServiceType.Residencia, 21, 90), (CenterServiceType.CentroDeDia, 16, 15)]));
+        Assert.True(saved.Ok, saved.Error?.Message);
+        var dayAfter = await CloseNewEventAsync(nurse, mixed.Center.ResidentId);
+        var residenceAfter = await CloseNewEventAsync(nurse, mixed.ResidenceResidentId);
+
+        await AssertScheduledWithAsync(dayAfter, new FamilyCommunicationScheduleSettings(new TimeOnly(16, 0), TimeSpan.FromMinutes(15)));
+        await AssertScheduledWithAsync(residenceAfter, new FamilyCommunicationScheduleSettings(new TimeOnly(21, 0), TimeSpan.FromMinutes(90)));
+        await AssertScheduledWithAsync(dayBefore, FamilyCommunicationScheduleSettings.DayCenterDefault);
+        await AssertScheduledWithAsync(residenceBefore, FamilyCommunicationScheduleSettings.Default);
+    }
+
+    [Fact]
+    public async Task Quien_se_traslada_entre_el_registro_del_evento_y_el_cierre_recibe_el_comunicado_con_el_horario_de_donde_esta_al_cerrar()
+    {
+        var mixed = await CreateMixedAsync();
+        var units = new[] { mixed.Center.UnitId, mixed.ResidenceUnitId };
+        var admin = await StaffAsync(SystemProfile.Administracion, mixed.Center.CenterId, mixed.Center.AccountId, units);
+        var nurse = await StaffAsync(SystemProfile.Enfermeria, mixed.Center.CenterId, mixed.Center.AccountId, units);
+        var eventId = await RegisterEventAsync(nurse, mixed.Center.ResidentId);
+        var revision = await EnfermeriaApplicationServiceTests.StartAndSaveAsync(nurse, eventId);
+
+        var moved = await new ResidentTransferApplicationService(
+                new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new FixedIdentity(admin.ExternalSubject), new SqlResidentTransferRepository(TestDatabase.ConnectionFactory))
+            .TransferAsync(new TransferResidentCommand(admin.ProfileScopeId, admin.CenterId, ResidentId.From(mixed.Center.ResidentId),
+                UnitId.From(mixed.Center.UnitId), UnitId.From(mixed.ResidenceUnitId), null, null, Guid.NewGuid()));
+        Assert.True(moved.Ok, moved.Error?.Message);
+
+        // El traslado se lleva el evento abierto a la unidad de destino y le sube la revisión.
+        var closed = await EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject).CloseClinicalEventAsync(EnfermeriaApplicationServiceTests.CloseCommand(
+            nurse, eventId, revision + 1, Guid.NewGuid(), FamilyCommunicationDecision.Preparar, FamilyCommunicationType.Ordinaria, "Comunicado tras el traslado (ficticio)."));
+        Assert.True(closed.Ok, closed.Error?.Message);
+
+        await AssertScheduledWithAsync(eventId, FamilyCommunicationScheduleSettings.Default);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task De_baja_con_el_evento_sin_cerrar_el_comunicado_toma_el_horario_de_la_unidad_del_evento(bool dayUnit)
+    {
+        var mixed = await CreateMixedAsync();
+        var units = new[] { mixed.Center.UnitId, mixed.ResidenceUnitId };
+        var admin = await StaffAsync(SystemProfile.Administracion, mixed.Center.CenterId, mixed.Center.AccountId, units);
+        var nurse = await StaffAsync(SystemProfile.Enfermeria, mixed.Center.CenterId, mixed.Center.AccountId, units);
+        var residentId = dayUnit ? mixed.Center.ResidentId : mixed.ResidenceResidentId;
+        var eventId = await RegisterEventAsync(nurse, residentId);
+
+        await DischargeAsync(admin, residentId);
+        await HorarioComunicadosTests.CloseWithCommunicationAsync(nurse, eventId, "Comunicado de una persona de baja (ficticio).");
+
+        await AssertScheduledWithAsync(eventId, dayUnit ? FamilyCommunicationScheduleSettings.DayCenterDefault : FamilyCommunicationScheduleSettings.Default);
+    }
+
+    [Fact]
+    public async Task Sin_ubicacion_ni_evento_en_un_centro_de_un_servicio_vale_el_horario_de_ese_servicio()
+    {
+        // De un Centro de Día, para que su horario (17:30) no se confunda con el de CJ.
+        var center = await DayCenterFixture.CreateAsync(CenterServiceType.CentroDeDia);
+        var admin = await StaffAsync(SystemProfile.Administracion, center.CenterId, center.AccountId, center.UnitId);
+
+        await DischargeAsync(admin, center.ResidentId);
+
+        Assert.Equal(FamilyCommunicationScheduleSettings.DayCenterDefault, await ScheduleWithoutEventAsync(center.CenterId, center.ResidentId));
+    }
+
+    [Fact]
+    public async Task Sin_ubicacion_ni_evento_en_un_centro_con_los_dos_servicios_no_se_elige_ningun_horario()
+    {
+        var mixed = await CreateMixedAsync();
+        var admin = await StaffAsync(SystemProfile.Administracion, mixed.Center.CenterId, mixed.Center.AccountId, mixed.Center.UnitId, mixed.ResidenceUnitId);
+
+        await DischargeAsync(admin, mixed.Center.ResidentId);
+
+        var error = await Assert.ThrowsAsync<DomainValidationException>(() => ScheduleWithoutEventAsync(mixed.Center.CenterId, mixed.Center.ResidentId));
+        Assert.Equal("FAMILY_COMMUNICATION_SCHEDULE_UNAVAILABLE", error.Code);
+    }
+
+    [Fact]
+    public async Task Sin_la_fila_del_horario_en_un_centro_con_dos_servicios_el_cierre_con_comunicado_falla_y_no_toma_el_de_CJ()
+    {
+        var mixed = await CreateMixedAsync();
+        var nurse = await StaffAsync(SystemProfile.Enfermeria, mixed.Center.CenterId, mixed.Center.AccountId, mixed.Center.UnitId, mixed.ResidenceUnitId);
+        var eventId = await RegisterEventAsync(nurse, mixed.Center.ResidentId);
+        var revision = await EnfermeriaApplicationServiceTests.StartAndSaveAsync(nurse, eventId);
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        Assert.Equal(1, await connection.ExecuteAsync(
+            "DELETE FROM dbo.comunicados_horario_centro WHERE centro_id = @CenterId AND servicio_codigo = N'CENTRO_DE_DIA'", new { mixed.Center.CenterId }));
+
+        Task<ApplicationResult<int>> CloseAsync() => EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject).CloseClinicalEventAsync(EnfermeriaApplicationServiceTests.CloseCommand(
+            nurse, eventId, revision, Guid.NewGuid(), FamilyCommunicationDecision.Preparar, FamilyCommunicationType.Ordinaria, "Comunicado sin horario (ficticio)."));
+
+        var closed = await CloseAsync();
+
+        Assert.False(closed.Ok);
+        Assert.Equal(ApplicationFailureCode.Unavailable, closed.Error!.Code);
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.comunicaciones_familiares WHERE evento_id = @eventId", new { eventId }));
+        Assert.NotEqual("CERRADO", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId }));
+        // La persona de la otra unidad, cuyo horario sí está, no se ve afectada.
+        await AssertScheduledWithAsync(await CloseNewEventAsync(nurse, mixed.ResidenceResidentId), FamilyCommunicationScheduleSettings.Default);
+
+        // Con la fila repuesta, el mismo cierre sale: lo que fallaba era la fila. Además, la base compartida no se queda con el hueco.
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.comunicados_horario_centro (centro_id, servicio_codigo, hora_publicacion, margen_minutos, resumen_frecuencia_codigo)
+            VALUES (@CenterId, N'CENTRO_DE_DIA', '17:30', 30, N'SEMANAL')
+            """, new { mixed.Center.CenterId });
+        var again = await CloseAsync();
+        Assert.True(again.Ok, again.Error?.Message);
+        await AssertScheduledWithAsync(eventId, FamilyCommunicationScheduleSettings.DayCenterDefault);
     }
 
     public static TheoryData<string> PlatformProcedures => new() { "anadir_servicio_centro", "quitar_servicio_centro", "crear_unidad_plataforma", "corregir_tipo_unidad" };
