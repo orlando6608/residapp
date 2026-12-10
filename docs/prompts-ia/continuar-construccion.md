@@ -51,7 +51,14 @@ Este fichero es **lo único que se lee al arrancar una sesión** (con Claude, Ch
 
 Antes de proponer nada, haz `git fetch` y mira `origin/main` y los PR abiertos: otras sesiones lo cambian. Las citas externas están construidas y el hito 0.5.0 está cerrado; lo que sigue depende de Orlando, de CJ o de una decisión.
 
-No hay ninguna tarea decidida: preguntar a Orlando. Lo que espera depende de Orlando o de CJ: las respuestas de CJ del 2026-12-09 sin construir (firma del basal, parte a la familia, plazos en espera), la escala de Lawton (antes, dos aclaraciones de CJ), la medicación (1 de 11 respuestas) y la prueba de voz con auricular (`tools/prueba-voz/RELEVO.md`: **recuérdasela a Orlando**). El PR de release 0.6.0 solo lo fusiona Orlando.
+**Decidida por Orlando el 2026-12-10, sin empezar:** puntos 12, 8, 7 y 5 de `pendientes-centro-de-dia.md`, «Lo que falta del ADR 0020», en ese orden, en la rama local `fix/restos-adr-0020-servicios-y-unidades` (sin subir; push y PR, solo con su confirmación). Por dónde empezar (localizado leyendo el código, sin ejecutar nada):
+
+- **12 (permisos):** `ServiciosYUnidadesPaginasTests.Quien_no_es_Plataforma_no_llega_a_las_acciones_…` solo envía sin sesión ni código antifalsificación. Añadir el caso con sesión de otro perfil y formulario válido, y el de otro centro; no hace falta tocar la prueba que hay. Si destapa un fallo de permisos, avisar a Orlando antes de seguir.
+- **8 (habitación o plaza de una unidad de Centro de Día):** `SqlResidentRepository`, `SqlResidentStatusRepository` y `SqlResidentTransferRepository` no miran `unidades.tipo_de_servicio` al guardar el alta, el reingreso o el traslado. Primero, la prueba que lo reproduzca. Cerrarlo también en la base pediría un script: preguntar antes.
+- **7 (mensaje):** `AdministracionController.HorarioComunicados.cs`, `HorarioComunicadosServicios`: una petición mal formada llega como `Conflict` y dice que otra persona ha cambiado el horario.
+- **5 (marca «anterior al `0126`»):** `SqlCenterServices.GetServicesAsync` une `tipos_servicio_centro` sin decir de qué tabla sale cada fila; no parece necesitar script. La vista (`_ServiciosYUnidadesCentro.cshtml`) oculta con un solo servicio las correcciones y el origen: comprobar dónde se verá la marca (ADR 0020, «El historial que ve Plataforma»).
+
+Lo demás espera de Orlando o de CJ: las respuestas de CJ del 2026-12-09 sin construir (firma del basal, parte a la familia, plazos en espera), la escala de Lawton (antes, dos aclaraciones de CJ), la medicación (1 de 11 respuestas) y la prueba de voz con auricular (`tools/prueba-voz/RELEVO.md`: **recuérdasela a Orlando**). El PR de release 0.6.0 solo lo fusiona Orlando.
 
 CJ contestó el 2026-12-08 las 4 preguntas del documento de bajas, firma del basal y colores (construidos el color y la baja con episodios abiertos; sin construir, la firma del basal: `pendientes-enfermeria.md`, historia 9). Sin respuesta de CJ: que un fallo de lectura no bloquea las actuaciones asistenciales.
 
