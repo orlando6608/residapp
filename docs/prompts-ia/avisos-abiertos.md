@@ -5,6 +5,9 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **Documentación de usuario que falta (2026-12-10, `doc-usuario-residapp`):** (1) «Asistencia (solo consulta)», la que queda en una Residencia que antes tuvo Centro de Día con la asistencia encendida, no está en el Manual ni en las guías, y
+  `Manual.cshtml` y la guía de Administración dicen que una Residencia no tiene la función; (2) la pantalla «Horario» de un centro con dos servicios (una tarjeta por servicio, frecuencia común) no la describen el Manual ni ADM-36. Aparte, dos pruebas que
+  habrían detectado texto viejo: comparar la hora de «Flujo de trabajo» con `DayCenterDefault`, y añadir a `mensajes` de ADM-36 las dos frases del historial vacío.
 - **Dirección europea de Mistral sin comprobar (2026-12-03):** falta `GET /v1/models` con la clave de Orlando y un dictado completo contra `api.eu.mistral.ai` (en dev, con
   `IA__Mistral__SoloUe=true`), y la respuesta escrita de Mistral sobre transcripción, retención cero y países (la [documentación](https://docs.mistral.ai/inference/regional-inference)
   dice UE y AELC, y un 10 % de recargo). Ver `antes-de-datos-reales.md`, apartado 13. En dev la voz de quien prueba sale a la dirección general: si va a probar alguien distinto de Orlando,
@@ -26,6 +29,7 @@ usuario cuando encajen:
   `SqlResidentStatusRepository.ResumeAsync`: su `SELECT … WITH (UPDLOCK, ROWLOCK)` chocó con un `UPDATE` de `suspensiones_residente`. Pasó al relanzar el job con el mismo código. Es del mismo
   tipo que los que arreglaron `0056`, `0117` y `0118` (búsquedas sin `FORCESEEK` o bloqueos en distinto orden); no se examinó la causa. En uso real, «No se ha podido completar la operación.» y repetir funciona. Se repitió el 2026-12-04 en la suite completa en local (rama del `0126`, que no toca
   `suspensiones_residente`), en esa prueba y en `CitasExternasFamiliaTests.SinAccesoAlPortal_…` (línea 320), las dos en `ResumeAsync`; solas pasaron dos veces.
+- **Prueba intermitente de ubicación pendiente (2026-12-10):** `TipoServicioCentroTests.Un_residente_sin_habitacion_solo_tiene_la_ubicacion_pendiente_en_una_residencia` falló una vez con un interbloqueo (error 1205) en la suite completa con base recién creada; la clase entera pasa al repetirla (52 de 52). No se examinó la causa.
 - **Prueba intermitente de Plataforma (2026-12-10):** `ResidentsFlowTests.PlataformaEInvitacionIlegibles_VencimientosCentroYAcceso_NoDesaparecen_…` falló una vez en la suite completa en local (base temporal con muchos centros, los tres proyectos a la vez); pasó dos veces sola y en las funcionales completas. Otra pasada de las funcionales falló en otra comprobación de Plataforma (no apareció «Nuevo centro») y la siguiente pasó entera. La base acumulaba 27 834 centros: causa probable, sin examinar.
 - **Prueba intermitente de avisos de citas externas (2026-12-04):** en la suite completa en local (rama del `0126`, base recién creada),
   `AvisosCitasExternasCorreoTests.LaBajaGeneralEntreReservarYEnviar_…` y `ElAvisoSeVuelveAComprobarAlEnviar_…(«se apagan los correos»)` acabaron en `FALLIDO / RESULTADO_DESCONOCIDO`
