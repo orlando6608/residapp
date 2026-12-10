@@ -3,6 +3,7 @@ using ResidApp.Application.Ports;
 using ResidApp.Domain.Auxiliar;
 using ResidApp.Domain.Enfermeria;
 using ResidApp.Domain.Medicina;
+using ResidApp.Domain.Platform;
 using ResidApp.Domain.Residents;
 using ResidApp.Shared;
 
@@ -150,6 +151,9 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value, ResidentId = residentId.Value }, cancellationToken: ct));
     }
 
+    /// <summary>El servicio de la unidad que muestra cada fila (ADR 0020, punto 21), no el de la unidad actual de la persona.</summary>
+    private static CenterServiceType? ServiceOf(string? code) => code is null ? null : EnumCode.ParseCode<CenterServiceType>(code);
+
     public async Task<IReadOnlyList<PendingChangeSummary>> ListAsync(
         Guid profileScopeId, CenterId centerId, DailyChangeClassification classification, CancellationToken ct = default)
     {
@@ -157,7 +161,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
 
         var events = (await connection.QueryAsync<EventRow>(new CommandDefinition($"""
             SELECT ea.id AS EventId, ea.origen_codigo AS OriginCode, ea.residente_id AS ResidentId, resident.nombre_visible AS ResidentDisplayName,
-                   ea.unidad_id AS UnitId, unit.nombre_visible AS UnitName,
+                   ea.unidad_id AS UnitId, unit.nombre_visible AS UnitName, unit.tipo_de_servicio AS UnitServiceCode,
                    COALESCE(closure.registrado_por_perfil, clinical.registrado_por_perfil) AS AuthorProfileCode,
                    ea.recibido_en AS OccurredAt, closure.motivo_prioritario_codigo AS PriorityReasonCode,
                    closure.aviso_directo_documentado AS DirectNoticeNotes, clinical.observacion AS Observation,
@@ -187,7 +191,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             UnitId.From(e.UnitId), e.UnitName, areasByClosureId.GetValueOrDefault(e.EventId, []), e.Observation,
             EnumCode.ParseCode<SystemProfile>(e.AuthorProfileCode), new DateTimeOffset(e.OccurredAt, TimeSpan.Zero),
             e.PriorityReasonCode is null ? null : EnumCode.ParseCode<DailyChangePriorityReason>(e.PriorityReasonCode),
-            e.DirectNoticeNotes, EnumCode.ParseCode<ClinicalEventStatus>(e.StatusCode))).ToList();
+            e.DirectNoticeNotes, EnumCode.ParseCode<ClinicalEventStatus>(e.StatusCode), ServiceOf(e.UnitServiceCode))).ToList();
     }
 
     public async Task<PendingChangeDetail?> FindAsync(
@@ -580,10 +584,10 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         using var connection = await connections.OpenAsync(ct);
 
         var rows = await connection.QueryAsync<UrgentProtocolSummaryRow>(new CommandDefinition($"""
-            SELECT scoped.EventId, scoped.ResidentId, scoped.ResidentDisplayName, scoped.UnitName, scoped.StatusCode,
+            SELECT scoped.EventId, scoped.ResidentId, scoped.ResidentDisplayName, scoped.UnitName, scoped.UnitServiceCode, scoped.StatusCode,
                    p.activado_en AS ActivatedAt, last_entry.tipo_codigo AS LastEntryTypeCode, last_entry.registrado_en AS LastEntryAt
               FROM (SELECT ea.id AS EventId, ea.residente_id AS ResidentId, resident.nombre_visible AS ResidentDisplayName,
-                           unit.nombre_visible AS UnitName, ea.estado_codigo AS StatusCode
+                           unit.nombre_visible AS UnitName, unit.tipo_de_servicio AS UnitServiceCode, ea.estado_codigo AS StatusCode
                     {ScopedEventsFrom}
                        AND ea.estado_codigo IN ('PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO')) scoped
               JOIN dbo.protocolos_urgentes p ON p.evento_id = scoped.EventId
@@ -596,7 +600,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             r.EventId, ResidentId.From(r.ResidentId), r.ResidentDisplayName, r.UnitName, EnumCode.ParseCode<ClinicalEventStatus>(r.StatusCode),
             new DateTimeOffset(r.ActivatedAt, TimeSpan.Zero),
             r.LastEntryTypeCode is null ? null : EnumCode.ParseCode<UrgentProtocolEntryType>(r.LastEntryTypeCode),
-            r.LastEntryAt is null ? null : new DateTimeOffset(r.LastEntryAt.Value, TimeSpan.Zero))).ToList();
+            r.LastEntryAt is null ? null : new DateTimeOffset(r.LastEntryAt.Value, TimeSpan.Zero), ServiceOf(r.UnitServiceCode))).ToList();
     }
 
     private sealed record UrgentProtocolRow(Guid Id, string ProfileCode, string? ActivationNote, bool ActivatedByCurrentAccount, DateTime ActivatedAt);
@@ -605,7 +609,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         string TypeCode, string? Text, string? Service, DateTime? ContactedAt, bool ByCurrentAccount, DateTime RecordedAt);
 
     private sealed record UrgentProtocolSummaryRow(
-        Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string StatusCode, DateTime ActivatedAt,
+        Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string? UnitServiceCode, string StatusCode, DateTime ActivatedAt,
         string? LastEntryTypeCode, DateTime? LastEntryAt);
 
     /// <summary>MED-10 a MED-12: el seguimiento médico del evento con todas sus acciones, igual que el de
@@ -688,7 +692,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
 
         var scoped = (await connection.QueryAsync<IndicationEventRow>(new CommandDefinition($"""
             SELECT ea.id AS EventId, ea.residente_id AS ResidentId, resident.nombre_visible AS ResidentDisplayName,
-                   unit.nombre_visible AS UnitName, ea.estado_codigo AS StatusCode, ea.cerrado_en AS ClosedAt,
+                   unit.nombre_visible AS UnitName, unit.tipo_de_servicio AS UnitServiceCode, ea.estado_codigo AS StatusCode, ea.cerrado_en AS ClosedAt,
                    {ClosedByProfileSql} AS ClosedByProfileCode
             {ScopedEventsFrom}
                AND EXISTS (SELECT 1 FROM dbo.indicaciones_medicas i WHERE i.evento_id = ea.id)
@@ -707,7 +711,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                 e.EventId, ResidentId.From(e.ResidentId), e.ResidentDisplayName, e.UnitName,
                 EnumCode.ParseCode<ClinicalEventStatus>(e.StatusCode),
                 e.ClosedAt is null ? null : new DateTimeOffset(e.ClosedAt.Value, TimeSpan.Zero), i.Summary,
-                e.ClosedByProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(e.ClosedByProfileCode));
+                e.ClosedByProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(e.ClosedByProfileCode), ServiceOf(e.UnitServiceCode));
         }).ToList();
     }
 
@@ -733,7 +737,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
     }
 
     private sealed record IndicationEventRow(
-        Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string StatusCode, DateTime? ClosedAt,
+        Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string? UnitServiceCode, string StatusCode, DateTime? ClosedAt,
         string? ClosedByProfileCode);
 
     private sealed record IndicationRow(
@@ -756,7 +760,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         using var connection = await connections.OpenAsync(ct);
 
         var rows = await connection.QueryAsync<EscalationSummaryRow>(new CommandDefinition($"""
-            SELECT scoped.EventId, scoped.ResidentId, scoped.ResidentDisplayName, scoped.UnitName, scoped.Reason, scoped.Observation,
+            SELECT scoped.EventId, scoped.ResidentId, scoped.ResidentDisplayName, scoped.UnitName, scoped.UnitServiceCode, scoped.Reason, scoped.Observation,
                    scoped.ReceivedAt,
                    v.actuaciones AS Actions, v.temperatura_celsius AS TemperatureCelsius, v.tension_sistolica_mmhg AS SystolicMmHg,
                    v.tension_diastolica_mmhg AS DiastolicMmHg, v.frecuencia_cardiaca_lpm AS HeartRateBpm,
@@ -765,7 +769,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                    v.otra_constante_nombre AS OtherName, v.otra_constante_valor AS OtherValue, v.otra_constante_unidad AS OtherUnit,
                    scoped.StatusCode
               FROM (SELECT ea.id AS EventId, ea.residente_id AS ResidentId, resident.nombre_visible AS ResidentDisplayName,
-                           unit.nombre_visible AS UnitName, escalation.motivo AS Reason,
+                           unit.nombre_visible AS UnitName, unit.tipo_de_servicio AS UnitServiceCode, escalation.motivo AS Reason,
                            CASE WHEN ea.origen_codigo = 'EVENTO_MEDICINA' THEN clinical.observacion END AS Observation,
                            COALESCE(escalation.escalado_en, ea.recibido_en) AS ReceivedAt, ea.estado_codigo AS StatusCode
                     {ScopedEventsFrom}
@@ -780,7 +784,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                 r.TemperatureCelsius, r.SystolicMmHg, r.DiastolicMmHg, r.HeartRateBpm, r.RespiratoryRateRpm, r.OxygenSaturationPct,
                 r.RespiratorySupportCode is null ? null : EnumCode.ParseCode<RespiratorySupportCode>(r.RespiratorySupportCode),
                 r.OxygenFlowLpm, r.GlucoseMgDl, r.OtherName, r.OtherValue, r.OtherUnit),
-            r.Actions, EnumCode.ParseCode<ClinicalEventStatus>(r.StatusCode)))
+            r.Actions, EnumCode.ParseCode<ClinicalEventStatus>(r.StatusCode), ServiceOf(r.UnitServiceCode)))
             .OrderBy(e => e.ReceivedAt)
             .ToList();
     }
@@ -794,7 +798,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
 
         var rows = await connection.QueryAsync<OpenEscalationRow>(new CommandDefinition($"""
             SELECT ea.id AS EventId, ea.residente_id AS ResidentId, resident.nombre_visible AS ResidentDisplayName,
-                   unit.nombre_visible AS UnitName, escalation.motivo AS Reason, escalation.escalado_en AS EscalatedAt,
+                   unit.nombre_visible AS UnitName, unit.tipo_de_servicio AS UnitServiceCode, escalation.motivo AS Reason, escalation.escalado_en AS EscalatedAt,
                    CAST(CASE WHEN escalation.escalado_por_cuenta_id = profile.cuenta_id THEN 1 ELSE 0 END AS BIT) AS EscalatedByCurrentAccount,
                    ea.estado_codigo AS StatusCode
             {ScopedEventsFrom}
@@ -805,15 +809,15 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         return rows.Select(r => new OpenEscalationSummary(
             r.EventId, ResidentId.From(r.ResidentId), r.ResidentDisplayName, r.UnitName, r.Reason,
             new DateTimeOffset(r.EscalatedAt, TimeSpan.Zero), r.EscalatedByCurrentAccount,
-            EnumCode.ParseCode<ClinicalEventStatus>(r.StatusCode))).ToList();
+            EnumCode.ParseCode<ClinicalEventStatus>(r.StatusCode), ServiceOf(r.UnitServiceCode))).ToList();
     }
 
     private sealed record OpenEscalationRow(
-        Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string Reason, DateTime EscalatedAt,
+        Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string? UnitServiceCode, string Reason, DateTime EscalatedAt,
         bool EscalatedByCurrentAccount, string StatusCode);
 
     private sealed record EscalationSummaryRow(
-        Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string? Reason, string? Observation, DateTime ReceivedAt,
+        Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string? UnitServiceCode, string? Reason, string? Observation, DateTime ReceivedAt,
         string? Actions, decimal? TemperatureCelsius, short? SystolicMmHg, short? DiastolicMmHg, short? HeartRateBpm,
         short? RespiratoryRateRpm, short? OxygenSaturationPct, string? RespiratorySupportCode, decimal? OxygenFlowLpm,
         short? GlucoseMgDl, string? OtherName, string? OtherValue, string? OtherUnit, string StatusCode);
@@ -827,7 +831,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         using var connection = await connections.OpenAsync(ct);
 
         var rows = await connection.QueryAsync<FollowUpSummaryRow>(new CommandDefinition($"""
-            SELECT scoped.EventId, scoped.ResidentId, scoped.ResidentDisplayName, scoped.UnitName,
+            SELECT scoped.EventId, scoped.ResidentId, scoped.ResidentDisplayName, scoped.UnitName, scoped.UnitServiceCode,
                    CASE WHEN reschedule.id IS NULL THEN seg.fecha_prevista ELSE reschedule.fecha_prevista END AS DueDate,
                    CASE WHEN reschedule.id IS NULL THEN seg.hora_prevista ELSE reschedule.hora_prevista END AS DueTime,
                    CASE WHEN reschedule.id IS NULL THEN seg.criterio ELSE reschedule.criterio END AS Criterion,
@@ -836,7 +840,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                         SELECT 1 FROM dbo.seguimiento_acciones r WHERE r.transferencia_id = last_transfer.id) THEN 1 ELSE 0 END AS BIT)
                        AS TransferPending
               FROM (SELECT ea.id AS EventId, ea.residente_id AS ResidentId, resident.nombre_visible AS ResidentDisplayName,
-                           unit.nombre_visible AS UnitName
+                           unit.nombre_visible AS UnitName, unit.tipo_de_servicio AS UnitServiceCode
                     {ScopedEventsFrom}
                        AND ea.estado_codigo = 'EN_SEGUIMIENTO') scoped
               JOIN dbo.seguimientos seg ON seg.evento_id = scoped.EventId
@@ -854,7 +858,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                 r.DueDate is null ? null : DateOnly.FromDateTime(r.DueDate.Value), r.Criterion,
                 new DateTimeOffset(r.StartedAt, TimeSpan.Zero),
                 r.LastActionTypeCode is null ? null : EnumCode.ParseCode<FollowUpActionType>(r.LastActionTypeCode),
-                r.LastActionAt is null ? null : new DateTimeOffset(r.LastActionAt.Value, TimeSpan.Zero), r.TransferPending, TimeOf(r.DueTime)))
+                r.LastActionAt is null ? null : new DateTimeOffset(r.LastActionAt.Value, TimeSpan.Zero), r.TransferPending, TimeOf(r.DueTime), ServiceOf(r.UnitServiceCode)))
             .OrderBy(f => f.DueDate is null)
             .ThenBy(f => f.DueDate)
             .ThenBy(f => f.DueTime)
@@ -879,7 +883,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         using var connection = await connections.OpenAsync(ct);
 
         var rows = await connection.QueryAsync<MedicalFollowUpSummaryRow>(new CommandDefinition($"""
-            SELECT scoped.EventId, scoped.ResidentId, scoped.ResidentDisplayName, scoped.UnitName, seg.objetivo AS Objective,
+            SELECT scoped.EventId, scoped.ResidentId, scoped.ResidentDisplayName, scoped.UnitName, scoped.UnitServiceCode, seg.objetivo AS Objective,
                    CASE WHEN reschedule.id IS NULL THEN seg.fecha_prevista ELSE reschedule.fecha_prevista END AS DueDate,
                    CASE WHEN reschedule.id IS NULL THEN seg.hora_prevista ELSE reschedule.hora_prevista END AS DueTime,
                    CASE WHEN reschedule.id IS NULL THEN seg.criterio ELSE reschedule.criterio END AS Criterion,
@@ -891,7 +895,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                         SELECT 1 FROM dbo.seguimiento_medico_acciones r WHERE r.transferencia_id = last_transfer.id) THEN 1 ELSE 0 END AS BIT)
                        AS TransferPending
               FROM (SELECT ea.id AS EventId, ea.residente_id AS ResidentId, resident.nombre_visible AS ResidentDisplayName,
-                           unit.nombre_visible AS UnitName, profile.cuenta_id AS AccountId
+                           unit.nombre_visible AS UnitName, unit.tipo_de_servicio AS UnitServiceCode, profile.cuenta_id AS AccountId
                     {ScopedEventsFrom}
                        AND ea.estado_codigo = 'EN_SEGUIMIENTO_MEDICO') scoped
               JOIN dbo.seguimientos_medicos seg ON seg.evento_id = scoped.EventId
@@ -914,7 +918,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                 r.LastActionTypeCode is null ? null : EnumCode.ParseCode<FollowUpActionType>(r.LastActionTypeCode),
                 r.LastActionAt is null ? null : new DateTimeOffset(r.LastActionAt.Value, TimeSpan.Zero),
                 r.LastContinuityCode is null ? null : EnumCode.ParseCode<FollowUpActionType>(r.LastContinuityCode),
-                r.LastContinuityTeam, r.LastContinuityByCurrentAccount, r.TransferPending, TimeOf(r.DueTime)))
+                r.LastContinuityTeam, r.LastContinuityByCurrentAccount, r.TransferPending, TimeOf(r.DueTime), ServiceOf(r.UnitServiceCode)))
             .OrderBy(f => f.DueDate is null)
             .ThenBy(f => f.DueDate)
             .ThenBy(f => f.DueTime)
@@ -929,7 +933,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         Guid Id, DateTime? DueDate, TimeSpan? DueTime, string? Criterion, string Objective, bool StartedByCurrentAccount, DateTime StartedAt);
 
     private sealed record MedicalFollowUpSummaryRow(
-        Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string Objective, DateTime? DueDate, TimeSpan? DueTime,
+        Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string? UnitServiceCode, string Objective, DateTime? DueDate, TimeSpan? DueTime,
         string? Criterion, DateTime StartedAt, string? LastActionTypeCode, DateTime? LastActionAt, string? LastContinuityCode,
         string? LastContinuityTeam, bool LastContinuityByCurrentAccount, bool TransferPending);
 
@@ -938,7 +942,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         bool ByCurrentAccount, DateTime RecordedAt);
 
     private sealed record FollowUpSummaryRow(
-        Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, DateTime? DueDate, TimeSpan? DueTime, string? Criterion,
+        Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string? UnitServiceCode, DateTime? DueDate, TimeSpan? DueTime, string? Criterion,
         DateTime StartedAt, string? LastActionTypeCode, DateTime? LastActionAt, bool TransferPending);
 
     public async Task<IReadOnlyList<PendingFamilyCommunicationSummary>> ListPendingFamilyCommunicationsAsync(
@@ -975,7 +979,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
     /// constructores de record leídos de DATETIME2 (ver SqlBaselineRepository, mismo hallazgo). Se
     /// convierte explícitamente al construir el record de puerto.</summary>
     private sealed record EventRow(
-        Guid EventId, string OriginCode, Guid ResidentId, string ResidentDisplayName, Guid UnitId, string? UnitName,
+        Guid EventId, string OriginCode, Guid ResidentId, string ResidentDisplayName, Guid UnitId, string? UnitName, string? UnitServiceCode,
         string AuthorProfileCode, DateTime OccurredAt, string? PriorityReasonCode, string? DirectNoticeNotes, string? Observation,
         string StatusCode);
 

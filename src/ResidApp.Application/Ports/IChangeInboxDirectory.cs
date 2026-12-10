@@ -1,6 +1,7 @@
 using ResidApp.Domain.Auxiliar;
 using ResidApp.Domain.Enfermeria;
 using ResidApp.Domain.Medicina;
+using ResidApp.Domain.Platform;
 using ResidApp.Domain.Residents;
 using ResidApp.Shared;
 
@@ -18,7 +19,7 @@ public sealed record PendingChangeAreaSummary(
 public sealed record PendingChangeSummary(
     Guid EventId, ClinicalEventOrigin Origin, ResidentId ResidentId, string ResidentDisplayName, UnitId UnitId, string? UnitName,
     IReadOnlyList<DailyChangeAreaCode> Areas, string? Observation, SystemProfile AuthorProfile, DateTimeOffset OccurredAt,
-    DailyChangePriorityReason? PriorityReason, string? DirectNoticeNotes, ClinicalEventStatus Status);
+    DailyChangePriorityReason? PriorityReason, string? DirectNoticeNotes, ClinicalEventStatus Status, CenterServiceType? UnitService = null);
 
 /// <summary>ENF-05: borrador de la valoración de Enfermería, con quién lo tocó por última vez (solo si fue la
 /// cuenta del ámbito que consulta; el nombre de otros profesionales no se expone).</summary>
@@ -87,13 +88,13 @@ public sealed record FollowUpDetail(
 /// EscalatedByCurrentAccount marca los que escaló la cuenta del ámbito que consulta.</summary>
 public sealed record OpenEscalationSummary(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, string? UnitName, string Reason, DateTimeOffset EscalatedAt,
-    bool EscalatedByCurrentAccount, ClinicalEventStatus Status);
+    bool EscalatedByCurrentAccount, ClinicalEventStatus Status, CenterServiceType? UnitService = null);
 
 /// <summary>ENF-08: una fila de la bandeja compartida de seguimientos. El equipo responsable es la
 /// Enfermería de la unidad; DueDate/Criterion son el plan vigente.</summary>
 public sealed record FollowUpSummary(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, string? UnitName, DateOnly? DueDate, string? Criterion,
-    DateTimeOffset StartedAt, FollowUpActionType? LastActionType, DateTimeOffset? LastActionAt, bool TransferPending, TimeOnly? DueTime = null);
+    DateTimeOffset StartedAt, FollowUpActionType? LastActionType, DateTimeOffset? LastActionAt, bool TransferPending, TimeOnly? DueTime = null, CenterServiceType? UnitService = null);
 
 /// <summary>ENF-09/MED-03: escalado a Medicina, con el motivo que escribió Enfermería y si lo escaló la
 /// cuenta del ámbito que consulta.</summary>
@@ -105,7 +106,7 @@ public sealed record ClinicalEventEscalation(string Reason, bool EscalatedByCurr
 /// hora del escalado o, en un evento propio, la de su registro.</summary>
 public sealed record EscalationSummary(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, string? UnitName, string? Reason, string? Observation,
-    DateTimeOffset ReceivedAt, VitalSigns? Vitals, string? Actions, ClinicalEventStatus Status);
+    DateTimeOffset ReceivedAt, VitalSigns? Vitals, string? Actions, ClinicalEventStatus Status, CenterServiceType? UnitService = null);
 
 /// <summary>MED-05: borrador de la valoración médica (o ya cerrada), con quién la tocó por última vez (solo
 /// si fue la cuenta del ámbito que consulta).</summary>
@@ -131,7 +132,7 @@ public sealed record MedicalFollowUpDetail(string Objective, FollowUpDetail Trac
 public sealed record MedicalFollowUpSummary(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, string? UnitName, string Objective, DateOnly? DueDate,
     string? Criterion, DateTimeOffset StartedAt, FollowUpActionType? LastActionType, DateTimeOffset? LastActionAt,
-    FollowUpActionType? LastContinuity, string? LastContinuityTeam, bool LastContinuityByCurrentAccount, bool TransferPending, TimeOnly? DueTime = null);
+    FollowUpActionType? LastContinuity, string? LastContinuityTeam, bool LastContinuityByCurrentAccount, bool TransferPending, TimeOnly? DueTime = null, CenterServiceType? UnitService = null);
 
 /// <summary>ENF-11/MED-13: un registro del protocolo urgente, con su autoría (solo si fue la cuenta del
 /// ámbito que consulta). Según el tipo trae el texto o el servicio y la hora del contacto (con nota opcional).</summary>
@@ -149,7 +150,7 @@ public sealed record UrgentProtocolDetail(
 /// es el protocolo; cada caso de uso filtra el suyo.</summary>
 public sealed record UrgentProtocolSummary(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, string? UnitName, ClinicalEventStatus Status,
-    DateTimeOffset ActivatedAt, UrgentProtocolEntryType? LastEntryType, DateTimeOffset? LastEntryAt);
+    DateTimeOffset ActivatedAt, UrgentProtocolEntryType? LastEntryType, DateTimeOffset? LastEntryAt, CenterServiceType? UnitService = null);
 
 /// <summary>DER-06: un intento de llamada al contacto familiar, con su autoría (solo si fue la cuenta del
 /// ámbito que consulta).</summary>
@@ -180,7 +181,7 @@ public sealed record MedicalDetail(
 /// se cerró el evento (null si sigue abierto).</summary>
 public sealed record MedicalIndicationListItem(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, string? UnitName, ClinicalEventStatus EventStatus,
-    DateTimeOffset? EventClosedAt, MedicalIndicationSummary Indication, SystemProfile? EventClosedByProfile = null);
+    DateTimeOffset? EventClosedAt, MedicalIndicationSummary Indication, SystemProfile? EventClosedByProfile = null, CenterServiceType? UnitService = null);
 
 /// <summary>ENF-04: detalle completo de un evento recibido. Según el origen trae las áreas y la temperatura
 /// del cambio de Auxiliar, o la observación y los datos clínicos del evento propio; en ambos casos la

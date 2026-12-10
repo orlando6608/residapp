@@ -26,7 +26,9 @@ Listas «Residentes» (construido): correctas. Un matiz: si falla la lectura de 
 
 > **Corrección de ingeniería (2026-12-10):** solo ocurre cuando todas las personas de la lista son del mismo servicio. Si la lectura falla, la lista toma los servicios de las personas que muestra (`ResidentListViewModel.From` y `AdministrativeResidentListViewModel.From`), así que con personas de los dos siguen saliendo el filtro y las etiquetas.
 
-Listas por urgencia (sin construir), condiciones:
+> **Cómo se construyó (2026-12-10, nota de ingeniería):** condiciones 1, 2, 4 y 5 tal cual. La 3 se resolvió de otra forma (**decidido por Orlando el 2026-12-10**): con las unidades del ámbito sin leer, cada fila dice su servicio (un dato que sí se ha leído), en vez de decir que no se ha podido comprobar; en un centro de un solo servicio no se etiqueta. El matiz de «Residentes» queda corregido igual: la etiqueta ya no desaparece, así que el aviso sigue nombrando solo el filtro. Hay prueba funcional con la lectura fallando.
+
+Listas por urgencia, condiciones:
 
 1. **El servicio es el de la unidad que muestra la fila** (`ea.unidad_id`, ya unida en `SqlChangeInboxDirectory.cs:34`), no el de la unidad actual de la persona. En un episodio abierto coinciden, porque el traslado lo mueve (`SqlResidentTransferRepository.cs:134-136`). En uno cerrado (puede salir en «Indicaciones»), el actual diría a quien solo tiene la unidad de origen dónde está ahora la persona.
 2. Junto al nombre de la unidad, con texto, y solo si el ámbito tiene unidades de los dos servicios.

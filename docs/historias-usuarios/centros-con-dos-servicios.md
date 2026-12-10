@@ -146,9 +146,9 @@ Criterios de aceptación:
 - En «Residentes» de Enfermería, Medicina y Administración hay un filtro «Servicio», junto al de unidad, solo si mi ámbito tiene unidades de más de un servicio. Empieza en «Todos», se filtra en el servidor, solo reduce lo que ya veo y cada fila dice su servicio.
 - El filtro nunca va en una dirección junto al identificador de una persona: «Volver a la lista» vuelve sin filtrar.
 - «Ubicación pendiente», el rótulo «Sin habitación asignada» y la ocupación del Panel solo cuentan para unidades de Residencia. «Residentes activos» cuenta a todos.
-- Las listas ordenadas por urgencia (prioritarios, escalados, seguimientos, para cerrar, protocolos e indicaciones) no se separan ni se filtran, pero **cada fila dice el servicio**, junto a la unidad y solo si mi ámbito tiene los dos (Orlando, 2026-12-04 y confirmado el 2026-12-09). **Sin construir todavía.** La lista de Auxiliar sigue como estaba y las de Dirección no cambian.
+- Las listas ordenadas por urgencia (prioritarios, escalados, seguimientos, para cerrar, protocolos e indicaciones) no se separan ni se filtran, pero **cada fila dice el servicio**, junto a la unidad y solo si mi ámbito tiene los dos (Orlando, 2026-12-04 y confirmado el 2026-12-09). La lista de Auxiliar sigue como estaba y las de Dirección no cambian.
 - Ese servicio es el de **la unidad que muestra la fila**, no el de la unidad actual de la persona (Orlando, 2026-12-10, a propuesta de protección de datos): en un episodio cerrado, quien solo tiene la unidad de origen no se entera de dónde está ahora. En un episodio abierto coinciden.
-- Si no se pueden leer los servicios de mi ámbito, la lista sale igual, lo dice y no supone ningún servicio. Hoy, en «Residentes», si además todas las personas de la lista son del mismo servicio, tampoco salen sus etiquetas y el aviso solo nombra el filtro (sin decidir si se corrige).
+- Si no se pueden leer los servicios de mi ámbito, la lista sale igual y no supone ningún servicio: cada fila sigue diciendo el suyo aunque toda la lista sea de uno solo, también en las listas por urgencia (salvo en un centro de un solo servicio). En «Residentes», además, un aviso dice que puede faltar el filtro «Servicio».
 - Las demás listas que filtran por unidad (cambios ordinarios de Enfermería, pendientes de Dirección) no llevan el filtro «Servicio» (Orlando, 2026-12-09).
 
 Códigos de origen: ADR 0020 (puntos 19 a 23), ADR 0017 (punto 9).
@@ -182,8 +182,7 @@ Códigos de origen: ADR 0020 (puntos 18 y 20).
 ## Lo que queda abierto
 
 - **[Pendiente CJ]** Ver la asistencia anterior desde la residencia (historia 6) y el margen de partida de un Centro de Día (historia 8).
-- **Texto por ajustar:** el aviso de Plataforma al dar de baja un servicio todavía dice «mientras haya algo anotado» (historia 7).
-- **Decidido y sin construir:** la hora de partida 17:30 (historia 8) y el servicio de cada fila en las listas por urgencia (historia 9).
+- **Decidido y sin construir:** la hora de partida 17:30 (historia 8).
 - La persona experta (DPO real o abogado) tiene pendientes las puertas del ADR 0020, «Asuntos abiertos», entre ellas desde cuándo se cuenta el plazo de lo anotado en la etapa de día.
 
 ## Nota de procedencia

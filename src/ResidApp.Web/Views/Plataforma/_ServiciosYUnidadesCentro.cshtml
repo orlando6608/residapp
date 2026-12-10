@@ -47,7 +47,7 @@
                                     <input type="hidden" name="Servicio" value="@entry.Type" />
                                     <partial name="_SolicitudModulo" model="removeId" />
                                     <div class="alert alert-warning mt-3" role="status">
-                                        El centro dejará de ofrecer @CenterServiceTypeDisplay.Label(entry.Type). Si es el Centro de Día, su asistencia pasa a solo lectura mientras haya algo anotado. Queda en la auditoría del centro
+                                        El centro dejará de ofrecer @CenterServiceTypeDisplay.Label(entry.Type). Si es el Centro de Día y su asistencia llegó a encenderse, queda en solo consulta. Queda en la auditoría del centro
                                         con la referencia de la petición.
                                     </div>
                                     <div class="form-check mb-3">

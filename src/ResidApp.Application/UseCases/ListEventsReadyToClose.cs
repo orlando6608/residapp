@@ -2,6 +2,7 @@ using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Enfermeria;
 using ResidApp.Domain.Medicina;
+using ResidApp.Domain.Platform;
 using ResidApp.Shared;
 
 namespace ResidApp.Application.UseCases;
@@ -12,7 +13,7 @@ public sealed record ListEventsReadyToCloseCommand(Guid AmbitoPerfilId, CenterId
 /// que quedaron «no realizadas» (con su incidencia).</summary>
 public sealed record ReadyToCloseEvent(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, string? UnitName, int Indications, int WithIncident,
-    DateTimeOffset FulfilledAt);
+    DateTimeOffset FulfilledAt, CenterServiceType? UnitService = null);
 
 /// <summary>
 /// CJ, 4.2: Medicina no cierra un episodio con indicaciones sin cumplir; cumplidas todas (realizadas o no realizadas con incidencia), el
@@ -43,7 +44,7 @@ public sealed class ListEventsReadyToClose(
                     return new ReadyToCloseEvent(
                         g.Key, first.ResidentId, first.ResidentDisplayName, first.UnitName, g.Count(),
                         g.Count(i => i.Indication.Status == MedicalIndicationStatus.NoRealizada),
-                        g.Max(i => i.Indication.ResolvedAt ?? i.Indication.IssuedAt));
+                        g.Max(i => i.Indication.ResolvedAt ?? i.Indication.IssuedAt), first.UnitService);
                 })
                 .OrderBy(e => e.FulfilledAt)
                 .ToList();

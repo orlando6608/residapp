@@ -19,7 +19,7 @@ else
                 <h2 class="h5 card-title">@item.ResidentDisplayName</h2>
                 <p class="mb-1">
                     <span class="badge @ClinicalEventStatusDisplay.BadgeClass(item.Status, false)">@ClinicalEventStatusDisplay.Label(item.Status)</span>
-                    · @(item.UnitName ?? "Sin unidad") · activado el @CenterTime.Local(item.ActivatedAt).ToString("g")
+                    · @(item.UnitName ?? "Sin unidad") <partial name="_ServicioFila" model="item.UnitService" /> · activado el @CenterTime.Local(item.ActivatedAt).ToString("g")
                     (@ElapsedTimeDisplay.Since(item.ActivatedAt))
                 </p>
                 <p class="text-muted mb-0">

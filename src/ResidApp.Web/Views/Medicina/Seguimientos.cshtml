@@ -43,7 +43,7 @@ else
                     Próxima revisión: @FollowUpDisplay.Plan(item.DueDate, item.DueTime, item.Criterion)
                 </p>
                 <p class="text-muted mb-0">
-                    Equipo: Medicina de @(item.UnitName ?? "la unidad") ·
+                    Equipo: Medicina de @(item.UnitName ?? "la unidad") <partial name="_ServicioFila" model="item.UnitService" /> ·
                     @MedicalFollowUpDisplay.Continuity(item.LastContinuity, item.LastContinuityTeam, item.LastContinuityByCurrentAccount) ·
                     @if (item.LastActionType is { } tipo)
                     {
