@@ -71,7 +71,7 @@ usuario cuando encajen:
   el usuario decidió no acortarlos mientras la app siga en desarrollo.
 - **Baja con episodios abiertos y color de «Basal pendiente» (CJ, 2026-12-08, `docs/pendientes-cj/bajas-firma-basal-y-colores-cj.html`): construidos el 2026-12-10, sin scripts SQL.**
   Salvo por fallecimiento, la baja se rechaza mientras haya episodios abiertos y la pantalla dice cuántos (1.1); «Basal pendiente» va en ámbar (3.1); «Vencido» se queda como está (3.2).
-  **Queda:** no hay un cierre propio «por baja» ni un campo de motivo (CJ cuenta con que Enfermería lo explique; hoy va en la valoración normal): confirmarlo con CJ.
+  **Queda:** no hay un cierre propio «por baja» ni un campo de motivo (CJ cuenta con que Enfermería lo explique; hoy va en la valoración normal): preguntado el 2026-12-10 en `docs/pendientes-cj/baja-basal-y-otras-dudas-cj.html`.
   Enfermería no recibe aviso de que hay una baja esperando: Administración tiene que decírselo. Con indicaciones médicas sin cumplir, el episodio solo lo cierra Dirección Clínica.
   Un episodio registrado en el mismo instante que la baja podría colarse (como antes; sin tratar).
   La firma de una aportación al basal (2.1) sigue sin construir: `pendientes-enfermeria.md`, historia 9.
