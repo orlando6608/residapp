@@ -1,0 +1,223 @@
+using System.Net;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using Dapper;
+using Microsoft.AspNetCore.Mvc;
+using ResidApp.Web.Controllers;
+using ResidApp.Web.Security;
+
+namespace ResidApp.FunctionalTests;
+
+/// <summary>El centro con los dos servicios por dentro (ADR 0020): filtro y aviso de traslado en Enfermería y Medicina, ámbitos sin una de las unidades y las acciones de habitaciones y plazas.</summary>
+public partial class ServiciosYUnidadesPaginasTests
+{
+    private const string DayName = "Asistente Dia Ficticio";
+    private const string PlantName = "Residente Planta Ficticio";
+
+    private sealed record Mixed(Guid CenterId, string Suffix, HttpClient Admin, Guid DayUnit, Guid ResidenceUnit, string DayResident, string ResidenceResident);
+
+    /// <summary>Un Centro de Día al que Plataforma añade la Residencia y una unidad, con la Administración en las dos y una persona en cada una.</summary>
+    private async Task<Mixed> CreateMixedCenterAsync()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, Guid.NewGuid(), "Planta Alta (ficticia)", "Residencia"));
+        Guid scopeId, dayUnit, residenceUnit;
+        using (var connection = await Db.OpenAsync())
+        {
+            scopeId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ADMINISTRACION'", new { centerId });
+            dayUnit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId AND tipo_de_servicio = N'CENTRO_DE_DIA'", new { centerId });
+            residenceUnit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId AND tipo_de_servicio = N'RESIDENCIA'", new { centerId });
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), a.id, a.centro_id, @residenceUnit, SYSUTCDATETIME(), a.cuenta_id FROM dbo.ambitos_perfil a WHERE a.id = @scopeId
+                """, new { scopeId, residenceUnit });
+        }
+
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+        async Task<string> CreateResidentAsync(Guid unit, string name)
+        {
+            var created = await PostAsync(admin, "/Residents/Create", "/Residents/Create",
+            [
+                new("OperacionId", Guid.NewGuid().ToString()), new("AmbitoPerfilId", scopeId.ToString()), new("CentroId", centerId.ToString()), new("UnidadId", unit.ToString()),
+                new("NombreVisible", name), new("FechaNacimiento", "1938-02-20"), new("SexoDocumentadoCodigo", "Hombre"),
+                new("Familiares[0].NombreVisible", "Hija ficticia"), new("Familiares[0].Relacion", "Hija"), new("Familiares[0].Telefono", "600123456"),
+                new("Familiares[0].ContactoPrioritario", "true"),
+            ]);
+            return Regex.Match(created, "Id del residente: <code>([0-9a-f-]{36})</code>").Groups[1].Value;
+        }
+
+        var dayResident = await CreateResidentAsync(dayUnit, DayName);
+        var residenceResident = await CreateResidentAsync(residenceUnit, PlantName);
+        Assert.NotEmpty(dayResident);
+        Assert.NotEmpty(residenceResident);
+        return new(centerId, suffix, admin, dayUnit, residenceUnit, dayResident, residenceResident);
+    }
+
+    /// <summary>Una cuenta del centro con ese perfil, esas unidades y esos permisos, ya con la sesión iniciada.</summary>
+    private async Task<HttpClient> LoginStaffAsync(Guid centerId, string profile, Guid[] units, params string[] permissions)
+    {
+        var accountId = Guid.NewGuid();
+        var scopeId = Guid.NewGuid();
+        var subject = $"b3-{Guid.NewGuid():N}"[..28];
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.cuentas (id, sujeto_externo, nombre_visible, estado, creado_en) VALUES (@accountId, @subject, N'Profesional B3 (ficticio)', 'ACTIVE', SYSUTCDATETIME());
+                INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+                VALUES (@scopeId, @accountId, @centerId, @profile, 'ACTIVE', SYSUTCDATETIME(), @accountId)
+                """, new { accountId, subject, scopeId, centerId, profile });
+            foreach (var unit in units)
+            {
+                await connection.ExecuteAsync("""
+                    INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                    VALUES (NEWID(), @scopeId, @centerId, @unit, SYSUTCDATETIME(), @accountId)
+                    """, new { scopeId, centerId, unit, accountId });
+            }
+
+            foreach (var permission in permissions)
+            {
+                await connection.ExecuteAsync("""
+                    INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+                    VALUES (NEWID(), @scopeId, @centerId, @permission, SYSUTCDATETIME(), @accountId)
+                    """, new { scopeId, centerId, permission, accountId });
+            }
+        }
+
+        return await LoginAsync(subject);
+    }
+
+    [Theory]
+    [InlineData("ENFERMERIA", "/Enfermeria")]
+    [InlineData("MEDICINA", "/Medicina")]
+    public async Task El_filtro_Servicio_en_las_listas_de_Enfermeria_y_Medicina_filtra_en_el_servidor_y_no_pasa_a_las_direcciones_de_cada_persona(string profile, string area)
+    {
+        var center = await CreateMixedCenterAsync();
+        var staff = await LoginStaffAsync(center.CenterId, profile, [center.DayUnit, center.ResidenceUnit]);
+
+        var all = await GetAsync(staff, $"{area}/Residentes");
+        Assert.Contains("id=\"filtro-servicio\"", all);
+        Assert.Matches(new Regex("id=\"filtro-servicio\".*?<option value=\"\">Todos</option>", RegexOptions.Singleline), all);
+        Assert.Contains(DayName, all);
+        Assert.Contains(PlantName, all);
+        Assert.Contains("data-tipo-servicio=\"CENTRO_DE_DIA\"", all);
+        Assert.Contains("data-tipo-servicio=\"RESIDENCIA\"", all);
+
+        var onlyResidence = await GetAsync(staff, $"{area}/Residentes?servicio=Residencia");
+        Assert.Contains(PlantName, onlyResidence);
+        Assert.DoesNotContain(DayName, onlyResidence);
+        var onlyDay = await GetAsync(staff, $"{area}/Residentes?servicio=CentroDeDia");
+        Assert.Contains(DayName, onlyDay);
+        Assert.DoesNotContain(PlantName, onlyDay);
+
+        Assert.Contains($"{area}/Residente?residenteId={center.ResidenceResident}", onlyResidence);
+        Assert.DoesNotMatch("href=\"[^\"]*servicio=", onlyResidence);
+        Assert.DoesNotMatch("href=\"[^\"]*servicio=", await GetAsync(staff, $"{area}/Residente?residenteId={center.ResidenceResident}"));
+    }
+
+    [Theory]
+    [InlineData("ADMINISTRACION", "/Administracion")]
+    [InlineData("ENFERMERIA", "/Enfermeria")]
+    [InlineData("MEDICINA", "/Medicina")]
+    public async Task Un_ambito_sin_la_unidad_de_dia_no_ofrece_el_filtro_ni_ensena_a_sus_personas_aunque_se_fuerce_en_la_direccion(string profile, string area)
+    {
+        var center = await CreateMixedCenterAsync();
+        var staff = await LoginStaffAsync(center.CenterId, profile, [center.ResidenceUnit]);
+
+        var all = await GetAsync(staff, $"{area}/Residentes");
+        Assert.Contains(PlantName, all);
+        Assert.DoesNotContain(DayName, all);
+        Assert.DoesNotContain("id=\"filtro-servicio\"", all);
+
+        var forced = await GetAsync(staff, $"{area}/Residentes?servicio=CentroDeDia");
+        Assert.DoesNotContain(DayName, forced);
+        Assert.DoesNotContain(center.DayResident, forced);
+        Assert.DoesNotContain("id=\"filtro-servicio\"", forced);
+    }
+
+    [Fact]
+    public async Task El_traslado_de_Enfermeria_avisa_sin_bloquear_de_lo_que_cambia_al_pasar_al_otro_servicio()
+    {
+        var center = await CreateMixedCenterAsync();
+        var nurse = await LoginStaffAsync(center.CenterId, "ENFERMERIA", [center.DayUnit, center.ResidenceUnit], "RESIDENT_TRANSFER");
+
+        var fromResidence = await GetAsync(nurse, $"/Enfermeria/Trasladar?residenteId={center.ResidenceResident}");
+        Assert.Contains("data-aviso-destino=\"CENTRO_DE_DIA\"", fromResidence);
+        Assert.Contains("La unidad de destino es de Centro de Día.", fromResidence);
+        Assert.DoesNotContain("La unidad de destino es de Residencia.", fromResidence);
+        Assert.DoesNotContain("disabled", Regex.Match(fromResidence, "<button type=\"submit\"[^>]*>Trasladar</button>").Value);
+        Assert.Contains("/js/traslado.js", fromResidence);
+
+        var fromDay = await GetAsync(nurse, $"/Enfermeria/Trasladar?residenteId={center.DayResident}");
+        Assert.Contains("data-aviso-destino=\"RESIDENCIA\"", fromDay);
+        Assert.Contains("La unidad de destino es de Residencia.", fromDay);
+        Assert.DoesNotContain("La unidad de destino es de Centro de Día.", fromDay);
+
+        // Quien no tiene ninguna unidad del otro servicio no recibe el aviso.
+        var onlyResidence = await LoginStaffAsync(center.CenterId, "ENFERMERIA", [center.ResidenceUnit], "RESIDENT_TRANSFER");
+        var form = await GetAsync(onlyResidence, $"/Enfermeria/Trasladar?residenteId={center.ResidenceResident}");
+        Assert.Contains("Unidad de destino", form);
+        Assert.DoesNotContain("data-aviso-destino", form);
+    }
+
+    [Fact]
+    public async Task Ninguna_accion_de_habitaciones_y_plazas_abre_ni_cambia_nada_en_una_unidad_de_Centro_de_Dia()
+    {
+        var center = await CreateMixedCenterAsync();
+        var roomId = Guid.NewGuid();
+        var placeId = Guid.NewGuid();
+        using (var connection = await Db.OpenAsync())
+        {
+            // Una habitación y una plaza que solo pueden venir de antes del cierre del hueco: la aplicación ya no las crea.
+            await connection.ExecuteAsync("""
+                DECLARE @cuenta UNIQUEIDENTIFIER = (SELECT cuenta_id FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ADMINISTRACION');
+                INSERT INTO dbo.habitaciones (id, centro_id, unidad_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+                VALUES (@roomId, @centerId, @dayUnit, N'Habitación antigua', 'ACTIVE', SYSUTCDATETIME(), @cuenta);
+                INSERT INTO dbo.plazas (id, centro_id, unidad_id, habitacion_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+                VALUES (@placeId, @centerId, @dayUnit, @roomId, N'Plaza antigua', 'ACTIVE', SYSUTCDATETIME(), @cuenta)
+                """, new { centerId = center.CenterId, dayUnit = center.DayUnit, roomId, placeId });
+        }
+
+        var unit = center.DayUnit.ToString();
+        var room = roomId.ToString();
+        var place = placeId.ToString();
+        var requests = new (string Action, bool IsPost, string Url, KeyValuePair<string, string>[] Fields)[]
+        {
+            ("Habitaciones", false, $"/Administracion/Habitaciones?unidadId={unit}", []),
+            ("NuevaHabitacion", true, "/Administracion/NuevaHabitacion", [new("Form.OperacionId", Guid.NewGuid().ToString()), new("Form.UnidadId", unit), new("Form.Nombre", "Otra habitación")]),
+            ("NuevaPlaza", true, "/Administracion/NuevaPlaza", [new("Form.OperacionId", Guid.NewGuid().ToString()), new("Form.UnidadId", unit), new("Form.HabitacionId", room), new("Form.Nombre", "Otra plaza")]),
+            ("NombreHabitacion", false, $"/Administracion/NombreHabitacion?unidadId={unit}&habitacionId={room}", []),
+            ("NombreHabitacion", true, "/Administracion/NombreHabitacion", [new("Form.Id", room), new("Form.UnidadId", unit), new("Form.Nombre", "Nombre cambiado")]),
+            ("NombrePlaza", false, $"/Administracion/NombrePlaza?unidadId={unit}&plazaId={place}", []),
+            ("NombrePlaza", true, "/Administracion/NombrePlaza", [new("Form.Id", place), new("Form.UnidadId", unit), new("Form.Nombre", "Nombre cambiado")]),
+            ("EstadoHabitacion", true, "/Administracion/EstadoHabitacion", [new("unidadId", unit), new("habitacionId", room), new("activa", "false")]),
+            ("EstadoPlaza", true, "/Administracion/EstadoPlaza", [new("unidadId", unit), new("plazaId", place), new("activa", "false")]),
+        };
+
+        // Una acción nueva solo de Residencia tiene que añadirse a esta lista.
+        var marked = typeof(AdministracionController).GetMethods()
+            .Where(method => method.GetCustomAttribute<SoloResidenciaAttribute>() is not null)
+            .Select(method => (method.Name, method.GetCustomAttribute<HttpPostAttribute>() is not null));
+        Assert.Equal(marked.Order(), requests.Select(request => (request.Action, request.IsPost)).Order());
+
+        foreach (var (action, isPost, url, fields) in requests)
+        {
+            var response = isPost
+                ? await center.Admin.PostAsync(url, new FormUrlEncodedContent(
+                    [new(Token, ExtractValue(await center.Admin.GetStringAsync("/Administracion/Estructura"), Token)), .. fields]))
+                : await center.Admin.GetAsync(url);
+
+            Assert.True(response.StatusCode == HttpStatusCode.Redirect, $"{action} ({(isPost ? "POST" : "GET")}): {response.StatusCode}");
+            Assert.Equal("/Administracion/Estructura", response.Headers.Location!.OriginalString);
+            Assert.Contains("Esa unidad es de Centro de Día, que no tiene habitaciones ni plazas.", await GetAsync(center.Admin, "/Administracion/Estructura"));
+        }
+
+        using var check = await Db.OpenAsync();
+        Assert.Equal("1|1|Habitación antigua|ACTIVE|Plaza antigua|ACTIVE", await check.ExecuteScalarAsync<string>("""
+            SELECT CONCAT((SELECT COUNT(*) FROM dbo.habitaciones WHERE centro_id = r.centro_id), '|', (SELECT COUNT(*) FROM dbo.plazas WHERE centro_id = r.centro_id), '|',
+                          r.nombre_visible, '|', r.estado COLLATE DATABASE_DEFAULT, '|', p.nombre_visible, '|', p.estado COLLATE DATABASE_DEFAULT)
+              FROM dbo.habitaciones r JOIN dbo.plazas p ON p.habitacion_id = r.id WHERE r.id = @roomId
+            """, new { roomId }));
+    }
+}
