@@ -15,7 +15,7 @@ Flujo: [`supervision-clinica-direccion.md`](../../flujos-clinicos/supervision-cl
   Orlando: hitos fuera de plazo. **No es un fallo:** un seguimiento de Enfermería escalado a Medicina no sale como seguimiento en el Inicio ni en la
   lista porque CJ lo confirmó así (confirmaciones de la segunda tanda, 4.3, 2026-10-10: consta como escalado); los indicadores sí lo siguen contando.
   Pruebas: `DireccionAvisosPagesTests`, `DireccionSupervisionTests` y `SupervisionPendingRulesTests`. Se prueba en la guía 4 de CJ, prueba 1 (versión
-  2026-11-28). Falta: el aviso de episodios antiguos (umbral de CJ) y lo anotado en `avisos-abiertos.md`.
+  2026-11-28). Falta: el aviso de episodios antiguos (umbral de CJ, preguntado el 2026-12-10 en `docs\pendientes-cj\avisos-y-panel-de-turno-cj.html`) y lo anotado en `avisos-abiertos.md`.
 - **Publicar comunicados a la familia antes de hora (CJ 5.3 de las confirmaciones de la segunda tanda, 2026-10-10; sin script)** — Dirección Clínica
   puede publicar un comunicado antes de su hora (`Direccion/Comunicados` + `PublicarComunicado`, `FamilyCommunicationPublicationApplicationService`),
   además de Administración. Es, con publicar una corrección o retirar un comunicado ya publicado (script `0053`, `FAMILY_COMMUNICATION_CORRECTIVE` y `FAMILY_COMMUNICATION_WITHDRAW`), la **única acción de escritura** de este perfil (el resto sigue en solo lectura). Alcance: los eventos de sus unidades y
