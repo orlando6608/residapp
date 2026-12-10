@@ -697,7 +697,7 @@
     {
       "codigo": "PLA-19",
       "pregunta": "¿Cómo consulto el panel de servicio?",
-      "palabras": ["panel de servicio", "cifras", "indicadores", "centros activos", "cuentas de personal", "imprimir"],
+      "palabras": ["panel de servicio", "cifras", "indicadores", "centros activos", "cuentas de personal", "imprimir", "accesos", "intentos fallidos", "cuentas bloqueadas", "passkey"],
       "permisos": [],
       "antes": [
         "Estar dentro con el perfil **Plataforma** (ver PLA-01)."
@@ -705,6 +705,8 @@
       "pasos": [
         { "texto": "Pulsa **Inicio** (en las migas de pan, si vienes de otra pantalla) y abre la tarjeta **Panel de servicio**.", "botones": ["Inicio", "Panel de servicio"] },
         { "texto": "Mira las cifras, la tabla de centros y el gráfico «Cuentas de personal por centro». En pantallas anchas, **Ver en tabla** añade las cuentas por perfil.", "botones": ["Ver en tabla"] },
+        { "texto": "Para ver cómo van los bloqueos y las passkeys del personal, mira las tarjetas **Cuentas bloqueadas ahora** y **Cuentas con passkey**, y la columna **Con passkey** de la tabla de centros («1 de 3»: una de las tres cuentas de personal del centro tiene alguna).", "campos": ["Cuentas bloqueadas ahora", "Cuentas con passkey", "Con passkey"] },
+        { "texto": "Al final, en **Accesos**, tienes las **Entradas correctas** y los **Intentos fallidos** de todas las cuentas, también la tuya. Al abrir salen **7 días**, día a día; con **30 días** salen por semanas, de lunes a domingo.", "campos": ["Accesos", "Entradas correctas", "Intentos fallidos", "7 días", "30 días"] },
         { "texto": "El nombre de un centro de la tabla abre su ficha. Lo que hay que atender está en «Centros» (ver PLA-18)." },
         { "texto": "Si lo necesitas en papel, pulsa **Imprimir / guardar como PDF**.", "botones": ["Imprimir / guardar como PDF"] }
       ],
@@ -712,7 +714,9 @@
         { "para": "Plataforma", "texto": "Son cifras sin nombres de personas, calculadas al abrir la pantalla: no se guarda nada." }
       ],
       "dudas": [
-        { "p": "Una cifra dice «Ahora mismo no se puede mostrar.», o una columna «Sin cargar».", "r": "No se ha podido leer: no significa que sea cero. Vuelve a abrir el panel." }
+        { "p": "Una cifra dice «Ahora mismo no se puede mostrar.», o una columna «Sin cargar».", "r": "No se ha podido leer: no significa que sea cero. Vuelve a abrir el panel." },
+        { "p": "Hay cuentas en «Cuentas bloqueadas ahora».", "r": "No hay que hacer nada: se bloquean 15 minutos tras 5 intentos fallidos y se desbloquean solas. No dice de quién son y no sale en «Requiere atención»." },
+        { "p": "«No se han podido cargar los accesos. Vuelve a intentarlo.»", "r": "No significa que no haya habido ninguno. Vuelve a abrir el panel." }
       ],
       "rutas": ["Plataforma/Panel"],
       "mensajes": [
@@ -720,7 +724,8 @@
         "No se ha podido cargar la lista de centros. Vuelve a intentarlo.",
         "No se han podido cargar las cuentas de los centros. Vuelve a intentarlo.",
         "No se han podido cargar las invitaciones de los centros. Vuelve a intentarlo.",
-        "No se han podido cargar las cuentas por centro. Vuelve a intentarlo."
+        "No se han podido cargar las cuentas por centro. Vuelve a intentarlo.",
+        "No se han podido cargar los accesos. Vuelve a intentarlo."
       ],
       "manual": { "id": "plataforma-panel", "titulo": "Requiere atención y panel de servicio" }
     }

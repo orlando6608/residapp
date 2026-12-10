@@ -84,15 +84,18 @@ public sealed class SqlPlatformDashboard(SqlConnectionFactory connections) : IPl
             center.AdministrationCanEnter, orphans[center.CenterId].ToList(), center.AdministrationOnlyShared)).ToList();
     }
 
-    public async Task<PlatformAccounts> ReadAccountsAsync(PlatformAccess access, CancellationToken ct = default)
+    /// <summary>La cuenta tiene alguna passkey registrada. De «passkeys» no se mira nada más.</summary>
+    private static string HasPasskey(string account) => $"CASE WHEN EXISTS (SELECT 1 FROM dbo.passkeys passkey WHERE passkey.cuenta_id = {account}) THEN 1 ELSE 0 END";
+
+    public async Task<PlatformAccounts> ReadAccountsAsync(PlatformAccess access, DateTime now, CancellationToken ct = default)
     {
         using var connection = await connections.OpenAsync(ct);
         await SqlPlatformCenterRepository.EnsureOperatorAsync(connection, null, access, ct);
         // «Sin unidades»: algún perfil de la cuenta en el centro no tiene ninguna unidad activa.
         using var results = await connection.QueryMultipleAsync(new CommandDefinition($"""
             {Staff}
-            SELECT account.estado AS Status, per.centro_id AS CenterId, per.sin_unidades AS WithoutUnits, COUNT(*) AS Accounts
-              FROM (SELECT scope.centro_id, scope.cuenta_id, MAX(scope.sin_unidades) AS sin_unidades
+            SELECT account.estado AS Status, per.centro_id AS CenterId, per.sin_unidades AS WithoutUnits, COUNT(*) AS Accounts, SUM(per.con_passkey) AS WithPasskey
+              FROM (SELECT scope.centro_id, scope.cuenta_id, MAX(scope.sin_unidades) AS sin_unidades, {HasPasskey("scope.cuenta_id")} AS con_passkey
                       FROM (SELECT staff.centro_id, staff.cuenta_id,
                                    CASE WHEN EXISTS (
                                             SELECT 1 FROM dbo.ambitos_perfil_unidad granted
@@ -110,12 +113,19 @@ public sealed class SqlPlatformDashboard(SqlConnectionFactory connections) : IPl
              GROUP BY centro_id, perfil_codigo;
 
             {Staff}
+            -- De «credenciales» solo se mira hasta cuándo dura el bloqueo: la tabla tiene la contraseña transformada y la clave del código del móvil.
             SELECT COUNT(*) AS Total,
                    ISNULL(SUM(CASE WHEN account.estado <> 'ACTIVE' THEN 1 ELSE 0 END), 0) AS Suspended,
-                   ISNULL(SUM(CASE WHEN per.centros >= 2 THEN 1 ELSE 0 END), 0) AS InSeveralCenters
-              FROM (SELECT cuenta_id, COUNT(DISTINCT centro_id) AS centros FROM staff GROUP BY cuenta_id) per
+                   ISNULL(SUM(CASE WHEN per.centros >= 2 THEN 1 ELSE 0 END), 0) AS InSeveralCenters,
+                   ISNULL(SUM(per.bloqueada), 0) AS Locked,
+                   ISNULL(SUM(per.con_passkey), 0) AS WithPasskey
+              FROM (SELECT grouped.cuenta_id, grouped.centros, {HasPasskey("grouped.cuenta_id")} AS con_passkey,
+                           CASE WHEN EXISTS (SELECT 1 FROM dbo.credenciales credential
+                                              WHERE credential.cuenta_id = grouped.cuenta_id AND credential.bloqueada_hasta > @Now)
+                                THEN 1 ELSE 0 END AS bloqueada
+                      FROM (SELECT cuenta_id, COUNT(DISTINCT centro_id) AS centros FROM staff GROUP BY cuenta_id) grouped) per
               JOIN dbo.cuentas account ON account.id = per.cuenta_id;
-            """, new { PlatformCenterId = PlatformCenter.Id }, cancellationToken: ct));
+            """, new { PlatformCenterId = PlatformCenter.Id, Now = new DateTimeOffset(DateTime.SpecifyKind(now, DateTimeKind.Utc)) }, cancellationToken: ct));
 
         var buckets = (await results.ReadAsync<BucketRow>()).ToLookup(row => row.CenterId);
         var profiles = (await results.ReadAsync<ProfileRow>()).ToLookup(row => row.CenterId);
@@ -125,9 +135,34 @@ public sealed class SqlPlatformDashboard(SqlConnectionFactory connections) : IPl
             group.Where(row => row.Status == "ACTIVE" && row.WithoutUnits == 0).Sum(row => row.Accounts),
             group.Where(row => row.Status != "ACTIVE").Sum(row => row.Accounts),
             group.Where(row => row.Status == "ACTIVE" && row.WithoutUnits == 1).Sum(row => row.Accounts),
-            profiles[group.Key].ToDictionary(row => EnumCode.ParseCode<SystemProfile>(row.Profile), row => row.Accounts))).ToList();
-        return new PlatformAccounts(totals.Total, totals.Suspended, totals.InSeveralCenters, centers);
+            profiles[group.Key].ToDictionary(row => EnumCode.ParseCode<SystemProfile>(row.Profile), row => row.Accounts),
+            group.Sum(row => row.WithPasskey))).ToList();
+        return new PlatformAccounts(totals.Total, totals.Suspended, totals.InSeveralCenters, centers, totals.Locked, totals.WithPasskey);
     }
+
+    public async Task<IReadOnlyList<PlatformAccessCount>> ReadAccessCountsAsync(PlatformAccess access, DateOnly from, DateOnly to, CancellationToken ct = default)
+    {
+        using var connection = await connections.OpenAsync(ct);
+        await SqlPlatformCenterRepository.EnsureOperatorAsync(connection, null, access, ct);
+        // Solo el día, el tipo y cuántos: ni la cuenta ni la dirección salen de la base. «eventos_acceso» no guarda el centro y no se cruza con los ámbitos.
+        // NOLOCK, como el resto de lecturas de esta tabla: contar no puede frenar a quien está entrando.
+        var rows = await connection.QueryAsync<AccessRow>(new CommandDefinition("""
+            SELECT item.dia AS Day, item.tipo AS Type, COUNT(*) AS Events
+              FROM (SELECT CAST(CAST(ocurrido_en AS DATETIMEOFFSET) AT TIME ZONE 'Romance Standard Time' AS DATE) AS dia, tipo
+                      FROM dbo.eventos_acceso WITH (NOLOCK)
+                     WHERE ocurrido_en >= @FromUtc AND ocurrido_en < @ToUtc AND tipo IN @Types) item
+             GROUP BY item.dia, item.tipo
+             ORDER BY item.dia;
+            """, new
+        {
+            FromUtc = MidnightUtc(from),
+            ToUtc = MidnightUtc(to.AddDays(1)),
+            Types = PlatformAccessTypes.Entries.Concat(PlatformAccessTypes.Failures).Select(type => type.ToCode()).ToArray(),
+        }, cancellationToken: ct));
+        return rows.Select(row => new PlatformAccessCount(DateOnly.FromDateTime(row.Day), EnumCode.ParseCode<AccessEventType>(row.Type), row.Events)).ToList();
+    }
+
+    private static DateTime MidnightUtc(DateOnly day) => TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), CenterTime.Madrid);
 
     public async Task<PlatformInvitations> ReadInvitationsAsync(PlatformAccess access, DateTime now, CancellationToken ct = default)
     {
@@ -188,11 +223,13 @@ public sealed class SqlPlatformDashboard(SqlConnectionFactory connections) : IPl
 
     private sealed record OrphanRow(Guid CenterId, string Name);
 
-    private sealed record BucketRow(string Status, Guid CenterId, int WithoutUnits, int Accounts);
+    private sealed record BucketRow(string Status, Guid CenterId, int WithoutUnits, int Accounts, int WithPasskey);
 
     private sealed record ProfileRow(Guid CenterId, string Profile, int Accounts);
 
-    private sealed record TotalsRow(int Total, int Suspended, int InSeveralCenters);
+    private sealed record TotalsRow(int Total, int Suspended, int InSeveralCenters, int Locked, int WithPasskey);
+
+    private sealed record AccessRow(DateTime Day, string Type, int Events);
 
     private sealed record InvitationRow(Guid CenterId, int Pending, int Expired, int ExpiredAdministration);
 

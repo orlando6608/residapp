@@ -96,6 +96,15 @@ public class PlataformaPanelTests
         VALUES (@accountId, N'hash-de-prueba', CASE WHEN @mobileCode = 1 THEN N'CLAVEDEPRUEBA' END, @mobileCode, SYSUTCDATETIME())
         """, new { accountId, mobileCode });
 
+    private static Task LockAsync(Guid accountId, DateTime until) => ExecuteAsync("""
+        INSERT INTO dbo.credenciales (cuenta_id, bloqueada_hasta, actualizada_en) VALUES (@accountId, @until, SYSUTCDATETIME())
+        """, new { accountId, until = new DateTimeOffset(until) });
+
+    private static Task AddPasskeyAsync(Guid accountId) => ExecuteAsync("""
+        INSERT INTO dbo.passkeys (credencial_id, cuenta_id, clave_publica, creada_en, verificada, copia_posible, copiada)
+        VALUES (@id, @accountId, 0x01, SYSUTCDATETIME(), 1, 0, 0)
+        """, new { accountId, id = Guid.NewGuid().ToByteArray() });
+
     private static async Task<Guid> AddUnitAsync(Guid centerId, string name)
     {
         var unitId = Guid.NewGuid();
@@ -260,7 +269,7 @@ public class PlataformaPanelTests
         // La enfermera trabaja además en otro centro.
         await AddScopeAsync(nurse.AccountId, Guid.NewGuid(), other.CenterId, "ENFERMERIA", other.UnitId);
 
-        var accounts = await Reader().ReadAccountsAsync(op.Access);
+        var accounts = await Reader().ReadAccountsAsync(op.Access, DateTime.UtcNow);
         var row = accounts.Centers.Single(c => c.CenterId.Value == center.CenterId);
 
         // Activas: la Administración del alta y la enfermera. Sin unidades: la de Medicina y quien tiene un perfil sin ella. Suspendida: el auxiliar. Ni la familia ni el perfil retirado.
@@ -331,6 +340,92 @@ public class PlataformaPanelTests
     }
 
     [Fact]
+    public async Task Las_cuentas_bloqueadas_y_las_passkeys_son_solo_de_personal_y_el_bloqueo_pasado_no_cuenta()
+    {
+        var op = await CreateOperatorAsync();
+        var center = await DayCenterFixture.CreateAsync(CenterServiceType.CentroDeDia);
+        // Una hora muy adelantada: solo siguen vigentes los bloqueos de esta prueba, aunque otras bloqueen cuentas a la vez.
+        var now = new DateTime(2200, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var before = (await Reader().ReadAccountsAsync(op.Access, now)).Locked;
+        var nurse = await AddAccountAsync(center.CenterId, "ENFERMERIA", center.UnitId);
+        var medic = await AddAccountAsync(center.CenterId, "MEDICINA", center.UnitId);
+        var family = await AddAccountAsync(center.CenterId, "FAMILIAR");
+
+        await LockAsync(nurse.AccountId, now.AddMinutes(15));
+        await LockAsync(medic.AccountId, now.AddMinutes(-1));
+        await LockAsync(family.AccountId, now.AddMinutes(15));
+        // Plataforma no es personal de un centro, y quien trabaja en dos centros cuenta una vez.
+        await LockAsync(op.Access.AccountId.Value, now.AddMinutes(15));
+        var other = await DayCenterFixture.CreateAsync(CenterServiceType.Residencia);
+        await AddScopeAsync(nurse.AccountId, Guid.NewGuid(), other.CenterId, "ENFERMERIA", other.UnitId);
+        // Dos passkeys de la misma persona cuentan una cuenta.
+        await AddPasskeyAsync(nurse.AccountId);
+        await AddPasskeyAsync(nurse.AccountId);
+        await AddPasskeyAsync(family.AccountId);
+        var accounts = await Reader().ReadAccountsAsync(op.Access, now);
+
+        Assert.Equal(before + 1, accounts.Locked);
+        Assert.Equal(1, accounts.Centers.Single(c => c.CenterId.Value == center.CenterId).WithPasskey);
+        Assert.True(accounts.WithPasskey >= 1);
+    }
+
+    // «cambioDeDia»: la hora UTC en la que en Madrid empieza el día siguiente, en verano y en invierno.
+    [Theory]
+    [InlineData(7, 22)]
+    [InlineData(1, 23)]
+    public async Task Los_accesos_se_cuentan_por_dia_de_la_peninsula_y_tipo_sin_bloqueos_ni_otros_eventos(int month, int cambioDeDia)
+    {
+        var op = await CreateOperatorAsync();
+        var sessionId = Guid.NewGuid();
+        await ExecuteAsync("""
+            INSERT INTO dbo.sesiones (id, cuenta_id, creada_en, caduca_en, ultima_actividad_en)
+            VALUES (@sessionId, @account, SYSUTCDATETIME(), DATEADD(HOUR, 1, SYSUTCDATETIME()), SYSUTCDATETIME())
+            """, new { sessionId, account = op.Access.AccountId.Value });
+        var log = new SqlAccessEventLog(TestDatabase.ConnectionFactory);
+        // Un día al azar: los eventos no se pueden borrar y se acumulan entre ejecuciones, así que se mira la diferencia.
+        var day = new DateOnly(1998 + Random.Shared.Next(20), month, 3 + Random.Shared.Next(25));
+        DateTime At(DateOnly date, int hour, int minute = 0) => date.ToDateTime(new TimeOnly(hour, minute), DateTimeKind.Utc);
+        Task RecordAsync(AccessEventType type, DateTime at) => log.RecordAsync(type, op.Access.AccountId, sessionId, "203.0.113.7", at);
+        async Task<Dictionary<(DateOnly, AccessEventType), int>> CountsAsync() =>
+            (await Reader().ReadAccessCountsAsync(op.Access, day, day.AddDays(1))).ToDictionary(c => (c.Day, c.Type), c => c.Count);
+        var before = await CountsAsync();
+
+        foreach (var type in new[]
+                 {
+                     AccessEventType.Entrada, AccessEventType.EntradaPasskey, AccessEventType.ContrasenaFallida, AccessEventType.SegundoFactorFallido,
+                     AccessEventType.PasskeyFallida, AccessEventType.InvitacionNoValida, AccessEventType.Bloqueo, AccessEventType.SesionCerrada,
+                 })
+        {
+            await RecordAsync(type, At(day, 10));
+        }
+
+        await RecordAsync(AccessEventType.ContrasenaFallida, At(day.AddDays(-1), cambioDeDia - 1, 59));
+        await RecordAsync(AccessEventType.ContrasenaFallida, At(day.AddDays(-1), cambioDeDia));
+        await RecordAsync(AccessEventType.Entrada, At(day, cambioDeDia));
+        // Ya es en Madrid el día de después del último pedido.
+        await RecordAsync(AccessEventType.Entrada, At(day.AddDays(1), cambioDeDia));
+        // Un intento sin cuenta (un usuario que no existe) también cuenta.
+        await log.RecordAsync(AccessEventType.InvitacionNoValida, null, null, "203.0.113.7", At(day, 11));
+        var added = (await CountsAsync())
+            .Select(c => (c.Key, Count: c.Value - before.GetValueOrDefault(c.Key)))
+            .Where(c => c.Count != 0)
+            .ToDictionary(c => c.Key, c => c.Count);
+
+        Assert.Equal(
+            new Dictionary<(DateOnly, AccessEventType), int>
+            {
+                [(day, AccessEventType.Entrada)] = 1,
+                [(day, AccessEventType.EntradaPasskey)] = 1,
+                [(day, AccessEventType.ContrasenaFallida)] = 2,
+                [(day, AccessEventType.SegundoFactorFallido)] = 1,
+                [(day, AccessEventType.PasskeyFallida)] = 1,
+                [(day, AccessEventType.InvitacionNoValida)] = 2,
+                [(day.AddDays(1), AccessEventType.Entrada)] = 1,
+            }.OrderBy(c => c.Key).ToList(),
+            added.OrderBy(c => c.Key).ToList());
+    }
+
+    [Fact]
     public async Task Solo_Plataforma_lee_el_panel()
     {
         var center = await DayCenterFixture.CreateAsync(CenterServiceType.CentroDeDia);
@@ -342,8 +437,9 @@ public class PlataformaPanelTests
         var centers = await asAdministration.ReadCentersAsync(forged);
         var accounts = await asAdministration.ReadAccountsAsync(forged);
         var invitations = await asAdministration.ReadInvitationsAsync(forged);
+        var accesses = await asAdministration.ReadAccessCountsAsync(forged, new DateOnly(2026, 12, 4), new DateOnly(2026, 12, 10));
 
-        Assert.All(new[] { centers.Error, accounts.Error, invitations.Error }, error => Assert.Equal(ApplicationFailureCode.AccessDenied, error!.Code));
+        Assert.All(new[] { centers.Error, accounts.Error, invitations.Error, accesses.Error }, error => Assert.Equal(ApplicationFailureCode.AccessDenied, error!.Code));
         // Y con el ámbito de Plataforma de otra cuenta, tampoco.
         Assert.False((await asAdministration.ReadCentersAsync(op.Query)).Ok);
         Assert.True((await Service(op.Subject).ReadCentersAsync(op.Query)).Ok);

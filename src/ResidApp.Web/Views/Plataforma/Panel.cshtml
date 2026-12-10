@@ -62,6 +62,7 @@ else
                 Center = center,
                 Units = PlatformPanelDisplay.ActiveUnits(center),
                 Accounts = Model.Accounts is { } accounts ? PlatformPanelDisplay.Accounts(accounts, center.CenterId) : "Sin cargar",
+                Passkeys = Model.Accounts is { } counted ? PlatformPanelDisplay.Passkeys(counted, center.CenterId) : "Sin cargar",
                 Invitations = Model.Invitations is { } invitations ? PlatformPanelDisplay.Invitations(invitations, center.CenterId) : "Sin cargar",
                 Entry = center.AdministrationCanEnter ? "Puede entrar" : "No puede entrar",
             }).ToList();
@@ -82,6 +83,7 @@ else
                         <dl class="row small mb-0 mt-2">
                             <dt class="col-5">Unidades activas</dt><dd class="col-7">@row.Units</dd>
                             <dt class="col-5">Cuentas de personal</dt><dd class="col-7">@row.Accounts</dd>
+                            <dt class="col-5">Con passkey</dt><dd class="col-7">@row.Passkeys</dd>
                             <dt class="col-5">Invitaciones sin usar</dt><dd class="col-7">@row.Invitations</dd>
                             <dt class="col-5">Administración</dt><dd class="col-7">@row.Entry</dd>
                         </dl>
@@ -97,6 +99,7 @@ else
                             <th scope="col">Servicios</th>
                             <th scope="col">Unidades activas</th>
                             <th scope="col">Cuentas de personal</th>
+                            <th scope="col">Con passkey</th>
                             <th scope="col">Invitaciones sin usar</th>
                             <th scope="col">Administración</th>
                         </tr>
@@ -115,6 +118,7 @@ else
                                 <td><partial name="_EtiquetaServiciosDelCentro" model="row.Center.Services" /></td>
                                 <td>@row.Units</td>
                                 <td>@row.Accounts</td>
+                                <td>@row.Passkeys</td>
                                 <td>@row.Invitations</td>
                                 <td>@row.Entry</td>
                             </tr>
@@ -143,6 +147,36 @@ else
             else
             {
                 <partial name="_GraficoBarras" model="PlatformPanelDisplay.AccountsByCenter(chartCenters, chartAccounts)" />
+            }
+        </div>
+    </section>
+
+    <section class="card mb-3 grafico-bloque" aria-labelledby="accesos">
+        <div class="card-body">
+            <h2 class="h5 card-title" id="accesos">Accesos</h2>
+            <p class="small text-body-secondary">
+                De todas las cuentas, también las de familias y las de Plataforma, por días de la península. Entrada correcta: con contraseña y código, o con passkey.
+                Intento fallido: una contraseña, un código, una passkey o una invitación que no se han aceptado; los que se rechazan por llegar demasiados desde la misma dirección no se anotan ni se cuentan.
+                No se enseña de qué cuenta, centro ni dirección es ninguno.
+            </p>
+            <nav aria-label="Periodo de los accesos" class="mb-3 d-print-none">
+                <div class="btn-group">
+                    @foreach (var range in PlatformPanelDisplay.AccessRanges)
+                    {
+                        var selected = range == Model.Period.Range;
+                        <a asp-action="Panel" asp-route-periodo="@AdministrationPanelDisplay.Code(range)" asp-fragment="accesos" aria-current="@(selected ? "page" : null)"
+                           class="btn btn-lg @(selected ? "btn-primary" : "btn-outline-primary")">@AdministrationPanelDisplay.Name(range)</a>
+                    }
+                </div>
+            </nav>
+            <p class="fw-semibold">Periodo del @Model.Period.From.ToString("dd/MM/yyyy") al @Model.Period.Today.ToString("dd/MM/yyyy").</p>
+            @if (Model.Access is not { } access)
+            {
+                <p class="text-body-secondary mb-0">No se han podido cargar los accesos. Vuelve a intentarlo.</p>
+            }
+            else
+            {
+                <partial name="_GraficoBarras" model="PlatformPanelDisplay.Accesses(Model.Period, access)" />
             }
         </div>
     </section>

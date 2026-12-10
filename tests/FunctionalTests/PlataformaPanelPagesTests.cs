@@ -154,6 +154,7 @@ public class PlataformaPanelPagesTests(ResidentsFlowTests.WebAppFactory factory)
     [InlineData("centros")]
     [InlineData("cuentas")]
     [InlineData("invitaciones")]
+    [InlineData("accesos")]
     public async Task SiUnaLecturaFalla_SeDice_YNoSeEnsenaComoSiNoHubiera(string read)
     {
         var center = await SeedCenterAsync();
@@ -165,7 +166,7 @@ public class PlataformaPanelPagesTests(ResidentsFlowTests.WebAppFactory factory)
         var panel = await MainAsync(client, "/Plataforma/Panel");
 
         // Los avisos usan los centros y las invitaciones: sin una de las dos, no se puede decir «nada pendiente».
-        if (read == "cuentas")
+        if (read is "cuentas" or "accesos")
         {
             Assert.DoesNotContain("No se ha podido cargar todo lo que requiere atención.", centers);
         }
@@ -188,9 +189,19 @@ public class PlataformaPanelPagesTests(ResidentsFlowTests.WebAppFactory factory)
                 Assert.Contains("No se han podido cargar las cuentas de los centros. Vuelve a intentarlo.", panel);
                 Assert.Contains("No se han podido cargar las cuentas por centro. Vuelve a intentarlo.", panel);
                 Assert.Contains("Ahora mismo no se puede mostrar.", panel);
-                Assert.Contains("Sin cargar", RowOf(panel, center.Name));
+                // Las dos columnas que salen de las cuentas (cuentas y «Con passkey») y las cuatro tarjetas: ninguna enseña una cifra.
+                Assert.Equal(2, Regex.Matches(RowOf(panel, center.Name), "Sin cargar").Count);
+                Assert.Equal(4, Regex.Matches(panel, "Ahora mismo no se puede mostrar.").Count);
                 Assert.DoesNotContain("activa ·", panel);
+                Assert.DoesNotContain("activas ·", panel);
                 Assert.DoesNotContain("No hay cuentas de personal", panel);
+                Assert.DoesNotContain("Se bloquean 15 minutos", panel);
+                Assert.DoesNotContain("0 de ", panel);
+                break;
+            case "accesos":
+                Assert.Contains("No se han podido cargar los accesos. Vuelve a intentarlo.", panel);
+                Assert.DoesNotContain("No hay datos en este periodo.", panel);
+                Assert.DoesNotContain("Entradas e intentos fallidos", panel);
                 break;
             default:
                 Assert.Contains("No se han podido cargar las invitaciones de los centros. Vuelve a intentarlo.", panel);
@@ -208,8 +219,11 @@ public class PlataformaPanelPagesTests(ResidentsFlowTests.WebAppFactory factory)
         public Task<IReadOnlyList<PlatformCenterFigures>> ReadCentersAsync(PlatformAccess access, CancellationToken ct = default) =>
             read == "centros" ? throw Failure() : inner.ReadCentersAsync(access, ct);
 
-        public Task<PlatformAccounts> ReadAccountsAsync(PlatformAccess access, CancellationToken ct = default) =>
-            read == "cuentas" ? throw Failure() : inner.ReadAccountsAsync(access, ct);
+        public Task<PlatformAccounts> ReadAccountsAsync(PlatformAccess access, DateTime now, CancellationToken ct = default) =>
+            read == "cuentas" ? throw Failure() : inner.ReadAccountsAsync(access, now, ct);
+
+        public Task<IReadOnlyList<PlatformAccessCount>> ReadAccessCountsAsync(PlatformAccess access, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+            read == "accesos" ? throw Failure() : inner.ReadAccessCountsAsync(access, from, to, ct);
 
         public Task<PlatformInvitations> ReadInvitationsAsync(PlatformAccess access, DateTime now, CancellationToken ct = default) =>
             read == "invitaciones" ? throw Failure() : inner.ReadInvitationsAsync(access, now, ct);
@@ -304,7 +318,7 @@ public class PlataformaPanelPagesTests(ResidentsFlowTests.WebAppFactory factory)
                 Created("A", 29, true, new PlatformUnitCount(CenterServiceType.Residencia, true, 2), new PlatformUnitCount(CenterServiceType.CentroDeDia, true, 1)),
                 Created("B", 30, true, new PlatformUnitCount(CenterServiceType.Residencia, false, 4)),
                 Created("C", 31, false),
-            ], null, null);
+            ], null, null, DashboardPeriod.At(DashboardRange.SieteDias, now, CenterTime.Madrid), null);
 
         var cards = PlatformPanelDisplay.Cards(model).ToDictionary(c => c.Title);
 
@@ -315,13 +329,104 @@ public class PlataformaPanelPagesTests(ResidentsFlowTests.WebAppFactory factory)
         Assert.Equal(["De Residencia: 2", "De Centro de Día: 1", "Inactivas, aparte: 4"], cards["Unidades activas"].Details);
     }
 
+    [Fact]
+    public async Task ElPanel_EnsenaLosAccesosDe7O30Dias_LasCuentasBloqueadas_YLasPasskeys()
+    {
+        var center = await SeedCenterAsync();
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("INSERT INTO dbo.eventos_acceso (id, ocurrido_en, tipo, ip) VALUES (NEWID(), SYSUTCDATETIME(), 'CONTRASENA_FALLIDA', N'203.0.113.9')");
+        }
+
+        var client = await EnterAsync(factory, await SeedOperatorAsync());
+
+        var week = await MainAsync(client, "/Plataforma/Panel");
+        var month = await MainAsync(client, "/Plataforma/Panel?periodo=30d");
+
+        foreach (var text in new[]
+                 {
+                     "Accesos", "Entradas correctas", "Intentos fallidos", "también las de familias y las de Plataforma", "Cuentas bloqueadas ahora",
+                     "Cuentas con passkey", "Con passkey",
+                 })
+        {
+            Assert.Contains(text, week);
+        }
+
+        Assert.Contains("0 de 1", RowOf(week, center.Name));
+        static string Selected(string page) =>
+            Regex.Matches(page, "<a\\s[^>]*aria-current=\"page\"[^>]*>").Select(m => m.Value).Single(a => a.Contains("periodo="));
+        Assert.Contains("href=\"/Plataforma/Panel?periodo=7d#accesos\"", Selected(week));
+        Assert.Contains("href=\"/Plataforma/Panel?periodo=30d#accesos\"", Selected(month));
+        Assert.Contains(">Día</th>", week);
+        Assert.Contains(">Semana</th>", month);
+        // El panel no enseña de quién ni desde dónde.
+        Assert.DoesNotContain("203.0.113.9", week + month);
+
+        // Un fallo de ahora suma en el último tramo, el de hoy.
+        static int FailuresToday(string page) => int.Parse(Regex.Matches(page, "Entradas \\d+ · Fallidos (\\d+)").Last().Groups[1].Value);
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("INSERT INTO dbo.eventos_acceso (id, ocurrido_en, tipo) VALUES (NEWID(), SYSUTCDATETIME(), 'CONTRASENA_FALLIDA')");
+        }
+
+        Assert.True(FailuresToday(await MainAsync(client, "/Plataforma/Panel")) >= FailuresToday(week) + 1);
+
+        // No hay 12 meses: pedirlos abre 7 días.
+        var year = await MainAsync(client, "/Plataforma/Panel?periodo=12m");
+        Assert.Contains("href=\"/Plataforma/Panel?periodo=7d#accesos\"", Selected(year));
+        Assert.DoesNotContain("12 meses", year);
+    }
+
+    [Fact]
+    public void LasTarjetasDeBloqueadasYPasskeys_EnsenanSuCifra_YElDenominadorSumaTodasLasCuentasDelCentro()
+    {
+        var center = CenterId.From(Guid.NewGuid());
+        var now = new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+        var accounts = new PlatformAccounts(10, 2, 1, [new PlatformCenterAccounts(center, 5, 2, 1, new Dictionary<SystemProfile, int>(), 4)], 3, 6);
+        var model = new PlatformPanelViewModel(now.UtcDateTime, now, [], accounts, null, DashboardPeriod.At(DashboardRange.SieteDias, now, CenterTime.Madrid), null);
+
+        var cards = PlatformPanelDisplay.Cards(model).ToDictionary(c => c.Title);
+
+        Assert.Equal("3", cards["Cuentas bloqueadas ahora"].Value);
+        Assert.Equal("6", cards["Cuentas con passkey"].Value);
+        Assert.Equal(["De 10 cuentas de personal"], cards["Cuentas con passkey"].Details);
+        Assert.Equal("4 de 8", PlatformPanelDisplay.Passkeys(accounts, center));
+    }
+
+    [Fact]
+    public void LosAccesos_SeSumanPorSemanaEnElPeriodoLargo_SinContarLoQueQuedaFuera()
+    {
+        // 10/12/2026 es jueves: los 30 días empiezan el 11/11 (miércoles) y el último tramo va del lunes 7 al jueves 10.
+        var period = DashboardPeriod.At(DashboardRange.TreintaDias, new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero), CenterTime.Madrid);
+
+        var chart = PlatformPanelDisplay.Accesses(period,
+        [
+            new(new DateOnly(2026, 11, 10), AccessEventType.Entrada, 100),
+            new(new DateOnly(2026, 11, 11), AccessEventType.Entrada, 2),
+            new(new DateOnly(2026, 12, 7), AccessEventType.Entrada, 3),
+            new(new DateOnly(2026, 12, 10), AccessEventType.EntradaPasskey, 4),
+            new(new DateOnly(2026, 12, 10), AccessEventType.ContrasenaFallida, 1),
+            new(new DateOnly(2026, 12, 10), AccessEventType.InvitacionNoValida, 5),
+        ]);
+
+        Assert.Equal("11/11 a 15/11", chart.Rows[0].Label);
+        Assert.Equal([2, 0], chart.Rows[0].Values);
+        Assert.Equal("07/12 a 10/12", chart.Rows[^1].Label);
+        Assert.Equal([7, 6], chart.Rows[^1].Values);
+        Assert.Equal("Entradas 7 · Fallidos 6", chart.Rows[^1].Text);
+        Assert.Equal(9, chart.Rows.Sum(r => r.Values[0]));
+    }
+
     private sealed class Nothing : IPlatformDashboardReader
     {
         public Task<IReadOnlyList<PlatformCenterFigures>> ReadCentersAsync(PlatformAccess access, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<PlatformCenterFigures>>([]);
 
-        public Task<PlatformAccounts> ReadAccountsAsync(PlatformAccess access, CancellationToken ct = default) =>
-            Task.FromResult(new PlatformAccounts(0, 0, 0, []));
+        public Task<PlatformAccounts> ReadAccountsAsync(PlatformAccess access, DateTime now, CancellationToken ct = default) =>
+            Task.FromResult(new PlatformAccounts(0, 0, 0, [], 0, 0));
+
+        public Task<IReadOnlyList<PlatformAccessCount>> ReadAccessCountsAsync(PlatformAccess access, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<PlatformAccessCount>>([]);
 
         public Task<PlatformInvitations> ReadInvitationsAsync(PlatformAccess access, DateTime now, CancellationToken ct = default) =>
             Task.FromResult(new PlatformInvitations([], 0, 0, 0));

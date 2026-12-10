@@ -135,3 +135,15 @@ Por orden de importancia:
 Leído: la especificación entera; `modulos-opcionales-lectura-dpo.md`; `0062` (cabecera y tabla); `0091:1-120`; `0008:58-71`; `0006` (líneas de Plataforma); `ISupervisionDirectory.cs:140-219`; `Bajas.cshtml:57`; `0041` (motivos); `CoberturaRlsTests.cs` (líneas de tres tablas); búsquedas en `Privacy.cshtml` y `src/` (caché). No leído: el código de los avisos y de «Requiere atención», el de Calidad de proceso, ni `directrices-pwa-movil.md`. No he consultado fuentes externas hoy.
 
 **Soy una segunda lectura, no un DPO designado ni un abogado.** Todo lo anterior lo valida una persona antes de usarlo.
+
+## 6. Segunda entrega del panel de Plataforma, construida (2026-12-10)
+
+**BORRADOR. Lectura del agente `dpo-residapp` sobre lo construido; la valida una persona.**
+
+**Admisible con datos de prueba.** Cumple el apartado 2 en lo comprobado: solo día, tipo y número; sin cruce por centro; periodos de 7 y 30 días; etiquetas neutras; de `credenciales` solo se mira hasta cuándo dura el bloqueo.
+
+- **Familias en los accesos** (decisión de Orlando): dentro de las condiciones. La propuesta de «solo personal» era para las cuentas por perfil y centro, y se sigue cumpliendo. No resuelve la base jurídica de los datos de familiares ni permite usar la cifra para otra cosa. Con un solo centro, la cifra global es la de ese centro.
+- **Bloqueadas y passkeys:** recuentos de personal, admisibles. «1 de 1» en un centro pequeño revela un ajuste de seguridad de una persona; tolerable para quien administra esas cuentas y solo con fines de seguridad.
+- **En lo que no se cumple lo pedido:** no hay cifra mínima ni agrupación por semana en «7 días», y la cifra del día en curso deja ver, con pocos usuarios, cuándo ha entrado alguien. Con datos de prueba, sin condición; antes de datos reales, `antes-de-datos-reales.md`, apartado 21.
+- **Suposición por confirmar:** de las cuentas de Plataforma, ResidApp es responsable (art. 30.1), no encargada.
+- **Fuera de esta entrega:** el apartado 4 del aviso de privacidad no dice que Plataforma ve la estructura y las Administraciones de cada centro, aunque `antes-de-datos-reales.md` (apartado 9) lo pide.

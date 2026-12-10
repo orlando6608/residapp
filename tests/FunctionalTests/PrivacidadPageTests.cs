@@ -34,6 +34,16 @@ public class PrivacidadPageTests : IClassFixture<ResidentsFlowTests.WebAppFactor
     }
 
     [Fact]
+    public async Task Privacidad_DiceQueLosAccesosSeCuentanEnCifrasDelServicio()
+    {
+        var html = WebUtility.HtmlDecode(await _factory.CreateClient().GetStringAsync("/Home/Privacy"));
+
+        Assert.Contains("Tus entradas e intentos fallidos se cuentan", html);
+        Assert.Contains("Cifras del servicio:", html);
+        Assert.Contains("aunque no tengas cuenta, y entra en el recuento de intentos fallidos", html);
+    }
+
+    [Fact]
     public async Task Privacidad_ListaTodasLasCookiesDeLaAplicacion()
     {
         var html = await _factory.CreateClient().GetStringAsync("/Home/Privacy");
