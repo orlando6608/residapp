@@ -10,7 +10,6 @@ Cada historia sigue el formato "Como [perfil], quiero..., para...", e incluye cr
 
 - **[CJ n.n]**: lo contestó CJ en `estancia-temporal-residencia-cj` (2026-12-04), con ese número de pregunta.
 - **[Pendiente CJ]**: falta que CJ lo diga. No se inventa ni se da por criterio.
-- **[Por decidir]**: falta una decisión de Orlando.
 
 El resto lo fija el ADR 0020, cuyas decisiones son de Orlando salvo las que el propio ADR marca como propuesta de protección de datos o de ingeniería.
 
@@ -148,7 +147,7 @@ Criterios de aceptación:
 - El filtro nunca va en una dirección junto al identificador de una persona: «Volver a la lista» vuelve sin filtrar.
 - «Ubicación pendiente», el rótulo «Sin habitación asignada» y la ocupación del Panel solo cuentan para unidades de Residencia. «Residentes activos» cuenta a todos.
 - Las listas ordenadas por urgencia (prioritarios, escalados, seguimientos, para cerrar, protocolos e indicaciones) no se separan ni se filtran, pero **cada fila dice el servicio**, junto a la unidad y solo si mi ámbito tiene los dos (Orlando, 2026-12-04 y confirmado el 2026-12-09). **Sin construir todavía.** La lista de Auxiliar sigue como estaba y las de Dirección no cambian.
-- **[Por decidir]** Qué servicio dice una fila de un episodio cerrado: protección de datos propone el de **la unidad que muestra la fila**, no el de la unidad actual de la persona, para no contar dónde está ahora a quien solo tiene la unidad de origen. En un episodio abierto coinciden.
+- Ese servicio es el de **la unidad que muestra la fila**, no el de la unidad actual de la persona (Orlando, 2026-12-10, a propuesta de protección de datos): en un episodio cerrado, quien solo tiene la unidad de origen no se entera de dónde está ahora. En un episodio abierto coinciden.
 - Si no se puede saber el servicio, la lista sale igual, dice qué falta (el filtro y la etiqueta) y no supone ninguno. **Hoy el aviso de «Residentes» solo nombra el filtro: por corregir.**
 - Las demás listas que filtran por unidad (cambios ordinarios de Enfermería, pendientes de Dirección) no llevan el filtro «Servicio» (Orlando, 2026-12-09).
 
@@ -183,7 +182,6 @@ Códigos de origen: ADR 0020 (puntos 18 y 20).
 ## Lo que queda abierto
 
 - **[Pendiente CJ]** Ver la asistencia anterior desde la residencia (historia 6) y el margen de partida de un Centro de Día (historia 8).
-- **[Por decidir]** El servicio de las filas de episodios cerrados en las listas por urgencia (historia 9).
 - **Texto por ajustar:** el aviso de Plataforma al dar de baja un servicio todavía dice «mientras haya algo anotado» (historia 7).
 - **Decidido y sin construir:** la hora de partida 17:30 (historia 8) y el servicio de cada fila en las listas por urgencia (historia 9).
 - La persona experta (DPO real o abogado) tiene pendientes las puertas del ADR 0020, «Asuntos abiertos», entre ellas desde cuándo se cuenta el plazo de lo anotado en la etapa de día.
