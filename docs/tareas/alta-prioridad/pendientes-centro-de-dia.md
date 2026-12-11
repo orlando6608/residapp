@@ -251,15 +251,12 @@ Sustituye a las listas «sin decidir» de B2, B3a y B3b y a lo que la revisión 
 
 **Por construir o decidir**
 
-5. Marca «anterior al `0126`» en el historial de Plataforma: el ADR la da por incluida en el `0127` y la pide el DPO (condición 8.3), pero **no está construida**.
 6. En una Residencia sin Centro de Día, si falla la lectura de la asistencia, el Inicio dice «No se ha podido comprobar si el centro conserva asistencia…»: decidir si es correcto o basta el aviso general.
-7. Una petición mal formada al guardar el horario por servicio muestra «Otra persona ha cambiado el horario o los servicios…», que no es lo que ha pasado.
-8. Al guardar un alta, un reingreso o un traslado no se comprueba el servicio de la unidad: un envío preparado a mano con una habitación o plaza antigua de una unidad de Centro de Día se aceptaría (las pantallas no la ofrecen).
+8. Una habitación o cama en una unidad de Centro de Día se rechaza en la aplicación (alta, reingreso y traslado, desde el 2026-12-11), pero la base de datos no lo comprueba. Cerrarlo también allí pide un script: sin decidir.
 
 **Pruebas que faltan**
 
 11. Solo consulta: lo anotado antes de la baja se lee; Dirección y Plataforma no entran; si falla la lista del día, se dice.
-12. Servicios y unidades de Plataforma: rechazo a un perfil equivocado con sesión real y formulario válido, y a otro centro al enviar el formulario. La prueba actual envía sin sesión ni código antifalsificación, así que podría pasar aunque faltara el permiso (sospecha, sin comprobar).
 13. Una unidad creada por Plataforma no la ve ninguna Administración hasta que la principal se la añade (la cadena entera).
 14. El tipo de una unidad con personas no cambia ni siendo dueño de la base de datos.
 15. Dos operaciones a la vez: añadir el mismo servicio, dos unidades nuevas (numeración de la petición), baja de un servicio mientras se crea una unidad, desactivar las dos últimas unidades de día, y corregir el tipo mientras se desactiva.

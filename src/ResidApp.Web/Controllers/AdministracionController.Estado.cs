@@ -150,7 +150,8 @@ public sealed partial class AdministracionController
 
             ModelState.AddModelError(string.Empty, result.Error!.Code switch
             {
-                _ when result.Error.Message == ApplicationResultRunner.ReactivationOtherUnitMessage => result.Error.Message,
+                _ when result.Error.Message == ApplicationResultRunner.ReactivationOtherUnitMessage
+                       || result.Error.Message == ResidApp.Domain.Structure.CenterLayout.RoomUnitNotResidenceText => result.Error.Message,
                 ApplicationFailureCode.Conflict => "Esa plaza ya está ocupada, o el estado del residente ha cambiado. Revisa la lista de bajas.",
                 ApplicationFailureCode.InvalidInput =>
                     "Revisa el destino: tiene que ser una unidad activa de tu ámbito, con una habitación o plaza disponibles de esa unidad.",

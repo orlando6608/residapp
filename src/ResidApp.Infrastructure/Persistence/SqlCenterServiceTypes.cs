@@ -40,16 +40,16 @@ public sealed partial class SqlCenterServiceTypes(SqlConnectionFactory connectio
         var current = CenterServiceCodes.Single(codes) ?? throw new DomainValidationException("CENTER_SERVICE_TYPE_CENTER_INVALID");
         var rows = (await connection.QueryAsync<HistoryRow>(new CommandDefinition(
             """
-            SELECT numero AS Number, servicio_codigo AS TypeCode, motivo_codigo AS Reason, cambiado_en AS ChangedAt
+            SELECT numero AS Number, servicio_codigo AS TypeCode, motivo_codigo AS Reason, cambiado_en AS ChangedAt, CAST(0 AS BIT) AS Legacy
               FROM dbo.servicios_centro_constancia WHERE centro_id = @CenterId AND vigente = 1
             UNION ALL
-            SELECT numero, tipo_codigo, motivo_codigo, cambiado_en FROM dbo.tipos_servicio_centro WHERE centro_id = @CenterId
+            SELECT numero, tipo_codigo, motivo_codigo, cambiado_en, CAST(1 AS BIT) FROM dbo.tipos_servicio_centro WHERE centro_id = @CenterId
              ORDER BY ChangedAt DESC
             """, new { CenterId = centerId.Value }, cancellationToken: ct))).ToList();
         var hasPeople = await connection.ExecuteScalarAsync<bool>(new CommandDefinition(
             "EXEC dbo.centro_tiene_personas @CenterId", new { CenterId = centerId.Value }, cancellationToken: ct));
         var history = rows.Select(row => new CenterServiceTypeChange(
-            row.Number, EnumCode.ParseCode<CenterServiceType>(row.TypeCode), row.Reason, new DateTimeOffset(DateTime.SpecifyKind(row.ChangedAt, DateTimeKind.Utc)))).ToList();
+            row.Number, EnumCode.ParseCode<CenterServiceType>(row.TypeCode), row.Reason, new DateTimeOffset(DateTime.SpecifyKind(row.ChangedAt, DateTimeKind.Utc)), row.Legacy)).ToList();
         return new CenterServiceTypeState(current, history, hasPeople);
     }
 
@@ -66,5 +66,5 @@ public sealed partial class SqlCenterServiceTypes(SqlConnectionFactory connectio
         transaction.Commit();
     }
 
-    private sealed record HistoryRow(int Number, string TypeCode, string Reason, DateTime ChangedAt);
+    private sealed record HistoryRow(int Number, string TypeCode, string Reason, DateTime ChangedAt, bool Legacy);
 }

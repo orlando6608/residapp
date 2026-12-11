@@ -90,7 +90,7 @@ public sealed partial class AdministracionController
             ModelState.AddModelError(string.Empty, result.Error!.Code switch
             {
                 // También cuando cambiaron los servicios del centro mientras tanto: en los dos casos, recargar.
-                ApplicationFailureCode.Conflict => "Otra persona ha cambiado el horario o los servicios del centro desde que abriste la pantalla. Recarga para ver lo vigente; lo que has escrito sigue aquí.",
+                ApplicationFailureCode.Conflict when result.Error.Message != ApplicationResultRunner.ScheduleServicesMismatchMessage => "Otra persona ha cambiado el horario o los servicios del centro desde que abriste la pantalla. Recarga para ver lo vigente; lo que has escrito sigue aquí.",
                 ApplicationFailureCode.InvalidInput => "Revisa la hora y el margen (de 0 a 1440 minutos) de cada servicio y la frecuencia del resumen.",
                 ApplicationFailureCode.AccessDenied => "No tienes acceso a esta pantalla.",
                 _ => result.Error.Message,

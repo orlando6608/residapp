@@ -75,7 +75,9 @@ public sealed class ResidentsController(
         var result = await service.CreateResidentAsync(command, ct);
         if (!result.Ok)
         {
-            var chosen = location.RoomId is not null || location.PlaceId is not null;
+            // El rechazo de una habitación o cama en una unidad de Centro de Día se muestra tal cual: no es que esté ocupada.
+            var chosen = (location.RoomId is not null || location.PlaceId is not null)
+                         && result.Error!.Message != ResidApp.Domain.Structure.CenterLayout.RoomUnitNotResidenceText;
             if (result.Error!.Message == ApplicationResultRunner.PlaceRequiredMessage)
             {
                 ModelState.AddModelError(nameof(form.Ubicacion), result.Error.Message);

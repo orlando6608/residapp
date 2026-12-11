@@ -29,10 +29,10 @@ public sealed partial class SqlCenterServiceTypes
             """, new { CenterId = centerId.Value }, cancellationToken: ct)))
             .Select(row => new CenterServiceEntry(EnumCode.ParseCode<CenterServiceType>(row.Code), row.HasActiveUnits)).ToList();
         var history = (await connection.QueryAsync<ServiceHistoryRow>(new CommandDefinition("""
-            SELECT cambiado_en AS At, servicio_codigo AS Code, vigente AS Valid, motivo_codigo AS Reason, referencia_solicitud AS Reference
+            SELECT cambiado_en AS At, servicio_codigo AS Code, vigente AS Valid, motivo_codigo AS Reason, referencia_solicitud AS Reference, CAST(0 AS BIT) AS Legacy
               FROM dbo.servicios_centro_constancia WHERE centro_id = @CenterId
             UNION ALL
-            SELECT cambiado_en, tipo_codigo, CAST(1 AS BIT), motivo_codigo, NULL FROM dbo.tipos_servicio_centro WHERE centro_id = @CenterId
+            SELECT cambiado_en, tipo_codigo, CAST(1 AS BIT), motivo_codigo, NULL, CAST(1 AS BIT) FROM dbo.tipos_servicio_centro WHERE centro_id = @CenterId
              ORDER BY At DESC
             """, new { CenterId = centerId.Value }, cancellationToken: ct)))
             .Select(row => new CenterServicesHistoryEntry(
@@ -42,7 +42,7 @@ public sealed partial class SqlCenterServiceTypes
                     "PETICION_CENTRO" => row.Valid ? CenterServicesHistoryKind.ServiceAdded : CenterServicesHistoryKind.ServiceRemoved,
                     _ => CenterServicesHistoryKind.ServiceCorrected,
                 },
-                EnumCode.ParseCode<CenterServiceType>(row.Code), null, row.Reference)).ToList();
+                EnumCode.ParseCode<CenterServiceType>(row.Code), null, row.Reference, row.Legacy)).ToList();
         return new CenterServicesState(services, history);
     }
 
@@ -256,7 +256,7 @@ public sealed partial class SqlCenterServiceTypes
 
     private sealed record ServiceRow(string Code, bool HasActiveUnits);
 
-    private sealed record ServiceHistoryRow(DateTime At, string Code, bool Valid, string Reason, string? Reference);
+    private sealed record ServiceHistoryRow(DateTime At, string Code, bool Valid, string Reason, string? Reference, bool Legacy);
 
     private sealed record UnitRow(Guid UnitId, string Code, string Name, string TypeCode, string Status, DateTime Since);
 

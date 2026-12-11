@@ -6,6 +6,7 @@ using Dapper;
 using Microsoft.Data.SqlClient;
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
+using ResidApp.Domain.Structure;
 using ResidApp.Shared;
 
 namespace ResidApp.Infrastructure.Persistence;
@@ -184,15 +185,20 @@ public sealed class SqlResidentRepository(SqlConnectionFactory connections) : IR
 
     /// <summary>Historia 2 (0029): la habitación y la plaza de la ubicación inicial son opcionales. Una plaza se elige entre las activas de una
     /// habitación activa de esa unidad y centro, y tiene que estar libre; una habitación, entre las activas de esa unidad. Edificio y planta no los
-    /// manda el cliente: son los de la unidad.</summary>
+    /// manda el cliente: son los de la unidad. En una unidad de Centro de Día no se guarda ni habitación ni cama, aunque quede alguna antigua (ADR 0020, punto 22).</summary>
     internal static async Task<ResolvedLocation> ResolveLocationAsync(
         IDbConnection connection, IDbTransaction transaction, CenterId centerId, UnitId unitId, Guid? roomIdInput, Guid? placeIdInput,
         CancellationToken ct)
     {
         var parameters = new { CenterId = centerId.Value, UnitId = unitId.Value };
         var unit = await connection.QuerySingleOrDefaultAsync<UnitPlacement>(new CommandDefinition(
-            "SELECT edificio_id AS BuildingId, planta_id AS FloorId FROM dbo.unidades WHERE id = @UnitId AND centro_id = @CenterId",
-            parameters, transaction, cancellationToken: ct)) ?? new UnitPlacement(null, null);
+            "SELECT edificio_id AS BuildingId, planta_id AS FloorId, tipo_de_servicio AS TypeCode FROM dbo.unidades WHERE id = @UnitId AND centro_id = @CenterId",
+            parameters, transaction, cancellationToken: ct)) ?? new UnitPlacement(null, null, null);
+        if ((roomIdInput is not null || placeIdInput is not null) && unit.TypeCode == "CENTRO_DE_DIA")
+        {
+            throw new DomainValidationException(CenterLayout.RoomUnitNotResidenceCode);
+        }
+
         var roomId = roomIdInput;
         if (placeIdInput is { } placeId)
         {
@@ -241,7 +247,7 @@ public sealed class SqlResidentRepository(SqlConnectionFactory connections) : IR
                                 WHERE location.plaza_id = place.id AND location.vigente_hasta IS NULL)
             """, new { CenterId = centerId.Value, UnitId = unitId.Value }, transaction, cancellationToken: ct)) > 0;
 
-    internal sealed record UnitPlacement(Guid? BuildingId, Guid? FloorId);
+    internal sealed record UnitPlacement(Guid? BuildingId, Guid? FloorId, string? TypeCode);
 
     internal sealed record ResolvedLocation(Guid? BuildingId, Guid? FloorId, Guid? RoomId, Guid? PlaceId);
 

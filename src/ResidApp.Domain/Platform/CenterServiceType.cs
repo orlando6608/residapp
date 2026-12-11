@@ -11,8 +11,8 @@ public enum CenterServiceType
     [Code("CENTRO_DE_DIA")] CentroDeDia,
 }
 
-/// <summary>Una vez que un servicio pasó a ser el del centro, según su constancia (<c>servicios_centro_constancia</c> y, de antes del 0126, <c>tipos_servicio_centro</c>): su alta o una corrección de error de alta. Sin la cuenta de quien la fijó: Plataforma ve qué y cuándo, no una cuenta.</summary>
-public sealed record CenterServiceTypeChange(int Number, CenterServiceType Type, string Reason, DateTimeOffset ChangedAt);
+/// <summary>Una vez que un servicio pasó a ser el del centro, según su constancia (<c>servicios_centro_constancia</c> y, de antes del 0126, <c>tipos_servicio_centro</c>): su alta o una corrección de error de alta. Sin la cuenta de quien la fijó: Plataforma ve qué y cuándo, no una cuenta. <c>Legacy</c>: viene de la constancia antigua y la pantalla lo dice (DPO, condición 8.3 del 0126).</summary>
+public sealed record CenterServiceTypeChange(int Number, CenterServiceType Type, string Reason, DateTimeOffset ChangedAt, bool Legacy);
 
 /// <summary>El tipo vigente de un centro, su constancia (la más reciente primero) y si tiene personas. «Tiene personas» es solo sí o no: Plataforma no ve cuántas.</summary>
 public sealed record CenterServiceTypeState(CenterServiceType Current, IReadOnlyList<CenterServiceTypeChange> History, bool HasPeople)

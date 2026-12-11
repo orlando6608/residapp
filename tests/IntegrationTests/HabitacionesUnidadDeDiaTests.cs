@@ -5,6 +5,7 @@ using ResidApp.Application.UseCases;
 using ResidApp.Domain.Platform;
 using ResidApp.Domain.Residents;
 using ResidApp.Domain.Structure;
+using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
 using ResidApp.IntegrationTests.TestSupport;
 using ResidApp.Shared;
@@ -78,6 +79,73 @@ public class HabitacionesUnidadDeDiaTests
         Assert.NotEqual(Guid.Empty, (await CreateResidentAsync(admin, "Alta en la unidad de día (ficticia)", dayUnit)).Value);
         var rejected = await Assert.ThrowsAsync<DomainValidationException>(() => CreateResidentAsync(admin, "Alta sin cama (ficticia)", admin.UnitId));
         Assert.Equal("PLACE_REQUIRED", rejected.Code);
+    }
+
+    /// <summary>Las pantallas no la ofrecen; esto es un envío preparado a mano con una habitación o cama antigua (ADR 0020, punto 22).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ElAltaElReingresoYElTraslado_NoGuardanUnaHabitacionNiUnaCamaDeUnaUnidadDeCentroDeDia(bool conCama)
+    {
+        var (admin, dayUnit) = await MixedCenterAsync();
+        var roomId = Guid.NewGuid();
+        var placeId = Guid.NewGuid();
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.habitaciones (id, centro_id, unidad_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+                VALUES (@roomId, @CenterId, @UnitId, N'Habitación sembrada', 'ACTIVE', SYSUTCDATETIME(), @AccountId);
+                INSERT INTO dbo.plazas (id, centro_id, unidad_id, habitacion_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+                VALUES (@placeId, @CenterId, @UnitId, @roomId, N'Cama sembrada', 'ACTIVE', SYSUTCDATETIME(), @AccountId)
+                """, new { roomId, placeId, CenterId = admin.CenterId.Value, UnitId = dayUnit.Value, AccountId = admin.AccountId.Value });
+        }
+
+        Guid? room = conCama ? null : roomId;
+        Guid? place = conCama ? placeId : null;
+
+        var admission = await Assert.ThrowsAsync<DomainValidationException>(() => new SqlResidentRepository(TestDatabase.ConnectionFactory).CreateWithInitialLocationAsync(new CreateResidentInput(
+            admin.AccountId, SystemProfile.Administracion, admin.CenterId, dayUnit, "Alta con habitación (ficticia)", new DateOnly(1940, 5, 20),
+            DocumentedSexCode.NoConsta, null, null, null, room, place, Guid.NewGuid())));
+        Assert.Equal(CenterLayout.RoomUnitNotResidenceCode, admission.Code);
+
+        var resident = await CreateResidentAsync(admin, "Residente que vuelve (ficticio)");
+        var transfers = new ResidentTransferApplicationService(
+            new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new FixedDayRoomSessionIdentityProvider(admin.ExternalSubject),
+            new SqlResidentTransferRepository(TestDatabase.ConnectionFactory));
+        TransferResidentCommand Transfer(Guid? withRoom, Guid? withPlace) =>
+            new(admin.ProfileScopeId, admin.CenterId, resident, admin.UnitId, dayUnit, withRoom, withPlace, Guid.NewGuid());
+
+        var transfer = await transfers.TransferAsync(Transfer(room, place));
+        Assert.False(transfer.Ok);
+        Assert.Equal(CenterLayout.RoomUnitNotResidenceText, transfer.Error!.Message);
+
+        var statuses = EstadoResidenteTests.Build(admin.ExternalSubject);
+        var discharged = await statuses.DischargeAsync(new DischargeResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, resident, Guid.NewGuid(), ResidentDischargeReason.AltaVoluntaria, null));
+        Assert.True(discharged.Ok, discharged.Error?.Message);
+        ReactivateResidentCommand Reactivate(Guid? withRoom, Guid? withPlace) =>
+            new(admin.ProfileScopeId, admin.CenterId, resident, Guid.NewGuid(), dayUnit, withRoom, withPlace);
+
+        var reactivation = await statuses.ReactivateAsync(Reactivate(room, place));
+        Assert.False(reactivation.Ok);
+        Assert.Equal(CenterLayout.RoomUnitNotResidenceText, reactivation.Error!.Message);
+
+        using (var check = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            Assert.Equal(0, await check.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM dbo.intervalos_ubicacion_residente WHERE centro_id = @CenterId AND unidad_id = @UnitId",
+                new { CenterId = admin.CenterId.Value, UnitId = dayUnit.Value }));
+        }
+
+        // Los mismos envíos sin habitación ni cama sí entran.
+        var back = await statuses.ReactivateAsync(Reactivate(null, null));
+        Assert.True(back.Ok, back.Error?.Message);
+    }
+
+    private sealed class FixedDayRoomSessionIdentityProvider(string externalSubject) : ISessionIdentityProvider
+    {
+        public Task<VerifiedIdentity?> GetVerifiedIdentityAsync(CancellationToken ct = default) =>
+            Task.FromResult<VerifiedIdentity?>(new VerifiedIdentity(externalSubject));
     }
 
     [Fact]

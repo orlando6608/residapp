@@ -986,6 +986,7 @@
         { "p": "Pulsé «Trasladar» sin tocar nada más y el residente se quedó sin habitación.", "r": "El desplegable de habitación o plaza empieza en «Sin habitación ni plaza»: si no eliges una, el residente conserva la unidad, pero pierde la habitación que tenía. Vuelve a trasladarlo eligiendo la habitación o plaza." },
         { "p": "«Tu ámbito activo no tiene ninguna unidad a la que trasladar.»", "r": "Solo puedes trasladar a unidades de tu ámbito: pide a Administración que te añada la unidad." },
         { "p": "«Revisa el destino: tiene que ser una unidad activa de tu ámbito, con una habitación o plaza disponibles de esa unidad, y algo tiene que cambiar.»", "r": "Elige otra unidad, habitación o plaza, o comprueba que no es la actual." },
+        { "p": "«Esa unidad es de Centro de Día, que no tiene habitaciones ni plazas.»", "r": "La unidad de destino es de Centro de Día y elegiste una habitación o plaza. Déjala en «Sin habitación ni plaza» y vuelve a pulsar **Trasladar**." },
         { "p": "«El residente ya no está donde lo veías, esa plaza está ocupada o el traslado ya se hizo.»", "r": "Revisa la ficha y vuelve a intentarlo." }
       ],
       "rutas": ["Enfermeria/Residente", "Enfermeria/Trasladar"],

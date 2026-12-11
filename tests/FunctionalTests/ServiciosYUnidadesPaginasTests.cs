@@ -142,6 +142,45 @@ public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : ICl
     }
 
     [Fact]
+    public async Task Lo_que_viene_de_la_constancia_antigua_dice_que_es_anterior_al_0126_con_un_servicio_y_con_dos()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+        using (var connection = await Db.OpenAsync())
+        {
+            // La constancia antigua ya no admite filas: el disparador se desactiva solo para sembrar una «de antes», dentro de una transacción para que nadie lo vea apagado.
+            await connection.ExecuteAsync("""
+                SET XACT_ABORT ON;
+                BEGIN TRANSACTION;
+                DISABLE TRIGGER dbo.TR_tsc_cerrada ON dbo.tipos_servicio_centro;
+                INSERT INTO dbo.tipos_servicio_centro (id, centro_id, numero, tipo_codigo, motivo_codigo, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                SELECT NEWID(), @centerId, 1, N'CENTRO_DE_DIA', N'ALTA', cambiado_por_cuenta_id, N'PLATAFORMA', '2026-01-15T09:00:00'
+                  FROM dbo.servicios_centro_constancia WHERE centro_id = @centerId;
+                ENABLE TRIGGER dbo.TR_tsc_cerrada ON dbo.tipos_servicio_centro;
+                COMMIT;
+                """, new { centerId });
+        }
+
+        // La marca va en la línea de enero (la antigua) y en ninguna otra.
+        static void OnlyTheOldLineIsMarked(string page)
+        {
+            var marked = Regex.Matches(page, "<li class=\"list-group-item\">(?:(?!</li>).)*?data-constancia-antigua(?:(?!</li>).)*</li>", RegexOptions.Singleline);
+            Assert.Single(marked);
+            Assert.Contains("15/01/2026", marked[0].Value);
+            Assert.Contains("Constancia antigua, anterior al 0126", marked[0].Value);
+        }
+
+        var single = await GetAsync(platform, CenterUrl(centerId));
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var several = await GetAsync(platform, CenterUrl(centerId));
+
+        Assert.Contains("Constancia del tipo de servicio", single);
+        OnlyTheOldLineIsMarked(single);
+        Assert.DoesNotContain("Constancia del tipo de servicio", several);
+        OnlyTheOldLineIsMarked(several);
+    }
+
+    [Fact]
     public async Task Anadir_un_servicio_pide_confirmacion_y_peticion_y_con_dos_servicios_la_ficha_ofrece_las_unidades()
     {
         var platform = await LoginPlatformAsync();
@@ -441,6 +480,27 @@ public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : ICl
         var invalid = await PostAsync(admin, "/Administracion/HorarioComunicados", "/Administracion/HorarioComunicadosServicios", ScheduleFields(1, "20:00", "5000"));
         Assert.DoesNotContain("REDIRECT:", invalid);
         Assert.Equal(1, await CountAsync("SELECT COUNT(*) FROM dbo.comunicados_horario_centro_historial WHERE centro_id = @centerId", new { centerId }));
+    }
+
+    [Fact]
+    public async Task Un_envio_del_horario_sin_exactamente_los_servicios_del_centro_no_dice_que_otra_persona_lo_ha_cambiado()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+        // La versión es la vigente: nadie ha cambiado nada. Falta un servicio, o va repetido.
+        var onlyOne = ScheduleFields(0, "20:00", "90").Where(field => !field.Key.StartsWith("Form.Servicios[1]", StringComparison.Ordinal)).ToList();
+        var repeated = ScheduleFields(0, "20:00", "90").Select(field => field.Key == "Form.Servicios[1].Servicio" ? new(field.Key, "Residencia") : field).ToList();
+
+        foreach (var fields in new[] { onlyOne, repeated })
+        {
+            var page = await PostAsync(admin, "/Administracion/HorarioComunicados", "/Administracion/HorarioComunicadosServicios", fields);
+            Assert.Contains("El servicio de ese horario no es uno de los que ofrece el centro: vuelve a cargar la pantalla.", page);
+            Assert.DoesNotContain("Otra persona ha cambiado", page);
+        }
+
+        Assert.Equal(0, await CountAsync("SELECT COUNT(*) FROM dbo.comunicados_horario_centro_historial WHERE centro_id = @centerId", new { centerId }));
     }
 
     [Fact]
@@ -762,6 +822,62 @@ public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : ICl
     }
 
     [Fact]
+    public async Task Un_envio_preparado_a_mano_con_una_cama_de_una_unidad_de_dia_no_se_guarda_y_la_pantalla_dice_por_que()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, Guid.NewGuid(), "Planta Alta (ficticia)", "Residencia"));
+        Guid scopeId, dayUnit, residenceUnit;
+        var placeId = Guid.NewGuid();
+        using (var connection = await Db.OpenAsync())
+        {
+            scopeId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ADMINISTRACION'", new { centerId });
+            dayUnit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId AND tipo_de_servicio = N'CENTRO_DE_DIA'", new { centerId });
+            residenceUnit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId AND tipo_de_servicio = N'RESIDENCIA'", new { centerId });
+            // La Administración tiene las dos unidades y en la de día queda una cama antigua.
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), a.id, a.centro_id, @residenceUnit, SYSUTCDATETIME(), a.cuenta_id FROM dbo.ambitos_perfil a WHERE a.id = @scopeId;
+                DECLARE @room UNIQUEIDENTIFIER = NEWID(), @account UNIQUEIDENTIFIER = (SELECT cuenta_id FROM dbo.ambitos_perfil WHERE id = @scopeId);
+                INSERT INTO dbo.habitaciones (id, centro_id, unidad_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+                VALUES (@room, @centerId, @dayUnit, N'Habitación antigua', 'ACTIVE', SYSUTCDATETIME(), @account);
+                INSERT INTO dbo.plazas (id, centro_id, unidad_id, habitacion_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+                VALUES (@placeId, @centerId, @dayUnit, @room, N'Cama antigua', 'ACTIVE', SYSUTCDATETIME(), @account)
+                """, new { scopeId, centerId, dayUnit, residenceUnit, placeId });
+        }
+
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+        var bed = $"p:{placeId}";
+        Task<string> CreateResidentAsync(Guid unit, string name, string location) => PostAsync(admin, "/Residents/Create", "/Residents/Create",
+        [
+            new("OperacionId", Guid.NewGuid().ToString()), new("AmbitoPerfilId", scopeId.ToString()), new("CentroId", centerId.ToString()), new("UnidadId", unit.ToString()),
+            new("NombreVisible", name), new("FechaNacimiento", "1938-02-20"), new("SexoDocumentadoCodigo", "Hombre"), new("Ubicacion", location),
+            new("Familiares[0].NombreVisible", "Hija ficticia"), new("Familiares[0].Relacion", "Hija"), new("Familiares[0].Telefono", "600123456"),
+            new("Familiares[0].ContactoPrioritario", "true"),
+        ]);
+
+        var admission = await CreateResidentAsync(dayUnit, "Alta Con Cama Ficticia", bed);
+        var resident = Regex.Match(await CreateResidentAsync(residenceUnit, "Residente Que Vuelve Ficticio", ""), "Id del residente: <code>([0-9a-f-]{36})</code>").Groups[1].Value;
+        var transfer = await PostAsync(admin, $"/Administracion/Trasladar?residenteId={resident}", "/Administracion/Trasladar",
+        [
+            new("Form.ResidenteId", resident), new("Form.OperacionId", Guid.NewGuid().ToString()), new("Form.UnidadOrigenId", residenceUnit.ToString()),
+            new("Form.UnidadDestinoId", dayUnit.ToString()), new("Form.Ubicacion", bed),
+        ]);
+        await PostAsync(admin, $"/Administracion/DarDeBaja?residenteId={resident}", "/Administracion/DarDeBaja",
+            [new("Form.ResidenteId", resident), new("Form.OperacionId", Guid.NewGuid().ToString()), new("Form.Motivo", "AltaVoluntaria")]);
+        var reactivation = await PostAsync(admin, $"/Administracion/Reactivar?residenteId={resident}", "/Administracion/Reactivar",
+            [new("Form.ResidenteId", resident), new("Form.OperacionId", Guid.NewGuid().ToString()), new("Form.UnidadId", dayUnit.ToString()), new("Form.Ubicacion", bed)]);
+
+        foreach (var page in new[] { admission, transfer, reactivation })
+        {
+            Assert.Contains("Esa unidad es de Centro de Día, que no tiene habitaciones ni plazas.", page);
+        }
+
+        Assert.Equal(0, await CountAsync("SELECT COUNT(*) FROM dbo.intervalos_ubicacion_residente WHERE centro_id = @centerId AND unidad_id = @dayUnit", new { centerId, dayUnit }));
+    }
+
+    [Fact]
     public async Task Quien_no_es_Plataforma_no_llega_a_las_acciones_de_servicios_y_unidades()
     {
         var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
@@ -773,5 +889,86 @@ public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : ICl
         }
 
         Assert.NotEqual(HttpStatusCode.OK, (await anonymous.GetAsync($"/Plataforma/CorregirTipoUnidad?centroId={Guid.NewGuid()}&unidadId={Guid.NewGuid()}")).StatusCode);
+    }
+
+    /// <summary>Los servicios, las unidades y lo auditado de ellos en un centro: si cambia algo, cambia el texto.</summary>
+    private static async Task<string> StructureAsync(Guid centerId)
+    {
+        using var connection = await Db.OpenAsync();
+        return await connection.ExecuteScalarAsync<string>("""
+            SELECT CONCAT(
+                (SELECT STRING_AGG(servicio_codigo, ',') WITHIN GROUP (ORDER BY servicio_codigo) FROM dbo.servicios_centro WHERE centro_id = @centerId), '|',
+                (SELECT STRING_AGG(CONCAT(id, ':', tipo_de_servicio, ':', estado), ',') WITHIN GROUP (ORDER BY id) FROM dbo.unidades WHERE centro_id = @centerId), '|',
+                (SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE centro_id = @centerId
+                   AND accion_codigo IN (N'CENTER_SERVICE_ADD', N'CENTER_SERVICE_REMOVE', N'UNIT_CREATE', N'UNIT_SERVICE_TYPE_CHANGE')))
+            """, new { centerId }) ?? "";
+    }
+
+    [Fact]
+    public async Task Con_sesion_de_Administracion_y_un_formulario_valido_no_se_cambian_servicios_ni_unidades_de_este_centro_ni_de_otro()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        var (_, otherSuffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        HttpClient[] administrations = [await LoginAsync($"b2-admin-{suffix}"), await LoginAsync($"b2-admin-{otherSuffix}")];
+
+        // El mismo envío, primero como Administración (del propio centro y de otro) y después como Plataforma: así consta que el formulario era válido y lo que lo para es el permiso.
+        async Task RejectedThenDoneByPlatformAsync(string path, List<KeyValuePair<string, string>> fields)
+        {
+            var before = await StructureAsync(centerId);
+            foreach (var admin in administrations)
+            {
+                var token = ExtractValue(await admin.GetStringAsync("/Administracion/Estructura"), Token);
+                var response = await admin.PostAsync(path, new FormUrlEncodedContent([new(Token, token), .. fields]));
+
+                // Ha pasado la antifalsificación (si no, sería 400) y llega a la acción, que no la hace.
+                Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+                Assert.StartsWith("/Plataforma/Centro", response.Headers.Location!.OriginalString);
+                Assert.Equal(before, await StructureAsync(centerId));
+            }
+
+            await PostAsync(platform, CenterUrl(centerId), path, fields);
+            Assert.NotEqual(before, await StructureAsync(centerId));
+        }
+
+        await RejectedThenDoneByPlatformAsync("/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        await RejectedThenDoneByPlatformAsync("/Plataforma/QuitarServicio", ServiceFields(centerId, "Residencia"));
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var unitId = Guid.NewGuid();
+        await RejectedThenDoneByPlatformAsync("/Plataforma/CrearUnidad", UnitFields(centerId, unitId, "Unidad Protegida (ficticia)", "Residencia"));
+
+        var page = $"/Plataforma/CorregirTipoUnidad?centroId={centerId}&unidadId={unitId}";
+        foreach (var admin in administrations)
+        {
+            var response = await admin.GetAsync(page);
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.DoesNotContain("Unidad Protegida", await response.Content.ReadAsStringAsync());
+        }
+
+        await RejectedThenDoneByPlatformAsync("/Plataforma/CorregirTipoUnidad",
+            [new("CentroId", centerId.ToString()), new("UnidadId", unitId.ToString()), new("TipoDeServicio", "CentroDeDia"), new("Confirmo", "true")]);
+    }
+
+    [Fact]
+    public async Task Plataforma_no_corrige_ni_reutiliza_en_un_centro_la_unidad_de_otro()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+        var (otherId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        await PostAsync(platform, CenterUrl(otherId), "/Plataforma/AnadirServicio", ServiceFields(otherId, "Residencia"));
+        var otherUnit = Guid.NewGuid();
+        await PostAsync(platform, CenterUrl(otherId), "/Plataforma/CrearUnidad", UnitFields(otherId, otherUnit, "Unidad Del Otro (ficticia)", "Residencia"));
+        var own = await StructureAsync(centerId);
+        var other = await StructureAsync(otherId);
+
+        var corrected = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CorregirTipoUnidad",
+            [new("CentroId", centerId.ToString()), new("UnidadId", otherUnit.ToString()), new("TipoDeServicio", "CentroDeDia"), new("Confirmo", "true")]);
+        var reused = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, otherUnit, "Unidad Del Otro (ficticia)", "Residencia"));
+
+        Assert.Contains("La unidad no existe en este centro", corrected);
+        Assert.DoesNotContain("Unidad creada (referencia", reused);
+        Assert.Equal(own, await StructureAsync(centerId));
+        Assert.Equal(other, await StructureAsync(otherId));
     }
 }

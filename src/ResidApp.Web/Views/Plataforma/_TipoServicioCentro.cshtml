@@ -44,7 +44,12 @@
         {
             <li class="list-group-item">
                 <span class="fw-semibold">@CenterServiceTypeDisplay.Label(change.Type)</span> · @CenterServiceTypeDisplay.ReasonOfCode(change.Reason)
-                <span class="small text-body-secondary d-block">@CenterTime.Local(change.ChangedAt).ToString("dd/MM/yyyy HH:mm")</span>
+                <span class="small text-body-secondary d-block">
+                    @CenterTime.Local(change.ChangedAt).ToString("dd/MM/yyyy HH:mm")@if (change.Legacy)
+                    {
+                        <span data-constancia-antigua> · Constancia antigua, anterior al 0126</span>
+                    }
+                </span>
             </li>
         }
         @if (Model.State.History.Count == 0)
