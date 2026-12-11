@@ -400,7 +400,7 @@ public sealed partial class EnfermeriaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Index));
+            return EpisodeNotFoundOnSave();
         }
         if (!ModelState.IsValid)
         {
@@ -451,7 +451,7 @@ public sealed partial class EnfermeriaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Index));
+            return EpisodeNotFoundOnSave();
         }
         if (AmendmentAction(detail) != AssessmentAmendmentAction.Corregir)
         {
@@ -514,7 +514,7 @@ public sealed partial class EnfermeriaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Index));
+            return EpisodeNotFoundOnSave();
         }
         var model = new RectificacionViewModel(detail, "valoración de Enfermería", nameof(DetalleCambio), form);
         if (!ModelState.IsValid)
@@ -605,7 +605,7 @@ public sealed partial class EnfermeriaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Index));
+            return EpisodeNotFoundOnSave();
         }
         if (!ModelState.IsValid)
         {
@@ -674,7 +674,7 @@ public sealed partial class EnfermeriaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Protocolos));
+            return EpisodeNotFoundOnSave(nameof(Protocolos));
         }
         if (detail.UrgentProtocol is null)
         {
@@ -740,7 +740,7 @@ public sealed partial class EnfermeriaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Protocolos));
+            return EpisodeNotFoundOnSave(nameof(Protocolos));
         }
         if (detail.Referral is not null)
         {
@@ -810,7 +810,7 @@ public sealed partial class EnfermeriaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Protocolos));
+            return EpisodeNotFoundOnSave(nameof(Protocolos));
         }
         if (detail.Status != ClinicalEventStatus.ProtocoloUrgente || detail.Referral is null)
         {
@@ -885,7 +885,7 @@ public sealed partial class EnfermeriaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Index));
+            return EpisodeNotFoundOnSave();
         }
         if (!ModelState.IsValid)
         {
@@ -937,7 +937,7 @@ public sealed partial class EnfermeriaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Index));
+            return EpisodeNotFoundOnSave();
         }
         if (!ModelState.IsValid)
         {
@@ -1003,7 +1003,7 @@ public sealed partial class EnfermeriaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Index));
+            return EpisodeNotFoundOnSave();
         }
         if (detail.FollowUp is null)
         {
@@ -1070,7 +1070,7 @@ public sealed partial class EnfermeriaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Index));
+            return EpisodeNotFoundOnSave();
         }
         if (!ModelState.IsValid)
         {
@@ -1369,6 +1369,14 @@ public sealed partial class EnfermeriaController(
         // ENF-16 "guardar y continuar directamente la valoración": al detalle del evento recién creado.
         TempData["Mensaje"] = "Evento registrado. Ya puedes empezar su valoración.";
         return RedirectToAction(nameof(DetalleCambio), new { eventoId = result.Value!.EventId });
+    }
+
+    /// <summary>Una acción de guardar sobre un episodio que ya no se encuentra entre los del profesional (traslado, baja o lectura fallida): volver a la
+    /// lista sin decir nada haría creer que se guardó, y lo escrito en la pantalla se pierde.</summary>
+    private IActionResult EpisodeNotFoundOnSave(string list = nameof(Index))
+    {
+        TempData["Error"] = "No se ha guardado: no se ha podido comprobar que el episodio siga entre los tuyos. Puede haberse dado de baja el residente o haber cambiado de unidad.";
+        return RedirectToAction(list);
     }
 
     /// <summary>Compartido por Residente y RegistrarEvento: confirma que el residente está en el ámbito

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Auxiliar;
@@ -66,6 +67,10 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId),
             DailyClosureType.SinCambios, Motivo: null, operacionId);
         var result = await service.RegisterDailyClosureAsync(command, ct);
+        if (result.Error?.Code == ApplicationFailureCode.AccessDenied)
+        {
+            return await NotSavedNoticeAsync(operacionId, ct);
+        }
 
         // Redirige siempre (patrón post-redirect-get): a diferencia de Residents/Create o Baseline/Sign,
         // este formulario no tiene campos propios que conservar tras un fallo, así que no hace falta
@@ -96,6 +101,10 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(form.ResidenteId),
             DailyClosureType.NoValorable, form.Motivo, form.OperacionId);
         var result = await service.RegisterDailyClosureAsync(command, ct);
+        if (result.Error?.Code == ApplicationFailureCode.AccessDenied)
+        {
+            return await NotSavedNoticeAsync(form.OperacionId, ct);
+        }
 
         TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
             ? "Cierre registrado: día marcado como no valorable."
@@ -125,7 +134,7 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
         var resolved = await ResolveAssignedResidentAsync(form.ResidenteId, ct);
         if (resolved is null)
         {
-            return RedirectToAction(nameof(Index));
+            return await NotSavedNoticeAsync(form.OperacionId, ct);
         }
 
         ViewBag.Resident = resolved.Value.Resident;
@@ -174,7 +183,7 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
             var resolved = await ResolveAssignedResidentAsync(form.ResidenteId, ct);
             if (resolved is null)
             {
-                return RedirectToAction(nameof(Index));
+                return await NotSavedNoticeAsync(form.OperacionId, ct);
             }
 
             ViewBag.Resident = resolved.Value.Resident;
@@ -192,6 +201,10 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(form.ResidenteId),
             areas, form.Temperatura, form.Clasificacion!.Value, form.MotivoPrioritario, form.AvisoDirecto, form.OperacionId);
         var result = await service.RegisterDailyChangeAsync(command, ct);
+        if (result.Error?.Code == ApplicationFailureCode.AccessDenied)
+        {
+            return await NotSavedNoticeAsync(form.OperacionId, ct);
+        }
 
         TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
             ? $"Cambio registrado: enviado a la bandeja {(form.Clasificacion == DailyChangeClassification.Prioritario ? "prioritaria" : "ordinaria")} de Enfermería."
@@ -239,6 +252,18 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
     /// <summary>Compartido por AUX-02, AUX-03 y RegistrarCambio: confirma que el residente está asignado
     /// (AUX-01, mismo criterio que la lista). Si no lo está, el llamador redirige a AUX-01 sin distinguir
     /// "no asignado" de "no existe".</summary>
+    /// <summary>Se pulsó «Guardar» y el residente ya no está entre los asignados (baja, traslado o reasignación): volver a la lista sin decir nada
+    /// haría creer que se guardó. Mira si esa pulsación ya se había guardado antes (reenvío) y lo dice; sin poder comprobarlo, no afirma nada.</summary>
+    private async Task<IActionResult> NotSavedNoticeAsync(Guid operacionId, CancellationToken ct)
+    {
+        var activeScope = ActiveProfileScopeCookie.Read(Request);
+        var saved = activeScope is null ? null : await service.WasDailyClosureAlreadySavedAsync(
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), operacionId, ct);
+        var (key, text) = RegistrarEventoFormModel.AvisoSinResidente(saved);
+        TempData[key] = text;
+        return RedirectToAction(nameof(Index));
+    }
+
     private async Task<(ActiveProfileScopeCookieValue Scope, AssignedResidentSummary Resident)?> ResolveAssignedResidentAsync(
         Guid residenteId, CancellationToken ct)
     {

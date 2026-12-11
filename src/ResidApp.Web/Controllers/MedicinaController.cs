@@ -238,7 +238,7 @@ public sealed class MedicinaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Escalados));
+            return EpisodeNotFoundOnSave(nameof(Escalados));
         }
         if (!ModelState.IsValid)
         {
@@ -295,7 +295,7 @@ public sealed class MedicinaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Escalados));
+            return EpisodeNotFoundOnSave(nameof(Escalados));
         }
         if (AmendmentAction(detail) != AssessmentAmendmentAction.Corregir)
         {
@@ -358,7 +358,7 @@ public sealed class MedicinaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Escalados));
+            return EpisodeNotFoundOnSave(nameof(Escalados));
         }
         var model = new RectificacionViewModel(detail, "valoración médica", nameof(Escalado), form);
         if (!ModelState.IsValid)
@@ -445,7 +445,7 @@ public sealed class MedicinaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Escalados));
+            return EpisodeNotFoundOnSave(nameof(Escalados));
         }
         if (!ModelState.IsValid)
         {
@@ -514,7 +514,7 @@ public sealed class MedicinaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Protocolos));
+            return EpisodeNotFoundOnSave(nameof(Protocolos));
         }
         if (detail.UrgentProtocol is null)
         {
@@ -578,7 +578,7 @@ public sealed class MedicinaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Protocolos));
+            return EpisodeNotFoundOnSave(nameof(Protocolos));
         }
         if (detail.Referral is not null)
         {
@@ -649,7 +649,7 @@ public sealed class MedicinaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Protocolos));
+            return EpisodeNotFoundOnSave(nameof(Protocolos));
         }
         if (detail.Status != ClinicalEventStatus.ProtocoloUrgenteMedico || detail.Referral is null)
         {
@@ -728,7 +728,7 @@ public sealed class MedicinaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Escalados));
+            return EpisodeNotFoundOnSave(nameof(Escalados));
         }
         if (!ModelState.IsValid)
         {
@@ -799,7 +799,7 @@ public sealed class MedicinaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Seguimientos));
+            return EpisodeNotFoundOnSave(nameof(Seguimientos));
         }
         if (detail.Medical.FollowUp is null)
         {
@@ -865,7 +865,7 @@ public sealed class MedicinaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Escalados));
+            return EpisodeNotFoundOnSave(nameof(Escalados));
         }
         if (!ModelState.IsValid)
         {
@@ -922,7 +922,7 @@ public sealed class MedicinaController(
         var detail = await FindEventAsync(form.EventoId, ct);
         if (detail is null)
         {
-            return RedirectToAction(nameof(Escalados));
+            return EpisodeNotFoundOnSave(nameof(Escalados));
         }
         if (!ModelState.IsValid)
         {
@@ -1199,6 +1199,14 @@ public sealed class MedicinaController(
         var result = await service.FindEscalationDetailAsync(
             new FindEscalationDetailCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), eventoId, transferDeclarationId), ct);
         return result.Ok ? result.Value : null;
+    }
+
+    /// <summary>Una acción de guardar sobre un episodio que ya no se encuentra entre los del profesional (traslado, baja o lectura fallida): volver a la
+    /// lista sin decir nada haría creer que se guardó, y lo escrito en la pantalla se pierde.</summary>
+    private IActionResult EpisodeNotFoundOnSave(string list = nameof(Index))
+    {
+        TempData["Error"] = "No se ha guardado: no se ha podido comprobar que el episodio siga entre los tuyos. Puede haberse dado de baja el residente o haber cambiado de unidad.";
+        return RedirectToAction(list);
     }
 
     /// <summary>Compartido por Residente y RegistrarEvento: confirma que el residente está en el ámbito de
