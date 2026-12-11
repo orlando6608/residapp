@@ -50,10 +50,10 @@ usuario cuando encajen:
 - **Integración casi parada con la base acumulada (2026-11-27):** repetida sobre una base con unos 3.400 centros de pasadas anteriores, en 35 minutos apenas avanzó (la consulta en curso era el cálculo de avisos de citas externas); con la base recién creada pasó entera. Causa probable, sin demostrar. El 2026-12-03 el script `0125` quitó el recorrido que hacía lento ese cálculo (de 17-23 s a unos 2 s por reserva con unos 1.200 centros); no se ha repetido con una base acumulada así.
 - **Paneles, lo que queda sin corregir (2026-11-27 y 2026-12-11):** (1) El aviso de invitaciones del Inicio de Administración no cuenta las cuentas solo de familia (sin comprobar si es a propósito).
   (2) `Views/Shared/_ResumenBasal.cshtml` dibuja la barra de Barthel con `style` en línea.
-- **Calidad e Indicadores de Dirección, lentos con un centro grande (2026-12-11):** medido en local (un solo usuario, compilación Release, filtro por centro activo; **sin medir en Azure**) con
-  300 residentes, 30.000 episodios, 20.000 citas y unos 6.000 comunicados por centro: Calidad 5,5 s a 30 días y 6,1 s a un año; Indicadores 2,4 s y 5,7 s. El resto de paneles, 1,7 s o menos
-  (el primer Inicio de Administración tras arrancar, 6,5 s). En Calidad la aplicación gasta 62 ms de procesador: el tiempo son unas seis consultas seguidas de alrededor de 1 s
-  (`ProcessMilestoneQueries`), y el filtro por centro (RLS) pone entre un 35 y un 40 %. Antes de tocar nada, decidir si es un problema para el tamaño de centro que se espera.
+- **Calidad e Indicadores de Dirección con un centro grande: acelerados, queda margen (2026-12-11):** medido en local (un solo usuario, compilación Release, filtro por centro activo; **sin medir en Azure**) con
+  300 residentes, 30.000 episodios, 20.000 citas y unos 6.000 comunicados por centro. Leyendo los episodios una sola vez por pantalla, Calidad pasó de 6,2 y 6,7 s (30 días y un año) a 1,4 y 1,9 s, e Indicadores de
+  2,5 y 6,0 s a 1,7 y 2,7 s. Lo que más pesa ahora sigue siendo el filtro por centro (RLS), que comprueba fila a fila: aligerarlo es cambiar `seg.fn_centro_del_ambito` (esquema y seguridad; pregunta a Orlando).
+  Comunicados y «Todas» las solicitudes se pintan en páginas de 50, pero la lista se sigue leyendo entera de la base.
 - **Estado «Pendiente médica», redacción (2026-12-11):** `valoracion-conducta-medicina.md` lo describe como «Escalado recibido o evento propio sin valorar», pero un evento propio de Medicina nace ya
   `EN_VALORACION_MEDICA` (el paso 6 del flujo sigue en el 4). No es una contradicción del código; la frase se puede leer mal.
 - **Prueba intermitente del portal familiar (2026-11-27):** `PortalFamiliarFlowTests.Citas_AdministracionConfigura_LaFamiliaReservaSinDuplicar_…` falló una vez en
