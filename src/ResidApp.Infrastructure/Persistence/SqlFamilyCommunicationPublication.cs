@@ -51,14 +51,14 @@ public sealed class SqlFamilyCommunicationPublication(SqlConnectionFactory conne
              ORDER BY family.preparado_en DESC
             """, new { access.ProfileScopeId, CenterId = access.CenterId.Value, AccountId = access.AccountId.Value, Since = since.UtcDateTime },
             cancellationToken: ct));
-        var ids = rows.Select(row => row.Id).ToList();
+        var ids = SqlIdList.Json(rows.Select(row => row.Id));
         var correctives = (await connection.QueryAsync<CorrectiveRow>(new CommandDefinition("""
             SELECT comunicacion_id AS CommunicationId, id AS Id, tipo_codigo AS TypeCode, texto AS Text, publicada_en AS PublishedAt
-              FROM dbo.comunicaciones_familiares_correctoras WHERE centro_id = @CenterId AND comunicacion_id IN @Ids ORDER BY publicada_en
+              FROM dbo.comunicaciones_familiares_correctoras WHERE centro_id = @CenterId AND comunicacion_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@Ids)) ORDER BY publicada_en
             """, new { CenterId = access.CenterId.Value, Ids = ids }, cancellationToken: ct))).ToLookup(row => row.CommunicationId);
         var withdrawals = (await connection.QueryAsync<WithdrawalRow>(new CommandDefinition("""
             SELECT comunicacion_id AS CommunicationId, motivo AS Reason, retirada_en AS WithdrawnAt
-              FROM dbo.comunicaciones_familiares_retiradas WHERE centro_id = @CenterId AND comunicacion_id IN @Ids
+              FROM dbo.comunicaciones_familiares_retiradas WHERE centro_id = @CenterId AND comunicacion_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@Ids))
             """, new { CenterId = access.CenterId.Value, Ids = ids }, cancellationToken: ct))).ToDictionary(row => row.CommunicationId);
         return rows.Select(row => new AdministrationFamilyCommunication(
             row.Id, row.EventId, ResidentId.From(row.ResidentId), row.ResidentName, row.UnitName,

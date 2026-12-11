@@ -50,6 +50,10 @@ Repite estos pasos antes de dar un bloque por cerrado:
 
 ## Lecciones técnicas que conviene no redescubrir
 
+- **Un `IN @lista` de Dapper rompe con más de 2.100 elementos (2026-12-11).** Dapper pone un parámetro por elemento y SQL Server admite 2.100 por consulta (error 8003): los comunicados, el historial de
+  solicitudes de cita y otras listas que crecen con el uso dejaban de cargar. Partir en tandas de 2.000 no basta: SQL Server tarda segundos en preparar cada una (3,3 s medidos con 2.000, frente a 0,1 s
+  con un solo parámetro). Una lista que crece con los datos va en JSON (`SqlIdList.Json`) con `IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@Lista))`; `IN @lista` queda para las acotadas.
+  Ninguna prueba con pocos datos lo ve: la cubre `ListasGrandesTests`.
 - **`az sql server firewall-rule delete` no admite `--yes`, y un `|| true` lo escondió (2026-11-03, A3).** El primer despliegue con el paso de cerrar la regla del runner salió «correcto» aunque la regla `ci-runner-<run>` seguía en el servidor: el paso tenía `--yes` y `|| true`, y el error («unrecognized arguments: --yes») solo se veía en el registro. Se detectó porque tras el despliegue se listaron las reglas en vez de fiarse del ✓. Reglas: (1) no poner `|| true` a un comando de limpieza; comprobar antes si existe (`az sql server firewall-rule show` devuelve error si no, código 3) y dejar que falle a la vista; (2) **probar los pasos de un workflow contra el servicio real**, no con un `az` simulado: un simulacro no conoce la sintaxis y dio por bueno un comando que no existía; el arnés de la corrección (regla vieja, sobrante y faltante creadas a propósito en Azure con la puerta general abierta, y limpieza garantizada con `trap`) sí lo habría detectado.
 - **Ficheros subidos (foto del residente, el primer formulario `multipart/form-data`):**
   - el servidor no tiene librería de imágenes: el navegador reduce y recodifica la foto (`site.js`, `createImageBitmap` con `imageOrientation: "from-image"`, y

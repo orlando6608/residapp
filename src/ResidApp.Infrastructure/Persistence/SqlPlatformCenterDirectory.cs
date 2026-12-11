@@ -94,8 +94,8 @@ public sealed class SqlPlatformCenterDirectory(SqlConnectionFactory connections)
                      WHERE invitation.cuenta_id = account.id AND invitation.usada_en IS NULL AND invitation.anulada_en IS NULL
                        AND invitation.caduca_en <= @Now) AS ExpiredInvitationAt
               FROM dbo.cuentas account
-             WHERE account.id IN @Ids
-            """, new { Ids = ids, Now = now }, cancellationToken: ct)))
+             WHERE account.id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@Ids))
+            """, new { Ids = SqlIdList.Json(ids), Now = now }, cancellationToken: ct)))
             .OrderBy(account => account.DisplayName ?? account.Subject, StringComparer.CurrentCultureIgnoreCase).ToList();
         if (accounts.Count == 0)
         {
@@ -106,9 +106,9 @@ public sealed class SqlPlatformCenterDirectory(SqlConnectionFactory connections)
             SELECT profile.cuenta_id AS AccountId, center.nombre_visible AS Center, profile.perfil_codigo AS Profile,
                    CASE WHEN center.codigo = N'PLATAFORMA' THEN NULL ELSE {CenterServiceCodes.ListSql} END AS ServiceTypeCode
               FROM dbo.ambitos_perfil profile JOIN dbo.centros center ON center.id = profile.centro_id
-             WHERE profile.estado = 'ACTIVE' AND profile.cuenta_id IN @Ids
+             WHERE profile.estado = 'ACTIVE' AND profile.cuenta_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@Ids))
              ORDER BY center.nombre_visible, profile.perfil_codigo
-            """, new { Ids = accounts.Select(account => account.AccountId).ToList() }, cancellationToken: ct)))
+            """, new { Ids = SqlIdList.Json(accounts.Select(account => account.AccountId)) }, cancellationToken: ct)))
             .GroupBy(scope => scope.AccountId)
             .ToDictionary(group => group.Key, group => (IReadOnlyList<PlatformAccountScope>)group.Select(scope => new PlatformAccountScope(
                 scope.Center, EnumCode.ParseCode<SystemProfile>(scope.Profile), CenterServiceCodes.Parse(scope.ServiceTypeCode))).ToList());

@@ -184,9 +184,9 @@ public sealed partial class SqlExternalAppointmentRepository
             SELECT DISTINCT e.id
               FROM dbo.citas_externas e
               JOIN dbo.fn_citas_externas_encargos_vigentes(@Today) held ON held.cita_id = e.id AND held.centro_id = e.centro_id
-             WHERE e.centro_id = @CenterId AND e.id IN @Ids AND {AppointmentScopeSql}
+             WHERE e.centro_id = @CenterId AND e.id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@Ids)) AND {AppointmentScopeSql}
                AND ((held.ambito_codigo = 'TRANSPORTE' AND e.transporte_estado_codigo = 'PENDIENTE') OR (held.ambito_codigo = 'ACOMPANANTE' AND e.acompanante_estado_codigo = 'PENDIENTE'))
-            """, Params(actor, new { Ids = appointmentIds.ToArray(), Today = todayAtCenter.ToDateTime(TimeOnly.MinValue) }), cancellationToken: ct));
+            """, Params(actor, new { Ids = SqlIdList.Json(appointmentIds), Today = todayAtCenter.ToDateTime(TimeOnly.MinValue) }), cancellationToken: ct));
         return ids.ToHashSet();
     }
 

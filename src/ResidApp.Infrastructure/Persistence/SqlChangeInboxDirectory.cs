@@ -180,8 +180,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         // Solo los cambios de Auxiliar tienen áreas; su id de evento es el mismo que el del cierre.
         var closureIds = events.Where(e => e.OriginCode == "CAMBIO_AUXILIAR").Select(e => e.EventId).ToList();
         IEnumerable<AreaCodeRow> areaRows = closureIds.Count == 0 ? [] : await connection.QueryAsync<AreaCodeRow>(new CommandDefinition("""
-            SELECT cierre_id AS ClosureId, area_codigo AS AreaCode FROM dbo.cierres_cotidianos_cambio_areas WHERE cierre_id IN @ClosureIds
-            """, new { ClosureIds = closureIds }, cancellationToken: ct));
+            SELECT cierre_id AS ClosureId, area_codigo AS AreaCode FROM dbo.cierres_cotidianos_cambio_areas WHERE cierre_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@ClosureIds))
+            """, new { ClosureIds = SqlIdList.Json(closureIds) }, cancellationToken: ct));
         var areasByClosureId = areaRows
             .GroupBy(a => a.ClosureId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<DailyChangeAreaCode>)g.Select(a => EnumCode.ParseCode<DailyChangeAreaCode>(a.AreaCode)).ToList());
@@ -444,8 +444,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         System.Data.IDbConnection connection, IReadOnlyList<Guid> closureIds, CancellationToken ct)
     {
         IEnumerable<AreaCodeRow> areaRows = closureIds.Count == 0 ? [] : await connection.QueryAsync<AreaCodeRow>(new CommandDefinition("""
-            SELECT cierre_id AS ClosureId, area_codigo AS AreaCode FROM dbo.cierres_cotidianos_cambio_areas WHERE cierre_id IN @ClosureIds
-            """, new { ClosureIds = closureIds }, cancellationToken: ct));
+            SELECT cierre_id AS ClosureId, area_codigo AS AreaCode FROM dbo.cierres_cotidianos_cambio_areas WHERE cierre_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@ClosureIds))
+            """, new { ClosureIds = SqlIdList.Json(closureIds) }, cancellationToken: ct));
         return areaRows
             .GroupBy(a => a.ClosureId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<DailyChangeAreaCode>)g.Select(a => EnumCode.ParseCode<DailyChangeAreaCode>(a.AreaCode)).ToList());
@@ -466,8 +466,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
               LEFT JOIN dbo.basales_version baseline ON baseline.id = ctx.version_basal_id
               LEFT JOIN dbo.intervalos_ubicacion_residente location ON location.id = ctx.intervalo_ubicacion_id
               LEFT JOIN dbo.unidades unit ON unit.id = location.unidad_id
-             WHERE ctx.evento_id IN @EventIds
-            """, new { EventIds = eventIds }, cancellationToken: ct));
+             WHERE ctx.evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
+            """, new { EventIds = SqlIdList.Json(eventIds) }, cancellationToken: ct));
         return rows.ToDictionary(r => r.EventId, r => new ClinicalEventContext(
             r.BaselineVersionNumber, r.BaselineSignedAt is null ? null : new DateTimeOffset(r.BaselineSignedAt.Value, TimeSpan.Zero),
             r.UnitName));
@@ -702,8 +702,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             return [];
         }
 
-        var indications = await QueryIndicationsAsync(connection, profileScopeId, "WHERE i.evento_id IN @EventIds",
-            new { ProfileScopeId = profileScopeId, EventIds = scoped.Keys.ToList() }, ct);
+        var indications = await QueryIndicationsAsync(connection, profileScopeId, "WHERE i.evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))",
+            new { ProfileScopeId = profileScopeId, EventIds = SqlIdList.Json(scoped.Keys) }, ct);
         return indications.Select(i =>
         {
             var e = scoped[i.EventId];
