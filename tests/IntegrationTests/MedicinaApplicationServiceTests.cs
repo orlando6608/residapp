@@ -134,7 +134,7 @@ public class MedicinaApplicationServiceTests
         return (enfermera, companera, medica, eventId);
     }
 
-    private static SaveMedicalAssessmentCommand SaveMedical(SeededProfile seed, Guid eventId, int revision, string? findings = "Crepitantes bibasales.") =>
+    internal static SaveMedicalAssessmentCommand SaveMedical(SeededProfile seed, Guid eventId, int revision, string? findings = "Crepitantes bibasales.") =>
         new(seed.ProfileScopeId, seed.CenterId, eventId, revision, findings, "Posible infección respiratoria.", "Se solicita radiografía.",
             null, null, null, 96, null, 91, null, null, null, null, null, null);
 

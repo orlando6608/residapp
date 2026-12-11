@@ -165,6 +165,68 @@ public class AdministracionPanelTests
         Assert.Equal((1, 1), (movements.Value!.Admissions, movements.Value.AdmissionsToday));
     }
 
+    [Fact]
+    public async Task ConElAmbitoRestringidoPorResidente_ElPanelYElInicioSoloCuentanLosSuyos()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var assigned = await CreateResidentAsync(admin, "Asignado");
+        var other = await CreateResidentAsync(admin, "No asignado");
+        await AddFamilyAsync(admin, assigned, "Familiar del asignado");
+        await AddFamilyAsync(admin, other, "Familiar del otro");
+        await ExecuteAsync("""
+            INSERT INTO dbo.ambitos_perfil_residente (id, ambito_perfil_id, centro_id, residente_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @scope, @center, @resident, SYSUTCDATETIME(), @account)
+            """, new { scope = admin.ProfileScopeId, center = admin.CenterId.Value, resident = assigned.Value, account = admin.AccountId.Value });
+        var service = Service(admin.ExternalSubject);
+        var overview = new SqlAdministrationOverview(TestDatabase.ConnectionFactory);
+        var period = AdministrationOverviewApplicationService.PeriodAt(DateTimeOffset.UtcNow.AddMinutes(1), CenterTime.Zone);
+
+        var occupancy = await Reader().ReadOccupancyAsync(AccessOf(admin), DateTime.UtcNow.AddMinutes(1));
+        var movements = await service.ReadMovementsAsync(admin.ProfileScopeId, admin.CenterId, Period());
+        var authorizations = await service.ReadAuthorizationsAsync(admin.ProfileScopeId, admin.CenterId, Period());
+        var figures = await overview.ReadAsync(AccessOf(admin), period);
+
+        Assert.Equal((1, 1), (occupancy.Residents, occupancy.ResidentsBefore));
+        Assert.Equal(1, movements.Value!.Admissions);
+        Assert.Equal(1, authorizations.Value![^1].Pending);
+        Assert.Equal((1, 1), (figures.AuthorizationsPending, figures.ResidentsWithoutEmergencyContact));
+
+        // Revocar la última asignación no amplía el ámbito a toda la unidad (ADR 0004).
+        await ExecuteAsync("UPDATE dbo.ambitos_perfil_residente SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @account WHERE ambito_perfil_id = @scope",
+            new { scope = admin.ProfileScopeId, account = admin.AccountId.Value });
+        occupancy = await Reader().ReadOccupancyAsync(AccessOf(admin), DateTime.UtcNow.AddMinutes(1));
+        movements = await service.ReadMovementsAsync(admin.ProfileScopeId, admin.CenterId, Period());
+        figures = await overview.ReadAsync(AccessOf(admin), period);
+
+        Assert.Equal((0, 0, 0), (occupancy.Residents, occupancy.ResidentsBefore, movements.Value!.Admissions));
+        Assert.Equal((0, 0), (figures.AuthorizationsPending, figures.ResidentsWithoutEmergencyContact));
+    }
+
+    [Fact]
+    public async Task UnaUnidadRetiradaDelAmbito_DejaDeContarEnElPanelYEnElInicio()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var withdrawn = await AddUnitAsync(admin.CenterId);
+        await GrantUnitAsync(admin, withdrawn);
+        await CreateAsync(admin, "Se queda en el ámbito");
+        await CreateAsync(admin, "De la unidad retirada", withdrawn);
+        var service = Service(admin.ExternalSubject);
+        var overview = new SqlAdministrationOverview(TestDatabase.ConnectionFactory);
+        var period = AdministrationOverviewApplicationService.PeriodAt(DateTimeOffset.UtcNow.AddMinutes(1), CenterTime.Zone);
+        Assert.Equal(2, (await overview.ReadAsync(AccessOf(admin), period)).ResidentsWithoutEmergencyContact);
+
+        await ExecuteAsync("""
+            UPDATE dbo.ambitos_perfil_unidad SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @account
+             WHERE ambito_perfil_id = @scope AND unidad_id = @unit
+            """, new { scope = admin.ProfileScopeId, unit = withdrawn.Value, account = admin.AccountId.Value });
+        var occupancy = await Reader().ReadOccupancyAsync(AccessOf(admin), DateTime.UtcNow.AddMinutes(1));
+        var movements = await service.ReadMovementsAsync(admin.ProfileScopeId, admin.CenterId, Period());
+
+        Assert.Equal(admin.UnitId.Value, Assert.Single(occupancy.Units).UnitId);
+        Assert.Equal((1, 1, 1), (occupancy.Residents, occupancy.ResidentsBefore, movements.Value!.Admissions));
+        Assert.Equal(1, (await overview.ReadAsync(AccessOf(admin), period)).ResidentsWithoutEmergencyContact);
+    }
+
     private static Task GrantUnitAsync(SeededProfile profile, UnitId unit) => ExecuteAsync("""
         INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
         VALUES (NEWID(), @scope, @center, @unit, SYSUTCDATETIME(), @account)

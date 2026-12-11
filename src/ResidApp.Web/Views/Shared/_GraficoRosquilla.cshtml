@@ -11,3 +11,25 @@
     </svg>
     <p class="mb-0 fw-semibold">@Model.Text</p>
 </div>
+<details class="d-none d-md-block d-print-none mt-2">
+    <summary class="small">Ver en tabla</summary>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mt-2">
+            <caption class="visually-hidden">Ocupación actual</caption>
+            <thead>
+                <tr>
+                    <th scope="col" class="text-end">Plazas ocupadas</th>
+                    <th scope="col" class="text-end">Plazas</th>
+                    <th scope="col" class="text-end">Ocupación</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="text-end">@Model.Occupied</td>
+                    <td class="text-end">@Model.Places</td>
+                    <td class="text-end">@Model.Percent %</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</details>

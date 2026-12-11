@@ -224,6 +224,127 @@ public class DireccionSupervisionTests
     }
 
     [Fact]
+    public async Task RequiereAtencion_ConElAmbitoRestringidoPorResidente_SoloCuentaLosSuyos()
+    {
+        var (direccion, enfermera, residentId) = await SeedCenterAsync();
+        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, direccion.CenterId, direccion.UnitId);
+        var other = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente fuera de la restricción");
+        async Task<Guid> PriorityAsync(ResidentId resident) =>
+            (await BuildService(enfermera.ExternalSubject).RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
+                enfermera.ProfileScopeId, enfermera.CenterId, resident, "Fiebre alta.", DailyChangeClassification.Prioritario, null, Guid.NewGuid())))
+            .Value!.EventId;
+        var assigned = await PriorityAsync(residentId);
+        await PriorityAsync(other);
+        var dir = BuildDireccion(direccion.ExternalSubject);
+        async Task<(int Figure, IReadOnlyList<Guid> List)> ReadAsync()
+        {
+            var panel = (await dir.ReadPanelAsync(Query(direccion))).Value!;
+            var list = (await dir.ListPendingAsync(new ListSupervisionPendingQuery(
+                direccion.ProfileScopeId, direccion.CenterId, CenterTime.Today, SupervisionPendingType.PrioritarioSinValorar))).Value!;
+            return (panel.Sum(u => u.PriorityWithoutAssessment), list.Episodes.Select(e => e.EventId).ToList());
+        }
+
+        var before = await ReadAsync();
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.ambitos_perfil_residente (id, ambito_perfil_id, centro_id, residente_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @ProfileScopeId, @CenterId, @ResidentId, SYSUTCDATETIME(), @AccountId)
+            """, new { direccion.ProfileScopeId, CenterId = direccion.CenterId.Value, ResidentId = residentId.Value, AccountId = admin.AccountId.Value });
+        var restricted = await ReadAsync();
+        await connection.ExecuteAsync("""
+            UPDATE dbo.ambitos_perfil_residente SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @AccountId
+             WHERE ambito_perfil_id = @ProfileScopeId
+            """, new { direccion.ProfileScopeId, AccountId = admin.AccountId.Value });
+        var revoked = await ReadAsync();
+
+        Assert.Equal(2, before.Figure);
+        Assert.Equal(1, restricted.Figure);
+        Assert.Equal([assigned], restricted.List);
+        // Revocar la última asignación no amplía el ámbito a toda la unidad (ADR 0004).
+        Assert.Equal(0, revoked.Figure);
+        Assert.Empty(revoked.List);
+    }
+
+    [Fact]
+    public async Task RequiereAtencion_CuentaTambienLosEpisodiosDeMedicinaYDeAuxiliar()
+    {
+        var (direccion, _, residentId) = await SeedCenterAsync();
+        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, direccion.CenterId, direccion.UnitId);
+        var medica = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, direccion.CenterId, direccion.UnitId);
+        var auxiliar = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Auxiliar, direccion.CenterId, direccion.UnitId);
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_residente (id, ambito_perfil_id, centro_id, residente_id, concedido_en, concedido_por_cuenta_id)
+                VALUES (NEWID(), @ProfileScopeId, @CenterId, @ResidentId, SYSUTCDATETIME(), @AccountId)
+                """, new { auxiliar.ProfileScopeId, CenterId = direccion.CenterId.Value, ResidentId = residentId.Value, AccountId = admin.AccountId.Value });
+        }
+
+        // Los eventos propios de Medicina nacen ya en valoración: lo suyo en «Requiere atención» es el protocolo urgente y el seguimiento vencido.
+        var medicine = MedicinaApplicationServiceTests.BuildMedicina(medica.ExternalSubject);
+        async Task<(Guid EventId, int Revision)> AssessedByMedicineAsync(string observation)
+        {
+            var registered = await medicine.RegisterClinicalEventAsync(new RegisterClinicalEventCommand(medica.ProfileScopeId, medica.CenterId, residentId,
+                observation, DailyChangeClassification.Ordinario, null, Guid.NewGuid(), SystemProfile.Medicina));
+            Assert.True(registered.Ok, registered.Error?.Message);
+            var saved = await medicine.SaveMedicalAssessmentAsync(
+                MedicinaApplicationServiceTests.SaveMedical(medica, registered.Value!.EventId, 1));
+            Assert.True(saved.Ok, saved.Error?.Message);
+            return (registered.Value.EventId, saved.Value);
+        }
+
+        var urgent = await AssessedByMedicineAsync("Desaturación brusca.");
+        var activated = await medicine.ActivateUrgentProtocolAsync(
+            new ActivateUrgentProtocolCommand(medica.ProfileScopeId, medica.CenterId, urgent.EventId, urgent.Revision, null));
+        Assert.True(activated.Ok, activated.Error?.Message);
+        var overdue = await AssessedByMedicineAsync("Soplo no conocido en la exploración.");
+        var followed = await medicine.StartMedicalFollowUpAsync(new StartMedicalFollowUpCommand(medica.ProfileScopeId, medica.CenterId,
+            overdue.EventId, overdue.Revision, CenterTime.Today.AddDays(-2), "Tras la analítica.", "Decidir la conducta."));
+        Assert.True(followed.Ok, followed.Error?.Message);
+        var fromAuxiliar = await AuxiliarApplicationServiceTests.BuildService(auxiliar.ExternalSubject).RegisterDailyChangeAsync(
+            new RegisterDailyChangeCommand(auxiliar.ProfileScopeId, auxiliar.CenterId, residentId,
+                [new RegisterDailyChangeAreaCommand(DailyChangeAreaCode.IncidenciasCaidas, [], "Casi se cae al levantarse")],
+                null, DailyChangeClassification.Prioritario, DailyChangePriorityReason.CaidaLesionTraumatismo, "Avisada la enfermera.", Guid.NewGuid()));
+        Assert.True(fromAuxiliar.Ok, fromAuxiliar.Error?.Message);
+        var dir = BuildDireccion(direccion.ExternalSubject);
+
+        var unit = Assert.Single((await dir.ReadPanelAsync(Query(direccion))).Value!);
+        async Task<IReadOnlyList<(Guid, ClinicalEventOrigin)>> ListAsync(SupervisionPendingType type) =>
+            (await dir.ListPendingAsync(new ListSupervisionPendingQuery(direccion.ProfileScopeId, direccion.CenterId, CenterTime.Today, type)))
+            .Value!.Episodes.Select(e => (e.EventId, e.Origin)).ToList();
+
+        Assert.Equal((3, 1, 1, 1), (unit.Open, unit.UrgentProtocols, unit.FollowUpsOverdue, unit.PriorityWithoutAssessment));
+        Assert.Equal([(urgent.EventId, ClinicalEventOrigin.EventoMedicina)], await ListAsync(SupervisionPendingType.ProtocoloUrgente));
+        Assert.Equal([(overdue.EventId, ClinicalEventOrigin.EventoMedicina)], await ListAsync(SupervisionPendingType.SeguimientoVencido));
+        Assert.Equal(ClinicalEventOrigin.CambioAuxiliar, Assert.Single(await ListAsync(SupervisionPendingType.PrioritarioSinValorar)).Item2);
+    }
+
+    [Fact]
+    public async Task RequiereAtencion_ElSeguimientoVenceConLaHoraDelCentro_TambienEnCanarias()
+    {
+        var (direccion, enfermera, residentId) = await SeedCenterAsync();
+        var followUp = await RegisterAsync(enfermera, residentId, "Diarrea de dos días.");
+        var revision = await StartAndSaveAsync(enfermera, followUp);
+        // Cinco minutos atrás en la península: en Canarias, una hora menos, faltan 55 minutos.
+        var due = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, CenterTime.Madrid).DateTime.AddMinutes(-5);
+        var started = await BuildService(enfermera.ExternalSubject).StartFollowUpAsync(new StartFollowUpCommand(
+            enfermera.ProfileScopeId, enfermera.CenterId, followUp, revision, DateOnly.FromDateTime(due), null, "Vigilar.", TimeOnly.FromDateTime(due)));
+        Assert.True(started.Ok, started.Error?.Message);
+        var dir = BuildDireccion(direccion.ExternalSubject);
+        async Task<(int Figure, int List)> ReadAsync(TimeZoneInfo zone)
+        {
+            using var _ = CenterTime.Use(zone);
+            var panel = (await dir.ReadPanelAsync(Query(direccion))).Value!;
+            var list = (await dir.ListPendingAsync(new ListSupervisionPendingQuery(
+                direccion.ProfileScopeId, direccion.CenterId, CenterTime.Today, SupervisionPendingType.SeguimientoVencido))).Value!;
+            return (panel.Sum(u => u.FollowUpsOverdue), list.Episodes.Count);
+        }
+
+        Assert.Equal((1, 1), await ReadAsync(CenterTime.Madrid));
+        Assert.Equal((0, 0), await ReadAsync(TimeZoneInfo.FindSystemTimeZoneById("Atlantic/Canary")));
+    }
+
+    [Fact]
     public async Task ResidenteSuspendido_SuEpisodioSigueContando_YSaleMarcadoHastaQueSeReanuda()
     {
         var (direccion, enfermera, residentId) = await SeedCenterAsync();

@@ -240,6 +240,29 @@ public class DireccionAvisosPagesTests(ResidentsFlowTests.WebAppFactory factory)
         Assert.Contains("name=\"Form.Motivo\"", detail);
     }
 
+    [Fact]
+    public async Task LasBarrasDeIndicadores_SeDibujanSinEstilosEnLinea()
+    {
+        var (subject, accountId) = await SesionTests.SeedAccountAsync("DIRECCION_CLINICA");
+        using (var connection = await new SqlConnectionFactory(ResidentsFlowTests.WebAppFactory.TestConnectionString).OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), id, centro_id, 'QUALITY_REVIEW', SYSUTCDATETIME(), cuenta_id FROM dbo.ambitos_perfil WHERE cuenta_id = @accountId
+                """, new { accountId });
+        }
+
+        var client = await SesionTests.LoginAsync(factory, subject);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/ProfileScope/Select")).StatusCode);
+
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/Direccion/Indicadores"));
+        var main = Regex.Match(page, "<main.*?</main>", RegexOptions.Singleline).Value;
+
+        Assert.Contains("<rect class=\"barra-proporcion-valor\" width=\"0%\"", main);
+        // Solo el de las barras: el resumen de errores de ASP.NET trae su propio style="display:none".
+        Assert.DoesNotContain("style=\"width", main);
+    }
+
     private WebApplicationFactory<Program> With(Func<ISupervisionDirectory, ISupervisionDirectory> wrap) =>
         factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddScoped(provider =>
             wrap(new SqlSupervisionDirectory(provider.GetRequiredService<SqlConnectionFactory>())))));

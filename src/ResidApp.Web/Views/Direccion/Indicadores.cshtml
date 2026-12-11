@@ -15,7 +15,7 @@
     void Barra(int part, int total)
     {
         var pct = total == 0 ? 0 : (int)Math.Round(part * 100.0 / total);
-        <div class="progress barra-proporcion d-print-none" aria-hidden="true"><div class="progress-bar bg-secondary" style="width: @pct%"></div></div>
+        <svg class="barra-proporcion d-print-none" aria-hidden="true" focusable="false"><rect class="barra-proporcion-valor" width="@pct%" height="100%" /></svg>
     }
 
     // En pantallas estrechas, una tarjeta por unidad (o por mes) con sus cifras en lugar de una tabla de 4 a 9 columnas

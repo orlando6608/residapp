@@ -16,7 +16,7 @@ namespace ResidApp.IntegrationTests;
 /// -> AuxiliarApplicationService.</summary>
 public class AuxiliarApplicationServiceTests
 {
-    private static AuxiliarApplicationService BuildService(string externalSubject)
+    internal static AuxiliarApplicationService BuildService(string externalSubject)
     {
         var scopes = new SqlProfileScopeDirectoryProvider(TestDatabase.ConnectionFactory);
         var directory = new SqlAssignedResidentDirectory(TestDatabase.ConnectionFactory);
