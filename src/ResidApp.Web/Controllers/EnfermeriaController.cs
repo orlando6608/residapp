@@ -1362,6 +1362,19 @@ public sealed partial class EnfermeriaController(
         var result = await service.RegisterClinicalEventAsync(command, ct);
         if (!result.Ok)
         {
+            // Reenvío de algo ya guardado tras un cambio de unidad dentro de su ámbito: la unidad entra en la huella de la petición y sale un conflicto
+            // genérico. Si esa pulsación sí se guardó, se dice, en vez de dejar creer que hay que repetirla.
+            if (result.Error!.Code == ApplicationFailureCode.Conflict)
+            {
+                var saved = await service.WasClinicalEventAlreadySavedAsync(
+                    resolved.Value.Scope.ProfileScopeId, CenterId.From(resolved.Value.Scope.CenterId), SystemProfile.Enfermeria, form.OperacionId, ct);
+                if (saved is { Ok: true, Value: true })
+                {
+                    TempData["Mensaje"] = RegistrarEventoFormModel.AvisoSinResidente(saved).Texto;
+                    return RedirectToAction(nameof(Residente), new { residenteId = form.ResidenteId });
+                }
+            }
+
             TempData["Error"] = result.Error!.Message;
             return RedirectToAction(nameof(Residente), new { residenteId = form.ResidenteId });
         }

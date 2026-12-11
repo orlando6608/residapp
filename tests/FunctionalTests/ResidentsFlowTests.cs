@@ -5258,6 +5258,53 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             $"SELECT CONCAT(COUNT(*), '/', MAX(estado_codigo)) FROM dbo.{table} WHERE evento_id = @eventId", new { eventId }));
     }
 
+    [Theory]
+    [InlineData("Enfermeria")]
+    [InlineData("Medicina")]
+    public async Task ReenviarUnEventoYaGuardado_TrasUnTrasladoDentroDeSuAmbito_DiceQueYaEstabaGuardado_YNoDuplica(string area)
+    {
+        // El profesional ve las dos unidades: tras el traslado el residente sigue entre los suyos, pero la unidad entra en la huella de la petición
+        // y el reenvío daba un conflicto genérico, sin decir que ya constaba.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Reenvio Traslado {area}");
+        var destinationId = await GrantUnitAsync(seed, $"Planta reenvio {area}");
+        var subject = area == "Medicina" ? await GrantMedicineAsync(seed) : await GrantNursingAsync(seed);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            SELECT NEWID(), ap.id, ap.centro_id, @destinationId, SYSUTCDATETIME(), ap.cuenta_id
+              FROM dbo.ambitos_perfil ap JOIN dbo.cuentas c ON c.id = ap.cuenta_id WHERE c.sujeto_externo = @subject
+            """, new { destinationId, subject });
+        var professional = await LoginAsync(subject);
+        var registerPage = await professional.GetStringAsync($"/{area}/RegistrarEvento?residenteId={residentId}");
+        var fields = new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(registerPage, "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId,
+            ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Tos productiva desde la mañana (prueba funcional).",
+            ["Clasificacion"] = "Ordinario",
+        };
+        (await professional.PostAsync($"/{area}/RegistrarEvento", new FormUrlEncodedContent(fields))).EnsureSuccessStatusCode();
+
+        var transferPage = await admin.GetStringAsync($"/Administracion/Trasladar?residenteId={residentId}");
+        var moved = WebUtility.HtmlDecode(await (await admin.PostAsync("/Administracion/Trasladar", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(transferPage, "__RequestVerificationToken"),
+            ["Form.ResidenteId"] = residentId, ["Form.UnidadOrigenId"] = ExtractValue(transferPage, "Form.UnidadOrigenId"),
+            ["Form.OperacionId"] = ExtractValue(transferPage, "Form.OperacionId"), ["Form.UnidadDestinoId"] = destinationId.ToString(),
+        }))).Content.ReadAsStringAsync());
+        Assert.Contains("Residente trasladado.", moved);
+
+        var landed = WebUtility.HtmlDecode(await (await professional.PostAsync($"/{area}/RegistrarEvento", new FormUrlEncodedContent(fields)))
+            .Content.ReadAsStringAsync());
+
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId }));
+        Assert.Contains("Este registro ya estaba guardado", landed);
+        Assert.DoesNotContain("No se ha guardado", landed);
+    }
+
     [Fact]
     public async Task Administracion_CambiaElHorarioDeLosComunicados_ConLaAppEntera()
     {
