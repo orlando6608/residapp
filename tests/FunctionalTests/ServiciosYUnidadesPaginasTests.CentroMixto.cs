@@ -96,6 +96,66 @@ public partial class ServiciosYUnidadesPaginasTests
         return subject;
     }
 
+    [Fact]
+    public async Task Una_unidad_creada_por_Plataforma_no_la_ve_ninguna_Administracion_hasta_que_la_principal_se_la_anade()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        const string unitName = "Planta Nueva (ficticia)";
+        var unitId = Guid.NewGuid();
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, unitId, unitName, "Residencia"));
+        Guid principalScope, dayUnit;
+        using (var connection = await Db.OpenAsync())
+        {
+            principalScope = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ADMINISTRACION'", new { centerId });
+            dayUnit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId AND tipo_de_servicio = N'CENTRO_DE_DIA'", new { centerId });
+        }
+
+        var principal = await LoginAsync($"b2-admin-{suffix}");
+        var another = await LoginStaffAsync(centerId, "ADMINISTRACION", [dayUnit]);
+        Task<int> GrantedAsync() => CountAsync("SELECT COUNT(*) FROM dbo.ambitos_perfil_unidad WHERE unidad_id = @unitId", new { unitId });
+        Task<int> ResidentsInUnitAsync() => CountAsync("SELECT COUNT(*) FROM dbo.intervalos_ubicacion_residente WHERE unidad_id = @unitId", new { unitId });
+        List<KeyValuePair<string, string>> Admission() =>
+        [
+            new("OperacionId", Guid.NewGuid().ToString()), new("AmbitoPerfilId", principalScope.ToString()), new("CentroId", centerId.ToString()), new("UnidadId", unitId.ToString()),
+            new("NombreVisible", PlantName), new("FechaNacimiento", "1938-02-20"), new("SexoDocumentadoCodigo", "Hombre"),
+            new("Familiares[0].NombreVisible", "Hija ficticia"), new("Familiares[0].Relacion", "Hija"), new("Familiares[0].Telefono", "600123456"),
+            new("Familiares[0].ContactoPrioritario", "true"),
+        ];
+
+        // Recién creada: nadie la tiene, no sale en el alta de ninguna de las dos y un envío preparado a mano no la usa.
+        Assert.Equal(0, await GrantedAsync());
+        foreach (var admin in new[] { principal, another })
+        {
+            var form = await GetAsync(admin, "/Residents/Create");
+            Assert.DoesNotContain(unitId.ToString(), form);
+            Assert.DoesNotContain(unitName, form);
+        }
+
+        Assert.DoesNotContain("Id del residente:", await PostAsync(principal, "/Residents/Create", "/Residents/Create", Admission()));
+        Assert.Equal(0, await ResidentsInUnitAsync());
+
+        // La otra Administración no puede añadírsela.
+        var refused = await PostAsync(another, "/Administracion/Estructura", "/Administracion/AnadirUnidadAlAmbito", [new("unidadId", unitId.ToString())]);
+        Assert.Contains("Solo la Administración principal del centro puede añadirse unidades.", refused);
+        Assert.Equal(0, await GrantedAsync());
+
+        // La principal la ve como fuera de su ámbito y se la añade.
+        var scope = await GetAsync(principal, "/Administracion/AmbitoCentro");
+        Assert.Contains(unitName, scope);
+        Assert.Contains("Fuera de tu ámbito", scope);
+        var added = await PostAsync(principal, "/Administracion/AmbitoCentro", "/Administracion/AnadirUnidadAlAmbito", [new("unidadId", unitId.ToString())]);
+        Assert.Contains("Unidad añadida a tu ámbito.", added);
+        Assert.Equal(1, await GrantedAsync());
+
+        // Desde entonces, solo ella: la ve en el alta y puede dar de alta en ella.
+        Assert.Contains(unitId.ToString(), await GetAsync(principal, "/Residents/Create"));
+        Assert.DoesNotContain(unitId.ToString(), await GetAsync(another, "/Residents/Create"));
+        Assert.Contains("Id del residente:", await PostAsync(principal, "/Residents/Create", "/Residents/Create", Admission()));
+        Assert.Equal(1, await ResidentsInUnitAsync());
+    }
+
     [Theory]
     [InlineData("ENFERMERIA", "/Enfermeria")]
     [InlineData("MEDICINA", "/Medicina")]
