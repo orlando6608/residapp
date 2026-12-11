@@ -1861,14 +1861,16 @@
         { "p": "¿Puede la familia ver la asistencia?", "r": "No: por ahora la familia no ve nada de esta función." },
         { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha guardado nada y vuelves al Inicio. No significa que la asistencia esté desactivada: vuelve a intentarlo." },
         { "p": "Veo la tarjeta «Asistencia (solo consulta)».", "r": "Tu centro ya no ofrece Centro de Día pero conserva lo anotado: puedes consultar lo anotado de cada día, pero no anotar, cambiar ni activar nada. Las pautas, la lista de ausencias programadas y la de seguimiento no se pueden consultar ahí, aunque las pautas y las ausencias no se han borrado." },
-        { "p": "«No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya nada anotado. Vuelve a abrir el Inicio." }
+        { "p": "«No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya nada anotado. Vuelve a abrir el Inicio." },
+        { "p": "«No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya nada anotado, que no haya personas ni que la asistencia esté desactivada. Tampoco salen **Día anterior** ni **Ajustes**. Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Ajustes"],
       "mensajes": [
         "La asistencia está activada. Ya se puede anotar quién viene cada día.",
         "Para activar la asistencia tienes que marcar las dos confirmaciones.",
         "El centro ya no ofrece Centro de Día: esta asistencia es solo de consulta.",
-        "No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo."
+        "No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo.",
+        "No se ha podido cargar la asistencia de este día. Vuelve a intentarlo."
       ],
       "manual": { "id": "asistencia", "titulo": "Asistencia (solo Centro de Día)" },
       "flujo": { "id": "asistencia", "titulo": "Asistencia del Centro de Día" }
@@ -1902,7 +1904,8 @@
         { "p": "La ausencia no se deja registrar.", "r": "El último día no puede ser anterior al primero y no puede pasar de 90 días." },
         { "p": "Sin pauta, ¿qué días se espera a la persona?", "r": "Todos. Fíjale la pauta para que los días que no tocan salgan marcados." },
         { "p": "En «Ausencias programadas» sale «No se han podido cargar las personas, así que ahora no se puede registrar una ausencia. Vuelve a intentarlo.» y no está el formulario.", "r": "No se han podido leer: no significa que no haya personas. Vuelve a abrir la pantalla." },
-        { "p": "Bajo «Terminadas» sale «No se han podido cargar las ausencias terminadas. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no haya ninguna. Vuelve a abrir la pantalla." }
+        { "p": "Bajo «Terminadas» sale «No se han podido cargar las ausencias terminadas. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no haya ninguna. Vuelve a abrir la pantalla." },
+        { "p": "«No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya personas. Por eso no salen **Fijar su pauta**, **Cambiar su pauta** ni **Ausencias programadas**. Vuelve a abrir la pantalla." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Pauta", "Asistencia/Ausencias", "Asistencia/RegistrarAusencia", "Asistencia/AnularAusencia", "Asistencia/AcortarAusencia"],
       "mensajes": [
@@ -1912,7 +1915,8 @@
         "Ausencia registrada. Esos días no saldrán como «sin anotar».",
         "Esa persona ya tiene una ausencia programada que coincide con esas fechas.",
         "No se han podido cargar las personas, así que ahora no se puede registrar una ausencia. Vuelve a intentarlo.",
-        "No se han podido cargar las ausencias terminadas. Vuelve a intentarlo."
+        "No se han podido cargar las ausencias terminadas. Vuelve a intentarlo.",
+        "No se ha podido cargar la asistencia de este día. Vuelve a intentarlo."
       ],
       "manual": { "id": "asistencia", "titulo": "Asistencia (solo Centro de Día)" },
       "flujo": { "id": "asistencia", "titulo": "Asistencia del Centro de Día" }
@@ -1941,12 +1945,14 @@
         { "p": "Una persona que lleva días sin venir no sale.", "r": "Puede que esos días no estén anotados (salen en «Con días sin anotar»), que no toquen según su pauta, que cubra una ausencia programada o que haya venido algún día. Hoy no cuenta: solo hasta ayer." },
         { "p": "Una persona tiene días sin anotar de hace más de 7 días y yo no puedo anotarlos.", "r": "Es así: Administración lee la asistencia pero no la anota. Esos días los completan Enfermería o Medicina; pídeselo a ellas." },
         { "p": "Que una persona no salga, ¿significa que está bien?", "r": "No: puede que el día no se haya anotado. La lista no sustituye al contacto con la familia." },
-        { "p": "¿Por qué 3 días?", "r": "Es el valor con que se ha empezado: no es un criterio clínico ni de seguridad." }
+        { "p": "¿Por qué 3 días?", "r": "Es el valor con que se ha empezado: no es un criterio clínico ni de seguridad." },
+        { "p": "«No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.» y no sale la lista.", "r": "Es la lista del día, no la de seguimiento: no se ha podido leer y por eso no sale el botón **Lista de seguimiento**. No significa que no haya nadie que lleve días sin venir. Vuelve a abrir **Asistencia**." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Seguimiento"],
       "mensajes": [
         "La lista de seguimiento es solo de Administración.",
-        "Esto no es un aviso de seguridad."
+        "Esto no es un aviso de seguridad.",
+        "No se ha podido cargar la asistencia de este día. Vuelve a intentarlo."
       ],
       "manual": { "id": "asistencia", "titulo": "Asistencia (solo Centro de Día)" },
       "flujo": { "id": "asistencia", "titulo": "Asistencia del Centro de Día" }

@@ -472,6 +472,34 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         }
     }
 
+    [Theory]
+    [InlineData(nameof(IAttendanceStore.ReadCenterAsync))]
+    [InlineData(nameof(IAttendanceStore.ListDayAsync))]
+    public async Task La_asistencia_del_dia_si_no_se_puede_leer_lo_dice_y_no_la_da_por_vacia(string method)
+    {
+        var nurse = await LoginOfNewCenterAsync("CentroDeDia", "ENFERMERIA");
+        string subject;
+        using (var connection = await Db.OpenAsync())
+        {
+            subject = (await connection.ExecuteScalarAsync<string>(
+                "SELECT cuenta.sujeto_externo FROM dbo.cuentas cuenta JOIN dbo.ambitos_perfil perfil ON perfil.cuenta_id = cuenta.id WHERE perfil.centro_id = @centerId AND perfil.perfil_codigo = 'ENFERMERIA'",
+                new { centerId = _centerId }))!;
+        }
+
+        const string unread = "No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.";
+        var readable = WebUtility.HtmlDecode(await nurse.GetStringAsync("/Asistencia"));
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => ResidentsFlowTests.FailMethod<IAttendanceStore>(services, method)))
+            .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(failing, subject)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await failing.GetAsync("/ProfileScope/Select")).StatusCode);
+        var page = WebUtility.HtmlDecode(await failing.GetStringAsync("/Asistencia"));
+
+        Assert.DoesNotContain(unread, readable);
+        Assert.Contains("No hay personas que anotar en tu ámbito.", readable);
+        Assert.Contains(unread, page);
+        Assert.DoesNotContain("No hay personas que anotar en tu ámbito.", page);
+    }
+
     [Fact]
     public async Task Acortar_solo_ofrece_dias_anteriores_al_ultimo_y_no_sale_si_la_ausencia_dura_un_dia()
     {
@@ -951,7 +979,7 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(failing, nurseSubject)).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await failing.GetAsync("/ProfileScope/Select")).StatusCode);
         var unread = WebUtility.HtmlDecode(await failing.GetStringAsync("/Asistencia"));
-        Assert.Contains("No se ha podido completar la operación.", unread);
+        Assert.Contains("No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.", unread);
         Assert.DoesNotContain("No hay nada anotado ese día", unread);
         Assert.DoesNotContain(name, unread);
     }

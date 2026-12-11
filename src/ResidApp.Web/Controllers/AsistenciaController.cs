@@ -19,6 +19,7 @@ namespace ResidApp.Web.Controllers;
 public sealed class AsistenciaController(AttendanceApplicationService attendance) : Controller
 {
     private const string NoAccess = "No tienes acceso a esta pantalla.";
+    private const string DayUnread = "No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.";
 
     /// <summary>El centro ya no ofrece Centro de Día y la asistencia se abre solo para consultar lo anotado (ADR 0020, punto 8).</summary>
     private bool ServiceEnded => SoloCentroDeDiaAttribute.ReadOnly(HttpContext);
@@ -39,7 +40,7 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         var state = await attendance.ReadCenterAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), ct);
         if (!state.Ok)
         {
-            return View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, state.Error!.Message));
+            return View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, DayError(state.Error!)));
         }
 
         if (scope.Profile == SystemProfile.Administracion && state.Value!.Number == 0 && !state.Value.Active)
@@ -51,8 +52,11 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         // Sin el servicio de Centro de Día (solo consulta) nada se anota, aunque el interruptor siguiera encendido.
         return result.Ok
             ? View(new AsistenciaDiaViewModel(day, today, result.Value!, scope.Profile, null, state.Value!.Active && !ServiceEnded, ServiceEnded))
-            : View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, result.Error!.Message));
+            : View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, DayError(result.Error!)));
     }
+
+    /// <summary>Un fallo de lectura se dice como tal; un rechazo con motivo propio (sin acceso, fecha no permitida) conserva el suyo.</summary>
+    private static string DayError(ApplicationFailure failure) => failure.Code == ApplicationFailureCode.Unavailable ? DayUnread : failure.Message;
 
     [HttpPost]
     [ValidateAntiForgeryToken]
