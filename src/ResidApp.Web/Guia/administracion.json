@@ -120,9 +120,10 @@
       ],
       "dudas": [
         { "p": "«Ya existe una unidad con ese nombre en el centro.»", "r": "Cambia el nombre: el nombre no puede repetirse en el centro." },
-        { "p": "No sale el botón **Nueva unidad** y en su lugar dice «Tu centro ofrece más de un servicio: las unidades nuevas las crea Plataforma. Pídeselo a Plataforma.» (o, si llegas al formulario, «Este centro ofrece más de un servicio: una unidad nueva la crea Plataforma…»).", "r": "Tu centro ofrece los dos servicios, y con dos solo Plataforma crea unidades. Pídeselo a Plataforma; cuando la cree, la Administración principal la añade a sus unidades." },
+        { "p": "No sale el botón **Nueva unidad** y en su lugar dice «Tu centro ofrece más de un servicio: las unidades nuevas las crea Plataforma. Pídeselo a Plataforma.» (o, si ya tenías abierto el formulario y pulsas **Crear unidad**, «Este centro ofrece más de un servicio: una unidad nueva la crea Plataforma…»).", "r": "Tu centro ofrece los dos servicios, y con dos solo Plataforma crea unidades. Pídeselo a Plataforma; cuando la cree, la Administración principal la añade a sus unidades." },
         { "p": "«No se puede inactivar una unidad con residentes ubicados en ella.»", "r": "Primero hay que cambiar de unidad a sus residentes (un traslado) o darlos de baja." },
-        { "p": "«Ya existe otra unidad con ese nombre en el centro.»", "r": "Al renombrar, el nombre tampoco puede repetirse." }
+        { "p": "«Ya existe otra unidad con ese nombre en el centro.»", "r": "Al renombrar, el nombre tampoco puede repetirse." },
+        { "p": "Pulso **Reactivar** y sale «El centro ya no ofrece el servicio de esta unidad: no se puede reactivar.»", "r": "Plataforma dio de baja, a petición del centro, el servicio (Residencia o Centro de Día) de esa unidad, que sigue en la lista como «Inactiva». Si el centro quiere volver a ofrecer ese servicio, que se lo pida a Plataforma; cuando lo añada, ya se puede reactivar." }
       ],
       "rutas": ["Administracion/Estructura", "Administracion/NuevaUnidad", "Administracion/NombreUnidad", "Administracion/EstadoUnidad"],
       "mensajes": [
@@ -132,7 +133,9 @@
         "Nombre guardado.",
         "Unidad reactivada.",
         "No se puede inactivar una unidad con residentes ubicados en ella.",
-        "Ya existe otra unidad con ese nombre en el centro."
+        "Ya existe otra unidad con ese nombre en el centro.",
+        "El centro ya no ofrece el servicio de esta unidad: no se puede reactivar.",
+        "Este centro ofrece más de un servicio: una unidad nueva la crea Plataforma, que necesita saber de qué servicio es. Pídeselo a Plataforma."
       ],
       "manual": { "id": "estructura-administracion", "titulo": "Estructura del centro: unidades, edificios, habitaciones y plazas" },
       "flujo": { "id": "centro", "titulo": "Antes del primer residente: un centro nuevo" }

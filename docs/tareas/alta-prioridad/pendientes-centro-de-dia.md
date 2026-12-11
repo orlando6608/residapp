@@ -260,11 +260,6 @@ Sustituye a las listas «sin decidir» de B2, B3a y B3b y a lo que la revisión 
 
 **Pruebas que faltan, menores**
 
-16. Límites de longitud de nombre y código, y el borde de un año en la fecha de recepción.
-17. Selector de ámbito e invitación en un centro con los dos servicios.
-18. Textos que nadie comprueba: el error 51209, «unidad solo por Plataforma», «servicio no ofrecido», horario no disponible y corregir el tipo de un centro con dos servicios.
-19. Que la base rechace lo que no debe: reglas del horario por servicio y referencia de petición repetida.
-20. Cambio de hora (horario de verano) con fechas fijas en las pruebas de etapas.
 21. Portal Familiar de una persona sin ubicación en un centro con dos servicios: probablemente sobra, porque el portal solo muestra personas de alta; decidir si se tacha.
 
 **Vigilar** (no hay nada que hacer hoy)

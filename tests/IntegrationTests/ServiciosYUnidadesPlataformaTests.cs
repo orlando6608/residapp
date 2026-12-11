@@ -4,6 +4,7 @@ using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Modules;
 using ResidApp.Domain.Platform;
+using ResidApp.Domain.Structure;
 using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
 using ResidApp.IntegrationTests.TestSupport;
@@ -200,6 +201,26 @@ public class ServiciosYUnidadesPlataformaTests
         // Un código escrito que ya existe no se cambia por otro: es un conflicto.
         Assert.False(written.Ok);
         Assert.Equal("Ya existe una unidad con un código igual: cambia un poco el nombre de la unidad.", written.Error!.Message);
+    }
+
+    [Fact]
+    public async Task El_nombre_mas_largo_que_se_admite_se_guarda_entero_con_un_codigo_que_cabe_y_uno_mas_largo_no()
+    {
+        var (op, center) = await MixedCenterAsync();
+        var longest = new string('n', CenterUnit.MaxNameLength - 1);
+
+        var first = await op.Service.CreatePlatformUnitAsync(UnitOf(op, center.CenterId, Guid.NewGuid(), longest + "a", CenterServiceType.Residencia));
+        // El mismo comienzo da el mismo código derivado: la segunda lleva sufijo y también tiene que caber.
+        var second = await op.Service.CreatePlatformUnitAsync(UnitOf(op, center.CenterId, Guid.NewGuid(), longest + "b", CenterServiceType.Residencia));
+        var tooLong = await op.Service.CreatePlatformUnitAsync(UnitOf(op, center.CenterId, Guid.NewGuid(), longest + "cc", CenterServiceType.Residencia));
+
+        Assert.True(first.Ok, first.Error?.Message);
+        Assert.True(second.Ok, second.Error?.Message);
+        Assert.False(tooLong.Ok);
+        var units = (await op.Service.GetCenterUnitsAsync(QueryOf(op, center.CenterId))).Value!.Units.Where(unit => unit.Name.StartsWith(longest, StringComparison.Ordinal)).ToList();
+        Assert.Equal([longest + "a", longest + "b"], units.Select(unit => unit.Name).Order(StringComparer.Ordinal).ToArray());
+        Assert.All(units, unit => Assert.InRange(unit.Code.Length, CenterUnit.MinCodeLength, CenterUnit.MaxCodeLength));
+        Assert.Equal(2, units.Select(unit => unit.Code).Distinct().Count());
     }
 
     [Fact]

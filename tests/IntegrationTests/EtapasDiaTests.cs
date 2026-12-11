@@ -137,6 +137,38 @@ public class EtapasDiaTests
         Assert.Equal("10|3", await StagesAsync(center, await PersonAsync(center, center.ResidenceUnit, new Stay(dayUnit, At(center, 10, 12), At(center, 3, 12)))));
     }
 
+    /// <summary>Las etapas como «primer día|último día», con sus fechas.</summary>
+    private static async Task<string> StageDatesAsync(Center center, Guid resident)
+    {
+        using var owner = await TestDatabase.ConnectionFactory.OpenAsync();
+        return await owner.ExecuteScalarAsync<string>("""
+            SELECT STRING_AGG(CONCAT(CONVERT(CHAR(10), inicio, 23), '|', CONVERT(CHAR(10), fin, 23)), ';') WITHIN GROUP (ORDER BY inicio)
+              FROM dbo.fn_etapas_dia(@CenterId, @resident)
+            """, new { center.Day.CenterId, resident }) ?? "";
+    }
+
+    /// <summary>Con fechas fijas a los dos lados de un cambio de hora (29 de marzo y 25 de octubre de 2026): cada instante se pasa al día del centro con el horario de entonces, no con el de hoy.
+    /// Se sale de la unidad de día a las 12:00 y se vuelve media hora antes o después de una medianoche, que es donde una hora de diferencia cambia de día.</summary>
+    [Theory]
+    [InlineData("Europe/Madrid")]
+    [InlineData("Atlantic/Canary")]
+    public async Task Alrededor_del_cambio_de_hora_los_dias_se_cuentan_con_el_horario_de_ese_momento(string zone)
+    {
+        var center = await CreateCenterAsync(zone);
+        var dayUnit = center.Day.UnitId;
+        static DateTime Of(int month, int day, int hour, int minute = 0) => new(2026, month, day, hour, minute, 0);
+        async Task<string> AwayAsync(DateTime left, DateTime back) => await StageDatesAsync(center, await PersonAsync(center, center.ResidenceUnit,
+            new Stay(dayUnit, left.AddDays(-8), left), new Stay(dayUnit, back, back.Date.AddDays(3).AddHours(12))));
+
+        // Primavera: el día del cambio entero fuera corta la etapa; volver antes de que acabe, no.
+        Assert.Equal("2026-03-20|2026-03-28;2026-03-30|2026-04-02", await AwayAsync(Of(3, 28, 12), Of(3, 30, 0, 30)));
+        Assert.Equal("2026-03-20|2026-04-01", await AwayAsync(Of(3, 28, 12), Of(3, 29, 23, 30)));
+        // Otoño: lo mismo con el día anterior al cambio (aún en horario de verano) y con el del cambio.
+        Assert.Equal("2026-10-15|2026-10-23;2026-10-25|2026-10-28", await AwayAsync(Of(10, 23, 12), Of(10, 25, 0, 30)));
+        Assert.Equal("2026-10-15|2026-10-27", await AwayAsync(Of(10, 23, 12), Of(10, 24, 23, 30)));
+        Assert.Equal("2026-10-16|2026-10-24;2026-10-26|2026-10-29", await AwayAsync(Of(10, 24, 12), Of(10, 26, 0, 30)));
+    }
+
     [Theory]
     [InlineData("Europe/Madrid")]
     [InlineData("Atlantic/Canary")]

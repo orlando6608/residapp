@@ -171,9 +171,8 @@ public static class ApplicationResultRunner
         ["CENTER_SERVICE_TYPE_HAS_ROOMS"] = (ApplicationFailureCode.Conflict,
             "El centro tiene habitaciones activas, y un Centro de Día no tiene habitaciones: antes de corregirlo, la Administración del centro tiene que desactivarlas."),
         ["UNIT_SERVICE_TYPE_INVALID"] = (ApplicationFailureCode.Conflict, "El servicio del centro ha cambiado mientras tanto: vuelve a cargar la pantalla y crea la unidad otra vez."),
-        ["UNIT_CREATE_PLATFORM_ONLY"] = (ApplicationFailureCode.Conflict,
-            "Este centro ofrece más de un servicio: una unidad nueva la crea Plataforma, que necesita saber de qué servicio es. Pídeselo a Plataforma."),
-        ["UNIT_SERVICE_NOT_OFFERED"] = (ApplicationFailureCode.Conflict, "El centro ya no ofrece el servicio de esta unidad: no se puede reactivar."),
+        ["UNIT_CREATE_PLATFORM_ONLY"] = (ApplicationFailureCode.Conflict, UnitCreatePlatformOnlyMessage),
+        ["UNIT_SERVICE_NOT_OFFERED"] = (ApplicationFailureCode.Conflict, UnitServiceNotOfferedMessage),
         // B2 (ADR 0020, decididos por Orlando el 2026-12-09): lo que ve Plataforma al añadir o quitar un servicio, crear una unidad o corregir su tipo.
         ["CENTER_SERVICE_PRESENT"] = (ApplicationFailureCode.Conflict, "El centro ya ofrece ese servicio, o alguien lo ha añadido mientras tanto: vuelve a cargar la pantalla."),
         ["CENTER_SERVICE_ABSENT"] = (ApplicationFailureCode.Conflict, "El centro no ofrece ese servicio, o alguien lo ha dado de baja mientras tanto: vuelve a cargar la pantalla."),
@@ -260,6 +259,12 @@ public static class ApplicationResultRunner
             // Registrar un fallo nunca debe tumbar la operación ni cambiar su resultado.
         }
     }
+
+    /// <summary>Dos conflictos de las unidades que la pantalla de la Administración muestra con este texto y no con su texto genérico de conflicto.</summary>
+    public const string UnitCreatePlatformOnlyMessage =
+        "Este centro ofrece más de un servicio: una unidad nueva la crea Plataforma, que necesita saber de qué servicio es. Pídeselo a Plataforma.";
+
+    public const string UnitServiceNotOfferedMessage = "El centro ya no ofrece el servicio de esta unidad: no se puede reactivar.";
 
     /// <summary>El horario por servicio enviado sin exactamente los servicios del centro: la pantalla lo reconoce por este texto y no dice que otra persona haya cambiado nada.</summary>
     public const string ScheduleServicesMismatchMessage = "El servicio de ese horario no es uno de los que ofrece el centro: vuelve a cargar la pantalla.";
