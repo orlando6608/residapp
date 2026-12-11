@@ -119,11 +119,13 @@ public class ListasGrandesTests
         var first = await CitasSolicitudesTests.SentAsync(setup.Subject, setup.LinkId);
         using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
         {
-            // Una a una: toda solicitud nace pendiente y solo puede haber una abierta por residente y equipo.
+            // Una a una: toda solicitud nace pendiente y solo puede haber una abierta por residente y equipo. Se confirman de 200 en 200:
+            // confirmando cada escritura, la siembra tardaba hasta 30 s con la suite en marcha y agotaba el tiempo de espera.
             await connection.ExecuteAsync("""
                 SET NOCOUNT ON;
                 UPDATE dbo.citas_solicitudes SET estado_codigo = 'CANCELADA' WHERE id = @id;
                 DECLARE @i INT = 1;
+                BEGIN TRANSACTION;
                 WHILE @i < @many
                 BEGIN
                     DECLARE @new UNIQUEIDENTIFIER = NEWID();
@@ -136,7 +138,9 @@ public class ListasGrandesTests
                     INSERT dbo.citas_solicitudes_cambios (id, centro_id, solicitud_id, numero, accion_codigo, actor_cuenta_id, actor_perfil_codigo, ocurrido_en)
                         SELECT NEWID(), centro_id, @new, 1, 'CREADA', cuenta_id, 'FAMILIAR', creada_en FROM dbo.citas_solicitudes WHERE id = @new;
                     SET @i += 1;
+                    IF @i % 200 = 0 BEGIN COMMIT; BEGIN TRANSACTION; END;
                 END;
+                COMMIT;
                 """, new { id = first.Id, many = Many });
         }
 
@@ -230,10 +234,16 @@ public class ListasGrandesTests
         }
         finally
         {
+            // Por tandas: el disparador de ambitos_perfil crece con el cuadrado de las filas, y revocar las 4.300 de una vez tardaba unos
+            // 26 s con la tabla bloqueada, hasta agotar el tiempo de espera de las pruebas que corren a la vez.
             await connection.ExecuteAsync("""
-                UPDATE profile SET estado = 'REVOKED', revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @actor
-                  FROM dbo.ambitos_perfil profile JOIN dbo.cuentas account ON account.id = profile.cuenta_id
-                 WHERE account.sujeto_externo LIKE @prefix + N'-%' AND profile.estado = 'ACTIVE';
+                WHILE 1 = 1
+                BEGIN
+                    UPDATE TOP (200) profile SET estado = 'REVOKED', revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @actor
+                      FROM dbo.ambitos_perfil profile JOIN dbo.cuentas account ON account.id = profile.cuenta_id
+                     WHERE account.sujeto_externo LIKE @prefix + N'-%' AND profile.estado = 'ACTIVE';
+                    IF @@ROWCOUNT = 0 BREAK;
+                END;
                 """, parameters);
         }
     }
