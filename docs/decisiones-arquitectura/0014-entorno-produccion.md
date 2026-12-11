@@ -199,6 +199,19 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
    con un centro** (propuesta de la lectura del DPO: este ADR y su flujo pondrían en un repositorio público los nombres y la estructura de producción), y además **la propiedad se
    transfiere a una organización de GitHub** (nombre y titular por decidir: el titular persona física o sociedad sigue abierto, ver Puertas abiertas). Una organización resuelve también el
    acceso de CJ: en un repositorio personal GitHub no admite los roles Read ni Triage (por eso CJ salió el 2026-11-03); en una organización sí.
+   - **Vigente a 2026-12-11** (prevalece sobre las notas fechadas de este punto, que quedan como antecedentes en lo que digan de plazo, plan y coste):
+     - **Plazo (Orlando, 2026-12-10):** el repositorio sigue público por ahora; se privatiza **antes de** la primera demo a un tercero o de fusionar el despliegue de producción, lo que ocurra primero.
+       La condición del 2026-11-08 de privatizar antes de firmar con un centro no se ha revocado.
+     - **Destino (decidido):** organización provisional y plan Team. **Antes de contratar, Orlando revisa Enterprise [Decidir]:** con los precios y minutos incluidos leídos el 2026-12-11 saldría
+       más barato en cuanto se pague CodeQL; **[A verificar]** que admite una o dos licencias sin mínimo. GitHub Pro en la cuenta personal protege `main` en privado, pero no permite contratar
+       CodeQL: solo valdría como salida provisional.
+     - **Coste [medido el 2026-12-10, sin probar en privado]:** ~10.500 min de Actions en 30 días. Cifras, recortes y comparación en `docs/pendientes-cj/orlando/repositorio-y-actions.html`.
+     - **Análisis y secretos:** CodeQL y el escaneo de secretos son de pago en privado. Pagarlos, sustituirlos (Semgrep y gitleaks, probados y sin fusionar) o quedarse sin ellos **se decide
+       justo antes de privatizar** (**[Decidir]**; la lectura del DPO pide algún sustituto, así que quedarse sin ellos exige dejar el motivo por escrito). No se quita `analyze` del ruleset sin esa
+       decisión ni, si hay sustituto, sin fijar qué debe detectar.
+     - **Protección de datos [A verificar, leído en resumen el 2026-12-11]:** Enterprise Cloud sin residencia de datos no cambia la lectura respecto de Team. GitHub Pro en la cuenta personal no
+       figura entre los planes que cita el acuerdo de tratamiento de GitHub (`github.com/customer-terms`): usarlo, aun de forma provisional, requiere que el DPO real confirme que no hace falta ese
+       acuerdo (art. 28.3 RGPD). La entrada del registro de actividades, con la transferencia a EE. UU., se mantiene.
    - **Nota del 2026-11-12: CI/CD de dev (no cambia lo decidido aquí).**
      - **El entorno `production` de GitHub que existe hoy** (el que despliega a Azure dev, con datos ficticios) **no tiene revisor**: Orlando lo quitó el 2026-11-11 por lento y lo
        confirmó el 2026-11-12. Donde este ADR habla del entorno `production` «con su revisor» (transferencia, pasos 4 y 8) se refiere a lo que se propone para el producción real, no a lo
@@ -245,17 +258,17 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
        de git) y la memoria de trabajo. `CHANGELOG.md` conserva 38 enlaces al propietario viejo: GitHub los redirige mientras nadie cree otro repositorio con ese nombre, y los nuevos los
        genera release-please solos. **Esa redirección no vale para OIDC ni para el token.** Cada copia local (la de Orlando, los *worktrees* y la de CJ) necesita `git remote set-url origin`.
    - **Orden: transferir primero y privatizar después, ya dentro de la organización** (para no contratar GitHub Pro personal, que dejaría de servir al transferir):
-     0. Decidir el nombre; crear la organización **en plan Free**, con Orlando como propietario (enmienda de abajo); fijar un **límite de gasto de Actions** (~15 USD sugeridos; estimación de
-        ~3.300 minutos al mes **[sin medir en privado]**); añadir a CJ (rol Read) solo si cumple las condiciones de abajo. El plan **Team** se contrata antes del paso 7.
-     1. Preparar en público y sin coste el **análisis estático sustituto de CodeQL** (Semgrep OSS, trabajo `analisis-estatico`) y el **escaneo de secretos** (gitleaks, ya probado el 2026-11-05);
-        añadir el check nuevo al ruleset «Proteger main» y **solo después** quitar `analyze` (si no, ningún PR se puede fusionar); exportar el JSON del ruleset.
+     0. Decidir el nombre; crear la organización **en plan Free**, con Orlando como propietario (enmienda de abajo); fijar un **límite de gasto de Actions** por encima del coste previsto de la
+        opción elegida (si está puesto para parar el uso y se agota, no se puede fusionar); añadir a CJ (rol Read) solo si cumple las condiciones de abajo. El plan se contrata antes del paso 7.
+     1. Pausar fusiones y despliegues; anotar reglas, permisos, variables, **nombres** de secretos (nunca valores) e integraciones; exportar el JSON del ruleset. Decidir qué pasa con CodeQL y los
+        secretos (ver «Vigente»): si `analyze` va a dejar de ejecutarse, quitarlo del ruleset **solo después** de exigir el check sustituto, si lo hay (si no, ningún PR se puede fusionar).
      2. `gh api orgs/<org> --jq .id` y crear en Azure las **dos credenciales federadas nuevas** con ese identificador.
      3. Transferir el repositorio; `git remote set-url origin` en cada copia; reinvitar a CJ.
      4. Verificar que sobreviven el ruleset, el entorno y los secretos; recrear lo que falte.
      5. Recrear `RELEASE_PLEASE_TOKEN` (o la GitHub App) y comprobar que se abre el PR de release.
      6. Borrar las credenciales viejas de Azure.
-     7. Privatizar, **con Team ya activo** (nunca, ni un momento, privado en Free): `gh repo edit <org>/residapp --visibility private --accept-visibility-change-consequences`, con Orlando delante.
-     8. Comprobar: `curl` sin sesión a la página del repositorio da 404; **un push directo a `main` se rechaza**; un PR de prueba con los checks nuevos; un despliegue completo; `sql-dev-nivel` lanzado a mano; release-please.
+     7. Privatizar, **con el plan ya activo** (nunca, ni un momento, privado en Free): `gh repo edit <org>/residapp --visibility private --accept-visibility-change-consequences`, con Orlando delante.
+     8. Comprobar: `curl` sin sesión a la página del repositorio da 404; **un push directo a `main` se rechaza** (probarlo con un cambio de solo documentación, que no despliega si la regla fallara); un PR con una prueba que falla no se puede fusionar; un PR de prueba con los checks; un despliegue completo; `sql-dev-nivel` lanzado a mano; release-please.
      9. Reactivar las alertas de Dependabot; actualizar las referencias de arriba, B7, la memoria y el relevo.
    - Lo que cambia o hay que tener presente: `LICENSE` («se publican solo para su consulta») queda obsoleta; los enlaces antiguos de `CHANGELOG.md` dependen de la redirección; los commits llevan el
      correo de Orlando (se puede ocultar hacia delante con la dirección `noreply`, no hacia atrás sin reescribir historia); **lo ya clonado o leído mientras fue público no se recupera** y a la

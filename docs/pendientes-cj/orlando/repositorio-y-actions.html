@@ -65,7 +65,7 @@
 <div class="page">
   <header>
     <nav class="back" aria-label="Navegación"><a href="../orlando.html">← Para Orlando</a> <a href="/">Volver a ResidApp</a></nav>
-    <p class="eyebrow">ResidApp · Para Orlando · Escrito el 10 de diciembre de 2026</p>
+    <p class="eyebrow">ResidApp · Para Orlando · Escrito el 10 de diciembre de 2026 y revisado el 11</p>
     <h1>Los trabajos automáticos de GitHub y cómo hacer privado el repositorio</h1>
     <p class="lead">Qué hace cada cosa que GitHub ejecuta sola, por qué la necesitas, y qué hemos averiguado para que el código deje de ser público sin perder esas protecciones. Por ahora <strong>sigue público</strong>. No tienes que rellenar nada.</p>
   </header>
@@ -77,6 +77,7 @@
       <li>El repositorio <strong>es público</strong>: cualquiera puede leer el código. <strong>Decidiste el 10 de diciembre que siga así por ahora</strong> y hacerlo privado antes de la primera demo a un tercero o antes de fusionar el despliegue en el servidor real, lo que ocurra primero.</li>
       <li>Con el plan gratuito de GitHub, hacerlo privado <strong>deja sin protección la versión principal del código</strong>. Lo hemos probado.</li>
       <li>Cuando llegue ese momento: una <strong>organización</strong> en GitHub y el plan <strong>Team</strong> (4 dólares por persona y mes). A ese precio se suman los minutos que gastan los trabajos automáticos: al ritmo actual saldría por unos <strong>26 dólares al mes</strong>, y eso sin buscar fallos de seguridad ni contraseñas subidas por error.</li>
+      <li><strong>Antes de contratar, compara con Enterprise</strong> (21 dólares). Con análisis de seguridad saldría <strong>más barato que Team</strong>, porque incluye muchos más minutos. Falta confirmar que se pueda contratar para una o dos personas.</li>
       <li><strong>Todavía no se ha cambiado nada</strong> en GitHub ni en Azure.</li>
     </ul>
   </section>
@@ -187,40 +188,46 @@
         </tbody>
       </table>
     </div>
-    <p>Conclusión: hacerlo privado sin pagar <strong>queda descartado</strong>. Cualquier cambio podría llegar a <code>main</code>, y de ahí al servidor, sin pruebas.</p>
+    <p>Conclusión: hacerlo privado sin pagar <strong>queda descartado</strong>. Publicar seguiría dependiendo de que pasen las pruebas, pero quien pueda escribir en el repositorio podría entrar en <code>main</code> sin PR ni análisis de seguridad, y cambiar el propio trabajo para saltarse las pruebas.</p>
   </section>
 
   <section aria-labelledby="planes">
     <h2 id="planes">Los planes de GitHub (repositorio privado)</h2>
     <div class="tabla">
       <table>
-        <thead><tr><th scope="col">Función</th><th scope="col">Gratis</th><th scope="col">Team · 4 USD</th><th scope="col">Enterprise · 21 USD</th></tr></thead>
+        <thead><tr><th scope="col">Función</th><th scope="col">Gratis</th><th scope="col">Pro (tu cuenta)</th><th scope="col">Team · 4 USD</th><th scope="col">Enterprise · 21 USD</th></tr></thead>
         <tbody>
-          <tr><td>Proteger <code>main</code></td><td>No</td><td>Sí</td><td>Sí</td></tr>
-          <tr><td>Publicar solo desde <code>main</code></td><td>No</td><td>Sí</td><td>Sí</td></tr>
-          <tr><td>Aprobación de una persona antes de publicar</td><td>No</td><td><strong>No</strong></td><td>Sí</td></tr>
+          <tr><td>Proteger <code>main</code></td><td>No</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+          <tr><td>Publicar solo desde <code>main</code></td><td>No</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+          <tr><td>Poder pagar CodeQL y escaneo de secretos</td><td>No</td><td>No</td><td>Sí</td><td>Sí</td></tr>
+          <tr><td>Aprobación de una persona antes de publicar</td><td>No</td><td>No</td><td><strong>No</strong></td><td>Sí</td></tr>
+          <tr><td>Minutos incluidos al mes (en dólares)</td><td>12</td><td>18</td><td>18</td><td>300</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Precios por persona y mes. En la columna Gratis hemos probado la protección de <code>main</code> y la aprobación; el resto de la tabla sale de la documentación oficial de GitHub, sin probar. No existe prueba gratuita de Team.</p>
+    <p>Precios por persona y mes; los minutos incluidos son para toda la cuenta. En la columna Gratis hemos probado la protección de <code>main</code> y la aprobación; el resto de la tabla sale de la documentación oficial de GitHub (leída el 10 y el 11 de diciembre), sin probar. No existe prueba gratuita de Team; Enterprise anuncia una de 30 días.</p>
+    <p><strong>Quedarte en tu cuenta con Pro</strong> (unos 4 dólares al mes, precio sin confirmar) evitaría de momento el traslado, los permisos nuevos de Azure y rehacer el permiso de las versiones. A cambio: no se puede pagar CodeQL, CJ no podría tener acceso solo para leer y, cuando exista la sociedad, habría que trasladarlo igualmente. Además, Pro no aparece entre los planes que cubre el acuerdo de tratamiento de datos de GitHub (por confirmar con la persona experta). Se prefiere la organización; Pro queda como salida provisional si hubiera prisa.</p>
   </section>
 
   <section aria-labelledby="coste">
     <h2 id="coste">Lo que cuesta de verdad en privado</h2>
-    <p>Lo que más pesa no es el plan, sino los <strong>minutos</strong> que GitHub dedica a ejecutar los trabajos. Hoy son gratis porque el repositorio es público. En privado, Team incluye 3.000 al mes y cada minuto de más cuesta 0,006 dólares.</p>
+    <p>Lo que más pesa no es el plan, sino los <strong>minutos</strong> que GitHub dedica a ejecutar los trabajos. Hoy son gratis porque el repositorio es público. En privado, cada minuto cuesta 0,006 dólares y el plan incluye una cantidad: Team, 18 dólares al mes (unos 3.000 minutos); Enterprise, 300 (unos 50.000).</p>
     <p>En los 30 días anteriores al 10 de diciembre se gastaron unos <strong>10.500 minutos</strong>, con 323 cambios fusionados. Antes habíamos calculado 3.300: esa cifra, y los precios de 4, 34 y 53 dólares que ponía esta página, se quedaban muy cortos.</p>
     <div class="tabla">
       <table>
-        <thead><tr><th scope="col">Opción en privado</th><th scope="col">Dólares al mes, hoy</th><th scope="col">Con los recortes</th></tr></thead>
+        <thead><tr><th scope="col">Dólares al mes en privado</th><th scope="col">Team, hoy</th><th scope="col">Team con recortes</th><th scope="col">Enterprise</th></tr></thead>
         <tbody>
-          <tr><td>Team, sin análisis del código</td><td>26</td><td>18</td></tr>
-          <tr><td>Team y CodeQL</td><td>79</td><td>60</td></tr>
-          <tr><td>Team, CodeQL y escaneo de secretos</td><td>98</td><td>79</td></tr>
-          <tr><td>Seguir en público</td><td>0</td><td>0</td></tr>
+          <tr><td>Sin análisis del código</td><td>26</td><td>18</td><td>21</td></tr>
+          <tr><td>Con CodeQL</td><td>79</td><td>60</td><td>51</td></tr>
+          <tr><td>Con CodeQL y escaneo de secretos</td><td>98</td><td>79</td><td>70</td></tr>
+          <tr><td>Seguir en público</td><td>0</td><td>0</td><td>0</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Cifras aproximadas, con una sola persona que sube cambios. Salen de la duración real de los trabajos y de los precios oficiales; no están probadas. En privado GitHub usa máquinas menos potentes: si todo tardara un 50 % más (es una suposición, para ver el margen), con recortes serían 34 sin análisis y 82 con CodeQL.</p>
+    <p>Cifras aproximadas, con una sola persona que sube cambios. Salen de la duración real de los trabajos y de los precios oficiales; no están probadas. En privado GitHub usa máquinas menos potentes: si todo tardara un 50 % más (es una suposición, para ver el margen), con Team y recortes serían 34 sin análisis y 82 con CodeQL.</p>
+    <p>Si CJ entra a leer el código, paga licencia: hay que sumar 4 dólares en Team o 21 en Enterprise. Con CodeQL y sin recortes serían 83 en Team y 72 en Enterprise; sin análisis, 30 y 42.</p>
+    <p class="nota"><strong>Enterprise no está confirmado para tu caso.</strong> GitHub dice que se paga por las licencias que se usan, pero no hemos encontrado si admite una o dos personas sin un mínimo. Hay que preguntarlo antes de descartarlo o contarlo, y no empezar la prueba de 30 días antes de tiempo. Con Enterprise no harían falta los recortes.</p>
+    <p>Antes de contratar, medir de nuevo: mismo periodo de 30 días, trabajo por trabajo, y comprobar los precios.</p>
     <h3>Los recortes posibles</h3>
     <ul>
       <li><strong>Proponer la versión nueva una vez al día, no tras cada fusión:</strong> unos 960 minutos menos al mes. Se pierde inmediatez: antes de publicar una versión se lanzaría a mano.</li>
@@ -229,13 +236,14 @@
     </ul>
     <p>No se propone dejar de probar antes de publicar: GitHub no obliga aquí a que cada rama esté al día con <code>main</code>, así que la pasada de después de fusionar es la única que prueba el resultado ya combinado.</p>
     <p>También se ahorra sin tocar ningún trabajo: 88 de los 323 cambios solo tocaban documentación y costaron unos 1.800 minutos. Meter esa documentación en el mismo PR que el código evitaría buena parte.</p>
-    <p class="nota">Nada de esto hace falta ahora: en público los minutos son gratis. Se aplica justo antes de privatizar. El límite de gasto tendrá que quedar por encima de lo previsto: si se agota, los trabajos se paran y no se puede fusionar nada.</p>
+    <p class="nota">Nada de esto hace falta ahora: en público los minutos son gratis. Se aplica justo antes de privatizar. El límite de gasto tendrá que quedar por encima de lo previsto para la opción elegida. GitHub puede solo avisar o además parar: si está puesto para parar y se agota, los trabajos se paran y no se puede fusionar nada.</p>
     <p>También se miraron GitLab, Azure DevOps y Bitbucket. Ninguna es claramente mejor: el gasto viene de cuántas veces se ejecutan los trabajos, y cambiar obligaría a rehacerlos.</p>
     <p>Existen dos herramientas gratuitas: <strong>Semgrep</strong> (en lugar de CodeQL) y <strong>gitleaks</strong> (secretos). Las probamos el 10 de diciembre y decidiste <strong>no ponerlas todavía</strong>: mientras el repositorio es público, GitHub hace lo mismo gratis y mejor, y habría que mantenerlas.</p>
     <ul>
       <li><strong>Semgrep ve menos.</strong> De siete fallos puestos a propósito, sus reglas públicas solo vieron dos. Para ver los siete hubo que escribirle reglas a medida para esos mismos fallos.</li>
-      <li><strong>gitleaks</strong> no encontró ningún secreto en el historial, pero avisa cuando el secreto ya está subido.</li>
+      <li><strong>gitleaks</strong> no encontró ningún secreto en el historial. Como lo probamos, avisa cuando el secreto ya está subido; también puede ejecutarse en tu ordenador antes de guardar cada cambio, aunque ahí es posible saltárselo.</li>
     </ul>
+    <p>Esa prueba no demuestra que Semgrep pueda sustituir a CodeQL: las reglas a medida se escribieron conociendo los fallos. Si se vuelve a evaluar, hay que decidir antes qué mínimo debe ver el sustituto, probar los dos con los mismos casos, incluir fallos que no se usaron al escribir las reglas y código correcto para contar las falsas alarmas. Hasta entonces no se retira CodeQL.</p>
     <p class="nota">El trabajo queda guardado y se decide justo antes de privatizar. La lectura de protección de datos pide algún sustituto en un repositorio privado.</p>
   </section>
 
@@ -260,13 +268,16 @@
     <p>El plazo para hacerlo privado: antes de la primera demo a un tercero o antes de fusionar el despliegue en el servidor real, lo que ocurra primero. Lleva trabajo (traslado, permisos de Azure y de las versiones), así que conviene empezar unos días antes.</p>
     <p>Llegado ese momento, si la sociedad que será dueña de ResidApp aún no existe, no se espera: se crea una <strong>organización provisional</strong> (una cuenta de empresa dentro de GitHub) a tu nombre y se siguen estos pasos.</p>
     <ol>
+      <li>Elegir el plan (Team o Enterprise) y no fusionar ni publicar nada mientras dure el traslado.</li>
+      <li>Anotar lo que hay: reglas, permisos, variables, nombres de los secretos (nunca sus valores) y conexiones.</li>
       <li>Crear la organización en plan gratuito.</li>
       <li>Preparar en Azure los permisos para la organización.</li>
       <li>Pasar el repositorio a la organización, <strong>todavía público</strong>.</li>
-      <li>Comprobar que reglas, trabajos y versiones siguen funcionando.</li>
+      <li>Comprobar que reglas y accesos siguen ahí, y lanzar un despliegue de pruebas, el trabajo de la base de datos y el de las versiones. GitHub conserva los secretos al trasladar, pero eso no asegura que el permiso que guardan siga valiendo.</li>
       <li>Decidir qué pasa con CodeQL y el escaneo de secretos. Si CodeQL deja de funcionar, hay que quitar la comprobación <code>analyze</code> de las reglas de <code>main</code>; si no, no se podría fusionar nada.</li>
-      <li>Contratar Team y, solo entonces, hacerlo privado.</li>
-      <li>Comprobar que un cambio directo a <code>main</code> se rechaza.</li>
+      <li>Contratar el plan y, solo entonces, hacerlo privado.</li>
+      <li>Comprobar los bloqueos: un cambio directo a <code>main</code> se rechaza (probarlo con un cambio de solo documentación, que no publica nada si la regla fallara), un PR con una prueba que falla no se puede fusionar y alguien sin acceso no ve el repositorio.</li>
+      <li>Comprobar que tus herramientas (y las de CJ, si entra) siguen llegando al repositorio, y borrar los permisos antiguos de Azure.</li>
     </ol>
     <p>El orden importa: <strong>nunca</strong> debe estar ni un momento privado en el plan gratuito.</p>
     <p class="nota">Cuando exista la sociedad: habrá que firmar una <strong>cesión escrita</strong> de los derechos sobre el código (ser dueño de la organización no los da) y pasarle la organización. Que eso evite repetir el traslado está sin comprobar.</p>
@@ -277,10 +288,11 @@
     <p>La mayoría puede esperar a que llegue el momento de hacerlo privado.</p>
     <ul>
       <li>El nombre de la organización.</li>
+      <li>Team o Enterprise (o Pro de forma provisional), preguntando antes las condiciones de Enterprise.</li>
       <li>Si CJ necesita acceso al código. Si entra, firma antes confidencialidad y cesión de sus aportaciones.</li>
       <li>El límite de gasto de los trabajos automáticos y qué recortes de minutos se aplican.</li>
       <li>La forma de aprobar la publicación en producción.</li>
-      <li>Justo antes de privatizar: pagar CodeQL y el escaneo de secretos, poner los sustitutos gratuitos o quedarse sin ellos.</li>
+      <li>Justo antes de privatizar: pagar CodeQL y el escaneo de secretos, poner los sustitutos gratuitos o quedarse sin ellos. La lectura de protección de datos pide algún sustituto.</li>
       <li>Con una persona experta: el acuerdo de tratamiento de datos de GitHub y el registro de actividades; con un abogado: la cesión y la licencia.</li>
     </ul>
     <p>El detalle técnico está en el repositorio: <code>docs/decisiones-arquitectura/0014-entorno-produccion.md</code>, apartado 8, punto 4.</p>
