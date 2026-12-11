@@ -31,20 +31,7 @@ public sealed class RegisterClinicalEvent(
                 throw new DomainValidationException("CLINICAL_EVENT_OBSERVATION_REQUIRED");
             }
 
-            var identity = await session.GetVerifiedIdentityAsync(ct);
-            if (identity is null)
-            {
-                throw new AccessDeniedException();
-            }
-
-            var activeScopes = await scopes.ListActiveAsync(identity.ExternalSubject, ct);
-            var scope = activeScopes.FirstOrDefault(s => s.ProfileScopeId == command.AmbitoPerfilId && s.CenterId == command.CentroId);
-            if (scope is null || scope.Profile != command.Perfil
-                || command.Perfil is not (SystemProfile.Enfermeria or SystemProfile.Medicina))
-            {
-                throw new AccessDeniedException();
-            }
-
+            var scope = await ResolveScopeAsync(command.AmbitoPerfilId, command.CentroId, command.Perfil, ct);
             var resident = (await directory.ListAsync(command.AmbitoPerfilId, command.CentroId, ct))
                 .FirstOrDefault(r => r.ResidentId == command.ResidenteId);
             if (resident is null)
@@ -57,4 +44,31 @@ public sealed class RegisterClinicalEvent(
                 command.Observacion, command.Clasificacion, command.DatosClinicosPertinentes, command.OperacionId, command.Perfil);
             return await repository.RegisterAsync(input, ct);
         });
+
+    /// <summary>Para cuando se envía el formulario y el residente ya no está en el ámbito: si ese envío ya se había guardado antes. No mira
+    /// la lista de residentes, a propósito, y solo responde por operaciones de la propia cuenta.</summary>
+    public Task<ApplicationResult<bool>> WasAlreadySavedAsync(
+        Guid ambitoPerfilId, CenterId centroId, SystemProfile perfil, Guid operacionId, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+        {
+            var scope = await ResolveScopeAsync(ambitoPerfilId, centroId, perfil, ct);
+            return await repository.WasRegisteredAsync(scope.AccountId, centroId, operacionId, ct);
+        });
+
+    private async Task<ActiveProfileScope> ResolveScopeAsync(Guid ambitoPerfilId, CenterId centroId, SystemProfile perfil, CancellationToken ct)
+    {
+        var identity = await session.GetVerifiedIdentityAsync(ct);
+        if (identity is null)
+        {
+            throw new AccessDeniedException();
+        }
+
+        var activeScopes = await scopes.ListActiveAsync(identity.ExternalSubject, ct);
+        var scope = activeScopes.FirstOrDefault(s => s.ProfileScopeId == ambitoPerfilId && s.CenterId == centroId);
+        if (scope is null || scope.Profile != perfil || perfil is not (SystemProfile.Enfermeria or SystemProfile.Medicina))
+        {
+            throw new AccessDeniedException();
+        }
+        return scope;
+    }
 }

@@ -139,6 +139,10 @@ public sealed class EnfermeriaApplicationService(
         RegisterClinicalEventCommand command, CancellationToken ct = default) =>
         registerClinicalEvent.ExecuteAsync(command, ct);
 
+    public Task<ApplicationResult<bool>> WasClinicalEventAlreadySavedAsync(
+        Guid ambitoPerfilId, CenterId centroId, SystemProfile perfil, Guid operacionId, CancellationToken ct = default) =>
+        registerClinicalEvent.WasAlreadySavedAsync(ambitoPerfilId, centroId, perfil, operacionId, ct);
+
     public Task<ApplicationResult<IReadOnlyList<PendingChangeSummary>>> ListPendingChangesAsync(
         ListPendingChangesCommand command, CancellationToken ct = default) =>
         listPendingChanges.ExecuteAsync(command, ct);

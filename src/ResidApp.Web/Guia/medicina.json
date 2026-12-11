@@ -113,10 +113,13 @@
       ],
       "dudas": [
         { "p": "«Indica qué observas.»", "r": "Falta la observación: es obligatoria." },
-        { "p": "Me equivoqué en la observación.", "r": "No se puede editar. Aclara lo que haga falta en tu valoración médica (MED-04); si ya la guardaste, se corrige o se rectifica (MED-10)." }
+        { "p": "Me equivoqué en la observación.", "r": "No se puede editar. Aclara lo que haga falta en tu valoración médica (MED-04); si ya la guardaste, se corrige o se rectifica (MED-10)." },
+        { "p": "«Este registro ya estaba guardado: no hace falta repetirlo. Si después has cambiado algo en el formulario, ese cambio no se ha guardado.»", "r": "Sale en verde en **Residentes**: ese envío ya se había guardado y el residente ya no está entre los tuyos. No lo repitas." },
+        { "p": "«No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.»", "r": "Sale en rojo y no se ha guardado nada." },
+        { "p": "«No se ha podido comprobar si ha quedado guardado. Antes de repetirlo, confirma si ya consta.»", "r": "No se sabe si se guardó. No lo vuelvas a registrar sin comprobar antes que no consta." }
       ],
       "rutas": ["Medicina/Residente", "Medicina/RegistrarEvento"],
-      "mensajes": ["Indica qué observas.", "Evento registrado. Completa tu valoración médica."],
+      "mensajes": ["Indica qué observas.", "Evento registrado. Completa tu valoración médica.", "Este registro ya estaba guardado: no hace falta repetirlo. Si después has cambiado algo en el formulario, ese cambio no se ha guardado.", "No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.", "No se ha podido comprobar si ha quedado guardado. Antes de repetirlo, confirma si ya consta."],
       "manual": { "id": "evento-propio-medicina", "titulo": "Residentes y evento propio" },
       "flujo": { "id": "episodio", "titulo": "Cuando algo cambia: el episodio" }
     },

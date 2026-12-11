@@ -120,6 +120,17 @@ public sealed class SqlClinicalEventRepository(SqlConnectionFactory connections)
         }
     }
 
+    // Sin hash: tras un traslado la unidad ya no es la del registro, y aquí solo se pregunta si esa pulsación llegó a guardar.
+    public async Task<bool> WasRegisteredAsync(AccountId accountId, CenterId centerId, Guid operationId, CancellationToken ct = default)
+    {
+        using var connection = await connections.OpenAsync(ct);
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
+            SELECT COUNT(*) FROM dbo.operaciones_idempotencia
+             WHERE cuenta_id = @AccountId AND centro_id = @CenterId AND accion_codigo = @ActionCode
+               AND operacion_id = @OperationId AND estado = 'SUCCEEDED'
+            """, new { AccountId = accountId.Value, CenterId = centerId.Value, ActionCode, OperationId = operationId }, cancellationToken: ct)) > 0;
+    }
+
     private static async Task<ClinicalEventResult?> FindIdempotencyAsync(
         IDbConnection connection, Guid accountId, Guid operationId, string requestHash, CancellationToken ct)
     {

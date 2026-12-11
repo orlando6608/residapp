@@ -70,6 +70,10 @@ public sealed class MedicinaApplicationService(
         RegisterClinicalEventCommand command, CancellationToken ct = default) =>
         registerClinicalEvent.ExecuteAsync(command, ct);
 
+    public Task<ApplicationResult<bool>> WasClinicalEventAlreadySavedAsync(
+        Guid ambitoPerfilId, CenterId centroId, SystemProfile perfil, Guid operacionId, CancellationToken ct = default) =>
+        registerClinicalEvent.WasAlreadySavedAsync(ambitoPerfilId, centroId, perfil, operacionId, ct);
+
     public Task<ApplicationResult<int>> SignReferralReportAsync(SignReferralReportCommand command, CancellationToken ct = default) =>
         signMedicalReferralReport.ExecuteAsync(command, ct);
 

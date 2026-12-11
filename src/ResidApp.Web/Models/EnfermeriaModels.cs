@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Auxiliar;
@@ -175,6 +176,17 @@ public static class ElapsedTimeDisplay
 /// aquí Enfermería ya es autora y destinataria a la vez.</summary>
 public sealed class RegistrarEventoFormModel
 {
+    /// <summary>Qué decir si se pulsa «Guardar» y el residente ya no está entre los del profesional: puede ser el reenvío de un formulario ya
+    /// guardado (atrás y otra vez, o un reintento). Sin haber podido comprobarlo, no se afirma ni que se guardó ni que no.</summary>
+    public static (string Clave, string Texto) AvisoSinResidente(ApplicationResult<bool>? yaGuardado) => yaGuardado switch
+    {
+        { Ok: true, Value: true } => ("Mensaje",
+            "Este registro ya estaba guardado: no hace falta repetirlo. Si después has cambiado algo en el formulario, ese cambio no se ha guardado."),
+        { Ok: true } => ("Error",
+            "No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad."),
+        _ => ("Error", "No se ha podido comprobar si ha quedado guardado. Antes de repetirlo, confirma si ya consta."),
+    };
+
     [Required]
     public Guid ResidenteId { get; set; }
 
