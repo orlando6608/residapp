@@ -663,7 +663,7 @@
         unidades de tu ámbito, y los anteriores que la familia todavía ve (un relevante se ve 6 meses), para poder corregirlos: el residente, el texto (sin el nombre de quien lo preparó: la familia lo verá firmado por el equipo asistencial) y la
         hora a la que se publica. Quien lo prepara lo aprueba al guardarlo y puede corregirlo hasta que se publique; cada comunicado se publica a la hora que tenía fijada el
         centro al guardarlo (por defecto, a las 19:00 y con 1 hora de margen en una Residencia, y a las 17:30 y con 30 minutos en un Centro de Día (los Centros de Día que ya existían conservan las 18:00): si al guardarlo no queda ese margen, sale a esa hora del día siguiente; si el centro tiene los dos servicios, el comunicado sale con el horario del servicio de la unidad del residente). Con
-        <strong>Publicar ahora</strong> lo publicas antes de su hora; solo se puede una vez y queda en la auditoría. También puede publicarlo antes la Dirección Clínica.
+        <strong>Publicar ahora</strong> lo publicas antes de su hora; solo se puede una vez y queda en la auditoría. También puede publicarlo antes la Dirección Clínica. Con más de 50 comunicados, la lista va en páginas de 50: debajo dice «Página X de Y · del A al B de N» y cambias de página con <strong>Anterior</strong> y <strong>Siguiente</strong>.
     </p>
     <p>
         <strong>Corregir o retirar lo ya publicado.</strong> Un comunicado publicado no se cambia nunca. Si tiene un error, pulsa <strong>Publicar una corrección</strong>:
@@ -734,7 +734,7 @@
     </p>
     <p>
         <strong>Solicitudes de cita (solicitud previa).</strong> Con este modo, la familia no elige un hueco: envía una solicitud (equipo, modalidad, motivo, un comentario breve y
-        cuándo podría) y tú le propones un día y una hora. «Ver las solicitudes de cita» muestra la bandeja, con las abiertas por defecto, lo que pidió la familia y su historial. Si no se puede leer la bandeja, dice <strong>No se han podido cargar las solicitudes de cita. Vuelve a intentarlo.</strong> y no dice «No hay solicitudes abiertas.» ni «No hay solicitudes.»: no significa que no las haya.
+        cuándo podría) y tú le propones un día y una hora. «Ver las solicitudes de cita» muestra la bandeja, con las abiertas por defecto, lo que pidió la familia y su historial. «Abiertas» sale entera, de la más antigua a la más reciente. «Todas» pone primero las más recientes y, con más de 50, va en páginas de 50, con <strong>Anterior</strong> y <strong>Siguiente</strong>. Si no se puede leer la bandeja, dice <strong>No se han podido cargar las solicitudes de cita. Vuelve a intentarlo.</strong> y no dice «No hay solicitudes abiertas.» ni «No hay solicitudes.»: no significa que no las haya.
         <strong>Proponer un horario</strong> te deja elegir uno de los huecos libres del equipo que empiezan dentro de más de 24 horas (los que encajan con la disponibilidad de la
         familia llevan una marca) y, si quieres, apuntar un profesional: es solo para el centro y la familia no lo ve nunca. Mientras la propuesta esté viva, ese hueco queda
         reservado y no se ofrece a otra solicitud. La propuesta <strong>caduca</strong> a las 48 horas de hacerla o 24 horas antes de la cita, lo que llegue antes: la bandeja dice
@@ -922,7 +922,13 @@
         Para cada una pulsan <strong>Vino</strong>, o eligen <strong>por qué no vino</strong> (avisó la familia, no avisó, otro motivo) y pulsan <strong>No vino</strong>. Hay personas que llegan con horas de retraso: si aún no se sabe si vendrá, «No vino» se marca cuando termina el horario del centro (la aplicación no lo comprueba: no conoce el horario). Con «Otro motivo» se puede añadir una nota de una línea y 80 caracteres
         como máximo: solo el motivo, nunca enfermedades, diagnósticos, ingresos ni nombres de otras personas. Para corregir, se vuelve a pulsar: queda la última, y las anteriores se conservan. El Auxiliar anota o corrige hasta 7 días atrás;
         Enfermería y Medicina, sin ese tope. Nunca se anota un día futuro. Tampoco un día anterior a aquel en que se creó la ficha de la persona en el centro: ese día la persona no sale en la lista
-        y, si se intenta anotar, se rechaza diciendo por qué. Una persona suspendida no sale en la lista.
+        y, si se intenta anotar, se rechaza diciendo por qué. Una persona suspendida no sale en la lista. Si no se puede leer la asistencia de un día, la pantalla dice <strong>No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.</strong> y no enseña la lista ni sus botones:
+        no se puede anotar, y no significa que no haya nada anotado ni que no haya personas.
+    </p>
+    <p>
+        <strong>Si no se puede abrir la pauta, las ausencias o el seguimiento.</strong> Vuelves a la lista de hoy, con un aviso en rojo arriba: <strong>No se ha podido cargar la pauta. Vuelve a intentarlo.</strong>,
+        <strong>No se han podido cargar las ausencias programadas. Vuelve a intentarlo.</strong> o <strong>No se ha podido cargar la lista de seguimiento. Vuelve a intentarlo.</strong>
+        No significa que no haya pauta, ausencias ni personas en el seguimiento. Si venías de guardar, registrar, acortar o anular algo, comprueba al volver a abrirla si ha quedado hecho.
     </p>
     <p>
         <strong>Pauta.</strong> Es el conjunto de días de la semana en que se espera a cada persona (siete casillas, sin horas). En la lista, junto a cada persona, Administración y Enfermería tienen <strong>Fijar su pauta</strong> o <strong>Cambiar su pauta</strong>; Auxiliar y Medicina, <strong>Ver su pauta</strong>, solo para consultarla (si la persona todavía no tiene pauta, no les sale el enlace). Los días que no tocan
@@ -1612,7 +1618,7 @@
         En la lista ves los comunicados de los residentes de tu ámbito de los últimos 30 días, y los anteriores que la familia todavía ve, con la hora a la que se publican, y puedes
         <strong>Publicar ahora</strong> uno antes de su hora (solo se puede una vez). Sobre uno ya publicado puedes <strong>Publicar una corrección</strong> (una publicación nueva que la
         familia ve junto a la original, mientras siga viéndola) o, en casos excepcionales, <strong>Retirarlo</strong> (la familia ve que ya no está disponible; el motivo es obligatorio y solo lo ve el personal; no se
-        puede deshacer). Son las únicas acciones de este perfil sobre los comunicados: quedan en la auditoría con tu perfil, y no ves el nombre de quien lo preparó.
+        puede deshacer). Son las únicas acciones de este perfil sobre los comunicados: quedan en la auditoría con tu perfil, y no ves el nombre de quien lo preparó. Con más de 50, la lista va en páginas de 50, con <strong>Anterior</strong> y <strong>Siguiente</strong>; la tabla de frecuencia sigue contando todas las páginas.
     </p>
     <p class="mb-0">
         En <strong>Mi ámbito de supervisión</strong> consultas el centro, las unidades y los permisos vigentes de tu perfil

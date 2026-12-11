@@ -426,6 +426,51 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
 
 
     [Fact]
+    public async Task Enfermeria_RegistraUnEventoDeUnResidenteDadoDeBaja_NoSeGuarda_YLaListaLoDice()
+    {
+        // El formulario estaba abierto cuando se dio de baja al residente: la ficha redirige a la lista, y es allí donde tiene que verse que no se guardó.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var createPage = await admin.GetStringAsync("/Residents/Create");
+        var created = await (await admin.PostAsync("/Residents/Create", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(createPage, "__RequestVerificationToken"),
+            ["OperacionId"] = ExtractValue(createPage, "OperacionId"),
+            ["AmbitoPerfilId"] = seed.ProfileScopeId.ToString(),
+            ["CentroId"] = seed.CenterId.ToString(),
+            ["UnidadId"] = seed.UnitId.ToString(),
+            ["NombreVisible"] = "Residente Baja Con Formulario Abierto",
+            ["FechaNacimiento"] = "1938-02-20",
+            ["SexoDocumentadoCodigo"] = "Hombre",
+            ["Familiares[0].NombreVisible"] = "Familiar Prueba", ["Familiares[0].Relacion"] = "Hija", ["Familiares[0].Telefono"] = "600123456", ["Familiares[0].ContactoPrioritario"] = "true",
+        }))).Content.ReadAsStringAsync();
+        var residentId = Regex.Match(created, "Id del residente: <code>([0-9a-f-]{36})</code>").Groups[1].Value;
+        var nurse = await LoginAsync(await GrantNursingAsync(seed));
+        var registerPage = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
+
+        var dischargePage = await admin.GetStringAsync($"/Administracion/DarDeBaja?residenteId={residentId}");
+        await admin.PostAsync("/Administracion/DarDeBaja", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(dischargePage, "__RequestVerificationToken"),
+            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = Guid.NewGuid().ToString(), ["Form.Motivo"] = "AltaVoluntaria",
+        }));
+
+        var landed = await (await nurse.PostAsync("/Enfermeria/RegistrarEvento", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(registerPage, "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId,
+            ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Tos productiva desde la mañana (prueba funcional).",
+            ["Clasificacion"] = "Ordinario",
+        }))).Content.ReadAsStringAsync();
+
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Assert.Equal("INACTIVE", await connection.ExecuteScalarAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @residentId", new { residentId }));
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId }));
+        Assert.Contains("class=\"alert alert-danger\" role=\"alert\"", landed);
+    }
+
+    [Fact]
     public async Task Indicaciones_MedicinaNoCierraSinCumplirlas_YEnfermeriaCierraElEpisodio_ConLaAppEntera()
     {
         // CJ, 4.2 por la app real: Medicina indica algo a Enfermería y no puede cerrar mientras esté sin cumplir; al cumplirse, Enfermería

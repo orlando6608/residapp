@@ -62,8 +62,8 @@ public sealed partial class SqlChangeInboxDirectory
         {
             var closureIds = events.Where(e => e.OriginCode == "CAMBIO_AUXILIAR").Select(e => e.EventId).ToList();
             var areas = (closureIds.Count == 0 ? [] : await connection.QueryAsync<AreaCodeRow>(new CommandDefinition("""
-                SELECT cierre_id AS ClosureId, area_codigo AS AreaCode FROM dbo.cierres_cotidianos_cambio_areas WHERE cierre_id IN @ClosureIds
-                """, new { ClosureIds = closureIds }, cancellationToken: ct)))
+                SELECT cierre_id AS ClosureId, area_codigo AS AreaCode FROM dbo.cierres_cotidianos_cambio_areas WHERE cierre_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@ClosureIds))
+                """, new { ClosureIds = SqlIdList.Json(closureIds) }, cancellationToken: ct)))
                 .GroupBy(a => a.ClosureId)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<DailyChangeAreaCode>)g.Select(a => EnumCode.ParseCode<DailyChangeAreaCode>(a.AreaCode)).ToList());
 
@@ -93,11 +93,11 @@ public sealed partial class SqlChangeInboxDirectory
                 }
             }
 
-            var parameters = new { EventIds = ids };
+            var parameters = new { EventIds = SqlIdList.Json(ids) };
             entries.AddRange((await connection.QueryAsync<AssessmentVersionRow>(new CommandDefinition($"""
                 SELECT evento_id AS EventId, guardado_en AS SavedAt, hallazgos AS Findings, valoracion AS Assessment, actuaciones AS Actions,
                        comunicaciones AS Communications, resultado AS Outcome, {VitalSignColumns}, CAST(NULL AS NVARCHAR(500)) AS Reason, {Author("guardado_por_cuenta_id")} AS AuthorName
-                  FROM dbo.valoraciones_enfermeria_versiones WHERE evento_id IN @EventIds
+                  FROM dbo.valoraciones_enfermeria_versiones WHERE evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
                 """, parameters, cancellationToken: ct)))
                 .Select(r => new TimelineEntry.NursingAssessmentSaved(Utc(r.SavedAt), r.EventId,
                     new NursingAssessmentContent(r.Findings, r.Assessment, r.Actions, r.Communications, r.Outcome, Vitals(r))) { AuthorName = r.AuthorName }));
@@ -106,7 +106,7 @@ public sealed partial class SqlChangeInboxDirectory
                 SELECT evento_id AS EventId, guardado_en AS SavedAt, hallazgos_exploracion AS Findings, valoracion AS Assessment,
                        actuaciones AS Actions, CAST(NULL AS NVARCHAR(2000)) AS Communications, CAST(NULL AS NVARCHAR(2000)) AS Outcome,
                        {VitalSignColumns}, CAST(NULL AS NVARCHAR(500)) AS Reason, {Author("guardado_por_cuenta_id")} AS AuthorName
-                  FROM dbo.valoraciones_medicas_versiones WHERE evento_id IN @EventIds
+                  FROM dbo.valoraciones_medicas_versiones WHERE evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
                 """, parameters, cancellationToken: ct)))
                 .Select(r => new TimelineEntry.MedicalAssessmentSaved(Utc(r.SavedAt), r.EventId,
                     new MedicalAssessmentContent(r.Findings, r.Assessment, r.Actions, Vitals(r))) { AuthorName = r.AuthorName }));
@@ -115,7 +115,7 @@ public sealed partial class SqlChangeInboxDirectory
             entries.AddRange((await connection.QueryAsync<AssessmentVersionRow>(new CommandDefinition($"""
                 SELECT evento_id AS EventId, corregido_en AS SavedAt, hallazgos AS Findings, valoracion AS Assessment, actuaciones AS Actions,
                        comunicaciones AS Communications, resultado AS Outcome, {VitalSignColumns}, motivo AS Reason, {Author("corregido_por_cuenta_id")} AS AuthorName
-                  FROM dbo.valoraciones_enfermeria_correcciones WHERE evento_id IN @EventIds
+                  FROM dbo.valoraciones_enfermeria_correcciones WHERE evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
                 """, parameters, cancellationToken: ct)))
                 .Select(r => new TimelineEntry.NursingAssessmentCorrected(Utc(r.SavedAt), r.EventId,
                     new NursingAssessmentContent(r.Findings, r.Assessment, r.Actions, r.Communications, r.Outcome, Vitals(r)), r.Reason!) { AuthorName = r.AuthorName }));
@@ -124,14 +124,14 @@ public sealed partial class SqlChangeInboxDirectory
                 SELECT evento_id AS EventId, corregido_en AS SavedAt, hallazgos_exploracion AS Findings, valoracion AS Assessment,
                        actuaciones AS Actions, CAST(NULL AS NVARCHAR(2000)) AS Communications, CAST(NULL AS NVARCHAR(2000)) AS Outcome,
                        {VitalSignColumns}, motivo AS Reason, {Author("corregido_por_cuenta_id")} AS AuthorName
-                  FROM dbo.valoraciones_medicas_correcciones WHERE evento_id IN @EventIds
+                  FROM dbo.valoraciones_medicas_correcciones WHERE evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
                 """, parameters, cancellationToken: ct)))
                 .Select(r => new TimelineEntry.MedicalAssessmentCorrected(Utc(r.SavedAt), r.EventId,
                     new MedicalAssessmentContent(r.Findings, r.Assessment, r.Actions, Vitals(r)), r.Reason!) { AuthorName = r.AuthorName }));
 
             entries.AddRange((await connection.QueryAsync<TimelineRectificationRow>(new CommandDefinition($"""
                 SELECT evento_id AS EventId, perfil_codigo AS ProfileCode, texto AS [Text], motivo AS Reason, registrado_en AS RecordedAt, {Author("registrado_por_cuenta_id")} AS AuthorName
-                  FROM dbo.valoraciones_rectificaciones WHERE evento_id IN @EventIds
+                  FROM dbo.valoraciones_rectificaciones WHERE evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
                 """, parameters, cancellationToken: ct)))
                 .Select(r => new TimelineEntry.AssessmentRectified(
                     Utc(r.RecordedAt), r.EventId, EnumCode.ParseCode<SystemProfile>(r.ProfileCode), r.Text, r.Reason) { AuthorName = r.AuthorName }));
@@ -140,7 +140,7 @@ public sealed partial class SqlChangeInboxDirectory
                 SELECT evento_id AS EventId, texto AS [Text], fecha_prevista AS DueDate, hora_prevista AS DueTime, criterio AS Criterion,
                        informacion_adicional AS AdditionalInformation, emitida_en AS IssuedAt, leida_en AS ReadAt,
                        resuelta_en AS ResolvedAt, estado_codigo AS StatusCode, incidencia AS Incident
-                  FROM dbo.indicaciones_medicas WHERE evento_id IN @EventIds
+                  FROM dbo.indicaciones_medicas WHERE evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
                 """, parameters, cancellationToken: ct)))
             {
                 entries.Add(new TimelineEntry.IndicationIssued(
@@ -164,7 +164,7 @@ public sealed partial class SqlChangeInboxDirectory
 
             var protocols = (await connection.QueryAsync<TimelineProtocolRow>(new CommandDefinition("""
                 SELECT id AS Id, evento_id AS EventId, perfil_codigo AS ProfileCode, nota_activacion AS Note, activado_en AS ActivatedAt
-                  FROM dbo.protocolos_urgentes WHERE evento_id IN @EventIds
+                  FROM dbo.protocolos_urgentes WHERE evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
                 """, parameters, cancellationToken: ct))).ToList();
             var protocolsById = protocols.ToDictionary(p => p.Id);
             entries.AddRange(protocols.Select(p => new TimelineEntry.UrgentProtocolActivated(
@@ -174,8 +174,8 @@ public sealed partial class SqlChangeInboxDirectory
                 entries.AddRange((await connection.QueryAsync<TimelineProtocolEntryRow>(new CommandDefinition("""
                     SELECT protocolo_id AS ProtocolId, tipo_codigo AS TypeCode, texto AS [Text], servicio_contactado AS Service,
                            contactado_en AS ContactedAt, registrado_en AS RecordedAt
-                      FROM dbo.protocolo_urgente_registros WHERE protocolo_id IN @ProtocolIds
-                    """, new { ProtocolIds = protocolsById.Keys.ToList() }, cancellationToken: ct)))
+                      FROM dbo.protocolo_urgente_registros WHERE protocolo_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@ProtocolIds))
+                    """, new { ProtocolIds = SqlIdList.Json(protocolsById.Keys) }, cancellationToken: ct)))
                     .Select(r =>
                     {
                         var protocol = protocolsById[r.ProtocolId];
@@ -189,14 +189,14 @@ public sealed partial class SqlChangeInboxDirectory
             var referrals = (await connection.QueryAsync<TimelineReferralRow>(new CommandDefinition($"""
                 SELECT evento_id AS EventId, perfil_codigo AS ProfileCode, motivo AS Reason, firmado_en AS SignedAt,
                        {Author("firmado_por_cuenta_id")} AS AuthorName
-                  FROM dbo.informes_derivacion WHERE evento_id IN @EventIds
+                  FROM dbo.informes_derivacion WHERE evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
                 """, parameters, cancellationToken: ct))).ToDictionary(r => r.EventId);
             entries.AddRange(referrals.Values.Select(r => new TimelineEntry.ReferralSigned(
                 Utc(r.SignedAt), r.EventId, EnumCode.ParseCode<SystemProfile>(r.ProfileCode), r.Reason) { AuthorName = r.AuthorName }));
             entries.AddRange((await connection.QueryAsync<TimelineCallRow>(new CommandDefinition("""
                 SELECT evento_id AS EventId, contacto AS Contact, llamado_en AS CalledAt, resultado_codigo AS ResultCode, nota AS Note,
                        registrado_en AS RecordedAt
-                  FROM dbo.intentos_llamada_familia WHERE evento_id IN @EventIds
+                  FROM dbo.intentos_llamada_familia WHERE evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
                 """, parameters, cancellationToken: ct)))
                 .Select(c => new TimelineEntry.FamilyCallAttempted(
                     Utc(c.RecordedAt), c.EventId, referrals.TryGetValue(c.EventId, out var r) ? EnumCode.ParseCode<SystemProfile>(r.ProfileCode) : null,
@@ -235,14 +235,14 @@ public sealed partial class SqlChangeInboxDirectory
     {
         var starts = await connection.QueryAsync<TimelineFollowUpRow>(new CommandDefinition($"""
             SELECT evento_id AS EventId, fecha_prevista AS DueDate, hora_prevista AS DueTime, criterio AS Criterion, {notesColumn} AS Notes, iniciado_en AS StartedAt
-              FROM dbo.{followUpTable} WHERE evento_id IN @EventIds
+              FROM dbo.{followUpTable} WHERE evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
             """, parameters, cancellationToken: ct));
         var actions = await connection.QueryAsync<TimelineFollowUpActionRow>(new CommandDefinition($"""
             SELECT s.evento_id AS EventId, a.tipo_codigo AS TypeCode, a.texto AS [Text], a.fecha_prevista AS DueDate, a.hora_prevista AS DueTime,
                    a.criterio AS Criterion, a.equipo_entrante AS IncomingTeam, a.registrado_en AS RecordedAt
               FROM dbo.{actionTable} a
               JOIN dbo.{followUpTable} s ON s.id = a.seguimiento_id
-             WHERE s.evento_id IN @EventIds
+             WHERE s.evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
             """, parameters, cancellationToken: ct));
         return starts
             .Select(s => (TimelineEntry)new TimelineEntry.FollowUpStarted(

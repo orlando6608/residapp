@@ -19,6 +19,10 @@ namespace ResidApp.Web.Controllers;
 public sealed class AsistenciaController(AttendanceApplicationService attendance) : Controller
 {
     private const string NoAccess = "No tienes acceso a esta pantalla.";
+    private const string DayUnread = "No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.";
+    private const string PatternUnread = "No se ha podido cargar la pauta. Vuelve a intentarlo.";
+    private const string AbsencesUnread = "No se han podido cargar las ausencias programadas. Vuelve a intentarlo.";
+    private const string FollowUpUnread = "No se ha podido cargar la lista de seguimiento. Vuelve a intentarlo.";
 
     /// <summary>El centro ya no ofrece Centro de Día y la asistencia se abre solo para consultar lo anotado (ADR 0020, punto 8).</summary>
     private bool ServiceEnded => SoloCentroDeDiaAttribute.ReadOnly(HttpContext);
@@ -39,7 +43,7 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         var state = await attendance.ReadCenterAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), ct);
         if (!state.Ok)
         {
-            return View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, state.Error!.Message));
+            return View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, ReadError(state.Error!, DayUnread)));
         }
 
         if (scope.Profile == SystemProfile.Administracion && state.Value!.Number == 0 && !state.Value.Active)
@@ -51,8 +55,11 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         // Sin el servicio de Centro de Día (solo consulta) nada se anota, aunque el interruptor siguiera encendido.
         return result.Ok
             ? View(new AsistenciaDiaViewModel(day, today, result.Value!, scope.Profile, null, state.Value!.Active && !ServiceEnded, ServiceEnded))
-            : View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, result.Error!.Message));
+            : View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, ReadError(result.Error!, DayUnread)));
     }
+
+    /// <summary>Un fallo de lectura se dice como tal; un rechazo con motivo propio (sin acceso, fecha no permitida) conserva el suyo.</summary>
+    private static string ReadError(ApplicationFailure failure, string unread) => failure.Code == ApplicationFailureCode.Unavailable ? unread : failure.Message;
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -89,7 +96,7 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         var result = await attendance.ReadPatternAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), ResidentId.From(residenteId), ct);
         if (!result.Ok)
         {
-            TempData["Error"] = result.Error!.Message;
+            TempData["Error"] = ReadError(result.Error!, PatternUnread);
             return RedirectToAction(nameof(Index));
         }
 
@@ -142,7 +149,7 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         var result = await attendance.ListAbsencesAsync(scope.ProfileScopeId, centerId, filter, ct);
         if (!result.Ok)
         {
-            TempData["Error"] = result.Error!.Message;
+            TempData["Error"] = ReadError(result.Error!, AbsencesUnread);
             return RedirectToAction(nameof(Index));
         }
 
@@ -233,7 +240,7 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         var result = await attendance.ListFollowUpAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), ct);
         if (!result.Ok)
         {
-            TempData["Error"] = result.Error!.Message;
+            TempData["Error"] = ReadError(result.Error!, FollowUpUnread);
             return RedirectToAction(nameof(Index));
         }
 

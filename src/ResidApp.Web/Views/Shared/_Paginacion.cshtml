@@ -1,0 +1,26 @@
+@using Microsoft.AspNetCore.Http
+@using ResidApp.Web.Models
+@model Paginacion
+@* Pie de una lista paginada: qué parte se ve y los enlaces a la página anterior y a la siguiente, conservando el resto de la consulta.
+   Con una sola página no se pinta nada. *@
+@if (Model.Paginas > 1)
+{
+    string Enlace(int pagina)
+    {
+        var consulta = Context.Request.Query.ToDictionary(par => par.Key, par => (string?)par.Value.ToString());
+        consulta["pagina"] = pagina.ToString();
+        return Context.Request.PathBase + Context.Request.Path + QueryString.Create(consulta);
+    }
+
+    <nav class="d-flex flex-wrap align-items-center gap-3 mb-3" aria-label="Páginas de la lista">
+        @if (Model.Pagina > 1)
+        {
+            <a class="btn btn-outline-secondary btn-lg" href="@Enlace(Model.Pagina - 1)" rel="prev">Anterior</a>
+        }
+        <span class="text-muted">Página @Model.Pagina de @Model.Paginas · del @Model.Primero al @Model.Ultimo de @Model.Total</span>
+        @if (Model.Pagina < Model.Paginas)
+        {
+            <a class="btn btn-outline-secondary btn-lg" href="@Enlace(Model.Pagina + 1)" rel="next">Siguiente</a>
+        }
+    </nav>
+}

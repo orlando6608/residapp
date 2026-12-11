@@ -34,6 +34,9 @@ public sealed class SqlDailyClosureRepository(SqlConnectionFactory connections) 
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
+            await ResidentRegistrationLock.AcquireAsync(
+                connection, transaction, input.ResidentId.Value, input.CenterId.Value, input.UnitId.Value, ct);
+
             var occurredAt = DateTimeOffset.UtcNow;
             var closureId = Guid.NewGuid();
             var result = new DailyClosureResult(closureId, occurredAt);
@@ -111,6 +114,9 @@ public sealed class SqlDailyClosureRepository(SqlConnectionFactory connections) 
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
+            await ResidentRegistrationLock.AcquireAsync(
+                connection, transaction, input.ResidentId.Value, input.CenterId.Value, input.UnitId.Value, ct);
+
             var occurredAt = DateTimeOffset.UtcNow;
             var closureId = Guid.NewGuid();
             var result = new DailyClosureResult(closureId, occurredAt);

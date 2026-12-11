@@ -13,6 +13,10 @@
 
 <h1 class="h3 d-flex align-items-center gap-2"><partial name="_Icono" model='"residentes"' />Residentes</h1>
 <div asp-validation-summary="All" class="text-danger"></div>
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
 
 @if (Model.TotalCount > 0)
 {
