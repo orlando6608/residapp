@@ -26,9 +26,9 @@ ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_unidad_escri
 ALTER SECURITY POLICY seg.pol_centro ADD FILTER PREDICATE ([seg].[fn_centro_o_plataforma]([centro_id])) ON dbo.unidades;
 GO
 
-/* Al reactivar una unidad, su tipo tiene que ser un servicio vigente del centro; y, con la asistencia encendida, el centro no se queda sin ninguna unidad de Centro de Día activa (ADR 0020, punto 12:
-   quien la deja sin ninguna, la apaga antes en la misma transacción). Lee con bloqueo, centro y después unidad, como todas las rutas que cambian unidades (condición 6.5.2 del DPO). */
-CREATE TRIGGER dbo.TR_units_estado ON dbo.unidades AFTER UPDATE AS
+/* ---- Con «Regreso a casa» encendido, el centro no se queda sin ninguna unidad de Centro de Día activa (como la asistencia, 0127). El cuerpo es el del 0127 más esa comprobación. ---- */
+
+CREATE   TRIGGER dbo.TR_units_estado ON dbo.unidades AFTER UPDATE AS
 BEGIN
     SET NOCOUNT ON;
     IF NOT (UPDATE(estado) OR UPDATE(tipo_de_servicio))
@@ -45,6 +45,15 @@ BEGIN
            AND NOT EXISTS (SELECT 1 FROM dbo.unidades u WITH (READCOMMITTEDLOCK, FORCESEEK (UX_units_center_id (centro_id)))
                             WHERE u.centro_id = tocado.centro_id AND u.estado = 'ACTIVE' AND u.tipo_de_servicio = N'CENTRO_DE_DIA'))
         THROW 51208, 'ATTENDANCE_NEEDS_DAY_UNIT', 1;
+    IF EXISTS (
+        SELECT 1 FROM (SELECT DISTINCT centro_id FROM inserted) tocado
+          JOIN (SELECT DISTINCT centro_id, funcion_codigo FROM dbo.regreso_funcion_centro WITH (READCOMMITTEDLOCK)) funcion ON funcion.centro_id = tocado.centro_id
+         CROSS APPLY (SELECT TOP (1) sw.activa FROM dbo.regreso_funcion_centro sw WITH (READCOMMITTEDLOCK)
+                       WHERE sw.centro_id = funcion.centro_id AND sw.funcion_codigo = funcion.funcion_codigo ORDER BY sw.numero DESC) interruptor
+         WHERE interruptor.activa = 1
+           AND NOT EXISTS (SELECT 1 FROM dbo.unidades u WITH (READCOMMITTEDLOCK, FORCESEEK (UX_units_center_id (centro_id)))
+                            WHERE u.centro_id = tocado.centro_id AND u.estado = 'ACTIVE' AND u.tipo_de_servicio = N'CENTRO_DE_DIA'))
+        THROW 51226, 'REGRESO_NEEDS_DAY_UNIT', 1;
 END;
 GO
 CREATE TRIGGER dbo.TR_units_guard ON dbo.unidades AFTER UPDATE AS

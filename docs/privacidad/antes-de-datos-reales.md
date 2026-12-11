@@ -363,6 +363,18 @@ Cuenta entradas e intentos fallidos de todas las cuentas (también familias y Pl
 3. **Registro de actividades y contrato de encargado.** El registro de ResidApp como encargada (RGPD art. 30.2) está sin redactar y debe recoger la finalidad de seguridad y disponibilidad del servicio, con el registro de entradas de todas las cuentas y los recuentos del panel. El contrato de encargado con cada centro debe incluir esa finalidad como instrucción (arts. 28.3 y 28.3.a), sin uso comercial ni para medir la actividad de personas o centros (art. 28.10).
 4. Información al personal y a las familias (política, apartados 2.2 a 2.4): la valida una persona experta.
 
+## 22. Regreso a casa del Centro de Día (ADR 0021, script `0130`; lectura de `dpo-residapp` del 2026-12-11 en `centro-de-dia-regreso-a-casa-lectura-dpo.md`, borrador)
+
+Cómo vuelve cada persona (cuatro opciones) y el nombre de quien no puede llevársela (un dato de un tercero). **Con datos de prueba sí; con datos reales no hasta cerrar estos puntos:**
+
+1. Información a las personas atendidas y a sus representantes, y a las personas de la lista de restricciones: o se les informa, o el centro deja por escrito la ponderación de «esfuerzo desproporcionado» (art. 14.5.b RGPD) y publica información general. La firma el centro, no ResidApp.
+2. Una vía manual de supresión o bloqueo de un nombre, escrita y **ensayada** (`suprimir_nombre_restriccion`), y que la persona experta acepte que la baja de una entrada equivale a bloqueo (art. 32 LOPDGDD).
+3. Plazos de conservación decididos (cada tabla el suyo; el nombre, el más corto) y la purga automática construida antes de que venza el primero.
+4. Registro de actividades (una línea), evaluación de impacto (cinco riesgos) y cláusula de encargo con las categorías nuevas (el tercero como interesado).
+5. Que la persona experta valide las bases jurídicas (con titularidad pública el art. 6.1.f no vale), quién puede pedir una restricción y el límite del centro para negar una entrega a un adulto con capacidad, y si el nombre es proporcionado frente a una simple marca.
+6. Que CJ confirme los valores de partida del ADR 0021 (quién anota y quién ve, 5 entradas por persona) y conteste sus preguntas.
+7. Leer el dictamen WP260 del CEPD sobre transparencia, que no se pudo abrir, y añadirlo a `normativa-local/`.
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)
