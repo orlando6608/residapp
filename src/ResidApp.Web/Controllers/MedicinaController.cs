@@ -1153,7 +1153,11 @@ public sealed class MedicinaController(
         if (resolved is null)
         {
             // Se pulsó «Guardar»: volver a la lista sin decir nada haría creer que se guardó.
-            TempData["Error"] = "No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.";
+            var activeScope = ActiveProfileScopeCookie.Read(Request);
+            var saved = activeScope is null ? null : await service.WasClinicalEventAlreadySavedAsync(
+                activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), SystemProfile.Medicina, form.OperacionId, ct);
+            var (key, text) = RegistrarEventoFormModel.AvisoSinResidente(saved);
+            TempData[key] = text;
             return RedirectToAction(nameof(Residentes));
         }
         if (!ModelState.IsValid)

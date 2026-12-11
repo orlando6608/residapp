@@ -8,8 +8,8 @@ usuario cuando encajen:
 - **Residente suspendido: se admite corregir, rectificar y confirmar la lectura de una indicación (2026-12-11, reproducido):** la guía de Administración dice que
   no se puede actuar sobre él y la cabecera del script `0041`, que no se escribe nada clínico; los disparadores no cubren esas tres. Por lectura, tampoco
   guardar áreas o Barthel ni firmar un basal ya empezado. Falta decidir si corregir o rectificar algo propio cuenta como actuar.
-- **«No se ha guardado» puede ser falso (2026-12-11, por lectura; entró con el #570):** en `RegistrarEvento` de Enfermería y Medicina se comprueba el residente antes que
-  la idempotencia, así que reenviar un formulario ya guardado, después de un traslado o una baja, dice que no se guardó. Podría registrarse dos veces.
+- **Reenviar un evento ya guardado tras un traslado a otra unidad del mismo profesional (2026-12-11, por lectura):** el residente sigue en su ámbito, pero la unidad
+  entra en la huella de la petición, así que sale el aviso genérico de conflicto, sin decir que ya estaba guardado. No duplica.
 - **Rechazos sin explicación (2026-12-11, por lectura):** tras un traslado, guardar una valoración u otra acción sobre el episodio desde una pantalla abierta vuelve a la
   lista sin mensaje y se pierde lo escrito. En Auxiliar, tras una baja, `SinCambios`, `NoValorable` y `ConfirmarCambio` dicen «No se puede acceder a esta operación.»,
   sin decir que no se ha guardado; y `RegistrarCambio` (y `ConfirmarCambio` con datos no válidos) vuelven a la lista sin decir nada.
@@ -24,7 +24,7 @@ usuario cuando encajen:
   - Sin probar con `READ_COMMITTED_SNAPSHOT` encendido, que es lo que trae Azure SQL por defecto; las pruebas corren con él apagado.
 - **Pruebas que faltan del #570 (2026-12-11, `qa-revisor-residapp`, por lectura):** el orden inverso (el registro va primero y la baja o el traslado llegan a medias); doble
   pulsación a la vez y reintento tras una baja; suspensión a medias; Auxiliar por pantalla con el residente de baja; cierres y cambios de Auxiliar tras un traslado; un cambio de
-  habitación en la misma unidad no debe rechazarse; el aviso de Medicina. La funcional de `ResidentsFlowTests` solo exige un recuadro rojo: debe exigir «No se ha guardado».
+  habitación en la misma unidad no debe rechazarse; el aviso de Medicina cuando no había nada guardado.
 - **El selector de cama no depende de la unidad elegida (2026-12-11):** en el alta, el reingreso y el traslado la lista junta las camas de todas las unidades, también cuando se elige una de Centro de Día; el envío se rechaza al guardar. Filtrarla al cambiar de unidad pide JavaScript en los tres formularios.
 - **«Flujo de trabajo» ofrece una opción que «Nuevo centro» no tiene (2026-12-10):** `wwwroot/flujo-de-trabajo.html` dice que el tipo de servicio puede ser «Residencia y Centro de Día» y el desplegable solo ofrece «Residencia» o «Centro de Día».
 - **Pantallas de Plataforma sin ficha en la Guía (2026-12-10):** `GuiaDerivaTests` solo exige ficha a las acciones POST de Plataforma; una pantalla nueva de solo lectura puede quedarse sin explicar sin que falle ninguna prueba.

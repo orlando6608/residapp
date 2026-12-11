@@ -468,6 +468,78 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Equal("INACTIVE", await connection.ExecuteScalarAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @residentId", new { residentId }));
         Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId }));
         Assert.Contains("class=\"alert alert-danger\" role=\"alert\"", landed);
+        Assert.Contains("No se ha guardado", WebUtility.HtmlDecode(landed));
+    }
+
+    [Theory]
+    [InlineData("Enfermeria", false)]
+    [InlineData("Medicina", false)]
+    [InlineData("Enfermeria", true)]
+    [InlineData("Medicina", true)]
+    public async Task ReenviarUnEventoYaGuardado_ConElResidenteYaDeBaja_NoDiceQueNoSeGuardo(string area, bool lecturaFalla)
+    {
+        // Atrás y «Guardar» otra vez, o un reintento: la primera vez sí se guardó. Decir «No se ha guardado» invita a registrarlo dos veces.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var createPage = await admin.GetStringAsync("/Residents/Create");
+        var created = await (await admin.PostAsync("/Residents/Create", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(createPage, "__RequestVerificationToken"),
+            ["OperacionId"] = ExtractValue(createPage, "OperacionId"),
+            ["AmbitoPerfilId"] = seed.ProfileScopeId.ToString(),
+            ["CentroId"] = seed.CenterId.ToString(),
+            ["UnidadId"] = seed.UnitId.ToString(),
+            ["NombreVisible"] = "Residente Reenvio De Evento",
+            ["FechaNacimiento"] = "1938-02-20",
+            ["SexoDocumentadoCodigo"] = "Hombre",
+            ["Familiares[0].NombreVisible"] = "Familiar Prueba", ["Familiares[0].Relacion"] = "Hija", ["Familiares[0].Telefono"] = "600123456", ["Familiares[0].ContactoPrioritario"] = "true",
+        }))).Content.ReadAsStringAsync();
+        var residentId = Regex.Match(created, "Id del residente: <code>([0-9a-f-]{36})</code>").Groups[1].Value;
+        var subject = area == "Medicina" ? await GrantMedicineAsync(seed) : await GrantNursingAsync(seed);
+        var professional = await LoginAsync(subject);
+        var registerPage = await professional.GetStringAsync($"/{area}/RegistrarEvento?residenteId={residentId}");
+        var fields = new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(registerPage, "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId,
+            ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Tos productiva desde la mañana (prueba funcional).",
+            ["Clasificacion"] = "Ordinario",
+        };
+        (await professional.PostAsync($"/{area}/RegistrarEvento", new FormUrlEncodedContent(fields))).EnsureSuccessStatusCode();
+
+        var dischargePage = await admin.GetStringAsync($"/Administracion/DarDeBaja?residenteId={residentId}");
+        await admin.PostAsync("/Administracion/DarDeBaja", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(dischargePage, "__RequestVerificationToken"),
+            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = Guid.NewGuid().ToString(), ["Form.Motivo"] = "Fallecimiento",
+        }));
+
+        if (lecturaFalla)
+        {
+            professional = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                FailMethod<IClinicalEventRepository>(services, nameof(IClinicalEventRepository.WasRegisteredAsync)))).CreateClient();
+            (await SesionTests.PostLoginAsync(professional, subject)).EnsureSuccessStatusCode();
+            fields["__RequestVerificationToken"] = ExtractValue(
+                await professional.GetStringAsync($"/{area}/Residentes"), "__RequestVerificationToken");
+        }
+
+        var landed = WebUtility.HtmlDecode(await (await professional.PostAsync($"/{area}/RegistrarEvento", new FormUrlEncodedContent(fields)))
+            .Content.ReadAsStringAsync());
+
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Assert.Equal("INACTIVE", await connection.ExecuteScalarAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @residentId", new { residentId }));
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId }));
+        Assert.DoesNotContain("No se ha guardado", landed);
+        if (lecturaFalla)
+        {
+            Assert.Matches("alert-danger[^>]*>\\s*No se ha podido comprobar si ha quedado guardado\\.", landed);
+            Assert.DoesNotContain("ya estaba guardado", landed);
+        }
+        else
+        {
+            Assert.Matches("alert-success[^>]*>\\s*Este registro ya estaba guardado", landed);
+        }
     }
 
     [Fact]

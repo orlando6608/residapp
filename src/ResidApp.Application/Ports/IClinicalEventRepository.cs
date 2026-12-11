@@ -20,4 +20,7 @@ public sealed record ClinicalEventResult(Guid EventId, DateTimeOffset OccurredAt
 public interface IClinicalEventRepository
 {
     Task<ClinicalEventResult> RegisterAsync(RegisterClinicalEventInput input, CancellationToken ct = default);
+
+    /// <summary>Si esa operación de registro de la cuenta ya se guardó. Distingue el reenvío de un formulario guardado de un registro que nunca se hizo.</summary>
+    Task<bool> WasRegisteredAsync(AccountId accountId, CenterId centerId, Guid operationId, CancellationToken ct = default);
 }

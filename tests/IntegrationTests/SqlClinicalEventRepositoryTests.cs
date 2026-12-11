@@ -84,6 +84,27 @@ public class SqlClinicalEventRepositoryTests
     }
 
     [Fact]
+    public async Task WasRegisteredAsync_SoloRespondeSi_ALaOperacionPropiaYaGuardada()
+    {
+        var seed = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var other = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var resident = await _residents.CreateWithInitialLocationAsync(new CreateResidentInput(
+            seed.AccountId, SystemProfile.Administracion, seed.CenterId, seed.UnitId,
+            "Residente Evento Reenvio", new DateOnly(1950, 10, 20), DocumentedSexCode.NoConsta, null, null, null, null, null, Guid.NewGuid()));
+        var operationId = Guid.NewGuid();
+        Assert.False(await _repository.WasRegisteredAsync(seed.AccountId, seed.CenterId, operationId));
+
+        await _repository.RegisterAsync(new RegisterClinicalEventInput(
+            seed.AccountId, seed.CenterId, seed.UnitId, resident.ResidentId,
+            "Observación que se reenvía.", DailyChangeClassification.Ordinario, null, operationId));
+
+        Assert.True(await _repository.WasRegisteredAsync(seed.AccountId, seed.CenterId, operationId));
+        Assert.False(await _repository.WasRegisteredAsync(other.AccountId, seed.CenterId, operationId));
+        Assert.False(await _repository.WasRegisteredAsync(seed.AccountId, other.CenterId, operationId));
+        Assert.False(await _repository.WasRegisteredAsync(seed.AccountId, seed.CenterId, Guid.NewGuid()));
+    }
+
+    [Fact]
     public async Task RegisterAsync_ObservacionVacia_ViolaElCheckDeDefensaEnProfundidad()
     {
         // RegisterClinicalEvent (capa de aplicación) ya exige la observación antes de llegar aquí; este

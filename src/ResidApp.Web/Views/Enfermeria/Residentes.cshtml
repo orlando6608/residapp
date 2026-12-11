@@ -17,6 +17,10 @@
 {
     <div class="alert alert-danger" role="alert">@error</div>
 }
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <div class="alert alert-success" role="status">@mensaje</div>
+}
 
 @if (Model.TotalCount > 0)
 {
