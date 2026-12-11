@@ -30,6 +30,9 @@ public sealed class SqlClinicalEventRepository(SqlConnectionFactory connections)
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
+            await ResidentRegistrationLock.AcquireAsync(
+                connection, transaction, input.ResidentId.Value, input.CenterId.Value, input.UnitId.Value, ct);
+
             var occurredAt = DateTimeOffset.UtcNow;
             var eventId = Guid.NewGuid();
             var result = new ClinicalEventResult(eventId, occurredAt);

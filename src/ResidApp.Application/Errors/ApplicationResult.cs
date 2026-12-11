@@ -319,6 +319,12 @@ public static class ApplicationResultRunner
             return new ApplicationFailure(ApplicationFailureCode.Conflict, DischargeOpenEventsMessage);
         }
 
+        if (message == "RESIDENT_CHANGED_WHILE_REGISTERING")
+        {
+            return new ApplicationFailure(ApplicationFailureCode.Conflict,
+                "No se ha guardado: mientras lo registrabas, el residente se ha dado de baja o ha cambiado de unidad. Comprueba su situación antes de volver a registrarlo.");
+        }
+
         if (message == "RESIDENT_SUSPENDED")
         {
             // Script 0041: la base de datos impide escribir sobre un residente suspendido por un ingreso hospitalario prolongado.

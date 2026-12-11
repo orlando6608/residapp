@@ -1152,6 +1152,8 @@ public sealed class MedicinaController(
         var resolved = await ResolveScopeResidentAsync(form.ResidenteId, ct);
         if (resolved is null)
         {
+            // Se pulsó «Guardar»: volver a la lista sin decir nada haría creer que se guardó.
+            TempData["Error"] = "No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.";
             return RedirectToAction(nameof(Residentes));
         }
         if (!ModelState.IsValid)

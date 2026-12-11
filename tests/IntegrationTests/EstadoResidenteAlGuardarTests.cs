@@ -1,0 +1,218 @@
+using Dapper;
+using ResidApp.Application.Errors;
+using ResidApp.Application.Ports;
+using ResidApp.Application.UseCases;
+using ResidApp.Domain.Accounts;
+using ResidApp.Domain.Auxiliar;
+using ResidApp.Domain.Residents;
+using ResidApp.Infrastructure.Authorization;
+using ResidApp.Infrastructure.Persistence;
+using ResidApp.IntegrationTests.TestSupport;
+using ResidApp.Shared;
+
+namespace ResidApp.IntegrationTests;
+
+/// <summary>
+/// Un registro que coincide con la baja o el traslado del residente. La autorización se comprueba al empezar la petición; estas pruebas miran
+/// qué se guarda si el residente cambia antes de escribir: se escribe con los datos que la autorización dejó antes del cambio. En las pruebas «a medias»
+/// la baja o el traslado son los reales de la aplicación y siguen sin terminar cuando llega la escritura. El registro se rechaza y no queda nada escrito.
+/// </summary>
+public class EstadoResidenteAlGuardarTests
+{
+    private sealed record Seed(SeededProfile Admin, SeededProfile Nurse, ResidentId Resident);
+
+    private static async Task<Seed> SeedAsync()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var resident = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Estado Al Guardar");
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId);
+        return new Seed(admin, nurse, resident);
+    }
+
+    /// <summary>Otra unidad del centro, concedida a la Administración para que pueda trasladar a ella.</summary>
+    private static async Task<UnitId> AddDestinationAsync(Seed seed)
+    {
+        var destination = await AdministracionResidentesTests.AddUnitAsync(seed.Admin.CenterId);
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @ProfileScopeId, @CenterId, @UnitId, SYSUTCDATETIME(), @AccountId)
+            """, new { seed.Admin.ProfileScopeId, CenterId = seed.Admin.CenterId.Value, UnitId = destination.Value, AccountId = seed.Admin.AccountId.Value });
+        return destination;
+    }
+
+    private static async Task TransferAsync(Seed seed, UnitId destination)
+    {
+        var transfer = new ResidentTransferApplicationService(
+            new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new AdminSession(seed.Admin.ExternalSubject),
+            new SqlResidentTransferRepository(TestDatabase.ConnectionFactory));
+        var moved = await transfer.TransferAsync(new TransferResidentCommand(
+            seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, seed.Admin.UnitId, destination, null, null, Guid.NewGuid()));
+        Assert.True(moved.Ok, moved.Error?.Message);
+    }
+
+    private static async Task DischargeAsync(Seed seed)
+    {
+        var result = await EstadoResidenteTests.Build(seed.Admin.ExternalSubject).DischargeAsync(new DischargeResidentCommand(
+            seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, Guid.NewGuid(), ResidentDischargeReason.AltaVoluntaria, "Vuelve con su familia."));
+        Assert.True(result.Ok, result.Error?.Message);
+    }
+
+    /// <summary>Lo que el caso de uso pasa al repositorio tras autorizar, con la unidad que el residente tenía en ese momento.</summary>
+    private static RegisterClinicalEventInput EventInput(Seed seed) => new(
+        seed.Nurse.AccountId, seed.Nurse.CenterId, seed.Nurse.UnitId, seed.Resident,
+        "Tos productiva desde la mañana.", DailyChangeClassification.Ordinario, null, Guid.NewGuid());
+
+    /// <summary>La escritura que sigue a la autorización, con el rechazo ya traducido a lo que ve la persona.</summary>
+    private static Task<ApplicationResult<ClinicalEventResult>> RegisterAsync(RegisterClinicalEventInput input) =>
+        ApplicationResultRunner.RunAsync(() => new SqlClinicalEventRepository(TestDatabase.ConnectionFactory).RegisterAsync(input));
+
+    private static async Task AssertRejectedAsync(Func<Task> write) =>
+        Assert.Equal("RESIDENT_CHANGED_WHILE_REGISTERING", (await Assert.ThrowsAsync<DomainValidationException>(write)).Message);
+
+    /// <summary>Espera a que otra transacción tenga bloqueada la ficha del residente: la misma consulta que ella, saltándose lo bloqueado.</summary>
+    private static async Task WaitUntilResidentLockedAsync(Seed seed)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        var limit = DateTime.UtcNow.AddSeconds(30);
+        while (await connection.QuerySingleOrDefaultAsync<string>(
+            "SELECT estado FROM dbo.residentes WITH (UPDLOCK, ROWLOCK, READPAST) WHERE id = @ResidentId AND centro_id = @CenterId",
+            new { ResidentId = seed.Resident.Value, CenterId = seed.Admin.CenterId.Value }) is not null)
+        {
+            Assert.True(DateTime.UtcNow < limit, "La ficha del residente no ha llegado a quedar bloqueada");
+            await Task.Delay(100);
+        }
+    }
+
+    private static async Task<T> ScalarAsync<T>(string sql, Seed seed)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        return await connection.ExecuteScalarAsync<T>(sql, new { ResidentId = seed.Resident.Value }) ?? throw new InvalidOperationException("Sin resultado.");
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Un_cambio_registrado_con_la_baja_a_medias_no_deja_un_episodio_abierto_en_un_residente_de_baja()
+    {
+        var seed = await SeedAsync();
+
+        // Retiene la fila de ubicación: la baja la pide justo después de comprobar que no hay episodios abiertos, y ahí se queda esperando.
+        using var holder = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var holding = holder.BeginTransaction();
+        await holder.ExecuteScalarAsync<Guid>(
+            "SELECT id FROM dbo.intervalos_ubicacion_residente WITH (UPDLOCK, ROWLOCK) WHERE residente_id = @ResidentId AND vigente_hasta IS NULL",
+            new { ResidentId = seed.Resident.Value }, holding);
+
+        var input = EventInput(seed);
+        var discharge = Task.Run(() => DischargeAsync(seed));
+        await WaitUntilResidentLockedAsync(seed);
+
+        var register = Task.Run(() => RegisterAsync(input));
+        await Task.WhenAny(register, Task.Delay(1500));
+        Assert.False(register.IsCompleted, "El registro tiene que esperar a la baja que está a medias");
+        holding.Commit();
+
+        await discharge.WaitAsync(TimeSpan.FromSeconds(30));
+        var registered = await register.WaitAsync(TimeSpan.FromSeconds(30));
+
+        // La baja va primero: el registro la espera y, al ver al residente de baja, se rechaza con su motivo.
+        Assert.False(registered.Ok);
+        Assert.Equal(ApplicationFailureCode.Conflict, registered.Error!.Code);
+        Assert.StartsWith("No se ha guardado", registered.Error.Message);
+        var state = await ScalarAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @ResidentId", seed);
+        var open = await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @ResidentId AND estado_codigo <> 'CERRADO'", seed);
+        Assert.False(state == "INACTIVE" && open > 0, $"Residente de baja con {open} episodio(s) abierto(s)");
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Un_cambio_registrado_con_el_traslado_a_medias_lo_espera_y_se_rechaza()
+    {
+        var seed = await SeedAsync();
+        var destination = await AddDestinationAsync(seed);
+
+        // Retiene la fila de ubicación: el traslado la pide después de bloquear la ficha del residente, y ahí se queda esperando.
+        using var holder = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var holding = holder.BeginTransaction();
+        await holder.ExecuteScalarAsync<Guid>(
+            "SELECT id FROM dbo.intervalos_ubicacion_residente WITH (UPDLOCK, ROWLOCK) WHERE residente_id = @ResidentId AND vigente_hasta IS NULL",
+            new { ResidentId = seed.Resident.Value }, holding);
+
+        var input = EventInput(seed);
+        var transfer = Task.Run(() => TransferAsync(seed, destination));
+        await WaitUntilResidentLockedAsync(seed);
+
+        var register = Task.Run(() => RegisterAsync(input));
+        await Task.WhenAny(register, Task.Delay(1500));
+        Assert.False(register.IsCompleted, "El registro tiene que esperar al traslado que está a medias");
+        holding.Commit();
+
+        await transfer.WaitAsync(TimeSpan.FromSeconds(30));
+        var registered = await register.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.False(registered.Ok);
+        Assert.StartsWith("No se ha guardado", registered.Error!.Message);
+        Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @ResidentId", seed));
+    }
+
+    [Fact]
+    public async Task Un_cambio_autorizado_antes_de_la_baja_no_se_guarda_despues()
+    {
+        var seed = await SeedAsync();
+        var input = EventInput(seed);
+        await DischargeAsync(seed);
+
+        await AssertRejectedAsync(() => new SqlClinicalEventRepository(TestDatabase.ConnectionFactory).RegisterAsync(input));
+
+        Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @ResidentId", seed));
+    }
+
+    [Fact]
+    public async Task Un_cierre_diario_autorizado_antes_de_la_baja_no_se_guarda_despues()
+    {
+        var seed = await SeedAsync();
+        var input = new RegisterDailyClosureInput(
+            seed.Nurse.AccountId, seed.Nurse.CenterId, seed.Nurse.UnitId, seed.Resident, DailyClosureType.SinCambios, null, Guid.NewGuid());
+        await DischargeAsync(seed);
+
+        await AssertRejectedAsync(() => new SqlDailyClosureRepository(TestDatabase.ConnectionFactory).RegisterAsync(input));
+
+        Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.cierres_cotidianos_residente WHERE residente_id = @ResidentId", seed));
+    }
+
+    [Fact]
+    public async Task Un_cambio_de_auxiliar_autorizado_antes_de_la_baja_no_se_guarda_despues()
+    {
+        var seed = await SeedAsync();
+        var input = new RegisterDailyChangeInput(
+            seed.Nurse.AccountId, seed.Nurse.CenterId, seed.Nurse.UnitId, seed.Resident,
+            [new DailyChangeAreaInput(DailyChangeAreaCode.DolorMalestar, [], "Se queja de dolor en la rodilla derecha")],
+            null, DailyChangeClassification.Ordinario, null, null, Guid.NewGuid());
+        await DischargeAsync(seed);
+
+        await AssertRejectedAsync(() => new SqlDailyClosureRepository(TestDatabase.ConnectionFactory).RegisterChangeAsync(input));
+
+        Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @ResidentId", seed));
+    }
+
+    [Fact]
+    public async Task Un_cambio_autorizado_antes_del_traslado_no_deja_un_episodio_en_la_unidad_antigua()
+    {
+        var seed = await SeedAsync();
+        var destination = await AddDestinationAsync(seed);
+        var input = EventInput(seed);
+        await TransferAsync(seed, destination);
+
+        await AssertRejectedAsync(() => new SqlClinicalEventRepository(TestDatabase.ConnectionFactory).RegisterAsync(input));
+
+        Assert.Equal(0, await ScalarAsync<int>($"""
+            SELECT COUNT(*) FROM dbo.eventos_asistenciales
+             WHERE residente_id = @ResidentId AND estado_codigo <> 'CERRADO' AND unidad_id <> '{destination.Value}'
+            """, seed));
+    }
+}
+
+file sealed class AdminSession(string externalSubject) : ISessionIdentityProvider
+{
+    public Task<VerifiedIdentity?> GetVerifiedIdentityAsync(CancellationToken ct = default) =>
+        Task.FromResult<VerifiedIdentity?>(new VerifiedIdentity(externalSubject));
+}

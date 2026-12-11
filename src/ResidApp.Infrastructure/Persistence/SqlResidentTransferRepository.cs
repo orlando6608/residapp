@@ -26,6 +26,9 @@ public sealed class SqlResidentTransferRepository(SqlConnectionFactory connectio
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
+            // Lo primero, la ficha del residente: es por donde se coordinan el traslado, la baja y el registro de un cambio o un cierre.
+            await ResidentRegistrationLock.LockResidentAsync(connection, transaction, target.ResidentId.Value, target.CenterId.Value, ct);
+
             // Enfermería solo con el permiso RESIDENT_TRANSFER: si Administración se lo retiró después de la comprobación del caso de uso, no pasa.
             if (input.ActorProfile == SystemProfile.Enfermeria
                 && await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
