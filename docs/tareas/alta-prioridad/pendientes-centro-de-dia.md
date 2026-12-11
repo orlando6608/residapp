@@ -257,9 +257,6 @@ Sustituye a las listas «sin decidir» de B2, B3a y B3b y a lo que la revisión 
 **Pruebas que faltan**
 
 11. Solo consulta: lo anotado antes de la baja se lee; Dirección y Plataforma no entran; si falla la lista del día, se dice.
-13. Una unidad creada por Plataforma no la ve ninguna Administración hasta que la principal se la añade (la cadena entera).
-14. El tipo de una unidad con personas no cambia ni siendo dueño de la base de datos.
-15. Dos operaciones a la vez: añadir el mismo servicio, dos unidades nuevas (numeración de la petición), baja de un servicio mientras se crea una unidad, desactivar las dos últimas unidades de día, y corregir el tipo mientras se desactiva.
 
 **Pruebas que faltan, menores**
 

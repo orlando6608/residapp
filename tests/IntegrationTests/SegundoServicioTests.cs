@@ -25,7 +25,7 @@ namespace ResidApp.IntegrationTests;
 /// Va en la colección <c>AvisoCambioCita</c>, como <see cref="TipoServicioCentroTests"/>: una prueba deja la corrección de una unidad a medias unos segundos, con la fila del centro bloqueada.
 /// </summary>
 [Collection("AvisoCambioCita")]
-public class SegundoServicioTests
+public partial class SegundoServicioTests
 {
     private sealed class FixedTenant(TenantScope? scope) : ITenantContext
     {
@@ -295,6 +295,49 @@ public class SegundoServicioTests
         // Con un solo servicio no se corrige una unidad, sino el centro entero.
         var single = await DayCenterFixture.CreateAsync(CenterServiceType.CentroDeDia);
         Assert.Equal(51213, await SqlErrorAsync(() => CorrectUnitAsync(op, single.CenterId, single.UnitId, "RESIDENCIA")));
+    }
+
+    /// <summary>Lo mismo que hace la corrección de un tipo (su línea y después el cambio), escrito a mano por el dueño de la base.</summary>
+    private static async Task CorrectByHandAsync(Operator op, Guid centerId, Guid unitId, string type)
+    {
+        using var owner = await TestDatabase.ConnectionFactory.OpenAsync();
+        await owner.ExecuteAsync("""
+            SET XACT_ABORT ON;
+            BEGIN TRANSACTION;
+            INSERT INTO dbo.tipos_servicio_unidad (id, centro_id, unidad_id, numero, tipo_codigo, motivo_codigo, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+            SELECT NEWID(), @centerId, @unitId, ISNULL(MAX(numero), 0) + 1, @type, N'ERROR_DE_ALTA', @accountId, N'PLATAFORMA', SYSUTCDATETIME()
+              FROM dbo.tipos_servicio_unidad WHERE unidad_id = @unitId;
+            UPDATE dbo.unidades SET tipo_de_servicio = @type WHERE centro_id = @centerId AND id = @unitId;
+            COMMIT;
+            """, new { centerId, unitId, type, accountId = op.AccountId });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Ni_siendo_dueno_cambia_el_tipo_de_una_unidad_que_tiene_o_ha_tenido_personas(bool alreadyLeft)
+    {
+        var mixed = await CreateMixedAsync();
+        var centerId = mixed.Center.CenterId;
+        var empty = Guid.NewGuid();
+        await CreatePlatformUnitAsync(mixed.Op, centerId, empty, "RESIDENCIA");
+        if (alreadyLeft)
+        {
+            using var owner = await TestDatabase.ConnectionFactory.OpenAsync();
+            await owner.ExecuteAsync(
+                "UPDATE dbo.intervalos_ubicacion_residente SET vigente_hasta = SYSUTCDATETIME() WHERE centro_id = @centerId AND vigente_hasta IS NULL", new { centerId });
+        }
+
+        Assert.Equal(51196, await SqlErrorAsync(() => CorrectByHandAsync(mixed.Op, centerId, mixed.ResidenceUnitId, "CENTRO_DE_DIA")));
+        Assert.Equal(51196, await SqlErrorAsync(() => CorrectByHandAsync(mixed.Op, centerId, mixed.Center.UnitId, "RESIDENCIA")));
+        // Lo mismo en una unidad por la que no ha pasado nadie sí entra: lo que para a las otras dos son las personas.
+        await CorrectByHandAsync(mixed.Op, centerId, empty, "CENTRO_DE_DIA");
+
+        Assert.Equal("CENTRO_DE_DIA|RESIDENCIA|CENTRO_DE_DIA", await ScalarAsync<string>("""
+            SELECT CONCAT((SELECT tipo_de_servicio FROM dbo.unidades WHERE id = @day), '|', (SELECT tipo_de_servicio FROM dbo.unidades WHERE id = @residence), '|',
+                          (SELECT tipo_de_servicio FROM dbo.unidades WHERE id = @empty))
+            """, new { day = mixed.Center.UnitId, residence = mixed.ResidenceUnitId, empty }));
+        Assert.Equal(1, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.tipos_servicio_unidad WHERE centro_id = @centerId AND motivo_codigo = N'ERROR_DE_ALTA'", new { centerId }));
     }
 
     [Fact]
