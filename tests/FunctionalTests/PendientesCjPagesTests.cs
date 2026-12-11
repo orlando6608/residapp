@@ -49,7 +49,7 @@ public class PendientesCjPagesTests : IClassFixture<ResidentsFlowTests.WebAppFac
         "pruebas-4-direccion-flujo", "pruebas-5-administracion-flujo", "pruebas-6-comunicados-portal-flujo", "pruebas-7-citas-flujo",
         "pruebas-8-aislamiento-flujo", "pruebas-9-citas-externas-flujo",
         "portal-familiar-dos-idiomas-cj",
-        "guia-cumplimiento-datos-cj", "app-catalan-castellano-cj", "centro-de-dia-parte-diario-cj", "medicacion-modulo-propuesta-cj", "ingreso-hospitalario-cj", "baja-basal-y-otras-dudas-cj", "orlando","orlando/dominio-y-correo", "orlando/aviso-correo-decisiones", "orlando/guia-pruebas-dictado", "orlando/repositorio-y-actions",
+        "guia-cumplimiento-datos-cj", "app-catalan-castellano-cj", "centro-de-dia-dudas-cj", "medicacion-modulo-propuesta-cj", "ingreso-hospitalario-cj", "baja-basal-y-otras-dudas-cj", "orlando","orlando/dominio-y-correo", "orlando/aviso-correo-decisiones", "orlando/guia-pruebas-dictado", "orlando/repositorio-y-actions",
     ];
 
     [Theory]
