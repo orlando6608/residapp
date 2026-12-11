@@ -42,3 +42,13 @@ BEGIN
         THROW 50171, 'BASELINE_DRAFT_AREA_IMMUTABLE', 1;
 END;
 GO
+
+CREATE TRIGGER dbo.TR_bda_suspension_guard ON dbo.basales_borrador_areas AFTER INSERT, UPDATE, DELETE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM (SELECT residente_id, centro_id FROM inserted UNION ALL SELECT residente_id, centro_id FROM deleted) r
+                JOIN dbo.suspensiones_residente s WITH (FORCESEEK)
+                  ON s.residente_id = r.residente_id AND s.centro_id = r.centro_id AND s.finalizada_en IS NULL)
+        THROW 50454, 'RESIDENT_SUSPENDED', 1;
+END;
+GO

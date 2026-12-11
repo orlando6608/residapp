@@ -782,7 +782,7 @@
         { "texto": "Cuando vuelva, abre su ficha y pulsa **Reanudar atención**.", "botones": ["Reanudar atención"] }
       ],
       "despues": [
-        { "para": "Enfermería", "texto": "Su perfil sigue activo, pero mientras esté suspendido **no se puede actuar sobre él**: no se registran cambios, eventos, constantes ni basales, ni se emiten comunicados a sus familiares." },
+        { "para": "Enfermería", "texto": "Su perfil sigue activo, pero mientras esté suspendido **no se puede actuar sobre él**: no se registran cambios, eventos, constantes ni basales, ni se emiten comunicados a sus familiares, ni se corrige o rectifica una valoración ni se confirma una indicación. Lo que haga falta se hace al reanudar." },
         { "para": "Auxiliar", "texto": "No puede registrarle cambios hasta que se reanude." },
         { "para": "Administración", "texto": "Verás «Residente suspendido: no se puede actuar sobre él hasta que lo reanudes.» y, al volver, «Atención reanudada: ya se puede actuar sobre el residente.»." }
       ],

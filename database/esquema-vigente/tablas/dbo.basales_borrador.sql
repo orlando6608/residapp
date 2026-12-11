@@ -56,6 +56,17 @@ BEGIN
         THROW 50454, 'RESIDENT_SUSPENDED', 1;
 END;
 GO
+
+/* El traslado cancela el borrador (cancelado_por_traslado_id lleno) y se deja pasar, como TR_ea_suspension_guard deja pasar el cambio de unidad de un evento. */
+CREATE TRIGGER dbo.TR_bd_suspension_update_guard ON dbo.basales_borrador AFTER UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.suspensiones_residente s WITH (FORCESEEK)
+                ON s.residente_id = i.residente_id AND s.centro_id = i.centro_id AND s.finalizada_en IS NULL
+                WHERE i.cancelado_por_traslado_id IS NULL)
+        THROW 50454, 'RESIDENT_SUSPENDED', 1;
+END;
+GO
 -- Transition guard + no-delete (traduce baseline_drafts_transition_guard / _no_delete). Es el trigger
 -- más importante de este script: es la garantía física, a nivel de base de datos, de la concurrencia
 -- optimista que SqlBaselineRepository ya comprueba en aplicación con RowsAffected==1.

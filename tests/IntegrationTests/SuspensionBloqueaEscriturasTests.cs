@@ -1,0 +1,232 @@
+using Dapper;
+using ResidApp.Application.Authorization;
+using ResidApp.Application.Errors;
+using ResidApp.Application.Ports;
+using ResidApp.Application.UseCases;
+using ResidApp.Domain.Baseline;
+using ResidApp.Domain.Accounts;
+using ResidApp.Domain.Baseline.Answers;
+using ResidApp.Domain.Baseline.Catalogs;
+using ResidApp.Domain.Residents;
+using ResidApp.Infrastructure.Authorization;
+using ResidApp.Infrastructure.Persistence;
+using ResidApp.IntegrationTests.TestSupport;
+using ResidApp.Shared;
+using static ResidApp.IntegrationTests.EnfermeriaApplicationServiceTests;
+
+namespace ResidApp.IntegrationTests;
+
+/// <summary>
+/// Con un residente suspendido por un ingreso hospitalario no se escribe nada clínico (guía de Administración; script 0041, ampliado por el 0129 con lo que
+/// todavía se admitía: corregir y rectificar valoraciones, confirmar la lectura de una indicación y tocar el borrador del basal). Decisión de Orlando,
+/// 2026-12-11. La ficha de alergias, enfermedades y medicación sigue pudiéndose actualizar. Al reanudar al residente, lo mismo ya se guarda: queda pendiente,
+/// no perdido.
+/// </summary>
+public class SuspensionBloqueaEscriturasTests
+{
+    [Theory]
+    [InlineData("corregir valoración de Enfermería")]
+    [InlineData("rectificar")]
+    [InlineData("corregir valoración médica")]
+    [InlineData("leer indicación")]
+    public async Task Con_el_residente_suspendido_no_se_guarda_y_al_reanudar_si(string operation)
+    {
+        var (enfermera, _, eventId) = await SeedOwnEventAsync();
+        var revision = await StartAndSaveAsync(enfermera, eventId);
+        SeededProfile? medica = null;
+        Guid indication = Guid.Empty;
+        var indicationRevision = 0;
+        if (operation is "corregir valoración médica" or "leer indicación")
+        {
+            medica = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, enfermera.CenterId, enfermera.UnitId);
+            Assert.True((await BuildService(enfermera.ExternalSubject).EscalateClinicalEventAsync(EscalateCommand(enfermera, eventId, revision))).Ok);
+            var medical = await MedicinaApplicationServiceTests.StartAndSaveMedicalAsync(medica, eventId);
+            Assert.True((await MedicinaApplicationServiceTests.BuildMedicina(medica.ExternalSubject)
+                .RegisterMedicalIndicationAsync(MedicinaApplicationServiceTests.Indication(medica, eventId, medical))).Ok);
+            var registered = (await DetailAsync(enfermera, eventId)).Medical.Indications.Single();
+            (indication, indicationRevision) = (registered.Id, registered.Revision);
+        }
+        else
+        {
+            Assert.True((await BuildService(enfermera.ExternalSubject).CloseClinicalEventAsync(CloseCommand(enfermera, eventId, revision, Guid.NewGuid()))).Ok);
+        }
+
+        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, enfermera.CenterId, enfermera.UnitId);
+        var resident = (await DetailAsync(enfermera, eventId)).ResidentId;
+        var status = EstadoResidenteTests.Build(admin.ExternalSubject);
+        var suspended = await status.SuspendAsync(new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, resident, Guid.NewGuid(), "Hospital de referencia."));
+        Assert.True(suspended.Ok, suspended.Error?.Message);
+
+        Task<ApplicationResult<bool>> Attempt() => operation switch
+        {
+            "corregir valoración de Enfermería" => Ok(BuildService(enfermera.ExternalSubject).CorrectNursingAssessmentAsync(new CorrectNursingAssessmentCommand(
+                enfermera.ProfileScopeId, enfermera.CenterId, eventId, 0, "Lado equivocado.", "Crepitantes en base izquierda.",
+                null, null, null, null, 37.8m, 130, 80, 92, 22, 93, null, null, null, null, null, null))),
+            "rectificar" => Ok(BuildService(enfermera.ExternalSubject, TimeSpan.Zero).RectifyAssessmentAsync(new RectifyAssessmentCommand(
+                enfermera.ProfileScopeId, enfermera.CenterId, eventId, 0, "La crepitación era en la base izquierda.", "Lado equivocado.",
+                SystemProfile.Enfermeria))),
+            "corregir valoración médica" => Ok(MedicinaApplicationServiceTests.BuildMedicina(medica!.ExternalSubject).CorrectMedicalAssessmentAsync(
+                new CorrectMedicalAssessmentCommand(medica.ProfileScopeId, medica.CenterId, eventId, 0, "Exploración anotada en el lado equivocado.",
+                    "Crepitantes en base izquierda.", "Posible infección respiratoria.", "Se solicita radiografía.",
+                    null, null, null, 96, null, 91, null, null, null, null, null, null))),
+            _ => Ok(BuildService(enfermera.ExternalSubject).RecordIndicationProgressAsync(new RecordIndicationProgressCommand(
+                enfermera.ProfileScopeId, enfermera.CenterId, eventId, indication, indicationRevision))),
+        };
+
+        var whileSuspended = await Attempt();
+        Assert.False(whileSuspended.Ok, $"Se admite «{operation}» con el residente suspendido.");
+        Assert.Contains("suspendido", whileSuspended.Error!.Message);
+
+        Assert.True((await status.ResumeAsync(admin.ProfileScopeId, admin.CenterId, resident)).Ok);
+        var afterResuming = await Attempt();
+        Assert.True(afterResuming.Ok, $"«{operation}» no se admite ni al reanudar: {afterResuming.Error?.Message}");
+    }
+
+    [Fact]
+    public async Task Con_el_residente_suspendido_no_se_guardan_areas_ni_Barthel_ni_se_cancela_el_borrador()
+    {
+        var (admin, nurse, residentId, baseline) = await SeedDraftAsync("Residente Borrador Suspendido", withBarthel: false);
+        var status = EstadoResidenteTests.Build(admin.ExternalSubject);
+        Assert.True((await status.SuspendAsync(new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), null))).Ok);
+
+        var area = BaselineTestData.NineAreas()[0];
+        var saveArea = await baseline.SaveBaselineDraftAreaAsync(
+            new SaveBaselineDraftAreaCommand(nurse.ProfileScopeId, nurse.CenterId, residentId, area.Area, area.Answer, "Cambio"));
+        Task<ApplicationResult<bool>> SaveBarthel() => baseline.SaveBaselineDraftBarthelAsync(new SaveBaselineDraftBarthelCommand(
+            nurse.ProfileScopeId, nurse.CenterId, residentId, new DateOnly(2026, 9, 14), BaselineTestData.FullBarthelItems()));
+        var saveBarthel = await SaveBarthel();
+        var cancel = await baseline.CancelBaselineDraftAsync(new CancelBaselineDraftCommand(nurse.ProfileScopeId, nurse.CenterId, residentId, "Se repite"));
+
+        foreach (var (name, result) in new[] { ("un área", saveArea), ("el Barthel", saveBarthel), ("cancelar el borrador", cancel) })
+        {
+            Assert.False(result.Ok, $"Se admite {name} con el residente suspendido.");
+            Assert.True(result.Error!.Message.Contains("suspendido"), $"{name}: {result.Error.Message}");
+        }
+
+        Assert.True((await status.ResumeAsync(admin.ProfileScopeId, admin.CenterId, residentId)).Ok);
+        Assert.True((await SaveBarthel()).Ok, "Al reanudar, el Barthel tampoco se guarda.");
+    }
+
+    [Fact]
+    public async Task Con_el_residente_suspendido_no_se_firma_el_basal_y_al_reanudar_si()
+    {
+        var (admin, nurse, residentId, baseline) = await SeedDraftAsync("Residente Firma Suspendido", withBarthel: true);
+        var draft = (await baseline.LoadBaselineDraftAsync(new LoadBaselineDraftCommand(nurse.ProfileScopeId, nurse.CenterId, residentId))).Value!;
+        var status = EstadoResidenteTests.Build(admin.ExternalSubject);
+        Assert.True((await status.SuspendAsync(new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), null))).Ok);
+        Task<ApplicationResult<SignBaselineDraftResult>> Sign() => baseline.SignBaselineAsync(new SignBaselineCommand(
+            nurse.ProfileScopeId, nurse.CenterId, residentId, draft.Id, draft.DraftRevision, Guid.NewGuid()));
+
+        var whileSuspended = await Sign();
+        Assert.False(whileSuspended.Ok, "Se firma el basal con el residente suspendido.");
+        Assert.Contains("suspendido", whileSuspended.Error!.Message);
+
+        Assert.True((await status.ResumeAsync(admin.ProfileScopeId, admin.CenterId, residentId)).Ok);
+        var afterResuming = await Sign();
+        Assert.True(afterResuming.Ok, afterResuming.Error?.Message);
+    }
+
+    /// <summary>Un residente con su borrador de basal ya empezado: las nueve áreas y, si se pide, el Barthel.</summary>
+    private static async Task<(SeededProfile Admin, SeededProfile Nurse, ResidentId ResidentId, ResidentBaselineApplicationService Baseline)> SeedDraftAsync(
+        string name, bool withBarthel)
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId,
+            [ResidentBaselinePermission.BaselineInitialComplete.ToCode()]);
+        var residentId = await AdministracionResidentesTests.CreateResidentAsync(admin, name);
+        var baseline = BaselineService(nurse.ExternalSubject);
+        Assert.True((await baseline.CreateBaselineDraftAsync(new CreateBaselineDraftCommand(nurse.ProfileScopeId, nurse.CenterId, residentId,
+            BaselineReason.Alta, InformationSourceCode.ValoracionDirecta, null, new DateOnly(2026, 9, 14), Guid.NewGuid()))).Ok);
+        foreach (var (area, answer) in BaselineTestData.NineAreas())
+        {
+            Assert.True((await baseline.SaveBaselineDraftAreaAsync(
+                new SaveBaselineDraftAreaCommand(nurse.ProfileScopeId, nurse.CenterId, residentId, area, answer, null))).Ok);
+        }
+        if (withBarthel)
+        {
+            Assert.True((await baseline.SaveBaselineDraftBarthelAsync(new SaveBaselineDraftBarthelCommand(
+                nurse.ProfileScopeId, nurse.CenterId, residentId, new DateOnly(2026, 9, 14), BaselineTestData.FullBarthelItems()))).Ok);
+        }
+        return (admin, nurse, residentId, baseline);
+    }
+
+    /// <summary>Trasladar a un residente suspendido sigue siendo posible y se lleva (cancela) su borrador, que no es una escritura clínica de nadie.</summary>
+    [Fact]
+    public async Task Trasladar_a_un_residente_suspendido_cancela_su_borrador_igualmente()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId,
+            [ResidentBaselinePermission.BaselineInitialComplete.ToCode()]);
+        var residentId = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Traslado Suspendido");
+        Assert.True((await BaselineService(nurse.ExternalSubject).CreateBaselineDraftAsync(new CreateBaselineDraftCommand(
+            nurse.ProfileScopeId, nurse.CenterId, residentId, BaselineReason.Alta, InformationSourceCode.ValoracionDirecta, null,
+            new DateOnly(2026, 9, 14), Guid.NewGuid()))).Ok);
+        Assert.True((await EstadoResidenteTests.Build(admin.ExternalSubject).SuspendAsync(
+            new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), null))).Ok);
+
+        var destination = await AdministracionResidentesTests.AddUnitAsync(admin.CenterId);
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @ProfileScopeId, @CenterId, @UnitId, SYSUTCDATETIME(), @AccountId)
+            """, new { admin.ProfileScopeId, CenterId = admin.CenterId.Value, UnitId = destination.Value, AccountId = admin.AccountId.Value });
+        var transfer = new ResidentTransferApplicationService(
+            new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new Identity(admin.ExternalSubject),
+            new SqlResidentTransferRepository(TestDatabase.ConnectionFactory));
+
+        var moved = await transfer.TransferAsync(new TransferResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, residentId, admin.UnitId, destination, null, null, Guid.NewGuid()));
+
+        Assert.True(moved.Ok, moved.Error?.Message);
+        Assert.Equal("CANCELLED", await connection.ExecuteScalarAsync<string>(
+            "SELECT estado FROM dbo.basales_borrador WHERE residente_id = @Id", new { Id = residentId.Value }));
+    }
+
+    /// <summary>Decisión de Orlando (2026-12-11): anotar una alergia o un cambio de medicación conocido durante el ingreso protege al residente cuando vuelva.</summary>
+    [Fact]
+    public async Task Con_el_residente_suspendido_la_ficha_de_alergias_se_sigue_actualizando()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId, [ProfilePermissions.HealthBackgroundEdit]);
+        var residentId = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Ficha Suspendido");
+        Assert.True((await EstadoResidenteTests.Build(admin.ExternalSubject).SuspendAsync(
+            new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), null))).Ok);
+        var health = new HealthBackgroundApplicationService(
+            new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new Identity(nurse.ExternalSubject),
+            new SqlHealthBackgroundRepository(TestDatabase.ConnectionFactory));
+
+        var saved = await health.SaveAllergiesAsync(new SaveAllergiesCommand(nurse.ProfileScopeId, nurse.CenterId, residentId, 0, null,
+            new AllergyRecordContent(HealthBackgroundState.ConEntradas, [new AllergyItem(AllergyItemType.Alergia, "Fármaco Beta", null)], null)));
+
+        Assert.True(saved.Ok, saved.Error?.Message);
+    }
+
+    private static async Task<ApplicationResult<bool>> Ok<T>(Task<ApplicationResult<T>> operation)
+    {
+        var result = await operation;
+        return result.Ok ? ApplicationResult<bool>.Success(true) : ApplicationResult<bool>.Failed(result.Error!);
+    }
+
+    private static ResidentBaselineApplicationService BaselineService(string externalSubject)
+    {
+        var evidenceProvider = new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory);
+        var scopes = new SqlProfileScopeDirectoryProvider(TestDatabase.ConnectionFactory);
+        var session = new Identity(externalSubject);
+        var baselines = new SqlBaselineRepository(TestDatabase.ConnectionFactory);
+        return new ResidentBaselineApplicationService(
+            new CreateResident(evidenceProvider, session, new SqlResidentRepository(TestDatabase.ConnectionFactory)),
+            new SignBaseline(evidenceProvider, session, baselines),
+            new ReadDirectionBaseline(evidenceProvider, session, baselines, new SqlChangeInboxDirectory(TestDatabase.ConnectionFactory)),
+            new CreateBaselineDraft(evidenceProvider, session, baselines),
+            new LoadBaselineDraft(scopes, baselines, session),
+            new SaveBaselineDraftArea(scopes, baselines, session),
+            new SaveBaselineDraftBarthel(scopes, baselines, session),
+            new CancelBaselineDraft(scopes, baselines, session));
+    }
+
+    private sealed class Identity(string externalSubject) : ISessionIdentityProvider
+    {
+        public Task<VerifiedIdentity?> GetVerifiedIdentityAsync(CancellationToken ct = default) =>
+            Task.FromResult<VerifiedIdentity?>(new VerifiedIdentity(externalSubject));
+    }
+}

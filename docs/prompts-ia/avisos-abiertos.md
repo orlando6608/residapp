@@ -5,9 +5,12 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
-- **Residente suspendido: se admite corregir, rectificar y confirmar la lectura de una indicación (2026-12-11, reproducido):** la guía de Administración dice que
-  no se puede actuar sobre él y la cabecera del script `0041`, que no se escribe nada clínico; los disparadores no cubren esas tres. Por lectura, tampoco
-  guardar áreas o Barthel ni firmar un basal ya empezado. Falta decidir si corregir o rectificar algo propio cuenta como actuar.
+- **Suspensión: la espera para corregir una valoración la validan CJ o el DPO real (2026-12-11):** el script `0129` bloquea toda escritura clínica de un residente suspendido,
+  también corregir y rectificar (Orlando); la ficha de alergias, enfermedades y medicación sigue editable. `dpo-residapp` lo ve admisible como aplazamiento (art. 16 RGPD) si hay
+  una vía urgente, que hoy es reanudar al residente. Faltan que lo confirmen CJ o el DPO real, saber si hace falta un plazo máximo de suspensión y una línea en
+  `docs/privacidad/procedimiento-derechos-borrador.md` (la redacta `dpo-residapp` si se pide).
+- **Guardar dos veces el Barthel de un borrador de basal falla siempre (2026-12-11, reproducido):** `SqlBaselineRepository.SaveBarthelAsync` borra la cabecera antes que sus
+  ítems y choca con `FK_bdbi_barthel`; la segunda vez devuelve «No se ha podido completar la operación.». Anterior al `0129`, sin relación con la suspensión.
 - **Reenviar un evento ya guardado tras un traslado a otra unidad del mismo profesional (2026-12-11, por lectura):** el residente sigue en su ámbito, pero la unidad
   entra en la huella de la petición, así que sale el aviso genérico de conflicto, sin decir que ya estaba guardado. No duplica.
 - **Rechazos sin explicación (2026-12-11, por lectura):** tras un traslado, guardar una valoración u otra acción sobre el episodio desde una pantalla abierta vuelve a la

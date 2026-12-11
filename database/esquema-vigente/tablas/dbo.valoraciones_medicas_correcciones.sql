@@ -38,3 +38,14 @@ GO
 CREATE TRIGGER dbo.TR_vmc_immutable ON dbo.valoraciones_medicas_correcciones INSTEAD OF UPDATE, DELETE AS
     THROW 50381, 'MEDICAL_ASSESSMENT_CORRECTION_IMMUTABLE', 1;
 GO
+
+CREATE TRIGGER dbo.TR_vmc_suspension_guard ON dbo.valoraciones_medicas_correcciones AFTER INSERT AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM inserted i
+                JOIN dbo.valoraciones_medicas v WITH (FORCESEEK) ON v.id = i.valoracion_id
+                JOIN dbo.suspensiones_residente s WITH (FORCESEEK)
+                  ON s.residente_id = v.residente_id AND s.centro_id = v.centro_id AND s.finalizada_en IS NULL)
+        THROW 50454, 'RESIDENT_SUSPENDED', 1;
+END;
+GO
