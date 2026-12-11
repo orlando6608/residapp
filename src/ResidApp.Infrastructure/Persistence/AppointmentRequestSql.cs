@@ -65,8 +65,8 @@ internal static class AppointmentRequestSql
         (await connection.QueryAsync<ChangeRow>(new CommandDefinition("""
             SELECT solicitud_id AS RequestId, accion_codigo AS Action, actor_perfil_codigo AS Profile, ocurrido_en AS At,
                    inicio_propuesto_en AS ProposedStart, detalle AS Detail, causa_codigo AS Cause
-              FROM dbo.citas_solicitudes_cambios WITH (FORCESEEK) WHERE centro_id = @centerId AND solicitud_id IN @requestIds ORDER BY numero
-            """, new { centerId, requestIds }, transaction, cancellationToken: ct))).ToLookup(c => c.RequestId);
+              FROM dbo.citas_solicitudes_cambios WITH (FORCESEEK) WHERE centro_id = @centerId AND solicitud_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@requestIds)) ORDER BY numero
+            """, new { centerId, requestIds = SqlIdList.Json(requestIds) }, transaction, cancellationToken: ct))).ToLookup(c => c.RequestId);
 
     /// <summary>Una solicitud del centro con su fila bloqueada para escribir, buscada por clave primaria. Null si no existe en este centro.</summary>
     internal static Task<RequestRow?> ReadForUpdateAsync(

@@ -193,8 +193,8 @@ public sealed class SqlAppointmentServiceRepository(SqlConnectionFactory connect
         var changes = (await connection.QueryAsync<ChangeRow>(new CommandDefinition("""
             SELECT cita_id AS AppointmentId, accion_codigo AS Action, actor_perfil_codigo AS Profile, ocurrido_en AS At,
                    inicio_anterior_en AS PreviousStartsAt, inicio_nuevo_en AS NewStartsAt, motivo AS Reason, causa_codigo AS Cause
-              FROM dbo.citas_cambios WHERE centro_id = @center AND cita_id IN @ids ORDER BY numero
-            """, new { center = access.CenterId.Value, ids = rows.Select(r => r.Id).ToList() }, cancellationToken: ct))).ToLookup(c => c.AppointmentId);
+              FROM dbo.citas_cambios WHERE centro_id = @center AND cita_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@ids)) ORDER BY numero
+            """, new { center = access.CenterId.Value, ids = SqlIdList.Json(rows.Select(r => r.Id)) }, cancellationToken: ct))).ToLookup(c => c.AppointmentId);
         return rows.Select(row => new AdministrationAppointment(
             row.Id, row.ResidentId, row.ResidentName, row.FamilyName, row.Relationship, EnumCode.ParseCode<AppointmentTeam>(row.Team),
             EnumCode.ParseCode<AppointmentModality>(row.Modality), Utc(row.StartsAt), Utc(row.EndsAt), EnumCode.ParseCode<AppointmentStatus>(row.Status),
