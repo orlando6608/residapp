@@ -34,6 +34,9 @@ public sealed record AdministracionInicioViewModel(
 
     public bool SomeFiguresMissing => AccountsToReview is null || OpenInvitations is null || RetentionDue is null || ExternalAppointmentsUnread;
 
+    /// <summary>Hay alguna línea que enseñar en la lista, aunque otras lecturas hayan fallado; sin ninguna, no se pinta una lista vacía.</summary>
+    public bool HasListedItems => Attention is { NothingPending: false } || AccountsToReview > 0 || OpenInvitations > 0 || RetentionDue > 0;
+
     private bool NothingListed => Attention is { NothingPending: true } && AccountsToReview == 0 && OpenInvitations == 0 && RetentionDue == 0;
 
     private bool ExternalAppointmentsPending => ExternalAppointmentsUncovered is { Count: > 0 } || ExternalAppointmentsOverdue is { Count: > 0 };

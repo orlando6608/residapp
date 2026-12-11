@@ -46,17 +46,17 @@
         { "para": "Administración", "texto": "Cada línea te lleva ya filtrada a la lista donde se resuelve (por ejemplo, **Usuarios** solo con las cuentas que conviene revisar). Las cifras de residentes, autorizaciones y bajas son de tu ámbito; las de citas, cuentas e invitaciones, de todo el centro." }
       ],
       "dudas": [
-        { "p": "«Ahora mismo no se pueden mostrar las cifras de lo que requiere atención.»", "r": "Es un fallo momentáneo al calcularlas; el resto del inicio funciona. Vuelve a abrir el inicio." },
+        { "p": "«No se han podido cargar los avisos de residentes, familias y citas. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya nada pendiente. Faltan los avisos de residentes, autorizaciones de familiares y citas, y las citas confirmadas; los avisos de cuentas, invitaciones y bajas y los comunicados que sí se hayan leído siguen saliendo. Vuelve a abrir el inicio." },
         { "p": "«Ahora mismo no se pueden mostrar algunas cifras de lo que requiere atención.»", "r": "Alguna de las líneas no se ha podido calcular, o no se han podido leer las citas externas sin cubrir o por cerrar (esos bloques lo dicen debajo; ver ADM-47). Puede faltar un aviso: vuelve a abrir el inicio." },
         { "p": "No veo una tarjeta.", "r": "Las tarjetas del inicio son las del perfil con el que has entrado: comprueba tu ámbito en el menú. El **Panel de gestión** no está en esta pantalla: pulsa **Inicio**, en las migas de pan (ver ADM-55)." },
         { "p": "En la tarjeta «Residentes» o «Usuarios», en lugar de la cifra, sale «No se ha podido cargar cuántos residentes hay. Vuelve a intentarlo.» o «No se ha podido cargar cuántas cuentas hay. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya ninguno. Vuelve a abrir el inicio." },
-        { "p": "En «Requiere atención», junto a las citas confirmadas, sale «No se han podido cargar los comunicados a la familia.»", "r": "No se ha podido leer: no significa que no haya comunicados programados ni publicados. Vuelve a abrir el inicio." }
+        { "p": "En «Requiere atención», debajo de los avisos, sale «No se han podido cargar los comunicados a la familia.»","r": "No se ha podido leer: no significa que no haya comunicados programados ni publicados. Vuelve a abrir el inicio." }
       ],
       "rutas": ["Administracion/Index", "Administracion/Residentes"],
       "mensajes": [
         "No hay nada pendiente.",
         "Lo único pendiente son las citas externas de más abajo.",
-        "Ahora mismo no se pueden mostrar las cifras de lo que requiere atención.",
+        "No se han podido cargar los avisos de residentes, familias y citas. Vuelve a intentarlo.",
         "Ahora mismo no se pueden mostrar algunas cifras de lo que requiere atención.",
         "No se ha podido cargar cuántos residentes hay. Vuelve a intentarlo.",
         "No se ha podido cargar cuántas cuentas hay. Vuelve a intentarlo.",
@@ -1991,7 +1991,7 @@
         { "texto": "Pulsa **Inicio** (en las migas de pan, arriba) y abre **Panel de gestión**, la tarjeta que está al lado de **Administración**.", "botones": ["Inicio", "Panel de gestión"] },
         { "texto": "Elige el periodo: **7 días**, **30 días** (el que sale al abrir) o **12 meses**.", "campos": ["7 días", "30 días", "12 meses"] },
         { "texto": "Arriba están las cifras (residentes activos, ocupación, altas, bajas, citas y comunicados) y debajo los gráficos. En un centro que solo es de Centro de Día no sale la ocupación; si el centro tiene los dos servicios, la ocupación y las plazas cuentan solo las unidades de Residencia (y con un ámbito formado solo por unidades de Centro de Día no sale). Tampoco sale cuando ResidApp no ha podido comprobar el tipo de tu centro (ver TOD-13).", "campos": ["Residentes activos", "Ocupación por unidad y edificio", "Autorizaciones de familiares"] },
-        { "texto": "En pantallas anchas, **Ver en tabla** muestra en una tabla los datos de cada gráfico de barras.", "campos": ["Ver en tabla"] },
+        { "texto": "En pantallas anchas, **Ver en tabla** muestra en una tabla los datos de cada gráfico de barras y los de **Ocupación actual** (plazas ocupadas, plazas y ocupación).", "campos": ["Ver en tabla"] },
         { "texto": "Para llevarlo en papel o en un archivo, pulsa **Imprimir / guardar como PDF** (ver TOD-11).", "botones": ["Imprimir / guardar como PDF"] }
       ],
       "despues": [

@@ -25,22 +25,27 @@
     var attention = Model.Attention;
     var communications = Model.Communications;
 }
-@if (attention is not null)
-{
-    <section class="mb-4" aria-labelledby="atencion">
-        <h2 class="h5 d-flex align-items-center gap-2" id="atencion"><partial name="_Icono" model='"prioritarios"' />Requiere atención</h2>
-        @* Por orden de importancia (CJ, tercera 4.4): primero a quién llamar en una urgencia; al final, las cuentas que conviene revisar. *@
-        @if (Model.NothingPending)
-        {
-            <p class="mb-2">No hay nada pendiente.</p>
-        }
-        else if (Model.OnlyExternalAppointmentsPending)
-        {
-            <p class="mb-2">Lo único pendiente son las citas externas de más abajo.</p>
-        }
-        else
-        {
-            <ul class="list-group mb-2">
+@* Cada lectura va por separado: si falla la de las cifras de residentes, familias y citas, se dice y se enseña lo que sí se leyó. *@
+<section class="mb-4" aria-labelledby="atencion">
+    <h2 class="h5 d-flex align-items-center gap-2" id="atencion"><partial name="_Icono" model='"prioritarios"' />Requiere atención</h2>
+    @if (attention is null)
+    {
+        <div class="alert alert-danger">No se han podido cargar los avisos de residentes, familias y citas. Vuelve a intentarlo.</div>
+    }
+    @* Por orden de importancia (CJ, tercera 4.4): primero a quién llamar en una urgencia; al final, las cuentas que conviene revisar. *@
+    @if (Model.NothingPending)
+    {
+        <p class="mb-2">No hay nada pendiente.</p>
+    }
+    else if (Model.OnlyExternalAppointmentsPending)
+    {
+        <p class="mb-2">Lo único pendiente son las citas externas de más abajo.</p>
+    }
+    else if (Model.HasListedItems)
+    {
+        <ul class="list-group mb-2">
+            @if (attention is not null)
+            {
                 @if (attention.ResidentsWithoutEmergencyContact > 0)
                 {
                     <li class="list-group-item"><a asp-action="Residentes" asp-route-atencion="SinContactoUrgente">@Plural(attention.ResidentsWithoutEmergencyContact, "residente sin contacto urgente ni motivo indicado", "residentes sin contacto urgente ni motivo indicado")</a></li>
@@ -77,42 +82,41 @@
                 {
                     <li class="list-group-item"><a asp-action="Residentes" asp-route-atencion="FotoAntigua">@Plural(attention.PhotosToRenew, "foto de residente", "fotos de residentes") con más de @ResidApp.Domain.Residents.ResidentPhotoRenewal.Months meses: conviene @(attention.PhotosToRenew == 1 ? "renovarla" : "renovarlas")</a></li>
                 }
-                @if (Model.AccountsToReview is > 0 and var accountsToReview)
-                {
-                    <li class="list-group-item"><a asp-action="Usuarios" asp-route-revisar="true">@Plural(accountsToReview, "cuenta profesional suspendida o sin ámbito", "cuentas profesionales suspendidas o sin ámbito")</a></li>
-                }
-                @if (Model.OpenInvitations is > 0 and var openInvitations)
-                {
-                    var expiredNote = Model.ExpiredInvitations > 0 ? $" ({Plural(Model.ExpiredInvitations, "caducada", "caducadas")})" : "";
-                    <li class="list-group-item"><a asp-action="Usuarios" asp-route-invitacion="true">@Plural(openInvitations, "cuenta con la invitación de acceso sin usar", "cuentas con la invitación de acceso sin usar")@expiredNote</a></li>
-                }
-                @if (Model.RetentionDue is > 0 and var retentionDue)
-                {
-                    <li class="list-group-item"><a asp-action="Bajas">@Plural(retentionDue, "baja con el plazo de conservación vencido o que vence", "bajas con el plazo de conservación vencido o que vence") en @ResidApp.Domain.Residents.ResidentDischarge.RetentionWarningMonths meses o menos</a></li>
-                }
-            </ul>
-        }
-        @if (Model.SomeFiguresMissing)
+            }
+            @if (Model.AccountsToReview is > 0 and var accountsToReview)
+            {
+                <li class="list-group-item"><a asp-action="Usuarios" asp-route-revisar="true">@Plural(accountsToReview, "cuenta profesional suspendida o sin ámbito", "cuentas profesionales suspendidas o sin ámbito")</a></li>
+            }
+            @if (Model.OpenInvitations is > 0 and var openInvitations)
+            {
+                var expiredNote = Model.ExpiredInvitations > 0 ? $" ({Plural(Model.ExpiredInvitations, "caducada", "caducadas")})" : "";
+                <li class="list-group-item"><a asp-action="Usuarios" asp-route-invitacion="true">@Plural(openInvitations, "cuenta con la invitación de acceso sin usar", "cuentas con la invitación de acceso sin usar")@expiredNote</a></li>
+            }
+            @if (Model.RetentionDue is > 0 and var retentionDue)
+            {
+                <li class="list-group-item"><a asp-action="Bajas">@Plural(retentionDue, "baja con el plazo de conservación vencido o que vence", "bajas con el plazo de conservación vencido o que vence") en @ResidApp.Domain.Residents.ResidentDischarge.RetentionWarningMonths meses o menos</a></li>
+            }
+        </ul>
+    }
+    @if (Model.SomeFiguresMissing)
+    {
+        <p class="text-body-secondary small">Ahora mismo no se pueden mostrar algunas cifras de lo que requiere atención.</p>
+    }
+    <p class="text-body-secondary small mb-0">
+        @if (attention is not null)
         {
-            <p class="text-body-secondary small">Ahora mismo no se pueden mostrar algunas cifras de lo que requiere atención.</p>
+            <span><a asp-action="AgendaCitas">Citas confirmadas: @attention.AppointmentsToday hoy y @attention.AppointmentsComing en los próximos @AdministrationOverviewRules.ComingAppointmentDays días</a>.</span>
         }
-        <p class="text-body-secondary small mb-0">
-            <a asp-action="AgendaCitas">Citas confirmadas: @attention.AppointmentsToday hoy y @attention.AppointmentsComing en los próximos @AdministrationOverviewRules.ComingAppointmentDays días</a>.
-            @if (communications is not null)
-            {
-                <span> <a asp-action="Comunicados">Comunicados a la familia: @communications.Scheduled programados y @communications.PublishedRecently publicados en los últimos @AdministrationCommunicationsSummary.RecentDays días</a>.</span>
-            }
-            else
-            {
-                <span> No se han podido cargar los comunicados a la familia.</span>
-            }
-        </p>
-    </section>
-}
-else
-{
-    <p class="text-body-secondary small">Ahora mismo no se pueden mostrar las cifras de lo que requiere atención. El resto del inicio funciona con normalidad.</p>
-}
+        @if (communications is not null)
+        {
+            <span> <a asp-action="Comunicados">Comunicados a la familia: @communications.Scheduled programados y @communications.PublishedRecently publicados en los últimos @AdministrationCommunicationsSummary.RecentDays días</a>.</span>
+        }
+        else
+        {
+            <span> No se han podido cargar los comunicados a la familia.</span>
+        }
+    </p>
+</section>
 
 @* Citas externas con algo sin cubrir (script 0101, diseño valor 16): las que empiezan dentro de 7 días y aún no tienen transporte o acompañante confirmado; a 2 días o menos, más destacadas.
    Solo residente, día y qué falta: nunca la especialidad ni el lugar. *@

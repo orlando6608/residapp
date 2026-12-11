@@ -107,7 +107,7 @@ public sealed partial class AdministracionController(
         }
 
         var accounts = await service.ListAccountsAsync(Query(activeScope), ct);
-        // El bloque «Requiere atención» es un añadido: si alguna de sus lecturas falla, el inicio sigue funcionando sin él.
+        // El bloque «Requiere atención» es un añadido: si alguna de sus lecturas falla, el inicio sigue y el bloque dice qué falta.
         var attention = await overview.ReadAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
         var communications = await familyCommunications.ListAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
         // Los avisos de citas externas son un añadido: si alguna de sus lecturas falla, el inicio sigue y lo dice en su bloque.

@@ -119,7 +119,8 @@ public class AdministracionPanelPagesTests(ResidentsFlowTests.WebAppFactory fact
         Assert.Equal(2, Regex.Matches(panel, AdministrationPanelDisplay.NothingToCompare).Count);
         Assert.DoesNotContain("más que al empezar", panel);
         Assert.Contains("reactivación sigue contando.", panel);
-        Assert.Contains("<table", panel);
+        // La rosquilla también tiene su tabla.
+        Assert.Matches("(?s)Ver en tabla.*<caption class=\"visually-hidden\">Ocupación actual</caption>.*<td class=\"text-end\">1</td>\\s*<td class=\"text-end\">3</td>\\s*<td class=\"text-end\">33 %</td>", panel);
         Assert.DoesNotContain("style=", panel);
         Assert.DoesNotContain("<script", panel);
         // Cifras de gestión: ningún nombre de residente.
@@ -193,6 +194,47 @@ public class AdministracionPanelPagesTests(ResidentsFlowTests.WebAppFactory fact
             SELECT NEWID(), @resident, @CenterId, episodio.id, @UnitId, 'ALTA_VOLUNTARIA', DATEADD(MONTH, @monthsLeft, CAST(@now AS DATE)), @AccountId, @now
               FROM dbo.episodios_residente_centro episodio WHERE episodio.residente_id = @resident;
             """, new { resident = resident.Value, monthsLeft, seed.CenterId, seed.UnitId, seed.AccountId });
+    }
+
+    [Theory]
+    // Con un aviso que sí se ha leído (una baja por vencer) y sin ninguno: en ninguno de los dos casos se afirma que no hay nada.
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ElInicio_SiFallanLasCifras_LoDice_YEnsenaLosAvisosQueSiSeHanLeido(bool withDischarge)
+    {
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddScoped<IAdministrationOverviewReader, OverviewFails>()));
+        var (subject, accountId) = await SesionTests.SeedAccountAsync("ADMINISTRACION");
+        if (withDischarge)
+        {
+            using var connection = await Connections.OpenAsync();
+            var seed = await connection.QuerySingleAsync<Seed>("""
+                SELECT ambito.cuenta_id AS AccountId, ambito.centro_id AS CenterId, unidad.unidad_id AS UnitId, ambito.id AS ScopeId
+                  FROM dbo.ambitos_perfil ambito JOIN dbo.ambitos_perfil_unidad unidad ON unidad.ambito_perfil_id = ambito.id
+                 WHERE ambito.cuenta_id = @accountId
+                """, new { accountId });
+            await DischargeAsync(seed, await CreateResidentAsync(seed, "Baja antigua"), monthsLeft: 6);
+        }
+
+        var client = await SesionTests.LoginAsync(failing, subject);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/ProfileScope/Select")).StatusCode);
+
+        var home = await MainAsync(client, "/Administracion");
+
+        Assert.Contains("No se han podido cargar los avisos de residentes, familias y citas. Vuelve a intentarlo.", home);
+        Assert.DoesNotContain("No hay nada pendiente.", home);
+        Assert.DoesNotContain("Citas confirmadas:", home);
+        // Los comunicados se leen aparte: su línea sigue.
+        Assert.Contains("Comunicados a la familia: 0 programados", home);
+        Assert.Equal(withDischarge, home.Contains("1 baja con el plazo de conservación vencido o que vence", StringComparison.Ordinal));
+        Assert.DoesNotMatch("<ul class=\"list-group mb-2\">\\s*</ul>", home);
+    }
+
+    private sealed class OverviewFails : IAdministrationOverviewReader
+    {
+        public Task<AdministrationOverview> ReadAsync(
+            AccountAdministrationAccess access, AdministrationOverviewPeriod period, CancellationToken ct = default) =>
+            throw new InvalidOperationException("Fallo de prueba.");
     }
 
     [Fact]

@@ -409,14 +409,21 @@ details[open] > summary {
   flex-grow: 1;
 }
 
-/* Barra fina bajo una cifra «n de m» (Indicadores), alineada a la derecha como la cifra. */
+/* Barra fina bajo una cifra «n de m» (Indicadores), alineada a la derecha como la cifra. SVG: el ancho va en un atributo, sin style en línea. */
 .barra-proporcion {
+  display: block;
   height: 0.375rem;
   width: 100%;
   min-width: 5rem;
   max-width: 7rem;
   margin-top: 0.25rem;
   margin-left: auto;
+  border-radius: var(--bs-border-radius);
+  background-color: var(--bs-secondary-bg);
+}
+
+.barra-proporcion-valor {
+  fill: rgb(var(--bs-secondary-rgb));
 }
 
 /* Gráficos de los cuadros de mando (_GraficoBarras, _GraficoRosquilla): SVG que dibuja el servidor. Solo azul de marca, verde teal y neutros; los
