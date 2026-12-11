@@ -835,6 +835,8 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
             ["Form.Motivo"] = "Resultados", ["Form.Dias"] = "2", ["Form.ParteDelDia"] = "Tarde",
         });
         var requestId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.citas_solicitudes WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        // Quien llama lee ahora los huecos y usa el primero (ver WaitPastSlotEdgeAsync).
+        await WaitPastSlotEdgeAsync();
         return (seed, admin, family, residentId, requestsUrl, requestId);
     }
 
@@ -903,6 +905,7 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
         // Administración la ve en la bandeja con lo que pidió la familia y propone el primer hueco libre, con un profesional interno.
         var inbox = await BodyAsync(await admin.GetAsync("/Administracion/SolicitudesCitas"));
         var proposePageUrl = $"/Administracion/ProponerCita?solicitudId={requestId}";
+        await WaitPastSlotEdgeAsync();
         var proposePage = await BodyAsync(await admin.GetAsync(proposePageUrl));
         var firstSlot = Regex.Match(proposePage, "name=\"Form\\.Inicio\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
         var proposedWithoutSlot = await PostAsync(admin, "/Administracion/ProponerCita", proposePageUrl, new() { ["Form.SolicitudId"] = requestId.ToString(), ["Form.Inicio"] = "" });
