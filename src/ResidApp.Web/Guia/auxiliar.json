@@ -326,14 +326,16 @@
         { "p": "No me deja anotar un día.", "r": "No se anotan días futuros. Tampoco un día anterior a aquel en que se creó la ficha de la persona en el centro, ni siquiera Enfermería o Medicina: ese día la persona no sale en la lista y, si se intenta anotar, se rechaza diciendo por qué. Auxiliar solo puede anotar o corregir hasta 7 días atrás: para un día más antiguo en que la persona ya tenía ficha, pídelo a Enfermería o Medicina." },
         { "p": "Una persona no tiene el enlace «Ver su pauta».", "r": "Todavía no tiene pauta: se la espera todos los días. La fijan Enfermería o Administración." },
         { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha guardado nada y vuelves al Inicio. No significa que la asistencia esté desactivada: vuelve a intentarlo." },
-        { "p": "«No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya nada anotado ni que no tengas personas que anotar. Mientras salga ese aviso no se puede anotar. Vuelve a abrir la pantalla." }
+        { "p": "«No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya nada anotado ni que no tengas personas que anotar. Mientras salga ese aviso no se puede anotar. Vuelve a abrir la pantalla." },
+        { "p": "Al pulsar «Ver su pauta» vuelvo a la lista de hoy con «No se ha podido cargar la pauta. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que la persona no tenga pauta. Vuelve a abrirla." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Anotar", "Asistencia/Pauta"],
       "mensajes": [
         "Anotado.",
         "La asistencia no está activada en este centro.",
         "Ese día todavía no tenía ficha en el centro: no se puede anotar.",
-        "No se ha podido cargar la asistencia de este día. Vuelve a intentarlo."
+        "No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.",
+        "No se ha podido cargar la pauta. Vuelve a intentarlo."
       ],
       "manual": { "id": "asistencia","titulo": "Asistencia (solo Centro de Día)" },
       "flujo": { "id": "asistencia", "titulo": "Asistencia del Centro de Día" }

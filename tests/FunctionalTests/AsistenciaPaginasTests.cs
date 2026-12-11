@@ -500,6 +500,43 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         Assert.DoesNotContain("No hay personas que anotar en tu ámbito.", page);
     }
 
+    [Theory]
+    [InlineData("ENFERMERIA", "/Asistencia/Pauta?residenteId=", nameof(IAttendanceStore.ReadPatternAsync), "No se ha podido cargar la pauta. Vuelve a intentarlo.")]
+    [InlineData("ENFERMERIA", "/Asistencia/Ausencias?residenteId=", nameof(IAttendanceStore.ListAbsencesAsync), "No se han podido cargar las ausencias programadas. Vuelve a intentarlo.")]
+    [InlineData("ADMINISTRACION", "/Asistencia/Seguimiento?residenteId=", nameof(IAttendanceStore.ListFollowUpAsync), "No se ha podido cargar la lista de seguimiento. Vuelve a intentarlo.")]
+    public async Task Si_la_pantalla_pedida_no_se_puede_leer_se_vuelve_al_dia_diciendo_cual(string profile, string path, string method, string unread)
+    {
+        var client = await LoginOfNewCenterAsync("CentroDeDia", profile);
+        var (resident, adminAccount, unit) = await AddResidentAsync("Persona con pantalla ilegible (ficticia)");
+        string subject;
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), id, centro_id, @unit, SYSUTCDATETIME(), @adminAccount FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ENFERMERIA';
+                INSERT INTO dbo.asistencia_centro (id, centro_id, numero, activa, confirma_informada, confirma_eipd, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                VALUES (NEWID(), @centerId, 1, 1, 1, 1, @adminAccount, 'ADMINISTRACION', SYSUTCDATETIME())
+                """, new { centerId = _centerId, unit, adminAccount });
+            subject = (await connection.ExecuteScalarAsync<string>(
+                "SELECT cuenta.sujeto_externo FROM dbo.cuentas cuenta JOIN dbo.ambitos_perfil perfil ON perfil.cuenta_id = cuenta.id WHERE perfil.centro_id = @centerId AND perfil.perfil_codigo = @profile",
+                new { centerId = _centerId, profile }))!;
+        }
+
+        // El residente solo lo usa la pauta (y filtra las ausencias); el seguimiento no lo mira.
+        var url = path + resident;
+        var readable = await client.GetAsync(url);
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => ResidentsFlowTests.FailMethod<IAttendanceStore>(services, method)))
+            .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(failing, subject)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await failing.GetAsync("/ProfileScope/Select")).StatusCode);
+        var response = await failing.GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.OK, readable.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var day = WebUtility.HtmlDecode(await failing.GetStringAsync(response.Headers.Location));
+        Assert.Contains(unread, day);
+    }
+
     [Fact]
     public async Task Acortar_solo_ofrece_dias_anteriores_al_ultimo_y_no_sale_si_la_ausencia_dura_un_dia()
     {
