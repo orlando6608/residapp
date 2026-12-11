@@ -156,6 +156,61 @@ public partial class ServiciosYUnidadesPaginasTests
         Assert.Equal(1, await ResidentsInUnitAsync());
     }
 
+    [Fact]
+    public async Task El_selector_de_ambito_y_la_hoja_de_invitacion_de_un_centro_con_dos_servicios_llevan_los_dos_nombres()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        Guid dayUnit;
+        using (var connection = await Db.OpenAsync())
+        {
+            dayUnit = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId", new { centerId });
+        }
+
+        const string label = ">Residencia y Centro de Día</span>";
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+        var single = await GetAsync(admin, "/ProfileScope/Select?cambiar=true");
+        Assert.Matches(new Regex("Solo tienes un ámbito activo:(?:(?!</div>).)*?" + label, RegexOptions.Singleline), single);
+
+        // Con dos ámbitos, cada opción de la lista.
+        var subject = await CreateStaffAsync(centerId, "ENFERMERIA", [dayUnit]);
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), id, @centerId, N'MEDICINA', 'ACTIVE', SYSUTCDATETIME(), id FROM dbo.cuentas WHERE sujeto_externo = @subject
+                """, new { centerId, subject });
+        }
+
+        // La hoja de invitación, antes de que esa cuenta entre.
+        var sheet = await PostAsync(admin, "/Administracion/Estructura", "/Administracion/Invitacion", [new("usuario", subject), new("volver", "/Administracion/Usuarios")]);
+        Assert.Matches(new Regex("<dd class=\"col-sm-8\">(?:(?!</dd>).)*?" + label, RegexOptions.Singleline), sheet);
+
+        var staff = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(staff, subject)).StatusCode);
+        var selector = await GetAsync(staff, "/ProfileScope/Select");
+        Assert.Equal(2, Regex.Matches(selector, "data-tipo-servicio=\"RESIDENCIA,CENTRO_DE_DIA\"").Count);
+    }
+
+    [Fact]
+    public async Task Corregir_el_tipo_del_centro_con_dos_servicios_no_se_ofrece_y_un_envio_antiguo_dice_por_que()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+        // La pantalla se abrió con un solo servicio, que sí ofrece la corrección.
+        Assert.Contains("data-formulario-tipo-servicio", await GetAsync(platform, CenterUrl(centerId)));
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        Assert.DoesNotContain("data-formulario-tipo-servicio", await GetAsync(platform, CenterUrl(centerId)));
+        var before = await StructureAsync(centerId);
+
+        var result = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CorregirTipoServicio",
+            [new("CentroId", centerId.ToString()), new("TipoDeServicio", "Residencia"), new("Confirmo", "true")]);
+
+        Assert.Contains("ofrece más de un servicio: con varios, el tipo se corrige unidad a unidad.", result);
+        Assert.Equal(before, await StructureAsync(centerId));
+    }
+
     [Theory]
     [InlineData("ENFERMERIA", "/Enfermeria")]
     [InlineData("MEDICINA", "/Medicina")]

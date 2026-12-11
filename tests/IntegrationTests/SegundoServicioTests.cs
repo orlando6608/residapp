@@ -780,6 +780,7 @@ public partial class SegundoServicioTests
 
         Assert.False(closed.Ok);
         Assert.Equal(ApplicationFailureCode.Unavailable, closed.Error!.Code);
+        Assert.Contains("No se ha podido saber qué horario de comunicados le corresponde a esta persona, así que no se ha guardado nada.", closed.Error.Message);
         Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.comunicaciones_familiares WHERE evento_id = @eventId", new { eventId }));
         Assert.NotEqual("CERRADO", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId }));
         // La persona de la otra unidad, cuyo horario sí está, no se ve afectada.

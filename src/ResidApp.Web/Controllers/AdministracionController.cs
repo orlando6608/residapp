@@ -1206,7 +1206,7 @@ public sealed partial class AdministracionController(
 
             ModelState.AddModelError(string.Empty, result.Error!.Code switch
             {
-                ApplicationFailureCode.Conflict => "Ya existe una unidad con ese nombre en el centro.",
+                ApplicationFailureCode.Conflict when result.Error.Message != ApplicationResultRunner.UnitCreatePlatformOnlyMessage => "Ya existe una unidad con ese nombre en el centro.",
                 ApplicationFailureCode.InvalidInput => "Revisa los datos: el nombre es obligatorio y lleva como mucho 200 caracteres.",
                 _ => result.Error.Message,
             });
@@ -1305,7 +1305,7 @@ public sealed partial class AdministracionController(
             TempData["Error"] = result.Error!.Code switch
             {
                 ApplicationFailureCode.InvalidInput => "No se puede inactivar una unidad con residentes ubicados en ella.",
-                ApplicationFailureCode.Conflict => "La unidad ya estaba en ese estado.",
+                ApplicationFailureCode.Conflict when result.Error.Message != ApplicationResultRunner.UnitServiceNotOfferedMessage => "La unidad ya estaba en ese estado.",
                 _ => result.Error.Message,
             };
         }
