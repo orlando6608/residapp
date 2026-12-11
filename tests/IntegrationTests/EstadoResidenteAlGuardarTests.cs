@@ -209,6 +209,195 @@ public class EstadoResidenteAlGuardarTests
              WHERE residente_id = @ResidentId AND estado_codigo <> 'CERRADO' AND unidad_id <> '{destination.Value}'
             """, seed));
     }
+
+    // ---- Lo que quedaba por probar: el orden inverso, la doble pulsación, la suspensión a medias y los cierres de Auxiliar. ----
+
+    /// <summary>Retiene la ficha del residente: lo que se pida después se pone en cola detrás, y al soltarla pasa por orden de llegada.</summary>
+    private static async Task<(System.Data.IDbConnection Connection, System.Data.IDbTransaction Transaction)> HoldResidentAsync(Seed seed)
+    {
+        var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        var transaction = connection.BeginTransaction();
+        await connection.ExecuteScalarAsync<string>(
+            "SELECT estado FROM dbo.residentes WITH (UPDLOCK, ROWLOCK) WHERE id = @ResidentId AND centro_id = @CenterId",
+            new { ResidentId = seed.Resident.Value, CenterId = seed.Admin.CenterId.Value }, transaction);
+        return (connection, transaction);
+    }
+
+    private static async Task<int> OpenEventsOutsideCurrentUnitAsync(Seed seed) => await ScalarAsync<int>("""
+        SELECT COUNT(*) FROM dbo.eventos_asistenciales e
+         WHERE e.residente_id = @ResidentId AND e.estado_codigo <> 'CERRADO'
+           AND e.unidad_id <> (SELECT unidad_id FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @ResidentId AND vigente_hasta IS NULL)
+        """, seed);
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Un_cambio_que_llega_antes_que_el_traslado_se_traslada_con_el_residente()
+    {
+        var seed = await SeedAsync();
+        var destination = await AddDestinationAsync(seed);
+        var input = EventInput(seed);
+        var (holder, holding) = await HoldResidentAsync(seed);
+        using var _ = holder;
+
+        var register = Task.Run(() => RegisterAsync(input));
+        await Task.Delay(1500);
+        var transfer = Task.Run(() => TransferAsync(seed, destination));
+        await Task.Delay(1500);
+        holding.Commit();
+
+        await transfer.WaitAsync(TimeSpan.FromSeconds(30));
+        var registered = await register.WaitAsync(TimeSpan.FromSeconds(30));
+
+        // Sea cual sea el orden en que se resolvió, no queda un episodio abierto en la unidad anterior.
+        Assert.Equal(0, await OpenEventsOutsideCurrentUnitAsync(seed));
+        Assert.Equal(registered.Ok ? 1 : 0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @ResidentId", seed));
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Un_cambio_que_llega_antes_que_la_baja_no_deja_un_episodio_abierto_en_un_residente_de_baja()
+    {
+        var seed = await SeedAsync();
+        var input = EventInput(seed);
+        var (holder, holding) = await HoldResidentAsync(seed);
+        using var _ = holder;
+
+        var register = Task.Run(() => RegisterAsync(input));
+        await Task.Delay(1500);
+        var discharge = Task.Run(() => EstadoResidenteTests.Build(seed.Admin.ExternalSubject).DischargeAsync(new DischargeResidentCommand(
+            seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, Guid.NewGuid(), ResidentDischargeReason.AltaVoluntaria, "Vuelve con su familia.")));
+        await Task.Delay(1500);
+        holding.Commit();
+
+        var discharged = await discharge.WaitAsync(TimeSpan.FromSeconds(30));
+        var registered = await register.WaitAsync(TimeSpan.FromSeconds(30));
+
+        // O el registro entró primero y la baja se rechazó por el episodio abierto, o la baja entró primero y el registro se rechazó: nunca las dos cosas.
+        Assert.True(registered.Ok != discharged.Ok, $"Registro: {registered.Ok}; baja: {discharged.Ok}");
+        var state = await ScalarAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @ResidentId", seed);
+        var open = await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @ResidentId AND estado_codigo <> 'CERRADO'", seed);
+        Assert.False(state == "INACTIVE" && open > 0, $"Residente de baja con {open} episodio(s) abierto(s)");
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Un_cambio_registrado_con_la_suspension_a_medias_nunca_queda_despues_de_ella()
+    {
+        var seed = await SeedAsync();
+        var input = EventInput(seed);
+        var (holder, holding) = await HoldResidentAsync(seed);
+        using var _ = holder;
+
+        var register = Task.Run(() => RegisterAsync(input));
+        var suspend = Task.Run(() => EstadoResidenteTests.Build(seed.Admin.ExternalSubject).SuspendAsync(new SuspendResidentCommand(
+            seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, Guid.NewGuid(), "Hospital de referencia.")));
+        await Task.Delay(1500);
+        holding.Commit();
+
+        var suspended = await suspend.WaitAsync(TimeSpan.FromSeconds(30));
+        var registered = await register.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.True(suspended.Ok, suspended.Error?.Message);
+        if (!registered.Ok)
+        {
+            Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @ResidentId", seed));
+            return;
+        }
+        // Si el registro pasó, fue antes de la suspensión: ningún evento nace con el residente ya suspendido.
+        Assert.Equal(0, await ScalarAsync<int>("""
+            SELECT COUNT(*) FROM dbo.eventos_clinicos ec JOIN dbo.suspensiones_residente s ON s.residente_id = ec.residente_id
+             WHERE ec.residente_id = @ResidentId AND ec.ocurrido_en > s.iniciada_en
+            """, seed));
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Dos_pulsaciones_a_la_vez_del_mismo_registro_guardan_un_solo_evento()
+    {
+        var seed = await SeedAsync();
+        var input = EventInput(seed);
+        var (holder, holding) = await HoldResidentAsync(seed);
+        using var _ = holder;
+
+        var first = Task.Run(() => RegisterAsync(input));
+        var second = Task.Run(() => RegisterAsync(input));
+        await Task.Delay(1500);
+        holding.Commit();
+
+        var results = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(1, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @ResidentId", seed));
+        Assert.Contains(results, r => r.Ok);
+    }
+
+    [Fact]
+    public async Task Reintentar_un_registro_ya_guardado_tras_la_baja_no_lo_duplica_y_devuelve_el_mismo_evento()
+    {
+        var seed = await SeedAsync();
+        var input = EventInput(seed);
+        var saved = await RegisterAsync(input);
+        Assert.True(saved.Ok, saved.Error?.Message);
+        var died = await EstadoResidenteTests.Build(seed.Admin.ExternalSubject).DischargeAsync(new DischargeResidentCommand(
+            seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, Guid.NewGuid(), ResidentDischargeReason.Fallecimiento, null));
+        Assert.True(died.Ok, died.Error?.Message);
+
+        var retried = await RegisterAsync(input);
+
+        Assert.True(retried.Ok, retried.Error?.Message);
+        Assert.Equal(saved.Value!.EventId, retried.Value!.EventId);
+        Assert.Equal(1, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @ResidentId", seed));
+    }
+
+    [Fact]
+    public async Task Un_cambio_de_habitacion_en_la_misma_unidad_no_impide_guardar_un_registro_ya_autorizado()
+    {
+        var seed = await SeedAsync();
+        var estructura = AdministracionResidentesTests.BuildEstructura(seed.Admin.ExternalSubject);
+        var roomId = (await estructura.CreateRoomAsync(new CreateRoomCommand(seed.Admin.ProfileScopeId, seed.Admin.CenterId, Guid.NewGuid(), seed.Admin.UnitId, "Habitación 11"))).Value;
+        var placeId = (await estructura.CreatePlaceAsync(new CreatePlaceCommand(seed.Admin.ProfileScopeId, seed.Admin.CenterId, Guid.NewGuid(), roomId, "Cama A"))).Value;
+        var input = EventInput(seed);
+        var transfer = new ResidentTransferApplicationService(
+            new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new AdminSession(seed.Admin.ExternalSubject),
+            new SqlResidentTransferRepository(TestDatabase.ConnectionFactory));
+        var moved = await transfer.TransferAsync(new TransferResidentCommand(
+            seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, seed.Admin.UnitId, seed.Admin.UnitId, roomId, placeId, Guid.NewGuid()));
+        Assert.True(moved.Ok, moved.Error?.Message);
+
+        var registered = await RegisterAsync(input);
+
+        Assert.True(registered.Ok, registered.Error?.Message);
+        Assert.Equal(1, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @ResidentId", seed));
+    }
+
+    [Fact]
+    public async Task Un_cierre_diario_autorizado_antes_del_traslado_no_se_guarda_despues()
+    {
+        var seed = await SeedAsync();
+        var destination = await AddDestinationAsync(seed);
+        var input = new RegisterDailyClosureInput(
+            seed.Nurse.AccountId, seed.Nurse.CenterId, seed.Nurse.UnitId, seed.Resident, DailyClosureType.SinCambios, null, Guid.NewGuid());
+        await TransferAsync(seed, destination);
+
+        await AssertRejectedAsync(() => new SqlDailyClosureRepository(TestDatabase.ConnectionFactory).RegisterAsync(input));
+
+        Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.cierres_cotidianos_residente WHERE residente_id = @ResidentId", seed));
+    }
+
+    [Fact]
+    public async Task Un_cambio_de_auxiliar_autorizado_antes_del_traslado_no_se_guarda_despues()
+    {
+        var seed = await SeedAsync();
+        var destination = await AddDestinationAsync(seed);
+        var input = new RegisterDailyChangeInput(
+            seed.Nurse.AccountId, seed.Nurse.CenterId, seed.Nurse.UnitId, seed.Resident,
+            [new DailyChangeAreaInput(DailyChangeAreaCode.DolorMalestar, [], "Se queja de dolor en la rodilla derecha")],
+            null, DailyChangeClassification.Ordinario, null, null, Guid.NewGuid());
+        await TransferAsync(seed, destination);
+
+        await AssertRejectedAsync(() => new SqlDailyClosureRepository(TestDatabase.ConnectionFactory).RegisterChangeAsync(input));
+
+        Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.cierres_cotidianos_residente WHERE residente_id = @ResidentId", seed));
+    }
 }
 
 file sealed class AdminSession(string externalSubject) : ISessionIdentityProvider

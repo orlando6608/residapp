@@ -471,6 +471,32 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("No se ha guardado", WebUtility.HtmlDecode(landed));
     }
 
+    [Fact]
+    public async Task Medicina_RegistraUnEventoDeUnResidenteDadoDeBaja_NoSeGuarda_YLaListaLoDice()
+    {
+        // Lo mismo que en Enfermería: el formulario estaba abierto cuando se dio de baja al residente y no hay nada guardado.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Baja Con Formulario Abierto Medicina");
+        var doctor = await LoginAsync(await GrantMedicineAsync(seed));
+        var registerPage = await doctor.GetStringAsync($"/Medicina/RegistrarEvento?residenteId={residentId}");
+        await DarDeBajaPorFallecimientoAsync(admin, residentId);
+
+        var landed = WebUtility.HtmlDecode(await (await doctor.PostAsync("/Medicina/RegistrarEvento", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(registerPage, "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId,
+            ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Tos productiva desde la mañana (prueba funcional).",
+            ["Clasificacion"] = "Ordinario",
+        }))).Content.ReadAsStringAsync());
+
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Assert.Equal("INACTIVE", await connection.ExecuteScalarAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @residentId", new { residentId }));
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId }));
+        Assert.Matches("alert-danger[^>]*>\\s*No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos", landed);
+    }
+
     [Theory]
     [InlineData("Enfermeria", false)]
     [InlineData("Medicina", false)]
