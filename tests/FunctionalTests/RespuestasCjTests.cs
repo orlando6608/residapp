@@ -146,7 +146,7 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
 
     [Theory]
     [InlineData("app-catalan-castellano-cj")]
-    [InlineData("centro-de-dia-parte-diario-cj")]
+    [InlineData("centro-de-dia-dudas-cj")]
     [InlineData("medicacion-modulo-propuesta-cj")]
     [InlineData("portal-familiar-dos-idiomas-cj")]
     [InlineData("pruebas-1-auxiliar-enfermeria")]
@@ -178,7 +178,7 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [InlineData("pruebas-1-auxiliar-enfermeria")]
     [InlineData("pruebas-2-medicina-indicaciones")]
     [InlineData("pruebas-8-aislamiento")]
-    [InlineData("centro-de-dia-parte-diario-cj")]
+    [InlineData("centro-de-dia-dudas-cj")]
     [InlineData("baja-basal-y-otras-dudas-cj")]
     public async Task LasPaginasDeCj_YaNoMandanGuardarNiEnviarUnFichero(string page)
     {
@@ -235,7 +235,7 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     public async Task VariosGuardadosAlMismoTiempo_DejanUnJsonValido_SinTemporales_Y_ElAvisoCompleto()
     {
         var client = await LoggedInAsync();
-        var documents = new[] { "pruebas-1-auxiliar-enfermeria", "pruebas-2-medicina-indicaciones", "pruebas-3-basal-barthel", "centro-de-dia-parte-diario-cj" };
+        var documents = new[] { "pruebas-1-auxiliar-enfermeria", "pruebas-2-medicina-indicaciones", "pruebas-3-basal-barthel", "centro-de-dia-dudas-cj" };
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 40).Select(i =>
         {
