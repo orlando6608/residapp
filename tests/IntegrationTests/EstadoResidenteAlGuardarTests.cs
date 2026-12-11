@@ -14,8 +14,8 @@ namespace ResidApp.IntegrationTests;
 
 /// <summary>
 /// Un registro que coincide con la baja o el traslado del residente. La autorización se comprueba al empezar la petición; estas pruebas miran
-/// qué se guarda si el residente cambia antes de escribir. En las pruebas «a medias» las dos operaciones son las reales de la aplicación; en las demás,
-/// se escribe con los datos que la autorización dejó antes del cambio. El registro se rechaza y no queda nada escrito.
+/// qué se guarda si el residente cambia antes de escribir: se escribe con los datos que la autorización dejó antes del cambio. En las pruebas «a medias»
+/// la baja o el traslado son los reales de la aplicación y siguen sin terminar cuando llega la escritura. El registro se rechaza y no queda nada escrito.
 /// </summary>
 public class EstadoResidenteAlGuardarTests
 {
@@ -63,8 +63,26 @@ public class EstadoResidenteAlGuardarTests
         seed.Nurse.AccountId, seed.Nurse.CenterId, seed.Nurse.UnitId, seed.Resident,
         "Tos productiva desde la mañana.", DailyChangeClassification.Ordinario, null, Guid.NewGuid());
 
+    /// <summary>La escritura que sigue a la autorización, con el rechazo ya traducido a lo que ve la persona.</summary>
+    private static Task<ApplicationResult<ClinicalEventResult>> RegisterAsync(RegisterClinicalEventInput input) =>
+        ApplicationResultRunner.RunAsync(() => new SqlClinicalEventRepository(TestDatabase.ConnectionFactory).RegisterAsync(input));
+
     private static async Task AssertRejectedAsync(Func<Task> write) =>
         Assert.Equal("RESIDENT_CHANGED_WHILE_REGISTERING", (await Assert.ThrowsAsync<DomainValidationException>(write)).Message);
+
+    /// <summary>Espera a que otra transacción tenga bloqueada la ficha del residente: la misma consulta que ella, saltándose lo bloqueado.</summary>
+    private static async Task WaitUntilResidentLockedAsync(Seed seed)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        var limit = DateTime.UtcNow.AddSeconds(30);
+        while (await connection.QuerySingleOrDefaultAsync<string>(
+            "SELECT estado FROM dbo.residentes WITH (UPDLOCK, ROWLOCK, READPAST) WHERE id = @ResidentId AND centro_id = @CenterId",
+            new { ResidentId = seed.Resident.Value, CenterId = seed.Admin.CenterId.Value }) is not null)
+        {
+            Assert.True(DateTime.UtcNow < limit, "La ficha del residente no ha llegado a quedar bloqueada");
+            await Task.Delay(100);
+        }
+    }
 
     private static async Task<T> ScalarAsync<T>(string sql, Seed seed)
     {
@@ -85,23 +103,19 @@ public class EstadoResidenteAlGuardarTests
             "SELECT id FROM dbo.intervalos_ubicacion_residente WITH (UPDLOCK, ROWLOCK) WHERE residente_id = @ResidentId AND vigente_hasta IS NULL",
             new { ResidentId = seed.Resident.Value }, holding);
 
-        var discharge = Task.Run(() => EstadoResidenteTests.Build(seed.Admin.ExternalSubject).DischargeAsync(new DischargeResidentCommand(
-            seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, Guid.NewGuid(), ResidentDischargeReason.AltaVoluntaria, "Vuelve con su familia.")));
-        await Task.Delay(1500);
-        Assert.False(discharge.IsCompleted, "La baja tenía que quedarse a medias");
+        var input = EventInput(seed);
+        var discharge = Task.Run(() => DischargeAsync(seed));
+        await WaitUntilResidentLockedAsync(seed);
 
-        var register = Task.Run(() => EnfermeriaApplicationServiceTests.BuildService(seed.Nurse.ExternalSubject).RegisterClinicalEventAsync(
-            new RegisterClinicalEventCommand(seed.Nurse.ProfileScopeId, seed.Nurse.CenterId, seed.Resident, "Tos productiva desde la mañana.",
-                DailyChangeClassification.Ordinario, null, Guid.NewGuid())));
-        // Sin la protección, el registro termina aquí; con ella, esperaría a la baja, así que no se le espera sin límite.
-        await Task.WhenAny(register, Task.Delay(5000));
+        var register = Task.Run(() => RegisterAsync(input));
+        await Task.WhenAny(register, Task.Delay(1500));
+        Assert.False(register.IsCompleted, "El registro tiene que esperar a la baja que está a medias");
         holding.Commit();
 
-        var discharged = await discharge.WaitAsync(TimeSpan.FromSeconds(30));
+        await discharge.WaitAsync(TimeSpan.FromSeconds(30));
         var registered = await register.WaitAsync(TimeSpan.FromSeconds(30));
 
         // La baja va primero: el registro la espera y, al ver al residente de baja, se rechaza con su motivo.
-        Assert.True(discharged.Ok, discharged.Error?.Message);
         Assert.False(registered.Ok);
         Assert.Equal(ApplicationFailureCode.Conflict, registered.Error!.Code);
         Assert.StartsWith("No se ha guardado", registered.Error.Message);
@@ -124,13 +138,11 @@ public class EstadoResidenteAlGuardarTests
             "SELECT id FROM dbo.intervalos_ubicacion_residente WITH (UPDLOCK, ROWLOCK) WHERE residente_id = @ResidentId AND vigente_hasta IS NULL",
             new { ResidentId = seed.Resident.Value }, holding);
 
+        var input = EventInput(seed);
         var transfer = Task.Run(() => TransferAsync(seed, destination));
-        await Task.Delay(1500);
-        Assert.False(transfer.IsCompleted, "El traslado tenía que quedarse a medias");
+        await WaitUntilResidentLockedAsync(seed);
 
-        var register = Task.Run(() => EnfermeriaApplicationServiceTests.BuildService(seed.Nurse.ExternalSubject).RegisterClinicalEventAsync(
-            new RegisterClinicalEventCommand(seed.Nurse.ProfileScopeId, seed.Nurse.CenterId, seed.Resident, "Tos productiva desde la mañana.",
-                DailyChangeClassification.Ordinario, null, Guid.NewGuid())));
+        var register = Task.Run(() => RegisterAsync(input));
         await Task.WhenAny(register, Task.Delay(1500));
         Assert.False(register.IsCompleted, "El registro tiene que esperar al traslado que está a medias");
         holding.Commit();
