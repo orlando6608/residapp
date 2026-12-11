@@ -221,6 +221,21 @@ public sealed class SqlDailyClosureRepository(SqlConnectionFactory connections) 
         }
     }
 
+    // Sin hash: aquí solo se pregunta si esa pulsación llegó a guardar (la comprobación del residente ya no se puede hacer tras una baja).
+    public async Task<bool> WasRegisteredAsync(AccountId accountId, CenterId centerId, Guid operationId, CancellationToken ct = default)
+    {
+        using var connection = await connections.OpenAsync(ct);
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
+            SELECT COUNT(*) FROM dbo.operaciones_idempotencia
+             WHERE cuenta_id = @AccountId AND centro_id = @CenterId AND operacion_id = @OperationId AND estado = 'SUCCEEDED'
+               AND accion_codigo IN (@SinCambios, @NoValorable, @CambioEnviado)
+            """, new
+            {
+                AccountId = accountId.Value, CenterId = centerId.Value, OperationId = operationId,
+                SinCambios = SinCambiosAction, NoValorable = NoValorableAction, CambioEnviado = CambioEnviadoAction,
+            }, cancellationToken: ct)) > 0;
+    }
+
     private static string ActionCodeOf(DailyClosureType type) =>
         type == DailyClosureType.NoValorable ? NoValorableAction : SinCambiosAction;
 

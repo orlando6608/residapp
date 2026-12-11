@@ -54,4 +54,24 @@ public sealed class RegisterDailyClosure(
                 command.Tipo, command.Motivo, command.OperacionId);
             return await repository.RegisterAsync(input, ct);
         });
+    /// <summary>Para cuando se envía el formulario y el residente ya no está asignado: si ese envío (cierre o cambio) ya se había guardado.
+    /// No mira la lista de residentes, a propósito, y solo responde por operaciones de la propia cuenta.</summary>
+    public Task<ApplicationResult<bool>> WasAlreadySavedAsync(
+        Guid ambitoPerfilId, CenterId centroId, Guid operacionId, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+        {
+            var identity = await session.GetVerifiedIdentityAsync(ct);
+            if (identity is null)
+            {
+                throw new AccessDeniedException();
+            }
+
+            var activeScopes = await scopes.ListActiveAsync(identity.ExternalSubject, ct);
+            var scope = activeScopes.FirstOrDefault(s => s.ProfileScopeId == ambitoPerfilId && s.CenterId == centroId);
+            if (scope is null || scope.Profile != SystemProfile.Auxiliar)
+            {
+                throw new AccessDeniedException();
+            }
+            return await repository.WasRegisteredAsync(scope.AccountId, centroId, operacionId, ct);
+        });
 }

@@ -19,6 +19,7 @@
     médica, del más antiguo al más reciente. No hay ningún resumen diagnóstico automático.
 </p>
 <div asp-validation-summary="All" class="text-danger"></div>
+<partial name="_AvisoError" />
 
 @if (ViewData.ModelState.IsValid && Model.Count == 0)
 {

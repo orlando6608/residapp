@@ -1,0 +1,5 @@
+@* El aviso rojo que deja un controlador en TempData["Error"] al volver a una lista (p. ej. «No se ha guardado: …»). *@
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}

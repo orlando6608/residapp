@@ -1,5 +1,6 @@
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
+using ResidApp.Shared;
 
 namespace ResidApp.Application.UseCases;
 
@@ -28,6 +29,10 @@ public sealed class AuxiliarApplicationService(
     public Task<ApplicationResult<DailyClosureResult>> RegisterDailyClosureAsync(
         RegisterDailyClosureCommand command, CancellationToken ct = default) =>
         registerDailyClosure.ExecuteAsync(command, ct);
+
+    public Task<ApplicationResult<bool>> WasDailyClosureAlreadySavedAsync(
+        Guid ambitoPerfilId, CenterId centroId, Guid operacionId, CancellationToken ct = default) =>
+        registerDailyClosure.WasAlreadySavedAsync(ambitoPerfilId, centroId, operacionId, ct);
 
     public Task<ApplicationResult<DailyClosureResult>> RegisterDailyChangeAsync(
         RegisterDailyChangeCommand command, CancellationToken ct = default) =>

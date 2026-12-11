@@ -37,4 +37,7 @@ public interface IDailyClosureRepository
     Task<DailyClosureResult> RegisterAsync(RegisterDailyClosureInput input, CancellationToken ct = default);
 
     Task<DailyClosureResult> RegisterChangeAsync(RegisterDailyChangeInput input, CancellationToken ct = default);
+
+    /// <summary>Si esa pulsación (cualquiera de las tres acciones) ya llegó a guardarse. Solo mira las operaciones de la propia cuenta.</summary>
+    Task<bool> WasRegisteredAsync(AccountId accountId, CenterId centerId, Guid operationId, CancellationToken ct = default);
 }
