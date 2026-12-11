@@ -34,9 +34,9 @@ public enum CenterServicesHistoryKind
     UnitTypeCorrected,
 }
 
-/// <summary>Una línea de la constancia de servicios o de unidades firmada por Plataforma: cuándo, qué, de qué servicio y, si la hay, la referencia de la petición del centro. Sin la cuenta de quien la firmó.</summary>
+/// <summary>Una línea de la constancia de servicios o de unidades firmada por Plataforma: cuándo, qué, de qué servicio y, si la hay, la referencia de la petición del centro. Sin la cuenta de quien la firmó. <c>Legacy</c>: viene de la constancia anterior al 0126 (DPO, condición 8.3).</summary>
 public sealed record CenterServicesHistoryEntry(
-    DateTimeOffset At, CenterServicesHistoryKind Kind, CenterServiceType Service, string? UnitName, string? Reference);
+    DateTimeOffset At, CenterServicesHistoryKind Kind, CenterServiceType Service, string? UnitName, string? Reference, bool Legacy = false);
 
 /// <summary>Los servicios vigentes del centro (por orden de código) y la constancia de sus altas y bajas, la más reciente primero.</summary>
 public sealed record CenterServicesState(IReadOnlyList<CenterServiceEntry> Services, IReadOnlyList<CenterServicesHistoryEntry> History);

@@ -78,6 +78,7 @@ public static class TransferTexts
 
     public static string Failure(ApplicationFailure error) => error.Code switch
     {
+        _ when error.Message == ResidApp.Domain.Structure.CenterLayout.RoomUnitNotResidenceText => error.Message,
         ApplicationFailureCode.Conflict =>
             "El residente ya no está donde lo veías, esa plaza está ocupada o el traslado ya se hizo. Revisa la ficha y vuelve a intentarlo.",
         ApplicationFailureCode.InvalidInput =>

@@ -185,8 +185,7 @@ public static class ApplicationResultRunner
             "La petición del centro no es válida: elige el canal e indica una fecha de recepción que no sea futura ni de hace más de un año."),
         ["UNIT_SERVICE_TYPE_HAS_ROOMS"] = (ApplicationFailureCode.Conflict,
             "La unidad tiene habitaciones activas y un Centro de Día no tiene habitaciones: la Administración del centro tiene que desactivarlas antes de corregir su tipo."),
-        ["FAMILY_SCHEDULE_SERVICE_INVALID"] = (ApplicationFailureCode.Conflict,
-            "El servicio de ese horario no es uno de los que ofrece el centro: vuelve a cargar la pantalla."),
+        ["FAMILY_SCHEDULE_SERVICE_INVALID"] = (ApplicationFailureCode.Conflict, ScheduleServicesMismatchMessage),
         ["UNIT_NAME_TAKEN"] = (ApplicationFailureCode.Conflict, "Ya existe una unidad con ese nombre en el centro."),
         ["UNIT_CODE_TAKEN"] = (ApplicationFailureCode.Conflict, "Ya existe una unidad con un código igual: cambia un poco el nombre de la unidad."),
         ["UNIT_SERVICE_TYPE_UNIT_INVALID"] = (ApplicationFailureCode.InvalidInput,
@@ -261,6 +260,9 @@ public static class ApplicationResultRunner
             // Registrar un fallo nunca debe tumbar la operación ni cambiar su resultado.
         }
     }
+
+    /// <summary>El horario por servicio enviado sin exactamente los servicios del centro: la pantalla lo reconoce por este texto y no dice que otra persona haya cambiado nada.</summary>
+    public const string ScheduleServicesMismatchMessage = "El servicio de ese horario no es uno de los que ofrece el centro: vuelve a cargar la pantalla.";
 
     /// <summary>El alta sin cama en una unidad con camas libres (CJ, foto 3.1): el formulario lo reconoce por este texto.</summary>
     public const string PlaceRequiredMessage = "Esta unidad tiene camas libres: elige una o «Pendiente de asignar».";

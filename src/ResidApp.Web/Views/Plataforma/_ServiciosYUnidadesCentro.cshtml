@@ -221,7 +221,12 @@
                         {
                             <span> · Petición <code>@line.Reference</code></span>
                         }
-                        <span class="small text-body-secondary d-block">@CenterTime.Local(line.At).ToString("dd/MM/yyyy HH:mm")</span>
+                        <span class="small text-body-secondary d-block">
+                            @CenterTime.Local(line.At).ToString("dd/MM/yyyy HH:mm")@if (line.Legacy)
+                            {
+                                <span data-constancia-antigua> · Constancia antigua, anterior al 0126</span>
+                            }
+                        </span>
                     </li>
                 }
             </ul>
