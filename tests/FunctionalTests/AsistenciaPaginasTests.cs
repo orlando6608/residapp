@@ -855,4 +855,104 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         Assert.Equal("/", blocked.Headers.Location!.OriginalString);
         Assert.Contains(ResidApp.Web.Security.UnreadCenterData.TypeBlocked, WebUtility.HtmlDecode(await failing.GetStringAsync("/")));
     }
+
+    [Fact]
+    public async Task En_solo_consulta_lo_anotado_antes_de_la_baja_se_lee_y_ni_Direccion_ni_Plataforma_entran_y_si_la_lista_del_dia_falla_se_dice()
+    {
+        var admin = await LoginAdminOfNewCenterAsync("CentroDeDia");
+        var nurse = await LoginExtraProfileAsync("ENFERMERIA");
+        var direction = await LoginExtraProfileAsync("DIRECCION_CLINICA");
+        const string name = "Persona anotada antes de la baja (ficticia)";
+        const string note = "nota anterior a la baja (ficticia)";
+        var (resident, adminAccount, dayUnit) = await AddResidentAsync(name);
+        string nurseSubject;
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), perfil.id, perfil.centro_id, @dayUnit, SYSUTCDATETIME(), @adminAccount FROM dbo.ambitos_perfil perfil
+                 WHERE perfil.centro_id = @centerId AND perfil.perfil_codigo IN ('ADMINISTRACION', 'ENFERMERIA')
+                   AND NOT EXISTS (SELECT 1 FROM dbo.ambitos_perfil_unidad ya WHERE ya.ambito_perfil_id = perfil.id AND ya.unidad_id = @dayUnit);
+                INSERT INTO dbo.asistencia_centro (id, centro_id, numero, activa, confirma_informada, confirma_eipd, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                VALUES (NEWID(), @centerId, 1, 1, 1, 1, @adminAccount, 'ADMINISTRACION', SYSUTCDATETIME())
+                """, new { centerId = _centerId, dayUnit, adminAccount });
+            nurseSubject = (await connection.ExecuteScalarAsync<string>(
+                "SELECT cuenta.sujeto_externo FROM dbo.cuentas cuenta JOIN dbo.ambitos_perfil perfil ON perfil.cuenta_id = cuenta.id WHERE perfil.centro_id = @centerId AND perfil.perfil_codigo = 'ENFERMERIA'",
+                new { centerId = _centerId }))!;
+        }
+
+        static async Task<HttpResponseMessage> SendAsync(HttpClient client, string formUrl, string url, params (string Key, string Value)[] fields)
+        {
+            var form = await client.GetStringAsync(formUrl);
+            return await client.PostAsync(url, new FormUrlEncodedContent(
+                fields.Select(f => new KeyValuePair<string, string>(f.Key, f.Value)).Prepend(new(Token, ExtractValue(form, Token)))));
+        }
+
+        var today = CenterTime.TodayAt(DateTimeOffset.UtcNow);
+        var marked = await SendAsync(nurse, "/Asistencia", "/Asistencia/Anotar",
+            ("residenteId", resident.ToString()), ("fecha", today.ToString("yyyy-MM-dd")), ("estado", "NoAsistio"), ("causa", "Otro"), ("nota", note));
+        Assert.Contains("Anotado.", WebUtility.HtmlDecode(await nurse.GetStringAsync(marked.Headers.Location)));
+
+        // La persona pasa a una unidad de Residencia, la de día se queda sin nadie y se desactiva, y Plataforma da de baja el Centro de Día.
+        await PlatformServiceAsync("AnadirServicio", "Residencia");
+        var platform = await LoginPlatformAsync();
+        var residenceUnit = Guid.NewGuid();
+        var created = await SendAsync(platform, $"/Plataforma/Centro?centroId={_centerId}", "/Plataforma/CrearUnidad",
+            ("CentroId", _centerId.ToString()), ("OperacionId", residenceUnit.ToString()), ("Nombre", "Planta Alta (ficticia)"), ("Servicio", "Residencia"),
+            ("SolicitudRecibidaEn", CenterTime.Local(DateTimeOffset.UtcNow.AddHours(-1)).DateTime.ToString("yyyy-MM-ddTHH:mm")), ("Canal", "Telefono"), ("Confirmo", "true"));
+        Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), id, centro_id, @residenceUnit, SYSUTCDATETIME(), @adminAccount FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ADMINISTRACION'
+                """, new { centerId = _centerId, residenceUnit, adminAccount });
+        }
+
+        var moved = await SendAsync(admin, $"/Administracion/Trasladar?residenteId={resident}", "/Administracion/Trasladar",
+            ("Form.ResidenteId", resident.ToString()), ("Form.UnidadOrigenId", dayUnit.ToString()), ("Form.OperacionId", Guid.NewGuid().ToString()),
+            ("Form.UnidadDestinoId", residenceUnit.ToString()), ("Form.Ubicacion", ""));
+        Assert.Equal(HttpStatusCode.Redirect, moved.StatusCode);
+        var deactivated = await SendAsync(admin, "/Administracion/Estructura", "/Administracion/EstadoUnidad",
+            ("unidadId", dayUnit.ToString()), ("activa", "false"), ("confirmada", "true"));
+        Assert.Equal(HttpStatusCode.Redirect, deactivated.StatusCode);
+        await PlatformServiceAsync("QuitarServicio", "CentroDeDia");
+
+        // Lo anotado se lee: la persona sale en ese día, con la unidad de entonces, la causa y, para Enfermería, la nota.
+        var day = WebUtility.HtmlDecode(await nurse.GetStringAsync("/Asistencia"));
+        Assert.Contains("esta asistencia es solo de consulta", day);
+        foreach (var expected in new[] { name, "Sala 1", EnumDisplay.Label(AttendanceCause.Otro), note })
+        {
+            Assert.Contains(expected, day);
+        }
+
+        Assert.DoesNotContain("name=\"estado\"", day);
+        var adminDay = WebUtility.HtmlDecode(await admin.GetStringAsync("/Asistencia"));
+        Assert.Contains(name, adminDay);
+        Assert.DoesNotContain(note, adminDay);
+        var previousDay = WebUtility.HtmlDecode(await nurse.GetStringAsync($"/Asistencia?fecha={today.AddDays(-1):yyyy-MM-dd}"));
+        Assert.Contains("No hay nada anotado ese día en tu ámbito.", previousDay);
+
+        // Dirección y Plataforma no entran, tampoco ahora que el centro conserva asistencia que otros perfiles consultan.
+        foreach (var client in new[] { direction, platform })
+        {
+            foreach (var path in new[] { "/Asistencia", $"/Asistencia?fecha={today:yyyy-MM-dd}", "/Asistencia/Ausencias", "/Asistencia/Seguimiento", "/Asistencia/Ajustes" })
+            {
+                var response = await client.GetAsync(path);
+                Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+                Assert.Equal("/", response.Headers.Location!.OriginalString);
+            }
+        }
+
+        // Si la lista del día no se puede leer, se dice y no se da por vacía.
+        var failing = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                ResidentsFlowTests.FailMethod<IAttendanceStore>(services, nameof(IAttendanceStore.ListDayAsync))))
+            .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await SesionTests.PostLoginAsync(failing, nurseSubject)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await failing.GetAsync("/ProfileScope/Select")).StatusCode);
+        var unread = WebUtility.HtmlDecode(await failing.GetStringAsync("/Asistencia"));
+        Assert.Contains("No se ha podido completar la operación.", unread);
+        Assert.DoesNotContain("No hay nada anotado ese día", unread);
+        Assert.DoesNotContain(name, unread);
+    }
 }

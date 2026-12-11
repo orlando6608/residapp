@@ -249,18 +249,7 @@ Sustituye a las listas «sin decidir» de B2, B3a y B3b y a lo que la revisión 
 3. Escribir el documento de operación de Plataforma sobre la prueba de cada petición del centro (ADR 0020, punto 9), con una plantilla de respuesta que recuerde al centro actualizar su registro de actividades y su información.
 4. Al dar de baja un servicio, la pantalla debe recordar eso mismo y que lo anotado se conserva (lo pide el DPO; no construido; depende del punto 2). Falta también la casilla «Confirmo que la petición viene de la dirección o de la Administración principal del centro».
 
-**Por construir o decidir**
-
-6. En una Residencia sin Centro de Día, si falla la lectura de la asistencia, el Inicio dice «No se ha podido comprobar si el centro conserva asistencia…»: decidir si es correcto o basta el aviso general.
-8. Una habitación o cama en una unidad de Centro de Día se rechaza en la aplicación (alta, reingreso y traslado, desde el 2026-12-11), pero la base de datos no lo comprueba. Cerrarlo también allí pide un script: sin decidir.
-
-**Pruebas que faltan**
-
-11. Solo consulta: lo anotado antes de la baja se lee; Dirección y Plataforma no entran; si falla la lista del día, se dice.
-
-**Pruebas que faltan, menores**
-
-21. Portal Familiar de una persona sin ubicación en un centro con dos servicios: probablemente sobra, porque el portal solo muestra personas de alta; decidir si se tacha.
+**Decidido por Orlando el 2026-12-11, de una en una (cerrado):** la regla «una unidad de Centro de Día no tiene habitaciones ni camas» se queda solo en la aplicación, sin script; el aviso del Inicio cuando no se lee la asistencia de un centro sin Centro de Día se queda como está; y no se escribe la prueba del Portal Familiar de una persona sin ubicación.
 
 **Vigilar** (no hay nada que hacer hoy)
 
