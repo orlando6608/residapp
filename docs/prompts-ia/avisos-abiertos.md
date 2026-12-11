@@ -11,8 +11,6 @@ usuario cuando encajen:
   `docs/privacidad/procedimiento-derechos-borrador.md` (la redacta `dpo-residapp` si se pide).
 - **Guardar dos veces el Barthel de un borrador de basal falla siempre (2026-12-11, reproducido):** `SqlBaselineRepository.SaveBarthelAsync` borra la cabecera antes que sus
   ítems y choca con `FK_bdbi_barthel`; la segunda vez devuelve «No se ha podido completar la operación.». Anterior al `0129`, sin relación con la suspensión.
-- **Reenviar un evento ya guardado tras un traslado a otra unidad del mismo profesional (2026-12-11, por lectura):** el residente sigue en su ámbito, pero la unidad
-  entra en la huella de la petición, así que sale el aviso genérico de conflicto, sin decir que ya estaba guardado. No duplica.
 - **Revalidación al guardar, lo que queda (2026-12-11):** el #570 solo comprueba el residente al registrar un cambio, un evento o un cierre. La valoración en curso ya
   estaba protegida por la revisión del episodio (reproducido).
   - Confirmar la lectura de una indicación autorizada justo antes de un traslado se guarda (reproducido; ventana muy corta).
