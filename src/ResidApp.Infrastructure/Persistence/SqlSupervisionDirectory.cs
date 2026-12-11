@@ -383,7 +383,16 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
         await EnsureQualityReviewAsync(connection, profileScopeId, centerId, ct);
         var parameters = new { ProfileScopeId = profileScopeId, CenterId = centerId.Value, From = from, To = toExclusive };
 
-        var episodes = await connection.QueryAsync<EpisodeFactRow>(new CommandDefinition($"""
+        // Los episodios del ámbito se leen una sola vez (la seguridad por filas se comprueba fila a fila) y las seis lecturas salen de esa tabla
+        // temporal, en un solo lote: solo vive mientras dura.
+        // Seguimientos con alguna fecha abierta antes del fin del periodo y no terminados antes de su inicio, con sus reprogramaciones (una fila
+        // por reprogramación, o una sola sin ellas). Termina con el cierre del episodio (CJ, 2026-10-07): escalar a Medicina o activar el protocolo
+        // urgente no lo cierran; derivar a Urgencias o el fallecimiento sí, porque cierran el episodio.
+        using var results = await connection.QueryMultipleAsync(new CommandDefinition($"""
+            SELECT ea.id, ea.unidad_id, ea.origen_codigo, ea.clasificacion_codigo, ea.recibido_en, ea.cerrado_en
+              INTO #episodios
+            {ScopedEventsFrom}
+            {ScopedEventsWhere};
             SELECT ea.unidad_id AS UnitId, ea.origen_codigo AS OriginCode, ea.clasificacion_codigo AS ClassificationCode,
                    ea.recibido_en AS ReceivedAt,
                    CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.escalados_medicina x WHERE x.evento_id = ea.id) THEN 1 ELSE 0 END AS BIT)
@@ -392,26 +401,17 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
                        AS UrgentProtocol,
                    CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.informes_derivacion x WHERE x.evento_id = ea.id) THEN 1 ELSE 0 END AS BIT)
                        AS Referred
-            {ScopedEventsFrom}
-            {ScopedEventsWhere}
-               AND ea.recibido_en >= @From AND ea.recibido_en < @To
-            """, parameters, cancellationToken: ct));
-        var closures = await connection.QueryAsync<ClosureFactRow>(new CommandDefinition($"""
+              FROM #episodios ea
+             WHERE ea.recibido_en >= @From AND ea.recibido_en < @To;
             SELECT ea.unidad_id AS UnitId, ea.cerrado_en AS ClosedAt
-            {ScopedEventsFrom}
-            {ScopedEventsWhere}
-               AND ea.cerrado_en >= @From AND ea.cerrado_en < @To
-            """, parameters, cancellationToken: ct));
-        var indications = await connection.QueryAsync<IndicationFactRow>(new CommandDefinition($"""
+              FROM #episodios ea
+             WHERE ea.cerrado_en >= @From AND ea.cerrado_en < @To;
             SELECT ea.unidad_id AS UnitId, indication.emitida_en AS IssuedAt, indication.estado_codigo AS StatusCode
-            {ScopedEventsFrom}
+              FROM #episodios ea
               JOIN dbo.indicaciones_medicas indication ON indication.evento_id = ea.id
-            {ScopedEventsWhere}
-               AND indication.emitida_en >= @From AND indication.emitida_en < @To
-            """, parameters, cancellationToken: ct));
-        var transfers = await connection.QueryAsync<TransferFactRow>(new CommandDefinition($"""
+             WHERE indication.emitida_en >= @From AND indication.emitida_en < @To;
             SELECT ea.unidad_id AS UnitId, transfer_fact.ProfileCode, transfer_fact.At, transfer_fact.Received
-            {ScopedEventsFrom}
+              FROM #episodios ea
               CROSS APPLY (
                   SELECT 'ENFERMERIA' AS ProfileCode, a.registrado_en AS At,
                          CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.seguimiento_acciones r
@@ -428,37 +428,32 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
                     FROM dbo.seguimientos_medicos s
                     JOIN dbo.seguimiento_medico_acciones a ON a.seguimiento_id = s.id AND a.tipo_codigo = 'TRANSFERENCIA'
                    WHERE s.evento_id = ea.id) transfer_fact
-            {ScopedEventsWhere}
-               AND transfer_fact.At >= @From AND transfer_fact.At < @To
-            """, parameters, cancellationToken: ct));
-
-        // Seguimientos con alguna fecha abierta antes del fin del periodo y no terminados antes de su inicio, con sus reprogramaciones (una fila
-        // por reprogramación, o una sola sin ellas). Termina con el cierre del episodio (CJ, 2026-10-07): escalar a Medicina o activar el protocolo
-        // urgente no lo cierran; derivar a Urgencias o el fallecimiento sí, porque cierran el episodio.
-        var nursingFollowUps = await connection.QueryAsync<FollowUpFactRow>(new CommandDefinition($"""
+             WHERE transfer_fact.At >= @From AND transfer_fact.At < @To;
             SELECT fu.FollowUpId, fu.UnitId, fu.StartedAt, fu.EndedAt, fu.InitialDue, r.registrado_en AS RescheduleAt, r.fecha_prevista AS RescheduleDue
               FROM (
                   SELECT s.id AS FollowUpId, ea.unidad_id AS UnitId, s.iniciado_en AS StartedAt, s.fecha_prevista AS InitialDue,
                          ea.cerrado_en AS EndedAt
-                {ScopedEventsFrom}
-                  JOIN dbo.seguimientos s ON s.evento_id = ea.id
-                {ScopedEventsWhere}
-                   AND s.iniciado_en < @To) fu
+                    FROM #episodios ea
+                    JOIN dbo.seguimientos s ON s.evento_id = ea.id
+                   WHERE s.iniciado_en < @To) fu
               LEFT JOIN dbo.seguimiento_acciones r ON r.seguimiento_id = fu.FollowUpId AND r.tipo_codigo = 'REPROGRAMACION'
-             WHERE fu.EndedAt IS NULL OR fu.EndedAt >= @From
-            """, parameters, cancellationToken: ct));
-        var medicalFollowUps = await connection.QueryAsync<FollowUpFactRow>(new CommandDefinition($"""
+             WHERE fu.EndedAt IS NULL OR fu.EndedAt >= @From;
             SELECT fu.FollowUpId, fu.UnitId, fu.StartedAt, fu.EndedAt, fu.InitialDue, r.registrado_en AS RescheduleAt, r.fecha_prevista AS RescheduleDue
               FROM (
                   SELECT s.id AS FollowUpId, ea.unidad_id AS UnitId, s.iniciado_en AS StartedAt, s.fecha_prevista AS InitialDue,
                          ea.cerrado_en AS EndedAt
-                {ScopedEventsFrom}
-                  JOIN dbo.seguimientos_medicos s ON s.evento_id = ea.id
-                {ScopedEventsWhere}
-                   AND s.iniciado_en < @To) fu
+                    FROM #episodios ea
+                    JOIN dbo.seguimientos_medicos s ON s.evento_id = ea.id
+                   WHERE s.iniciado_en < @To) fu
               LEFT JOIN dbo.seguimiento_medico_acciones r ON r.seguimiento_id = fu.FollowUpId AND r.tipo_codigo = 'REPROGRAMACION'
-             WHERE fu.EndedAt IS NULL OR fu.EndedAt >= @From
+             WHERE fu.EndedAt IS NULL OR fu.EndedAt >= @From;
             """, parameters, cancellationToken: ct));
+        var episodes = (await results.ReadAsync<EpisodeFactRow>()).ToList();
+        var closures = (await results.ReadAsync<ClosureFactRow>()).ToList();
+        var indications = (await results.ReadAsync<IndicationFactRow>()).ToList();
+        var transfers = (await results.ReadAsync<TransferFactRow>()).ToList();
+        var nursingFollowUps = (await results.ReadAsync<FollowUpFactRow>()).ToList();
+        var medicalFollowUps = (await results.ReadAsync<FollowUpFactRow>()).ToList();
         var followUps = nursingFollowUps.Concat(medicalFollowUps)
             .GroupBy(r => r.FollowUpId)
             .Select(g => new IndicatorFollowUpFact(

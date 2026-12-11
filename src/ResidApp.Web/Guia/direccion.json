@@ -169,7 +169,7 @@
       "pasos": [
         { "texto": "En el Inicio, abre **Comunicados a la familia**.", "botones": ["Comunicados a la familia"] },
         { "texto": "Arriba, la tabla «Frecuencia y estado por unidad» da solo cifras de los últimos 30 días: cuántos comunicados hay, por semana, cuántos están programados, publicados, con corrección o retirados.", "campos": ["Frecuencia y estado por unidad"] },
-        { "texto": "Debajo, cada comunicado de tu ámbito, con la hora a la que se publica. En uno que aún no se ha publicado, pulsa **Publicar ahora**.", "botones": ["Publicar ahora"] }
+        { "texto": "Debajo, cada comunicado de tu ámbito, con la hora a la que se publica. En uno que aún no se ha publicado, pulsa **Publicar ahora**. Con más de 50, la lista va en páginas de 50: cambia de página con **Anterior** y **Siguiente**.", "botones": ["Publicar ahora", "Anterior", "Siguiente"] }
       ],
       "despues": [
         { "para": "Dirección / Coordinación Clínica", "texto": "Verás «Comunicado publicado antes de su hora. Queda en la auditoría.». Solo se puede una vez. No ves el nombre de quien lo preparó." },

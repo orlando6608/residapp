@@ -1176,7 +1176,7 @@
         "Si la información es **urgente, este no es el canal**: avisa también por teléfono o por el canal habitual del centro."
       ],
       "pasos": [
-        { "texto": "En el inicio, abre **Comunicados a la familia**. Ves los comunicados de las unidades de tu ámbito de los últimos 30 días y los anteriores que la familia todavía ve (uno relevante se ve 6 meses).", "botones": ["Comunicados a la familia"] },
+        { "texto": "En el inicio, abre **Comunicados a la familia**. Ves los comunicados de las unidades de tu ámbito de los últimos 30 días y los anteriores que la familia todavía ve (uno relevante se ve 6 meses). Con más de 50, la lista va en páginas de 50: cambia de página con **Anterior** y **Siguiente**.", "botones": ["Comunicados a la familia", "Anterior", "Siguiente"] },
         { "texto": "Cada uno dice el residente, el tipo, cuándo se preparó y si «Se publica el…» o ya está publicado. La familia lo verá firmado como «Equipo asistencial del centro»." },
         { "texto": "En uno que aún no se ha publicado, pulsa **Publicar ahora** para adelantarlo.", "botones": ["Publicar ahora"] }
       ],
@@ -1409,7 +1409,7 @@
         "Una forma de **avisar tú a la familia** por teléfono si hace falta: no hay chat."
       ],
       "pasos": [
-        { "texto": "En **Citas con la familia**, pulsa **Ver las solicitudes de cita**. Las pestañas «Abiertas» y «Todas» filtran la lista; cada solicitud dice el residente, el equipo, la modalidad, el motivo, la disponibilidad de la familia y su comentario.", "botones": ["Ver las solicitudes de cita", "Abiertas", "Todas"] },
+        { "texto": "En **Citas con la familia**, pulsa **Ver las solicitudes de cita**. Las pestañas «Abiertas» y «Todas» filtran la lista; cada solicitud dice el residente, el equipo, la modalidad, el motivo, la disponibilidad de la familia y su comentario. En «Todas» salen primero las más recientes y, con más de 50, va en páginas de 50, con **Anterior** y **Siguiente**.", "botones": ["Ver las solicitudes de cita", "Abiertas", "Todas", "Anterior", "Siguiente"] },
         { "texto": "Para atenderla, pulsa **Proponer un horario**. Elige el hueco en «Hueco que propones» (los que encajan con la disponibilidad de la familia llevan una marca ✓), apunta si quieres el «Profesional (solo para el centro, opcional)» y pulsa **Enviar la propuesta**. La solicitud pasa a «Propuesta del centro», con la fecha en que caduca si la familia no responde, y ya solo admite **Cerrar la solicitud**.", "botones": ["Proponer un horario", "Enviar la propuesta"], "campos": ["Hueco que propones", "Profesional (solo para el centro, opcional)"] },
         { "texto": "Para no atenderla, pulsa **Cerrar la solicitud**, escribe el «Motivo» y pulsa **Cerrar la solicitud**.", "botones": ["Cerrar la solicitud"], "campos": ["Motivo"] }
       ],

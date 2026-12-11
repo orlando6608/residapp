@@ -44,7 +44,18 @@ else if (Model.Requests.Count == 0)
 }
 else
 {
-    foreach (var request in Model.Requests)
+    // «Abiertas» es la lista de trabajo: entera y las más antiguas primero. «Todas» es el historial y crece sin fin: de página en página y las
+    // más recientes primero, para que lo de ahora no quede en la última.
+    var (visibles, paginacion) = Model.OnlyOpen
+        ? (Model.Requests, new Paginacion(1, 1, Model.Requests.Count))
+        : Paginacion.De([.. Model.Requests.Reverse()], Context.Request.Query["pagina"]);
+
+    if (!Model.OnlyOpen)
+    {
+        <p class="text-muted small">Las más recientes primero.</p>
+    }
+
+    foreach (var request in visibles)
     {
         <div class="card mb-3 border-start border-4 @(request.Status == AppointmentRequestStatus.Pendiente ? "border-warning" : request.Status == AppointmentRequestStatus.Propuesta ? "border-primary" : "border-secondary")">
             <div class="card-body">
@@ -100,4 +111,6 @@ else
             </div>
         </div>
     }
+
+    <partial name="_Paginacion" model="paginacion" />
 }
