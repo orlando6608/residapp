@@ -693,7 +693,11 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         var scoped = (await connection.QueryAsync<IndicationEventRow>(new CommandDefinition($"""
             SELECT ea.id AS EventId, ea.residente_id AS ResidentId, resident.nombre_visible AS ResidentDisplayName,
                    unit.nombre_visible AS UnitName, unit.tipo_de_servicio AS UnitServiceCode, ea.estado_codigo AS StatusCode, ea.cerrado_en AS ClosedAt,
-                   {ClosedByProfileSql} AS ClosedByProfileCode
+                   {ClosedByProfileSql} AS ClosedByProfileCode,
+                   CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.bajas_residente discharge
+                                           WHERE discharge.residente_id = ea.residente_id AND discharge.centro_id = ea.centro_id
+                                             AND discharge.motivo_codigo = 'FALLECIMIENTO' AND discharge.reactivada_en IS NULL)
+                        THEN 1 ELSE 0 END AS BIT) AS ResidentDeceased
             {ScopedEventsFrom}
                AND EXISTS (SELECT 1 FROM dbo.indicaciones_medicas i WHERE i.evento_id = ea.id)
             """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value }, cancellationToken: ct))).ToDictionary(e => e.EventId);
@@ -711,7 +715,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                 e.EventId, ResidentId.From(e.ResidentId), e.ResidentDisplayName, e.UnitName,
                 EnumCode.ParseCode<ClinicalEventStatus>(e.StatusCode),
                 e.ClosedAt is null ? null : new DateTimeOffset(e.ClosedAt.Value, TimeSpan.Zero), i.Summary,
-                e.ClosedByProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(e.ClosedByProfileCode), ServiceOf(e.UnitServiceCode));
+                e.ClosedByProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(e.ClosedByProfileCode), ServiceOf(e.UnitServiceCode),
+                e.ResidentDeceased);
         }).ToList();
     }
 
@@ -738,7 +743,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
 
     private sealed record IndicationEventRow(
         Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string? UnitServiceCode, string StatusCode, DateTime? ClosedAt,
-        string? ClosedByProfileCode);
+        string? ClosedByProfileCode, bool ResidentDeceased);
 
     private sealed record IndicationRow(
         Guid Id, Guid EventId, string Text, DateTime? DueDate, TimeSpan? DueTime, string? Criterion, string? AdditionalInformation,

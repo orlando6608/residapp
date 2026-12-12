@@ -35,6 +35,10 @@ else
                 <h2 class="h5 card-title">@item.ResidentDisplayName</h2>
                 <p class="mb-1">
                     <span class="badge @MedicalIndicationDisplay.BadgeClass(indicacion.Status)">@MedicalIndicationDisplay.Label(indicacion.Status)</span>
+                    @if (item.ResidentDeceased)
+                    {
+                        <span class="badge text-bg-warning">Residente fallecido</span>
+                    }
                     @if (item.EventStatus == ResidApp.Domain.Enfermeria.ClinicalEventStatus.Cerrado)
                     {
                         <span class="badge text-bg-light border">Evento cerrado</span>

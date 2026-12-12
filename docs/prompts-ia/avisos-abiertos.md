@@ -14,8 +14,10 @@ usuario cuando encajen:
 - **Revalidación al guardar, lo que queda (2026-12-11):** el #570 solo comprueba el residente al registrar un cambio, un evento o un cierre. La valoración en curso ya
   estaba protegida por la revisión del episodio (reproducido).
   - Confirmar la lectura de una indicación autorizada justo antes de un traslado se guarda (reproducido; ventana muy corta).
-  - Corregir o rectificar tras un traslado o un alta, y confirmar una indicación tras un fallecimiento, la aplicación también lo admite pidiéndolo después
-    (reproducido). No hay regla escrita: **decidir si debe permitirse** (si es asistencial, CJ).
+  - Corregir o rectificar tras un traslado o un alta se admite (Orlando, 2026-12-12: se deja así; falta que CJ lo confirme).
+  - Tras un fallecimiento, las indicaciones sin cumplir siguen en las listas de Enfermería y Medicina, marcadas «Residente fallecido», y se pueden
+    confirmar y registrar (2026-12-12). **CJ:** si deben salir de las listas y si Enfermería puede registrarlas después
+    (`docs/pendientes-cj/correcciones-e-indicaciones-tras-baja-cj.html`). El detalle del episodio sigue ofreciendo «Ir a Indicaciones».
   - Ninguna escritura clínica vuelve a comprobar la unidad concedida al profesional, la asignación del Auxiliar ni sus permisos.
   - `AuthorizationGuard` no lo llama nadie.
 - **El selector de cama no depende de la unidad elegida (2026-12-11):** en el alta, el reingreso y el traslado la lista junta las camas de todas las unidades, también cuando se elige una de Centro de Día; el envío se rechaza al guardar. Filtrarla al cambiar de unidad pide JavaScript en los tres formularios.
