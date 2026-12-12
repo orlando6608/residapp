@@ -59,7 +59,7 @@ BEGIN
          WHERE i.tipo_codigo = N'ALTA'
            AND (SELECT COUNT(*) FROM dbo.restriccion_entrega a WITH (READCOMMITTEDLOCK, FORCESEEK (IX_rre_residente (centro_id, residente_id)))
                  WHERE a.centro_id = i.centro_id AND a.residente_id = i.residente_id AND a.tipo_codigo = N'ALTA'
-                   AND NOT EXISTS (SELECT 1 FROM dbo.restriccion_entrega b WITH (READCOMMITTEDLOCK) WHERE b.restriccion_id = a.id AND b.tipo_codigo = N'BAJA')) > 5)
+                   AND NOT EXISTS (SELECT 1 FROM dbo.restriccion_entrega b WITH (READCOMMITTEDLOCK, FORCESEEK (UX_rre_baja (restriccion_id))) WHERE b.restriccion_id = a.id AND b.tipo_codigo = N'BAJA')) > 5)
         THROW 51222, 'REGRESO_RESTRICTION_LIMIT', 1;
 END;
 GO

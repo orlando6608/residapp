@@ -23,7 +23,7 @@
     "Corregir o anular un cierre o un cambio ya registrado, ni ver qué ha pasado después con él."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-29",
+  "revisado": "2026-12-12",
   "fichas": [
     {
       "codigo": "AUX-01",
@@ -339,6 +339,34 @@
       ],
       "manual": { "id": "asistencia","titulo": "Asistencia (solo Centro de Día)" },
       "flujo": { "id": "asistencia", "titulo": "Asistencia del Centro de Día" }
+    },
+    {
+      "codigo": "AUX-11",
+      "pregunta": "¿Cómo veo cómo vuelve a casa una persona y si alguien no puede llevársela?",
+      "palabras": ["regreso a casa", "cómo vuelve", "restricción de entrega", "entregar", "recoger", "transporte", "centro de día"],
+      "permisos": [],
+      "antes": [
+        "Que tu centro sea un **Centro de Día** y Administración haya activado la función."
+      ],
+      "pasos": [
+        {"texto": "En «Mis residentes», pulsa **Asistencia de hoy**. Junto a cada persona ves «Vuelve:» y, si la hay, **Restricción de entrega**."},
+        {"texto": "Antes de entregar a alguien con restricción, pulsa **Ver quién no puede llevársela** y comprueba el nombre de quien viene.", "botones": ["Ver quién no puede llevársela"], "campos": ["Quién no puede llevársela"]}
+      ],
+      "despues": [
+        {"para": "Tú", "texto": "Ves los nombres solo al abrir a la persona, y queda registrado que la abriste. Si quien viene coincide con un nombre, **no entregues** y avisa a Administración o a Enfermería."}
+      ],
+      "dudas": [
+        {"p": "Pone «Vuelve: no consta».", "r": "No se ha anotado: no significa que se vaya sin acompañante. Pregunta a Enfermería."},
+        {"p": "Sale «Hay una restricción sin nombre».", "r": "Consulta a Administración antes de entregar."},
+        {"p": "«No se ha podido cargar cómo vuelve cada persona ni las restricciones de entrega.»", "r": "No se ha podido leer: no significa que no haya restricciones. Consulta con Administración antes de entregar."}
+      ],
+      "rutas": ["Asistencia/Index", "Regreso/Persona"],
+      "mensajes": [
+        "Hay una restricción sin nombre: consulta a Administración antes de entregar.",
+        "No se ha podido cargar cómo vuelve cada persona ni las restricciones de entrega."
+      ],
+      "manual": {"id": "regreso-a-casa", "titulo": "Regreso a casa (solo Centro de Día)"},
+      "flujo": {"id": "asistencia", "titulo": "Asistencia del Centro de Día"}
     }
   ]
 }

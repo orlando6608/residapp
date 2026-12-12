@@ -152,6 +152,35 @@ public sealed class SqlCenterStructureRepository(SqlConnectionFactory connection
                 END;
                 """, new { CenterId = access.CenterId.Value, UnitId = unitId.Value, SwitchId = Guid.NewGuid(), ActorId = access.AccountId.Value, OccurredAt = occurredAt.UtcDateTime },
                 transaction, cancellationToken: ct));
+
+            // Igual con las dos funciones de «Regreso a casa» (ADR 0021; script 0130, que lo vuelve a exigir en TR_units_estado): cada una encendida se apaga con su fila y su auditoría.
+            foreach (var (function, resource, action) in new[]
+                     {
+                         ("COMO_VUELVE", "RETURN_HOME", "RETURN_MODE_OFF"),
+                         ("RESTRICCION_ENTREGA", "DELIVERY_RESTRICTION", "DELIVERY_RESTRICTION_OFF"),
+                     })
+            {
+                await connection.ExecuteAsync(new CommandDefinition("""
+                    DECLARE @Number INT, @On BIT;
+                    SELECT TOP (1) @Number = numero, @On = activa FROM dbo.regreso_funcion_centro WITH (UPDLOCK, HOLDLOCK)
+                     WHERE centro_id = @CenterId AND funcion_codigo = @Function ORDER BY numero DESC;
+                    IF @On = 1
+                       AND EXISTS (SELECT 1 FROM dbo.unidades WHERE id = @UnitId AND centro_id = @CenterId AND tipo_de_servicio = N'CENTRO_DE_DIA')
+                       AND NOT EXISTS (SELECT 1 FROM dbo.unidades WITH (READCOMMITTEDLOCK, FORCESEEK (UX_units_center_id (centro_id)))
+                                        WHERE centro_id = @CenterId AND id <> @UnitId AND estado = 'ACTIVE' AND tipo_de_servicio = N'CENTRO_DE_DIA')
+                    BEGIN
+                        INSERT INTO dbo.regreso_funcion_centro
+                            (id, centro_id, funcion_codigo, numero, activa, confirma_informada, confirma_eipd, confirma_autoridad, confirma_personal, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                        VALUES (@SwitchId, @CenterId, @Function, @Number + 1, 0, 0, 0, 0, 0, @ActorId, N'ADMINISTRACION', @OccurredAt);
+                        INSERT INTO dbo.eventos_auditoria (id, cuenta_id, perfil_activo, centro_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en)
+                        VALUES (NEWID(), @ActorId, N'ADMINISTRACION', @CenterId, @Resource, @SwitchId, @Action, @OccurredAt);
+                    END;
+                    """, new
+                    {
+                        CenterId = access.CenterId.Value, UnitId = unitId.Value, Function = function, Resource = resource, Action = action,
+                        SwitchId = Guid.NewGuid(), ActorId = access.AccountId.Value, OccurredAt = occurredAt.UtcDateTime,
+                    }, transaction, cancellationToken: ct));
+            }
         }
 
         await connection.ExecuteAsync(new CommandDefinition(

@@ -34,7 +34,7 @@ public sealed partial class AdministracionController(
     AdministracionCentroApplicationService centro, ResidentPhotoApplicationService photos,
     AdministracionOrganigramaApplicationService organigrama, Microsoft.Extensions.Options.IOptions<PrivacidadOptions> privacidad,
     ExternalAppointmentsApplicationService externalAppointments, ExternalAppointmentFamilySettingsApplicationService externalFamily,
-    AttendanceApplicationService attendance) : Controller
+    AttendanceApplicationService attendance, ReturnHomeApplicationService returnHome) : Controller
 {
     /// <summary>Quien no tiene activo el perfil de Administración no ve estas pantallas: se le lleva a su inicio, en vez de enseñarle una pantalla
     /// vacía con un aviso. Solo orienta (la cookie del ámbito no está firmada): cada caso de uso vuelve a autorizar. Los envíos (POST) pasan,
@@ -1285,10 +1285,23 @@ public sealed partial class AdministracionController(
         if (!activa && !confirmada && !onlyResidence)
         {
             var state = await attendance.ReadCenterAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
-            if (!state.Ok || state.Value!.Active && state.Value.ActiveDayUnits is [var last] && last.Value == unidadId)
+            var returning = await returnHome.ReadCenterAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
+            var unread = !state.Ok || !returning.Ok;
+            var anyOn = (state.Ok && state.Value!.Active) || (returning.Ok && returning.Value!.AnyActive);
+            var dayUnits = state.Ok ? state.Value!.ActiveDayUnits : returning.Ok ? returning.Value!.ActiveDayUnits : null;
+            // Si se sabe que no es la última unidad de día, no hay nada que confirmar aunque falte una de las dos lecturas.
+            var isLast = dayUnits is null || (dayUnits is [var last] && last.Value == unidadId);
+            if (isLast && (unread || anyOn))
             {
                 var unit = await FindStructureUnitAsync(activeScope, unidadId, ct);
-                return View("InactivarUltimaUnidadDia", new LastDayUnitViewModel(unidadId, unit?.Name, StateUnread: !state.Ok));
+                return View("InactivarUltimaUnidadDia", new LastDayUnitViewModel(unidadId, unit?.Name)
+                {
+                    AttendanceUnread = !state.Ok,
+                    ReturnHomeUnread = !returning.Ok,
+                    Attendance = state.Ok && state.Value!.Active,
+                    HowReturns = returning.Ok && returning.Value!.HowReturns.Active,
+                    Restriction = returning.Ok && returning.Value!.Restriction.Active,
+                });
             }
         }
 

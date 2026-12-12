@@ -1,4 +1,5 @@
 @using ResidApp.Domain.Attendance
+@using ResidApp.Domain.ReturnHome
 @using ResidApp.Shared
 @using ResidApp.Web.Models
 @model AsistenciaDiaViewModel
@@ -39,6 +40,15 @@
 @if (Model.Error is { } listError)
 {
     <div class="alert alert-warning" role="alert">@listError</div>
+    @* Sin la lista no hay desde dónde abrir a nadie: se dice que las restricciones tampoco se están viendo. *@
+    if (Model.ReturnHomeUnread)
+    {
+        <div class="alert alert-warning" role="alert">@RegresoDisplay.Unread</div>
+    }
+    else if (Model.ReturnHome is { ShowsHowReturns: true } or { ShowsRestriction: true })
+    {
+        <div class="alert alert-warning" role="alert">Sin la lista no se muestran cómo vuelve cada persona ni las restricciones de entrega. Consulta con Administración antes de entregar.</div>
+    }
     return;
 }
 
@@ -63,6 +73,7 @@
         {
             <a class="btn btn-outline-primary btn-lg" asp-action="Seguimiento">Lista de seguimiento</a>
             <a class="btn btn-outline-secondary btn-lg" asp-action="Ajustes">Ajustes</a>
+            <a class="btn btn-outline-secondary btn-lg" asp-controller="Regreso" asp-action="Ajustes">Ajustes del regreso a casa</a>
         }
     }
 </div>
@@ -71,21 +82,33 @@
 {
     <div class="alert alert-warning" role="status" data-asistencia-solo-consulta>El centro ya no ofrece Centro de Día: esta asistencia es solo de consulta. Puedes ver lo que quedó anotado, pero no anotar ni cambiar nada. Aquí no se pueden consultar las pautas, la lista de ausencias programadas ni la de seguimiento; las pautas y las ausencias no se han borrado.</div>
 }
+else if (Model.OnlyReturnHome)
+{
+    <div class="alert alert-info" role="status">La asistencia no está activada en este centro: la lista se muestra para el regreso a casa.</div>
+}
 else if (!Model.Active)
 {
     <div class="alert alert-warning" role="status">La asistencia está desactivada: puedes consultar lo ya anotado, pero no anotar días nuevos. Administración puede activarla en Ajustes.</div>
 }
 
-<p class="text-body-secondary">
-    @if (Model.CanRecord)
-    {
-        <text>Pulsa «Vino», o elige por qué no vino y pulsa «No vino». Hay personas que llegan con horas de retraso: si aún no sabes si vendrá, espera a que termine el horario del centro para marcar «No vino». «Sin anotar» no es «no vino»: es que nadie lo ha anotado todavía.</text>
-    }
-    else
-    {
-        <text>Aquí solo ves lo que han anotado Auxiliar, Enfermería y Medicina. «Sin anotar» no es «no vino»: es que nadie lo ha anotado todavía.</text>
-    }
-</p>
+@if (Model.ReturnHomeUnread)
+{
+    <div class="alert alert-warning" role="alert">@RegresoDisplay.Unread</div>
+}
+
+@if (!Model.OnlyReturnHome)
+{
+    <p class="text-body-secondary">
+        @if (Model.CanRecord)
+        {
+            <text>Pulsa «Vino», o elige por qué no vino y pulsa «No vino». Hay personas que llegan con horas de retraso: si aún no sabes si vendrá, espera a que termine el horario del centro para marcar «No vino». «Sin anotar» no es «no vino»: es que nadie lo ha anotado todavía.</text>
+        }
+        else
+        {
+            <text>Aquí solo ves lo que han anotado Auxiliar, Enfermería y Medicina. «Sin anotar» no es «no vino»: es que nadie lo ha anotado todavía.</text>
+        }
+    </p>
+}
 
 @if (Model.Entries.Count == 0)
 {
@@ -107,6 +130,7 @@ else
         @foreach (var entry in Model.Entries)
         {
             var rowId = entry.ResidentId.Value.ToString("N");
+            var returning = Model.ReturnHomeOf(entry.ResidentId);
             <li class="list-group-item">
                 @if (rowId == filaAnotada)
                 {
@@ -132,6 +156,18 @@ else
                         else if (entry.HasPattern && !Model.ServiceEnded)
                         {
                             <a class="small" asp-action="Pauta" asp-route-residenteId="@entry.ResidentId.Value">Ver su pauta</a>
+                        }
+                        @if (returning is not null)
+                        {
+                            @if (Model.ReturnHome!.ShowsHowReturns)
+                            {
+                                <span class="d-block small">Vuelve: @(returning.Mode is { } mode ? EnumDisplay.Label(mode) : "no consta")</span>
+                            }
+                            @if (returning.HasRestriction)
+                            {
+                                <span class="badge text-bg-warning">Restricción de entrega</span>
+                            }
+                            <a class="small d-block" asp-controller="Regreso" asp-action="Persona" asp-route-residenteId="@entry.ResidentId.Value">@(returning.HasRestriction ? "Ver quién no puede llevársela" : "Regreso a casa")</a>
                         }
                     </div>
                     <div class="col-12 @anchoDato">

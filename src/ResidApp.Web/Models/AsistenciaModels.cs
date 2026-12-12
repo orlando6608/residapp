@@ -7,6 +7,16 @@ namespace ResidApp.Web.Models;
 /// <summary>La lista de un día. <paramref name="Error"/> es el motivo por el que no hay lista (función apagada, sin acceso).</summary>
 public sealed record AsistenciaDiaViewModel(DateOnly Day, DateOnly Today, IReadOnlyList<AttendanceDayEntry> Entries, SystemProfile Profile, string? Error, bool Active = true, bool ServiceEnded = false)
 {
+    /// <summary>El regreso a casa de hoy (ADR 0021). Nulo si no toca enseñarlo (otro día, Medicina, solo consulta) o si no se ha podido leer (<see cref="ReturnHomeUnread"/>).</summary>
+    public ReturnHomeDay? ReturnHome { get; init; }
+
+    public bool ReturnHomeUnread { get; init; }
+
+    /// <summary>La asistencia no se ha activado nunca y la lista se enseña por el regreso a casa: no hay nada anotado de lo que hablar.</summary>
+    public bool OnlyReturnHome { get; init; }
+
+    public ReturnHomeDayEntry? ReturnHomeOf(ResidentId resident) => ReturnHome?.Entries.FirstOrDefault(e => e.ResidentId == resident);
+
     public bool CanRecord => Active && AttendanceRules.CanRecord(Profile);
     public bool CanManage => !ServiceEnded && AttendanceRules.CanManageAbsences(Profile);
     public bool CanSeeNote => AttendanceRules.CanReadNote(Profile);

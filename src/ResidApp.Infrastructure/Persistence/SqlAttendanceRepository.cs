@@ -22,7 +22,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
     private const string ResourceType = "ATTENDANCE";
 
     /// <summary>El ámbito activo es de este actor y este centro con el perfil indicado.</summary>
-    private const string ActorScopeSql = """
+    internal const string ActorScopeSql = """
         SELECT 1 FROM dbo.ambitos_perfil scope_profile
          WHERE scope_profile.id = @ProfileScopeId AND scope_profile.centro_id = @CenterId AND scope_profile.cuenta_id = @AccountId
            AND scope_profile.perfil_codigo = @Profile AND scope_profile.estado = 'ACTIVE' AND scope_profile.revocado_en IS NULL
@@ -50,7 +50,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
         """;
 
     /// <summary>Las unidades de Centro de Día en las que está ahora el residente {R} (su intervalo abierto, si es de una unidad de día).</summary>
-    private const string DayUnitsNowSql = "SELECT now_unit.unidad_id FROM dbo.fn_intervalos_dia(@CenterId, {R}) now_unit WHERE now_unit.ultimo_dia IS NULL";
+    internal const string DayUnitsNowSql = "SELECT now_unit.unidad_id FROM dbo.fn_intervalos_dia(@CenterId, {R}) now_unit WHERE now_unit.ultimo_dia IS NULL";
 
     /// <summary>Las unidades de Centro de Día en las que estuvo el residente {R} el día {D}, en algún momento del día del centro (el día del traslado cuenta para las dos).</summary>
     private const string DayUnitsOnSql =
@@ -66,26 +66,29 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
         """;
 
     /// <summary>El inicio de la etapa de día actual del residente {R} (nulo si no está ahora en una unidad de día).</summary>
-    private const string StageStartSql = "SELECT stage.inicio FROM dbo.fn_etapas_dia(@CenterId, {R}) stage WHERE stage.fin IS NULL";
+    internal const string StageStartSql = "SELECT stage.inicio FROM dbo.fn_etapas_dia(@CenterId, {R}) stage WHERE stage.fin IS NULL";
 
     /// <summary>El día, en la zona del centro, del instante {T}: la misma conversión que los disparadores. Necesita <c>zone</c> (<see cref="ZoneJoinSql"/>) en la consulta.</summary>
-    private const string LocalDateSql = "CAST(CAST({T} AS DATETIMEOFFSET) AT TIME ZONE zone.nombre_windows AS DATE)";
+    internal const string LocalDateSql = "CAST(CAST({T} AS DATETIMEOFFSET) AT TIME ZONE zone.nombre_windows AS DATE)";
 
     /// <summary>La zona vigente del centro de quien actúa, con la regla de la vista <c>zonas_vigentes_centros</c> (Madrid si no tiene fila). La vista no: está denegada a la aplicación (script 0110),
     /// que sí lee <c>zonas_centro</c> y <c>zonas_horarias</c> de su propio centro, como <see cref="SqlCenterTimeZones"/>.</summary>
-    private const string ZoneJoinSql = """
+    internal const string ZoneJoinSql = """
         CROSS JOIN (SELECT CAST(ISNULL((SELECT center_zone.nombre_windows FROM dbo.zonas_horarias center_zone
                                          WHERE center_zone.codigo = (SELECT TOP (1) change.zona_codigo FROM dbo.zonas_centro change WHERE change.centro_id = @CenterId ORDER BY change.numero DESC)),
                                         N'Romance Standard Time') AS NVARCHAR(64)) AS nombre_windows) zone
         """;
 
-    private static string Scope(string units, string resident, string? day = null) =>
+    internal static string Scope(string units, string resident, string? day = null) =>
         ResidentScopeSql.Replace("{UNITS}", units).Replace("{R}", resident).Replace("{D}", day ?? "NULL");
 
-    private const string NotSuspendedSql = """
+    internal const string NotSuspendedSql = """
         NOT EXISTS (SELECT 1 FROM dbo.suspensiones_residente suspension
                      WHERE suspension.residente_id = {R} AND suspension.centro_id = @CenterId AND suspension.finalizada_en IS NULL)
         """;
+
+    internal const string OffersDayCenterSql =
+        "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.servicios_centro WHERE centro_id = @CenterId AND servicio_codigo = N'CENTRO_DE_DIA') THEN 1 ELSE 0 END";
 
     /// <summary>El centro es un Centro de Día y tiene la asistencia encendida (la fila vigente del interruptor).</summary>
     private const string FeatureOnSql = """
@@ -111,8 +114,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
     {
         using var connection = await connections.OpenAsync(ct);
         await RequireScopeAsync(connection, null, actor, ct);
-        var dayCenter = await connection.ExecuteScalarAsync<bool>(new CommandDefinition(
-            "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.servicios_centro WHERE centro_id = @CenterId AND servicio_codigo = N'CENTRO_DE_DIA') THEN 1 ELSE 0 END", Params(actor), cancellationToken: ct));
+        var dayCenter = await connection.ExecuteScalarAsync<bool>(new CommandDefinition(OffersDayCenterSql, Params(actor), cancellationToken: ct));
         var latest = await LatestSwitchAsync(connection, null, actor, lockRow: false, ct);
         var dayUnits = await connection.QueryAsync<Guid>(new CommandDefinition(
             "SELECT id FROM dbo.unidades WHERE centro_id = @CenterId AND estado = 'ACTIVE' AND tipo_de_servicio = N'CENTRO_DE_DIA'", Params(actor), cancellationToken: ct));

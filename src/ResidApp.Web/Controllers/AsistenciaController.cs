@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ResidApp.Application.Errors;
+using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Attendance;
+using ResidApp.Domain.ReturnHome;
 using ResidApp.Shared;
 using ResidApp.Web.Models;
 using ResidApp.Web.Security;
@@ -16,7 +18,7 @@ namespace ResidApp.Web.Controllers;
 /// </summary>
 [Authorize]
 [SoloCentroDeDia]
-public sealed class AsistenciaController(AttendanceApplicationService attendance) : Controller
+public sealed class AsistenciaController(AttendanceApplicationService attendance, ReturnHomeApplicationService returnHome) : Controller
 {
     private const string NoAccess = "No tienes acceso a esta pantalla.";
     private const string DayUnread = "No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.";
@@ -40,22 +42,45 @@ public sealed class AsistenciaController(AttendanceApplicationService attendance
         var today = CenterTime.Today;
         var day = fecha is { } asked && asked <= today && asked >= today.AddYears(-5) ? asked : today;
         // Nunca encendida: Administración, que es quien la enciende, va directa a los ajustes. Apagada después: se sigue pudiendo consultar lo anotado, pero no anotar días nuevos.
+        // El regreso a casa (ADR 0021) no depende de la asistencia: ni Medicina ni la solo consulta lo ven.
+        ReturnHomeDay? returning = null;
+        var returningUnread = false;
+        if (!ServiceEnded && ReturnHomeRules.CanRead(scope.Profile))
+        {
+            var read = await returnHome.ListDayAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), ct);
+            returning = read.Ok ? read.Value : null;
+            returningUnread = !read.Ok;
+        }
+
         var state = await attendance.ReadCenterAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), ct);
         if (!state.Ok)
         {
-            return View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, ReadError(state.Error!, DayUnread)));
+            return View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, ReadError(state.Error!, DayUnread))
+                { ReturnHome = returning, ReturnHomeUnread = returningUnread });
         }
 
-        if (scope.Profile == SystemProfile.Administracion && state.Value!.Number == 0 && !state.Value.Active)
+        // Quien usa el regreso a casa sin haber encendido la asistencia ve la lista; y si no se ha podido leer, también, para que lo diga.
+        if (scope.Profile == SystemProfile.Administracion && state.Value!.Number == 0 && !state.Value.Active && !returningUnread
+            && returning is not { ShowsHowReturns: true } and not { ShowsRestriction: true })
         {
             return RedirectToAction(nameof(Ajustes));
+        }
+
+        var onlyReturnHome = !ServiceEnded && state.Value!.Number == 0 && !state.Value.Active && returning is { ShowsHowReturns: true } or { ShowsRestriction: true };
+
+        // Cómo vuelve y la restricción son de hoy: otro día no dice nada de nadie.
+        if (day != today)
+        {
+            (returning, returningUnread) = (null, false);
         }
 
         var result = await attendance.ListDayAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), day, ct);
         // Sin el servicio de Centro de Día (solo consulta) nada se anota, aunque el interruptor siguiera encendido.
         return result.Ok
-            ? View(new AsistenciaDiaViewModel(day, today, result.Value!, scope.Profile, null, state.Value!.Active && !ServiceEnded, ServiceEnded))
-            : View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, ReadError(result.Error!, DayUnread)));
+            ? View(new AsistenciaDiaViewModel(day, today, result.Value!, scope.Profile, null, state.Value!.Active && !ServiceEnded, ServiceEnded)
+                { ReturnHome = returning, ReturnHomeUnread = returningUnread, OnlyReturnHome = onlyReturnHome })
+            : View(new AsistenciaDiaViewModel(day, today, [], scope.Profile, ReadError(result.Error!, DayUnread))
+                { ReturnHome = returning, ReturnHomeUnread = returningUnread });
     }
 
     /// <summary>Un fallo de lectura se dice como tal; un rechazo con motivo propio (sin acceso, fecha no permitida) conserva el suyo.</summary>

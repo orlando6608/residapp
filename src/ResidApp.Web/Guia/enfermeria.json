@@ -37,7 +37,7 @@
     "Cambiar los rangos de referencia de las constantes: los fija Dirección Clínica. Tú los ves en la valoración, como aviso."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-29",
+  "revisado": "2026-12-12",
   "fichas": [
     {
       "codigo": "ENF-01",
@@ -990,7 +990,9 @@
         { "p": "«Tu ámbito activo no tiene ninguna unidad a la que trasladar.»", "r": "Solo puedes trasladar a unidades de tu ámbito: pide a Administración que te añada la unidad." },
         { "p": "«Revisa el destino: tiene que ser una unidad activa de tu ámbito, con una habitación o plaza disponibles de esa unidad, y algo tiene que cambiar.»", "r": "Elige otra unidad, habitación o plaza, o comprueba que no es la actual." },
         { "p": "«Esa unidad es de Centro de Día, que no tiene habitaciones ni plazas.»", "r": "La unidad de destino es de Centro de Día y elegiste una habitación o plaza. Déjala en «Sin habitación ni plaza» y vuelve a pulsar **Trasladar**." },
-        { "p": "«El residente ya no está donde lo veías, esa plaza está ocupada o el traslado ya se hizo.»", "r": "Revisa la ficha y vuelve a intentarlo." }
+        { "p": "«El residente ya no está donde lo veías, esa plaza está ocupada o el traslado ya se hizo.»", "r": "Revisa la ficha y vuelve a intentarlo." },
+        {"p": "Sale un aviso de que la persona tiene una restricción de entrega anotada.", "r": "Está en una unidad de Centro de Día y la pasas a una de Residencia, donde la restricción no se ve. No se muestran nombres y no impide el traslado: avisa a Administración para que el centro decida si sigue en vigor."},
+        {"p": "«No se ha podido comprobar si esta persona tiene una restricción de entrega anotada en el Centro de Día.»", "r": "No se ha podido leer: no significa que no la tenga. Vuelve a abrir la pantalla antes de trasladar."}
       ],
       "rutas": ["Enfermeria/Residente", "Enfermeria/Trasladar"],
       "mensajes": [
@@ -1095,6 +1097,39 @@
       ],
       "manual": { "id": "asistencia", "titulo": "Asistencia (solo Centro de Día)" },
       "flujo": { "id": "asistencia", "titulo": "Asistencia del Centro de Día" }
+    },
+    {
+      "codigo": "ENF-29",
+      "pregunta": "¿Cómo anoto cómo vuelve a casa una persona y quién no puede llevársela?",
+      "palabras": ["regreso a casa", "cómo vuelve", "restricción de entrega", "no puede llevársela", "transporte", "se va solo", "centro de día"],
+      "permisos": [],
+      "antes": [
+        "Que Administración haya activado la función y que la persona esté **ahora** en una unidad de Centro de Día de tu ámbito.",
+        "Para una restricción: que conste por escrito que la pide la propia persona o su representante legal, o que lo diga una resolución. Si lo pide un familiar sin esa autoridad, no la anotes: avisa a la Dirección."
+      ],
+      "pasos": [
+        {"texto": "En el Inicio, abre la tarjeta **Asistencia** y, junto a la persona, pulsa **Regreso a casa** (o **Ver quién no puede llevársela**, si ya tiene una restricción).", "botones": ["Asistencia", "Regreso a casa", "Ver quién no puede llevársela"]},
+        {"texto": "Para cómo vuelve, elige una opción y pulsa **Guardar**. Si eliges «Se va sin acompañante», marca que consta por escrito la autorización.", "botones": ["Guardar"], "campos": ["Cómo vuelve a casa"]},
+        {"texto": "Para una restricción, escribe solo el nombre y los apellidos, sin motivo ni otros datos, marca que consta por escrito y pulsa **Anotar restricción**. Máximo 5 por persona.", "botones": ["Anotar restricción"], "campos": ["Nombre y apellidos de quien no puede llevársela"]}
+      ],
+      "despues": [
+        {"para": "Tú", "texto": "Verás «Guardado cómo vuelve a casa.» o «Restricción de entrega anotada.». No puedes retirarla: eso lo hace Administración."},
+        {"para": "Auxiliar", "texto": "Ve cómo vuelve y la etiqueta «Restricción de entrega» en la lista del día, y los nombres al abrir a la persona."},
+        {"para": "Administración", "texto": "Puede retirar la anotación o borrar el nombre."}
+      ],
+      "dudas": [
+        {"p": "Anoté mal un nombre.", "r": "No se puede cambiar: anota el correcto y pide a Administración que retire el otro."},
+        {"p": "¿Qué hago si viene alguien de la lista?", "r": "No entregues y avisa a Administración. Un nombre igual no prueba que sea la misma persona. No digas el motivo ni discutas delante de otras personas."},
+        {"p": "«No se ha podido cargar cómo vuelve cada persona ni las restricciones de entrega.»", "r": "No se ha podido leer: no significa que no haya nada anotado. Vuelve a intentarlo y, hasta entonces, consulta con Administración antes de entregar."}
+      ],
+      "rutas": ["Asistencia/Index", "Regreso/Persona", "Regreso/Fijar", "Regreso/Anotar"],
+      "mensajes": [
+        "Guardado cómo vuelve a casa.",
+        "Restricción de entrega anotada.",
+        "No se ha podido cargar cómo vuelve cada persona ni las restricciones de entrega."
+      ],
+      "manual": {"id": "regreso-a-casa", "titulo": "Regreso a casa (solo Centro de Día)"},
+      "flujo": {"id": "asistencia", "titulo": "Asistencia del Centro de Día"}
     }
   ]
 }

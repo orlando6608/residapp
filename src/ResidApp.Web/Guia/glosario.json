@@ -1,6 +1,6 @@
 {
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-26",
+  "revisado": "2026-12-12",
   "terminos": [
     { "termino": "Administración principal", "significa": "La cuenta de Administración que ve todas las unidades del centro y puede añadírselas a otras Administraciones o marcar a otra como principal.", "ver": ["ADM-07", "PLA-04"] },
     { "termino": "Ámbito", "significa": "La combinación de centro y perfil con la que trabajas en cada momento. Si tu cuenta tiene varios, eliges uno al entrar y puedes cambiarlo después.", "ver": ["TOD-04"] },
@@ -14,6 +14,7 @@
     { "termino": "Cambio ordinario y cambio prioritario", "significa": "Los dos modos en que el Auxiliar registra un cambio del residente. El prioritario lleva un motivo y un aviso directo a Enfermería; el ordinario va a su bandeja de cambios ordinarios.", "ver": ["AUX-05", "AUX-06"] },
     { "termino": "Código del correo", "significa": "El número de 6 cifras que ResidApp manda por correo a una persona de la familia cada vez que entra, además de su contraseña. Sirve una sola vez y caduca en 10 minutos.", "ver": ["FAM-12", "ADM-54"] },
     { "termino": "Código del móvil", "significa": "El número que muestra la aplicación de autenticación de tu móvil y que cambia cada 30 segundos. Se pide al entrar, junto con la contraseña.", "ver": ["TOD-01", "TOD-02"] },
+    { "termino": "Cómo vuelve", "significa": "En un Centro de Día, el dato de cómo vuelve a casa cada persona: transporte del centro, empresa de transporte, su familia o sin acompañante. «No consta» no significa que se vaya sola.", "ver": ["ADM-57", "ENF-29", "AUX-11"] },
     { "termino": "Comunicado a la familia", "significa": "El texto que Enfermería o Medicina prepara al cerrar un evento, ordinario o relevante. Se publica a su hora, o antes si Administración o Dirección lo adelantan, y la familia lo ve firmado como «Equipo asistencial del centro».", "ver": ["ENF-07", "ADM-34", "FAM-02"] },
     { "termino": "Constantes", "significa": "Las medidas de la valoración: temperatura, tensión arterial, frecuencia cardíaca y respiratoria, saturación de oxígeno y glucemia, entre otras.", "ver": ["ENF-05"] },
     { "termino": "Contacto urgente", "significa": "El familiar designado para avisarle en una urgencia. Cada residente necesita al menos uno o, si no tiene a nadie, el motivo por el que no lo tiene.", "ver": ["ADM-31"] },
@@ -37,6 +38,7 @@
     { "termino": "Protocolo urgente", "significa": "Una salida de la decisión asistencial que se activa en un solo paso para no retrasar la atención; las actuaciones se documentan después, cuando se puede. Desde él se deriva a Urgencias o se cierra el evento.", "ver": ["ENF-12", "MED-07"] },
     { "termino": "Rango de referencia", "significa": "El mínimo y el máximo que el centro fija para una constante. Sirve solo de aviso: no impide guardar la valoración ni cambia la clasificación del evento.", "ver": ["DIR-14"] },
     { "termino": "Registro cotidiano", "significa": "La pantalla del Auxiliar para cada residente asignado, donde deja constancia de cómo ha ido el turno.", "ver": ["AUX-01", "AUX-03"] },
+    { "termino": "Restricción de entrega", "significa": "En un Centro de Día, el nombre de quien no puede llevarse a una persona. No lleva motivo ni otros datos, y no comprueba la identidad de nadie.", "ver": ["ADM-57", "ENF-29", "AUX-11"] },
     { "termino": "Resumen diario o semanal", "significa": "La tarjeta del Portal Familiar que recoge juntas las novedades ya publicadas en el último periodo cerrado. Lo elige el centro; si en ese periodo no se publicó nada, no hay resumen.", "ver": ["FAM-03", "ADM-36"] },
     { "termino": "Seguimiento", "significa": "Un evento valorado que se revisa más adelante, con una fecha prevista (y, si quieres, una hora orientativa), un criterio o ambos. En Enfermería lo lleva la Enfermería de la unidad y hay uno abierto por evento. En Medicina es el seguimiento médico, y cada evento admite uno solo.", "ver": ["ENF-09", "MED-06"] },
     { "termino": "Sin cambios y no valorable", "significa": "Dos de las tres formas de cerrar el turno de un residente. «Sin cambios» no necesita más; «No valorable» se marca con el motivo por el que no pudiste valorarlo. La tercera es registrar un cambio.", "ver": ["AUX-03", "AUX-04"] },

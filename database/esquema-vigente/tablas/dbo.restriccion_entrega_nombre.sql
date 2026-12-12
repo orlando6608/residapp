@@ -10,6 +10,8 @@ CREATE TABLE dbo.restriccion_entrega_nombre (
     CONSTRAINT CK_rrn_nombre CHECK (len([nombre])>=(2) AND datalength([nombre])=datalength(ltrim(rtrim([nombre]))) AND NOT [nombre] like N'%[^-A-Za-zÀ-ÖØ-öø-ſ·''’ .]%')
 );
 GO
+CREATE NONCLUSTERED INDEX IX_rrn_residente ON dbo.restriccion_entrega_nombre (centro_id, residente_id);
+GO
 ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_centro_del_ambito]([centro_id])) ON dbo.restriccion_entrega_nombre AFTER INSERT;
 ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_centro_del_ambito]([centro_id])) ON dbo.restriccion_entrega_nombre AFTER UPDATE;
 ALTER SECURITY POLICY seg.pol_centro ADD FILTER PREDICATE ([seg].[fn_centro_del_ambito]([centro_id])) ON dbo.restriccion_entrega_nombre;
@@ -31,9 +33,9 @@ BEGIN
         THROW 51221, 'REGRESO_RESTRICTION_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i
-          JOIN dbo.restriccion_entrega_nombre other WITH (READCOMMITTEDLOCK) ON other.centro_id = i.centro_id AND other.residente_id = i.residente_id AND other.restriccion_id <> i.restriccion_id
+          JOIN dbo.restriccion_entrega_nombre other WITH (READCOMMITTEDLOCK, FORCESEEK (IX_rrn_residente (centro_id, residente_id))) ON other.centro_id = i.centro_id AND other.residente_id = i.residente_id AND other.restriccion_id <> i.restriccion_id
          WHERE other.nombre COLLATE Latin1_General_100_CI_AI = i.nombre COLLATE Latin1_General_100_CI_AI
-           AND NOT EXISTS (SELECT 1 FROM dbo.restriccion_entrega baja WITH (READCOMMITTEDLOCK) WHERE baja.restriccion_id = other.restriccion_id AND baja.tipo_codigo = N'BAJA'))
+           AND NOT EXISTS (SELECT 1 FROM dbo.restriccion_entrega baja WITH (READCOMMITTEDLOCK, FORCESEEK (UX_rre_baja (restriccion_id))) WHERE baja.restriccion_id = other.restriccion_id AND baja.tipo_codigo = N'BAJA'))
         THROW 51223, 'REGRESO_NAME_DUPLICATE', 1;
 END;
 GO

@@ -1,9 +1,10 @@
 @model ResidApp.Web.Models.LastDayUnitViewModel
-@* ADR 0020, punto 12: antes de inactivar la última unidad de Centro de Día activa con la asistencia encendida, que se apaga sola (script 0127). Si no se ha podido leer el estado de
-   la asistencia, se dice y se pide confirmar igual. *@
+@* ADR 0020, punto 12, y ADR 0021: antes de inactivar la última unidad de Centro de Día activa con la asistencia o el regreso a casa encendidos, que se apagan solos (scripts 0127 y 0130).
+   Si no se ha podido leer su estado, se dice y se pide confirmar igual. *@
 @{
     var title = Model.Name is null ? "¿Inactivar esta unidad?" : $"¿Inactivar «{Model.Name}»?";
     ViewData["Title"] = "Inactivar la unidad";
+    var returning = Model.HowReturns || Model.Restriction;
 }
 
 <nav aria-label="breadcrumb">
@@ -20,18 +21,31 @@
 <div class="alert alert-warning" role="alert">
     @if (Model.StateUnread)
     {
-        <p class="mb-2">No se ha podido comprobar si la asistencia está activada ni si esta es la última unidad de Centro de Día activa del centro.</p>
-        <p class="mb-2">Si lo es, al inactivarla la asistencia diaria se apagará: nadie podrá anotar quién viene ni registrar ausencias.</p>
+        var unknown = !Model.ReturnHomeUnread ? "si la asistencia está activada" : !Model.AttendanceUnread ? "si el regreso a casa está activado" : "si la asistencia o el regreso a casa están activados";
+        <p class="mb-2">@($"No se ha podido comprobar {unknown}.")</p>
+        <p class="mb-2">Si esta es la última unidad de Centro de Día activa del centro, al inactivarla se apaga lo que esté activado: la asistencia diaria (nadie podrá anotar quién viene ni registrar ausencias) y el regreso a casa (el personal dejará de ver las restricciones de entrega).</p>
     }
     else
     {
         <p class="mb-2">Es la última unidad de Centro de Día activa del centro.</p>
-        <p class="mb-2">Si la inactivas, la asistencia diaria se apagará: nadie podrá anotar quién viene ni registrar ausencias.</p>
+        @if (Model.Attendance)
+        {
+            <p class="mb-2">Si la inactivas, la asistencia diaria se apagará: nadie podrá anotar quién viene ni registrar ausencias.</p>
+        }
+        @if (returning)
+        {
+            <p class="mb-2">Si la inactivas, se apagará el regreso a casa (@(Model.HowReturns && Model.Restriction ? "«Cómo vuelve» y «Restricción de entrega»" : Model.HowReturns ? "«Cómo vuelve»" : "«Restricción de entrega»")): nadie podrá anotar ni consultar de quien ya no esté en una unidad de Centro de Día.</p>
+        }
+        @if (Model.Restriction)
+        {
+            <p class="mb-2"><strong>El personal dejará de ver las restricciones de entrega.</strong> El centro debe tener otro medio para que quien entrega las conozca.</p>
+        }
     }
-    <p class="mb-2">Lo ya anotado no se borra y se puede seguir consultando.</p>
+    @* Del regreso a casa de quien ya no está en una unidad de día no se consulta nada: solo se promete lo de la asistencia. *@
+    <p class="mb-2">Lo ya anotado no se borra@(Model.StateUnread ? "." : !returning ? " y se puede seguir consultando." : Model.Attendance ? "; la asistencia anotada se puede seguir consultando." : ".")</p>
     <p class="mb-0">
-        Para volver a usarla, tendrás que reactivar una unidad de Centro de Día y activar la asistencia otra vez en
-        <strong>Asistencia</strong> → <strong>Ajustes</strong>, con las dos confirmaciones.
+        Para volver a usarlo, tendrás que reactivar una unidad de Centro de Día y activarlo otra vez en
+        <strong>Asistencia</strong> (@(Model.StateUnread || (returning && Model.Attendance) ? "la asistencia en sus ajustes y el regreso a casa en «Ajustes del regreso a casa»" : returning ? "en «Ajustes del regreso a casa»" : "en sus ajustes")), con sus confirmaciones.
     </p>
 </div>
 
@@ -39,6 +53,6 @@
     <input type="hidden" name="unidadId" value="@Model.UnitId" />
     <input type="hidden" name="activa" value="false" />
     <input type="hidden" name="confirmada" value="true" />
-    <button type="submit" class="btn btn-danger btn-lg">@(Model.StateUnread ? "Inactivar la unidad" : "Inactivar y apagar la asistencia")</button>
+    <button type="submit" class="btn btn-danger btn-lg">@(Model.StateUnread ? "Inactivar la unidad" : returning ? "Inactivar y apagar" : "Inactivar y apagar la asistencia")</button>
     <a asp-action="Estructura" class="btn btn-outline-secondary btn-lg">Volver sin cambiar nada</a>
 </form>

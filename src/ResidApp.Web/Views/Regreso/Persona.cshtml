@@ -1,0 +1,196 @@
+@using ResidApp.Domain.ReturnHome
+@using ResidApp.Web.Models
+@model RegresoPersonaViewModel
+@* Regreso a casa de una persona (ADR 0021): quién no puede llevársela y cómo vuelve. Los nombres solo se ven aquí, nunca en la lista, en un correo, un PDF o una impresión (d-print-none);
+   sin nombres en el título, la dirección ni los aria-label. *@
+@{
+    ViewData["Title"] = "Regreso a casa";
+    var person = Model.Person;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Asistencia" asp-action="Index">Asistencia</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Regreso a casa</li>
+    </ol>
+</nav>
+
+<div class="d-print-none">
+    <h1 class="h3 d-flex align-items-center gap-2"><partial name="_Icono" model='"planificacion"' />Regreso a casa@(person is null ? "" : $" de {person.ResidentName}")</h1>
+
+    @if (TempData["Mensaje"] is string mensaje)
+    {
+        <div class="alert alert-success" role="status" tabindex="-1" data-foco-aviso>@mensaje</div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-danger" role="alert" tabindex="-1" data-foco-aviso>@error</div>
+    }
+
+    @if (person is null)
+    {
+        <div class="alert alert-warning" role="alert">@Model.Error</div>
+        <a class="btn btn-outline-secondary btn-lg" asp-controller="Asistencia" asp-action="Index">Volver a la asistencia</a>
+    }
+    else
+    {
+        @if (person.UnitName is { } unit)
+        {
+            <p class="text-body-secondary">@unit</p>
+        }
+
+        @if (person.ShowsRestriction)
+        {
+            <section class="card mb-3" aria-labelledby="titulo-restriccion">
+                <div class="card-body">
+                    <h2 class="h5 card-title" id="titulo-restriccion">Quién no puede llevársela</h2>
+
+                    @if (!person.RestrictionActive)
+                    {
+                        <div class="alert alert-warning" role="status">La restricción de entrega está desactivada: el personal que entrega no ve esta lista. Solo puedes retirar anotaciones o borrar nombres.</div>
+                    }
+
+                    @if (person.Restrictions.Count == 0)
+                    {
+                        <p class="mb-1"><strong>Sin restricciones anotadas en la aplicación.</strong></p>
+                        <p class="text-body-secondary">Eso no significa que no las haya: si dudas, consulta el expediente.</p>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning">
+                            Si quien viene coincide con un nombre de la lista, <strong>no entregues</strong> y avisa a Administración o a Enfermería. Un nombre igual no prueba que sea la misma persona:
+                            pide a Administración que lo compruebe. No digas el motivo ni discutas delante de otras personas.
+                            @if (person.Restrictions.Any(r => r.Name is null))
+                            {
+                                <div class="fw-semibold mt-2">Hay una restricción sin nombre: consulta a Administración antes de entregar.</div>
+                            }
+                        </div>
+                        <ul class="list-group mb-3">
+                            @foreach (var restriction in person.Restrictions)
+                            {
+                                var nameId = $"nombre-{restriction.Id:N}";
+                                <li class="list-group-item">
+                                    <div id="@nameId" class="fw-semibold text-break">@(restriction.Name ?? "Nombre borrado")</div>
+                                    <div class="small text-body-secondary">Anotada el @AsistenciaDisplay.Date(restriction.RegisteredOn) por @RegresoDisplay.Profile(restriction.RegisteredBy)</div>
+                                    @if (Model.CanRemoveRestriction)
+                                    {
+                                        <details class="mt-2">
+                                            <summary class="btn btn-outline-secondary btn-lg" aria-describedby="@nameId">Retirar o borrar</summary>
+                                            <p class="mt-2">Retira solo si se anotó por error o consta por escrito que ya no procede. «Retirar» la quita de todas las pantallas; el nombre queda guardado sin verse y desde aquí ya no podrás borrarlo: habrá que pedirlo a quien mantiene la aplicación.</p>
+                                            <div class="d-grid d-md-flex gap-2">
+                                                <form method="post" asp-action="Retirar">
+                                                    <input type="hidden" name="residenteId" value="@Model.ResidentId" />
+                                                    <input type="hidden" name="restriccionId" value="@restriction.Id" />
+                                                    <button type="submit" class="btn btn-outline-danger btn-lg w-100" aria-describedby="@nameId">Retirar</button>
+                                                </form>
+                                                @if (restriction.Name is not null)
+                                                {
+                                                    <form method="post" asp-action="Retirar">
+                                                        <input type="hidden" name="residenteId" value="@Model.ResidentId" />
+                                                        <input type="hidden" name="restriccionId" value="@restriction.Id" />
+                                                        <input type="hidden" name="borrarNombre" value="true" />
+                                                        <div class="form-check mb-2">
+                                                            <input class="form-check-input" type="checkbox" id="retira-borra-@restriction.Id.ToString("N")" name="confirmaBorrar" value="true" required />
+                                                            <label class="form-check-label" for="retira-borra-@restriction.Id.ToString("N")">Se anotó por error, o lo ha decidido la Dirección o el delegado de protección de datos.</label>
+                                                        </div>
+                                                        <button type="submit" class="btn btn-danger btn-lg w-100" aria-describedby="@nameId">Retirar y borrar el nombre</button>
+                                                    </form>
+                                                    <form method="post" asp-action="BorrarNombre">
+                                                        <input type="hidden" name="residenteId" value="@Model.ResidentId" />
+                                                        <input type="hidden" name="restriccionId" value="@restriction.Id" />
+                                                        <div class="form-check mb-2">
+                                                            <input class="form-check-input" type="checkbox" id="borra-@restriction.Id.ToString("N")" name="confirmaBorrar" value="true" required />
+                                                            <label class="form-check-label" for="borra-@restriction.Id.ToString("N")">Se anotó por error, o lo ha decidido la Dirección o el delegado de protección de datos.</label>
+                                                        </div>
+                                                        <button type="submit" class="btn btn-outline-danger btn-lg w-100" aria-describedby="@nameId">Borrar solo el nombre</button>
+                                                    </form>
+                                                }
+                                            </div>
+                                            @if (restriction.Name is not null)
+                                            {
+                                                <p class="form-text mt-2">Borra el nombre si se anotó por error. Si la persona anotada pide que se borre, no lo borres: avisa a la Dirección o al delegado de protección de datos, que decide. Borrar no se puede deshacer. «Borrar solo el nombre» deja la restricción anotada, sin saber de quién es.</p>
+                                            }
+                                        </details>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    @if (Model.CanAddRestriction)
+                    {
+                        if (Model.AtLimit)
+                        {
+                            <p class="mb-0">Hay @ReturnHomeRules.MaxRestrictions anotadas, que es el máximo. Para anotar otra, Administración tiene que retirar una.</p>
+                        }
+                        else
+                        {
+                            <form method="post" asp-action="Anotar" aria-label="Anotar una restricción de entrega">
+                                <input type="hidden" name="residenteId" value="@Model.ResidentId" />
+                                <div class="mb-2">
+                                    <label class="form-label" for="nombre">Nombre y apellidos de quien no puede llevársela</label>
+                                    <input class="form-control form-control-lg" type="text" id="nombre" name="nombre" required minlength="2" maxlength="@ReturnHomeRules.MaxNameLength" autocomplete="off" aria-describedby="ayuda-nombre" />
+                                    <div class="form-text" id="ayuda-nombre">Solo el nombre y los apellidos. No escribas el motivo, el parentesco, el teléfono, el DNI ni lo que haya contado otra persona de la familia. Si hace falta el motivo, consta en el expediente del centro, no aquí.</div>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="consta-restriccion" name="constaPorEscrito" value="true" required />
+                                    <label class="form-check-label" for="consta-restriccion">Consta por escrito que lo pide la propia persona o su representante legal, o lo dice una resolución. Si lo pide un familiar sin esa autoridad, no lo anotes: avisa a la Dirección.</label>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-lg">Anotar restricción</button>
+                            </form>
+                        }
+                    }
+                    <p class="form-text mb-0 mt-3">Queda registrado quién abre esta pantalla y cuándo. La aplicación no comprueba la identidad de quien viene.</p>
+                </div>
+            </section>
+        }
+
+        @if (person.ShowsHowReturns)
+        {
+            <section class="card mb-3" aria-labelledby="titulo-vuelta">
+                <div class="card-body">
+                    <h2 class="h5 card-title" id="titulo-vuelta">Cómo vuelve a casa</h2>
+                    @if (person.Mode is { } current)
+                    {
+                        <p><strong>@EnumDisplay.Label(current)</strong>@if (person.ModeSince is { } since) {<text> · anotado el @AsistenciaDisplay.Date(since)</text>}</p>
+                    }
+                    else
+                    {
+                        <p><strong>No consta.</strong> Eso no significa que se vaya sin acompañante.</p>
+                    }
+
+                    @if (!person.HowReturnsActive)
+                    {
+                        <div class="alert alert-warning mb-0" role="status">«Cómo vuelve» está desactivado: puedes ver lo anotado, pero no cambiarlo.</div>
+                    }
+                    else if (Model.CanSetMode)
+                    {
+                        <form method="post" asp-action="Fijar" aria-label="Anotar cómo vuelve a casa">
+                            <input type="hidden" name="residenteId" value="@Model.ResidentId" />
+                            <input type="hidden" name="version" value="@person.ModeNumber" />
+                            <fieldset class="mb-2">
+                                <legend class="form-label fs-6">Cambiar</legend>
+                                @foreach (var option in Enum.GetValues<ReturnMode>())
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" id="medio-@option" name="medio" value="@option" checked="@(person.Mode == option)" required />
+                                        <label class="form-check-label" for="medio-@option">@EnumDisplay.Label(option)</label>
+                                    </div>
+                                }
+                            </fieldset>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="consta-solo" name="constaPorEscrito" value="true" />
+                                <label class="form-check-label" for="consta-solo">Solo si se va sin acompañante: consta por escrito en el expediente la autorización de la persona o de su representante.</label>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-lg">Guardar</button>
+                        </form>
+                    }
+                </div>
+            </section>
+        }
+
+        <a class="btn btn-outline-secondary btn-lg" asp-controller="Asistencia" asp-action="Index">Volver a la asistencia</a>
+    }
+</div>
+<p class="d-none d-print-block">Esta pantalla no se imprime.</p>

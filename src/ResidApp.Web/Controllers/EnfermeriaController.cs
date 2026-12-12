@@ -27,7 +27,7 @@ public sealed partial class EnfermeriaController(
     CorrectFamilyCommunication correctFamilyCommunication, ListEventsReadyToClose readyToClose, ResidentPhotoApplicationService photos,
     HealthBackgroundApplicationService healthBackground,
     TransferHistoryAccess transferHistory, ResidentTransferApplicationService transfers, ListActiveScopeUnits listUnits,
-    ListActiveScopeLocations listLocations, ListActiveScopePermissions listPermissions, ReadDraftCancelledNotice draftCancelledNotice) : Controller
+    ListActiveScopeLocations listLocations, ListActiveScopePermissions listPermissions, ReadDraftCancelledNotice draftCancelledNotice, ReturnHomeApplicationService returnHome) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {

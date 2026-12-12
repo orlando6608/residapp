@@ -58,6 +58,14 @@ public static class AdministrativeAudit
         ("UNIT_SERVICE_TYPE_CHANGE", AuditCategory.Estructura),
         ("ATTENDANCE_CENTER_ON", AuditCategory.Estructura), // D2 (ADR 0020, punto 7): el interruptor de la asistencia, también su apagado automático
         ("ATTENDANCE_CENTER_OFF", AuditCategory.Estructura),
+        ("RETURN_MODE_ON", AuditCategory.Estructura), // ADR 0021: los interruptores del regreso a casa, también su apagado automático
+        ("RETURN_MODE_OFF", AuditCategory.Estructura),
+        ("DELIVERY_RESTRICTION_ON", AuditCategory.Estructura),
+        ("DELIVERY_RESTRICTION_OFF", AuditCategory.Estructura),
+        ("DELIVERY_RESTRICTION_OPEN", AuditCategory.ResidentesYFamilias), // ADR 0021, punto 8 (Orlando, 2026-12-12): quién miró los nombres y quién los cambió, sin ningún nombre de tercero
+        ("DELIVERY_RESTRICTION_ADD", AuditCategory.ResidentesYFamilias),
+        ("DELIVERY_RESTRICTION_REMOVE", AuditCategory.ResidentesYFamilias),
+        ("DELIVERY_RESTRICTION_ERASE", AuditCategory.ResidentesYFamilias),
         ("UNIT_CREATE", AuditCategory.Estructura),
         ("UNIT_RENAME", AuditCategory.Estructura),
         ("UNIT_ACTIVATE", AuditCategory.Estructura),

@@ -153,6 +153,26 @@ public static class ApplicationResultRunner
             "La asistencia solo se anota de quien está en una unidad de Centro de Día: esa persona no lo estaba ese día o, para una pauta o una ausencia nueva, no lo está ahora."),
     };
 
+    /// <summary>Regreso a casa del Centro de Día (ADR 0021, script 0130). REGRESO_NEEDS_DAY_UNIT lo lanza la base cuando una operación dejaría al centro sin unidad de día con una función encendida.</summary>
+    private static readonly Dictionary<string, (ApplicationFailureCode Code, string Text)> ReturnHomeFailures = new()
+    {
+        ["REGRESO_INVALID"] = (ApplicationFailureCode.InvalidInput, "Revisa lo elegido: falta marcar alguna confirmación o elegir una opción de la lista."),
+        ["REGRESO_NAME_INVALID"] = (ApplicationFailureCode.InvalidInput,
+            "Escribe solo el nombre y los apellidos, en una línea de 2 a 60 caracteres: sin cifras, paréntesis, comas ni otros signos."),
+        ["REGRESO_DECLARATION_REQUIRED"] = (ApplicationFailureCode.InvalidInput, "No se ha guardado: falta marcar que consta por escrito."),
+        ["REGRESO_DISABLED"] = (ApplicationFailureCode.Conflict, "Esta función no está activada en este centro."),
+        ["REGRESO_FUNCTION_NEEDS_DAY_UNIT"] = (ApplicationFailureCode.Conflict,
+            "Para activarla, el centro necesita al menos una unidad de Centro de Día activa. Reactiva una en Estructura del centro y vuelve a intentarlo."),
+        ["REGRESO_NEEDS_DAY_UNIT"] = (ApplicationFailureCode.Conflict,
+            "El centro tiene activada alguna función de «Regreso a casa»: antes de dejarlo sin unidades de Centro de Día, su Administración tiene que desactivarla."),
+        ["REGRESO_REVISION_CONFLICT"] = (ApplicationFailureCode.Conflict, "Alguien ha cambiado esto mientras tanto, o ya estaba así: vuelve a cargar la pantalla."),
+        ["REGRESO_NOT_IN_DAY_UNIT"] = (ApplicationFailureCode.InvalidInput, "Esa persona no está ahora en una unidad de Centro de Día."),
+        ["REGRESO_RESTRICTION_LIMIT"] = (ApplicationFailureCode.Conflict,
+            "Esa persona ya tiene 5 restricciones de entrega, que es el máximo. Antes de anotar otra, Administración tiene que retirar una."),
+        ["REGRESO_NAME_DUPLICATE"] = (ApplicationFailureCode.Conflict, "Ese nombre ya está anotado en las restricciones de esa persona."),
+        ["REGRESO_RESTRICTION_INVALID"] = (ApplicationFailureCode.Conflict, "Esa restricción ya no está como la veías: vuelve a cargar la pantalla."),
+    };
+
     /// <summary>Tipo de servicio del centro y de sus unidades (ADR 0017 y 0020, scripts 0113 y 0126): cada fallo dice qué pasa. Los procedimientos y los disparadores de la base de datos lanzan
     /// CENTER_SERVICE_TYPE_* y UNIT_SERVICE_TYPE_*.</summary>
     private static readonly Dictionary<string, (ApplicationFailureCode Code, string Text)> CenterServiceTypeFailures = new()
@@ -360,6 +380,11 @@ public static class ApplicationResultRunner
         if (AttendanceFailures.TryGetValue(message, out var attendance))
         {
             return new ApplicationFailure(attendance.Code, attendance.Text);
+        }
+
+        if (ReturnHomeFailures.TryGetValue(message, out var returnHome))
+        {
+            return new ApplicationFailure(returnHome.Code, returnHome.Text);
         }
 
         if (PositionFailures.TryGetValue(message, out var position))
