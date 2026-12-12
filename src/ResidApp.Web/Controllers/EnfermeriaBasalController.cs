@@ -53,7 +53,7 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
         var resolved = await ResolveAsync(createForm.ResidenteId, ct);
         if (resolved is null)
         {
-            return BackToResidents();
+            return NotSavedBackToResidents();
         }
         if (!ModelState.IsValid || (createForm.FuenteInformacionComun == InformationSourceCode.Otra && string.IsNullOrWhiteSpace(createForm.FuenteInformacionComunOtroTexto)))
         {
@@ -84,7 +84,7 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
         var resolved = await ResolveAsync(cancelForm.ResidenteId, ct);
         if (resolved is null)
         {
-            return BackToResidents();
+            return NotSavedBackToResidents();
         }
         if (!ModelState.IsValid)
         {
@@ -134,7 +134,7 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
         var resolved = await ResolveAsync(form.ResidenteId, ct);
         if (resolved is null)
         {
-            return BackToResidents();
+            return NotSavedBackToResidents();
         }
 
         IBaselineAreaAnswer answer;
@@ -196,7 +196,7 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
         var resolved = await ResolveAsync(form.ResidenteId, ct);
         if (resolved is null)
         {
-            return BackToResidents();
+            return NotSavedBackToResidents();
         }
 
         var items = new List<BarthelItem>();
@@ -287,6 +287,17 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
 
     private IActionResult BackToResidents() =>
         RedirectToAction("Residentes", BaselineModuleDisplay.ProfileController(Request));
+
+    /// <summary>Un envío sobre un residente que ya no se encuentra (traslado o baja): volver a la lista sin decir nada haría creer que se guardó, y lo
+    /// escrito en la pantalla se pierde. Si lo que ha fallado es una lectura, lo dice el aviso general.</summary>
+    private IActionResult NotSavedBackToResidents()
+    {
+        if (!UnreadRedirectNoticeFilter.ReadFailed(HttpContext))
+        {
+            TempData["Error"] = RegistrarEventoFormModel.NoGuardadoSinResidente;
+        }
+        return BackToResidents();
+    }
 
     private static BaselineAreaFormModel FillFromAnswer(Guid residenteId, BaselineArea areaCode, IBaselineAreaAnswer answer, string? observation)
     {

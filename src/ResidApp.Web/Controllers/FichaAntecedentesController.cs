@@ -57,7 +57,7 @@ public sealed class FichaAntecedentesController(
         var loaded = await LoadAsync(form.ResidenteId, ct);
         if (loaded is null)
         {
-            return RedirectToAction("Index", "Home");
+            return NotSaved();
         }
 
         var (activeScope, resident, view) = loaded.Value;
@@ -137,7 +137,7 @@ public sealed class FichaAntecedentesController(
         var loaded = await LoadAsync(form.ResidenteId, ct);
         if (loaded is null)
         {
-            return RedirectToAction("Index", "Home");
+            return NotSaved();
         }
 
         var (activeScope, resident, view) = loaded.Value;
@@ -217,7 +217,7 @@ public sealed class FichaAntecedentesController(
         var loaded = await LoadAsync(form.ResidenteId, ct);
         if (loaded is null)
         {
-            return RedirectToAction("Index", "Home");
+            return NotSaved();
         }
 
         var (activeScope, resident, view) = loaded.Value;
@@ -292,6 +292,17 @@ public sealed class FichaAntecedentesController(
             : await medicine.FindScopeResidentAsync(find, ct);
         var view = await health.ReadAsync(activeScope.ProfileScopeId, centerId, residentId, ct);
         return resident.Ok && resident.Value is not null && view.Ok ? (activeScope, resident.Value, view.Value!) : null;
+    }
+
+    /// <summary>Se pulsó «Guardar» y el residente ya no se encuentra (traslado o baja): irse sin decir nada haría creer que se guardó, y lo escrito en
+    /// la pantalla se pierde. Si lo que ha fallado es una lectura, lo dice el aviso general.</summary>
+    private IActionResult NotSaved()
+    {
+        if (!UnreadRedirectNoticeFilter.ReadFailed(HttpContext))
+        {
+            TempData["ErrorInicio"] = RegistrarEventoFormModel.NoGuardadoSinResidente;
+        }
+        return RedirectToAction("Index", "Home");
     }
 
     private static string RecordController(ActiveProfileScopeCookieValue activeScope) => activeScope.Profile == SystemProfile.Medicina ? "Medicina" : "Enfermeria";

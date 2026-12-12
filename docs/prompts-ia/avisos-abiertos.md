@@ -20,6 +20,14 @@ usuario cuando encajen:
     (`docs/pendientes-cj/correcciones-e-indicaciones-tras-baja-cj.html`). El detalle del episodio sigue ofreciendo «Ir a Indicaciones».
   - Ninguna escritura clínica vuelve a comprobar la unidad concedida al profesional, la asignación del Auxiliar ni sus permisos.
   - `AuthorizationGuard` no lo llama nadie.
+- **Revisión de calidad del bloque anterior (2026-12-12, `qa-revisor-residapp`, por lectura; corregidos solo los envíos del basal y de la ficha que no decían nada):**
+  - Con el residente suspendido, «publicar ya», la correctora y la retirada de un comunicado no comprueban la suspensión; la guía, el manual y el flujo de trabajo dicen que
+    no se emiten comunicados. **Decidir** si se frenan (retirar puede ser protector) o se cambian los textos.
+  - Auxiliar: reenviar un cierre ya guardado tras un traslado dentro de su ámbito daría «clave reutilizada», que no aclara si quedó guardado (el #576 lo arregló solo en eventos).
+  - Corregir un comunicado que ya no está en el ámbito vuelve a la lista sin aviso (Enfermería; Medicina parece igual).
+  - Guardar un área o el Barthel, cancelar o firmar el basal a la vez que una baja podría escribir después de ella (sospecha; ventana muy estrecha).
+  - Sin prueba: registrar la indicación de un fallecido; corregir y rectificar tras traslado o alta; con suspensión, indicación realizada o no realizada, rectificación de Medicina,
+    corrección de comunicado y recorrido urgente. La del registro con la suspensión a medias admite los dos resultados.
 - **El selector de cama no depende de la unidad elegida (2026-12-11):** en el alta, el reingreso y el traslado la lista junta las camas de todas las unidades, también cuando se elige una de Centro de Día; el envío se rechaza al guardar. Filtrarla al cambiar de unidad pide JavaScript en los tres formularios.
 - **«Flujo de trabajo» ofrece una opción que «Nuevo centro» no tiene (2026-12-10):** `wwwroot/flujo-de-trabajo.html` dice que el tipo de servicio puede ser «Residencia y Centro de Día» y el desplegable solo ofrece «Residencia» o «Centro de Día».
 - **Pantallas de Plataforma sin ficha en la Guía (2026-12-10):** `GuiaDerivaTests` solo exige ficha a las acciones POST de Plataforma; una pantalla nueva de solo lectura puede quedarse sin explicar sin que falle ninguna prueba.

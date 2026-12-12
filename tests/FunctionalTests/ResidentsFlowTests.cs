@@ -5373,6 +5373,81 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.DoesNotContain("No se ha guardado", landed);
     }
 
+    [Theory]
+    [InlineData("Enfermeria", "EnfermeriaBasal/CrearBorrador", "traslado")]
+    [InlineData("Enfermeria", "EnfermeriaBasal/CancelarBorrador", "traslado")]
+    [InlineData("Enfermeria", "EnfermeriaBasal/Area", "traslado")]
+    [InlineData("Enfermeria", "EnfermeriaBasal/Barthel", "traslado")]
+    [InlineData("Enfermeria", "FichaAntecedentes/Alergias", "traslado")]
+    [InlineData("Enfermeria", "FichaAntecedentes/Enfermedades", "traslado")]
+    [InlineData("Enfermeria", "FichaAntecedentes/Medicacion", "traslado")]
+    [InlineData("Medicina", "EnfermeriaBasal/Area", "traslado")]
+    [InlineData("Medicina", "FichaAntecedentes/Alergias", "traslado")]
+    [InlineData("Enfermeria", "EnfermeriaBasal/Area", "fallecimiento")]
+    [InlineData("Enfermeria", "FichaAntecedentes/Alergias", "fallecimiento")]
+    [InlineData("Enfermeria", "FichaAntecedentes/Alergias", "lectura")]
+    [InlineData("Enfermeria", "EnfermeriaBasal/Area", "lectura")]
+    public async Task GuardarElBasalOLaFicha_SinPoderCargarYaAlResidente_DiceQueNoSeHaGuardado(string area, string envio, string motivo)
+    {
+        // El formulario se abrió antes del traslado o de la baja. Antes se volvía a la lista (o al Inicio) sin decir nada y lo escrito se perdía.
+        // Con una lectura fallida ya lo decía el aviso general, y tiene que seguir siendo ese.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Guardar Sin Ambito");
+        var subject = area == "Medicina" ? await GrantMedicineAsync(seed) : await GrantNursingAsync(seed);
+        var professional = await LoginAsync(subject);
+        var token = ExtractValue(await professional.GetStringAsync($"/{area}/RegistrarEvento?residenteId={residentId}"), "__RequestVerificationToken");
+
+        if (motivo == "fallecimiento")
+        {
+            await DarDeBajaPorFallecimientoAsync(admin, residentId);
+        }
+        else if (motivo == "traslado")
+        {
+            var destinationId = await GrantUnitAsync(seed, "Planta de destino");
+            var transferPage = await admin.GetStringAsync($"/Administracion/Trasladar?residenteId={residentId}");
+            var transferred = await admin.PostAsync("/Administracion/Trasladar", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractValue(transferPage, "__RequestVerificationToken"), ["Form.ResidenteId"] = residentId,
+                ["Form.UnidadOrigenId"] = ExtractValue(transferPage, "Form.UnidadOrigenId"), ["Form.OperacionId"] = ExtractValue(transferPage, "Form.OperacionId"),
+                ["Form.UnidadDestinoId"] = destinationId.ToString(),
+            }));
+            Assert.Contains("Residente trasladado.", WebUtility.HtmlDecode(await transferred.Content.ReadAsStringAsync()));
+        }
+        else
+        {
+            professional = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            {
+                if (envio.StartsWith("FichaAntecedentes/", StringComparison.Ordinal))
+                {
+                    services.AddScoped(_ => DispatchProxy.Create<IHealthBackgroundRepository, ClinicoFalloDeLecturaPagesTests.FailingPort>());
+                }
+                else
+                {
+                    services.AddScoped(_ => DispatchProxy.Create<IEnfermeriaResidentDirectory, ClinicoFalloDeLecturaPagesTests.FailingPort>());
+                }
+            })).CreateClient();
+            (await SesionTests.PostLoginAsync(professional, subject)).EnsureSuccessStatusCode();
+            token = ExtractValue(await professional.GetStringAsync("/Cuenta"), "__RequestVerificationToken");
+        }
+
+        var prefix = envio.StartsWith("FichaAntecedentes/", StringComparison.Ordinal) ? "Form." : "";
+        var landed = WebUtility.HtmlDecode(await (await professional.PostAsync($"/{envio}", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token, [$"{prefix}ResidenteId"] = residentId,
+        }))).Content.ReadAsStringAsync());
+
+        if (motivo == "lectura")
+        {
+            Assert.Contains(UnreadRedirectNoticeFilter.SendingMessage, landed);
+            Assert.DoesNotContain("que el residente siga entre los tuyos", landed);
+        }
+        else
+        {
+            Assert.Matches("alert-danger[^>]*>\\s*No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos", landed);
+        }
+    }
+
     [Fact]
     public async Task Administracion_CambiaElHorarioDeLosComunicados_ConLaAppEntera()
     {
