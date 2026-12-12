@@ -17,7 +17,6 @@ usuario cuando encajen:
   - Corregir o rectificar tras un traslado o un alta, y confirmar una indicación tras un fallecimiento, la aplicación también lo admite pidiéndolo después
     (reproducido). No hay regla escrita: **decidir si debe permitirse** (si es asistencial, CJ).
   - Ninguna escritura clínica vuelve a comprobar la unidad concedida al profesional, la asignación del Auxiliar ni sus permisos.
-  - Crear un borrador de basal no comprueba estado ni unidad al escribir (por lectura): coincidiendo con un traslado podría quedar en la unidad antigua.
   - `AuthorizationGuard` no lo llama nadie.
 - **El selector de cama no depende de la unidad elegida (2026-12-11):** en el alta, el reingreso y el traslado la lista junta las camas de todas las unidades, también cuando se elige una de Centro de Día; el envío se rechaza al guardar. Filtrarla al cambiar de unidad pide JavaScript en los tres formularios.
 - **«Flujo de trabajo» ofrece una opción que «Nuevo centro» no tiene (2026-12-10):** `wwwroot/flujo-de-trabajo.html` dice que el tipo de servicio puede ser «Residencia y Centro de Día» y el desplegable solo ofrece «Residencia» o «Centro de Día».
