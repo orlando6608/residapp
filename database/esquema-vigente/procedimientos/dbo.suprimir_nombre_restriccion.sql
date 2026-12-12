@@ -1,6 +1,6 @@
 -- Copia de lectura generada por tests/IntegrationTests/EsquemaVigenteTests.cs: no se edita a mano. La fuente de verdad son los scripts de database/scripts/.
 
-/* ---- Suprimir el nombre de un tercero: lo único que puede borrar una fila de restriccion_entrega_nombre ---- */
+/* ---- Suprimir el nombre de un tercero: lo único que puede borrar una fila de restriccion_entrega_nombre. Como en el 0130, y desde el 0131 su línea de auditoría lleva la unidad. ---- */
 
 CREATE PROCEDURE dbo.suprimir_nombre_restriccion
     @centro_id      UNIQUEIDENTIFIER,
@@ -33,8 +33,12 @@ BEGIN
     DELETE FROM dbo.restriccion_entrega_nombre WHERE restriccion_id = @restriccion_id AND centro_id = @centro_id;
 
     -- Constancia solo con identificadores: quién, cuándo y de qué fila; nunca el nombre.
-    INSERT INTO dbo.eventos_auditoria (id, cuenta_id, perfil_activo, centro_id, residente_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en)
-    VALUES (NEWID(), @cuenta_id, N'ADMINISTRACION', @centro_id, @residente_id, N'DELIVERY_RESTRICTION', @restriccion_id, N'DELIVERY_RESTRICTION_ERASE', SYSUTCDATETIME());
+    -- La unidad donde está la persona o, si está de baja, la última que tuvo: la Auditoría limita cada línea a las Administraciones que tienen su unidad, y sin unidad la verían todas (0131).
+    DECLARE @unidad_id UNIQUEIDENTIFIER = (SELECT TOP (1) location.unidad_id FROM dbo.intervalos_ubicacion_residente location WITH (READCOMMITTEDLOCK, INDEX (IX_rli_residente))
+                                            WHERE location.centro_id = @centro_id AND location.residente_id = @residente_id ORDER BY location.vigente_desde DESC);
+
+    INSERT INTO dbo.eventos_auditoria (id, cuenta_id, perfil_activo, centro_id, unidad_id, residente_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en)
+    VALUES (NEWID(), @cuenta_id, N'ADMINISTRACION', @centro_id, @unidad_id, @residente_id, N'DELIVERY_RESTRICTION', @restriccion_id, N'DELIVERY_RESTRICTION_ERASE', SYSUTCDATETIME());
 
     COMMIT TRANSACTION;
 END;

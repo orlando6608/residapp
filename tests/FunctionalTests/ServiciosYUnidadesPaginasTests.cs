@@ -269,6 +269,31 @@ public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : ICl
         Assert.Contains("la asistencia se apaga (queda en la auditoría)", reopened);
     }
 
+    [Fact]
+    public async Task Plataforma_no_corrige_la_ultima_unidad_de_dia_con_el_regreso_a_casa_activado_y_dice_por_que()
+    {
+        var platform = await LoginPlatformAsync();
+        var (centerId, suffix) = await CreateCenterAsync(platform, "CentroDeDia");
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var admin = await LoginAsync($"b2-admin-{suffix}");
+        await PostAsync(admin, "/Regreso/Ajustes", "/Regreso/Ajustes",
+            [new("funcion", "ComoVuelve"), new("version", "0"), new("encender", "true"), new("informada", "true"), new("eipd", "true")]);
+        Guid unitId;
+        using (var connection = await Db.OpenAsync())
+        {
+            unitId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.unidades WHERE centro_id = @centerId AND tipo_de_servicio = N'CENTRO_DE_DIA'", new { centerId });
+        }
+
+        var opened = await platform.GetAsync($"/Plataforma/CorregirTipoUnidad?centroId={centerId}&unidadId={unitId}");
+        Assert.Equal(HttpStatusCode.Redirect, opened.StatusCode);
+        Assert.Contains("El centro tiene activada alguna función de «Regreso a casa»", await GetAsync(platform, opened.Headers.Location!.OriginalString));
+        var sent = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CorregirTipoUnidad",
+            [new("CentroId", centerId.ToString()), new("UnidadId", unitId.ToString()), new("TipoDeServicio", "Residencia"), new("Confirmo", "true")]);
+
+        Assert.Contains("su Administración tiene que desactivarla", sent);
+        Assert.Equal("CENTRO_DE_DIA", await ScalarTypeAsync(unitId));
+    }
+
     private static async Task<string> ScalarTypeAsync(Guid unitId)
     {
         using var connection = await Db.OpenAsync();

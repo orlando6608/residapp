@@ -16,7 +16,9 @@ public class AtajosDeLecturaTests
     // 2026-12-09: +3 (servicios, unidades y corrección de tipo de la ficha de Plataforma, ADR 0020 B2); la vista los distingue de «no hay» y cada uno tiene su prueba funcional con la lectura fallando.
     // 2026-12-09 (B3a): +1 (el horario de comunicados por servicio al volver a mostrar la pantalla tras un error al guardar); la vista lo distingue de «no hay» (data-horario-no-disponible) y la lectura fallando tiene su prueba funcional.
     // 2026-12-10: +2 (el aviso del traslado hacia Centro de Día, en Administración y en Enfermería); la vista lo distingue («No se ha podido comprobar…») y la lectura fallando tiene su prueba funcional.
-    private const int NullShortcuts = 85;
+    // 2026-12-12: +4 (regreso a casa, ADR 0021): la lista de la asistencia y el aviso del traslado hacia la Residencia en Administración y en Enfermería, que dicen que no se ha podido cargar o comprobar y tienen
+    // su prueba funcional con la lectura fallando; y las unidades de día al inactivar una unidad, que sin leerse pide confirmar igual.
+    private const int NullShortcuts = 89;
 
     private static readonly Regex EmptyList = new(@"\.Value\s*\?\?\s*(\[\]|new\b|Array\.Empty|Enumerable\.Empty)", RegexOptions.Compiled);
     private static readonly Regex NullOnFailure = new(@"\bOk\s*\?\s*[\w.!?]+\.Value[\w.!]*\s*:\s*null\b", RegexOptions.Compiled);

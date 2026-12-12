@@ -26,7 +26,7 @@
     "Añadirte unidades a tu ámbito ni marcar a otra cuenta como principal, si no eres la Administración principal del centro."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-29",
+  "revisado": "2026-12-12",
   "fichas": [
     {
       "codigo": "ADM-01",
@@ -112,7 +112,7 @@
         { "texto": "En el inicio, abre **Estructura del centro**. Ves las unidades de tu ámbito, con su estado («Activa» o «Inactiva»), su edificio y planta y cuántos residentes tienen ubicados.", "botones": ["Estructura del centro"] },
         { "texto": "Nueva: pulsa **Nueva unidad**, escribe el «Nombre» y pulsa **Crear unidad**.", "botones": ["Nueva unidad", "Crear unidad"], "campos": ["Nombre"] },
         { "texto": "Renombrar: en su fila, pulsa **Cambiar nombre**, escribe el nombre nuevo y pulsa **Guardar nombre**. El código no cambia.", "botones": ["Cambiar nombre", "Guardar nombre"] },
-        { "texto": "Inactivar o volver a activar: pulsa **Inactivar** (o **Reactivar**) en su fila. En un Centro de Día, si inactivas su última unidad con la asistencia activada, antes se te pide confirmarlo: pulsa **Inactivar y apagar la asistencia** o **Volver sin cambiar nada** (si no se ha podido comprobar el estado de la asistencia, la página lo dice y el botón es **Inactivar la unidad**). Al confirmar, la asistencia del centro se apaga sola: para volver a usarla hay que activarla otra vez en **Asistencia** → **Ajustes**.", "botones": ["Inactivar", "Reactivar", "Inactivar y apagar la asistencia", "Volver sin cambiar nada", "Inactivar la unidad"] }
+        { "texto": "Inactivar o volver a activar: pulsa **Inactivar** (o **Reactivar**) en su fila. En un Centro de Día, si inactivas su última unidad con la asistencia o el regreso a casa activados, antes se te pide confirmarlo: pulsa **Inactivar y apagar la asistencia** (**Inactivar y apagar** si está activado el regreso a casa) o **Volver sin cambiar nada** (si no se ha podido comprobar el estado de la asistencia, la página lo dice y el botón es **Inactivar la unidad**). Al confirmar, la asistencia del centro se apaga sola: para volver a usarla hay que activarla otra vez en **Asistencia** → **Ajustes**.", "botones": ["Inactivar", "Reactivar", "Inactivar y apagar la asistencia", "Inactivar y apagar", "Volver sin cambiar nada", "Inactivar la unidad"] }
       ],
       "despues": [
         { "para": "Administración", "texto": "La unidad nueva queda concedida a tu ámbito, pero a nadie más: después, desde **Usuarios**, se concede a cada perfil (ver ADM-13). Crear o cambiar una unidad no da acceso clínico a nadie." },
@@ -753,7 +753,9 @@
         { "p": "«Revisa el destino: tiene que ser una unidad activa de tu ámbito, con una habitación o plaza disponibles de esa unidad, y algo tiene que cambiar.»", "r": "Elige otra unidad, habitación o plaza, o comprueba que no es la actual." },
         { "p": "«Esa unidad es de Centro de Día, que no tiene habitaciones ni plazas.»", "r": "La unidad de destino es de Centro de Día y elegiste una habitación o plaza. Déjala en «Sin habitación ni plaza» y vuelve a pulsar **Trasladar**." },
         { "p": "«El residente ya no está donde lo veías, esa plaza está ocupada o el traslado ya se hizo.»", "r": "Revisa la ficha y vuelve a intentarlo." },
-        { "p": "En la pantalla de traslado sale «No se han podido cargar las unidades. Vuelve a intentarlo.» o «No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.» y solo está «Cancelar».", "r": "No se ha podido leer: no significa que no haya unidades ni plazas libres. Pulsa «Cancelar» para volver a la ficha y abre de nuevo «Trasladar»." }
+        { "p": "En la pantalla de traslado sale «No se han podido cargar las unidades. Vuelve a intentarlo.» o «No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.» y solo está «Cancelar».", "r": "No se ha podido leer: no significa que no haya unidades ni plazas libres. Pulsa «Cancelar» para volver a la ficha y abre de nuevo «Trasladar»." },
+        {"p": "Sale un aviso de que la persona tiene una restricción de entrega anotada.", "r": "Está en una unidad de Centro de Día y la pasas a una de Residencia, donde la restricción no se ve. No se muestran nombres y no impide el traslado: el centro decide si sigue en vigor (ver ADM-57)."},
+        {"p": "«No se ha podido comprobar si esta persona tiene una restricción de entrega anotada en el Centro de Día.»", "r": "No se ha podido leer: no significa que no la tenga. Vuelve a abrir la pantalla antes de trasladar."}
       ],
       "rutas": ["Administracion/Residente", "Administracion/Trasladar"],
       "mensajes": [
@@ -1862,7 +1864,8 @@
         { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha guardado nada y vuelves al Inicio. No significa que la asistencia esté desactivada: vuelve a intentarlo." },
         { "p": "Veo la tarjeta «Asistencia (solo consulta)».", "r": "Tu centro ya no ofrece Centro de Día pero conserva lo anotado: puedes consultar lo anotado de cada día, pero no anotar, cambiar ni activar nada. Las pautas, la lista de ausencias programadas y la de seguimiento no se pueden consultar ahí, aunque las pautas y las ausencias no se han borrado." },
         { "p": "«No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya nada anotado. Vuelve a abrir el Inicio." },
-        { "p": "«No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya nada anotado, que no haya personas ni que la asistencia esté desactivada. Tampoco salen **Día anterior** ni **Ajustes**. Vuelve a abrir la pantalla." }
+        { "p": "«No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya nada anotado, que no haya personas ni que la asistencia esté desactivada. Tampoco salen **Día anterior** ni **Ajustes**. Vuelve a abrir la pantalla." },
+        {"p": "Nunca activé la asistencia y al abrir **Asistencia** veo la lista en vez de los ajustes.", "r": "Tu centro usa el regreso a casa (ver ADM-56). Para activar la asistencia, pulsa **Ajustes** en esa pantalla."}
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Ajustes"],
       "mensajes": [
@@ -2029,6 +2032,78 @@
         "No se ha podido comprobar el tipo de tu centro, así que no se enseña la ocupación. Vuelve a intentarlo."
       ],
       "manual": { "id": "panel-administracion", "titulo": "Panel de gestión" }
+    },
+    {
+      "codigo": "ADM-56",
+      "pregunta": "¿Cómo activo el regreso a casa (cómo vuelve y restricción de entrega)?",
+      "palabras": ["regreso a casa", "cómo vuelve", "restricción de entrega", "activar", "desactivar", "transporte", "recoger", "centro de día"],
+      "permisos": [],
+      "antes": [
+        "Que tu centro ofrezca **Centro de Día** y tenga al menos una unidad de día activa. No hace falta tener activada la asistencia.",
+        "Que el centro haya **informado** a las personas que acuden, a sus representantes y a sus familias, y que haya revisado su evaluación de impacto y su registro de actividades, o dejado por escrito por qué no hacía falta.",
+        "Para la restricción de entrega, además: que el centro haya decidido por escrito quién puede pedirla y qué documento exige, y que el personal sepa que se registra quién abre la lista."
+      ],
+      "pasos": [
+        {"texto": "En el Inicio, abre la tarjeta **Asistencia** y pulsa **Ajustes del regreso a casa**.", "botones": ["Asistencia", "Ajustes del regreso a casa"]},
+        {"texto": "En **Cómo vuelve**, marca las dos confirmaciones y pulsa **Activar «Cómo vuelve»**.", "botones": ["Activar «Cómo vuelve»"], "campos": ["Antes de activarla, confirma estas dos cosas"]},
+        {"texto": "En **Restricción de entrega**, marca las cuatro confirmaciones y pulsa **Activar la restricción de entrega**. Cada función va por separado: puedes activar solo una.", "botones": ["Activar la restricción de entrega"], "campos": ["Antes de activarla, confirma estas cuatro cosas"]},
+        {"texto": "Para desactivar, pulsa **Desactivar «Cómo vuelve»** o **Desactivar la restricción de entrega**. La restricción pide marcar que lo entiendes: el personal que entrega deja de verla y el centro necesita otro medio. Las dos se apagan solas si inactivas la última unidad de Centro de Día.", "botones": ["Desactivar «Cómo vuelve»", "Desactivar la restricción de entrega"]}
+      ],
+      "despues": [
+        {"para": "Tú", "texto": "Verás «… está activada.». Cada activación y desactivación queda en **Auditoría**. Con la restricción desactivada solo tú puedes abrirla, para retirar anotaciones o borrar nombres."},
+        {"para": "Enfermería", "texto": "Anota cómo vuelve cada persona y las restricciones de entrega."},
+        {"para": "Auxiliar", "texto": "Ve en la lista del día cómo vuelve cada persona y si hay una restricción."}
+      ],
+      "dudas": [
+        {"p": "«Para activarla, el centro necesita al menos una unidad de Centro de Día activa. Reactiva una en Estructura del centro y vuelve a intentarlo.»", "r": "Todas las unidades de día están inactivas. Reactiva una y vuelve a activar la función aquí."},
+        {"p": "¿Puede la familia verlo?", "r": "No: ni la familia, ni Medicina, ni Dirección Clínica."},
+        {"p": "Al abrir los ajustes vuelvo al Inicio con «No se ha podido cargar lo que ibas a abrir».", "r": "No se han podido leer: no significa que las funciones estén desactivadas. Vuelve a intentarlo."}
+      ],
+      "rutas": ["Asistencia/Index", "Regreso/Ajustes"],
+      "mensajes": [
+        "está activada.",
+        "No se ha desactivado: falta confirmar que el personal dejará de ver las restricciones.",
+        "Para activarla, el centro necesita al menos una unidad de Centro de Día activa."
+      ],
+      "manual": {"id": "regreso-a-casa", "titulo": "Regreso a casa (solo Centro de Día)"},
+      "flujo": {"id": "asistencia", "titulo": "Asistencia del Centro de Día"}
+    },
+    {
+      "codigo": "ADM-57",
+      "pregunta": "¿Cómo anoto cómo vuelve una persona y quién no puede llevársela, y cómo retiro o borro una restricción?",
+      "palabras": ["regreso a casa", "cómo vuelve", "restricción de entrega", "no puede llevársela", "retirar", "borrar nombre", "se va solo"],
+      "permisos": [],
+      "antes": [
+        "Que la función esté activada (ver ADM-56) y que la persona esté **ahora** en una unidad de Centro de Día de tu ámbito.",
+        "Para una restricción: que conste por escrito que la pide la propia persona o su representante legal, o que lo diga una resolución."
+      ],
+      "pasos": [
+        {"texto": "En el Inicio, abre la tarjeta **Asistencia** y, junto a la persona, pulsa **Regreso a casa** (o **Ver quién no puede llevársela**, si ya tiene una restricción).", "botones": ["Asistencia", "Regreso a casa", "Ver quién no puede llevársela"]},
+        {"texto": "Para cómo vuelve, elige una opción y pulsa **Guardar**. Si eliges «Se va sin acompañante», marca que consta por escrito la autorización.", "botones": ["Guardar"], "campos": ["Cómo vuelve a casa"]},
+        {"texto": "Para una restricción, escribe solo el nombre y los apellidos, marca que consta por escrito y pulsa **Anotar restricción**. Máximo 5 por persona.", "botones": ["Anotar restricción"], "campos": ["Nombre y apellidos de quien no puede llevársela"]},
+        {"texto": "Para quitarla, abre **Retirar o borrar**. **Retirar** la quita de las pantallas y deja el nombre guardado sin verse: desde aquí ya no podrás borrarlo. **Retirar y borrar el nombre** además lo borra. **Borrar solo el nombre** la deja anotada sin nombre. Para borrar, marca antes la casilla.", "botones": ["Retirar o borrar", "Retirar", "Retirar y borrar el nombre", "Borrar solo el nombre"]}
+      ],
+      "despues": [
+        {"para": "Tú", "texto": "Verás «Restricción de entrega anotada.», «Restricción retirada.» o «Nombre borrado. La restricción sigue anotada, sin nombre.». En **Auditoría** queda quién abrió, anotó, retiró o borró, sin nombres de terceros."},
+        {"para": "Auxiliar", "texto": "Ve «Restricción de entrega» en la lista del día y los nombres al abrir a la persona. Si hay una sin nombre, consulta contigo antes de entregar."}
+      ],
+      "dudas": [
+        {"p": "La persona anotada pide que borre su nombre.", "r": "No lo borres: avisa a la Dirección o al delegado de protección de datos, que decide."},
+        {"p": "Quiero borrar el nombre de una anotación que ya retiré.", "r": "Desde la aplicación no se puede: pídelo a quien la mantiene."},
+        {"p": "«No se ha borrado nada: falta marcar la confirmación.»", "r": "Marca «Se anotó por error, o lo ha decidido la Dirección o el delegado de protección de datos.» y vuelve a pulsar."},
+        {"p": "«No se ha podido cargar cómo vuelve cada persona ni las restricciones de entrega.»", "r": "No se ha podido leer: no significa que no haya nada anotado. Vuelve a intentarlo y no entregues sin comprobarlo."}
+      ],
+      "rutas": ["Asistencia/Index", "Regreso/Persona", "Regreso/Fijar", "Regreso/Anotar", "Regreso/Retirar", "Regreso/BorrarNombre"],
+      "mensajes": [
+        "Guardado cómo vuelve a casa.",
+        "Restricción de entrega anotada.",
+        "Restricción retirada y nombre borrado.",
+        "Nombre borrado. La restricción sigue anotada, sin nombre.",
+        "No se ha borrado nada: falta marcar la confirmación.",
+        "No se ha podido cargar cómo vuelve cada persona ni las restricciones de entrega."
+      ],
+      "manual": {"id": "regreso-a-casa", "titulo": "Regreso a casa (solo Centro de Día)"},
+      "flujo": {"id": "asistencia", "titulo": "Asistencia del Centro de Día"}
     }
   ]
 }

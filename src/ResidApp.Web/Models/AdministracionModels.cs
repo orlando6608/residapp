@@ -462,7 +462,22 @@ public sealed class RenameUnitFormModel
 public sealed record RenameUnitViewModel(StructureUnit Unit, RenameUnitFormModel Form);
 
 /// <summary>Confirmar la inactivación de la última unidad de Centro de Día con la asistencia encendida (ADR 0020, punto 12). <paramref name="Name"/> es null si no se ha podido leer.</summary>
-public sealed record LastDayUnitViewModel(Guid UnitId, string? Name, bool StateUnread);
+public sealed record LastDayUnitViewModel(Guid UnitId, string? Name)
+{
+    /// <summary>No se ha podido leer si la asistencia o el regreso a casa están encendidos.</summary>
+    public bool AttendanceUnread { get; init; }
+
+    public bool ReturnHomeUnread { get; init; }
+
+    public bool StateUnread => AttendanceUnread || ReturnHomeUnread;
+
+    /// <summary>Lo que está encendido y se apagará, de lo que se ha podido leer.</summary>
+    public bool Attendance { get; init; }
+
+    public bool HowReturns { get; init; }
+
+    public bool Restriction { get; init; }
+}
 
 public sealed record NewUnitViewModel(NewUnitFormModel Form);
 

@@ -32,6 +32,17 @@ public sealed record TransferResidentViewModel(
     IReadOnlyList<LocationOption>? Locations, ResidApp.Domain.Platform.CenterServiceType? Service = null,
     IReadOnlyDictionary<Guid, ResidApp.Domain.Platform.CenterServiceType>? UnitServices = null, bool? KeepsDayRecords = null)
 {
+    /// <summary>Solo se lee de quien está en una unidad de Centro de Día: tiene una restricción de entrega anotada (ADR 0021, punto 7). Null: no se ha podido comprobar.</summary>
+    public bool? HasDeliveryRestriction { get; init; } = false;
+
+    /// <summary>El aviso al pasar a la Residencia: solo el hecho, sin nombres. Nulo si no hay nada que avisar.</summary>
+    public string? RestrictionNotice => HasDeliveryRestriction switch
+    {
+        true => "Esta persona tiene una restricción de entrega anotada en el Centro de Día. La aplicación no la muestra en la Residencia: el centro debe decidir si sigue en vigor.",
+        null => "No se ha podido comprobar si esta persona tiene una restricción de entrega anotada en el Centro de Día. Vuelve a intentarlo antes de trasladarla.",
+        _ => null,
+    };
+
     /// <summary>Está en la Residencia y puede pasar a una unidad de día: solo entonces se lee KeepsDayRecords, y su null es «no se ha podido comprobar».</summary>
     public bool MayEnterDayUnit =>
         Service == ResidApp.Domain.Platform.CenterServiceType.Residencia

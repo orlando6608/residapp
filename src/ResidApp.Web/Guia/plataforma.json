@@ -36,7 +36,7 @@
     "Entregarte una invitación a ti ni suspender tu propia cuenta."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-12-10",
+  "revisado": "2026-12-12",
   "fichas": [
     {
       "codigo": "PLA-01",
@@ -495,7 +495,8 @@
         { "p": "«El centro tiene habitaciones activas, y un Centro de Día no tiene habitaciones: antes de corregirlo, la Administración del centro tiene que desactivarlas.»", "r": "Solo pasa al corregir de Residencia a Centro de Día. No se ha cambiado nada. Pide a la Administración del centro que inactive las habitaciones (en «Habitaciones y plazas» de cada unidad, botón «Inactivar»); después vuelve a pulsar «Cambiar a Centro de Día»." },
         { "p": "«El centro ya tiene ese tipo de servicio, o alguien lo ha cambiado mientras tanto: vuelve a cargar la pantalla.»", "r": "Recarga la ficha del centro: verás el tipo actual y su constancia." },
         { "p": "«Marca la casilla para confirmar la corrección del tipo de servicio.»", "r": "Falta la casilla de confirmación: márcala y vuelve a pulsar el botón." },
-        { "p": "En «Servicios del centro» solo sale «No se ha podido cargar el tipo de servicio. Vuelve a intentarlo.», sin «Tipo actual» ni «Constancia del tipo de servicio».", "r": "No se ha podido leer, así que ahora no se puede corregir: no significa que no haya constancia. Vuelve a abrir la ficha del centro." }
+        { "p": "En «Servicios del centro» solo sale «No se ha podido cargar el tipo de servicio. Vuelve a intentarlo.», sin «Tipo actual» ni «Constancia del tipo de servicio».", "r": "No se ha podido leer, así que ahora no se puede corregir: no significa que no haya constancia. Vuelve a abrir la ficha del centro." },
+        {"p": "Sale «El centro tiene activada alguna función de «Regreso a casa»…» y no se corrige.", "r": "Dejaría al centro sin unidades de Centro de Día con el regreso a casa activado. Su Administración tiene que desactivarlo antes."}
       ],
       "rutas": ["Plataforma/Centro", "Plataforma/CorregirTipoServicio"],
       "mensajes": [
@@ -645,7 +646,8 @@
         { "p": "«Esta unidad tiene habitaciones activas y un Centro de Día no tiene habitaciones…».", "r": "Pide a la Administración del centro que desactive las habitaciones de la unidad y vuelve a abrir «Corregir tipo…»." },
         { "p": "«La unidad no existe en este centro, o falta su nombre o su código: vuelve a cargar la pantalla.»", "r": "Vuelve a la ficha del centro y entra desde la lista de «Unidades»." },
         { "p": "«No se ha podido cargar la unidad. Vuelve a intentarlo.»", "r": "No se ha podido leer si se puede corregir, así que no se ofrece el formulario. Vuelve a pulsar **Corregir tipo…**." },
-        { "p": "No sale **Corregir tipo…** en ninguna unidad.", "r": "El centro ofrece un solo servicio: el tipo se corrige en el centro entero (PLA-13)." }
+        { "p": "No sale **Corregir tipo…** en ninguna unidad.", "r": "El centro ofrece un solo servicio: el tipo se corrige en el centro entero (PLA-13)." },
+        {"p": "Sale «El centro tiene activada alguna función de «Regreso a casa»…» y no se corrige.", "r": "Dejaría al centro sin unidades de Centro de Día con el regreso a casa activado. Su Administración tiene que desactivarlo antes."}
       ],
       "rutas": ["Plataforma/Centro", "Plataforma/CorregirTipoUnidad"],
       "mensajes": [

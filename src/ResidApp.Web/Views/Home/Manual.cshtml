@@ -88,6 +88,7 @@
             <a class="list-group-item list-group-item-action" href="#citas-administracion">Citas con la familia (Administración)</a>
             <a class="list-group-item list-group-item-action" href="#citas-externas">Citas externas de los residentes</a>
             <a class="list-group-item list-group-item-action" href="#asistencia">Asistencia (solo Centro de Día)</a>
+            <a class="list-group-item list-group-item-action" href="#regreso-a-casa">Regreso a casa (solo Centro de Día)</a>
             <a class="list-group-item list-group-item-action" href="#portal-familiar">Portal Familiar</a>
             <a class="list-group-item list-group-item-action" href="#glosario">Glosario</a>
             <a class="list-group-item list-group-item-action" href="#proximamente">Próximamente</a>
@@ -482,7 +483,7 @@
         abiertos del residente pasan a la unidad de destino y la unidad de origen deja de verlos; los episodios ya cerrados no
         cambian (la unidad de destino puede pedirlos con un motivo, ver «Historial y línea temporal del residente»). Si cambia de unidad y tenía un borrador de basal a medias, el borrador se cancela y el basal se rehace en la unidad
         de destino. El traslado queda en el historial de ubicación de la ficha y en la auditoría, y un reenvío del formulario no lo
-        repite. Si la unidad de destino es de otro servicio que la de origen (de Residencia a Centro de Día o al revés), al elegirla sale un aviso que explica qué cambia; es solo informativo, no impide el traslado, y desaparece o cambia si eliges otra unidad. Al pasar a un <strong>Centro de Día</strong> el aviso empieza con «La unidad de destino es de Centro de Día. La persona pasa a contar en «Asistencia» (si el centro la tiene activada)» y sigue según la persona. Si no ha pasado ningún día completo fuera del Centro de Día: «Como no ha pasado ningún día completo fuera del Centro de Día, siguen valiendo la pauta y las ausencias programadas que tenía; si no tenía pauta, aparece en «Sin pauta» hasta que se anote.». Si ha pasado días completos fuera o nunca estuvo: «aparece en «Sin pauta» hasta que se anote su pauta; una pauta anterior no vuelve a valer.». Si ResidApp no puede leerlo, sale en amarillo: «No se ha podido comprobar si siguen valiendo su pauta y sus ausencias programadas anteriores. Vuelve a intentarlo.», que no significa que hayan dejado de valer ni impide el traslado. En los tres casos termina con «Deja de tener habitación y plaza, y sus comunicados a la familia salen con el horario del Centro de Día.». Al pasar a una <strong>Residencia</strong> dice: «La unidad de destino es de Residencia. Su pauta y sus ausencias programadas dejan de contar en «Asistencia» (no se borran). Puedes elegir habitación o plaza; si no, queda en «Ubicación pendiente». Sus comunicados a la familia salen con el horario de la Residencia.». Lo hace Administración. Enfermería también puede, desde su ficha del residente (botón <strong>Trasladar</strong>), si Administración le ha
+        repite. Si la persona está en un Centro de Día, tiene una <a href="#regreso-a-casa">restricción de entrega</a> anotada y se elige una unidad de Residencia, un aviso lo dice (sin nombres); si no se ha podido comprobar, también se dice. Si la unidad de destino es de otro servicio que la de origen (de Residencia a Centro de Día o al revés), al elegirla sale un aviso que explica qué cambia; es solo informativo, no impide el traslado, y desaparece o cambia si eliges otra unidad. Al pasar a un <strong>Centro de Día</strong> el aviso empieza con «La unidad de destino es de Centro de Día. La persona pasa a contar en «Asistencia» (si el centro la tiene activada)» y sigue según la persona. Si no ha pasado ningún día completo fuera del Centro de Día: «Como no ha pasado ningún día completo fuera del Centro de Día, siguen valiendo la pauta y las ausencias programadas que tenía; si no tenía pauta, aparece en «Sin pauta» hasta que se anote.». Si ha pasado días completos fuera o nunca estuvo: «aparece en «Sin pauta» hasta que se anote su pauta; una pauta anterior no vuelve a valer.». Si ResidApp no puede leerlo, sale en amarillo: «No se ha podido comprobar si siguen valiendo su pauta y sus ausencias programadas anteriores. Vuelve a intentarlo.», que no significa que hayan dejado de valer ni impide el traslado. En los tres casos termina con «Deja de tener habitación y plaza, y sus comunicados a la familia salen con el horario del Centro de Día.». Al pasar a una <strong>Residencia</strong> dice: «La unidad de destino es de Residencia. Su pauta y sus ausencias programadas dejan de contar en «Asistencia» (no se borran). Puedes elegir habitación o plaza; si no, queda en «Ubicación pendiente». Sus comunicados a la familia salen con el horario de la Residencia.». Lo hace Administración. Enfermería también puede, desde su ficha del residente (botón <strong>Trasladar</strong>), si Administración le ha
         concedido el permiso «Trasladar a un residente de unidad, habitación o plaza» (viene apagado): con él, la unidad de origen y la de destino tienen
         que estar en el ámbito de su cuenta, y el permiso no da baja, suspensión ni corrección de identidad. Si el traslado cambia de unidad y había un
         borrador de basal a medias, se cancela aunque lo hubiera creado otra persona (por ejemplo Medicina), y quien lo creó, si sigue viendo al residente, ve en su ficha un
@@ -915,7 +916,7 @@
         a sus representantes y a sus familias, e informará a quien se incorpore después antes de anotar su asistencia, y que ha revisado con esta función su evaluación de impacto en protección de datos y su registro de actividades de tratamiento, o ha dejado por escrito por qué no hacía falta).
         Queda guardado quién la activa y cuándo. Para desactivarla no hace falta confirmar nada: lo ya anotado no se borra y se sigue pudiendo consultar. También se apaga sola si se inactiva la última unidad de Centro de Día del centro (antes se pide confirmarlo);
         para volver a usarla hay que activarla otra vez, con las dos confirmaciones. Mientras no se haya activado nunca, Administración
-        al abrir <strong>Asistencia</strong> llega directa a los ajustes, y el resto ve un aviso de que no está activada. La familia no ve nada de esta función.
+        al abrir <strong>Asistencia</strong> llega directa a los ajustes (salvo que el centro use el <a href="#regreso-a-casa">regreso a casa</a>: entonces ve la lista), y el resto ve un aviso de que no está activada. La familia no ve nada de esta función.
     </p>
     <p>
         <strong>Anotar.</strong> Auxiliar, Enfermería y Medicina, en la tarjeta o el botón <strong>Asistencia</strong> de su Inicio (el Auxiliar, «Asistencia de hoy» en «Mis residentes»), ven la lista del día con las personas de sus unidades.
@@ -961,11 +962,60 @@
     <p>
         <strong>Asistencia (solo consulta).</strong> Si Plataforma da de baja el servicio de Centro de Día de un centro que había llegado a activar la asistencia, Administración, Enfermería y Medicina tienen en su Inicio la tarjeta
         <strong>Asistencia (solo consulta)</strong>: «El centro ya no ofrece Centro de Día. Lo anotado se puede consultar; ya no se anota nada.». Al abrirla se ve, día a día, lo que quedó anotado, y la pantalla avisa: <strong>El centro ya no ofrece Centro de Día: esta asistencia es solo de consulta. Puedes ver lo que quedó anotado, pero no anotar ni cambiar nada. Aquí no se pueden consultar las pautas, la lista de ausencias programadas ni la de seguimiento; las pautas y las ausencias no se han borrado.</strong>
-        No salen <strong>Ajustes</strong>, los botones de anotar, <strong>Ausencias programadas</strong>, <strong>Lista de seguimiento</strong> ni <strong>Ver su pauta</strong>; si se escribe a mano la dirección de una pauta, de las ausencias o del seguimiento, la pantalla <strong>No disponible en solo consulta</strong> lo dice; la de Ajustes devuelve a la lista del día. No se puede registrar ni cambiar nada. En la lista de un día se sigue viendo a quien tenía una ausencia programada. El Auxiliar no tiene esta tarjeta. Si ResidApp no puede comprobarlo, en el lugar de la tarjeta dice <strong>No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo.</strong> No significa que no haya nada anotado.
+        No salen <strong>Ajustes</strong>, los botones de anotar, <strong>Ausencias programadas</strong>, <strong>Lista de seguimiento</strong> ni <strong>Ver su pauta</strong>; si se escribe a mano la dirección de una pauta, de las ausencias o del seguimiento, la pantalla <strong>No disponible en solo consulta</strong> lo dice; la de Ajustes devuelve a la lista del día. No se puede registrar ni cambiar nada. En la lista de un día se sigue viendo a quien tenía una ausencia programada. El Auxiliar no tiene esta tarjeta. En solo consulta no se ve nada del <a href="#regreso-a-casa">regreso a casa</a>. Si ResidApp no puede comprobarlo, en el lugar de la tarjeta dice <strong>No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo.</strong> No significa que no haya nada anotado.
         Si el centro vuelve a ofrecer Centro de Día, la asistencia vuelve apagada, con lo anotado a la vista, hasta que Administración la active de nuevo.
     </p>
     <p>
         <strong>Valores sin validar.</strong> Los 7 días de corrección, las 80 letras de la nota, los 90 días de una ausencia y qué perfil ve el motivo son propuestos y los confirmará CJ antes de usar la función con datos reales.
+    </p>
+</section>
+
+<section id="regreso-a-casa" class="mb-4">
+    <h2 class="h5">
+        Regreso a casa (solo Centro de Día)
+        <span class="badge text-bg-secondary align-middle">Perfil: Administración, Enfermería y Auxiliar</span>
+    </h2>
+    <p>
+        Son dos funciones <strong>independientes</strong>, que tampoco dependen de la asistencia: <strong>Cómo vuelve</strong> a casa cada persona (con el transporte del centro, con una empresa de transporte, con su familia o se va sin acompañante) y la
+        <strong>Restricción de entrega</strong>: el nombre de quien no puede llevársela. Medicina, Dirección Clínica, Plataforma y la familia no ven nada de esto.
+    </p>
+    <p>
+        <strong>Activarlas.</strong> Vienen apagadas. Solo Administración las activa, en <strong>Asistencia</strong> → <strong>Ajustes del regreso a casa</strong>. <strong>Cómo vuelve</strong> pide dos confirmaciones (el centro ha informado a las personas que acuden,
+        a sus representantes y a sus familias, y ha revisado su evaluación de impacto y su registro de actividades, o ha dejado por escrito por qué no hacía falta). <strong>Restricción de entrega</strong> pide cuatro: que ha informado a las personas, a sus representantes y a sus familias,
+        que ha decidido por escrito quién puede pedir una restricción y qué documento exige, lo de la evaluación de impacto y que el personal sabe que se registra quién abre la lista. Hace falta al menos una unidad de Centro de Día activa.
+        Al desactivar <strong>Cómo vuelve</strong>, lo anotado se sigue viendo y no se puede cambiar. Al desactivar la <strong>Restricción de entrega</strong> se pide marcar que se entiende la consecuencia: el personal que entrega deja de verlas
+        y solo Administración puede abrirlas, para retirarlas o borrar nombres; el centro debe tener otro medio. Las dos se apagan solas si se inactiva la última unidad de Centro de Día.
+    </p>
+    <p>
+        <strong>En la lista del día.</strong> Si el centro nunca ha activado la asistencia, la lista lo dice: <strong>La asistencia no está activada en este centro: la lista se muestra para el regreso a casa.</strong> En <strong>Asistencia</strong>, junto a cada persona, sale <strong>Vuelve:</strong> y el medio («no consta» si no se ha anotado, que no significa que se vaya sin acompañante) y, si la hay, la etiqueta
+        <strong>Restricción de entrega</strong>. Los nombres no salen en la lista: se ven al abrir a la persona, con <strong>Ver quién no puede llevársela</strong> o <strong>Regreso a casa</strong>. Solo la lista de hoy lo muestra.
+    </p>
+    <p>
+        <strong>Cómo vuelve.</strong> Lo anotan Administración y Enfermería y lo ve también el Auxiliar. Para <strong>Se va sin acompañante</strong> hay que marcar que consta por escrito la autorización de la persona o de su representante.
+        Vale mientras la persona sigue en el Centro de Día: si pasa a la Residencia y vuelve, hay que anotarlo otra vez.
+    </p>
+    <p>
+        <strong>Anotar una restricción.</strong> Administración y Enfermería. Se escribe solo el nombre y los apellidos (de 2 a 60 caracteres, sin cifras), sin motivo, parentesco, teléfono ni DNI, y se marca que consta por escrito que lo pide la propia persona o su representante legal,
+        o que lo dice una resolución. Como máximo 5 por persona. Si quien viene coincide con un nombre de la lista, <strong>no se entrega</strong> y se avisa a Administración o a Enfermería; un nombre igual no prueba que sea la misma persona. La aplicación no comprueba la identidad de nadie.
+        El texto <strong>Sin restricciones anotadas en la aplicación.</strong> no significa que no las haya.
+    </p>
+    <p>
+        <strong>Retirar o borrar (solo Administración).</strong> En <strong>Retirar o borrar</strong>: <strong>Retirar</strong> quita la anotación de todas las pantallas y el nombre queda guardado sin verse (desde la aplicación ya no se puede borrar después);
+        <strong>Retirar y borrar el nombre</strong> además lo borra; <strong>Borrar solo el nombre</strong> deja la restricción anotada como «Nombre borrado», y en ese caso hay que consultar a Administración antes de entregar. Para borrar hay que marcar que se anotó por error o que lo ha decidido la Dirección
+        o el delegado de protección de datos; si quien está anotado pide que se borre, decide antes el centro. Borrar no se puede deshacer.
+    </p>
+    <p>
+        <strong>Si algo no se puede leer.</strong> La pantalla dice <strong>No se ha podido cargar cómo vuelve cada persona ni las restricciones de entrega. Vuelve a intentarlo. Hasta que se cargue, consulta con Administración antes de entregar.</strong> y no ofrece anotar ni cambiar.
+        Si no se puede abrir la lista de la asistencia, avisa de que sin ella tampoco se muestran las restricciones.
+    </p>
+    <p>
+        <strong>Traslado a la Residencia.</strong> «Cómo vuelve» deja de contar. La restricción no caduca, pero en la Residencia nadie la ve: el formulario de traslado avisa, sin nombres, de que la persona tiene una (también con la función desactivada) para que el centro decida qué hacer.
+    </p>
+    <p>
+        <strong>Registro y límites.</strong> Queda registrado quién activa cada función y quién abre, anota, retira o borra una restricción, sin ningún nombre de terceros; Administración lo ve en la <a href="#auditoria-administracion">Auditoría</a>. Los nombres no se imprimen ni se exportan. No es un aviso de seguridad.
+    </p>
+    <p>
+        <strong>Valores sin validar.</strong> El máximo de 5 nombres, quién ve y anota cada cosa y que una ambulancia o un taxi cuenten como «empresa de transporte» son propuestos y los confirmará CJ antes de usar la función con datos reales.
     </p>
 </section>
 
@@ -1092,10 +1142,10 @@
         <strong>Cambiar nombre</strong> renombra la unidad sin tocar las ubicaciones anteriores. <strong>Inactivar</strong>
         retira la unidad del alta de residentes y de la gestión de usuarios; no se puede inactivar mientras tenga residentes
         ubicados, y <strong>Reactivar</strong> la devuelve. Si la unidad es de un servicio que el centro ya no ofrece (Plataforma lo dio de baja a petición del centro), no se puede reactivar y
-        la pantalla dice <strong>El centro ya no ofrece el servicio de esta unidad: no se puede reactivar.</strong> En un Centro de Día, si inactivas su última unidad con la asistencia activada, antes se te pide confirmarlo en una página aparte
-        (<strong>Inactivar y apagar la asistencia</strong> o <strong>Volver sin cambiar nada</strong>; si no se ha podido comprobar el estado de la asistencia, la página lo dice y el botón es
-        <strong>Inactivar la unidad</strong>) y, al confirmar, la asistencia del centro se apaga sola: para volver a usarla hay que activarla otra vez en
-        <strong>Asistencia</strong> → <strong>Ajustes</strong>, con las dos confirmaciones. Una unidad no se borra. Todo cambio queda en la auditoría. Crear o
+        la pantalla dice <strong>El centro ya no ofrece el servicio de esta unidad: no se puede reactivar.</strong> En un Centro de Día, si inactivas su última unidad con la asistencia o el <a href="#regreso-a-casa">regreso a casa</a> activados, antes se te pide confirmarlo en una página aparte
+        (<strong>Inactivar y apagar la asistencia</strong>, o <strong>Inactivar y apagar</strong> si está activado el regreso a casa, o <strong>Volver sin cambiar nada</strong>; si no se ha podido comprobar su estado, la página lo dice y el botón es
+        <strong>Inactivar la unidad</strong>) y, al confirmar, se apagan solos: para volver a usarlos hay que activarlos otra vez en
+        <strong>Asistencia</strong>, cada uno en sus ajustes y con sus confirmaciones. Una unidad no se borra. Todo cambio queda en la auditoría. Crear o
         cambiar una unidad no da acceso clínico a nadie.
     </p>
     <p>
@@ -1186,7 +1236,7 @@
     </h2>
     <p>
         <strong>Auditoría</strong> lista, del más reciente al más antiguo, lo que se ha hecho en tu ámbito con cuentas, perfiles y
-        permisos, estructura (centro, unidades, edificios, plantas, habitaciones y plazas, y en un Centro de Día también cuándo se activó o se desactivó la asistencia, incluido el apagado al inactivar la última unidad), residentes (alta, corrección de identidad, foto puesta o quitada, traslado, baja, reactivación, suspensión y reanudación),
+        permisos, estructura (centro, unidades, edificios, plantas, habitaciones y plazas, y en un Centro de Día también cuándo se activó o se desactivó la asistencia o el regreso a casa, incluido el apagado al inactivar la última unidad), restricciones de entrega (quién las abrió, anotó, retiró o borró un nombre, sin ningún nombre de terceros), residentes (alta, corrección de identidad, foto puesta o quitada, traslado, baja, reactivación, suspensión y reanudación),
         familias (familiares, autorizaciones, contactos urgentes, anonimización de un familiar —sin ningún dato de la persona— y comunicados publicados antes de su hora), citas, consultas de Dirección Clínica, turnos y equipos (turnos, equipos y sus miembros, y planificación), importación y exportación de datos (cada importación, exportación y plantilla guardada, sin sus datos) y organigrama y cargos (quién cambió qué cargo y cuándo, sin los nombres de las personas). Cada fila dice cuándo, qué acción, quién la hizo y con qué perfil (lo que hizo el equipo de ResidApp sale como <strong>Plataforma</strong>, sin el nombre de la persona), y cuando consta, la cuenta afectada, la
         unidad y el residente. Lo que Plataforma hace a petición del centro (añadir o dar de baja un servicio, crear una unidad) sale además con el servicio y con la <strong>Petición</strong>, su referencia (por ejemplo «RESIDENCIA-0001»), con las acciones «Servicio añadido por petición del centro», «Servicio dado de baja por petición del centro» y, al corregir el tipo de una unidad, «Tipo de servicio de una unidad corregido». Los eventos de una unidad solo salen si la unidad está concedida a tu ámbito.
     </p>
@@ -1375,7 +1425,7 @@
         Solo Plataforma puede corregir un error de alta de un centro de <strong>un solo servicio</strong>, y solo mientras el centro no tenga ninguna persona dada de alta (ni residentes, de cualquier estado, ni familiares). Se hace en el detalle del centro,
         en <strong>Servicios y unidades</strong>, apartado <strong>Servicios del centro</strong>: ves el «Tipo actual» y la «Constancia del tipo de servicio» (el alta y, si la hay, la corrección) y, en <strong>Corregir un error de alta</strong>,
         marcas «Confirmo que el centro es de tipo «…» y que se eligió mal al darlo de alta.» y pulsas <strong>Cambiar a</strong> el otro tipo. Si el centro ya tiene personas, la pantalla lo dice y no ofrece el cambio: hay que crear un centro nuevo.
-        Para pasar de Residencia a Centro de Día, además, el centro no puede tener <strong>habitaciones activas</strong>: si las tiene, el cambio se rechaza con «El centro tiene habitaciones activas, y un Centro de Día no tiene habitaciones: antes de corregirlo, la Administración del centro tiene que desactivarlas.». La Administración las inactiva en «Habitaciones y plazas» y Plataforma vuelve a intentar la corrección.
+        Para pasar de Residencia a Centro de Día, además, el centro no puede tener <strong>habitaciones activas</strong>: si las tiene, el cambio se rechaza con «El centro tiene habitaciones activas, y un Centro de Día no tiene habitaciones: antes de corregirlo, la Administración del centro tiene que desactivarlas.». La Administración las inactiva en «Habitaciones y plazas» y Plataforma vuelve a intentar la corrección. Para pasar de Centro de Día a Residencia, el centro no puede tener activada ninguna función de <a href="#regreso-a-casa">regreso a casa</a>: la corrección se rechaza hasta que su Administración la desactive.
         La Administración no puede cambiarlo; en su Auditoría aparece «Tipo de servicio del centro corregido». El tipo se ve como una etiqueta de texto junto al nombre del centro (cabecera, menú del ámbito, alta de residente, Dirección); si el centro ofrece los dos servicios, la etiqueta es «Residencia y Centro de Día», también en las listas de Plataforma y en las hojas de invitación y de vinculación. En un Centro de Día, además, no hay habitaciones ni camas: desaparecen el botón «Habitaciones y plazas» y la «ubicación pendiente», y la ubicación de un residente muestra solo la unidad (y la plaza, si consta). Algunos textos hablan del centro de día en lugar de la residencia («Citas fuera del centro» del Portal Familiar, las casillas de «Ajustes para la familia») y no mencionan habitaciones ni plazas (formulario de traslado, historial de ubicación del residente). En un centro con los dos servicios, lo que habla de una persona (la cabecera «Unidad» o «Unidad (y habitación o plaza)» de su ficha, el traslado, el historial de ubicación) sigue el servicio de su unidad, y lo que habla del centro entero dice «el centro» y «fuera del centro». Al corregir el tipo, el horario de los comunicados a la familia pasa al sugerido del tipo nuevo (19:00 y 60 minutos de margen en una Residencia, 17:30 y 30 minutos en un Centro de Día, y resumen semanal) solo si la Administración del centro <strong>no lo ha cambiado nunca</strong>; ese paso no figura en el «Historial de cambios». Si lo cambió alguna vez, no se toca, aunque haya vuelto a esos valores. Si ResidApp no puede leer el tipo de servicio, el apartado <strong>Servicios del centro</strong> solo dice <strong>No se ha podido cargar el tipo de servicio. Vuelve a intentarlo.</strong>: no salen «Tipo actual», <strong>Corregir un error de alta</strong> ni la «Constancia del tipo de servicio».
     </p>
     <p>
@@ -1386,7 +1436,7 @@
         <strong>Dar de baja el servicio de</strong> Residencia o de Centro de Día no está disponible si es el único servicio del centro (el motivo aparece como «No se puede dar de baja: …») ni si tiene unidades activas, que la Administración tiene que desactivar antes. Si se da de baja el Centro de Día y su asistencia llegó a activarse, queda en solo consulta (ver «Asistencia»).
         <strong>Crear una unidad</strong> (solo con dos servicios) pide el nombre y el servicio: el código no se escribe, se deriva del nombre. Pulsar dos veces no crea otra unidad. La unidad nueva no se concede a nadie:
         la Administración principal del centro la añade a sus unidades, y si el centro no tiene Administración principal la pantalla lo avisa. <strong>Corregir tipo…</strong> abre una página aparte para esa unidad: solo es posible si nunca ha tenido personas
-        y, para pasar a Centro de Día, si no tiene habitaciones activas; si no, la página lo dice y no ofrece el cambio. La <strong>Constancia de lo que firma Plataforma</strong> lista lo añadido, dado de baja, creado y corregido, con su referencia.
+        y, para pasar a Centro de Día, si no tiene habitaciones activas; si no, la página lo dice y no ofrece el cambio. Tampoco se puede corregir la última unidad de Centro de Día activa con el regreso a casa activado: vuelve a la ficha del centro diciendo que su Administración tiene que desactivarlo antes. La <strong>Constancia de lo que firma Plataforma</strong> lista lo añadido, dado de baja, creado y corregido, con su referencia.
         Cada parte (servicios, unidades, constancia) avisa por separado si no se ha podido leer («No se han podido cargar los servicios del centro. Vuelve a intentarlo.», «…las unidades del centro…», «…la constancia de servicios y unidades…»)
         y entonces no ofrece sus acciones.
     </p>

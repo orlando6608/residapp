@@ -61,6 +61,10 @@
                                 var unread = destination == ResidApp.Domain.Platform.CenterServiceType.CentroDeDia && Model.MayEnterDayUnit && Model.KeepsDayRecords is null;
                                 <div class="alert @(unread ? "alert-warning" : "alert-info")" data-aviso-destino="@destination.ToCode()" hidden="@(Model.DestinationService(selected) != destination)">@notice</div>
                             }
+                            if (destination == ResidApp.Domain.Platform.CenterServiceType.Residencia && Model.RestrictionNotice is { } restrictionNotice)
+                            {
+                                <div class="alert alert-warning" data-aviso-destino="@destination.ToCode()" hidden="@(Model.DestinationService(selected) != destination)">@restrictionNotice</div>
+                            }
                         }
                     </div>
                 }

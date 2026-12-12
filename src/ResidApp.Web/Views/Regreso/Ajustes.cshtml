@@ -1,0 +1,122 @@
+@using ResidApp.Domain.Platform
+@using ResidApp.Domain.ReturnHome
+@using ResidApp.Web.Models
+@model RegresoAjustesViewModel
+@* Los dos interruptores del regreso a casa (ADR 0021, punto 1). Solo Administración. Apagados por defecto; las confirmaciones son declaraciones del centro. *@
+@{
+    ViewData["Title"] = "Ajustes del regreso a casa";
+    var how = Model.State.HowReturns;
+    var restriction = Model.State.Restriction;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Asistencia" asp-action="Index">Asistencia</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Ajustes del regreso a casa</li>
+    </ol>
+</nav>
+
+<h1 class="h3 d-flex align-items-center gap-2"><partial name="_Icono" model='"planificacion"' />Ajustes del regreso a casa</h1>
+
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <div class="alert alert-success" role="status" tabindex="-1" data-foco-aviso>@mensaje</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert" tabindex="-1" data-foco-aviso>@error</div>
+}
+
+<p>Son dos funciones independientes, que no dependen de la asistencia. Vienen apagadas y solo las activas tú. Por ahora la familia no ve nada de esto.</p>
+
+<section class="card mb-3" aria-labelledby="titulo-como-vuelve">
+    <div class="card-body">
+        <h2 class="h5 card-title" id="titulo-como-vuelve">Cómo vuelve</h2>
+        <p>Se anota de cada persona cómo vuelve a casa: con el transporte del centro, con una empresa de transporte, con su familia o sin acompañante. Lo anotan Administración y Enfermería; lo ven también los Auxiliares. No se guardan direcciones ni horas, y la aplicación no comparte nada con la empresa de transporte.</p>
+        @if (how.Active)
+        {
+            <div class="alert alert-info" role="status"><strong>Ahora está activada.</strong></div>
+            <form method="post" asp-action="Ajustes" aria-label="Desactivar «Cómo vuelve»">
+                <input type="hidden" name="funcion" value="@ReturnHomeFunction.ComoVuelve" />
+                <input type="hidden" name="version" value="@how.Number" />
+                <input type="hidden" name="encender" value="false" />
+                <p>Si la desactivas, no se podrá cambiar nada. Lo ya anotado se conserva y se sigue viendo.</p>
+                <button type="submit" class="btn btn-outline-danger btn-lg">Desactivar «Cómo vuelve»</button>
+            </form>
+        }
+        else
+        {
+            <div class="alert alert-secondary" role="status"><strong>Ahora está desactivada.</strong></div>
+            <form method="post" asp-action="Ajustes" aria-label="Activar «Cómo vuelve»">
+                <input type="hidden" name="funcion" value="@ReturnHomeFunction.ComoVuelve" />
+                <input type="hidden" name="version" value="@how.Number" />
+                <input type="hidden" name="encender" value="true" />
+                <fieldset class="mb-3">
+                    <legend class="fs-6 fw-semibold">Antes de activarla, confirma estas dos cosas</legend>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="cv-informada" name="informada" value="true" required />
+                        <label class="form-check-label" for="cv-informada">@CenterVocabulary.TheServiceStart ya ha informado a las personas que acuden, a sus representantes y a sus familias de que se anotará cómo vuelven a casa.</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="cv-eipd" name="eipd" value="true" required />
+                        <label class="form-check-label" for="cv-eipd">@CenterVocabulary.TheServiceStart ha revisado con esta función su evaluación de impacto en protección de datos (EIPD, el documento donde analiza los riesgos) y su registro de actividades de tratamiento, o ha dejado por escrito por qué no hacía falta.</label>
+                    </div>
+                </fieldset>
+                <button type="submit" class="btn btn-primary btn-lg">Activar «Cómo vuelve»</button>
+            </form>
+        }
+    </div>
+</section>
+
+<section class="card mb-3" aria-labelledby="titulo-restriccion">
+    <div class="card-body">
+        <h2 class="h5 card-title" id="titulo-restriccion">Restricción de entrega</h2>
+        <p>Se anota el nombre de las personas que no pueden llevarse a alguien, sin el motivo ni ningún otro dato. Anotan Administración y Enfermería; solo Administración retira. Los Auxiliares ven en la lista del día que hay una restricción, y los nombres al abrir a la persona; queda registrado quién los abre. No es un aviso de seguridad ni comprueba la identidad de nadie.</p>
+        @if (restriction.Active)
+        {
+            <div class="alert alert-info" role="status"><strong>Ahora está activada.</strong></div>
+            <form method="post" asp-action="Ajustes" aria-label="Desactivar la restricción de entrega">
+                <input type="hidden" name="funcion" value="@ReturnHomeFunction.RestriccionEntrega" />
+                <input type="hidden" name="version" value="@restriction.Number" />
+                <input type="hidden" name="encender" value="false" />
+                <div class="alert alert-warning">Si la desactivas, la aplicación deja de enseñar las restricciones al personal que entrega; solo las verá Administración. Al trasladar a la Residencia, quien traslada seguirá viendo que la persona tiene una, sin nombres. El centro debe tener otro medio.</div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="entiendo" name="entiendo" value="true" required />
+                    <label class="form-check-label" for="entiendo">Lo entiendo y el centro tiene otro medio para que quien entrega las conozca.</label>
+                </div>
+                <button type="submit" class="btn btn-outline-danger btn-lg">Desactivar la restricción de entrega</button>
+            </form>
+        }
+        else
+        {
+            <div class="alert alert-secondary" role="status"><strong>Ahora está desactivada.</strong></div>
+            <form method="post" asp-action="Ajustes" aria-label="Activar la restricción de entrega">
+                <input type="hidden" name="funcion" value="@ReturnHomeFunction.RestriccionEntrega" />
+                <input type="hidden" name="version" value="@restriction.Number" />
+                <input type="hidden" name="encender" value="true" />
+                <fieldset class="mb-3">
+                    <legend class="fs-6 fw-semibold">Antes de activarla, confirma estas cuatro cosas</legend>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="re-informada" name="informada" value="true" required />
+                        <label class="form-check-label" for="re-informada">@CenterVocabulary.TheServiceStart ya ha informado a las personas que acuden, a sus representantes y a sus familias de que puede anotarse quién no puede llevárselas.</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="re-autoridad" name="autoridad" value="true" required />
+                        <label class="form-check-label" for="re-autoridad">@CenterVocabulary.TheServiceStart ha decidido por escrito quién puede pedir una restricción y qué documento exige, y cómo informa y atiende a las personas que anota.</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="re-eipd" name="eipd" value="true" required />
+                        <label class="form-check-label" for="re-eipd">@CenterVocabulary.TheServiceStart ha revisado con esta función su evaluación de impacto en protección de datos (EIPD) y su registro de actividades de tratamiento, o ha dejado por escrito por qué no hacía falta.</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="re-personal" name="personal" value="true" required />
+                        <label class="form-check-label" for="re-personal">El personal sabe que se registra quién abre la lista de una persona.</label>
+                    </div>
+                </fieldset>
+                <p class="form-text">Queda guardado quién la activa, cuándo y con qué confirmaciones.</p>
+                <button type="submit" class="btn btn-primary btn-lg">Activar la restricción de entrega</button>
+            </form>
+        }
+    </div>
+</section>

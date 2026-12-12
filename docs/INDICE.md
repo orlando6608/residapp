@@ -25,7 +25,7 @@
 | Tema | Fuente de verdad | Ojo |
 | --- | --- | --- |
 | Procesos asistenciales paso a paso | [flujos-clinicos/](flujos-clinicos/indice.md): empieza por `indice.md`; hay un fichero por proceso | Si el código los contradice, se para y se avisa. |
-| Qué necesita cada perfil y cómo se comprueba | [historias-usuarios/](historias-usuarios/): un fichero por perfil, más `plataforma-modulos.md` y `centros-con-dos-servicios.md` | |
+| Qué necesita cada perfil y cómo se comprueba | [historias-usuarios/](historias-usuarios/): un fichero por perfil, más `plataforma-modulos.md`, `centros-con-dos-servicios.md` y `centro-de-dia-regreso-a-casa.md` | |
 | Qué muestra cada pantalla | [wireframes-funcionales/](bocetos-pantallas/wireframes-funcionales/) | Propuesta de interfaz; no es fuente de reglas de negocio. |
 | Colores, iconos, accesibilidad y uso en móvil | [guia-diseno-sistema-visual.md](bocetos-pantallas/guia-diseno-sistema-visual.md) y [directrices-pwa-movil.md](decisiones-arquitectura/directrices-pwa-movil.md) | La guía de diseño es **vinculante**: se cumple al maquetar cualquier vista. Las directrices fijan cómo se traduce al móvil y a la tablet. |
 | La landing (la web pública de presentación) | Maqueta visual: [maqueta_residapp_landingPage.html](bocetos-pantallas/maqueta_residapp_landingPage.html); textos y pendientes: [landing-textos-borrador.md](tareas/futuro/landing-textos-borrador.md) y [pendientes-landing.md](tareas/futuro/pendientes-landing.md) | La maqueta es solo guía visual y carga recursos de terceros que no se pueden publicar tal cual (ver [landings-y-passkeys-por-subdominio.md](privacidad/landings-y-passkeys-por-subdominio.md)). |
