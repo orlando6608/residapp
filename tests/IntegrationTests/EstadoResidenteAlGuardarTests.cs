@@ -4,6 +4,8 @@ using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Accounts;
 using ResidApp.Domain.Auxiliar;
+using ResidApp.Domain.Baseline;
+using ResidApp.Domain.Baseline.Catalogs;
 using ResidApp.Domain.Residents;
 using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
@@ -397,6 +399,93 @@ public class EstadoResidenteAlGuardarTests
         await AssertRejectedAsync(() => new SqlDailyClosureRepository(TestDatabase.ConnectionFactory).RegisterChangeAsync(input));
 
         Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.cierres_cotidianos_residente WHERE residente_id = @ResidentId", seed));
+    }
+
+    // ---- El borrador de basal. Si se quedaba en la unidad anterior no se podía firmar ni empezar otro para el residente. ----
+
+    private static CreateBaselineDraftInput DraftInput(Seed seed) => new(
+        seed.Nurse.AccountId, SystemProfile.Enfermeria, seed.Nurse.CenterId, seed.Nurse.UnitId, seed.Resident, BaselineReason.Alta,
+        InformationSourceCode.ValoracionDirecta, null, new DateOnly(2026, 9, 28), Guid.NewGuid());
+
+    private static Task<ApplicationResult<CreateBaselineDraftResult>> CreateDraftAsync(CreateBaselineDraftInput input) =>
+        ApplicationResultRunner.RunAsync(() => new SqlBaselineRepository(TestDatabase.ConnectionFactory).CreateDraftAsync(input));
+
+    private static Task<int> ActiveDraftsAsync(Seed seed) =>
+        ScalarAsync<int>("SELECT COUNT(*) FROM dbo.basales_borrador WHERE residente_id = @ResidentId AND estado = 'ACTIVE'", seed);
+
+    [Fact]
+    public async Task Un_borrador_de_basal_autorizado_antes_del_traslado_no_se_crea_en_la_unidad_antigua()
+    {
+        var seed = await SeedAsync();
+        var destination = await AddDestinationAsync(seed);
+        var input = DraftInput(seed);
+        await TransferAsync(seed, destination);
+
+        await AssertRejectedAsync(() => new SqlBaselineRepository(TestDatabase.ConnectionFactory).CreateDraftAsync(input));
+
+        Assert.Equal(0, await ActiveDraftsAsync(seed));
+    }
+
+    [Fact]
+    public async Task Un_borrador_de_basal_autorizado_antes_de_la_baja_no_se_crea_despues()
+    {
+        var seed = await SeedAsync();
+        var input = DraftInput(seed);
+        await DischargeAsync(seed);
+
+        await AssertRejectedAsync(() => new SqlBaselineRepository(TestDatabase.ConnectionFactory).CreateDraftAsync(input));
+
+        Assert.Equal(0, await ActiveDraftsAsync(seed));
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Un_borrador_de_basal_pedido_con_el_traslado_a_medias_lo_espera_y_se_rechaza()
+    {
+        var seed = await SeedAsync();
+        var destination = await AddDestinationAsync(seed);
+
+        using var holder = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var holding = holder.BeginTransaction();
+        await holder.ExecuteScalarAsync<Guid>(
+            "SELECT id FROM dbo.intervalos_ubicacion_residente WITH (UPDLOCK, ROWLOCK) WHERE residente_id = @ResidentId AND vigente_hasta IS NULL",
+            new { ResidentId = seed.Resident.Value }, holding);
+
+        var input = DraftInput(seed);
+        var transfer = Task.Run(() => TransferAsync(seed, destination));
+        await WaitUntilResidentLockedAsync(seed);
+
+        var create = Task.Run(() => CreateDraftAsync(input));
+        await Task.WhenAny(create, Task.Delay(1500));
+        Assert.False(create.IsCompleted, "El borrador tiene que esperar al traslado que está a medias");
+        holding.Commit();
+
+        await transfer.WaitAsync(TimeSpan.FromSeconds(30));
+        var created = await create.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.False(created.Ok);
+        Assert.StartsWith("No se ha guardado", created.Error!.Message);
+        Assert.Equal(0, await ActiveDraftsAsync(seed));
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Dos_pulsaciones_a_la_vez_de_crear_el_borrador_dejan_uno_y_las_dos_responden_bien()
+    {
+        var seed = await SeedAsync();
+        var input = DraftInput(seed);
+        var (holder, holding) = await HoldResidentAsync(seed);
+        using var _ = holder;
+
+        var first = Task.Run(() => CreateDraftAsync(input));
+        var second = Task.Run(() => CreateDraftAsync(input));
+        await Task.Delay(1500);
+        holding.Commit();
+
+        var results = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.All(results, r => Assert.True(r.Ok, r.Error?.Message));
+        Assert.Equal(results[0].Value!.DraftId, results[1].Value!.DraftId);
+        Assert.Equal(1, await ActiveDraftsAsync(seed));
     }
 }
 

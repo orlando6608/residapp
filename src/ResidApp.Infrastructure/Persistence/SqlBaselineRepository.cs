@@ -584,6 +584,10 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
+            // Sin esto, un traslado a la vez dejaba el borrador en la unidad antigua: no se podía firmar ni empezar otro.
+            await ResidentRegistrationLock.AcquireAsync(
+                connection, transaction, input.ResidentId.Value, input.CenterId.Value, input.UnitId.Value, ct);
+
             var alreadyActive = await connection.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition("""
                 SELECT id FROM dbo.basales_borrador WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado = 'ACTIVE'
                 """, new { ResidentId = input.ResidentId.Value, CenterId = input.CenterId.Value }, transaction, cancellationToken: ct));
