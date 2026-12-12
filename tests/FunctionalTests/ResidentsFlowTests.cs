@@ -811,6 +811,48 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task Indicaciones_DeUnResidenteFallecido_SeVenMarcadasEnEnfermeriaYEnMedicina()
+    {
+        var (doctor, eventId, connection) = await EventInMedicalValuationAsync("Residente Indicacion Fallecido Funcional");
+        using var _ = connection;
+        var valuationPage = await doctor.GetStringAsync($"/Medicina/Valoracion?eventoId={eventId}");
+        await PostFormPageAsync(doctor, "/Medicina/Valoracion", valuationPage, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await EventRevisionAsync(connection, eventId)).ToString(), ["Form.HallazgosExploracion"] = "Crepitantes bibasales.",
+            ["Form.Valoracion"] = "Posible infección respiratoria.", ["Form.Actuaciones"] = "Se solicita radiografía.",
+        });
+        var indicationPage = await doctor.GetStringAsync($"/Medicina/Indicacion?eventoId={eventId}");
+        await PostFormPageAsync(doctor, "/Medicina/Indicacion", indicationPage, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await EventRevisionAsync(connection, eventId)).ToString(),
+            ["Form.Texto"] = "Control de SpO2 cada 4 horas.", ["Form.Criterio"] = "Si baja de 90 %, avisar.",
+        });
+        Task<string> SubjectAsync(string profile) => connection.QuerySingleAsync<string>("""
+            SELECT TOP (1) account.sujeto_externo FROM dbo.cuentas account
+              JOIN dbo.ambitos_perfil scope ON scope.cuenta_id = account.id AND scope.perfil_codigo = @profile
+              JOIN dbo.eventos_asistenciales e ON e.centro_id = scope.centro_id AND e.id = @eventId
+            """, new { profile, eventId });
+        var nurse = await LoginAsync(await SubjectAsync("ENFERMERIA"));
+        var admin = await LoginAsync(await SubjectAsync("ADMINISTRACION"));
+        var residentId = await connection.QuerySingleAsync<Guid>("SELECT residente_id FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId });
+
+        async Task<string> ListAsync(HttpClient client, string url)
+        {
+            var page = WebUtility.HtmlDecode(await client.GetStringAsync(url));
+            Assert.Contains("Residente Indicacion Fallecido Funcional", page);
+            return page;
+        }
+
+        Assert.DoesNotContain("Residente fallecido", await ListAsync(nurse, "/Enfermeria/Indicaciones"));
+        Assert.DoesNotContain("Residente fallecido", await ListAsync(doctor, "/Medicina/Indicaciones"));
+
+        await DarDeBajaPorFallecimientoAsync(admin, residentId.ToString());
+
+        Assert.Contains("Residente fallecido", await ListAsync(nurse, "/Enfermeria/Indicaciones"));
+        Assert.Contains("Residente fallecido", await ListAsync(doctor, "/Medicina/Indicaciones"));
+    }
+
+    [Fact]
     public async Task Valoracion_GuardarEIndicar_GuardaYSaltaAlFormularioDeIndicaciones_ConLaAppEntera()
     {
         // Guía de pruebas 2, prueba 9 (CJ): desde la valoración, «Guardar e indicar a Enfermería» guarda y abre el formulario de indicaciones, sin pasar por el

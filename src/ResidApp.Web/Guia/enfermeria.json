@@ -353,7 +353,7 @@
       "permisos": [],
       "antes": [
         "Que Medicina te haya dado una indicación (la ves en la tarjeta **Indicaciones**).",
-        "Saber que ninguna indicación caduca: sigue en la lista hasta que registres su resultado, aunque Medicina cierre el evento."
+        "Saber que ninguna indicación caduca: sigue en la lista hasta que registres su resultado, aunque Medicina cierre el evento. Si el residente ha fallecido, lleva la marca «Residente fallecido»."
       ],
       "pasos": [
         { "texto": "En el Inicio, abre la tarjeta **Indicaciones**.", "botones": ["Indicaciones"] },

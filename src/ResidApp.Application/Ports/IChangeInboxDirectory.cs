@@ -178,10 +178,10 @@ public sealed record MedicalDetail(
     IReadOnlyList<MedicalIndicationSummary> Indications, MedicalFollowUpDetail? FollowUp);
 
 /// <summary>ENF-10/MED-08: una indicación en una lista, con el evento y el residente del que procede, y cuándo
-/// se cerró el evento (null si sigue abierto).</summary>
+/// se cerró el evento (null si sigue abierto). ResidentDeceased: consta la baja por fallecimiento, sin reactivar; la indicación sigue en la lista, marcada.</summary>
 public sealed record MedicalIndicationListItem(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, string? UnitName, ClinicalEventStatus EventStatus,
-    DateTimeOffset? EventClosedAt, MedicalIndicationSummary Indication, SystemProfile? EventClosedByProfile = null, CenterServiceType? UnitService = null);
+    DateTimeOffset? EventClosedAt, MedicalIndicationSummary Indication, SystemProfile? EventClosedByProfile = null, CenterServiceType? UnitService = null, bool ResidentDeceased = false);
 
 /// <summary>ENF-04: detalle completo de un evento recibido. Según el origen trae las áreas y la temperatura
 /// del cambio de Auxiliar, o la observación y los datos clínicos del evento propio; en ambos casos la
