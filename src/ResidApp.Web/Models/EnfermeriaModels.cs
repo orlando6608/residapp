@@ -176,14 +176,17 @@ public static class ElapsedTimeDisplay
 /// aquí Enfermería ya es autora y destinataria a la vez.</summary>
 public sealed class RegistrarEventoFormModel
 {
+    /// <summary>Se pulsó «Guardar» y ya no se encuentra al residente entre los del profesional.</summary>
+    public const string NoGuardadoSinResidente =
+        "No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.";
+
     /// <summary>Qué decir si se pulsa «Guardar» y el residente ya no está entre los del profesional: puede ser el reenvío de un formulario ya
     /// guardado (atrás y otra vez, o un reintento). Sin haber podido comprobarlo, no se afirma ni que se guardó ni que no.</summary>
     public static (string Clave, string Texto) AvisoSinResidente(ApplicationResult<bool>? yaGuardado) => yaGuardado switch
     {
         { Ok: true, Value: true } => ("Mensaje",
             "Este registro ya estaba guardado: no hace falta repetirlo. Si después has cambiado algo en el formulario, ese cambio no se ha guardado."),
-        { Ok: true } => ("Error",
-            "No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad."),
+        { Ok: true } => ("Error", NoGuardadoSinResidente),
         _ => ("Error", "No se ha podido comprobar si ha quedado guardado. Antes de repetirlo, confirma si ya consta."),
     };
 

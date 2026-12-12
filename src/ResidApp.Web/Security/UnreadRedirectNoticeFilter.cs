@@ -33,6 +33,9 @@ public sealed class UnreadRedirectNoticeFilter : IResultFilter
         }
     }
 
+    /// <summary>Si en esta petición ha fallado una lectura: quien iba a poner su propio aviso al volver a otra pantalla deja que salga el general.</summary>
+    public static bool ReadFailed(HttpContext context) => context.Items.ContainsKey(Failed);
+
     /// <summary>El aviso que dejó la vuelta anterior, o null. Solo abre TempData si la petición trae su cookie: abrirlo sin ella añadiría a todas las páginas, también a las públicas, una cabecera
     /// Set-Cookie que la borra.</summary>
     public static string? Pending(ViewContext view)
