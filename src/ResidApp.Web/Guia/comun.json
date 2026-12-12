@@ -359,7 +359,7 @@
     {
       "codigo": "TOD-12",
       "pregunta": "¿Cómo sigo si la app me lleva a otra pantalla con un aviso en rojo?",
-      "palabras": ["aviso en rojo", "no se ha podido cargar", "no se ha podido completar", "otra pantalla", "se ha guardado", "perdí lo escrito"],
+      "palabras": ["aviso en rojo", "no se ha podido cargar", "no se ha podido completar", "otra pantalla", "se ha guardado", "no se ha guardado", "traslado", "baja", "perdí lo escrito"],
       "permisos": [],
       "antes": ["Saber que, cuando ResidApp no puede leer lo que vas a abrir o a cambiar, a veces te lleva a otra pantalla (una lista, una ficha o el Inicio) y lo dice arriba, en rojo."],
       "pasos": [
@@ -373,12 +373,16 @@
       "dudas": [
         { "p": "«No se ha podido cargar lo que ibas a abrir, así que ves esta otra pantalla. Vuelve a intentarlo.»", "r": "No significa que lo que buscabas no exista." },
         { "p": "«No se ha podido completar lo que has enviado, así que ves esta otra pantalla. Comprueba si se ha guardado antes de repetirlo.»", "r": "No da por hecho que se haya guardado ni que no: compruébalo antes de repetirlo." },
+        { "p": "«No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.»", "r": "Sale al guardar un cierre de turno, un evento, el estado basal o los antecedentes de salud. No se ha guardado nada y lo escrito no se conserva: mira si el residente sigue en tu lista antes de volver a intentarlo." },
+        { "p": "«No se ha guardado: no se ha podido comprobar que el episodio siga entre los tuyos. Puede haberse dado de baja el residente o haber cambiado de unidad.»", "r": "Sale en Enfermería y Medicina al guardar un paso de un episodio (por ejemplo, la valoración o el cierre). No se ha guardado nada y lo escrito no se conserva: mira si el residente sigue en tu lista antes de volver a intentarlo." },
         { "p": "He acabado en otra pantalla sin este aviso.", "r": "Este aviso no sale cuando no tienes acceso o cuando lo que abrías ya no está. Si la pantalla trae su propio mensaje, haz caso a ese." }
       ],
       "rutas": ["Home/Index"],
       "mensajes": [
         "No se ha podido cargar lo que ibas a abrir, así que ves esta otra pantalla. Vuelve a intentarlo.",
-        "No se ha podido completar lo que has enviado, así que ves esta otra pantalla. Comprueba si se ha guardado antes de repetirlo."
+        "No se ha podido completar lo que has enviado, así que ves esta otra pantalla. Comprueba si se ha guardado antes de repetirlo.",
+        "No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.",
+        "No se ha guardado: no se ha podido comprobar que el episodio siga entre los tuyos. Puede haberse dado de baja el residente o haber cambiado de unidad."
       ],
       "manual": { "id": "apariencia", "titulo": "Apariencia: colores, modo claro y modo oscuro" }
     },

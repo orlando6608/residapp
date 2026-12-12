@@ -1566,13 +1566,18 @@
     <p>
         Si no se puede leer tu borrador, la pantalla <strong>Estado basal</strong> dice <strong>No se ha podido cargar el borrador del basal. Vuelve a intentarlo.</strong> y no ofrece <strong>Crear borrador</strong> (solo puede haber uno por residente): no significa que no tengas ninguno. Si estabas abriendo un área, el Barthel o la confirmación, vuelves a esa pantalla con el mismo aviso. Para reintentar, ábrela otra vez desde la ficha del residente.
     </p>
-    <p class="mb-0">
+    <p>
         Cuando las nueve áreas y Barthel están completos, la pantalla de confirmación muestra un resumen
         completo antes de firmar. Solo puede firmar la misma cuenta que creó el borrador, con el mismo
         perfil; al firmar, la versión anterior (si existía) pasa a histórica y la nueva a vigente, en una
         sola operación atómica e inmediata. El perfil activo es uno solo para todas las pestañas del navegador:
         si cambias de perfil o de centro en otra pestaña mientras tienes el basal abierto, al guardar la app no guarda
         nada y te lo avisa; elige otra vez con «Cambiar ámbito» el perfil con el que empezaste y repite el paso.
+    </p>
+    <p class="mb-0">
+        <strong>Si el residente ya no está entre los tuyos al guardar.</strong> Al crear o cancelar el borrador, o al guardar un área o el Barthel, si el
+        residente se ha dado de baja o ha cambiado de unidad vuelves a <strong>Residentes</strong> con este aviso:
+        <strong>No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.</strong> Lo que habías escrito no se conserva.
     </p>
 </section>
 
@@ -1798,6 +1803,13 @@
         aviso directo. Si al confirmar falta algo o hay un dato que no se puede leer, la app te lo indica en la misma
         pantalla sin borrar nada de lo escrito.
     </p>
+    <p class="mt-3">
+        <strong>Si el residente ya no está entre los tuyos al guardar.</strong> Si pulsas <strong>Confirmar sin cambios</strong>, <strong>Marcar no
+        valorable</strong>, <strong>Continuar</strong> o <strong>Confirmar y enviar</strong> cuando el residente se ha dado de baja, ha cambiado de unidad
+        o ya no lo tienes asignado, vuelves a <strong>Mis residentes</strong> con un aviso: <strong>Este registro ya estaba guardado</strong> si ese envío
+        ya se había guardado; <strong>No se ha guardado</strong> si no; o <strong>No se ha podido comprobar si ha quedado guardado</strong> si no se
+        sabe, y entonces confirma que no consta antes de repetirlo.
+    </p>
     <p class="mt-3 mb-0">
         <strong>Dictar el cambio.</strong> Si tu centro tiene activado el dictado por voz (lo activa la plataforma a petición del centro, con una vigencia) y tu móvil o tablet tiene micrófono, arriba aparece el bloque
         <strong>«Dictar el cambio»</strong>. Pulsa <strong>Grabar</strong>, cuenta lo que ha pasado (sin decir nombres de personas) y pulsa
@@ -1939,6 +1951,11 @@
         Si lo que no se puede leer es la ficha entera, el bloque dice <strong>No se han podido cargar los antecedentes de salud (alergias,
         enfermedades y medicación). Vuelve a intentarlo.</strong> y no ofrece rellenar ni cambiar nada: no es lo mismo que «Pendiente».
     </p>
+    <p>
+        <strong>Si el residente ya no está entre los tuyos al guardar.</strong> Si guardas las alergias, las enfermedades e intervenciones o la
+        medicación y el residente se ha dado de baja o ha cambiado de unidad, vuelves al <strong>Inicio</strong> con este aviso:
+        <strong>No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.</strong> Lo que habías escrito no se conserva.
+    </p>
     <p class="mb-0">
         <strong>Quién la ve.</strong> Enfermería y Medicina, en su ámbito. No la ven Auxiliar, Administración, Dirección Clínica (por ahora), Plataforma
         ni la familia. Las alergias, las enfermedades e intervenciones y la medicación habitual salen solas en el <strong>informe de derivación a Urgencias</strong>
@@ -2053,11 +2070,17 @@
         no solo quien lo preparó. Cada corrección queda en el historial y en la auditoría; la familia verá solo el texto vigente. Llegada su hora de publicación, o si
         Administración o Dirección Clínica lo publican antes, ya no se puede cambiar. Si dos personas corrigen a la vez, la segunda ve un aviso y conserva lo que escribió. Si no se puede leer el comunicado, al pulsar <strong>Corregir</strong> vuelves a la lista con <strong>Ahora mismo no se puede leer ese comunicado. Vuelve a intentarlo.</strong>; si falla al pulsar <strong>Guardar la corrección</strong>, sigues en el formulario, sin los datos del residente ni la hora de publicación, y dice <strong>Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo.</strong> No significa que ya esté publicado.
     </p>
-    <p class="mb-0">
+    <p>
         <strong>Cerrar un episodio con indicaciones de Medicina.</strong> Cuando Medicina te indica algo, <strong>no puede cerrar el episodio hasta que lo hayas cumplido</strong>.
         Al leer y registrar la última indicación (realizada, o no realizada con su incidencia) la app te lleva al detalle, con el botón <strong>Cerrar episodio</strong>; también los
         encuentras en la tarjeta <strong>Para cerrar</strong> del inicio. El cierre muestra el resumen de la valoración médica y las indicaciones cumplidas, y pide la misma
         decisión sobre la comunicación familiar. En el detalle verás quién cerró el episodio (Enfermería o Medicina).
+    </p>
+    <p class="mb-0">
+        <strong>Si el episodio ya no está entre los tuyos al guardar (también en Medicina).</strong> Al guardar una valoración o su corrección o
+        rectificación, el protocolo urgente, la derivación o una llamada, un seguimiento, un escalado, una indicación o el cierre, si ya no se encuentra
+        el episodio (por una baja o un cambio de unidad) vuelves a una lista con este aviso:
+        <strong>No se ha guardado: no se ha podido comprobar que el episodio siga entre los tuyos. Puede haberse dado de baja el residente o haber cambiado de unidad.</strong> Lo que habías escrito no se conserva.
     </p>
 </section>
 
