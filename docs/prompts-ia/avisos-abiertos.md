@@ -21,6 +21,11 @@ usuario cuando encajen:
 - **Revisión de calidad del bloque anterior (2026-12-12, `qa-revisor-residapp`, por lectura; corregidos solo los envíos del basal y de la ficha que no decían nada):**
   - Sin prueba: registrar la indicación de un fallecido; corregir y rectificar tras traslado o alta; con suspensión, indicación realizada o no realizada, rectificación de Medicina,
     corrección de comunicado y recorrido urgente. La del registro con la suspensión a medias admite los dos resultados.
+- **Dos pestañas pisan las respuestas de CJ (2026-12-14, por lectura):** los cuestionarios de `docs/pendientes-cj/` guardan solos y el `PUT` de `RespuestasCjController` sustituye
+  el fichero entero sin versión ni `If-Match`; con el mismo documento abierto en dos pestañas o aparatos gana el último guardado (solo queda `.anterior.json`). Visto al
+  contrastar las propuestas externas (`docs/producto/contraste-interfaz-de-voz.md`, apartado 6). Decidir si se corrige.
+- **La nota de la transferencia de un seguimiento es opcional (2026-12-14, por lectura):** `FollowUp.cs:100` admite nota vacía y la historia 4 de Enfermería no la exige.
+  No es un fallo; una propuesta externa daba por hecho que era obligatoria. Si CJ la quiere obligatoria, se le pregunta.
 - **El selector de cama no depende de la unidad elegida (2026-12-11):** en el alta, el reingreso y el traslado la lista junta las camas de todas las unidades, también cuando se elige una de Centro de Día; el envío se rechaza al guardar. Filtrarla al cambiar de unidad pide JavaScript en los tres formularios.
 - **«Flujo de trabajo» ofrece una opción que «Nuevo centro» no tiene (2026-12-10):** `wwwroot/flujo-de-trabajo.html` dice que el tipo de servicio puede ser «Residencia y Centro de Día» y el desplegable solo ofrece «Residencia» o «Centro de Día».
 - **Pantallas de Plataforma sin ficha en la Guía (2026-12-10):** `GuiaDerivaTests` solo exige ficha a las acciones POST de Plataforma; una pantalla nueva de solo lectura puede quedarse sin explicar sin que falle ninguna prueba.
