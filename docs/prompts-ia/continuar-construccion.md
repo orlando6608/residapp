@@ -54,8 +54,6 @@ Este fichero es **lo único que se lee al arrancar una sesión** (con Claude, Ch
 
 Antes de proponer nada, haz `git fetch` y mira `origin/main` y los PR abiertos: otras sesiones lo cambian. Las citas externas están construidas y el hito 0.5.0 está cerrado; lo que sigue depende de Orlando, de CJ o de una decisión.
 
-**Revalidación al guardar, decisiones de Orlando (de una en una):** queda el reenvío de un cierre del Auxiliar tras un traslado, que no aclara si quedó guardado.
-
 **Regreso a casa:** está en Azure dev; falta recorrerlo allí con un Centro de Día de prueba, cuando Orlando avise. Antes de bajar respuestas de CJ, avisa a Orlando de que hay un documento nuevo suyo. Queda también abrir en Azure dev Calidad e Indicadores con la cuenta de Dirección: los tiempos solo están medidos en local. Del ADR 0020 no queda nada por construir ni por probar.
 
 Lo demás espera de Orlando o de CJ: las respuestas de CJ del 2026-12-09 sin construir (firma del basal, parte a la familia, plazos en espera), la escala de Lawton (antes, dos aclaraciones de CJ), la medicación (1 de 11 respuestas) y la prueba de voz con auricular (`tools/prueba-voz/RELEVO.md`: **recuérdasela a Orlando**). El PR de release 0.6.0 solo lo fusiona Orlando.

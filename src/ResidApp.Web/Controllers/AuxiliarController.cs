@@ -71,6 +71,10 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
         {
             return await NotSavedNoticeAsync(operacionId, ct);
         }
+        if (await NoticeConflictAsync(result.Error, operacionId, ct))
+        {
+            return RedirectToAction(nameof(Index));
+        }
 
         // Redirige siempre (patrón post-redirect-get): a diferencia de Residents/Create o Baseline/Sign,
         // este formulario no tiene campos propios que conservar tras un fallo, así que no hace falta
@@ -104,6 +108,10 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
         if (result.Error?.Code == ApplicationFailureCode.AccessDenied)
         {
             return await NotSavedNoticeAsync(form.OperacionId, ct);
+        }
+        if (await NoticeConflictAsync(result.Error, form.OperacionId, ct))
+        {
+            return RedirectToAction(nameof(Index));
         }
 
         TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
@@ -205,6 +213,10 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
         {
             return await NotSavedNoticeAsync(form.OperacionId, ct);
         }
+        if (await NoticeConflictAsync(result.Error, form.OperacionId, ct))
+        {
+            return RedirectToAction(nameof(Index));
+        }
 
         TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
             ? $"Cambio registrado: enviado a la bandeja {(form.Clasificacion == DailyChangeClassification.Prioritario ? "prioritaria" : "ordinaria")} de Enfermería."
@@ -256,12 +268,35 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
     /// haría creer que se guardó. Mira si esa pulsación ya se había guardado antes (reenvío) y lo dice; sin poder comprobarlo, no afirma nada.</summary>
     private async Task<IActionResult> NotSavedNoticeAsync(Guid operacionId, CancellationToken ct)
     {
-        var activeScope = ActiveProfileScopeCookie.Read(Request);
-        var saved = activeScope is null ? null : await service.WasDailyClosureAlreadySavedAsync(
-            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), operacionId, ct);
-        var (key, text) = RegistrarEventoFormModel.AvisoSinResidente(saved);
+        var (key, text) = RegistrarEventoFormModel.AvisoSinResidente(await WasAlreadySavedAsync(operacionId, ct));
         TempData[key] = text;
         return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>Reenvío de un cierre ya guardado con algo distinto (la unidad tras un traslado entre las suyas, o un dato cambiado al volver atrás):
+    /// entra en la huella de la petición y sale un conflicto genérico. Si esa pulsación sí se guardó, o no se puede comprobar, lo dice y devuelve
+    /// true; si no hay nada guardado, se queda el conflicto.</summary>
+    private async Task<bool> NoticeConflictAsync(ApplicationFailure? error, Guid operacionId, CancellationToken ct)
+    {
+        if (error?.Code != ApplicationFailureCode.Conflict)
+        {
+            return false;
+        }
+        var saved = await WasAlreadySavedAsync(operacionId, ct);
+        if (saved is { Ok: true, Value: false })
+        {
+            return false;
+        }
+        var (key, text) = RegistrarEventoFormModel.AvisoSinResidente(saved);
+        TempData[key] = text;
+        return true;
+    }
+
+    private async Task<ApplicationResult<bool>?> WasAlreadySavedAsync(Guid operacionId, CancellationToken ct)
+    {
+        var activeScope = ActiveProfileScopeCookie.Read(Request);
+        return activeScope is null ? null : await service.WasDailyClosureAlreadySavedAsync(
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), operacionId, ct);
     }
 
     private async Task<(ActiveProfileScopeCookieValue Scope, AssignedResidentSummary Resident)?> ResolveAssignedResidentAsync(
