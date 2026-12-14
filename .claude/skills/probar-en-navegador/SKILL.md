@@ -118,7 +118,9 @@ clave del móvil para todo el personal. El juego no pasa por Plataforma (en Azur
 
 1. La invitación de `demo-administracion`, igual que la de Plataforma del apartado anterior (`-v CUENTA="demo-administracion"`).
 2. `JUEGO=demo CONTRASENA=… ENLACE="<dirección><ruta>" BASE_URL="<dirección>" node .claude/skills/probar-en-navegador/alta-juego.js`:
-   la Administración invita al resto.
+   la Administración invita al resto del personal. `demo-familiar` no: donde la familia entra con un código por correo (Azure dev), su
+   invitación exige un correo en su ficha, que solo se abre desde un residente; se hace a mano tras el paso 5 (guía de Orlando
+   `docs/pendientes-cj/orlando/alta-juego-demo.html`, paso 8, que explica todo esto en lenguaje llano).
 3. Con el administrador de la base, `database/operaciones/igualar_clave_movil_demo.sql`: el personal pasa a usar la clave del móvil de
    `demo-administracion` (solo cuentas `demo-` del centro DEMOSTRACION).
 4. Otra vez `alta-juego.js` con `JUEGO=demo IGUALAR_CLAVE=1` y la misma `BASE_URL`: apunta esa clave en el fichero de credenciales y

@@ -14,7 +14,9 @@ const familiar = juego === "cj" ? "elena" : "pablo";
 const plataforma = `plataforma-${juego}`;
 const varios = `varios-centros${infijo}`;
 const centros = demo
-  ? { "demo-administracion": ["direccion", "medicina", "enfermeria-eva", "enfermeria-ines", "auxiliar-lara", "familiar"].map((rol) => `demo-${rol}`) }
+  // Sin demo-familiar: donde la familia entra con un código por correo (Azure dev), su invitación exige antes un correo en su ficha, y la ficha
+  // solo se abre desde un residente. Se da de alta a mano tras preparar-demo.js (docs/pendientes-cj/orlando/alta-juego-demo.html, paso 8).
+  ? { "demo-administracion": ["direccion", "medicina", "enfermeria-eva", "enfermeria-ines", "auxiliar-lara"].map((rol) => `demo-${rol}`) }
   : {
       [`almendros${infijo}-administracion`]: ["direccion", "medicina", "enfermeria", "enfermeria-planta1", "auxiliar", familiar].map((rol) => `almendros${infijo}-${rol}`),
       [`olmos${infijo}-administracion`]: [`olmos${infijo}-enfermeria`],
