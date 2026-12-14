@@ -40,4 +40,4 @@ Todo lo que la propuesta dice del código es cierto:
 
 ## 5. Decisión pendiente (de Orlando)
 
-Si se prepara ya el documento de preguntas cerradas para CJ con D01 a D15 o se sigue esperando a que conteste las otras 10 preguntas de la propuesta abierta.
+~~Si se prepara ya el documento de preguntas cerradas para CJ con D01 a D15 o se sigue esperando a que conteste las otras 10 preguntas de la propuesta abierta.~~ **Decidido el 2026-12-14:** una primera ronda corta, `docs/pendientes-cj/medicacion-primera-ronda-cj.html` (7 preguntas: D01, D02, D03, D04, la pauta sin validar, el apartado 2.2 y D14). La propuesta abierta se mantiene como contexto. El resto de D01 a D15 y de los temas de su apartado 6, en una segunda ronda según lo que conteste.
