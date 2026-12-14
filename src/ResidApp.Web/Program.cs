@@ -230,6 +230,10 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(RespuestasCjController.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+    // La entrevista también se guarda sola: el mismo margen.
+    options.AddPolicy(EntrevistaTurnoController.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
     // El dictado cuesta dinero y envía audio fuera: se limita por cuenta (la sesión), no por IP, que en una residencia es la misma para todas.
     options.AddPolicy(IaOptions.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirst(SessionAuthentication.SubjectClaim)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "sin-cuenta",
@@ -263,6 +267,10 @@ builder.Services.AddSingleton<RespuestasCjStore>();
 builder.Services.AddHostedService<AvisoRespuestasCjWorker>();
 // El aviso a CJ de que ingeniería ha dejado notas nuevas en sus documentos: un correo por despliegue (PendientesCj:AvisarACj, ajuste de la Web App). Sin él no hace nada.
 builder.Services.AddHostedService<AvisoNotasCjWorker>();
+// La entrevista «Cuéntanos cómo es tu turno» (/entrevista-turno): dos claves propias, ninguna en el repositorio, y sus respuestas en el disco del servidor
+// (docs/entrevista-turno/README.md; lectura de privacidad en docs/privacidad/entrevista-turno-lectura-dpo.md).
+builder.Services.AddSingleton<EntrevistaTurnoAccess>();
+builder.Services.AddSingleton<EntrevistaTurnoStore>();
 // Guía por perfil (/Guia): las fichas están en Guia/*.json, junto al resto de ficheros de la web (se publican con ella).
 builder.Services.AddSingleton(sp => GuiaCatalogo.Cargar(Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "Guia")));
 // Documentos de Plataforma (/Plataforma/Documentos): páginas HTML en Documentos/, se sirven solo a ese perfil (ver DocumentosCatalogo).
@@ -576,6 +584,40 @@ app.UseStaticFiles(new StaticFileOptions
     FileProvider = new PhysicalFileProvider(Path.Combine(AppContext.BaseDirectory, "pendientes-cj")),
     RequestPath = "/pendientes-cj"
 });
+// La entrevista pide la clave de la persona que contesta (la lectura de Orlando lleva su propia clave en una cabecera y la comprueba el controlador). Nada se guarda en la
+// caché del navegador ni lo indexan los buscadores.
+app.UseWhen(context => context.Request.Path.StartsWithSegments(EntrevistaTurnoAccess.Prefix), branch => branch.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+        return Task.CompletedTask;
+    });
+    if (context.Request.Path.StartsWithSegments(EntrevistaTurnoAccess.Prefix + "/api/lectura")
+        || context.RequestServices.GetRequiredService<EntrevistaTurnoAccess>().HasAccess(context.Request))
+    {
+        await next(context);
+    }
+    else if (context.Request.Path.StartsWithSegments(EntrevistaTurnoAccess.Prefix + "/api"))
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+    }
+    else
+    {
+        context.Response.Redirect("/AccesoEntrevista?returnUrl=" + Uri.EscapeDataString(context.Request.Path + context.Request.QueryString));
+    }
+}));
+// Solo si el paquete la lleva: producción no la llevará (ADR 0014), y un PhysicalFileProvider sobre una carpeta que no existe impide arrancar.
+var entrevistaTurnoFolder = Path.Combine(AppContext.BaseDirectory, "entrevista-turno");
+if (Directory.Exists(entrevistaTurnoFolder))
+{
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(entrevistaTurnoFolder),
+        RequestPath = EntrevistaTurnoAccess.Prefix
+    });
+}
 app.UseRouting();
 
 app.UseAuthentication();
@@ -591,6 +633,7 @@ app.UseMiddleware<CenterServiceTypeMiddleware>();
 app.MapStaticAssets().Add(endpoint => endpoint.Metadata.Add(new AllowAnonymousAttribute()));
 // Un documento de CJ que ya no existe da 404, no el inicio de sesión de la app: esa carpeta tiene su propia clave.
 app.MapFallback("/pendientes-cj/{**path}", () => Results.NotFound()).AllowAnonymous();
+app.MapFallback("/entrevista-turno/{**path}", () => Results.NotFound()).AllowAnonymous();
 // Comprobación de salud del health check de App Service (fase 1 de Operación técnica; docs/privacidad/operacion-tecnica-plataforma-lectura-dpo.md, apartado 6):
 // solo dice que el proceso responde. Anónima y sin detalle (ni versión, ni componentes, ni tiempos). ShortCircuit la contesta nada más enrutar: sin sesión, sin cookies,
 // sin límites ni middlewares del centro, y sin tocar la base. La base se mira en la pantalla de Plataforma: si una base lenta tumbara /healthz, App Service

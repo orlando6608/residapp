@@ -31,6 +31,7 @@
 | La landing (la web pública de presentación) | Maqueta visual: [maqueta_residapp_landingPage.html](bocetos-pantallas/maqueta_residapp_landingPage.html); textos y pendientes: [landing-textos-borrador.md](tareas/futuro/landing-textos-borrador.md) y [pendientes-landing.md](tareas/futuro/pendientes-landing.md) | La maqueta es solo guía visual y carga recursos de terceros que no se pueden publicar tal cual (ver [landings-y-passkeys-por-subdominio.md](privacidad/landings-y-passkeys-por-subdominio.md)). |
 | Preguntas, valores y decisiones de CJ | [pendientes-cj/](pendientes-cj/README.md) | Sus **respuestas no están en el repositorio**: viven en el servidor. `tools/respuestas-cj.ps1` las baja a `respuestas-cj-local/`, que git ignora. |
 | Documentos de trabajo de Orlando (guías y decisiones de dominio) | [pendientes-cj/orlando/](pendientes-cj/orlando/) | No son para CJ. |
+| Entrevista «Cuéntanos cómo es tu turno» (una persona colaboradora de planta) | [entrevista-turno/](entrevista-turno/README.md) | Sus **respuestas no pasan por ninguna IA** ni están en el repositorio: las baja y las lee Orlando (`tools/entrevista-turno.ps1`). |
 
 ### Arquitectura y datos
 

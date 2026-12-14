@@ -1,0 +1,706 @@
+<!doctype html>
+<!--
+  Entrevista «Cuéntanos cómo es tu turno». Se responde en el navegador, detrás de su propia clave. Lo escrito se guarda en el servidor (api/), nunca en el repositorio.
+  Cómo funciona y cómo se lee: docs/entrevista-turno/README.md. Lectura de privacidad: docs/privacidad/entrevista-turno-lectura-dpo.md.
+  data-version: versión de las preguntas; data-aviso: versión del texto de información (si cambia, hay que volver a aceptarlo).
+  Sin fuentes ni recursos de otras webs: nada de esta página avisa a terceros de que alguien la abre.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Cuéntanos cómo es tu turno</title>
+<style>
+  :root {
+    --bg: #f5f7f7;
+    --surface: #ffffff;
+    --ink: #1a2427;
+    --muted: #55686c;
+    --rule: #d3dcdd;
+    --accent: #1b5f6b;
+    --accent-ink: #ffffff;
+    --accent-soft: #e3eff0;
+    --warn-rule: #e0bf55;
+    --blank: #fffdf4;
+    --blank-rule: #c9b36a;
+    --ok-bg: #e4f2e7;
+    --ok-ink: #1d4d2b;
+    --ok-rule: #8cc29b;
+    --danger: #b3261e;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #101618;
+      --surface: #172023;
+      --ink: #e2eaeb;
+      --muted: #9aafb2;
+      --rule: #2a383b;
+      --accent: #72c0cb;
+      --accent-ink: #0d1a1c;
+      --accent-soft: #1b2e32;
+      --warn-rule: #7c6520;
+      --blank: #1d2420;
+      --blank-rule: #6f6334;
+      --ok-bg: #173022;
+      --ok-ink: #bfe5c9;
+      --ok-rule: #3f7a52;
+      --danger: #f2b8b5;
+    }
+  }
+
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.6; padding-inline: 16px; }
+  .page { max-width: 760px; margin: 0 auto; padding-block: 32px 96px; display: flex; flex-direction: column; gap: 40px; }
+  [hidden] { display: none !important; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; text-wrap: balance; line-height: 1.25; margin: 0; }
+  h1 { font-size: 1.9rem; }
+  h2 { font-size: 1.35rem; }
+  p, ul { margin: 0; }
+  section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+  ul { padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  strong { font-weight: 600; }
+  a { color: var(--accent); }
+  .eyebrow { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .lead { font-size: 1.06rem; }
+  .muted { color: var(--muted); font-size: 0.95rem; }
+
+  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .card.aviso { border-left: 4px solid var(--warn-rule); }
+  .card.ok { border-left: 4px solid var(--ok-rule); background: var(--ok-bg); color: var(--ok-ink); }
+  .card.error { border-left: 4px solid var(--danger); }
+  details summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+  details ul { margin-top: 8px; }
+
+  .toc { display: flex; flex-direction: column; gap: 8px; }
+  .toc a { padding: 10px 14px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); text-decoration: none; color: var(--ink); }
+  .toc a:hover { border-color: var(--accent); }
+
+  .qs { display: flex; flex-direction: column; gap: 16px; }
+  .q { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--blank-rule); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .q[data-done] { border-left-color: var(--ok-rule); }
+  .q-head { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: baseline; }
+  .q-head .n { font-family: var(--serif); font-weight: 600; color: var(--accent); }
+  .q-title { font-family: var(--sans); font-size: 1.04rem; font-weight: 600; }
+  .hint { color: var(--muted); font-size: 0.93rem; }
+
+  .choices { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .choices legend { padding: 0; margin-bottom: 6px; font-size: 0.93rem; color: var(--muted); }
+  .choice { display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); cursor: pointer; }
+  .choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+  .choice:hover { border-color: var(--accent); }
+  .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
+  .choice:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+  .choice:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.93rem; color: var(--muted); }
+  textarea, input[type="text"], select {
+    font: inherit; font-size: 1rem; color: var(--ink);
+    background: var(--blank); border: 1px solid var(--blank-rule); border-radius: 4px;
+    padding: 8px 10px; width: 100%; box-sizing: border-box; min-height: 44px;
+  }
+  textarea { min-height: 4.5em; resize: vertical; field-sizing: content; }
+  textarea:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+
+  .btn { font: inherit; font-size: 1rem; font-weight: 600; min-height: 48px; padding: 10px 18px; border-radius: 6px; cursor: pointer;
+         border: 1px solid var(--accent); background: var(--surface); color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); }
+  .btn.danger { border-color: var(--danger); color: var(--danger); }
+  .btn.small { min-height: 36px; padding: 4px 12px; font-size: 0.9rem; font-weight: 500; align-self: flex-start; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+  /* Estado del guardado: una línea fija abajo. En el móvil se esconde mientras se escribe, para no tapar el campo con el teclado abierto. */
+  .estado-fijo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--rule); padding: 8px 16px; }
+  .estado-fijo p { max-width: 760px; margin: 0 auto; font-size: 0.92rem; color: var(--muted); }
+  .estado-fijo p.error { color: var(--danger); font-weight: 600; }
+  .estado-fijo p.ok { color: var(--ok-ink); }
+  .estado-fijo:has(p:empty) { display: none; }
+  @media (max-width: 640px) { body:has(textarea:focus, input[type="text"]:focus) .estado-fijo { display: none; } }
+
+  footer { color: var(--muted); font-size: 0.88rem; border-top: 1px solid var(--rule); padding-top: 16px; }
+</style>
+</head>
+<body data-doc="turno" data-version="2026-12-14" data-aviso="2026-12-14">
+
+<div class="page">
+  <header class="stack">
+    <p class="eyebrow">ResidApp</p>
+    <h1>Cuéntanos cómo es tu turno</h1>
+  </header>
+
+  <div class="card error" id="fallo" role="alert" hidden>
+    <p><strong>No se ha podido cargar lo que tienes guardado.</strong> No escribas todavía, para no perder nada. Vuelve a intentarlo en un momento.</p>
+    <button type="button" class="btn small" id="reintentar">Volver a intentarlo</button>
+  </div>
+
+  <p class="muted" id="cargando">Cargando…</p>
+
+  <div class="card ok" id="retirado" role="status" hidden><p>Se ha borrado lo que habías escrito. Gracias igualmente.</p></div>
+
+  <section id="aviso" aria-labelledby="t-aviso" hidden>
+    <p class="lead">Gracias por dedicarnos un rato. Queremos entender qué pasa en un turno de verdad, también cuando hay prisa: qué ayuda, qué estorba y qué no tiene que ver con ningún programa.</p>
+    <div class="card aviso">
+      <h2 id="t-aviso">Qué haremos con lo que escribas</h2>
+      <p>El responsable es Orlando. Lo usamos solo para entender cómo es un turno y mejorar ResidApp: no para evaluarte a ti ni para dirigirnos a tu centro.</p>
+      <p><strong>Mientras sea un borrador, Orlando no lo lee.</strong> Lo leen Orlando y CJ cuando pulses «Listo para Orlando»; lo que añadas después, también. No pasa por ninguna herramienta de inteligencia artificial. No te pedimos tu nombre, pero sabemos quién eres porque te hemos invitado: por eso no es anónimo.</p>
+      <p>Se guarda como máximo 3 meses desde que pulses «Listo para Orlando» y después se borra (también las copias de Orlando). Un borrador que no marques se borra a los 30 días sin cambios. Puedes retirarte y borrar lo escrito cuando quieras, sin dar explicaciones, con el botón «Retirarme» del final o escribiendo a Orlando por donde te llegó el enlace.</p>
+      <p><strong>Contesta solo lo que quieras. No escribas nombres, iniciales, habitaciones, fechas concretas ni datos de salud de nadie, ni nada que tu contrato o tu centro consideren reservado.</strong> Si dudas, no lo escribas: puedes inventar un ejemplo parecido. Hazlo desde tu móvil y tu conexión, <strong>no desde el wifi ni los equipos de tu centro</strong>.</p>
+      <details>
+        <summary>Más información sobre tus datos</summary>
+        <ul>
+          <li><strong>Qué datos.</strong> Tus respuestas, el puesto que indiques y la fecha en que aceptas este texto y en que pulsas «Listo». Como en cualquier web, el servidor puede registrar tu dirección IP y la hora de cada visita. Lo escrito no se guarda en tu navegador: solo en el servidor.</li>
+          <li><strong>Para qué y con qué base.</strong> Para conocer cómo se trabaja en un turno y decidir mejoras de ResidApp. Base: tu consentimiento. Lo puedes retirar cuando quieras; retirarlo no afecta a lo ya hecho.</li>
+          <li><strong>Quién lo ve.</strong> Orlando y CJ, tras «Listo para Orlando». Las conclusiones que se usen en el proyecto se redactan en general, sin tus palabras y sin datos que te señalen a ti o a tu centro. El servidor es de Microsoft, en España.</li>
+          <li><strong>Cuánto tiempo.</strong> Hasta 3 meses después de «Listo para Orlando», o antes si lo pides. Después se borra el contenido en el servidor y en los ordenadores de Orlando. Solo queda una anotación sin contenido (que participaste, qué versión de este texto aceptaste y cuándo se borró).</li>
+          <li><strong>Tus derechos.</strong> Ver lo que has escrito, corregirlo, borrarlo, limitar su uso, oponerte y retirar tu consentimiento, escribiendo a Orlando por donde te llegó el enlace. Respondemos en un mes como máximo. Si no estás de acuerdo, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</li>
+          <li><strong>Es voluntario.</strong> No contestar o retirarte no tiene ninguna consecuencia para ti.</li>
+          <li><strong>Cookies.</strong> Solo la necesaria para entrar con tu clave.</li>
+        </ul>
+      </details>
+      <div id="aceptar-bloque" class="stack">
+        <label class="choice"><input type="checkbox" id="acepto"><span><strong>Lo he leído y quiero participar.</strong></span></label>
+        <div class="actions"><button type="button" class="btn primary" id="empezar" disabled>Empezar</button></div>
+      </div>
+      <p class="muted" id="aceptado" hidden></p>
+    </div>
+  </section>
+
+  <div id="cuestionario" class="stack" hidden>
+    <div class="card ok" id="listo-aviso" hidden><p id="listo-texto"></p></div>
+
+    <section class="tema" id="tema-breve" aria-labelledby="h-breve">
+      <h2 id="h-breve">Si hoy tienes poco tiempo, basta con esto</h2>
+      <p class="muted">Nada es obligatorio. Lo que escribes se guarda solo; puedes dejarlo a medias y seguir otro día, en este o en otro dispositivo.</p>
+      <div class="qs">
+        <article class="q" data-q="P1">
+          <div class="q-head"><span class="n">1</span><h3 class="q-title" id="t-P1">¿Qué puesto tienes ahora?</h3></div>
+          <fieldset class="choices" aria-labelledby="t-P1">
+            <label class="choice"><input type="radio" name="r-P1" value="Enfermería"><span>Enfermería</span></label>
+            <label class="choice"><input type="radio" name="r-P1" value="Auxiliar de enfermería o gerocultor"><span>Auxiliar de enfermería o gerocultor</span></label>
+            <label class="choice"><input type="radio" name="r-P1" value="Los dos, según el turno"><span>Los dos, según el turno</span></label>
+          </fieldset>
+        </article>
+
+        <article class="q" data-q="A1">
+          <div class="q-head"><span class="n">2</span><h3 class="q-title" id="t-A1">Piensa en uno de tus últimos turnos (también vale uno de noche). ¿Qué intentabas hacer cuando algo te llevó más tiempo o esfuerzo de lo esperado?</h3></div>
+          <p class="hint" id="h-A1">Con una frase basta. Si no recuerdas ningún tropiezo, cuéntame algo que salió especialmente bien.</p>
+          <label class="field">Lo que pasó<textarea data-field="relato" maxlength="1500" aria-describedby="h-A1"></textarea></label>
+          <div class="row">
+            <label class="field">Ese día trabajabas de…<select data-field="puesto"><option value=""></option><option>Auxiliar</option><option>Enfermería</option></select></label>
+            <label class="field">¿Dónde?<select data-field="donde"><option value=""></option><option>En la residencia actual</option><option>En la anterior</option></select></label>
+          </div>
+        </article>
+
+        <article class="q" data-q="A2">
+          <div class="q-head"><span class="n">3</span><h3 class="q-title" id="t-A2">¿Cómo lo resolviste y qué pasó con el resto de tu trabajo?</h3></div>
+          <p class="hint" id="h-A2">Si se quedó pendiente, también me interesa.</p>
+          <label class="field">Cómo lo resolviste<textarea data-field="resolucion" maxlength="1500" aria-describedby="h-A2"></textarea></label>
+          <label class="field">¿Cada cuánto te pasa algo parecido?<select data-field="frecuencia"><option value=""></option><option>Casi cada turno</option><option>Alguna vez por semana</option><option>Menos</option><option>Fue algo puntual</option><option>No sabría decirlo</option></select></label>
+        </article>
+
+        <article class="q" data-q="A3">
+          <div class="q-head"><span class="n">4</span><h3 class="q-title" id="t-A3">En ese momento, ¿qué papel tuvo el programa que usáis?</h3></div>
+          <fieldset class="choices" aria-labelledby="t-A3">
+            <label class="choice"><input type="radio" name="r-A3" value="Me facilitó el trabajo"><span>Me facilitó el trabajo</span></label>
+            <label class="choice"><input type="radio" name="r-A3" value="Me lo complicó"><span>Me lo complicó</span></label>
+            <label class="choice"><input type="radio" name="r-A3" value="Me ayudó en una parte y me complicó otra"><span>Me ayudó en una parte y me complicó otra</span></label>
+            <label class="choice"><input type="radio" name="r-A3" value="No influyó"><span>No influyó</span></label>
+            <label class="choice"><input type="radio" name="r-A3" value="No lo usé"><span>No lo usé</span></label>
+            <label class="choice"><input type="radio" name="r-A3" value="No tenemos programa para eso"><span>No tenemos programa para eso</span></label>
+            <label class="choice"><input type="radio" name="r-A3" value="No lo sé"><span>No lo sé</span></label>
+          </fieldset>
+          <label class="field">Cuéntame un poco más: si te ayudó, ¿qué lo hizo fácil? Si te frenó, ¿en qué paso? Si no lo usaste, ¿qué influyó más?<textarea data-field="detalle" maxlength="1500"></textarea></label>
+        </article>
+
+        <article class="q" data-q="D1">
+          <div class="q-head"><span class="n">5</span><h3 class="q-title" id="t-D1">Si mañana pudieras mejorar una sola cosa de tu turno, ¿cuál elegirías?</h3></div>
+          <p class="hint" id="h-D1">Puede ser del programa, de cómo os organizáis, de los medios o de otra cosa.</p>
+          <label class="field">Lo que mejorarías<textarea data-field="mejora" maxlength="1500" aria-describedby="h-D1"></textarea></label>
+          <label class="field">¿En qué notarías al acabar el turno que ha mejorado?<input type="text" data-field="senal" maxlength="200"></label>
+        </article>
+      </div>
+    </section>
+
+    <nav class="toc" aria-labelledby="h-mas">
+      <h2 id="h-mas">Si quieres contar más</h2>
+      <p class="muted">Elige los temas que quieras, en el orden que quieras.</p>
+      <a href="#tema-situacion">Otra situación</a>
+      <a href="#tema-relevo">El relevo y los avisos</a>
+      <a href="#tema-familias">Las familias</a>
+      <a href="#tema-herramientas">Las herramientas</a>
+      <a href="#tema-comparar">Si te apetece comparar los dos centros</a>
+      <a href="#tema-final">Para acabar</a>
+    </nav>
+
+    <section class="tema" id="tema-situacion" aria-labelledby="h-situacion">
+      <h2 id="h-situacion">Otra situación</h2>
+      <div class="qs">
+        <article class="q" data-q="S2">
+          <div class="q-head"><span class="n">6</span><h3 class="q-title" id="t-S2">¿Te viene a la cabeza otra situación?</h3></div>
+          <p class="hint" id="h-S2">Por ejemplo, un relevo, una familia que pregunta o algo urgente.</p>
+          <label class="field">Lo que pasó<textarea data-field="relato" maxlength="1500" aria-describedby="h-S2"></textarea></label>
+          <div class="row">
+            <label class="field">Ese día trabajabas de…<select data-field="puesto"><option value=""></option><option>Auxiliar</option><option>Enfermería</option></select></label>
+            <label class="field">¿Dónde?<select data-field="donde"><option value=""></option><option>En la residencia actual</option><option>En la anterior</option></select></label>
+          </div>
+          <label class="field">¿Cómo lo resolviste y qué pasó con el resto de tu trabajo?<textarea data-field="resolucion" maxlength="1500"></textarea></label>
+          <div class="row">
+            <label class="field">¿Cada cuánto te pasa algo parecido?<select data-field="frecuencia"><option value=""></option><option>Casi cada turno</option><option>Alguna vez por semana</option><option>Menos</option><option>Fue algo puntual</option><option>No sabría decirlo</option></select></label>
+            <label class="field">¿Qué papel tuvo el programa?<select data-field="programa"><option value=""></option><option>Me facilitó el trabajo</option><option>Me lo complicó</option><option>Me ayudó en una parte y me complicó otra</option><option>No influyó</option><option>No lo usé</option><option>No tenemos programa para eso</option><option>No lo sé</option></select></label>
+          </div>
+          <label class="field">Cuéntame un poco más<textarea data-field="detalle" maxlength="1500"></textarea></label>
+        </article>
+      </div>
+    </section>
+
+    <section class="tema" id="tema-relevo" aria-labelledby="h-relevo">
+      <h2 id="h-relevo">El relevo y los avisos</h2>
+      <div class="qs">
+        <article class="q" data-q="B1">
+          <div class="q-head"><span class="n">7</span><h3 class="q-title" id="t-B1">Al empezar el turno, ¿qué necesitas saber y cómo lo averiguas?</h3></div>
+          <p class="hint" id="h-B1">Lo primero que consultas o preguntas.</p>
+          <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500" aria-describedby="h-B1"></textarea></label>
+        </article>
+
+        <article class="q" data-q="B2">
+          <div class="q-head"><span class="n">8</span><h3 class="q-title" id="t-B2">Cuando trabajas o trabajabas de auxiliar y notas un cambio que quieres contar a Enfermería, ¿cómo lo haces?</h3></div>
+          <p class="hint">Si nunca has trabajado de auxiliar, sáltala. Puedes marcar varias.</p>
+          <fieldset class="choices" aria-labelledby="t-B2">
+            <label class="choice"><input type="checkbox" name="c-B2" value="En persona"><span>En persona</span></label>
+            <label class="choice"><input type="checkbox" name="c-B2" value="Por teléfono"><span>Por teléfono</span></label>
+            <label class="choice"><input type="checkbox" name="c-B2" value="En el programa"><span>En el programa</span></label>
+            <label class="choice"><input type="checkbox" name="c-B2" value="En papel"><span>En papel</span></label>
+            <label class="choice"><input type="checkbox" name="c-B2" value="A través de otro compañero"><span>A través de otro compañero</span></label>
+            <label class="choice"><input type="checkbox" name="c-B2" value="Otra"><span>Otra</span></label>
+          </fieldset>
+          <label class="field">Si has marcado «Otra», ¿cuál?<input type="text" data-field="otra" maxlength="200"></label>
+          <label class="field">¿Cómo sabes que el aviso ha llegado y si tienes que hacer algo más?<textarea data-field="texto" maxlength="1500"></textarea></label>
+        </article>
+
+        <article class="q" data-q="B3">
+          <div class="q-head"><span class="n">9</span><h3 class="q-title" id="t-B3">Cuando trabajas de enfermero y un auxiliar te avisa de un cambio, ¿qué necesitas saber para decidir qué hacer?</h3></div>
+          <p class="hint" id="h-B3">¿Qué sueles tener que volver a preguntar? Si nunca has trabajado de enfermero, sáltala.</p>
+          <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500" aria-describedby="h-B3"></textarea></label>
+        </article>
+
+        <article class="q" data-q="B4">
+          <div class="q-head"><span class="n">10</span><h3 class="q-title" id="t-B4">Termina tu turno y queda algo pendiente. ¿Cómo sabe quien entra qué falta y quién se encarga?</h3></div>
+          <p class="hint" id="h-B4">Si el relevo funciona bien, ¿qué hace que funcione?</p>
+          <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500" aria-describedby="h-B4"></textarea></label>
+        </article>
+
+        <article class="q" data-q="B5">
+          <div class="q-head"><span class="n">11</span><h3 class="q-title" id="t-B5">¿Qué te interrumpe durante el turno que podría esperar? ¿Y qué no puede esperar nunca?</h3></div>
+          <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500"></textarea></label>
+          <fieldset class="choices">
+            <legend>Cuando dejas algo a medias, ¿cómo recuerdas dónde ibas? Puedes marcar varias.</legend>
+            <label class="choice"><input type="checkbox" name="c-B5" value="Lo veo en el programa"><span>Lo veo en el programa</span></label>
+            <label class="choice"><input type="checkbox" name="c-B5" value="Lo apunto aparte"><span>Lo apunto aparte</span></label>
+            <label class="choice"><input type="checkbox" name="c-B5" value="Me lo recuerda alguien"><span>Me lo recuerda alguien</span></label>
+            <label class="choice"><input type="checkbox" name="c-B5" value="De memoria"><span>De memoria</span></label>
+            <label class="choice"><input type="checkbox" name="c-B5" value="Vuelvo a empezar"><span>Vuelvo a empezar</span></label>
+            <label class="choice"><input type="checkbox" name="c-B5" value="No suele pasarme" data-exclusiva><span>No suele pasarme</span></label>
+          </fieldset>
+        </article>
+      </div>
+    </section>
+
+    <section class="tema" id="tema-familias" aria-labelledby="h-familias">
+      <h2 id="h-familias">Las familias</h2>
+      <div class="qs">
+        <article class="q" data-q="C1">
+          <div class="q-head"><span class="n">12</span><h3 class="q-title" id="t-C1">¿Te preguntan las familias durante el turno?</h3></div>
+          <fieldset class="choices" aria-labelledby="t-C1">
+            <label class="choice"><input type="radio" name="r-C1" value="Casi nunca"><span>Casi nunca</span></label>
+            <label class="choice"><input type="radio" name="r-C1" value="Alguna vez por turno"><span>Alguna vez por turno</span></label>
+            <label class="choice"><input type="radio" name="r-C1" value="Varias veces por turno"><span>Varias veces por turno</span></label>
+            <label class="choice"><input type="radio" name="r-C1" value="No me corresponde atenderlas"><span>No me corresponde atenderlas</span></label>
+          </fieldset>
+          <label class="field">¿Qué suelen preguntar y cómo (por teléfono, en persona…)?<textarea data-field="texto" maxlength="1500"></textarea></label>
+        </article>
+      </div>
+    </section>
+
+    <section class="tema" id="tema-herramientas" aria-labelledby="h-herramientas">
+      <h2 id="h-herramientas">Las herramientas</h2>
+      <div class="qs">
+        <article class="q" data-q="D2">
+          <div class="q-head"><span class="n">13</span><h3 class="q-title" id="t-D2">¿Con qué consultas o anotas durante el turno?</h3></div>
+          <p class="hint">Puedes marcar varias. No hace falta que digas qué programa usáis.</p>
+          <fieldset class="choices" aria-labelledby="t-D2">
+            <label class="choice"><input type="checkbox" name="c-D2" value="Ordenador compartido"><span>Ordenador compartido</span></label>
+            <label class="choice"><input type="checkbox" name="c-D2" value="Ordenador propio del puesto"><span>Ordenador propio del puesto</span></label>
+            <label class="choice"><input type="checkbox" name="c-D2" value="Tableta"><span>Tableta</span></label>
+            <label class="choice"><input type="checkbox" name="c-D2" value="Móvil del centro"><span>Móvil del centro</span></label>
+            <label class="choice"><input type="checkbox" name="c-D2" value="Mi móvil"><span>Mi móvil</span></label>
+            <label class="choice"><input type="checkbox" name="c-D2" value="Papel"><span>Papel</span></label>
+            <label class="choice"><input type="checkbox" name="c-D2" value="De palabra"><span>De palabra</span></label>
+            <label class="choice"><input type="checkbox" name="c-D2" value="Otra"><span>Otra</span></label>
+          </fieldset>
+          <label class="field">Si has marcado «Otra», ¿cuál?<input type="text" data-field="otra" maxlength="200"></label>
+        </article>
+
+        <article class="q" data-q="D3">
+          <div class="q-head"><span class="n">14</span><h3 class="q-title" id="t-D3">¿Cuándo sueles anotar lo que acabas de hacer?</h3></div>
+          <fieldset class="choices" aria-labelledby="t-D3">
+            <label class="choice"><input type="radio" name="r-D3" value="En el momento"><span>En el momento</span></label>
+            <label class="choice"><input type="radio" name="r-D3" value="Cuando tengo un dispositivo libre"><span>Cuando tengo un dispositivo libre</span></label>
+            <label class="choice"><input type="radio" name="r-D3" value="Junto varias cosas y las anoto después"><span>Junto varias cosas y las anoto después</span></label>
+            <label class="choice"><input type="radio" name="r-D3" value="Al final del turno"><span>Al final del turno</span></label>
+            <label class="choice"><input type="radio" name="r-D3" value="Depende"><span>Depende</span></label>
+            <label class="choice"><input type="radio" name="r-D3" value="No me toca anotarlo"><span>No me toca anotarlo</span></label>
+          </fieldset>
+          <label class="field">¿Qué hace que puedas anotarlo antes o después?<textarea data-field="texto" maxlength="1500"></textarea></label>
+        </article>
+
+        <article class="q" data-q="D4">
+          <div class="q-head"><span class="n">15</span><h3 class="q-title" id="t-D4">De estas situaciones, ¿cuáles te quitan más tiempo, si te pasa alguna?</h3></div>
+          <p class="hint">Elige hasta dos.</p>
+          <fieldset class="choices" aria-labelledby="t-D4" data-max="2">
+            <label class="choice"><input type="checkbox" name="c-D4" value="Esperar a que quede libre un dispositivo"><span>Esperar a que quede libre un dispositivo</span></label>
+            <label class="choice"><input type="checkbox" name="c-D4" value="Entrar o volver a identificarme"><span>Entrar o volver a identificarme</span></label>
+            <label class="choice"><input type="checkbox" name="c-D4" value="Encontrar información"><span>Encontrar información</span></label>
+            <label class="choice"><input type="checkbox" name="c-D4" value="Anotar lo mismo en varios sitios"><span>Anotar lo mismo en varios sitios</span></label>
+            <label class="choice"><input type="checkbox" name="c-D4" value="Pasar notas del papel al programa"><span>Pasar notas del papel al programa</span></label>
+            <label class="choice"><input type="checkbox" name="c-D4" value="El programa va lento o no hay conexión en alguna zona"><span>El programa va lento o no hay conexión en alguna zona</span></label>
+            <label class="choice"><input type="checkbox" name="c-D4" value="Tengo las manos ocupadas o con guantes"><span>Tengo las manos ocupadas o con guantes</span></label>
+            <label class="choice"><input type="checkbox" name="c-D4" value="Avisos que no me tocan"><span>Avisos que no me tocan</span></label>
+            <label class="choice"><input type="checkbox" name="c-D4" value="Averiguar si alguien ya se ha ocupado"><span>Averiguar si alguien ya se ha ocupado</span></label>
+            <label class="choice"><input type="checkbox" name="c-D4" value="Otra"><span>Otra</span></label>
+            <label class="choice"><input type="checkbox" name="c-D4" value="Ninguna" data-exclusiva><span>Ninguna</span></label>
+          </fieldset>
+          <label class="field">Si has marcado «Otra», ¿cuál?<input type="text" data-field="otra" maxlength="200"></label>
+          <label class="field">Elige una y cuéntame los pasos. ¿Cuál sobra y cuál conviene mantener?<textarea data-field="texto" maxlength="1500"></textarea></label>
+        </article>
+
+        <article class="q" data-q="D5">
+          <div class="q-head"><span class="n">16</span><h3 class="q-title" id="t-D5">Si tuvierais que anotar algo en dos programas a la vez, ¿qué tendría que pasar para que mereciera la pena?</h3></div>
+          <p class="hint" id="h-D5">Vale también «nada»: me interesa saberlo.</p>
+          <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500" aria-describedby="h-D5"></textarea></label>
+        </article>
+
+        <article class="q" data-q="D6">
+          <div class="q-head"><span class="n">17</span><h3 class="q-title" id="t-D6">Cuando llega alguien nuevo o un suplente, ¿cómo aprende a usar el programa y cuánto tarda en ir solo?</h3></div>
+          <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500"></textarea></label>
+        </article>
+
+        <article class="q" data-q="D7">
+          <div class="q-head"><span class="n">18</span><h3 class="q-title" id="t-D7">¿Qué te molestaría perder de tu forma actual de trabajar si cambiarais de programa?</h3></div>
+          <p class="hint" id="h-D7">Puede ser algo que hacéis sin ordenador.</p>
+          <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500" aria-describedby="h-D7"></textarea></label>
+        </article>
+      </div>
+    </section>
+
+    <section class="tema" id="tema-comparar" aria-labelledby="h-comparar">
+      <h2 id="h-comparar">Si te apetece comparar los dos centros</h2>
+      <div class="qs">
+        <article class="q" data-q="E1">
+          <div class="q-head"><span class="n">19</span><h3 class="q-title" id="t-E1">En un turno típico, ¿a cuántos residentes atiendes tú?</h3></div>
+          <div class="row">
+            <label class="field">Turno<select data-field="turno"><option value=""></option><option>Mañana</option><option>Tarde</option><option>Noche</option></select></label>
+            <label class="field">Residentes<select data-field="rango"><option value=""></option><option>Menos de 10</option><option>De 10 a 20</option><option>De 21 a 30</option><option>Más de 30</option><option>No lo sé</option></select></label>
+          </div>
+        </article>
+
+        <article class="q" data-q="E2">
+          <div class="q-head"><span class="n">20</span><h3 class="q-title" id="t-E2">¿Hay algo que en la otra residencia funcionara mejor o peor? ¿Por qué crees que era así?</h3></div>
+          <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500"></textarea></label>
+        </article>
+      </div>
+    </section>
+
+    <section class="tema" id="tema-final" aria-labelledby="h-final">
+      <h2 id="h-final">Para acabar</h2>
+      <div class="qs">
+        <article class="q" data-q="F1">
+          <div class="q-head"><span class="n">21</span><h3 class="q-title" id="t-F1">¿Qué no te he preguntado y te gustaría que entendiéramos?</h3></div>
+          <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500"></textarea></label>
+        </article>
+
+        <article class="q" data-q="F2">
+          <div class="q-head"><span class="n">22</span><h3 class="q-title" id="t-F2">Cuando lo hayamos leído, ¿lo hablamos 20 minutos por teléfono?</h3></div>
+          <fieldset class="choices" aria-labelledby="t-F2">
+            <label class="choice"><input type="radio" name="r-F2" value="Sí"><span>Sí</span></label>
+            <label class="choice"><input type="radio" name="r-F2" value="Prefiero por escrito"><span>Prefiero por escrito</span></label>
+            <label class="choice"><input type="radio" name="r-F2" value="Ya te diré"><span>Ya te diré</span></label>
+          </fieldset>
+        </article>
+      </div>
+    </section>
+
+    <section id="terminar" aria-labelledby="h-terminar">
+      <h2 id="h-terminar">Cuando quieras</h2>
+      <div class="card aviso"><p><strong>Antes de marcarlo, comprueba que no se pueda reconocer a nadie ni al centro.</strong></p></div>
+      <div class="actions">
+        <button type="button" class="btn primary" id="listo">Listo para Orlando</button>
+        <button type="button" class="btn" id="seguir">Seguir otro día</button>
+      </div>
+      <p class="muted" id="seguir-texto" hidden>Guardado. Tu borrador sigue en el servidor: vuelve con este mismo enlace cuando quieras. Si este dispositivo no es solo tuyo, <a href="/AccesoEntrevista/Salir">sal de aquí</a>.</p>
+      <div class="actions"><button type="button" class="btn danger" id="retirar">Retirarme y borrar lo que he escrito</button></div>
+    </section>
+  </div>
+
+  <footer>ResidApp · Lo que escribes se guarda en el servidor de desarrollo, detrás de tu clave. <a href="/AccesoEntrevista/Salir">Salir</a></footer>
+</div>
+
+<div class="estado-fijo" role="region" aria-label="Estado del guardado">
+  <p id="estado" role="status" aria-live="polite"></p>
+</div>
+
+<script>
+/* Entrevista «Cuéntanos cómo es tu turno». Adaptado del script de los documentos de CJ: guarda solo en el servidor (nunca en el navegador), no guarda nada antes de aceptar
+   el texto de información y no da por vacío lo que no ha podido leer. API (EntrevistaTurnoController; ninguna escritura es un POST): GET api/estado, PUT api/aceptar, PUT api/respuestas, PUT api/listo y DELETE api/respuestas (retirarse). */
+(function () {
+  "use strict";
+  var DOC = document.body.dataset.doc;
+  var VERSION = document.body.dataset.version;
+  var AVISO = document.body.dataset.aviso;
+  var questions = Array.prototype.slice.call(document.querySelectorAll("[data-q]"));
+  var el = function (id) { return document.getElementById(id); };
+  var dirty = false;      // hay cambios que aún no están en el servidor
+  var ready = false;      // se ha leído lo guardado y se ha aceptado el texto: hasta entonces no se guarda nada
+  var failed = "";        // por qué falló el último guardado ("" si no falló)
+  var rev = 0;            // número de cambio: si cambia mientras se guarda, queda algo por guardar
+  var savedAt = null;
+  var timer = null;
+  var saving = null;      // la promesa del guardado en curso
+
+  function clean(node) { return node ? node.textContent.replace(/\s+/g, " ").trim() : ""; }
+  function fieldsOf(q) { return Array.prototype.slice.call(q.querySelectorAll("[data-field]")); }
+  function when(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
+  }
+  function send(method, path) {
+    return fetch("api/" + path, { method: method, headers: { "Content-Type": "application/json" }, body: "{}", credentials: "same-origin" });
+  }
+
+  function read(q) {
+    var r = { pregunta: clean(q.querySelector(".q-title")) };
+    if (q.querySelector("input[type=radio]")) {
+      var c = q.querySelector("input[type=radio]:checked");
+      r.opcion = c ? c.value : "";
+    }
+    if (q.querySelector(".choices input[type=checkbox]")) {
+      r.opciones = Array.prototype.slice.call(q.querySelectorAll(".choices input[type=checkbox]:checked")).map(function (i) { return i.value; });
+    }
+    fieldsOf(q).forEach(function (f) { r[f.dataset.field] = f.value.trim(); });
+    r.respondida = !!r.opcion || (r.opciones || []).length > 0 || fieldsOf(q).some(function (f) { return f.value.trim() !== ""; });
+    return r;
+  }
+
+  function collect() {
+    var respuestas = {};
+    questions.forEach(function (q) { respuestas[q.dataset.q] = read(q); });
+    return { documento: DOC, cuestionario: VERSION, respuestas: respuestas };
+  }
+
+  function apply(data) {
+    var rs = (data && data.respuestas) || {};
+    questions.forEach(function (q) {
+      var r = rs[q.dataset.q] || {};
+      q.querySelectorAll("input[type=radio]").forEach(function (i) { i.checked = i.value === r.opcion; });
+      q.querySelectorAll(".choices input[type=checkbox]").forEach(function (i) { i.checked = (r.opciones || []).indexOf(i.value) >= 0; });
+      fieldsOf(q).forEach(function (f) { var v = r[f.dataset.field]; f.value = typeof v === "string" ? v : ""; });
+    });
+  }
+
+  // Lo marcado en cada pregunta (sin porcentajes ni contadores) y los límites de las opciones múltiples.
+  function refresh() {
+    questions.forEach(function (q) {
+      q.toggleAttribute("data-done", read(q).respondida);
+      var set = q.querySelector(".choices[data-max]");
+      if (set) {
+        var max = Number(set.dataset.max);
+        var boxes = Array.prototype.slice.call(set.querySelectorAll("input[type=checkbox]"));
+        var n = boxes.filter(function (i) { return i.checked; }).length;
+        boxes.forEach(function (i) { i.disabled = !i.checked && n >= max && !i.hasAttribute("data-exclusiva"); });
+      }
+    });
+  }
+
+  function say(kind, text) {
+    var e = el("estado");
+    e.className = kind || "";
+    e.textContent = text;
+  }
+
+  function status() {
+    if (failed) say("error", failed);
+    else if (!ready) say("", "");
+    else if (dirty) say("", "Guardando…");
+    else if (savedAt) say("ok", "Guardado (" + when(savedAt) + ").");
+    else say("", "Lo que escribas se guarda solo.");
+  }
+
+  // Guarda lo que hay en pantalla. Devuelve una promesa que se cumple cuando no queda nada pendiente o falla.
+  function save() {
+    clearTimeout(timer);
+    if (!ready) return Promise.resolve(false);
+    if (saving) return saving.then(function () { return dirty ? save() : !failed; });
+    var sent = rev;
+    var json = JSON.stringify(collect());
+    saving = fetch("api/respuestas", { method: "PUT", headers: { "Content-Type": "application/json" }, body: json, credentials: "same-origin", keepalive: json.length < 60000 })
+      .then(function (r) {
+        if (!r.ok) throw r.status;
+        failed = "";
+        savedAt = new Date().toISOString();
+        if (rev === sent) dirty = false; else timer = setTimeout(save, 1000);
+        return true;
+      })
+      .catch(function (e) {
+        failed = e === 401
+          ? "Se ha cerrado el acceso. Vuelve a entrar con tu clave antes de seguir; lo último que has escrito no se ha guardado."
+          : e === 409
+          ? "Tu participación ya no está activa (quizá te retiraste desde otro dispositivo). Recarga la página; lo último que has escrito no se ha guardado."
+          : "Sin conexión con el servidor. Hay cambios sin guardar: no cierres esta página, se reintentará solo.";
+        timer = setTimeout(save, 15000);
+        return false;
+      })
+      .finally(function () { saving = null; status(); });
+    return saving;
+  }
+
+  function onChange(e) {
+    var t = e.target;
+    if (!ready || !t.closest || !t.closest("[data-q]")) return;
+    // «Ninguna» y «No suele pasarme» no van con las demás opciones de su grupo.
+    if (t.type === "checkbox" && t.checked) {
+      var set = t.closest(".choices");
+      set.querySelectorAll("input[type=checkbox]").forEach(function (i) {
+        if (i !== t && (t.hasAttribute("data-exclusiva") || i.hasAttribute("data-exclusiva"))) i.checked = false;
+      });
+    }
+    dirty = true;
+    rev++;
+    refresh();
+    status();
+    clearTimeout(timer);
+    timer = setTimeout(save, 1200);
+  }
+  document.addEventListener("input", onChange);
+  document.addEventListener("change", onChange);
+  // Una opción única se quita volviendo a pulsarla (nada queda marcado por obligación).
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.type !== "radio" || !t.closest("[data-q]")) return;
+    if (t.dataset.estaba === "1") { t.checked = false; onChange({ target: t }); }
+    t.closest("[data-q]").querySelectorAll("input[type=radio]").forEach(function (i) { i.dataset.estaba = i.checked ? "1" : ""; });
+  });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && dirty) save(); });
+  window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  function markRadios() {
+    document.querySelectorAll("[data-q] input[type=radio]").forEach(function (i) { i.dataset.estaba = i.checked ? "1" : ""; });
+  }
+
+  function showReady(listo) {
+    el("listo-aviso").hidden = !listo;
+    el("listo").hidden = !!listo;
+    if (listo) el("listo-texto").textContent = "Lo marcaste como listo el " + when(listo) + ": Orlando y CJ ya pueden leerlo. Si añades algo, también lo verán.";
+  }
+
+  // Lee lo guardado. Si no se puede, lo dice y no muestra nada como si estuviera vacío.
+  function load() {
+    el("fallo").hidden = true;
+    el("cargando").hidden = false;
+    fetch("api/estado", { cache: "no-store", credentials: "same-origin" })
+      .then(function (r) {
+        if (r.status === 204) return null;
+        if (r.status === 401) { location.href = "/AccesoEntrevista?returnUrl=" + encodeURIComponent(location.pathname); throw "acceso"; }
+        if (!r.ok) throw r.status;
+        return r.json();
+      })
+      .then(function (data) {
+        el("cargando").hidden = true;
+        var accepted = data && data.aceptacion && data.aceptacion.version === AVISO;
+        el("aviso").hidden = false;
+        el("aceptar-bloque").hidden = !!accepted;
+        el("aceptado").hidden = !accepted;
+        el("cuestionario").hidden = !accepted;
+        if (!accepted) { ready = false; status(); return; }
+        el("aceptado").textContent = "Aceptado el " + when(data.aceptacion.fecha) + ".";
+        apply(data.contenido);
+        markRadios();
+        refresh();
+        showReady(data.listo);
+        ready = true;
+        failed = "";
+        savedAt = data.ultimoCambio || null;
+        if (data.contenido && data.contenido.cuestionario && data.contenido.cuestionario !== VERSION) {
+          say("error", "Lo que escribiste es de otra versión de las preguntas: revisa que sigue teniendo sentido.");
+          return;
+        }
+        status();
+      })
+      .catch(function (e) {
+        if (e === "acceso") return;
+        el("cargando").hidden = true;
+        el("aviso").hidden = true;
+        el("cuestionario").hidden = true;
+        el("fallo").hidden = false;
+      });
+  }
+  el("reintentar").addEventListener("click", load);
+
+  el("acepto").addEventListener("change", function () { el("empezar").disabled = !el("acepto").checked; });
+  el("empezar").addEventListener("click", function () {
+    el("empezar").disabled = true;
+    el("retirado").hidden = true;
+    fetch("api/aceptar", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: AVISO }), credentials: "same-origin" })
+      .then(function (r) { if (!r.ok) throw r.status; load(); })
+      .catch(function () { say("error", "No se ha podido guardar tu aceptación. Vuelve a intentarlo."); el("empezar").disabled = false; });
+  });
+
+  el("listo").addEventListener("click", function () {
+    if (!confirm("Antes de marcarlo, comprueba que no se pueda reconocer a nadie ni al centro.\n\n¿Lo marcas como listo para Orlando?")) return;
+    save().then(function (ok) {
+      if (!ok || dirty) { say("error", "No se ha podido guardar lo último que has escrito; no se ha marcado como listo. Vuelve a intentarlo."); return; }
+      return send("PUT", "listo").then(function (r) {
+        if (!r.ok) throw r.status;
+        showReady(new Date().toISOString());
+        el("listo-aviso").scrollIntoView({ behavior: "smooth" });
+      });
+    }).catch(function () { say("error", "No se ha podido marcar como listo. Vuelve a intentarlo."); });
+  });
+
+  el("seguir").addEventListener("click", function () {
+    save().then(function (ok) {
+      if (ok && !dirty) el("seguir-texto").hidden = false;
+      else say("error", "No se ha podido guardar lo último que has escrito. No cierres esta página: se reintentará solo.");
+    });
+  });
+
+  el("retirar").addEventListener("click", function () {
+    if (!confirm("Se borrará en el servidor todo lo que has escrito. No se puede deshacer.\n\n¿Quieres retirarte y borrarlo?")) return;
+    clearTimeout(timer);
+    ready = false;
+    dirty = false;
+    send("DELETE", "respuestas").then(function (r) {
+      if (!r.ok) throw r.status;
+      apply(null);
+      el("acepto").checked = false;
+      el("empezar").disabled = true;
+      el("seguir-texto").hidden = true;
+      el("retirado").hidden = false;
+      load();
+    }).catch(function () {
+      ready = true;
+      say("error", "No se ha podido borrar. Vuelve a intentarlo o escribe a Orlando por donde te llegó el enlace.");
+    });
+  });
+
+  if (location.protocol.indexOf("http") === 0) load();
+  else { el("cargando").hidden = true; say("error", "Abre esta página desde la web de ResidApp."); }
+})();
+</script>
+</body>
+</html>
