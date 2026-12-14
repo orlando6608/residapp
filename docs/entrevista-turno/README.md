@@ -33,7 +33,7 @@ La lectura de privacidad es [`docs/privacidad/entrevista-turno-lectura-dpo.md`](
 ## Configurar y revocar (Orlando, en la Web App de dev)
 
 1. Crea dos claves largas y distintas, por ejemplo con `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(18))` en PowerShell.
-2. En Azure, Web App de dev → Configuración → Variables de entorno: `EntrevistaTurno__Clave` (la de la persona) y `EntrevistaTurno__ClaveOrlando` (la tuya). Guarda tu clave en `~\.residapp\clave-entrevista-orlando.txt` (lo explica la ayuda del script).
+2. En Azure, Web App de dev → Configuración → Variables de entorno: `EntrevistaTurno__Clave` (la de la persona) y `EntrevistaTurno__ClaveOrlando` (la tuya). Guarda tu clave en `~\.residapp\clave-entrevista-orlando.txt` (lo explica la ayuda del script). Al guardarlas, la app se reinicia, pero durante un minuto o dos puede seguir respondiendo la versión anterior, sin las claves: si la clave falla justo después, espera y vuelve a probar antes de buscar otro fallo.
 3. Envía a la persona el enlace (`https://dev.residapp.es/entrevista-turno/turno.html`) y la clave **en mensajes separados**.
 4. **Revocar:** borra las dos variables (o cámbialas). Sin ellas, nadie entra.
 
