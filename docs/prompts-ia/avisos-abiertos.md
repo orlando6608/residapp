@@ -21,7 +21,6 @@ usuario cuando encajen:
   - Ninguna escritura clínica vuelve a comprobar la unidad concedida al profesional, la asignación del Auxiliar ni sus permisos.
   - `AuthorizationGuard` no lo llama nadie.
 - **Revisión de calidad del bloque anterior (2026-12-12, `qa-revisor-residapp`, por lectura; corregidos solo los envíos del basal y de la ficha que no decían nada):**
-  - Con el residente de baja se puede corregir un comunicado y la app dice «La familia verá el texto corregido», aunque la familia pierde el acceso con la baja (reproducido en Enfermería el 2026-12-14; sin decidir).
   - Sin prueba: registrar la indicación de un fallecido; corregir y rectificar tras traslado o alta; con suspensión, indicación realizada o no realizada, rectificación de Medicina,
     corrección de comunicado y recorrido urgente. La del registro con la suspensión a medias admite los dos resultados.
 - **El selector de cama no depende de la unidad elegida (2026-12-11):** en el alta, el reingreso y el traslado la lista junta las camas de todas las unidades, también cuando se elige una de Centro de Día; el envío se rechaza al guardar. Filtrarla al cambiar de unidad pide JavaScript en los tres formularios.

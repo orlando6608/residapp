@@ -960,7 +960,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                    unit.nombre_visible AS UnitName, {FamilyCommunicationSql.CurrentType} AS TypeCode, {FamilyCommunicationSql.CurrentText} AS Text, family.preparado_en AS PreparedAt,
                    {FamilyCommunicationSql.Version} AS Version, family.publicacion_programada_en AS ScheduledAt,
                    (SELECT early.publicada_en FROM dbo.comunicaciones_familiares_publicacion_anticipada early
-                     WHERE early.comunicacion_id = family.id) AS PublishedEarlyAt
+                     WHERE early.comunicacion_id = family.id) AS PublishedEarlyAt,
+                   CAST(CASE WHEN resident.estado = 'ACTIVE' THEN 0 ELSE 1 END AS BIT) AS ResidentDischarged
             {ScopedEventsFrom}
                AND family.id IS NOT NULL AND family.preparado_en >= @Since
              ORDER BY family.preparado_en DESC
@@ -971,12 +972,12 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             new PreparedFamilyCommunication(
                 EnumCode.ParseCode<FamilyCommunicationType>(r.TypeCode), r.Text, new DateTimeOffset(r.PreparedAt, TimeSpan.Zero)),
             r.Version, r.PublishedEarlyAt is { } early ? new DateTimeOffset(early, TimeSpan.Zero) : null,
-            FamilyCommunicationSql.ScheduledAt(r.PreparedAt, r.ScheduledAt))).ToList();
+            FamilyCommunicationSql.ScheduledAt(r.PreparedAt, r.ScheduledAt), r.ResidentDischarged)).ToList();
     }
 
     private sealed record FamilyCommunicationRow(
         Guid CommunicationId, Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string TypeCode, string Text, DateTime PreparedAt, int Version,
-        DateTime? ScheduledAt, DateTime? PublishedEarlyAt);
+        DateTime? ScheduledAt, DateTime? PublishedEarlyAt, bool ResidentDischarged);
 
     private sealed record RangeRow(string Code, decimal? Min, decimal? Max);
 

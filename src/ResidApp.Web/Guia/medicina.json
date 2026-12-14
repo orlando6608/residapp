@@ -399,7 +399,7 @@
       ],
       "despues": [
         { "para": "Medicina", "texto": "Verás «Comunicado corregido. La familia verá el texto corregido.». La corrección queda en el historial y en la auditoría con tu perfil." },
-        { "para": "Familia", "texto": "Cuando llega la hora de publicación, ve el texto corregido, firmado «Equipo asistencial del centro»." }
+        { "para": "Familia", "texto": "Cuando llega la hora de publicación, ve el texto corregido, firmado «Equipo asistencial del centro». Si el residente está de baja, no lo ve." }
       ],
       "dudas": [
         { "p": "«Ese comunicado ya no se puede corregir: ya llegó su hora de publicación o ya está publicado.»", "r": "Desde Medicina ya no se cambia. Administración o Dirección Clínica pueden publicar una corrección que se ve junto a la original, o retirarlo." },
@@ -409,7 +409,8 @@
         { "p": "«Ahora mismo no se puede leer ese comunicado. Vuelve a intentarlo.» al pulsar «Corregir».", "r": "No se ha podido leer: no significa que ya esté publicado. Vuelves a la lista; pulsa «Corregir» otra vez." },
         { "p": "«Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo.» al pulsar «Guardar la corrección».", "r": "No se ha guardado. Sigues en el formulario, sin los datos del residente ni la hora de publicación. Vuelve a pulsar «Guardar la corrección»." },
         { "p": "«No se ha guardado: ese comunicado ya no está entre los tuyos. Lo que has escrito sigue aquí para que puedas copiarlo.»", "r": "Ha dejado de ser de los tuyos con el formulario abierto (por ejemplo, Administración te ha quitado la unidad). Copia el texto si lo necesitas. El formulario ya no muestra los datos del residente ni la hora de publicación." },
-        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "No se ha guardado y lo que escribiste sigue en la pantalla. El comunicado sigue su curso y sale a su hora con el texto que tenía, aunque la familia no lo ve mientras dure la suspensión." }
+        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "No se ha guardado y lo que escribiste sigue en la pantalla. El comunicado sigue su curso y sale a su hora con el texto que tenía, aunque la familia no lo ve mientras dure la suspensión." },
+        { "p": "«Comunicado corregido. El residente está de baja, así que la familia no puede verlo.»", "r": "La corrección se ha guardado y queda en el historial y en la auditoría, pero su familia no puede verlo mientras siga de baja. El formulario también lo avisa arriba." }
       ],
       "rutas": ["Medicina/Index", "Medicina/Comunicaciones", "Medicina/CorregirComunicacion"],
       "mensajes": [
@@ -422,7 +423,8 @@
         "Ahora mismo no se puede leer ese comunicado. Vuelve a intentarlo.",
         "Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo.",
         "No se ha guardado: ese comunicado ya no está entre los tuyos. Lo que has escrito sigue aquí para que puedas copiarlo.",
-        "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención."
+        "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.",
+        "Comunicado corregido. El residente está de baja, así que la familia no puede verlo."
       ],
       "manual": { "id": "valoracion-medica", "titulo": "Valoración médica, indicaciones y cierre médico" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }
