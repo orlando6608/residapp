@@ -1,0 +1,355 @@
+<!doctype html>
+<!--
+  Guía para Orlando: dar de alta el juego «demo» del centro de demostración en Azure dev y prepararlo antes de cada ensayo.
+  Fuentes: database/seed/demostracion.sql, database/operaciones/igualar_clave_movil_demo.sql y la skill probar-en-navegador
+  (alta-juego.js, preparar-demo.js, comun.js y su SKILL.md, apartado «El centro de demostración»). Textos de pantalla:
+  Views/Plataforma/Centro.cshtml, Views/Shared/HojaInvitacion.cshtml, Views/Administracion/Familiar.cshtml y Views/Acceso/CodigoCorreo.cshtml.
+  NUNCA escribas aquí una contraseña, una clave del móvil ni un enlace de invitación: este repositorio es público.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dar de alta el juego demo · Para Orlando</title>
+<style>
+  :root {
+    --bg: #f5f7f7;
+    --surface: #ffffff;
+    --ink: #1a2427;
+    --muted: #55686c;
+    --rule: #d3dcdd;
+    --accent: #1b5f6b;
+    --accent-soft: #e3eff0;
+    --warn-bg: #fff3bf;
+    --warn-ink: #5c4400;
+    --warn-rule: #e0b800;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: Consolas, "Courier New", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #101618;
+      --surface: #172023;
+      --ink: #e2eaeb;
+      --muted: #9aafb2;
+      --rule: #2a383b;
+      --accent: #72c0cb;
+      --accent-soft: #1b2e32;
+      --warn-bg: #3a3000;
+      --warn-ink: #ffe27a;
+      --warn-rule: #8a7000;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; padding-inline: 16px; }
+  .page { max-width: 780px; margin: 0 auto; padding-block: 40px 64px; display: flex; flex-direction: column; gap: 28px; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.25; margin: 0; }
+  h1 { font-size: 2rem; }
+  h2 { font-size: 1.4rem; }
+  h3 { font-size: 1.1rem; }
+  p, ol, ul { margin: 0; }
+  a { color: var(--accent); }
+  code, pre, .dato { font-family: var(--mono); }
+  code { background: var(--accent-soft); border-radius: 4px; padding: 1px 6px; overflow-wrap: anywhere; }
+  pre { background: var(--accent-soft); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; margin: 0; overflow-x: auto;
+    white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.92rem; }
+  .back { font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 16px; }
+  .eyebrow { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0; }
+  .lead { font-size: 1.08rem; }
+  .paso { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px;
+    break-inside: avoid; }
+  .paso > h2 { display: flex; align-items: baseline; gap: 12px; }
+  .num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 50%;
+    background: var(--accent); color: var(--bg); font-family: var(--sans); font-size: 1rem; }
+  .pasos { padding-left: 1.4em; display: flex; flex-direction: column; gap: 8px; }
+  .nota { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 4px; padding: 10px 14px; }
+  .cuidado { background: var(--warn-bg); color: var(--warn-ink); border-left: 4px solid var(--warn-rule); border-radius: 4px; padding: 10px 14px; }
+  .dato { display: inline-block; background: var(--accent-soft); border: 1px solid var(--rule); border-radius: 6px; padding: 0 8px; font-weight: 700;
+    overflow-wrap: anywhere; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .tabla { overflow-x: auto; min-width: 0; max-width: 100%; }
+  .paso { min-width: 0; }
+  .aviso { color: var(--muted); font-size: 0.95rem; }
+
+  @media print {
+    :root { --bg: #fff; --surface: #fff; --ink: #000; --muted: #333; --rule: #bbb; --accent: #1b5f6b; --accent-soft: #e3eff0;
+      --warn-bg: #fff3bf; --warn-ink: #5c4400; --warn-rule: #e0b800; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { padding-inline: 0; }
+    .no-print { display: none !important; }
+    .page { padding-block: 0; gap: 16px; }
+    .paso { padding: 14px 16px; }
+  }
+</style>
+</head>
+
+<body>
+
+<div class="page">
+  <header>
+    <nav class="back no-print" aria-label="Navegación">
+      <a href="../orlando.html">← Para Orlando</a>
+      <a href="../index.html">Documentos de CJ</a>
+      <a href="/">Volver a ResidApp</a>
+    </nav>
+    <p class="eyebrow">ResidApp · Guía para Orlando · Centro de demostración</p>
+    <h1>Dar de alta el juego «demo» y preparar el centro de demostración</h1>
+    <p class="lead">Paso a paso y en palabras corrientes, para que lo hagas tú en Azure dev y puedas repetirlo cuando haga falta. La primera vez son
+      unos 30 minutos. Después, antes de cada ensayo, solo hace falta el paso 7 (unos 5 minutos).</p>
+  </header>
+
+  <section class="paso" aria-labelledby="p0">
+    <h2 id="p0">Antes de empezar</h2>
+    <p><strong>Qué es el centro de demostración.</strong> Es un centro ficticio de la aplicación de desarrollo
+      (<span class="dato">https://dev.residapp.es</span>) para enseñar ResidApp a otras personas sin tocar Los Almendros, que es el de las guías de CJ.
+      Se llama <strong>«Centro de demostración (ficticio)»</strong> y tiene dos unidades: <strong>Residencia</strong> (4 habitaciones con 8 camas) y
+      <strong>Centro de Día</strong>. Ya existe, con estas siete cuentas, todavía <strong>sin contraseña</strong>:</p>
+    <div class="tabla">
+      <table>
+        <thead><tr><th>Usuario</th><th>Perfil</th><th>Para qué sirve en la demostración</th></tr></thead>
+        <tbody>
+          <tr><td><code>demo-administracion</code></td><td>Administración</td><td>Altas, bajas, cuentas, familias, ajustes del Centro de Día.</td></tr>
+          <tr><td><code>demo-direccion</code></td><td>Dirección Clínica</td><td>Supervisión, indicadores, rangos y plazos.</td></tr>
+          <tr><td><code>demo-medicina</code></td><td>Medicina</td><td>Lo escalado por Enfermería e indicaciones.</td></tr>
+          <tr><td><code>demo-enfermeria-eva</code></td><td>Enfermería</td><td>Valorar, hacer seguimiento, escalar, protocolo urgente.</td></tr>
+          <tr><td><code>demo-enfermeria-ines</code></td><td>Enfermería</td><td>La compañera del turno siguiente, para enseñar el relevo.</td></tr>
+          <tr><td><code>demo-auxiliar-lara</code></td><td>Auxiliar</td><td>Registrar cambios de sus residentes (Rosa y Tomás).</td></tr>
+          <tr><td><code>demo-familiar</code></td><td>Familiar</td><td>El Portal Familiar de Rosa (se da de alta aparte, en el paso 8).</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Cómo funciona el alta, en una frase.</strong> Un programa (un «guion») abre un Chrome invisible y hace lo que haría una persona:
+      usa cada invitación, elige la contraseña y prepara el código del móvil. Tú solo le das la primera invitación y la contraseña.</p>
+    <p><strong>Qué necesitas.</strong></p>
+    <ul class="pasos">
+      <li>Tu ordenador, con la copia del proyecto en <code>C:\repoCJ\residapp</code>, PowerShell, Node y Google Chrome (ya los tienes).</li>
+      <li>Tu passkey de <code>plataforma-orlando</code>, para entrar como Plataforma.</li>
+      <li>Tu cuenta de administrador de Azure (la de entrar en <span class="dato">https://portal.azure.com</span>).</li>
+      <li>Microsoft Authenticator en el móvil.</li>
+    </ul>
+    <p class="cuidado"><strong>Tres reglas.</strong> (1) La contraseña y la clave del móvil <strong>no se escriben nunca</strong> en un chat, en un
+      documento del proyecto ni en una captura. (2) Todo es ficticio: no metas nombres ni datos de personas reales. (3) Esta excepción, una sola
+      contraseña y una sola clave del móvil para todas las cuentas, vale <strong>solo en Azure dev y con datos ficticios</strong>. En un centro real,
+      nunca.</p>
+    <p class="nota"><strong>Dónde quedan las credenciales.</strong> Los guiones guardan la contraseña y la clave del móvil de cada cuenta en
+      <code>%USERPROFILE%\.residapp\credenciales-dev.residapp.es.json</code>, en tu ordenador y fuera del proyecto. Con ese fichero el guion vuelve a
+      entrar las siguientes veces. Si lo pierdes, se repite el alta (apartado «Cuándo repetir qué»).</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p1">
+    <h2 id="p1"><span class="num" aria-hidden="true">1</span> Pon al día tu copia del proyecto</h2>
+    <p>Abre <strong>PowerShell</strong> y escribe, línea a línea:</p>
+<pre>cd C:\repoCJ\residapp
+git switch main
+git pull</pre>
+    <p><strong>Qué debes ver.</strong> Al final, algo como «Already up to date.» o una lista de ficheros actualizados. Si <code>git switch</code> se
+      queja de cambios sin guardar, para y avísame: puede ser trabajo de otra sesión.</p>
+    <p class="aviso">Deja esta ventana de PowerShell abierta: los pasos 3, 5 y 7 se hacen en ella.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p2">
+    <h2 id="p2"><span class="num" aria-hidden="true">2</span> <span>Saca la invitación de <code>demo-administracion</code> como Plataforma</span></h2>
+    <ol class="pasos">
+      <li>En Chrome abre <span class="dato">https://dev.residapp.es</span> y entra como <code>plataforma-orlando</code> con tu passkey.</li>
+      <li>En <strong>Centros</strong>, busca la fila <strong>«Centro de demostración (ficticio)»</strong> y pulsa <strong>Administraciones y unidades</strong>.</li>
+      <li>Verás una tarjeta <strong>«Administración (demostración)»</strong> con «Identificador de acceso: <code>demo-administracion</code>». Pulsa
+        <strong>Crear invitación de acceso o de recuperación</strong>.</li>
+      <li>Sale la hoja <strong>«Invitación de acceso para Administración (demostración)»</strong>, con un código QR. Debajo, en «Dirección de la
+        invitación», pulsa <strong>Copiar dirección</strong>.</li>
+    </ol>
+    <p class="cuidado"><strong>No abras esa dirección tú.</strong> La usa el guion en el paso siguiente. Vale una sola vez y caduca a las
+      <strong>72 horas</strong>; si caduca o se gasta, repite este paso y saldrá otra (si la cuenta ya tenía contraseña, se llamará «Invitación de
+      recuperación»: sirve igual).</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p3">
+    <h2 id="p3"><span class="num" aria-hidden="true">3</span> Da de alta las seis cuentas del personal</h2>
+    <p>En la ventana de PowerShell del paso 1, primero la dirección de la aplicación y el juego:</p>
+<pre>$env:BASE_URL = "https://dev.residapp.es"
+$env:JUEGO = "demo"</pre>
+    <p>Después la contraseña. Este bloque te la pide dos veces sin enseñarla y comprueba que coinciden y que tiene <strong>al menos 12
+      caracteres</strong> (es lo mínimo que acepta la aplicación). Cópialo entero y pégalo:</p>
+<pre>$p1 = Read-Host -MaskInput "Contraseña para las cuentas demo"
+$p2 = Read-Host -MaskInput "Repítela"
+if ($p1 -ceq $p2 -and $p1.Length -ge 12) { $env:CONTRASENA = $p1; "Contraseña lista." } else { "No coinciden o tiene menos de 12 caracteres: vuelve a pegar el bloque." }
+Remove-Variable p1, p2</pre>
+    <p>Luego la invitación del paso 2. Pégala cuando te la pida (con <kbd>Ctrl</kbd>+<kbd>V</kbd> o clic derecho; no se ve al pegarla):</p>
+<pre>$env:ENLACE = Read-Host -MaskInput "Dirección de la invitación"</pre>
+    <p>Y lanza el guion:</p>
+<pre>node .claude\skills\probar-en-navegador\alta-juego.js</pre>
+    <p><strong>Qué debes ver.</strong> Durante unos minutos, nada (el Chrome trabaja sin ventana). Al final, un bloque así, con las seis cuentas del personal y
+      <code>erroresConsola</code> vacío:</p>
+<pre>{
+  "dadasDeAlta": [
+    "demo-administracion",
+    "demo-direccion",
+    …
+    "demo-auxiliar-lara"
+  ],
+  "erroresConsola": []
+}</pre>
+    <p class="nota"><strong>Si se corta a medias</strong> (un error en rojo), vuelve a lanzar la misma última orden: se salta las cuentas que ya
+      están dadas de alta y sigue con las demás. Si el error dice que no puede usar la invitación de <code>demo-administracion</code>, saca otra
+      (paso 2), vuelve a pegar la línea de <code>$env:ENLACE</code> y lánzalo otra vez.</p>
+    <p class="aviso"><code>demo-familiar</code> no está en la lista a propósito: en Azure dev la familia entra con un código que le llega por
+      correo, y la aplicación no deja invitarla sin un correo en su ficha. Se da de alta a mano en el paso 8, después del 7.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p4">
+    <h2 id="p4"><span class="num" aria-hidden="true">4</span> Pon la misma clave del móvil a todo el personal</h2>
+    <p>Cada cuenta del personal ha recibido su propia clave del móvil (la del código de 6 cifras). Para que tengas <strong>una sola entrada</strong> en
+      Authenticator, este paso copia la de <code>demo-administracion</code> a las otras cinco. Solo cambia cuentas <code>demo-</code> del centro de
+      demostración. Se hace en la base de datos, con tu cuenta de administrador:</p>
+    <ol class="pasos">
+      <li>Abre <span class="dato">https://portal.azure.com</span> y busca arriba <code>sqldb-residapp-dev</code>. Ábrela (es una «Base de datos SQL»).</li>
+      <li>En el menú de la izquierda pulsa <strong>Editor de consultas</strong> (puede llevar «(versión preliminar)»).</li>
+      <li>Entra con <strong>Autenticación de Microsoft Entra</strong> (el botón de continuar con tu cuenta).
+        Si sale un aviso de que tu dirección IP no tiene acceso, usa el enlace que ofrece para <strong>permitir tu dirección IP</strong> y vuelve a
+        entrar.</li>
+      <li>En tu ordenador, abre con el Bloc de notas o VS Code el fichero
+        <code>C:\repoCJ\residapp\database\operaciones\igualar_clave_movil_demo.sql</code>, selecciona todo (<kbd>Ctrl</kbd>+<kbd>A</kbd>) y
+        cópialo.</li>
+      <li>Pégalo en el editor de consultas del portal y pulsa <strong>Ejecutar</strong>.</li>
+    </ol>
+    <p><strong>Qué debes ver.</strong> Que la consulta termina bien («Consulta correcta» o parecido). Si sale «demo-administracion no existe en el
+      centro DEMOSTRACION o aún no tiene el código del móvil activo», es que el paso 3 no terminó: vuelve a él.</p>
+    <p class="aviso">Puedes repetir este paso sin miedo: si ya estaba hecho, deja todo igual.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p5">
+    <h2 id="p5"><span class="num" aria-hidden="true">5</span> Dile al guion que ya comparten la clave, y que lo compruebe</h2>
+    <p>En la misma ventana de PowerShell:</p>
+<pre>$env:IGUALAR_CLAVE = "1"
+node .claude\skills\probar-en-navegador\alta-juego.js
+Remove-Item Env:IGUALAR_CLAVE</pre>
+    <p>Apunta la clave común en el fichero de credenciales y entra con cada cuenta para comprobarlo. Tarda <strong>unos 4 minutos</strong>, porque el
+      mismo código de 6 cifras no se puede usar dos veces seguidas y espera al siguiente (cambia cada 30 segundos).</p>
+    <p><strong>Qué debes ver.</strong> <code>"dadasDeAlta": []</code> (no hacía falta dar de alta a nadie) y <code>"erroresConsola": []</code>. Si dice
+      que una cuenta «no pudo entrar», el paso 4 no se aplicó: repítelo y vuelve a este.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p6">
+    <h2 id="p6"><span class="num" aria-hidden="true">6</span> Añade la clave a Microsoft Authenticator</h2>
+    <ol class="pasos">
+      <li>En PowerShell abre el fichero de credenciales: <code>notepad $HOME\.residapp\credenciales-dev.residapp.es.json</code></li>
+      <li>Busca (<kbd>Ctrl</kbd>+<kbd>F</kbd>) <code>demo-administracion</code>. Debajo verás <code>"contrasena"</code> y <code>"clave"</code>. La
+        <strong>clave</strong> son unas 32 letras mayúsculas y números.</li>
+      <li>En el móvil, en Authenticator: <strong>+</strong> → <strong>Otra cuenta (Google, Facebook, etc.)</strong> → <strong>O escribir el código
+        manualmente</strong>. En «Nombre de cuenta» pon <code>ResidApp demo</code> y en «Clave secreta», la clave. Pulsa <strong>Finalizar</strong>.</li>
+      <li>Cierra el Bloc de notas <strong>sin guardar</strong> nada.</li>
+    </ol>
+    <p><strong>Para comprobarlo:</strong> en <span class="dato">https://dev.residapp.es</span>, entra como <code>demo-enfermeria-eva</code> con tu
+      contraseña y el código de «ResidApp demo». Esa misma entrada vale para las seis cuentas del personal. Sal con «Salir» al terminar.</p>
+    <p class="cuidado">Esa línea del fichero no se copia a ningún chat ni se fotografía. Si alguna vez la clave queda a la vista de otra persona,
+      repite el alta entera (apartado «Cuándo repetir qué»): saldrá una clave nueva.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p7">
+    <h2 id="p7"><span class="num" aria-hidden="true">7</span> Prepara el centro (la primera vez y antes de cada ensayo)</h2>
+    <p>En PowerShell, desde <code>C:\repoCJ\residapp</code> (si abres una ventana nueva, vuelve a poner primero la línea de <code>BASE_URL</code>):</p>
+<pre>cd C:\repoCJ\residapp
+$env:BASE_URL = "https://dev.residapp.es"
+node .claude\skills\probar-en-navegador\preparar-demo.js</pre>
+    <p><strong>Qué hace, en orden.</strong></p>
+    <ul class="pasos">
+      <li>La primera vez, como Administración, <strong>activa la asistencia y el regreso a casa</strong> del Centro de Día (las dos funciones:
+        «Cómo vuelve» y la restricción de entrega), marcando sus confirmaciones. Las veces siguientes ve que ya están activas y no las toca.</li>
+      <li>Si quedan residentes de un ensayo anterior: <strong>cierra sus episodios abiertos</strong> (como Enfermería o Medicina, sin comunicar nada a la
+        familia; si hubo derivación, apunta una llamada ficticia «No contesta» y una comunicación ficticia) y los <strong>da de baja</strong> con
+        «Otro motivo: Reinicio de la demostración». Nada se borra: queda todo en el historial.</li>
+      <li>Da de alta a <strong>Rosa Martín (ficticia)</strong> en la Residencia (primera cama libre) y a <strong>Tomás Ruiz (ficticio)</strong> en el
+        Centro de Día, y se los asigna a Lara.</li>
+      <li>Vincula a Rosa con el <strong>familiar de demostración</strong> («Hija»), lo pone como contacto urgente y le activa el Portal Familiar.</li>
+    </ul>
+    <p><strong>Qué debes ver.</strong> Tras unos minutos, un bloque <code>"hecho": […]</code> que termina en <code>"familiar vinculado a Rosa"</code>, y
+      <code>"erroresConsola": []</code>.</p>
+    <p class="nota"><strong>Si se para</strong> con «no se han podido cerrar los episodios …. Ciérralos a mano»: entra como Enfermería o Medicina,
+      cierra ese episodio desde la ficha del residente y vuelve a lanzar el guion. Si no sabes cómo, cuéntamelo con el texto exacto del error.</p>
+    <p class="aviso">Rosa y Tomás nacen sin basal firmado ni historia: la historia la cuentas tú en el ensayo, con las cuentas de arriba.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p8">
+    <h2 id="p8"><span class="num" aria-hidden="true">8</span> Opcional, una sola vez: la cuenta del Portal Familiar</h2>
+    <p>Solo si quieres enseñar el Portal Familiar. En Azure dev la familia entra con su contraseña <strong>y un código que le llega por correo</strong>,
+      así que el familiar de demostración necesita una dirección de correo que tú puedas leer. Se hace una sola vez, después del paso 7: el guion
+      vincula siempre al mismo familiar, así que el correo y la cuenta se conservan de un ensayo a otro.</p>
+    <h3>a) El correo del familiar</h3>
+    <ol class="pasos">
+      <li>Entra en <span class="dato">https://dev.residapp.es</span> como <code>demo-administracion</code>. Ve a <strong>Residentes</strong> y abre
+        <strong>Rosa Martín (ficticia)</strong>.</li>
+      <li>En <strong>Familiares</strong>, en la fila de <strong>Familiar de demostración (ficticio)</strong>, pulsa <strong>Editar</strong>.</li>
+      <li>En <strong>«Correo para entrar en el portal y para avisos de ResidApp»</strong> escribe una dirección tuya de pruebas. Marca la casilla
+        «Dirección confirmada con la familia…» (la dirección es tuya) y pulsa <strong>Guardar cambios</strong>. Sale «Datos del familiar
+        guardados.»</li>
+    </ol>
+    <h3>b) La invitación del familiar</h3>
+    <ol class="pasos">
+      <li>En la misma fila del familiar, pulsa <strong>Autorización</strong>. En el bloque <strong>«Entrar en ResidApp»</strong>, pulsa
+        <strong>Crear invitación de acceso</strong>.</li>
+      <li>Sale la hoja <strong>«Invitación de acceso para Familiar (demostración)»</strong>. Pulsa <strong>Copiar dirección</strong>.</li>
+      <li>Abre una <strong>ventana de incógnito</strong> (<kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>N</kbd>) y pega la dirección. En «Elige tu
+        contraseña» pon la misma contraseña de las demás cuentas y pulsa <strong>Guardar y continuar</strong>.</li>
+      <li>Sale «Tu contraseña está guardada» y la pantalla <strong>«Código del correo»</strong>. Escribe el código que te ha llegado y pulsa
+        <strong>Comprobar</strong>. Ya estás en el Portal Familiar de Rosa.</li>
+    </ol>
+    <p><strong>Las veces siguientes</strong> se entra con <code>demo-familiar</code> y la contraseña, y después el código del correo.</p>
+    <p class="aviso">Ese correo queda guardado en la base de desarrollo, junto al familiar ficticio. Usa una dirección que no te importe que esté ahí.
+      Si fallas muchos códigos, el portal pide una invitación nueva: repite b) y el botón dirá «Crear invitación de recuperación».</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p9">
+    <h2 id="p9">Cuándo repetir qué</h2>
+    <div class="tabla">
+      <table>
+        <thead><tr><th>Situación</th><th>Qué haces</th></tr></thead>
+        <tbody>
+          <tr><td>Antes de cada ensayo o demostración.</td><td>Solo el paso 7.</td></tr>
+          <tr><td>La invitación caducó (72 horas) o se gastó antes de terminar el paso 3.</td><td>Paso 2 otra vez y, después, el 3.</td></tr>
+          <tr><td>Has perdido el fichero de credenciales, cambias de ordenador, olvidas la contraseña o la clave quedó a la vista.</td>
+            <td>Pasos 2 a 6 enteros (y el b) del 8 si usas el portal). Las invitaciones saldrán como «de recuperación» y la contraseña y la clave
+            anteriores dejarán de valer: borra en Authenticator la entrada «ResidApp demo» vieja y añade la nueva.</td></tr>
+          <tr><td>Alguien ha dejado un episodio que el guion no sabe cerrar.</td><td>Ciérralo a mano y repite el paso 7.</td></tr>
+          <tr><td>Se ha recreado la base de Azure dev (no pasa en un despliegue normal).</td><td>El centro se vuelve a crear solo con el siguiente
+            despliegue, sin contraseñas: pasos 2 a 7 enteros.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="paso" aria-labelledby="p10">
+    <h2 id="p10">Si algo falla</h2>
+    <div class="tabla">
+      <table>
+        <thead><tr><th>Mensaje</th><th>Qué significa y qué hacer</th></tr></thead>
+        <tbody>
+          <tr><td>«No encuentro playwright-core»</td><td>Falta una pieza que usa el Chrome invisible. Ejecuta una vez
+            <code>npx -y playwright-core@1.63.0 --version</code> y repite.</td></tr>
+          <tr><td>«Falta ENLACE»</td><td>No se ha pegado la invitación: vuelve a la línea de <code>$env:ENLACE</code> del paso 3.</td></tr>
+          <tr><td>«demo-… no pudo entrar»</td><td>La contraseña o la clave del fichero no valen para esa cuenta. Si acabas de hacer el paso 4, haz el 5.
+            Si no, repite el alta entera.</td></tr>
+          <tr><td>Error 500 o 502, o «no se puede conectar», justo después de un despliegue.</td><td>El servidor se está reiniciando: espera
+            un minuto y repite.</td></tr>
+          <tr><td>Cualquier otro error en rojo.</td><td>Copia el texto del error (sin contraseñas ni claves) y cuéntamelo por el chat. Repetir la orden no
+            estropea nada: lo ya hecho se salta.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="paso" aria-labelledby="p11">
+    <h2 id="p11">Al terminar</h2>
+    <p>Cierra la ventana de PowerShell: así se olvidan la contraseña y la invitación que pusiste en ella. Si prefieres no cerrarla:</p>
+<pre>Remove-Item Env:CONTRASENA, Env:ENLACE, Env:JUEGO -ErrorAction SilentlyContinue</pre>
+    <p class="cuidado"><strong>Antes de la primera demostración a otra persona:</strong> acordamos pasar el repositorio a privado (es uno de los dos
+      momentos fijados). Avísame con unos días de margen para preparar el cambio.</p>
+  </section>
+
+  <p class="back no-print"><a href="../orlando.html">← Para Orlando</a> <a href="../index.html">Documentos de CJ</a> <a href="/">Volver a ResidApp</a></p>
+</div>
+
+</body>
+</html>
