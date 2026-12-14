@@ -80,9 +80,11 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
         "{\"documento\":\"turno\",\"cuestionario\":\"2026-12-14\",\"respuestas\":{\"A1\":{\"pregunta\":\"P\",\"relato\":\"" + texto + "\",\"respondida\":true}}}";
 
     private static Task<HttpResponseMessage> AceptarAsync(HttpClient client, string version = "2026-12-14") =>
-        client.PostAsync(Api + "aceptar", Json("{\"version\":\"" + version + "\"}"));
+        client.PutAsync(Api + "aceptar", Json("{\"version\":\"" + version + "\"}"));
 
-    private static Task<HttpResponseMessage> PostVacioAsync(HttpClient client, string ruta) => client.PostAsync(Api + ruta, Json("{}"));
+    private static Task<HttpResponseMessage> ListoAsync(HttpClient client) => client.PutAsync(Api + "listo", Json("{}"));
+
+    private static Task<HttpResponseMessage> RetirarAsync(HttpClient client) => client.DeleteAsync(Api + "respuestas");
 
     private Task<HttpResponseMessage> LecturaAsync(HttpMethod method, string? clave = ClaveOrlando, HttpClient? client = null)
     {
@@ -109,13 +111,13 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
     [Theory]
     [InlineData("GET", "estado")]
     [InlineData("PUT", "respuestas")]
-    [InlineData("POST", "aceptar")]
-    [InlineData("POST", "listo")]
-    [InlineData("POST", "retirar")]
+    [InlineData("PUT", "aceptar")]
+    [InlineData("PUT", "listo")]
+    [InlineData("DELETE", "respuestas")]
     public async Task SinClave_LaApiDa401_YNoGuardaNada(string method, string ruta)
     {
         var body = ruta == "respuestas" ? Respuestas("no") : ruta == "aceptar" ? "{\"version\":\"2026-12-14\"}" : "{}";
-        var request = new HttpRequestMessage(new HttpMethod(method), Api + ruta) { Content = method == "GET" ? null : Json(body) };
+        var request = new HttpRequestMessage(new HttpMethod(method), Api + ruta) { Content = method is "GET" or "DELETE" ? null : Json(body) };
 
         var response = await NewClient().SendAsync(request);
 
@@ -202,7 +204,7 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
         var client = await PersonaAsync();
 
         Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsync(Api + "respuestas", Json(Respuestas("antes de aceptar")))).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await PostVacioAsync(client, "listo")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await ListoAsync(client)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await client.GetAsync(Api + "estado")).StatusCode);
         Assert.False(HayFichero("turno.json"));
     }
@@ -239,14 +241,14 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
             Assert.Equal("2026-12-14", borrador.RootElement.GetProperty("aceptacion").GetProperty("version").GetString());
         }
 
-        Assert.Equal(HttpStatusCode.NoContent, (await PostVacioAsync(client, "listo")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await ListoAsync(client)).StatusCode);
         using var listo = JsonDocument.Parse(await (await LecturaAsync(HttpMethod.Get)).Content.ReadAsStringAsync());
         Assert.Equal("Borrador que Orlando no debe ver",
             listo.RootElement.GetProperty("contenido").GetProperty("respuestas").GetProperty("A1").GetProperty("relato").GetString());
         var primera = listo.RootElement.GetProperty("listo").GetString();
 
         await client.PutAsync(Api + "respuestas", Json(Respuestas("Añadido después de Listo")));
-        await PostVacioAsync(client, "listo");
+        await ListoAsync(client);
         using var despues = JsonDocument.Parse(await (await LecturaAsync(HttpMethod.Get)).Content.ReadAsStringAsync());
         Assert.Equal(primera, despues.RootElement.GetProperty("listo").GetString());
         Assert.Contains("Añadido después de Listo", despues.RootElement.GetRawText());
@@ -275,9 +277,9 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
         await AceptarAsync(client);
         await client.PutAsync(Api + "respuestas", Json(Respuestas("Texto que se retira")));
         await client.PutAsync(Api + "respuestas", Json(Respuestas("Texto que se retira, segunda versión")));
-        await PostVacioAsync(client, "listo");
+        await ListoAsync(client);
 
-        Assert.Equal(HttpStatusCode.NoContent, (await PostVacioAsync(client, "retirar")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await RetirarAsync(client)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.GetAsync(Api + "estado")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await LecturaAsync(HttpMethod.Get)).StatusCode);
@@ -309,9 +311,8 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
     {
         var client = await PersonaAsync();
 
-        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await client.PostAsync(Api + "aceptar", Json("{\"version\":\"2026-12-14\"}", "text/plain"))).StatusCode);
-        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await client.PostAsync(Api + "listo", new FormUrlEncodedContent([]))).StatusCode);
-        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await client.PostAsync(Api + "retirar", new FormUrlEncodedContent([]))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await client.PutAsync(Api + "aceptar", Json("{\"version\":\"2026-12-14\"}", "text/plain"))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await client.PutAsync(Api + "listo", new FormUrlEncodedContent([]))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await AceptarAsync(client, "<script>")).StatusCode);
         Assert.False(HayFichero("turno.json"));
 
@@ -346,7 +347,7 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
         await File.WriteAllTextAsync(Path.Combine(_folder, "turno.anterior.json"), "texto colado");
         await File.WriteAllTextAsync(Path.Combine(_folder, "turno.json.tmp"), "texto colado");
 
-        var response = quien == "retirar" ? await PostVacioAsync(client, "retirar") : await LecturaAsync(HttpMethod.Delete);
+        var response = quien == "retirar" ? await RetirarAsync(client) : await LecturaAsync(HttpMethod.Delete);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Equal(["registro.json"], Directory.GetFiles(_folder).Select(Path.GetFileName));
@@ -360,7 +361,7 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
         await client.PutAsync(Api + "respuestas", Json(Respuestas("Texto que se retira")));
         await File.WriteAllTextAsync(Path.Combine(_folder, "registro.json"), "[ roto");
 
-        Assert.Equal(HttpStatusCode.NoContent, (await PostVacioAsync(client, "retirar")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await RetirarAsync(client)).StatusCode);
 
         Assert.False(HayFichero("turno.json") || HayFichero("turno.anterior.json"));
         Assert.Contains("retirada", await File.ReadAllTextAsync(Path.Combine(_folder, "registro.json")));
@@ -397,8 +398,8 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
         var client = await PersonaAsync();
         await AceptarAsync(client);
         await client.PutAsync(Api + "respuestas", Json(Respuestas("Lo de antes")));
-        await PostVacioAsync(client, "listo");
-        await PostVacioAsync(client, "retirar");
+        await ListoAsync(client);
+        await RetirarAsync(client);
 
         await AceptarAsync(client);
 
@@ -409,11 +410,11 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
 
     [Theory]
     [InlineData("GET", "estado")]
-    [InlineData("POST", "retirar")]
+    [InlineData("DELETE", "respuestas")]
     [InlineData("PUT", "respuestas")]
     public async Task LaClaveDeOrlando_NoAbreLaApiDeLaPersona(string method, string ruta)
     {
-        var request = new HttpRequestMessage(new HttpMethod(method), Api + ruta) { Content = method == "GET" ? null : Json(ruta == "respuestas" ? Respuestas("x") : "{}") };
+        var request = new HttpRequestMessage(new HttpMethod(method), Api + ruta) { Content = method is "GET" or "DELETE" ? null : Json(Respuestas("x")) };
         request.Headers.Add("X-Clave-Orlando", ClaveOrlando);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await NewClient().SendAsync(request)).StatusCode);
@@ -454,6 +455,24 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
         var aviso = Regex.Match(html, "data-aviso=\"([^\"]*)\"").Groups[1].Value;
         var client = await PersonaAsync();
         Assert.Equal(HttpStatusCode.NoContent, (await AceptarAsync(client, aviso)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("aceptar")]
+    [InlineData("listo")]
+    [InlineData("respuestas")]
+    public async Task UnFormularioDeOtraWeb_NoPuedeEscribir_PorqueNingunaEscrituraEsUnPost(string ruta)
+    {
+        var client = await PersonaAsync();
+        await AceptarAsync(client);
+        await client.PutAsync(Api + "respuestas", Json(Respuestas("Lo que había")));
+
+        var response = await client.PostAsync(Api + ruta, new FormUrlEncodedContent(new Dictionary<string, string> { ["version"] = "2026-12-14" }));
+
+        // Ninguna ruta de la entrevista acepta POST (lo contesta la ruta de reserva, con un 404): lo que importa es que no cambia nada.
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("Lo que había", await client.GetStringAsync(Api + "estado"));
+        Assert.Equal(JsonValueKind.Null, JsonDocument.Parse(await client.GetStringAsync(Api + "estado")).RootElement.GetProperty("listo").ValueKind);
     }
 
     [Fact]

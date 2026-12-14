@@ -457,7 +457,7 @@
 
 <script>
 /* Entrevista «Cuéntanos cómo es tu turno». Adaptado del script de los documentos de CJ: guarda solo en el servidor (nunca en el navegador), no guarda nada antes de aceptar
-   el texto de información y no da por vacío lo que no ha podido leer. API: api/estado, api/aceptar, api/respuestas, api/listo, api/retirar (EntrevistaTurnoController). */
+   el texto de información y no da por vacío lo que no ha podido leer. API (EntrevistaTurnoController; ninguna escritura es un POST): GET api/estado, PUT api/aceptar, PUT api/respuestas, PUT api/listo y DELETE api/respuestas (retirarse). */
 (function () {
   "use strict";
   var DOC = document.body.dataset.doc;
@@ -479,8 +479,8 @@
     var d = new Date(iso);
     return isNaN(d) ? iso : d.toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
   }
-  function post(path) {
-    return fetch("api/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", credentials: "same-origin" });
+  function send(method, path) {
+    return fetch("api/" + path, { method: method, headers: { "Content-Type": "application/json" }, body: "{}", credentials: "same-origin" });
   }
 
   function read(q) {
@@ -655,7 +655,7 @@
   el("empezar").addEventListener("click", function () {
     el("empezar").disabled = true;
     el("retirado").hidden = true;
-    fetch("api/aceptar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: AVISO }), credentials: "same-origin" })
+    fetch("api/aceptar", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: AVISO }), credentials: "same-origin" })
       .then(function (r) { if (!r.ok) throw r.status; load(); })
       .catch(function () { say("error", "No se ha podido guardar tu aceptación. Vuelve a intentarlo."); el("empezar").disabled = false; });
   });
@@ -664,7 +664,7 @@
     if (!confirm("Antes de marcarlo, comprueba que no se pueda reconocer a nadie ni al centro.\n\n¿Lo marcas como listo para Orlando?")) return;
     save().then(function (ok) {
       if (!ok || dirty) { say("error", "No se ha podido guardar lo último que has escrito; no se ha marcado como listo. Vuelve a intentarlo."); return; }
-      return post("listo").then(function (r) {
+      return send("PUT", "listo").then(function (r) {
         if (!r.ok) throw r.status;
         showReady(new Date().toISOString());
         el("listo-aviso").scrollIntoView({ behavior: "smooth" });
@@ -684,7 +684,7 @@
     clearTimeout(timer);
     ready = false;
     dirty = false;
-    post("retirar").then(function (r) {
+    send("DELETE", "respuestas").then(function (r) {
       if (!r.ok) throw r.status;
       apply(null);
       el("acepto").checked = false;

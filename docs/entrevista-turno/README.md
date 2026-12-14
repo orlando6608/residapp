@@ -17,7 +17,7 @@ La lectura de privacidad es [`docs/privacidad/entrevista-turno-lectura-dpo.md`](
 | Página | `docs/entrevista-turno/turno.html`, publicada en `/entrevista-turno/turno.html` (`ResidApp.Web.csproj`). No la enlaza ninguna otra página. |
 | Clave de la persona | `EntrevistaTurno:Clave`. Se pide en `/AccesoEntrevista` (cookie de sesión, solo para su formulario). `EntrevistaTurnoAccess`. |
 | Clave de Orlando | `EntrevistaTurno:ClaveOrlando`. Solo lee y borra por la API (`api/lectura`), con la cabecera `X-Clave-Orlando`. No abre el formulario. |
-| API | `EntrevistaTurnoController` (`/entrevista-turno/api/`): `estado`, `aceptar`, `respuestas`, `listo`, `retirar` (la persona) y `lectura` (Orlando: `GET` lee, `DELETE` borra). |
+| API | `EntrevistaTurnoController` (`/entrevista-turno/api/`). La persona: `GET estado`, `PUT aceptar`, `PUT respuestas`, `PUT listo` y `DELETE respuestas` (retirarse). Orlando: `GET lectura` (lee) y `DELETE lectura` (borra). Ninguna escritura es un POST: un formulario de otra web no puede enviarlas. |
 | Datos | `EntrevistaTurnoStore`: `turno.json` (aceptación, «Listo», último cambio y lo escrito), `turno.anterior.json` (la versión previa) y `registro.json` (solo anotaciones sin contenido: aceptación, retirada, borrado; si un día no se puede leer, se aparta como `registro.ilegible-<fecha>.json` y se empieza otro). Carpeta `EntrevistaTurno:Carpeta`; por defecto `/home/data/entrevista-turno` en App Service. Sin base de datos. |
 
 - **Sin clave configurada no entra nadie**, tampoco en local. `appsettings.json` no lleva ninguna clave.

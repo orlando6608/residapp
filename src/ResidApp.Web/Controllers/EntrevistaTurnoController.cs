@@ -12,7 +12,8 @@ namespace ResidApp.Web.Controllers;
 /// La API de la entrevista «Cuéntanos cómo es tu turno» (/entrevista-turno/api; docs/entrevista-turno/README.md). Anónimo como RespuestasCjController: la puerta de las rutas
 /// de la persona que contesta es su cookie, que el middleware de Program.cs exige antes de llegar aquí; las de lectura (<c>lectura</c>) son solo de Orlando, con su clave en
 /// la cabecera, y el middleware las deja pasar sin cookie. Lo escrito es un borrador que Orlando no recibe hasta que la persona pulsa «Listo para Orlando».
-/// Las escrituras exigen JSON (un formulario de otra web no puede mandarlo sin permiso del navegador) y no se guarda nada antes de aceptar el texto de información.
+/// Ninguna escritura es un POST: son PUT o DELETE, que un formulario de otra web no puede enviar y que el navegador no manda desde otra web sin pedir permiso (aquí no se
+/// concede), además de la cookie SameSite=Lax; por eso no llevan token antiforgery, igual que RespuestasCjController. No se guarda nada antes de aceptar el texto de información.
 /// </summary>
 [AllowAnonymous]
 [Route("entrevista-turno/api")]
@@ -35,7 +36,7 @@ public sealed partial class EntrevistaTurnoController(EntrevistaTurnoStore store
     }
 
     /// <summary>Acepta la versión <c>version</c> del texto de información: <c>{"version": "2026-12-14"}</c>.</summary>
-    [HttpPost("aceptar")]
+    [HttpPut("aceptar")]
     public async Task<IActionResult> Aceptar(CancellationToken ct)
     {
         if (await ReadJsonAsync(ct) is not { } body)
@@ -77,7 +78,7 @@ public sealed partial class EntrevistaTurnoController(EntrevistaTurnoStore store
     }
 
     /// <summary>«Listo para Orlando». 409 si no se ha aceptado el texto de información.</summary>
-    [HttpPost("listo")]
+    [HttpPut("listo")]
     public async Task<IActionResult> Listo(CancellationToken ct)
     {
         if (!Request.HasJsonContentType())
@@ -89,14 +90,9 @@ public sealed partial class EntrevistaTurnoController(EntrevistaTurnoStore store
     }
 
     /// <summary>«Retirarme y borrar lo que he escrito»: borra lo escrito y deja solo la anotación sin contenido.</summary>
-    [HttpPost("retirar")]
+    [HttpDelete("respuestas")]
     public async Task<IActionResult> Retirar(CancellationToken ct)
     {
-        if (!Request.HasJsonContentType())
-        {
-            return StatusCode(StatusCodes.Status415UnsupportedMediaType);
-        }
-
         await store.DeleteAsync("retirada", clock.GetUtcNow(), ct);
         return NoContent();
     }
