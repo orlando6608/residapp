@@ -487,6 +487,123 @@ public class EstadoResidenteAlGuardarTests
         Assert.Equal(results[0].Value!.DraftId, results[1].Value!.DraftId);
         Assert.Equal(1, await ActiveDraftsAsync(seed));
     }
+
+    // ---- Guardar, cancelar y firmar un borrador ya creado. La baja no toca los borradores, así que solo lo para el bloqueo de cada escritura. ----
+
+    private sealed record Draft(Seed Seed, CreateBaselineDraftResult Created, OwnedActiveDraftInput Owner);
+
+    private static async Task<Draft> DraftAsync()
+    {
+        var seed = await SeedAsync();
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, seed.Admin.CenterId, seed.Admin.UnitId,
+            ["BASELINE_INITIAL_COMPLETE", "BASELINE_REEVALUATE"]);
+        seed = seed with { Nurse = nurse };
+        var created = await CreateDraftAsync(DraftInput(seed));
+        Assert.True(created.Ok, created.Error?.Message);
+        var draft = new Draft(seed, created.Value!, new OwnedActiveDraftInput(nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, seed.Resident));
+        var repository = new SqlBaselineRepository(TestDatabase.ConnectionFactory);
+        foreach (var (area, answer) in BaselineTestData.NineAreas())
+        {
+            await repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(draft.Owner, area, answer, "Antes de la baja"));
+        }
+        await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(draft.Owner, new DateOnly(2026, 9, 28), BaselineTestData.FullBarthelItems()));
+        return draft;
+    }
+
+    private static Task WriteDraftAsync(Draft draft, string action)
+    {
+        var repository = new SqlBaselineRepository(TestDatabase.ConnectionFactory);
+        var (area, answer) = BaselineTestData.NineAreas().First();
+        return action switch
+        {
+            "Area" => repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(draft.Owner, area, answer, "Después de la baja")),
+            "Barthel" => repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(draft.Owner, new DateOnly(2026, 9, 29), BaselineTestData.FullBarthelItems())),
+            "Cancelar" => repository.CancelDraftAsync(new CancelBaselineDraftInput(draft.Owner, "Cancelado después de la baja")),
+            _ => repository.SignDraftAsync(SignInput(draft)),
+        };
+    }
+
+    private static SignBaselineDraftInput SignInput(Draft draft) => new(
+        draft.Seed.Nurse.AccountId, SystemProfile.Enfermeria, draft.Seed.Nurse.CenterId, draft.Seed.Nurse.UnitId, draft.Seed.Resident,
+        draft.Created.DraftId, draft.Created.DraftRevision, Guid.NewGuid());
+
+    /// <summary>El borrador sigue como se dejó antes de la baja: activo, con lo escrito entonces y sin versión firmada.</summary>
+    private static async Task AssertDraftUntouchedAsync(Draft draft) => Assert.Equal("ACTIVE 9 0 1 0", await ScalarAsync<string>("""
+        SELECT CONCAT(d.estado, ' ',
+                      (SELECT COUNT(*) FROM dbo.basales_borrador_areas WHERE borrador_id = d.id AND observacion = 'Antes de la baja'), ' ',
+                      (SELECT COUNT(*) FROM dbo.basales_borrador_areas WHERE borrador_id = d.id AND observacion <> 'Antes de la baja'), ' ',
+                      (SELECT COUNT(*) FROM dbo.basales_borrador_barthel WHERE borrador_id = d.id AND fecha_valoracion = '2026-09-28'), ' ',
+                      (SELECT COUNT(*) FROM dbo.basales_version WHERE residente_id = d.residente_id))
+          FROM dbo.basales_borrador d WHERE d.residente_id = @ResidentId
+        """, draft.Seed));
+
+    [Theory]
+    [InlineData("Area")]
+    [InlineData("Barthel")]
+    [InlineData("Cancelar")]
+    [InlineData("Firmar")]
+    public async Task Un_borrador_de_basal_autorizado_antes_de_la_baja_no_se_escribe_despues(string action)
+    {
+        var draft = await DraftAsync();
+        await DischargeAsync(draft.Seed);
+
+        await AssertRejectedAsync(() => WriteDraftAsync(draft, action));
+
+        await AssertDraftUntouchedAsync(draft);
+    }
+
+    [Theory]
+    [InlineData("Area")]
+    [InlineData("Barthel")]
+    [InlineData("Cancelar")]
+    [InlineData("Firmar")]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Un_borrador_de_basal_escrito_con_la_baja_a_medias_la_espera_y_se_rechaza(string action)
+    {
+        var draft = await DraftAsync();
+        using var holder = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var holding = holder.BeginTransaction();
+        await holder.ExecuteScalarAsync<Guid>(
+            "SELECT id FROM dbo.intervalos_ubicacion_residente WITH (UPDLOCK, ROWLOCK) WHERE residente_id = @ResidentId AND vigente_hasta IS NULL",
+            new { ResidentId = draft.Seed.Resident.Value }, holding);
+        var discharge = Task.Run(() => DischargeAsync(draft.Seed));
+        await WaitUntilResidentLockedAsync(draft.Seed);
+
+        var write = Task.Run(() => WriteDraftAsync(draft, action));
+        await Task.WhenAny(write, Task.Delay(1500));
+        Assert.False(write.IsCompleted, "La escritura tiene que esperar a la baja que está a medias");
+        holding.Commit();
+
+        await discharge.WaitAsync(TimeSpan.FromSeconds(30));
+        await AssertRejectedAsync(() => write.WaitAsync(TimeSpan.FromSeconds(30)));
+        await AssertDraftUntouchedAsync(draft);
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task La_firma_del_basal_que_llega_antes_que_la_baja_la_hace_esperar()
+    {
+        var draft = await DraftAsync();
+        // Retiene el borrador: la firma, ya comprobada, se queda al ir a marcarlo como firmado.
+        using var holder = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var holding = holder.BeginTransaction();
+        await holder.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.basales_borrador WITH (UPDLOCK, ROWLOCK) WHERE id = @DraftId",
+            new { DraftId = draft.Created.DraftId.Value }, holding);
+        var sign = Task.Run(() => WriteDraftAsync(draft, "Firmar"));
+        await WaitUntilResidentLockedAsync(draft.Seed);
+
+        var discharge = Task.Run(() => DischargeAsync(draft.Seed));
+        await Task.WhenAny(discharge, Task.Delay(1500));
+        Assert.False(discharge.IsCompleted, "La baja tiene que esperar a la firma que está a medias");
+        holding.Commit();
+
+        await sign.WaitAsync(TimeSpan.FromSeconds(30));
+        await discharge.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Equal(1, await ScalarAsync<int>("""
+            SELECT COUNT(*) FROM dbo.basales_version v JOIN dbo.residentes r ON r.id = v.residente_id
+             WHERE r.id = @ResidentId AND r.estado = 'INACTIVE' AND v.firmado_en <= r.inactivado_en
+            """, draft.Seed));
+    }
 }
 
 file sealed class AdminSession(string externalSubject) : ISessionIdentityProvider
