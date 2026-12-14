@@ -269,6 +269,15 @@ jobs:
             az webapp update --name app-residapp-dev --resource-group rg-residapp-dev --https-only true > /dev/null
           fi
 
+      # Sin afinidad de instancia (ADR 0014, como en producción): con ella App Service añade las cookies ARRAffinity a cada respuesta, también a /healthz, y con
+      # una sola copia no sirven de nada. La sesión está en la base, no en la copia. Solo se escribe si difiere, como HTTPS.
+      - name: Quitar la afinidad de instancia de la Web App
+        run: |
+          actual="$(az webapp show --name app-residapp-dev --resource-group rg-residapp-dev --query clientAffinityEnabled -o tsv)"
+          if [ "$actual" != "false" ]; then
+            az webapp update --name app-residapp-dev --resource-group rg-residapp-dev --client-affinity-enabled false > /dev/null
+          fi
+
       # clean: sin él, el despliegue añade ficheros pero no borra los de antes: un documento movido o borrado del repo seguía
       # sirviéndose desde el servidor. La Web App de dev tiene WEBSITE_RUN_FROM_PACKAGE=1 (ajuste solo de Azure, 2026-11-13: sin él, el despliegue sobrescribía los DLL con el proceso
       # en marcha y daba ~1 min de 500 y a veces abortaba el proceso); con él queda un corte limpio de ~80 s mientras arranca el contenedor nuevo, aceptable en desarrollo con datos ficticios;
