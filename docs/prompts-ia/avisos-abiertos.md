@@ -5,6 +5,10 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **`AllowedHosts` de producción tumbaría `/healthz` (2026-12-14):** el ADR 0014 (líneas 76 y 321) prevé `AllowedHosts=app.residapp.es`, pero el health check de App Service
+  llama al dominio por defecto (`*.azurewebsites.net`, [documentación](https://learn.microsoft.com/en-us/azure/app-service/monitor-instances-health-check)): respondería 400 y,
+  tras una hora seguida, App Service sustituiría la web. Al retomar el ADR 0014 (consultando antes a `dpo-residapp`), añadir el dominio por defecto de `app-residapp-prod`
+  y comprobarlo en el portal («Comprobación de estado»).
 - **Suspensión: la espera para corregir una valoración la validan CJ o el DPO real (2026-12-11):** el script `0129` bloquea toda escritura clínica de un residente suspendido,
   también corregir y rectificar (Orlando); la ficha de alergias, enfermedades y medicación sigue editable. `dpo-residapp` lo ve admisible como aplazamiento (art. 16 RGPD) si hay
   una vía urgente, que hoy es reanudar al residente. Faltan que lo confirmen CJ o el DPO real, saber si hace falta un plazo máximo de suspensión y una línea en

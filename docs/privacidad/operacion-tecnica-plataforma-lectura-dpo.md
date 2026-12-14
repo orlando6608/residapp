@@ -250,7 +250,9 @@ Además, condiciones que ya serían habituales y conviene dejar escritas: contra
 - [ ] Tipo de excepción validado por patrón y longitud; «(omitido)» si no encaja.
 - [ ] «Apagada por configuración» y «ausente en este entorno» como estados; R1 los respeta.
 - [ ] Permisos declarados en el script y en `PermisosAplicacionTests`; `residapp_tareas` solo sobre esta tabla.
-- [ ] `/healthz` sin detalle, anónimo, fuera de los recuentos y que no toca la base.
+- [x] `/healthz` sin detalle, anónimo, fuera de los recuentos y que no toca la base. **Hecho el 2026-12-14** (`Program.cs`, `ShortCircuit`: no pasa por la sesión, las cookies,
+  los límites ni los middlewares del centro; `HealthzTests`). Con una sola copia, App Service no la saca de servicio: la sustituye tras una hora seguida sin 2xx (documentación
+  de Microsoft, consultada el 2026-12-14). No hay límite global de peticiones por IP que aplicarle. Queda `AllowedHosts` en producción (`avisos-abiertos.md`).
 - [ ] Salud del correo y del dictado: solo configuración; sin valores.
 
 **Fase 2 (errores):**

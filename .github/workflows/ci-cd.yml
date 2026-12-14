@@ -279,3 +279,12 @@ jobs:
           app-name: app-residapp-dev
           package: ./publish
           clean: true
+
+      # Health check de App Service sobre /healthz (fase 1 de Operación técnica): llama cada minuto y, con una sola copia, no la saca de servicio; solo la sustituye
+      # tras una hora seguida sin respuesta 2xx. Va después de desplegar para que la ruta ya exista. Solo se escribe si difiere: cambiarlo reinicia la app.
+      - name: Activar la comprobación de salud de la Web App
+        run: |
+          actual="$(az webapp config show --name app-residapp-dev --resource-group rg-residapp-dev --query healthCheckPath -o tsv)"
+          if [ "$actual" != "/healthz" ]; then
+            az webapp config set --name app-residapp-dev --resource-group rg-residapp-dev --generic-configurations '{"healthCheckPath": "/healthz"}' > /dev/null
+          fi
