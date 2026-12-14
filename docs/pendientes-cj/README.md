@@ -28,7 +28,7 @@ La web (`/pendientes-cj/index.html`) tiene dos secciones para CJ y una de trabaj
 Toda la carpeta `/pendientes-cj` (índice, secciones, documentos y respuestas) está detrás de una clave: sin ella, las páginas
 redirigen a `/AccesoCj` y los `.json` y la API de respuestas dan 401. Se pide una vez por sesión del navegador (cookie de sesión). La clave es
 `PendientesCj:Clave` en `src/ResidApp.Web/appsettings.json` (hoy `CJ123`); se puede sobrescribir con la variable de entorno
-`PendientesCj__Clave` en la Web App. Sin clave configurada, no entra nadie. «Salir» está al final del índice (`/AccesoCj/Salir`).
+`PendientesCj__Clave` en la Web App. **En Azure dev se sobrescribe desde el 2026-12-14** con una clave que no está en el repositorio (la guarda Orlando; `tools/respuestas-cj.ps1` la lee de `~\.residapp\clave-cj.txt`): la de `appsettings.json` solo vale en local. Sin clave configurada, no entra nadie. «Salir» está al final del índice (`/AccesoCj/Salir`).
 
 **Límite:** es un freno para la fase de desarrollo, no autenticación real. El repositorio de GitHub es público, así que la clave también lo es. Las respuestas de CJ **no** están en el repositorio (viven en el servidor), pero quien tenga la clave puede leerlas y escribirlas. Antes de usar la aplicación con
 datos reales hará falta autenticación de verdad (ver el ADR 0007 de proveedor de identidad). Este sistema es solo de desarrollo: el entorno de producción no llevará `/pendientes-cj` (ADR 0014).
