@@ -591,6 +591,11 @@ app.UseMiddleware<CenterServiceTypeMiddleware>();
 app.MapStaticAssets().Add(endpoint => endpoint.Metadata.Add(new AllowAnonymousAttribute()));
 // Un documento de CJ que ya no existe da 404, no el inicio de sesión de la app: esa carpeta tiene su propia clave.
 app.MapFallback("/pendientes-cj/{**path}", () => Results.NotFound()).AllowAnonymous();
+// Comprobación de salud del health check de App Service (fase 1 de Operación técnica; docs/privacidad/operacion-tecnica-plataforma-lectura-dpo.md, apartado 6):
+// solo dice que el proceso responde. Anónima y sin detalle (ni versión, ni componentes, ni tiempos). ShortCircuit la contesta nada más enrutar: sin sesión, sin cookies,
+// sin límites ni middlewares del centro, y sin tocar la base. La base se mira en la pantalla de Plataforma: si una base lenta tumbara /healthz, App Service
+// sustituiría una web que sí funciona.
+app.MapGet("/healthz", () => Results.Text("ok")).AllowAnonymous().ShortCircuit();
 
 app.MapControllerRoute(
     name: "default",

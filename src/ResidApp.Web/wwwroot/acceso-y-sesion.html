@@ -1170,9 +1170,12 @@
           </tr>
           <tr>
             <td>Lo público</td>
-            <td><code>[AllowAnonymous]</code> en Home, Acceso, Passkey, AccesoCj y Guia, y los ficheros estáticos</td>
+            <td><code>[AllowAnonymous]</code> en Home, Acceso, Passkey, AccesoCj y Guia, los ficheros estáticos y <code>GET /healthz</code>
+              (ruta mínima de <code>Program.cs</code>, sin controlador)</td>
             <td>Política global de usuario autenticado. <code>/pendientes-cj</code> va aparte, con su propia clave. Cualquier pantalla
-              pública nueva hay que añadirla a propósito, y <code>SesionTests</code> lo vigila.</td>
+              pública nueva hay que añadirla a propósito, y <code>SesionTests</code> lo vigila. <code>/healthz</code> contesta «ok» con un 200
+              sin sesión, sin cookies y sin tocar la base; lo llama el health check (comprobación periódica de que el proceso responde) de
+              App Service, y <code>HealthzTests</code> lo cubre.</td>
           </tr>
           <tr>
             <td>HTTPS</td>
