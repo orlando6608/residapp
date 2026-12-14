@@ -10,7 +10,7 @@ CREATE TABLE dbo.basales_borrador_barthel_items (
     opcion_seleccionada_codigo NVARCHAR(64) COLLATE Latin1_General_100_BIN2 NOT NULL,
     puntuacion_otorgada INT NOT NULL,
     CONSTRAINT PK_bdbi PRIMARY KEY CLUSTERED (id),
-    CONSTRAINT FK_bdbi_barthel FOREIGN KEY (barthel_id, borrador_id, residente_id, centro_id, instrumento_version_codigo) REFERENCES dbo.basales_borrador_barthel (id, borrador_id, residente_id, centro_id, instrumento_version_codigo),
+    CONSTRAINT FK_bdbi_barthel FOREIGN KEY (barthel_id, borrador_id, residente_id, centro_id, instrumento_version_codigo) REFERENCES dbo.basales_borrador_barthel (id, borrador_id, residente_id, centro_id, instrumento_version_codigo) ON DELETE CASCADE,
     CONSTRAINT CK_bdbi_item CHECK ([item_codigo]='ESCALERAS' OR [item_codigo]='DEAMBULACION' OR [item_codigo]='TRASLADO_CAMA_SILLON' OR [item_codigo]='USO_RETRETE' OR [item_codigo]='MICCION' OR [item_codigo]='DEPOSICION' OR [item_codigo]='ARREGLARSE' OR [item_codigo]='VESTIRSE' OR [item_codigo]='LAVARSE' OR [item_codigo]='COMER'),
     CONSTRAINT CK_bdbi_score CHECK ([puntuacion_otorgada]=(15) OR [puntuacion_otorgada]=(10) OR [puntuacion_otorgada]=(5) OR [puntuacion_otorgada]=(0))
 );

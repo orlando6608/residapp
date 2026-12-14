@@ -9,8 +9,6 @@ usuario cuando encajen:
   también corregir y rectificar (Orlando); la ficha de alergias, enfermedades y medicación sigue editable. `dpo-residapp` lo ve admisible como aplazamiento (art. 16 RGPD) si hay
   una vía urgente, que hoy es reanudar al residente. Faltan que lo confirmen CJ o el DPO real, saber si hace falta un plazo máximo de suspensión y una línea en
   `docs/privacidad/procedimiento-derechos-borrador.md` (la redacta `dpo-residapp` si se pide).
-- **Guardar dos veces el Barthel de un borrador de basal falla siempre (2026-12-11, reproducido):** `SqlBaselineRepository.SaveBarthelAsync` borra la cabecera antes que sus
-  ítems y choca con `FK_bdbi_barthel`; la segunda vez devuelve «No se ha podido completar la operación.». Anterior al `0129`, sin relación con la suspensión.
 - **Revalidación al guardar, lo que queda (2026-12-11):** el #570 solo comprueba el residente al registrar un cambio, un evento o un cierre. La valoración en curso ya
   estaba protegida por la revisión del episodio (reproducido).
   - Confirmar la lectura de una indicación autorizada justo antes de un traslado se guarda (reproducido; ventana muy corta).

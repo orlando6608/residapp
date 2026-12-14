@@ -1,4 +1,5 @@
 using Dapper;
+using Microsoft.Data.SqlClient;
 using ResidApp.Application.Authorization;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Baseline;
@@ -94,6 +95,42 @@ public class SqlBaselineRepositoryDraftTests
         Assert.NotNull(draft?.Barthel);
         Assert.Equal(100, draft!.Barthel.TotalScore);
         Assert.Equal(10, draft.Barthel.Items.Count);
+    }
+
+    /// <summary>Corregir el Barthel de un borrador antes de firmar: el segundo guardado sustituye al primero.</summary>
+    [Fact]
+    public async Task SaveBarthelAsync_Twice_ReplacesTheFirstAssessment()
+    {
+        var (seed, resident) = await SeedResidentAsync();
+        await _repository.CreateDraftAsync(CreateInput(seed, resident.ResidentId, BaselineReason.Alta, Guid.NewGuid()));
+        var owner = Owner(seed, resident.ResidentId);
+        await _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 14), BaselineTestData.FullBarthelItems()));
+
+        var items = BaselineTestData.FullBarthelItems();
+        items[0] = new BarthelItem(BarthelItemCode.Comer, "DEPENDIENTE", BarthelCatalog.ScoreOf(BarthelItemCode.Comer, "DEPENDIENTE"));
+        await _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 15), items));
+
+        var draft = await _repository.LoadOwnedDraftAsync(owner);
+        Assert.Equal(90, draft!.Barthel!.TotalScore);
+        Assert.Equal(10, draft.Barthel.Items.Count);
+        Assert.Equal("DEPENDIENTE", Assert.Single(draft.Barthel.Items, i => i.ItemCode == BarthelItemCode.Comer).SelectedOptionCode);
+    }
+
+    /// <summary>0132: el borrado en cascada no abre la puerta a borrar el Barthel de un borrador que ya no está activo.</summary>
+    [Fact]
+    public async Task ABarthelOfACancelledDraft_CannotBeDeleted_AndKeepsItsItems()
+    {
+        var (seed, resident) = await SeedResidentAsync();
+        await _repository.CreateDraftAsync(CreateInput(seed, resident.ResidentId, BaselineReason.Alta, Guid.NewGuid()));
+        var owner = Owner(seed, resident.ResidentId);
+        await _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 14), BaselineTestData.FullBarthelItems()));
+        await _repository.CancelDraftAsync(new CancelBaselineDraftInput(owner, "Se repite"));
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        var id = new { Id = resident.ResidentId.Value };
+
+        await Assert.ThrowsAsync<SqlException>(() => connection.ExecuteAsync("DELETE FROM dbo.basales_borrador_barthel WHERE residente_id = @Id", id));
+
+        Assert.Equal(10, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.basales_borrador_barthel_items WHERE residente_id = @Id", id));
     }
 
     [Fact]
