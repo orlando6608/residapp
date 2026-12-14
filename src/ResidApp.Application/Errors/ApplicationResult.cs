@@ -297,6 +297,9 @@ public static class ApplicationResultRunner
         "Tiene un episodio abierto o un basal a medias en otra unidad. Reactívalo en la que tenía al darle de baja («última unidad»; si esa unidad " +
         "está inactiva, reactívala antes) y trasládalo después: el traslado se lleva los episodios abiertos y cancela el basal a medias.";
 
+    public const string ResidentSuspendedMessage =
+        "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.";
+
     /// <summary>Una baja que no es por fallecimiento con episodios abiertos (CJ, 2026-12-08): la pantalla lo reconoce por este texto.</summary>
     public const string DischargeOpenEventsMessage =
         "No se puede dar la baja: tiene episodios abiertos. Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina " +
@@ -348,8 +351,7 @@ public static class ApplicationResultRunner
         if (message == "RESIDENT_SUSPENDED")
         {
             // Script 0041: la base de datos impide escribir sobre un residente suspendido por un ingreso hospitalario prolongado.
-            return new ApplicationFailure(ApplicationFailureCode.Conflict,
-                "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.");
+            return new ApplicationFailure(ApplicationFailureCode.Conflict, ResidentSuspendedMessage);
         }
 
         if (FamilyAnonymizationFailures.TryGetValue(message, out var anonymization))

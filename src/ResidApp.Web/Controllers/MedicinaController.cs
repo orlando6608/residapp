@@ -109,7 +109,15 @@ public sealed class MedicinaController(
         }
         if (item is null)
         {
-            return RedirectToAction(nameof(Comunicaciones));
+            // Sin ámbito activo, a la lista (que pide elegirlo). Con él, el comunicado ha dejado de ser suyo con el formulario abierto: se dice y
+            // no se pierde lo escrito.
+            if (ActiveProfileScopeCookie.Read(Request) is null)
+            {
+                return RedirectToAction(nameof(Comunicaciones));
+            }
+            ModelState.AddModelError(string.Empty,
+                "No se ha guardado: ese comunicado ya no está entre los tuyos. Lo que has escrito sigue aquí para que puedas copiarlo.");
+            return View(new CorregirComunicacionViewModel(null, form));
         }
         if (!ModelState.IsValid)
         {
@@ -127,7 +135,8 @@ public sealed class MedicinaController(
 
         ModelState.AddModelError(string.Empty, result.Error!.Code switch
         {
-            ApplicationFailureCode.Conflict =>
+            // Con el residente suspendido también es un conflicto, pero el motivo es otro.
+            ApplicationFailureCode.Conflict when result.Error.Message != ApplicationResultRunner.ResidentSuspendedMessage =>
                 "No se ha guardado: alguien lo corrigió antes o ya llegó su hora de publicación. Vuelve a la lista para ver el estado actual. Lo que has escrito sigue aquí para que puedas copiarlo.",
             ApplicationFailureCode.InvalidInput => "Revisa los datos: cambia el texto o el tipo, y escribe un texto de hasta 2000 caracteres.",
             _ => result.Error.Message,
