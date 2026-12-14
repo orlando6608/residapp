@@ -153,6 +153,17 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
     }
 
     [Fact]
+    public async Task ClavePegadaConEspacios_DaAcceso()
+    {
+        var client = NewClient();
+
+        var response = await PostKeyAsync(client, "/AccesoEntrevista", "  " + ClavePersona + " \t");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Pagina)).StatusCode);
+    }
+
+    [Fact]
     public async Task SinClavesConfiguradas_NadieEntra_NiLaPersonaNiOrlando()
     {
         var factory = Factory("", "");
