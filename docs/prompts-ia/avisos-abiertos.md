@@ -19,7 +19,7 @@ usuario cuando encajen:
   - Corregir o rectificar tras un traslado o un alta se admite (Orlando, 2026-12-12: se deja así; falta que CJ lo confirme).
   - Tras un fallecimiento, las indicaciones sin cumplir siguen en las listas de Enfermería y Medicina, marcadas «Residente fallecido», y se pueden
     confirmar y registrar (2026-12-12). **CJ:** si deben salir de las listas y si Enfermería puede registrarlas después
-    (`docs/pendientes-cj/correcciones-e-indicaciones-tras-baja-cj.html`). El detalle del episodio sigue ofreciendo «Ir a Indicaciones».
+    (`docs/pendientes-cj/bajas-ingresos-y-basal-cj.html`, 4.1). El detalle del episodio sigue ofreciendo «Ir a Indicaciones».
   - Ninguna escritura clínica vuelve a comprobar la unidad concedida al profesional, la asignación del Auxiliar ni sus permisos.
   - `AuthorizationGuard` no lo llama nadie.
 - **Revisión de calidad del bloque anterior (2026-12-12, `qa-revisor-residapp`, por lectura; corregidos solo los envíos del basal y de la ficha que no decían nada):**
@@ -104,7 +104,7 @@ usuario cuando encajen:
   el usuario decidió no acortarlos mientras la app siga en desarrollo.
 - **Baja con episodios abiertos y color de «Basal pendiente» (CJ, 2026-12-08, `docs/pendientes-cj/bajas-firma-basal-y-colores-cj.html`): construidos el 2026-12-10, sin scripts SQL.**
   Salvo por fallecimiento, la baja se rechaza mientras haya episodios abiertos y la pantalla dice cuántos (1.1); «Basal pendiente» va en ámbar (3.1); «Vencido» se queda como está (3.2).
-  **Queda:** no hay un cierre propio «por baja» ni un campo de motivo (CJ cuenta con que Enfermería lo explique; hoy va en la valoración normal): preguntado el 2026-12-10 en `docs/pendientes-cj/baja-basal-y-otras-dudas-cj.html`.
+  **Queda:** no hay un cierre propio «por baja» ni un campo de motivo (CJ cuenta con que Enfermería lo explique; hoy va en la valoración normal): preguntado el 2026-12-10; desde el 2026-12-14 en `docs/pendientes-cj/bajas-ingresos-y-basal-cj.html`, 2.1.
   Enfermería no recibe aviso de que hay una baja esperando: Administración tiene que decírselo. Con indicaciones médicas sin cumplir, el episodio solo lo cierra Dirección Clínica.
   La firma de una aportación al basal (2.1) sigue sin construir: `pendientes-enfermeria.md`, historia 9.
 
@@ -121,7 +121,7 @@ usuario cuando encajen:
   - **Suspendida por ingreso:** Administración puede suspender con una derivación sin terminar, sin aviso en pantalla, y entonces no se puede firmar el informe, anotar la
     llamada ni cerrar el episodio hasta reanudar (comprobado ejecutándolo el 2026-12-10). Además, la actualización relevante de la derivación
     (`docs/flujos-clinicos/derivacion-urgencias.md`) preparada antes de suspender queda oculta hasta reanudar, y la llamada basta con intentarla (deducido del código).
-    Preguntado a CJ en `docs/pendientes-cj/ingreso-hospitalario-cj.html`. CJ ya había decidido que al suspender se corta el acceso y que la derivación se avisa por
+    Preguntado a CJ en `docs/pendientes-cj/bajas-ingresos-y-basal-cj.html`, tema 3. CJ ya había decidido que al suspender se corta el acceso y que la derivación se avisa por
     teléfono (preguntas 1.3 y 2.1 del portal): no volver a preguntarlo.
 - **Vulnerabilidad alta de .NET, denegación de servicio (CVE-2026-128145, GHSA-jhxf-6qff-p2jg, publicada el 2026-12-10):** datos JSON o CBOR preparados, sin iniciar sesión,
   agotan el procesador; no permite leer ni cambiar datos. Afecta al motor de .NET hasta la 10.0.15 y se corrige en la 10.0.16. El paquete `Microsoft.Bcl.Cryptography` se fijó

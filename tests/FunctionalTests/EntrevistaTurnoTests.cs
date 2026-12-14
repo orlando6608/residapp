@@ -197,7 +197,7 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
         var page = await client.GetAsync("/pendientes-cj/index.html");
         Assert.Equal(HttpStatusCode.Redirect, page.StatusCode);
         Assert.StartsWith("/AccesoCj", page.Headers.Location?.OriginalString);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/pendientes-cj/api/respuestas/ingreso-hospitalario-cj")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/pendientes-cj/api/respuestas/medicacion-primera-ronda-cj")).StatusCode);
         Assert.Contains("Clave incorrecta.", await (await PostKeyAsync(client, "/AccesoCj", ClavePersona)).Content.ReadAsStringAsync());
     }
 
