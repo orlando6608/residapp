@@ -5409,6 +5409,51 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             : "No se ha guardado: ese comunicado ya no está entre los tuyos.", landed);
     }
 
+    [Theory]
+    [InlineData("Enfermeria", false)]
+    [InlineData("Medicina", false)]
+    [InlineData("Enfermeria", true)]
+    [InlineData("Medicina", true)]
+    public async Task CorregirUnComunicado_ElAvisoNoDiceQueLaFamiliaLoVera_SiElResidenteEstaDeBaja(string area, bool deBaja)
+    {
+        // Con la baja la familia pierde el acceso al Portal: la corrección se guarda, pero decir que la verá era falso (decisión de Orlando, 2026-12-14).
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Comunicado Baja {area} {deBaja}");
+        var subject = area == "Medicina" ? await GrantMedicineAsync(seed) : await GrantNursingAsync(seed);
+        var professional = await LoginAsync(subject);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var communicationId = await PrepararComunicadoAsync(professional, connection, area, residentId);
+        if (deBaja)
+        {
+            await DarDeBajaPorFallecimientoAsync(admin, residentId);
+        }
+        var formPage = await professional.GetStringAsync($"/{area}/CorregirComunicacion?comunicadoId={communicationId}");
+
+        var landed = WebUtility.HtmlDecode(await (await professional.PostAsync($"/{area}/CorregirComunicacion", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(formPage, "__RequestVerificationToken"),
+            ["Form.ComunicadoId"] = communicationId.ToString(), ["Form.Version"] = "0", ["Form.Tipo"] = "Relevante", ["Form.Texto"] = "Texto sin errata.",
+        }))).Content.ReadAsStringAsync());
+
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.comunicaciones_familiares_correcciones WHERE comunicacion_id = @communicationId", new { communicationId }));
+        var form = WebUtility.HtmlDecode(formPage);
+        if (deBaja)
+        {
+            Assert.Contains("Comunicado corregido. El residente está de baja, así que la familia no puede verlo.", landed);
+            Assert.DoesNotContain("La familia verá el texto corregido", landed);
+            Assert.Contains("El residente está de baja, así que la familia no puede verlo.", form);
+            Assert.DoesNotContain("la familia verá solo el texto vigente", form);
+        }
+        else
+        {
+            Assert.Contains("Comunicado corregido. La familia verá el texto corregido.", landed);
+            Assert.Contains("la familia verá solo el texto vigente", form);
+            Assert.DoesNotContain("está de baja", form);
+        }
+    }
+
     /// <summary>Registra un evento, lo valora y lo cierra preparando un comunicado, como en la app: los comunicados solo nacen al cerrar.</summary>
     private static async Task<Guid> PrepararComunicadoAsync(HttpClient professional, System.Data.Common.DbConnection connection, string area, string residentId)
     {

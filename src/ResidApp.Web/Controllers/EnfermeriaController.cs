@@ -260,7 +260,10 @@ public sealed partial class EnfermeriaController(
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), form.ComunicadoId, form.Version, form.Tipo, form.Texto), ct);
         if (result.Ok)
         {
-            TempData["Mensaje"] = "Comunicado corregido. La familia verá el texto corregido.";
+            // Con la baja la familia pierde el acceso al Portal: la corrección se guarda, pero no la verá.
+            TempData["Mensaje"] = item.ResidentDischarged
+                ? "Comunicado corregido. El residente está de baja, así que la familia no puede verlo."
+                : "Comunicado corregido. La familia verá el texto corregido.";
             return RedirectToAction(nameof(Comunicaciones));
         }
 
