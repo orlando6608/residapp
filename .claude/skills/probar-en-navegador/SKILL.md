@@ -123,6 +123,11 @@ clave del móvil para todo el personal. El juego no pasa por Plataforma (en Azur
    `demo-administracion` (solo cuentas `demo-` del centro DEMOSTRACION).
 4. Otra vez `alta-juego.js` con `JUEGO=demo IGUALAR_CLAVE=1` y la misma `BASE_URL`: apunta esa clave en el fichero de credenciales y
    comprueba que cada cuenta entra (tarda unos minutos: el mismo código no se escribe dos veces seguidas).
+5. Antes de cada ensayo, `BASE_URL="<dirección>" node .claude/skills/probar-en-navegador/preparar-demo.js`. La primera vez enciende la
+   asistencia y el regreso a casa (las dos funciones, con sus confirmaciones). Cada vez cierra los episodios abiertos (sin comunicar a la
+   familia salvo tras una derivación, con una llamada ficticia «No contesta»), da de baja a los residentes con «Otro motivo: Reinicio de la
+   demostración» y da de alta a Rosa (Residencia) y a Tomás (Centro de Día), asignados a Lara, con Rosa vinculada al familiar de
+   demostración (contacto urgente y Portal Familiar). Si un episodio no se deja cerrar, se para antes de la baja y dice cuál.
 
 ## Escribir un recorrido para otra pantalla
 
