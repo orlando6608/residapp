@@ -5359,6 +5359,89 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Theory]
+    [InlineData("Enfermeria", "Suspendido")]
+    [InlineData("Medicina", "Suspendido")]
+    [InlineData("Enfermeria", "SinUnidad")]
+    [InlineData("Medicina", "SinUnidad")]
+    public async Task CorregirUnComunicado_SiYaNoSePuede_DiceElMotivoDeVerdad_YConservaLoEscrito(string area, string cambio)
+    {
+        // Con el residente suspendido se decía «alguien lo corrigió antes o ya llegó su hora», que era falso; sin la unidad, se volvía a la lista
+        // sin ningún aviso y lo escrito se perdía.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Comunicado {area} {cambio}");
+        var subject = area == "Medicina" ? await GrantMedicineAsync(seed) : await GrantNursingAsync(seed);
+        var professional = await LoginAsync(subject);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var communicationId = await PrepararComunicadoAsync(professional, connection, area, residentId);
+        var formPage = await professional.GetStringAsync($"/{area}/CorregirComunicacion?comunicadoId={communicationId}");
+
+        if (cambio == "Suspendido")
+        {
+            var page = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
+            (await admin.PostAsync("/Administracion/Suspender", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken"),
+                ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = ExtractValue(page, "Form.OperacionId"),
+            }))).EnsureSuccessStatusCode();
+        }
+        else
+        {
+            Assert.Equal(1, await connection.ExecuteAsync("""
+                UPDATE au SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = ap.cuenta_id
+                  FROM dbo.ambitos_perfil_unidad au JOIN dbo.ambitos_perfil ap ON ap.id = au.ambito_perfil_id
+                  JOIN dbo.cuentas c ON c.id = ap.cuenta_id WHERE c.sujeto_externo = @subject
+                """, new { subject }));
+        }
+
+        var landed = WebUtility.HtmlDecode(await (await professional.PostAsync($"/{area}/CorregirComunicacion", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(formPage, "__RequestVerificationToken"),
+            ["Form.ComunicadoId"] = communicationId.ToString(), ["Form.Version"] = "0", ["Form.Tipo"] = "Relevante", ["Form.Texto"] = "Texto sin errata.",
+        }))).Content.ReadAsStringAsync());
+
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.comunicaciones_familiares_correcciones WHERE comunicacion_id = @communicationId", new { communicationId }));
+        Assert.Contains("Texto sin errata.", landed);
+        Assert.DoesNotContain("alguien lo corrigió antes", landed);
+        Assert.Contains(cambio == "Suspendido"
+            ? "El residente está suspendido por un ingreso hospitalario"
+            : "No se ha guardado: ese comunicado ya no está entre los tuyos.", landed);
+    }
+
+    /// <summary>Registra un evento, lo valora y lo cierra preparando un comunicado, como en la app: los comunicados solo nacen al cerrar.</summary>
+    private static async Task<Guid> PrepararComunicadoAsync(HttpClient professional, System.Data.Common.DbConnection connection, string area, string residentId)
+    {
+        async Task<string> EnviarAsync(string url, string page, Dictionary<string, string> fields)
+        {
+            fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+            return WebUtility.HtmlDecode(await (await professional.PostAsync(url, new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        }
+        var registerPage = await professional.GetStringAsync($"/{area}/RegistrarEvento?residenteId={residentId}");
+        await EnviarAsync($"/{area}/RegistrarEvento", registerPage, new()
+        {
+            ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Febrícula (prueba funcional).", ["Clasificacion"] = "Ordinario",
+        });
+        var eventId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+        async Task<string> RevisionAsync() =>
+            (await connection.ExecuteScalarAsync<int>("SELECT revision FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId })).ToString();
+        await EnviarAsync($"/{area}/EmpezarValoracion", registerPage, new() { ["eventoId"] = eventId.ToString(), ["revision"] = await RevisionAsync() });
+        await EnviarAsync($"/{area}/Valoracion", await professional.GetStringAsync($"/{area}/Valoracion?eventoId={eventId}"), new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync(),
+            [area == "Medicina" ? "Form.HallazgosExploracion" : "Form.Hallazgos"] = "Febrícula.",
+        });
+        var closed = await EnviarAsync($"/{area}/Cerrar", await professional.GetStringAsync($"/{area}/Cerrar?eventoId={eventId}"), new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync(), ["Form.OperacionId"] = Guid.NewGuid().ToString(),
+            ["Form.Comunicacion"] = "Preparar", ["Form.TipoComunicacion"] = "Ordinaria", ["Form.TextoComunicacion"] = "Texto con una errata.",
+        });
+        Assert.Contains("Evento cerrado.", closed);
+        return await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.comunicaciones_familiares WHERE evento_id = @eventId", new { eventId });
+    }
+
+    [Theory]
     [InlineData("Enfermeria")]
     [InlineData("Medicina")]
     public async Task GuardarUnPasoDeUnEpisodio_ConElResidenteYaTrasladado_LaListaDiceQueNoSeGuardo(string area)

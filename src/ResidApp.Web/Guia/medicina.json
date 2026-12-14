@@ -407,7 +407,9 @@
         { "p": "«No hay comunicaciones familiares en los últimos 30 días.»", "r": "No hay ninguna en la lista; se crean al cerrar un evento con «Preparar comunicación» (MED-09)." },
         { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya comunicaciones. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." },
         { "p": "«Ahora mismo no se puede leer ese comunicado. Vuelve a intentarlo.» al pulsar «Corregir».", "r": "No se ha podido leer: no significa que ya esté publicado. Vuelves a la lista; pulsa «Corregir» otra vez." },
-        { "p": "«Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo.» al pulsar «Guardar la corrección».", "r": "No se ha guardado. Sigues en el formulario, sin los datos del residente ni la hora de publicación. Vuelve a pulsar «Guardar la corrección»." }
+        { "p": "«Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo.» al pulsar «Guardar la corrección».", "r": "No se ha guardado. Sigues en el formulario, sin los datos del residente ni la hora de publicación. Vuelve a pulsar «Guardar la corrección»." },
+        { "p": "«No se ha guardado: ese comunicado ya no está entre los tuyos. Lo que has escrito sigue aquí para que puedas copiarlo.»", "r": "Ha dejado de ser de los tuyos con el formulario abierto (por ejemplo, Administración te ha quitado la unidad). Copia el texto si lo necesitas. El formulario ya no muestra los datos del residente ni la hora de publicación." },
+        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "No se ha guardado y lo que escribiste sigue en la pantalla. El comunicado sigue su curso y sale a su hora con el texto que tenía, aunque la familia no lo ve mientras dure la suspensión." }
       ],
       "rutas": ["Medicina/Index", "Medicina/Comunicaciones", "Medicina/CorregirComunicacion"],
       "mensajes": [
@@ -418,7 +420,9 @@
         "No se ha podido completar la operación.",
         "No se puede acceder a esta operación.",
         "Ahora mismo no se puede leer ese comunicado. Vuelve a intentarlo.",
-        "Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo."
+        "Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo.",
+        "No se ha guardado: ese comunicado ya no está entre los tuyos. Lo que has escrito sigue aquí para que puedas copiarlo.",
+        "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención."
       ],
       "manual": { "id": "valoracion-medica", "titulo": "Valoración médica, indicaciones y cierre médico" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }
