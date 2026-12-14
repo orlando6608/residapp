@@ -21,6 +21,17 @@ internal static class ResidentRegistrationLock
             "SELECT estado FROM dbo.residentes WITH (UPDLOCK, ROWLOCK) WHERE id = @ResidentId AND centro_id = @CenterId",
             new { ResidentId = residentId, CenterId = centerId }, transaction, cancellationToken: ct));
 
+    /// <summary>Para lo que no depende de la unidad (guardar, cancelar y firmar un borrador de basal ya creado): bloquea la ficha y rechaza si el
+    /// residente ya no está de alta. Un residente que no existe lo rechaza la comprobación propia de cada escritura.</summary>
+    public static async Task AcquireStillAdmittedAsync(
+        IDbConnection connection, IDbTransaction transaction, Guid residentId, Guid centerId, CancellationToken ct)
+    {
+        if (await LockResidentAsync(connection, transaction, residentId, centerId, ct) is { } state && state != "ACTIVE")
+        {
+            throw new DomainValidationException(ChangedCode);
+        }
+    }
+
     public static async Task AcquireAsync(
         IDbConnection connection, IDbTransaction transaction, Guid residentId, Guid centerId, Guid unitId, CancellationToken ct)
     {

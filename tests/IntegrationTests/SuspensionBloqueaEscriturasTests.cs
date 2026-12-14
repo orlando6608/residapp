@@ -107,6 +107,24 @@ public class SuspensionBloqueaEscriturasTests
         Assert.True((await SaveBarthel()).Ok, "Al reanudar, el Barthel tampoco se guarda.");
     }
 
+    /// <summary>0132: sustituir un Barthel ya guardado borra su cabecera y, en cascada, los ítems. Con suspensión no se toca nada.</summary>
+    [Fact]
+    public async Task Con_el_residente_suspendido_no_se_sustituye_el_Barthel_ya_guardado()
+    {
+        var (admin, nurse, residentId, baseline) = await SeedDraftAsync("Residente Barthel Suspendido", withBarthel: true);
+        Assert.True((await EstadoResidenteTests.Build(admin.ExternalSubject).SuspendAsync(
+            new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), null))).Ok);
+
+        var result = await baseline.SaveBaselineDraftBarthelAsync(new SaveBaselineDraftBarthelCommand(
+            nurse.ProfileScopeId, nurse.CenterId, residentId, new DateOnly(2026, 9, 15), BaselineTestData.FullBarthelItems()));
+
+        Assert.False(result.Ok);
+        Assert.Contains("suspendido", result.Error!.Message);
+        var barthel = (await baseline.LoadBaselineDraftAsync(new LoadBaselineDraftCommand(nurse.ProfileScopeId, nurse.CenterId, residentId))).Value!.Barthel!;
+        Assert.Equal(new DateOnly(2026, 9, 14), barthel.AssessmentDate);
+        Assert.Equal(10, barthel.Items.Count);
+    }
+
     [Fact]
     public async Task Con_el_residente_suspendido_no_se_firma_el_basal_y_al_reanudar_si()
     {

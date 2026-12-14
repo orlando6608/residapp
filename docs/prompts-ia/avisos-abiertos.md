@@ -9,8 +9,6 @@ usuario cuando encajen:
   también corregir y rectificar (Orlando); la ficha de alergias, enfermedades y medicación sigue editable. `dpo-residapp` lo ve admisible como aplazamiento (art. 16 RGPD) si hay
   una vía urgente, que hoy es reanudar al residente. Faltan que lo confirmen CJ o el DPO real, saber si hace falta un plazo máximo de suspensión y una línea en
   `docs/privacidad/procedimiento-derechos-borrador.md` (la redacta `dpo-residapp` si se pide).
-- **Guardar dos veces el Barthel de un borrador de basal falla siempre (2026-12-11, reproducido):** `SqlBaselineRepository.SaveBarthelAsync` borra la cabecera antes que sus
-  ítems y choca con `FK_bdbi_barthel`; la segunda vez devuelve «No se ha podido completar la operación.». Anterior al `0129`, sin relación con la suspensión.
 - **Revalidación al guardar, lo que queda (2026-12-11):** el #570 solo comprueba el residente al registrar un cambio, un evento o un cierre. La valoración en curso ya
   estaba protegida por la revisión del episodio (reproducido).
   - Confirmar la lectura de una indicación autorizada justo antes de un traslado se guarda (reproducido; ventana muy corta).
@@ -21,11 +19,6 @@ usuario cuando encajen:
   - Ninguna escritura clínica vuelve a comprobar la unidad concedida al profesional, la asignación del Auxiliar ni sus permisos.
   - `AuthorizationGuard` no lo llama nadie.
 - **Revisión de calidad del bloque anterior (2026-12-12, `qa-revisor-residapp`, por lectura; corregidos solo los envíos del basal y de la ficha que no decían nada):**
-  - Con el residente suspendido, «publicar ya», la correctora y la retirada de un comunicado no comprueban la suspensión; la guía, el manual y el flujo de trabajo dicen que
-    no se emiten comunicados. **Decidir** si se frenan (retirar puede ser protector) o se cambian los textos.
-  - Auxiliar: reenviar un cierre ya guardado tras un traslado dentro de su ámbito daría «clave reutilizada», que no aclara si quedó guardado (el #576 lo arregló solo en eventos).
-  - Corregir un comunicado que ya no está en el ámbito vuelve a la lista sin aviso (Enfermería; Medicina parece igual).
-  - Guardar un área o el Barthel, cancelar o firmar el basal a la vez que una baja podría escribir después de ella (sospecha; ventana muy estrecha).
   - Sin prueba: registrar la indicación de un fallecido; corregir y rectificar tras traslado o alta; con suspensión, indicación realizada o no realizada, rectificación de Medicina,
     corrección de comunicado y recorrido urgente. La del registro con la suspensión a medias admite los dos resultados.
 - **Dos pestañas pisan las respuestas de CJ (2026-12-14, por lectura):** los cuestionarios de `docs/pendientes-cj/` guardan solos y el `PUT` de `RespuestasCjController` sustituye

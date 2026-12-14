@@ -36,6 +36,9 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
+            await ResidentRegistrationLock.AcquireStillAdmittedAsync(
+                connection, transaction, input.ResidentId.Value, input.CenterId.Value, ct);
+
             var draft = await LoadAuthorizedDraftAsync(connection, transaction, input, ct)
                 ?? throw new DomainValidationException("BASELINE_SIGN_NOT_AUTHORIZED");
 
@@ -697,6 +700,9 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
+            await ResidentRegistrationLock.AcquireStillAdmittedAsync(
+                connection, transaction, input.Owner.ResidentId.Value, input.Owner.CenterId.Value, ct);
+
             var draft = await LoadOwnedDraftRowAsync(connection, transaction, input.Owner, ct)
                 ?? throw new DomainValidationException("BASELINE_DRAFT_NOT_AUTHORIZED");
 
@@ -739,6 +745,9 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
+            await ResidentRegistrationLock.AcquireStillAdmittedAsync(
+                connection, transaction, input.Owner.ResidentId.Value, input.Owner.CenterId.Value, ct);
+
             var draft = await LoadOwnedDraftRowAsync(connection, transaction, input.Owner, ct)
                 ?? throw new DomainValidationException("BASELINE_DRAFT_NOT_AUTHORIZED");
             var occurredAt = DateTimeOffset.UtcNow;
@@ -793,6 +802,9 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         try
         {
+            await ResidentRegistrationLock.AcquireStillAdmittedAsync(
+                connection, transaction, input.Owner.ResidentId.Value, input.Owner.CenterId.Value, ct);
+
             var draft = await LoadOwnedDraftRowAsync(connection, transaction, input.Owner, ct)
                 ?? throw new DomainValidationException("BASELINE_DRAFT_NOT_AUTHORIZED");
             var occurredAt = DateTimeOffset.UtcNow;

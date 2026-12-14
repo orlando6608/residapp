@@ -478,13 +478,16 @@
       ],
       "despues": [
         { "para": "Enfermería", "texto": "Verás «Comunicado corregido. La familia verá el texto corregido.». Cada corrección queda en el historial y en la auditoría." },
-        { "para": "Familia", "texto": "Cuando llega la hora de publicación, ve solo el texto vigente, firmado «Equipo asistencial del centro»." }
+        { "para": "Familia", "texto": "Cuando llega la hora de publicación, ve solo el texto vigente, firmado «Equipo asistencial del centro». Si el residente está de baja, no lo ve." }
       ],
       "dudas": [
         { "p": "«Ese comunicado ya no se puede corregir: ya llegó su hora de publicación o ya está publicado.»", "r": "Ya no se cambia desde Enfermería. Administración o Dirección Clínica pueden publicar una corrección que se ve junto a la original, o retirarlo." },
         { "p": "«No se ha guardado: alguien lo corrigió antes o ya llegó su hora de publicación.»", "r": "Si dos personas corrigen a la vez, la segunda ve este aviso. Vuelve a la lista para ver el estado actual; lo que escribiste sigue en la pantalla por si quieres copiarlo." },
         { "p": "«Ahora mismo no se puede leer ese comunicado. Vuelve a intentarlo.» al pulsar «Corregir».", "r": "No se ha podido leer: no significa que ya esté publicado. Vuelves a la lista; pulsa «Corregir» otra vez." },
-        { "p": "«Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo.» al pulsar «Guardar la corrección».", "r": "No se ha guardado. Sigues en el formulario, sin los datos del residente ni la hora de publicación. Vuelve a pulsar «Guardar la corrección»." }
+        { "p": "«Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo.» al pulsar «Guardar la corrección».", "r": "No se ha guardado. Sigues en el formulario, sin los datos del residente ni la hora de publicación. Vuelve a pulsar «Guardar la corrección»." },
+        { "p": "«No se ha guardado: ese comunicado ya no está entre los tuyos. Lo que has escrito sigue aquí para que puedas copiarlo.»", "r": "Ha dejado de ser de los tuyos con el formulario abierto (por ejemplo, Administración te ha quitado la unidad). Copia el texto si lo necesitas. El formulario ya no muestra los datos del residente ni la hora de publicación." },
+        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "No se ha guardado y lo que escribiste sigue en la pantalla. El comunicado sigue su curso y sale a su hora con el texto que tenía, aunque la familia no lo ve mientras dure la suspensión." },
+        { "p": "«Comunicado corregido. El residente está de baja, así que la familia no puede verlo.»", "r": "La corrección se ha guardado y queda en el historial y en la auditoría, pero su familia no puede verlo mientras siga de baja. El formulario también lo avisa arriba." }
       ],
       "rutas": ["Enfermeria/Index", "Enfermeria/Comunicaciones", "Enfermeria/CorregirComunicacion"],
       "mensajes": [
@@ -492,7 +495,10 @@
         "Ese comunicado ya no se puede corregir: ya llegó su hora de publicación o ya está publicado.",
         "No se ha guardado: alguien lo corrigió antes o ya llegó su hora de publicación.",
         "Ahora mismo no se puede leer ese comunicado. Vuelve a intentarlo.",
-        "Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo."
+        "Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo.",
+        "No se ha guardado: ese comunicado ya no está entre los tuyos. Lo que has escrito sigue aquí para que puedas copiarlo.",
+        "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.",
+        "Comunicado corregido. El residente está de baja, así que la familia no puede verlo."
       ],
       "manual": { "id": "bandejas-enfermeria", "titulo": "Bandejas, valoración y cierre de eventos" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }

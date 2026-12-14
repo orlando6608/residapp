@@ -519,8 +519,11 @@
     </p>
     <p class="mb-0">
         <strong>Suspender (ingreso hospitalario)</strong> es para un ingreso prolongado: el residente sigue activo, pero no se puede
-        registrar nada sobre él (ni cambios, ni eventos, ni constantes, ni basales, ni comunicados a sus familiares; tampoco corregir ni
-        rectificar una valoración, ni confirmar una indicación) hasta que se reanude con <strong>Reanudar atención</strong> en su ficha. Quien intente registrar algo verá un aviso de que está suspendido. No
+        registrar nada sobre él (ni cambios, ni eventos, ni constantes, ni basales; tampoco preparar ni corregir comunicados a sus familiares,
+        corregir o rectificar una valoración, ni confirmar una indicación) hasta que se reanude con <strong>Reanudar atención</strong> en su ficha.
+        Quien intente registrar algo verá un aviso de que está suspendido. Los comunicados que ya estaban preparados siguen su curso: salen a su
+        hora, y Administración o Dirección Clínica pueden publicarlos antes, publicar una corrección o retirarlos. La familia no los ve mientras
+        dura la suspensión, porque no entra al Portal Familiar; al reanudarse, sí. No
         es una baja y no conserva ningún dato aparte. Si ResidApp no puede comprobar si el residente está suspendido, la ficha dice arriba
         <strong>No se ha podido comprobar si el residente está suspendido por ingreso hospitalario. Vuelve a intentarlo.</strong> No ofrece
         <strong>Suspender (ingreso hospitalario)</strong> ni <strong>Reanudar atención</strong>, ni muestra desde cuándo está suspendido ni la nota;
@@ -1578,6 +1581,9 @@
         <strong>Si el residente ya no está entre los tuyos al guardar.</strong> Al crear o cancelar el borrador, o al guardar un área o el Barthel, si el
         residente se ha dado de baja o ha cambiado de unidad vuelves a <strong>Residentes</strong> con este aviso:
         <strong>No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.</strong> Lo que habías escrito no se conserva.
+        Si la baja se registra justo mientras se está guardando (también al pulsar <strong>Firmar estado basal</strong>), tampoco se guarda nada, pero el
+        aviso es otro: <strong>No se ha guardado: mientras lo registrabas, el residente se ha dado de baja o ha cambiado de unidad. Comprueba su situación
+        antes de volver a registrarlo.</strong> En ese caso, al guardar un área o el Barthel sigues en el formulario.
     </p>
 </section>
 
@@ -1809,6 +1815,9 @@
         o ya no lo tienes asignado, vuelves a <strong>Mis residentes</strong> con un aviso: <strong>Este registro ya estaba guardado</strong> si ese envío
         ya se había guardado; <strong>No se ha guardado</strong> si no; o <strong>No se ha podido comprobar si ha quedado guardado</strong> si no se
         sabe, y entonces confirma que no consta antes de repetirlo.
+        Aunque el residente siga entre los tuyos, también puede salir <strong>Este registro ya estaba guardado</strong> si reenvías un cierre ya
+        guardado con algo distinto (se ha trasladado entretanto a otra de tus unidades, o has vuelto atrás, cambiado un dato y enviado otra vez): lo
+        que hayas cambiado no se guarda. Si no se puede comprobar, sale <strong>No se ha podido comprobar si ha quedado guardado</strong>.
     </p>
     <p class="mt-3 mb-0">
         <strong>Dictar el cambio.</strong> Si tu centro tiene activado el dictado por voz (lo activa la plataforma a petición del centro, con una vigencia) y tu móvil o tablet tiene micrófono, arriba aparece el bloque
@@ -2067,8 +2076,8 @@
     <p class="mb-0">
         <strong>Corregir un comunicado.</strong> Hasta que se publique, en <strong>Comunicaciones</strong> del inicio de Enfermería, el botón
         <strong>Corregir</strong> te deja cambiar el texto y el tipo (ordinaria o relevante). Puede hacerlo cualquier Enfermería (o Medicina) del ámbito del evento,
-        no solo quien lo preparó. Cada corrección queda en el historial y en la auditoría; la familia verá solo el texto vigente. Llegada su hora de publicación, o si
-        Administración o Dirección Clínica lo publican antes, ya no se puede cambiar. Si dos personas corrigen a la vez, la segunda ve un aviso y conserva lo que escribió. Si no se puede leer el comunicado, al pulsar <strong>Corregir</strong> vuelves a la lista con <strong>Ahora mismo no se puede leer ese comunicado. Vuelve a intentarlo.</strong>; si falla al pulsar <strong>Guardar la corrección</strong>, sigues en el formulario, sin los datos del residente ni la hora de publicación, y dice <strong>Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo.</strong> No significa que ya esté publicado.
+        no solo quien lo preparó. Cada corrección queda en el historial y en la auditoría; la familia verá solo el texto vigente. Si el residente está de baja, la corrección se guarda igual, pero su familia no puede verlo mientras siga de baja: el formulario lo avisa y, al guardar, dice <strong>Comunicado corregido. El residente está de baja, así que la familia no puede verlo.</strong> Llegada su hora de publicación, o si
+        Administración o Dirección Clínica lo publican antes, ya no se puede cambiar. Si dos personas corrigen a la vez, la segunda ve un aviso y conserva lo que escribió. Tampoco se guarda, y conservas lo que escribiste, si el comunicado deja de estar entre los tuyos con el formulario abierto (<strong>No se ha guardado: ese comunicado ya no está entre los tuyos. Lo que has escrito sigue aquí para que puedas copiarlo.</strong>) o si el residente está suspendido por un ingreso hospitalario (<strong>El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.</strong>). Si no se puede leer el comunicado, al pulsar <strong>Corregir</strong> vuelves a la lista con <strong>Ahora mismo no se puede leer ese comunicado. Vuelve a intentarlo.</strong>; si falla al pulsar <strong>Guardar la corrección</strong>, sigues en el formulario, sin los datos del residente ni la hora de publicación, y dice <strong>Ahora mismo no se puede leer el comunicado, así que no se ha cambiado nada. Lo que has escrito sigue aquí: vuelve a intentarlo.</strong> No significa que ya esté publicado.
     </p>
     <p>
         <strong>Cerrar un episodio con indicaciones de Medicina.</strong> Cuando Medicina te indica algo, <strong>no puede cerrar el episodio hasta que lo hayas cumplido</strong>.
