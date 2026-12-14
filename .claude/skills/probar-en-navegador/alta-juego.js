@@ -3,17 +3,22 @@
 // centros, y cada Administración invita a su personal y a su familiar. Cada cuenta elige contraseña y prepara el código del móvil; sus
 // credenciales quedan en el fichero de credenciales del entorno (comun.js), fuera del repositorio. Las que ya tienen credenciales se saltan.
 // Uso: JUEGO=orlando ENLACE=<invitación de plataforma-orlando> [BASE_URL=…] node alta-juego.js
-const { base, abrirChrome, contexto, errores, entrar, darDeAlta } = require("./comun");
+// El juego «demo» (database/seed/demostracion.sql) no pasa por Plataforma, que en Azure dev entra con passkey: ENLACE es la invitación de
+// demo-administracion (invitar_cuenta.sql o la ficha del centro en Plataforma), y su Administración invita al resto.
+const { base, abrirChrome, contexto, errores, entrar, darDeAlta, leerCredenciales, guardarCredencial } = require("./comun");
 
 const juego = process.env.JUEGO ?? "orlando";
+const demo = juego === "demo";
 const infijo = juego === "cj" ? "" : `-${juego}`;
 const familiar = juego === "cj" ? "elena" : "pablo";
 const plataforma = `plataforma-${juego}`;
 const varios = `varios-centros${infijo}`;
-const centros = {
-  [`almendros${infijo}-administracion`]: ["direccion", "medicina", "enfermeria", "enfermeria-planta1", "auxiliar", familiar].map((rol) => `almendros${infijo}-${rol}`),
-  [`olmos${infijo}-administracion`]: [`olmos${infijo}-enfermeria`],
-};
+const centros = demo
+  ? { "demo-administracion": ["direccion", "medicina", "enfermeria-eva", "enfermeria-ines", "auxiliar-lara", "familiar"].map((rol) => `demo-${rol}`) }
+  : {
+      [`almendros${infijo}-administracion`]: ["direccion", "medicina", "enfermeria", "enfermeria-planta1", "auxiliar", familiar].map((rol) => `almendros${infijo}-${rol}`),
+      [`olmos${infijo}-administracion`]: [`olmos${infijo}-enfermeria`],
+    };
 
 const hecho = [];
 let browser;
@@ -45,14 +50,12 @@ const tieneCredenciales = async (sujeto) => {
   }
 };
 
-(async () => {
-  browser = await abrirChrome();
+// Plataforma entra con su invitación, invita a la Administración de cada centro y a la cuenta de varios centros.
+async function altaPorPlataforma() {
   if (!(await tieneCredenciales(plataforma))) {
     if (!process.env.ENLACE) throw new Error(`Falta ENLACE: la invitación de ${plataforma} (invitar_cuenta.sql).`);
     await alta(plataforma, process.env.ENLACE);
   }
-
-  // Plataforma invita a la Administración de cada centro y a la cuenta de varios centros.
   const ctxPlataforma = await contexto(browser);
   const p = await entrar(ctxPlataforma, plataforma, null);
   for (const admin of Object.keys(centros)) {
@@ -74,6 +77,23 @@ const tieneCredenciales = async (sujeto) => {
     await alta(varios, await enlaceDeLaHoja(p));
   }
   await ctxPlataforma.close();
+}
+
+(async () => {
+  browser = await abrirChrome();
+  if (!demo) await altaPorPlataforma();
+  else if (!(await tieneCredenciales("demo-administracion"))) {
+    if (!process.env.ENLACE) throw new Error("Falta ENLACE: la invitación de demo-administracion (invitar_cuenta.sql).");
+    await alta("demo-administracion", process.env.ENLACE);
+  }
+  // Tras database/operaciones/igualar_clave_movil_demo.sql, el personal de la demostración usa la clave del móvil de demo-administracion: se
+  // apunta en el fichero de credenciales, y el bucle siguiente comprueba que cada cuenta entra con ella.
+  if (demo && process.env.IGUALAR_CLAVE) {
+    const credenciales = leerCredenciales();
+    for (const sujeto of centros["demo-administracion"]) {
+      if (credenciales[sujeto]?.clave) guardarCredencial(sujeto, { ...credenciales[sujeto], clave: credenciales["demo-administracion"].clave });
+    }
+  }
 
   // Cada Administración invita a su personal y a su familiar, como desde la ficha de la cuenta.
   for (const [admin, cuentas] of Object.entries(centros)) {

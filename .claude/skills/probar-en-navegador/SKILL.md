@@ -108,6 +108,22 @@ Para que Orlando entre a mano con esas cuentas, la clave del código del móvil 
 aplicación de autenticación escribiéndola. Las cuentas de Plataforma entran solo con passkey en cuanto tienen una: estos guiones no se la
 registran.
 
+## El centro de demostración
+
+`database/seed/demostracion.sql` crea «Centro de demostración (ficticio)», con Residencia y Centro de Día, y el juego `demo`
+(`demo-administracion`, `demo-direccion`, `demo-medicina`, `demo-enfermeria-eva`, `demo-enfermeria-ines`, `demo-auxiliar-lara` y
+`demo-familiar`), sin residentes. Es para enseñar la app a terceros; no se usa para las guías de CJ ni para probar. **Excepción de Orlando,
+2026-12-14, solo Azure dev y datos ficticios**, como la del juego de CJ: una contraseña única que teclea Orlando (`CONTRASENA`) y la misma
+clave del móvil para todo el personal. El juego no pasa por Plataforma (en Azure dev entra con passkey):
+
+1. La invitación de `demo-administracion`, igual que la de Plataforma del apartado anterior (`-v CUENTA="demo-administracion"`).
+2. `JUEGO=demo CONTRASENA=… ENLACE="<dirección><ruta>" BASE_URL="<dirección>" node .claude/skills/probar-en-navegador/alta-juego.js`:
+   la Administración invita al resto.
+3. Con el administrador de la base, `database/operaciones/igualar_clave_movil_demo.sql`: el personal pasa a usar la clave del móvil de
+   `demo-administracion` (solo cuentas `demo-` del centro DEMOSTRACION).
+4. Otra vez `alta-juego.js` con `JUEGO=demo IGUALAR_CLAVE=1` y la misma `BASE_URL`: apunta esa clave en el fichero de credenciales y
+   comprueba que cada cuenta entra (tarda unos minutos: el mismo código no se escribe dos veces seguidas).
+
 ## Escribir un recorrido para otra pantalla
 
 Copia `recorrido-intercambio.js` al scratchpad, o junto a él si merece quedarse, y usa `comun.js`:
