@@ -8,7 +8,7 @@ Cada historia sigue el formato «Como…, quiero…, para…», con criterios de
 
 **Criterio común (fallos de lectura):** si un dato no se ha podido leer, la pantalla no lo muestra como si no existiera: dice que no se ha podido cargar, no ofrece anotar ni cambiar y, donde se entrega a la persona, remite a Administración. La regla completa está en `CLAUDE.md`, «Fallos de lectura».
 
-**Sin validar por CJ:** quién ve y anota cada cosa, el máximo de 5 nombres por persona y que una ambulancia o un taxi cuenten como «empresa de transporte». CJ los confirma o los cambia antes de usar datos reales (documento `centro-de-dia-regreso-a-casa-cj`).
+**Sin validar por CJ:** quién ve y anota cada cosa, el máximo de 5 nombres por persona y que una ambulancia o un taxi cuenten como «empresa de transporte». CJ los confirma o los cambia antes de usar datos reales (documentos `centro-de-dia-pendiente-cj` y `confirmaciones-rapidas-cj`).
 
 ## Historias de usuario
 

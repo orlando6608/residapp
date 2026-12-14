@@ -58,6 +58,20 @@
   a.card h2 { font-size: 1.35rem; color: var(--accent); }
   a.card p { color: var(--muted); font-size: 0.98rem; }
   a.card .go { margin-top: auto; padding-top: 6px; color: var(--accent); font-weight: 600; }
+  /* Orden de prioridad: el número sale del orden de la lista (contador CSS), en la esquina superior izquierda de cada ficha. */
+  ol.prioridad { counter-reset: prioridad; gap: 20px; padding-top: 6px; }
+  ol.prioridad li { counter-increment: prioridad; position: relative; padding-left: 36px; }
+  ol.prioridad li::before {
+    content: counter(prioridad);
+    position: absolute; top: -12px; left: -12px;
+    width: 40px; height: 40px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--accent); color: var(--surface);
+    font-family: var(--serif); font-size: 1.2rem; font-weight: 600;
+  }
+  .docs .estado { align-self: flex-start; font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 600;
+                  color: var(--accent); background: var(--accent-soft); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 10px; }
+  .docs .carga { color: var(--ink); font-size: 0.92rem; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -71,56 +85,71 @@
       Debajo de una respuesta puedes encontrar una nota de ingeniería. Cuando algo ya está hecho en la aplicación, lo quitamos del documento.
     </p>
     <p class="lead">
-      <strong>Te falta por contestar:</strong> tres documentos nuevos, «La baja, cambiar un basal firmado y otras dudas» (19 preguntas; si no puedes con todas, empieza por los temas 1 y 2), «Ingreso en el hospital: la derivación a medias y lo que lee la familia» (2 preguntas) y «Avisos que faltan y el inicio del turno» (8 preguntas). Los demás ya los has contestado, también «La aplicación en catalán y castellano». Siguen aquí mientras quede algo por construir, incorporar o confirmar. Hay además uno sin preguntas cerradas, para leer y dar tu opinión: «La medicación en ResidApp: cómo podría ser un módulo».
+      <strong>Te faltan cinco documentos, numerados por orden de prioridad.</strong> Empieza por el 1; cada documento se puede dejar a medias y seguir otro día.
+      Los hemos revisado para que cuesten menos: juntamos lo que estaba repartido, quitamos lo repetido y pasamos a «Confirmaciones rápidas» lo que ya funciona y solo hay que confirmar con un clic.
+      Debajo están los que ya contestaste (no tienes que hacer nada) y los que son solo para leer.
     </p>
   </header>
 
   <section aria-labelledby="documentos">
-    <h2 id="documentos">Documentos</h2>
+    <h2 id="documentos">Para contestar, por orden de prioridad</h2>
+    <ol class="docs prioridad">
+      <li>
+        <a href="bajas-ingresos-y-basal-cj.html">Bajas, ingresos en el hospital y el basal</a>
+        <p class="carga">9 preguntas · de residencia</p>
+        <p>Cómo cambiar un basal firmado sin rellenarlo entero y si debe avisarse de que toca revisarlo; cómo cerrar los episodios antes de una baja; qué pasa si se suspende a un residente con la derivación a medias y si la familia llega a leer su actualización; y las indicaciones sin cumplir de un residente fallecido.</p>
+      </li>
+      <li>
+        <a href="confirmaciones-rapidas-cj.html">Confirmaciones rápidas: lo que ya funciona así</a>
+        <p class="carga">16 puntos de un clic · unos 10 minutos</p>
+        <p>Cosas ya construidas que decidimos a falta de tu criterio: el traslado con un basal a medias, qué se puede hacer cuando un dato no se puede leer, corregir tras un alta, las citas fuera del centro, el recordatorio a la familia y los valores de partida del Centro de Día. Basta con «De acuerdo» o «Cambiaría algo».</p>
+      </li>
+      <li>
+        <a href="medicacion-primera-ronda-cj.html">Medicación: primera ronda de preguntas</a>
+        <p class="carga">7 preguntas</p>
+        <p>Las decisiones que cambian todo lo demás antes de diseñar nada: qué haría ResidApp con la medicación, qué hoja sería la oficial, quién pasa la receta y quién la valida, si se puede dar una pauta sin validar, quién da las tomas, si te basta con comprobar lo transcrito o necesitas avisos de dosis, y si en el Centro de Día se da medicación.</p>
+      </li>
+      <li>
+        <a href="avisos-direccion-clinica-cj.html">Episodios abiertos desde hace mucho: un aviso a Dirección Clínica</a>
+        <p class="carga">3 preguntas · si en la primera dices que no, has terminado</p>
+        <p>Si Dirección Clínica debe ver un aviso de los episodios que llevan mucho tiempo abiertos, a partir de cuánto tiempo y desde cuándo se cuenta.</p>
+      </li>
+      <li>
+        <a href="centro-de-dia-pendiente-cj.html">Centro de Día: lo que falta por decidir</a>
+        <p class="carga">13 preguntas · 3 piden escribir unas pocas palabras</p>
+        <p>Junta los dos documentos que tenías del Centro de Día. Cómo vuelve cada persona a casa y quién no puede llevársela; la lista de dietas y qué se cuenta a la familia; quién aprueba y qué pasa un día sin enfermera ni médico; y dos puntos de la escala de Lawton y Brody.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="contestados">
+    <h2 id="contestados">Ya contestados: falta construirlo</h2>
     <ul class="docs">
       <li>
-        <a href="baja-basal-y-otras-dudas-cj.html">La baja, cambiar un basal firmado y otras dudas (nuevo)</a>
-        <p>Cómo cerrar los episodios abiertos antes de una baja que no es por fallecimiento y cómo cambiar un basal ya firmado sin rellenarlo entero. Además, confirmaciones sobre cosas ya hechas: el traslado con un basal a medias, qué se puede hacer cuando un dato no se puede leer, las citas fuera del centro, el recordatorio por correo a la familia y los valores de partida de la asistencia de un Centro de Día (19 preguntas).</p>
+        <a href="app-catalan-castellano-cj.html">La aplicación en catalán y castellano</a>
+        <p class="estado">Contestado · falta construirlo · no tienes que hacer nada</p>
+        <p>Toda la aplicación de los centros (menos Plataforma), el Manual, las guías de adiestramiento y los PDF en catalán y castellano, sin obligar a nadie a escribir ni a dictar en catalán. Sigue aquí hasta que esté construido.</p>
       </li>
       <li>
-        <a href="ingreso-hospitalario-cj.html">Ingreso en el hospital: la derivación a medias y lo que lee la familia (nuevo)</a>
-        <p>Cuando un residente ingresa en el hospital, Administración lo suspende. Te preguntamos qué debería pasar si en ese momento la derivación a Urgencias está sin terminar, y si te vale que la familia no pueda leer la actualización de la derivación mientras dura el ingreso (2 preguntas).</p>
+        <a href="portal-familiar-dos-idiomas-cj.html">Portal Familiar en catalán y castellano</a>
+        <p class="estado">Contestado · falta construirlo · no tienes que hacer nada</p>
+        <p>El Portal Familiar, las pantallas de entrada y los correos a las familias también en catalán. La parte profesional sigue solo en castellano. Sigue aquí hasta que esté construido.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="leer">
+    <h2 id="leer">Para leer (opcional)</h2>
+    <ul class="docs">
+      <li>
+        <a href="medicacion-modulo-propuesta-cj.html">La medicación en ResidApp: cómo podría ser un módulo</a>
+        <p class="estado">Para leer · tu opinión es opcional</p>
+        <p>Cómo haríamos un módulo de medicación, pieza a pieza y por qué, para que lo compares con lo que tienes pensado. Debajo de cada pieza hay un recuadro para tu opinión; nada es obligatorio. No hace falta leerlo para contestar la primera ronda de preguntas.</p>
       </li>
       <li>
-        <a href="avisos-y-panel-de-turno-cj.html">Avisos que faltan y el inicio del turno (nuevo)</a>
-        <p>A partir de cuándo un episodio lleva demasiado tiempo abierto para avisar a Dirección Clínica, si la aplicación debe avisar de que toca revisar un basal, y si a Enfermería y Medicina les bastan las fichas del inicio al empezar el turno o necesitan una lista con todo lo pendiente (8 preguntas).</p>
-      </li>
-      <li>
-        <a href="medicacion-modulo-propuesta-cj.html">La medicación en ResidApp: cómo podría ser un módulo (nuevo)</a>
-        <p>Hoy ResidApp no prescribe ni registra la administración de la medicación. Orlando estudia un módulo de medicación (catálogo oficial, tratamiento de cada residente, hoja de administración de las tomas) y aquí te contamos cómo lo haríamos, pieza a pieza, y por qué, para que lo compares con lo que tú tienes pensado. Debajo de cada pieza hay un recuadro para tu opinión, tus ideas o tus recomendaciones; nada es obligatorio. Las primeras preguntas concretas están en el documento siguiente.</p>
-      </li>
-      <li>
-        <a href="medicacion-primera-ronda-cj.html">Medicación: primera ronda de preguntas (nuevo)</a>
-        <p>Las decisiones que cambian todo lo demás antes de diseñar nada: qué haría ResidApp con la medicación, qué hoja sería la oficial, quién pasa la receta y quién la valida, si se puede dar una pauta sin validar, quién da las tomas, si te basta con comprobar lo transcrito o necesitas avisos de dosis, y si en el Centro de Día se da medicación (7 preguntas). No hace falta haber contestado el documento anterior.</p>
-      </li>
-      <li>
-        <a href="centro-de-dia-dudas-cj.html">El Centro de Día: lo que queda por aclarar (nuevo)</a>
-        <p>Sustituye al cuestionario del Centro de Día, que ya contestaste y no tienes que repetir. Solo las dudas que quedaron: la lista de dietas, qué se cuenta a la familia por escrito, quién aprueba y qué pasa un día sin enfermera ni médico, y dos puntos de la escala de Lawton y Brody (7 preguntas).</p>
-      </li>
-      <li>
-        <a href="centro-de-dia-regreso-a-casa-cj.html">El Centro de Día: cómo vuelve cada persona y quién no puede llevársela (nuevo)</a>
-        <p>Contestaste que no quieres una lista de personas autorizadas a recoger, sino la de quien no puede llevarse a la persona, y que el centro debe saber cómo vuelve cada una a casa. Ya está preparado en el entorno de pruebas y faltan 9 puntos tuyos: si cambia según el día, ambulancia o taxi, «se marcha sola», quién puede pedir una restricción, cuántas personas caben en la lista, qué se hace hoy, si siempre hay Administración o Enfermería en la entrega, si sigue en la residencia y si Medicina lo ve (9 preguntas).</p>
-      </li>
-      <li>
-        <a href="correcciones-e-indicaciones-tras-baja-cj.html">Correcciones e indicaciones tras un traslado, un alta o un fallecimiento (nuevo)</a>
-        <p>Si debe poderse corregir una valoración cerrada cuando el residente ya se ha trasladado o ha recibido el alta, y qué pasa con las indicaciones sin cumplir de un residente fallecido: si siguen en las listas y si Enfermería puede anotarlas después (3 preguntas).</p>
-      </li>
-      <li>
-        <a href="app-catalan-castellano-cj.html">La aplicación en catalán y castellano (contestado)</a>
-        <p>Orlando propone que toda la aplicación de los centros (menos Plataforma, que se queda en castellano), el Manual, las guías de adiestramiento y los PDF estén en catalán y castellano, sin obligar a nadie a escribir ni a dictar en catalán. Te preguntamos cómo se dicen en la práctica los términos clínicos (forma oficial o de uso, escalas, siglas, fármacos), quién puede revisar el catalán y por dónde empezar (9 preguntas).</p>
-      </li>
-      <li>
-        <a href="guia-cumplimiento-datos-cj.html">Guía de cumplimiento de protección de datos (contestado)</a>
-        <p>Hoja de ruta, con palabras corrientes, de lo que Orlando y tú tenéis que hacer para cumplir la ley de protección de datos antes de usar ResidApp con residentes y familias reales: qué documentos hacen falta, cuándo llamar a una persona experta, derechos, reclamaciones y brechas, y los pasos en tres momentos. Termina con diez preguntas: si estás de acuerdo con lo que ya ha decidido Orlando, si aceptas tu parte (suplente de contacto de privacidad, confidencialidad) y lo que sabes tú del centro piloto. Es un borrador que valida una persona experta; no sustituye a un abogado.</p>
-      </li>
-      <li>
-        <a href="portal-familiar-dos-idiomas-cj.html">Portal Familiar en catalán y castellano (contestado)</a>
-        <p>Si hace falta que el Portal Familiar, las pantallas de entrada y los correos a las familias se ofrezcan en catalán además de en castellano, cuándo, con qué idioma por defecto en el centro, qué hacer con los comunicados que escribe el personal y quién revisa las traducciones (7 preguntas). La parte profesional sigue solo en castellano.</p>
+        <a href="guia-cumplimiento-datos-cj.html">Guía de cumplimiento de protección de datos</a>
+        <p class="estado">Contestado · queda para consulta</p>
+        <p>Hoja de ruta, con palabras corrientes, de lo que Orlando y tú tenéis que hacer para cumplir la ley de protección de datos antes de usar ResidApp con residentes y familias reales. Ya contestaste sus diez preguntas.</p>
       </li>
     </ul>
   </section>

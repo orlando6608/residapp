@@ -146,9 +146,10 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
 
     [Theory]
     [InlineData("app-catalan-castellano-cj")]
-    [InlineData("centro-de-dia-dudas-cj")]
-    [InlineData("centro-de-dia-regreso-a-casa-cj")]
-    [InlineData("correcciones-e-indicaciones-tras-baja-cj")]
+    [InlineData("avisos-direccion-clinica-cj")]
+    [InlineData("bajas-ingresos-y-basal-cj")]
+    [InlineData("centro-de-dia-pendiente-cj")]
+    [InlineData("confirmaciones-rapidas-cj")]
     [InlineData("medicacion-modulo-propuesta-cj")]
     [InlineData("medicacion-primera-ronda-cj")]
     [InlineData("portal-familiar-dos-idiomas-cj")]
@@ -181,9 +182,9 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [InlineData("pruebas-1-auxiliar-enfermeria")]
     [InlineData("pruebas-2-medicina-indicaciones")]
     [InlineData("pruebas-8-aislamiento")]
-    [InlineData("centro-de-dia-dudas-cj")]
-    [InlineData("centro-de-dia-regreso-a-casa-cj")]
-    [InlineData("baja-basal-y-otras-dudas-cj")]
+    [InlineData("centro-de-dia-pendiente-cj")]
+    [InlineData("bajas-ingresos-y-basal-cj")]
+    [InlineData("confirmaciones-rapidas-cj")]
     public async Task LasPaginasDeCj_YaNoMandanGuardarNiEnviarUnFichero(string page)
     {
         var html = await (await LoggedInAsync()).GetStringAsync($"/pendientes-cj/{page}.html");
@@ -239,7 +240,7 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     public async Task VariosGuardadosAlMismoTiempo_DejanUnJsonValido_SinTemporales_Y_ElAvisoCompleto()
     {
         var client = await LoggedInAsync();
-        var documents = new[] { "pruebas-1-auxiliar-enfermeria", "pruebas-2-medicina-indicaciones", "pruebas-3-basal-barthel", "centro-de-dia-dudas-cj" };
+        var documents = new[] { "pruebas-1-auxiliar-enfermeria", "pruebas-2-medicina-indicaciones", "pruebas-3-basal-barthel", "centro-de-dia-pendiente-cj" };
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 40).Select(i =>
         {
