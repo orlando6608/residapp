@@ -31,7 +31,7 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <!-- Dependencia transitiva de SqlClient fijada en una versión corregida (GHSA-jhxf-6qff-p2jg, CVE-2026-128145: él pide 10.0.15, vulnerable). Quita el aviso NU1903;
          en .NET 10 este paquete casi no trae código, así que el fallo se corrige con el motor de .NET 10.0.16. Se puede quitar cuando SqlClient pida una versión corregida. -->
-    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
   </ItemGroup>
 
   <!-- Fuente del PDF de derivación (SIL OFL 1.1, ver Pdf/Fonts/OFL.txt): QuestPDF no usa fuentes del
