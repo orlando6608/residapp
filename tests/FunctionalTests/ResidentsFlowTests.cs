@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
+using ResidApp.Domain.Baseline;
 using ResidApp.Infrastructure.Persistence;
 using ResidApp.IntegrationTests.TestSupport;
 using ResidApp.Shared;
@@ -358,6 +359,44 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
         Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
             "SELECT COUNT(*) FROM dbo.basales_borrador WHERE residente_id = @residentId", new { residentId }));
+    }
+
+    [Fact]
+    public async Task Enfermeria_CorrigeElBarthelYaGuardadoDeUnBorrador_ConLaAppEntera()
+    {
+        // Antes del 0132 el segundo guardado fallaba: se borraba la valoración anterior con sus ítems dentro. En CI la app va con el usuario limitado,
+        // que no puede borrar ítems sueltos.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Barthel Corregido");
+        var nurse = await LoginAsync(await GrantNursingAsync(seed));
+        var hub = await nurse.GetStringAsync($"/EnfermeriaBasal/Draft?residenteId={residentId}");
+        await nurse.PostAsync("/EnfermeriaBasal/CrearBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(hub, "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = "Alta",
+            ["FuenteInformacionComun"] = "ValoracionDirecta", ["FechaInformacionComun"] = "2026-10-06",
+        }));
+
+        async Task<string> SaveAsync(string comer)
+        {
+            var form = await nurse.GetStringAsync($"/EnfermeriaBasal/Barthel?residenteId={residentId}");
+            var fields = BarthelCatalog.Options.ToDictionary(o => $"Opciones[{o.Key.ToCode()}]", o => o.Value[0].OptionCode);
+            fields["Opciones[COMER]"] = comer;
+            fields["__RequestVerificationToken"] = ExtractValue(form, "__RequestVerificationToken");
+            fields["ResidenteId"] = residentId;
+            fields["FechaValoracion"] = "2026-10-06";
+            return WebUtility.HtmlDecode(await (await nurse.PostAsync("/EnfermeriaBasal/Barthel", new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        }
+
+        Assert.Contains("Índice de Barthel guardado.", await SaveAsync("INDEPENDIENTE"));
+        Assert.Contains("Índice de Barthel guardado.", await SaveAsync("DEPENDIENTE"));
+
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Assert.Equal((90, 10), await connection.QuerySingleAsync<(int, int)>("""
+            SELECT b.puntuacion_total, (SELECT COUNT(*) FROM dbo.basales_borrador_barthel_items i WHERE i.borrador_id = b.borrador_id)
+              FROM dbo.basales_borrador_barthel b WHERE b.residente_id = @residentId
+            """, new { residentId }));
     }
 
     [Fact]
