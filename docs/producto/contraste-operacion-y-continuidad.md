@@ -48,7 +48,7 @@
 
 | Orden | Qué | Por qué ahora | Coste aproximado |
 |---|---|---|---|
-| 1 | **`/healthz` mínimo** (responde «bien» o «mal» tras una consulta SQL de un milisegundo, sin versión ni detalles) y activar el *health check* de App Service con él | Es la base de todo lo demás y ya está decidido (fase 1 de «Operación técnica»). Sin datos personales | Pequeño; un PR con pruebas |
+| 1 | **`/healthz` mínimo** (solo dice que el proceso responde, sin versión ni detalles y **sin consultar la base**, como pide la lectura del DPO de Operación técnica, apartado 6: la base se mira en Plataforma) y activar el *health check* de App Service con él | Es la base de todo lo demás y ya está decidido (fase 1 de «Operación técnica»). Sin datos personales | Pequeño; un PR con pruebas |
 | 2 | **Una comprobación externa** que abra `/healthz` y avise al grupo de avisos que ya existe (titular y suplente) | Es lo único que detecta la caída total. Se usa Azure (prueba de disponibilidad de Application Insights) o, si se quiere independencia de Azure, un servicio externo; tiene coste mensual: medirlo antes de decidir | Configuración en Azure, sin código; la aplica Orlando |
 | 3 | **Latido de las 8 tareas** y reglas R1 a R4 en el panel de Plataforma | Ya decidido (fase 1); detecta tareas atascadas. Necesita un script SQL nuevo y consultar antes a `dpo-residapp` | Medio |
 | 4 | **Simulacro de caída en dev**: apagar la web de pruebas y comprobar que el aviso llega por correo; aparte, con la web encendida, provocar un fallo de lectura y ver qué ve la persona | Demuestra que los puntos 1 a 3 sirven. Sin datos reales | Una sesión |
@@ -59,6 +59,7 @@
 
 ## 5. Decisiones que esto pide (de Orlando, de una en una)
 
-1. Si se construye ya la fase 1 de «Operación técnica» (`/healthz`, latido y R1 a R6) o solo `/healthz` primero.
+1. ~~Si se construye ya la fase 1 de «Operación técnica» (`/healthz`, latido y R1 a R6) o solo `/healthz` primero.~~ **Decidido el 2026-12-14:** solo `/healthz`, porque aún no hay
+   producción; el latido, las reglas y la comprobación externa se retoman con el ADR 0014.
 2. Qué comprobación externa: la de Azure (más sencilla, comparte proveedor) o un servicio fuera de Azure (más independiente). Con la cifra de coste delante.
 3. Cuándo añadir al ADR 0014 la recuperación por centro (cuando se retome el ADR o ya, como enmienda de solo documentación).
