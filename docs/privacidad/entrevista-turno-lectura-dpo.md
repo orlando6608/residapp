@@ -251,6 +251,7 @@ Si alguna vez se le agradece con algo material, o se la cita en alguna parte, se
 7. **CJ** conoce a la persona colaboradora y estará al tanto de todo, **también de las respuestas**: las leen Orlando y CJ juntos desde la copia de Orlando (en persona o compartiendo pantalla), sin crear copias nuevas. CJ revisa el cuestionario por su cuenta antes del envío y puede estar en la llamada de la segunda vuelta. El texto de información debe decir que CJ las lee.
 8. **Nombre neutro** «entrevista-turno» en la ruta, la rama y los documentos.
 9. **Al construirlo (2026-12-14):** lo escrito **no se guarda en el navegador** (solo en el servidor; la página avisa y reintenta si no hay conexión), así que no hay copia en el dispositivo de la persona que borrar (apartado 3, punto 8), y la segunda capa lo dice. Las anotaciones sin contenido van en `registro.json` (aceptación, retirada y borrado). Detalle técnico y procedimientos en `docs/entrevista-turno/README.md`.
+10. **Ordenador de Orlando (comprobado por Orlando el 2026-12-14):** `privado-local/` no se sincroniza con ninguna nube, y el disco tiene activado el cifrado de dispositivo de Windows desde el 2026-12-14, con la clave de recuperación en su cuenta de Microsoft y en una copia en papel fuera del portátil. Con esto se cumple la condición de seguridad del apartado 7 («que Orlando cifre el disco local y no sincronice `privado-local/`») y la comprobación pendiente del apartado 3, punto 4, queda hecha.
 
 **A verificar (persona experta o fuente oficial):**
 1. El conjunto del texto de información (apartado 2).
