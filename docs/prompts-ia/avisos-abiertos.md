@@ -21,7 +21,6 @@ usuario cuando encajen:
   - Ninguna escritura clínica vuelve a comprobar la unidad concedida al profesional, la asignación del Auxiliar ni sus permisos.
   - `AuthorizationGuard` no lo llama nadie.
 - **Revisión de calidad del bloque anterior (2026-12-12, `qa-revisor-residapp`, por lectura; corregidos solo los envíos del basal y de la ficha que no decían nada):**
-  - Auxiliar: reenviar un cierre ya guardado tras un traslado dentro de su ámbito daría «clave reutilizada», que no aclara si quedó guardado (el #576 lo arregló solo en eventos).
   - Corregir un comunicado que ya no está en el ámbito vuelve a la lista sin aviso (Enfermería; Medicina parece igual).
   - Guardar un área o el Barthel, cancelar o firmar el basal a la vez que una baja podría escribir después de ella (sospecha; ventana muy estrecha).
   - Sin prueba: registrar la indicación de un fallecido; corregir y rectificar tras traslado o alta; con suspensión, indicación realizada o no realizada, rectificación de Medicina,

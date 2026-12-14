@@ -5253,6 +5253,112 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Theory]
+    [InlineData("SinCambios", "Traslado", false)]
+    [InlineData("NoValorable", "Traslado", false)]
+    [InlineData("Cambio", "Traslado", false)]
+    [InlineData("Cambio", "DatoCambiado", false)]
+    [InlineData("Cambio", "DatoCambiado", true)]
+    public async Task Auxiliar_ReenviarUnCierreYaGuardado_ConAlgoDistinto_DiceQueYaEstabaGuardado_YNoDuplica(string accion, string motivo, bool lecturaFalla)
+    {
+        // La unidad del residente y lo escrito entran en la huella de la petición: el reenvío daba un conflicto genérico, que no decía si había
+        // quedado guardado. Pasa tras un traslado entre sus unidades y también al volver atrás, cambiar un dato y enviar otra vez.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Auxiliar Reenvio {accion}");
+        var destinationId = await GrantUnitAsync(seed, $"Planta reenvio auxiliar {accion}");
+        var subject = await GrantAuxiliarAsync(seed, residentId);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            SELECT NEWID(), ap.id, ap.centro_id, @destinationId, SYSUTCDATETIME(), ap.cuenta_id
+              FROM dbo.ambitos_perfil ap JOIN dbo.cuentas c ON c.id = ap.cuenta_id WHERE c.sujeto_externo = @subject
+            """, new { destinationId, subject });
+        var auxiliar = await LoginAsync(subject);
+        var (url, fields) = await CierreDelAuxiliarAsync(auxiliar, accion, residentId);
+        (await auxiliar.PostAsync(url, new FormUrlEncodedContent(fields))).EnsureSuccessStatusCode();
+
+        if (motivo == "Traslado")
+        {
+            var transferPage = await admin.GetStringAsync($"/Administracion/Trasladar?residenteId={residentId}");
+            var moved = WebUtility.HtmlDecode(await (await admin.PostAsync("/Administracion/Trasladar", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractValue(transferPage, "__RequestVerificationToken"),
+                ["Form.ResidenteId"] = residentId, ["Form.UnidadOrigenId"] = ExtractValue(transferPage, "Form.UnidadOrigenId"),
+                ["Form.OperacionId"] = ExtractValue(transferPage, "Form.OperacionId"), ["Form.UnidadDestinoId"] = destinationId.ToString(),
+            }))).Content.ReadAsStringAsync());
+            Assert.Contains("Residente trasladado.", moved);
+        }
+        else
+        {
+            fields["Temperatura"] = "38.9";
+        }
+
+        if (lecturaFalla)
+        {
+            auxiliar = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                FailMethod<IDailyClosureRepository>(services, nameof(IDailyClosureRepository.WasRegisteredAsync)))).CreateClient();
+            (await SesionTests.PostLoginAsync(auxiliar, subject)).EnsureSuccessStatusCode();
+            fields["__RequestVerificationToken"] = ExtractValue(await auxiliar.GetStringAsync("/Auxiliar"), "__RequestVerificationToken");
+        }
+
+        var landed = WebUtility.HtmlDecode(await (await auxiliar.PostAsync(url, new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.cierres_cotidianos_residente WHERE residente_id = @residentId", new { residentId }));
+        Assert.DoesNotContain("entra en conflicto", landed);
+        Assert.DoesNotContain("No se ha guardado:", landed);
+        if (lecturaFalla)
+        {
+            Assert.Matches("alert-danger[^>]*>\\s*No se ha podido comprobar si ha quedado guardado\\.", landed);
+            Assert.DoesNotContain("ya estaba guardado", landed);
+        }
+        else
+        {
+            Assert.Matches("alert-success[^>]*>\\s*Este registro ya estaba guardado", landed);
+        }
+    }
+
+    [Fact]
+    public async Task Auxiliar_UnConflictoSinNadaGuardado_NoDiceQueYaEstaba()
+    {
+        // La operación consta como empezada, sin terminar: no hay cierre, y decir «ya estaba guardado» sería falso.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Auxiliar Conflicto");
+        var subject = await GrantAuxiliarAsync(seed, residentId);
+        var auxiliar = await LoginAsync(subject);
+        var (url, fields) = await CierreDelAuxiliarAsync(auxiliar, "SinCambios", residentId);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.operaciones_idempotencia (id, cuenta_id, centro_id, accion_codigo, operacion_id, hash_solicitud, estado, creado_en)
+            SELECT NEWID(), id, @centerId, 'DAILY_CLOSURE_NO_CHANGE', @operationId, REPLICATE('0', 64), 'IN_PROGRESS', SYSUTCDATETIME()
+              FROM dbo.cuentas WHERE sujeto_externo = @subject
+            """, new { centerId = seed.CenterId, operationId = Guid.Parse(fields["operacionId"]), subject });
+
+        var landed = WebUtility.HtmlDecode(await (await auxiliar.PostAsync(url, new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+
+        Assert.Matches("alert-danger[^>]*>\\s*La operación entra en conflicto con una solicitud anterior\\.", landed);
+        Assert.DoesNotContain("ya estaba guardado", landed);
+    }
+
+    /// <summary>El envío de una de las tres acciones de cierre, tal como sale de su pantalla: URL y campos, con su token.</summary>
+    private static async Task<(string Url, Dictionary<string, string> Fields)> CierreDelAuxiliarAsync(HttpClient auxiliar, string accion, string residentId)
+    {
+        var page = await auxiliar.GetStringAsync(accion == "Cambio"
+            ? $"/Auxiliar/RegistrarCambio?residenteId={residentId}" : $"/Auxiliar/Registro?residenteId={residentId}");
+        var (url, fields) = accion switch
+        {
+            "SinCambios" => ("/Auxiliar/SinCambios", new Dictionary<string, string> { ["residenteId"] = residentId, ["operacionId"] = ExtractValue(page, "operacionId") }),
+            "NoValorable" => ("/Auxiliar/NoValorable", new Dictionary<string, string>
+                { ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(page, "OperacionId"), ["Motivo"] = "Rechaza la valoración (prueba funcional)." }),
+            _ => ("/Auxiliar/ConfirmarCambio", new Dictionary<string, string>
+                { ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(page, "OperacionId"), ["Temperatura"] = "38.5", ["__Invariant"] = "Temperatura", ["Clasificacion"] = "Ordinario" }),
+        };
+        fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+        return (url, fields);
+    }
+
+    [Theory]
     [InlineData("Enfermeria")]
     [InlineData("Medicina")]
     public async Task GuardarUnPasoDeUnEpisodio_ConElResidenteYaTrasladado_LaListaDiceQueNoSeGuardo(string area)
