@@ -194,6 +194,10 @@ Repite estos pasos antes de dar un bloque por cerrado:
   Toda columna por la que se filtre un `UPDATE` necesita un índice. Si un test falla solo a veces, ejecuta
   `dotnet test src/ResidApp.sln` varias veces y busca `xml_deadlock_report` en `system_health`: está en
   `sys.fn_xe_file_target_read_file('system_health*.xel', ...)`, con `sqlcmd -I`.
+- **Una prueba que cambia miles de filas de una tabla compartida va en la categoría «Concurrencia» (2026-12-15).** La CI ejecuta esa categoría después y aparte. `ListasGrandesTests` sembraba y
+  revocaba 4.300 perfiles en paralelo con las demás y tumbó hasta 18 pruebas ajenas con interbloqueos. No sirvió pedir la tabla entera (`TABLOCKX`: la espera crea cruces nuevos) ni escribir
+  fila a fila (sin interbloqueos, pero los datos duran más y hacen lentas las pantallas que leen otras pruebas). En local, pasa la suite como la CI: primero `Categoria!=Concurrencia` y después
+  `Categoria=Concurrencia`.
 - **El índice no basta en una BD recién creada, como la de CI.** El plan se compila con las tablas vacías y
   recorre la clave primaria. Pasó en el CI de `0013`: dos guardados de valoración se bloqueaban en `PK_ve` a
   pesar de `IX_ve_evento`. Por eso las sentencias que leen o actualizan la valoración por evento dentro de
