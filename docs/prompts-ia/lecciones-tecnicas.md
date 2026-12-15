@@ -57,6 +57,9 @@ Repite estos pasos antes de dar un bloque por cerrado:
 - **Una lista en JSON puede volverse lentísima con un plan viejo (2026-12-15).** Con pocas filas, SQL Server puede elegir recorrer la tabla y abrir el `OPENJSON` una vez por cada fila; si conserva ese plan cuando la tabla
   crece, 2.150 cuentas tardan 28 s en vez de 0,15 s. Se reproduce calculando el plan con pocas filas y `OPTION (KEEPFIXED PLAN)`. Si los identificadores salen de la propia base, mejor una tabla temporal con clave
   primaria en el mismo lote (`SqlPlatformCenterDirectory.ListMultiCenterAccountsAsync`): 1,7 s en el mismo caso.
+- **Una consulta enorme puede tardar más en prepararse que en ejecutarse (2026-12-15).** El Inicio de Administración repetía la regla del ámbito por cada cifra (un `WITH` no se calcula una sola vez: se copia en cada uso):
+  30 ms de ejecución y 15 s de preparación en Azure dev. Se mide con `avg_compile_duration` en `sys.query_store_query`, o con un comentario único en el texto y `SET STATISTICS XML ON` (`CompileTime` frente a
+  `CompileCPU`). Partida en pasos baja a 3,4 s. Para el resultado intermedio pequeño, variable de tabla con clave: con una temporal, SQL Server la prepara otra vez al pasar de un centro pequeño a otro mayor.
 - **El filtro por centro (RLS) se paga en cada fila y en cada consulta (2026-12-11).** Siete consultas que repetían el mismo recorrido de 30.000 episodios tardaban 6 s. Se lee una vez a una tabla temporal
   (`SELECT … INTO #…`) y las demás parten de ella, todo en un lote (`ProcessMilestoneQueries`, `SqlSupervisionDirectory`): 1,4 s. Con la cuenta `db_owner` de las pruebas el filtro no se aplica: para medirlo hay que activarlo.
 - **La app que arrancan las funcionales también ejecuta sus tareas programadas (2026-12-15).** En local es `db_owner` y va contra la misma base que las de integración, que corren a la vez: a los 2 minutos,

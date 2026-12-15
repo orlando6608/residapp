@@ -96,18 +96,19 @@ public sealed class SqlAdministracionResidentDirectory(SqlConnectionFactory conn
         using var connection = await connections.OpenAsync(ct);
         var todayDate = today.ToDateTime(TimeOnly.MinValue);
         var rows = await connection.QueryAsync<AttentionRow>(new CommandDefinition($"""
-            {SqlAdministrationOverview.ScopedAuthorizationsCtes}
+            {SqlAdministrationOverview.ScopedAuthorizationsTables}
+
             SELECT scoped.ResidentId,
                    CAST(CASE WHEN {SqlAdministrationOverview.WithoutEmergencyContact} THEN 1 ELSE 0 END AS bit) AS WithoutEmergencyContact,
                    CAST(CASE WHEN {SqlAdministrationOverview.LocationPending} THEN 1 ELSE 0 END AS bit) AS LocationPending,
                    CAST(CASE WHEN {SqlAdministrationOverview.PhotoToRenew} THEN 1 ELSE 0 END AS bit) AS PhotoToRenew,
-                   CAST(CASE WHEN EXISTS (SELECT 1 FROM latest WHERE latest.ResidentId = scoped.ResidentId
+                   CAST(CASE WHEN EXISTS (SELECT 1 FROM @latest latest WHERE latest.ResidentId = scoped.ResidentId
                                              AND (latest.StatusCode IS NULL OR latest.StatusCode = 'PENDIENTE')) THEN 1 ELSE 0 END AS bit) AS AuthorizationPending,
-                   CAST(CASE WHEN EXISTS (SELECT 1 FROM latest WHERE latest.ResidentId = scoped.ResidentId
+                   CAST(CASE WHEN EXISTS (SELECT 1 FROM @latest latest WHERE latest.ResidentId = scoped.ResidentId
                                              AND latest.StatusCode = 'ACTIVA' AND latest.ValidUntil < @Today) THEN 1 ELSE 0 END AS bit) AS AuthorizationExpired,
-                   CAST(CASE WHEN EXISTS (SELECT 1 FROM latest WHERE latest.ResidentId = scoped.ResidentId
+                   CAST(CASE WHEN EXISTS (SELECT 1 FROM @latest latest WHERE latest.ResidentId = scoped.ResidentId
                                              AND latest.StatusCode = 'ACTIVA' AND latest.ValidUntil >= @Today AND latest.ValidUntil <= @SoonLimit) THEN 1 ELSE 0 END AS bit) AS AuthorizationExpiringSoon
-              FROM scoped
+              FROM @scoped scoped
             """,
             new
             {
