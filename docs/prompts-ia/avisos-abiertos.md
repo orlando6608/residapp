@@ -57,8 +57,8 @@ usuario cuando encajen:
   quien mira es quien se encarga, y crece con los familiares de todo el sistema. Causa: `fn_citas_externas_encargos_vigentes` llama a `fn_familiares_con_acceso`, cada tabla añade la regla de la seguridad por filas y SQL Server
   deja de buscar un plan bueno (`StatementOptmEarlyAbortReason="TimeOut"`), así que recorre `residentes_familiares` y `familiares` enteras por cada encargo. **No basta con partir la consulta de la pantalla:** todas las formas
   probadas dan el mismo resultado y se preparan antes (9,1 s → 2,7–4 s en Azure dev), pero empeoran las visitas siguientes (variable de tabla: de 10 a 140 ms, fijos; `OUTER APPLY` con `MAX`, `TOP` o `EXISTS`: hasta 3 s con
-  72 citas; `FORCE ORDER`: hasta 9 s). Obligar a buscar por clave en las dos tablas a la vez no es posible. Posible salida: un script que separe en la función el encargo del acceso, y calcular primero el acceso de los pocos
-  familiares del residente. Exige el visto bueno de Orlando y consultar a `dpo-residapp`.
+  72 citas; `FORCE ORDER`: hasta 9 s). Rehacer la función con un script tampoco ayuda. Sí sirve
+  preguntar a la función de hoy por cada familiar del residente, sin cambiar el esquema: diseño en `docs/tareas/alta-prioridad/citas-externas-familia-rendimiento.md`, pendiente del visto bueno de Orlando.
 - **Las listas con `OPENJSON` pueden volverse lentas según qué centro las estrene (2026-12-15):** en unas 20 consultas (`SqlIdList`), si el plan se calcula para un centro vacío, el siguiente con muchas filas vuelve a abrir
   el JSON por cada una. Medido en las correcciones de comunicados (`SqlFamilyCommunicationPublication.ListAsync`): 12 s con 2.150, frente a 0,1 s. Corregido solo en
   `SqlPlatformCenterDirectory.ListMultiCenterAccountsAsync` (ver `lecciones-tecnicas.md`). Conviene un arreglo común.
