@@ -32,7 +32,8 @@ Medido antes de construirlo, con la misma consulta. «Hoy» es la consulta anter
 | 6 citas, se encarga otra persona | 430–490 ms | 1–1,9 s | 12–29 ms |
 | 72 citas (con 23.000, seis personas encargadas) | 67–254 ms | 11–13 s | 55–135 ms |
 
-Primera visita en Azure dev (sin citas próximas, solo lectura): de 8,7–9,4 s a 1,1–1,3 s.
+Primera visita en Azure dev (sin citas próximas, solo lectura): de 8,7–9,4 s a 1,1–1,3 s. Ya desplegado (2026-12-15), 1,9–2,1 s en
+cuatro vueltas, y las siguientes visitas, menos de 0,1 s; sin averiguar la diferencia.
 
 Los resultados son idénticos a los de hoy en 574 citas de 370 vínculos, con los cuatro estados, y en 2.432 citas de 150 vínculos con un usuario con los permisos de la aplicación y la seguridad por filas activa. Con la sesión de
 una persona de otro centro no sale ninguna cita.
