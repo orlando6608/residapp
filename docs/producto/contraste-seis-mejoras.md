@@ -1,6 +1,6 @@
 # Seis mejoras funcionales: contraste con una propuesta externa
 
-**Estado:** análisis (2026-12-15). Orlando aprobó los dos primeros cambios recomendados y están hechos: la lista del Auxiliar (4.1, PR #618) y los avisos de plazos (4.2). Lo demás sigue sin decidir: ver el apartado 6.
+**Estado:** análisis (2026-12-15). Orlando aprobó los dos primeros cambios recomendados y están hechos: la lista del Auxiliar (4.1, PR #618) y los avisos de plazos (4.2, PR #620). Lo demás sigue sin decidir: ver el apartado 6.
 
 **Origen.** Orlando pidió a ChatGPT que contrastara seis mejoras con el código. Este documento evalúa el resultado contra `main` (commit `14974875`) y contra lo ya decidido por Orlando y CJ. El original no está en el repositorio.
 
@@ -109,6 +109,6 @@ De más a menos útil para el trabajo diario:
 
 | Decisión | Quién |
 |---|---|
-| Si el cierre del Auxiliar es por turno o por día | CJ |
+| Si el cierre del Auxiliar es por turno o por día (preguntado en `confirmaciones-rapidas-cj`, 1.4) | CJ |
 | Si el atajo de las indicaciones le basta, y qué quiere en enfermedades y en el motivo de la derivación (ya preguntado en las notas) | CJ |
 | Retomar el panel de turno tras la entrevista | Orlando y CJ |
