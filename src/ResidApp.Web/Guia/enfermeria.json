@@ -178,7 +178,7 @@
       "dudas": [
         { "p": "«⚠ Constantes fuera del rango de referencia del centro»", "r": "Es un aviso informativo: no impide guardar ni cambia la clasificación o la prioridad del evento. La decisión es tuya." },
         { "p": "«Este evento ha cambiado desde que lo abriste…»", "r": "Otro profesional (u otra pestaña tuya) lo cambió. Recarga para ver la versión actual; lo que escribiste sigue en el formulario." },
-        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "No se ha guardado, y recargar no lo arregla. Si habías escrito algo, sigue en el formulario para que puedas copiarlo. Podrás seguir cuando Administración reanude su atención." },
+        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "No se ha guardado, y recargar no lo arregla. Si habías escrito algo, sigue en el formulario para que puedas copiarlo. Podrás seguir cuando Administración reanude su atención; hasta entonces, el detalle del evento lleva la marca «Residente suspendido»." },
         { "p": "«Revisa los datos: la valoración necesita al menos un dato, la PA con ambas cifras…»", "r": "Rellena al menos un campo; la presión arterial lleva las dos cifras; el flujo de O₂ solo con oxigenoterapia; y otra constante, con nombre y valor." }
       ],
       "rutas": ["Enfermeria/DetalleCambio", "Enfermeria/EmpezarValoracion", "Enfermeria/Valoracion"],

@@ -23,6 +23,10 @@
     @(evento.UnitName ?? "Sin unidad") ·
     <span class="badge @(esPrioritario ? "text-bg-danger" : "text-bg-secondary")">@(esPrioritario ? "Prioritario" : "Ordinario")</span>
     <span class="badge @ClinicalEventStatusDisplay.BadgeClass(evento.Status, esPrioritario)">@ClinicalEventStatusDisplay.Label(evento.Status)</span>
+    @if (evento.ResidentSuspended)
+    {
+        <span class="badge text-bg-warning">Residente suspendido</span>
+    }
     · @(esPropio ? "Observado" : "Registrado") por @SystemProfileDisplay.Label(evento.AuthorProfile) el @CenterTime.Local(evento.OccurredAt).ToString("g")
     (@ElapsedTimeDisplay.Since(evento.OccurredAt))
 </p>
