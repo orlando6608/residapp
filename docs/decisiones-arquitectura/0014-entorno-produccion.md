@@ -99,8 +99,13 @@ El ADR separa dos momentos, porque lo que se puede hacer con un entorno **vacío
      perder datos, y entonces pasan a necesitar copia y recuperación como un dato más (ADR 0007).
   2. **Límites de intentos en memoria**: con N instancias el tope efectivo es N veces mayor. Aceptable con una; con más, moverlos a SQL o a una caché compartida (cuenta como cambio de seguridad).
   3. **Trabajos en segundo plano**: con más de una instancia, pasarlos a una Function o WebJob como ya prevé el ADR 0012 (no hay daño funcional, pero cada instancia consulta la base).
-- **Velocidad**: poner web y base en la misma región (y la misma zona si se elige redundancia de zona); conexiones agrupadas (ya lo hace el cliente SQL); activar la compresión de
-  respuestas; **sin caché de salida de páginas** (guardar la página ya hecha para servirla a otras personas): desde el 2026-12-15 (PR #622) `/Guia` y `/Home/Manual` piden sesión y, como
+- **Velocidad**: poner web y base en la misma región (y la misma zona si se elige redundancia de zona); conexiones agrupadas (ya lo hace el cliente SQL); **compresión solo de los
+  archivos estáticos de contenido fijo** (CSS, JavaScript y los documentos `.html` fijos), que ya se sirven comprimidos y no llevan datos de nadie; **la de las páginas no se activa**, ni en
+  la aplicación ni en el servidor o un intermediario, hasta revisar por escrito el riesgo **BREACH**: quien pueda ver el tamaño de las respuestas cifradas y hacer que el navegador de otra
+  persona pida muchas veces la misma página, cambiando un texto que la página repite, puede ir deduciendo otros datos de esa página. Aquí los buscadores repiten lo escrito (`?q=`) junto a
+  datos de residentes, y la cookie de sesión `SameSite=Lax` reduce el riesgo, pero no lo elimina. La revisión dice qué páginas se comprimen, cuáles no y cuánto se gana en la prueba de
+  carga, y la valida una persona (consulta a `dpo-residapp`, 2026-12-15);
+  **sin caché de salida de páginas** (guardar la página ya hecha para servirla a otras personas): desde el 2026-12-15 (PR #622) `/Guia` y `/Home/Manual` piden sesión y, como
   el resto de pantallas, llevan la cuenta y el centro de quien las abre, así que una copia guardada podría enseñárselos a otra persona. Si hiciera falta, solo se guarda en la memoria del
   proceso contenido igual para todos y sin datos de nadie (por ejemplo, el texto de la Guía), nunca la página ya hecha, y la sesión se comprueba antes de servirlo (consulta a
   `dpo-residapp`, 2026-12-15; la valida una persona); ninguna medida de velocidad que meta un intermediario nuevo (apartado 6). Antes del
