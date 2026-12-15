@@ -473,6 +473,38 @@ public class EstadoResidenteAlGuardarTests
         }));
     }
 
+    [Theory]
+    [InlineData("traslado")]
+    [InlineData("fallecimiento")]
+    public async Task Una_valoracion_en_curso_autorizada_antes_del_traslado_o_del_fallecimiento_no_se_guarda_despues(string change)
+    {
+        var seed = await SeedAsync();
+        var registered = await RegisterAsync(EventInput(seed));
+        Assert.True(registered.Ok, registered.Error?.Message);
+        var eventId = registered.Value!.EventId;
+        var revision = await EnfermeriaApplicationServiceTests.StartAndSaveAsync(seed.Nurse, eventId);
+        var input = new SaveNursingAssessmentInput(seed.Nurse.AccountId, seed.Nurse.CenterId, eventId, revision, new NursingAssessmentContent(
+            "Escrito después del cambio.", null, null, null, null, new VitalSigns(null, null, null, null, null, null, null, null, null, null, null, null)));
+        if (change == "traslado")
+        {
+            await TransferAsync(seed, await AddDestinationAsync(seed));
+        }
+        else
+        {
+            var died = await EstadoResidenteTests.Build(seed.Admin.ExternalSubject).DischargeAsync(new DischargeResidentCommand(
+                seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, Guid.NewGuid(), ResidentDischargeReason.Fallecimiento, null));
+            Assert.True(died.Ok, died.Error?.Message);
+        }
+
+        var saved = await ApplicationResultRunner.RunAsync(() => new SqlNursingAssessmentRepository(TestDatabase.ConnectionFactory).SaveAsync(input));
+
+        Assert.False(saved.Ok, $"Se ha guardado la valoración después del cambio ({change}).");
+        Assert.Equal(ApplicationFailureCode.Conflict, saved.Error!.Code);
+        Assert.Equal("Crepitantes en base derecha.", await ScalarAsync<string>(
+            "SELECT hallazgos FROM dbo.valoraciones_enfermeria WHERE residente_id = @ResidentId", seed));
+        Assert.Equal(1, await EnfermeriaApplicationServiceTests.CountAuditAsync(eventId, "NURSING_ASSESSMENT_SAVE"));
+    }
+
     // ---- El borrador de basal. Si se quedaba en la unidad anterior no se podía firmar ni empezar otro para el residente. ----
 
     private static CreateBaselineDraftInput DraftInput(Seed seed) => new(
