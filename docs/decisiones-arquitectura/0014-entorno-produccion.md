@@ -10,6 +10,13 @@ referencia de diseño y no se ejecuta ningún paso. **Enmienda del 2026-12-10 (O
 del agente `dpo-residapp`; lo valida una persona antes de usarlo con datos reales). Sin ADR previo de entornos, de copias de seguridad ni de escalado: lo más cercano es
 `docs/producto/roadmap.md` (línea 48: «SLA, RPO, RTO y copias de seguridad: pendiente de definir antes de producción»).
 
+**Puesta al día del 2026-12-15 (solo el estado; no cambia ninguna decisión).** Prevalece sobre lo que digan «Contexto» e «Incrementos»:
+
+- **A4, cerrado en dev:** registros de la web en un almacén propio (90 días, plazo solo de dev: el de producción sigue por decidir) y tres alertas por métricas. La observabilidad de producción (apartado 5) sigue sin empezar.
+- **Prueba de salud:** existe como `/healthz` y el CI la activa en dev. No toca la base, a diferencia de la `/salud` del apartado 7, así que no sustituye a esa comprobación antes del *swap*.
+- **Workflow:** el servidor y la base de SQL salen de variables del entorno de GitHub solo en el paso que aplica el esquema; en el resto, como el grupo de recursos y la Web App, siguen escritos a mano. Dev ya no tiene afinidad de instancia.
+- **B6, abierto:** el único bloqueo contra borrado de dev es el del almacén de registros; ni el grupo ni el servidor SQL lo tienen.
+
 Etiquetas: **[Hecho]** verificado en el repositorio; **[Propuesta]** lo que recomienda este ADR; **[Decidir]** lo fija Orlando, CJ, el DPO real o un abogado; **[A verificar]**
 no se ha podido confirmar en una fuente oficial (no hay acceso a Azure desde la redacción: ningún precio, límite ni disponibilidad de región de este documento es una medida).
 
@@ -363,13 +370,14 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
    esperan** a la sociedad (organización provisional, enmienda del 2026-12-10).
 9. Defender para SQL y para la nube (**Orlando**, coste).
 10. Cuándo y cada cuánto se hace el simulacro de restauración (**Orlando y el DPO**).
+11. Qué pasa con **desarrollo** cuando exista la suscripción de la sociedad: se queda donde está, se mueve o se recrea allí (**Orlando**). Este ADR solo decide la de producción.
 
 ## Incrementos
 
 | N.º | Incremento | Estado |
 |---|---|---|
 | 0 | Decidir este ADR, la lectura del DPO y el titular de ResidApp | Propuesta, sin decidir |
-| 1 | Preparar en dev: prueba de salud, Data Protection con claves compartidas, registros filtrados (A4 y B10), paquete sin documentos de CJ y prueba de 404, parametrizar el workflow, entorno `dev` | Sin empezar |
+| 1 | Preparar en dev: prueba de salud, Data Protection con claves compartidas, registros filtrados (A4 y B10), paquete sin documentos de CJ y prueba de 404, parametrizar el workflow, entorno `dev` | Empezado: hechos `/healthz` y los registros de dev (A4); el workflow, a medias. El resto, sin empezar (ver la puesta al día del 2026-12-15) |
 | 2 | Crear la suscripción (a nombre de la sociedad) y `rg-residapp-prod` con Bicep (`what-if` en PR), identidades separadas, rol a medida y bloqueos; **Puerta 1** | Aplazado hasta que exista la sociedad |
 | 3 | Ensayos: restauración de una copia, prueba de carga, simulacro de swap y de reversión, simulacro de brecha | Sin empezar |
 | 4 | **Crear la organización, transferir el repositorio y privatizarlo** (apartado 8, punto 4, pasos 0 a 9). Va **antes** de fusionar el despliegue de producción y de firmar con un centro, y antes de crear la credencial de producción (fila 2) | Decidido el 2026-11-08; desde el 2026-12-10, con organización provisional, sin esperar a la sociedad. Sin empezar; falta el nombre |
