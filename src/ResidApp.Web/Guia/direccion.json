@@ -116,6 +116,7 @@
       "dudas": [
         { "p": "No sale el formulario de cierre.", "r": "El episodio no tiene indicaciones médicas abiertas (por ejemplo, todas están leídas y con su resultado, aunque alguna sea «no realizada»), o ya no está en tu ámbito. Si viene de una derivación a Urgencias, o el residente está suspendido, en su lugar la pantalla explica que no se puede cerrar." },
         { "p": "«El residente está suspendido por un ingreso hospitalario: este episodio no se puede cerrar mientras dure la suspensión.»", "r": "Se podrá cerrar cuando termine la suspensión. El episodio sigue contando entre tus pendientes." },
+        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "El residente se suspendió cuando ya tenías abierto el detalle, y el episodio no se ha cerrado. Podrás cerrarlo cuando Administración reanude su atención." },
         { "p": "«Marca la casilla para confirmar que las indicaciones se quedan sin resolver y escribe el motivo.»", "r": "Faltan el motivo o la casilla de confirmación: los dos son obligatorios." },
         { "p": "«No se puede cerrar ese episodio: no está abierto o no es de tu ámbito.»", "r": "Otra persona cerró el episodio antes, o ya no está en tu ámbito. Vuelves a la lista de pendientes, donde ya no sale. Puedes comprobar en la trazabilidad clínica (ver DIR-10) quién lo cerró." }
       ],
@@ -125,7 +126,8 @@
         "Marca la casilla para confirmar que las indicaciones se quedan sin resolver y escribe el motivo.",
         "No se puede cerrar ese episodio: no está abierto o no es de tu ámbito.",
         "Este episodio no tiene indicaciones médicas abiertas, viene de una derivación a Urgencias",
-        "este episodio no se puede cerrar mientras dure la suspensión"
+        "este episodio no se puede cerrar mientras dure la suspensión",
+        "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención."
       ],
       "manual": { "id": "supervision-direccion", "titulo": "Supervisión operativa por unidad" },
       "flujo": { "id": "direccion", "titulo": "Dirección Clínica mira el conjunto" }
@@ -140,7 +142,7 @@
       ],
       "pasos": [
         { "texto": "En el Inicio, abre **Derivaciones a Urgencias**: los episodios abiertos con protocolo urgente, del más reciente al más antiguo.", "botones": ["Derivaciones a Urgencias"] },
-        { "texto": "Arriba ves el resumen (cuántas están en curso, con informe firmado, sin firmar y con alguna llamada). En cada fila: cuándo y quién activó el protocolo, el «Informe de derivación» (firmado o no, cuándo y por qué perfil) y las «Llamadas a la familia». En un informe firmado, **Consultar el informe (con registro en la auditoría)** te lleva a la consulta auditada del residente (ver DIR-10).", "campos": ["Protocolo urgente", "Informe de derivación", "Llamadas a la familia"] },
+        { "texto": "Arriba ves el resumen (cuántas están en curso, con informe firmado, sin firmar y con alguna llamada). En cada fila: cuándo y quién activó el protocolo, el «Informe de derivación» (firmado o no, cuándo y por qué perfil) y las «Llamadas a la familia». En un informe firmado, **Consultar el informe (con registro en la auditoría)** te lleva a la consulta auditada del residente (ver DIR-10). Si el residente de un episodio abierto está suspendido o de baja, su derivación lleva la marca «Residente suspendido» o «Residente de baja»; las de episodios cerrados no se marcan.", "campos": ["Protocolo urgente", "Informe de derivación", "Llamadas a la familia"] },
         { "texto": "Para incluir las de episodios ya cerrados, marca «Incluir también las de episodios ya cerrados, con el protocolo activado en este periodo», elige «Desde» y «Hasta» (por defecto, los últimos 30 días) y pulsa **Aplicar**.", "botones": ["Aplicar"], "campos": ["Incluir también las de episodios ya cerrados, con el protocolo activado en este periodo", "Desde", "Hasta"] },
         { "texto": "Pulsa **Ver detalle operativo** para abrir un episodio abierto (ver DIR-02).", "botones": ["Ver detalle operativo"] }
       ],
@@ -150,7 +152,8 @@
       "dudas": [
         { "p": "«No hay derivaciones en curso.»", "r": "Ningún episodio abierto de tu ámbito tiene protocolo urgente. Marca la casilla de cerrados para ver las de un periodo." },
         { "p": "«Ahora mismo no se pueden mostrar las derivaciones.»", "r": "No se ha podido leer la lista, así que no se sabe si hay alguna derivación. Mira el mensaje de arriba y vuelve a abrir la pantalla." },
-        { "p": "El informe aparece «sin firmar».", "r": "Lo firma quien activó el protocolo (Enfermería o Medicina). Dirección solo ve que está pendiente." }
+        { "p": "El informe aparece «sin firmar».", "r": "Lo firma quien activó el protocolo (Enfermería o Medicina). Dirección solo ve que está pendiente." },
+        { "p": "Una derivación lleva la marca «Residente suspendido» o «Residente de baja».", "r": "El residente está suspendido por un ingreso hospitalario, o se le dio de baja y su episodio sigue abierto. Es solo un aviso: la derivación sigue contando." }
       ],
       "rutas": ["Direccion/Derivaciones", "Direccion/Episodio"],
       "mensajes": ["No hay derivaciones en curso.", "Ahora mismo no se pueden mostrar las derivaciones."],
