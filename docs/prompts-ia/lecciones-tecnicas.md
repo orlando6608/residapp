@@ -60,6 +60,8 @@ Repite estos pasos antes de dar un bloque por cerrado:
 - **Una consulta enorme puede tardar más en prepararse que en ejecutarse (2026-12-15).** El Inicio de Administración repetía la regla del ámbito por cada cifra (un `WITH` no se calcula una sola vez: se copia en cada uso):
   30 ms de ejecución y 15 s de preparación en Azure dev. Se mide con `avg_compile_duration` en `sys.query_store_query`, o con un comentario único en el texto y `SET STATISTICS XML ON` (`CompileTime` frente a
   `CompileCPU`). Partida en pasos baja a 3,4 s. Para el resultado intermedio pequeño, variable de tabla con clave: con una temporal, SQL Server la prepara otra vez al pasar de un centro pequeño a otro mayor.
+  **Antes de dar por buena una consulta partida, mídela en caliente y con el plan estrenado por el caso vacío, el normal y el grande, y compara los resultados con los de la vieja:** en las citas externas de la familia, la
+  primera visita mejoraba y todas las siguientes empeoraban (ver `avisos-abiertos.md`).
 - **El filtro por centro (RLS) se paga en cada fila y en cada consulta (2026-12-11).** Siete consultas que repetían el mismo recorrido de 30.000 episodios tardaban 6 s. Se lee una vez a una tabla temporal
   (`SELECT … INTO #…`) y las demás parten de ella, todo en un lote (`ProcessMilestoneQueries`, `SqlSupervisionDirectory`): 1,4 s. Con la cuenta `db_owner` de las pruebas el filtro no se aplica: para medirlo hay que activarlo.
 - **La app que arrancan las funcionales también ejecuta sus tareas programadas (2026-12-15).** En local es `db_owner` y va contra la misma base que las de integración, que corren a la vez: a los 2 minutos,

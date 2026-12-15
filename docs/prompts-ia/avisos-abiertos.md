@@ -51,8 +51,14 @@ usuario cuando encajen:
   panel de servicio solo los de personal; el ADR 0007 (I2b) dice «solo perfiles de personal». Sin comprobar si una cuenta de familia puede tener perfil en dos centros. Falta además la prueba funcional de
   `/Plataforma/Cuentas` con la lectura fallando.
 - **Consultas que tardan en prepararse, no en ejecutarse (2026-12-15):** la primera vez tras reiniciar la base o perder el plan guardado. En la suite completa en local alguna pasa de 30 s y falla una prueba suelta. El Inicio de
-  Administración y «requiere atención» ya están partidos (ver `lecciones-tecnicas.md`). Quedan: las citas externas de la familia, sin medir en Azure dev, y la asistencia del Centro de Día, 4,1 s en Azure dev (una sola
-  muestra del Almacén de consultas). Azure dev es Basic (5 DTU) y alarga unas 12 veces el trabajo de procesador; el ADR 0014 descarta ese nivel para producción.
+  Administración y «requiere atención» ya están partidos (ver `lecciones-tecnicas.md`). Quedan las citas externas de la familia (9 s en Azure dev, aviso siguiente) y la asistencia del Centro de Día, 4,1 s en Azure dev (una
+  sola muestra del Almacén de consultas). Azure dev es Basic (5 DTU) y alarga unas 12 veces el trabajo de procesador; el ADR 0014 descarta ese nivel para producción.
+- **Citas externas de la familia: lenta cuando se encarga otra persona (2026-12-15).** En local, con unos 3.400 familiares en la base, 6 citas con 5 encargos de otra persona tardan unos 430 ms en cada visita, frente a 20 ms si
+  quien mira es quien se encarga, y crece con los familiares de todo el sistema. Causa: `fn_citas_externas_encargos_vigentes` llama a `fn_familiares_con_acceso`, cada tabla añade la regla de la seguridad por filas y SQL Server
+  deja de buscar un plan bueno (`StatementOptmEarlyAbortReason="TimeOut"`), así que recorre `residentes_familiares` y `familiares` enteras por cada encargo. **No basta con partir la consulta de la pantalla:** todas las formas
+  probadas dan el mismo resultado y se preparan antes (9,1 s → 2,7–4 s en Azure dev), pero empeoran las visitas siguientes (variable de tabla: de 10 a 140 ms, fijos; `OUTER APPLY` con `MAX`, `TOP` o `EXISTS`: hasta 3 s con
+  72 citas; `FORCE ORDER`: hasta 9 s). Obligar a buscar por clave en las dos tablas a la vez no es posible. Posible salida: un script que separe en la función el encargo del acceso, y calcular primero el acceso de los pocos
+  familiares del residente. Exige el visto bueno de Orlando y consultar a `dpo-residapp`.
 - **Las listas con `OPENJSON` pueden volverse lentas según qué centro las estrene (2026-12-15):** en unas 20 consultas (`SqlIdList`), si el plan se calcula para un centro vacío, el siguiente con muchas filas vuelve a abrir
   el JSON por cada una. Medido en las correcciones de comunicados (`SqlFamilyCommunicationPublication.ListAsync`): 12 s con 2.150, frente a 0,1 s. Corregido solo en
   `SqlPlatformCenterDirectory.ListMultiCenterAccountsAsync` (ver `lecciones-tecnicas.md`). Conviene un arreglo común.
