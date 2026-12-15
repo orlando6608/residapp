@@ -11,6 +11,7 @@ Este fichero es **lo único que se lee al arrancar una sesión** (con Claude, Ch
 3. Números de PR, hashes y «CI en verde» los guarda git: aquí solo va lo que una persona nueva necesita para seguir.
 4. Si algo ocupa más de ~15 líneas, va a su `pendientes-*.md` o a un ADR y aquí queda un puntero.
 5. Una lección que valga para más de un bloque va a [lecciones-tecnicas.md](lecciones-tecnicas.md); un problema que dejas sin corregir, a [avisos-abiertos.md](avisos-abiertos.md).
+6. Comprueba si el bloque afecta al inventario o al plan de la empresa (regla «Inventario y plan de la empresa» de [CLAUDE.md](../../CLAUDE.md)).
 
 ## Prompt para empezar
 

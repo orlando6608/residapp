@@ -75,6 +75,12 @@
 | Versión de la aplicación y releases | `src/Directory.Build.props` (única fuente; no se edita a mano), [CHANGELOG.md](../CHANGELOG.md) y `release-please-config.json` | Regla completa en [colaboracion/versionado.md](colaboracion/versionado.md); resumen en [CLAUDE.md](../CLAUDE.md). |
 | Integración continua y despliegue | `.github/workflows/`: `ci-cd.yml` (pruebas y despliegue), `codeql.yml` (análisis de seguridad del código), `release-please.yml` (releases) y `sql-dev-nivel.yml` (nivel de la base de desarrollo) | La base de Azure no se crea sola: [pipeline-no-provisiona-bd-azure.md](tareas/alta-prioridad/pipeline-no-provisiona-bd-azure.md). Producción: ADR 0014 (mira su estado). |
 
+### Empresa
+
+| Tema | Fuente de verdad | Ojo |
+| --- | --- | --- |
+| Inventario de activos y servicios, y plan de transición a la sociedad | Repositorio privado `residapp-empresa` (no está aquí) | Confidencial: su contenido no se copia a este repositorio. En lo técnico manda el [ADR 0014](decisiones-arquitectura/0014-entorno-produccion.md). Cuándo se revisa: [CLAUDE.md](../CLAUDE.md). |
+
 ### Documentación de usuario
 
 | Tema | Fuente de verdad | Ojo |
