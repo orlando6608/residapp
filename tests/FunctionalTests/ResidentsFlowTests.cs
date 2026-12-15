@@ -945,6 +945,8 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         var nurse = await LoginAsync(accounts["ENFERMERIA"].Subject);
         var indicationId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.indicaciones_medicas WHERE evento_id = @eventId", new { eventId });
         async Task<string> ListAsync() => WebUtility.HtmlDecode(await nurse.GetStringAsync("/Enfermeria/Indicaciones"));
+        async Task<string> MedicineListAsync() => WebUtility.HtmlDecode(await doctor.GetStringAsync("/Medicina/Indicaciones")).ReplaceLineEndings(" ");
+        var marked = $"{name}</h2>(?:(?!</p>).)*Residente suspendido</span>";
         Task<string> AcknowledgeAsync(string page) => PostFormPageAsync(nurse, "/Enfermeria/ProgresoIndicacion", page, new()
         {
             ["eventoId"] = eventId.ToString(), ["indicacionId"] = indicationId.ToString(), ["revision"] = ExtractValue(page, "revision"),
@@ -953,6 +955,7 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         var active = await ListAsync();
         Assert.Contains(name, active);
         Assert.DoesNotContain("Residente suspendido", active);
+        Assert.DoesNotContain("Residente suspendido", await MedicineListAsync());
 
         // Suspendido: la indicación sigue en la lista, marcada; al reanudar su atención, la marca desaparece.
         var admin = await LoginAsync(adminSubject);
@@ -961,11 +964,13 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         {
             ["Form.ResidenteId"] = residentId.ToString(), ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"),
         });
-        Assert.Matches($"{name}</h2>(?:(?!</p>).)*Residente suspendido</span>", (await ListAsync()).ReplaceLineEndings(" "));
+        Assert.Matches(marked, (await ListAsync()).ReplaceLineEndings(" "));
+        Assert.Matches(marked, await MedicineListAsync());
         await PostFormPageAsync(admin, $"/Administracion/Reanudar?residenteId={residentId}", await admin.GetStringAsync($"/Administracion/Residente?residenteId={residentId}"), new());
         var opened = await ListAsync();
         Assert.Contains(name, opened);
         Assert.DoesNotContain("Residente suspendido", opened);
+        Assert.DoesNotContain("Residente suspendido", await MedicineListAsync());
 
         // Trasladado a una unidad que no es de esta Enfermería, con la lista abierta de antes: el aviso dice el posible motivo, no «No se puede acceder…».
         var destinationId = await GrantUnitAsync((adminSubject, adminScopeId, centerId, unitId), "Planta destino de la indicacion");

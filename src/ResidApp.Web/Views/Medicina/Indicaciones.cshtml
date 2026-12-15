@@ -39,6 +39,10 @@ else
                     {
                         <span class="badge text-bg-warning">Residente fallecido</span>
                     }
+                    @if (item.ResidentSuspended)
+                    {
+                        <span class="badge text-bg-warning">Residente suspendido</span>
+                    }
                     @if (item.EventStatus == ResidApp.Domain.Enfermeria.ClinicalEventStatus.Cerrado)
                     {
                         <span class="badge text-bg-light border">Evento cerrado</span>
