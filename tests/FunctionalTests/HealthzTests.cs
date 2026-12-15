@@ -35,7 +35,7 @@ public class HealthzTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixt
         var reused = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         reused.DefaultRequestHeaders.Add("Cookie", cookie);
 
-        var publicPage = await reused.GetAsync("/Home/Manual");
+        var publicPage = await reused.GetAsync("/Home/Privacy");
         var health = await reused.GetAsync("/healthz");
 
         Assert.Contains(publicPage.Headers.GetValues("Set-Cookie"), value => value.StartsWith("residapp_sesion=;", StringComparison.Ordinal));

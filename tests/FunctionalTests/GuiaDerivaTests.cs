@@ -4,7 +4,6 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using ResidApp.Domain.Accounts;
 using ResidApp.Shared;
@@ -34,7 +33,7 @@ public partial class GuiaDerivaTests
     /// <summary>Códigos de ficha que se retiraron: no se vuelven a usar nunca (plan de la Guía, §2.4). Al retirar una ficha, su código se añade aquí.</summary>
     private static readonly HashSet<string> CodigosRetirados = [];
 
-    // Palabras que no deben salir en una página pública de usuario real (decisiones D5 y D9 del plan).
+    // Palabras que no deben salir en una página de usuario real (decisiones D5 y D9 del plan).
     private static readonly string[] PalabrasInternas = ["Orlando", "almendros", "olmos", "entorno de pruebas", "cuenta de prueba", "plataforma-cj",
         // Estado interno del producto: en una guía de usuario se explica qué hacer, no en qué punto está ResidApp (decisión de Orlando, 2026-11-06).
         "política provisional", "pendiente de validar", "familias reales", "equipo clínico del producto"];
@@ -439,13 +438,15 @@ public partial class GuiaDerivaTests
     private static partial Regex CjSuelto();
 }
 
-/// <summary>La Guía es pública (como el Manual) y se dibuja desde las fichas. Estas pruebas sí arrancan la aplicación.</summary>
+/// <summary>La Guía pide sesión (como el Manual; SesionTests) y se dibuja desde las fichas. Estas pruebas sí arrancan la aplicación.</summary>
 public class GuiaPageTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixture<ResidentsFlowTests.WebAppFactory>
 {
+    private async Task<HttpClient> ConSesion() => await SesionTests.LoginAsync(factory, (await SesionTests.SeedAccountAsync()).Subject);
+
     [Fact]
-    public async Task LaGuiaSeVeSinSesion_ConLaFichaDeCentroNuevo_YElSello()
+    public async Task LaGuiaSeVe_ConLaFichaDeCentroNuevo_YElSello()
     {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var client = await ConSesion();
 
         var indice = await client.GetAsync("/Guia");
         Assert.Equal(HttpStatusCode.OK, indice.StatusCode);
@@ -483,7 +484,7 @@ public class GuiaPageTests(ResidentsFlowTests.WebAppFactory factory) : IClassFix
     [Fact]
     public async Task UnaFichaConPermisoMuestraRequierePermisoYQuienLoConcede()
     {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var client = await ConSesion();
         var html = WebUtility.HtmlDecode(await client.GetStringAsync("/Guia/enfermeria"));
         var ficha = html[html.IndexOf("id=\"ENF-17\"", StringComparison.Ordinal)..];
         ficha = ficha[..ficha.IndexOf("</header>", StringComparison.Ordinal)];
@@ -493,9 +494,9 @@ public class GuiaPageTests(ResidentsFlowTests.WebAppFactory factory) : IClassFix
     }
 
     [Fact]
-    public async Task LaMatrizElGlosarioYLaGuiaCompletaSeVenSinSesion()
+    public async Task LaMatrizElGlosarioYLaGuiaCompletaSeVen()
     {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var client = await ConSesion();
         var catalogo = factory.Services.GetRequiredService<GuiaCatalogo>();
 
         var matriz = WebUtility.HtmlDecode(await client.GetStringAsync("/Guia/matriz"));
@@ -522,7 +523,7 @@ public class GuiaPageTests(ResidentsFlowTests.WebAppFactory factory) : IClassFix
     [Fact]
     public async Task ElFlujoDeTrabajoEnlazaALaGuiaDeCadaPerfil_YElPieALaGuia()
     {
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var client = await ConSesion();
         var flujo = await client.GetStringAsync("/flujo-de-trabajo.html");
 
         Assert.Contains("href=\"/Guia\">Guía por perfil</a>", flujo);
@@ -535,12 +536,12 @@ public class GuiaPageTests(ResidentsFlowTests.WebAppFactory factory) : IClassFix
     }
 
     [Fact]
-    public async Task ElPieDeLaWebEnlazaALaGuia_YElManualYAccesoLaNombranComoPaginaSinSesion()
+    public async Task ElPieDeLaWebEnlazaALaGuia_YElManualYAccesoDicenQuePideSesion()
     {
-        var client = factory.CreateClient();
+        var client = await ConSesion();
 
-        Assert.Contains("href=\"/Guia\">Guía por perfil</a>", WebUtility.HtmlDecode(await client.GetStringAsync("/Acceso/Entrar")));
+        Assert.Contains("href=\"/Guia\">Guía por perfil</a>", WebUtility.HtmlDecode(await client.GetStringAsync("/Home/Privacy")));
         Assert.Contains("Guía por perfil", WebUtility.HtmlDecode(await client.GetStringAsync("/Home/Manual")));
-        Assert.Contains("la Guía por perfil, esta página", WebUtility.HtmlDecode(await client.GetStringAsync("/acceso-y-sesion.html")));
+        Assert.Contains("también esta página, el Manual, el Flujo de trabajo y la Guía por perfil", WebUtility.HtmlDecode(await client.GetStringAsync("/acceso-y-sesion.html")));
     }
 }

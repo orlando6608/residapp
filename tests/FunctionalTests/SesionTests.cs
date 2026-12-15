@@ -25,7 +25,7 @@ namespace ResidApp.FunctionalTests;
 /// </summary>
 public class SesionTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixture<ResidentsFlowTests.WebAppFactory>
 {
-    private static readonly string[] AnonymousControllers = ["Acceso", "AccesoCj", "AccesoEntrevista", "EntrevistaTurno", "Guia", "Home", "Passkey", "RespuestasCj"];
+    private static readonly string[] AnonymousControllers = ["Acceso", "AccesoCj", "AccesoEntrevista", "EntrevistaTurno", "Home", "Passkey", "RespuestasCj"];
 
     internal static string ExtractValue(string html, string inputName) =>
         Regex.Match(html, $"name=\"{Regex.Escape(inputName)}\"[^>]*value=\"([^\"]*)\"").Groups[1].Value;
@@ -122,16 +122,62 @@ public class SesionTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixtu
     [InlineData("/js/intercambio.js")]
     [InlineData("/manifest.json")]
     [InlineData("/sw.js")]
-    [InlineData("/flujo-de-trabajo.html")]
-    [InlineData("/acceso-y-sesion.html")]
     [InlineData("/Home/Offline")]
-    [InlineData("/Home/Manual")]
+    [InlineData("/Home/Privacy")]
     [InlineData("/")]
     public async Task SinSesion_LoPublicoSeVe(string path)
     {
         var response = await factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false }).GetAsync(path);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    /// <summary>La documentación solo la ve quien tiene cuenta, sea cual sea su perfil (decisión de Orlando, 2026-12-15): sin sesión lleva a la entrada, que devuelve a la
+    /// página pedida, y el pie no la enlaza.</summary>
+    [Theory]
+    [InlineData("/Home/Manual")]
+    [InlineData("/Guia")]
+    [InlineData("/Guia/todo")]
+    [InlineData("/flujo-de-trabajo.html")]
+    [InlineData("/FLUJO-DE-TRABAJO.HTML")]
+    [InlineData("/acceso-y-sesion.html")]
+    public async Task LaDocumentacion_PideSesion_YLaVeCualquierPerfil(string path)
+    {
+        var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await anonymous.GetAsync(path);
+
+        Assert.True(RedirectsToLogin(response), $"{path} → {(int)response.StatusCode}");
+        Assert.Contains("ReturnUrl=" + Uri.EscapeDataString(path), response.Headers.Location!.OriginalString);
+        foreach (var profile in new[] { "ADMINISTRACION", "FAMILIAR" })
+        {
+            var client = await LoginAsync(factory, (await SeedAccountAsync(profile)).Subject);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task ElPie_SoloEnlazaLaDocumentacionConSesion()
+    {
+        string[] links = ["href=\"/Home/Manual\"", "href=\"/flujo-de-trabajo.html\"", "href=\"/Guia\"", "href=\"/acceso-y-sesion.html\""];
+        var withSession = await LoginAsync(factory, (await SeedAccountAsync()).Subject);
+
+        var signedOut = await factory.CreateClient().GetStringAsync("/Home/Privacy");
+        var signedIn = await withSession.GetStringAsync("/Home/Privacy");
+
+        Assert.All(links, link => Assert.DoesNotContain(link, signedOut));
+        Assert.All(links, link => Assert.Contains(link, signedIn));
+    }
+
+    /// <summary>Ninguna página .html de wwwroot se sirve sin sesión por ninguna de sus direcciones (también las que llevan la huella del contenido).</summary>
+    [Fact]
+    public void LasPaginasEstaticas_NoSonAnonimas()
+    {
+        var pages = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(e => e.RoutePattern.RawText!.Contains(".html", StringComparison.OrdinalIgnoreCase)).ToList();
+
+        Assert.NotEmpty(pages);
+        Assert.All(pages, e => Assert.Null(e.Metadata.GetMetadata<IAllowAnonymous>()));
     }
 
     [Fact]
@@ -308,7 +354,7 @@ public class SesionFueraDeDesarrolloTests(SesionFueraDeDesarrolloTests.StagingFa
             context.Request.Headers["X-Forwarded-For"] = "198.51.100.7";
         });
 
-        var publicPage = await Send("/Home/Manual");
+        var publicPage = await Send("/Home/Privacy");
         var protectedPage = await Send("/Administracion");
 
         Assert.Equal(trusted, publicPage.Response.Headers.ContainsKey("Strict-Transport-Security"));

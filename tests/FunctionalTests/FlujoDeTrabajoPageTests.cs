@@ -1,22 +1,23 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 using ResidApp.Application.Email;
 using ResidApp.Domain.Enfermeria;
 
 namespace ResidApp.FunctionalTests;
 
-/// <summary>El flujo de trabajo ilustrado (wwwroot/flujo-de-trabajo.html) es una página estática y pública, como el Manual, y el pie
-/// de página la enlaza junto al Manual y a los documentos de CJ. No va detrás de la clave de CJ.</summary>
+/// <summary>El flujo de trabajo ilustrado (wwwroot/flujo-de-trabajo.html) es una página estática que pide sesión, como el Manual, y el
+/// pie de página la enlaza junto al Manual y a los documentos de CJ. No va detrás de la clave de CJ.</summary>
 public class FlujoDeTrabajoPageTests : IClassFixture<ResidentsFlowTests.WebAppFactory>
 {
     private readonly ResidentsFlowTests.WebAppFactory _factory;
 
     public FlujoDeTrabajoPageTests(ResidentsFlowTests.WebAppFactory factory) => _factory = factory;
 
+    private async Task<HttpClient> SignedInAsync() => await SesionTests.LoginAsync(_factory, (await SesionTests.SeedAccountAsync()).Subject);
+
     [Fact]
     public async Task Footer_LinksToTheWorkflowPage()
     {
-        var html = await _factory.CreateClient().GetStringAsync("/Acceso/Entrar");
+        var html = await (await SignedInAsync()).GetStringAsync("/Home/Privacy");
 
         Assert.Contains("href=\"/flujo-de-trabajo.html\">Flujo de trabajo</a>", html);
     }
@@ -24,8 +25,7 @@ public class FlujoDeTrabajoPageTests : IClassFixture<ResidentsFlowTests.WebAppFa
     [Fact]
     public async Task WorkflowPage_IsServedWithoutTheCjKey_WithBrandAndLinkBackToTheApp()
     {
-        var response = await _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false })
-            .GetAsync("/flujo-de-trabajo.html");
+        var response = await (await SignedInAsync()).GetAsync("/flujo-de-trabajo.html");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
@@ -39,7 +39,7 @@ public class FlujoDeTrabajoPageTests : IClassFixture<ResidentsFlowTests.WebAppFa
     [Fact]
     public async Task WorkflowPage_CuentaElHorarioDePartidaDeCadaServicio()
     {
-        var flow = await _factory.CreateClient().GetStringAsync("/flujo-de-trabajo.html");
+        var flow = await (await SignedInAsync()).GetStringAsync("/flujo-de-trabajo.html");
         var (home, day) = (FamilyCommunicationScheduleSettings.Default, FamilyCommunicationScheduleSettings.DayCenterDefault);
 
         Assert.Contains($"las {home.PublicationTime:HH\\:mm} y {home.MarginMinutes} minutos en una Residencia y las " +
@@ -53,8 +53,9 @@ public class FlujoDeTrabajoPageTests : IClassFixture<ResidentsFlowTests.WebAppFa
     [Fact]
     public async Task Manual_CuentaElAvisoDeCambioDeCita_ConElAsuntoRealDeLaPlantilla()
     {
-        var html = await _factory.CreateClient().GetStringAsync("/Home/Manual");
-        var flow = await _factory.CreateClient().GetStringAsync("/flujo-de-trabajo.html");
+        var client = await SignedInAsync();
+        var html = await client.GetStringAsync("/Home/Manual");
+        var flow = await client.GetStringAsync("/flujo-de-trabajo.html");
 
         Assert.Contains(ChangeNoticeTemplate.Render("es", "https://dev.example.test").Subject, html);
         Assert.Contains(ResidApp.Infrastructure.Correo.CorreoOptions.RemitenteDefecto, html);

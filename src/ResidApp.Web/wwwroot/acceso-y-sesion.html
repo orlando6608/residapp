@@ -2,7 +2,7 @@
 <!--
   Acceso y sesión de ResidApp: cómo se pide el acceso, qué hacen Plataforma y soporte, cómo se entra, cuánto dura la sesión, las
   cuentas de prueba y qué protege (ADR 0006 y ADR 0007).
-  Página estática y pública, como el Flujo de trabajo (flujo-de-trabajo.html), cuyo estilo sigue; enlazada desde el pie de
+  Página estática que pide sesión, como el Flujo de trabajo (flujo-de-trabajo.html), cuyo estilo sigue; enlazada desde el pie de
   Views/Shared/_Layout.cshtml y desde el Manual. Revísala con cada incremento del ADR 0007, si cambia quién da de alta las cuentas
   (Plataforma, Usuarios, acceso al portal) o los tiempos de la sesión (Sesion:InactividadMinutos, Sesion:MaximoHoras).
   Nunca pongas aquí contraseñas, enlaces de invitación ni la clave de los documentos de CJ.
@@ -305,7 +305,7 @@
     </nav>
     <p class="eyebrow">ResidApp · Acceso y sesión</p>
     <h1>Cómo se entra en ResidApp: el acceso y la sesión</h1>
-    <p class="meta">Revisado para ResidApp v0.5.0 · Estado a 10/12/2026 · Para quien usa o prueba la aplicación, para Plataforma y soporte, y para quien responde de su seguridad</p>
+    <p class="meta">Revisado para ResidApp v0.5.0 · Estado a 15/12/2026 · Para quien usa o prueba la aplicación, para Plataforma y soporte, y para quien responde de su seguridad</p>
     <p class="lead prose">
       Nadie se crea su propia cuenta en ResidApp: el acceso lo da quien responde de cada persona. Después, cada vez que abres una
       pantalla, la aplicación comprueba <strong>quién eres</strong>, con tu sesión, y <strong>qué puedes hacer</strong>, con el perfil,
@@ -364,8 +364,8 @@
       </li>
       <li class="bien">
         <h3>Sin sesión</h3>
-        <p>El Inicio, el Manual, el Flujo de trabajo, la Guía por perfil, esta página, la página de Privacidad y la página sin conexión. Todo lo demás te lleva
-          a la pantalla de acceso.</p>
+        <p>Solo se ven el Inicio, las pantallas de acceso, la página de Privacidad y la página sin conexión. Todo lo demás te lleva
+          a la pantalla de acceso, también esta página, el Manual, el Flujo de trabajo y la Guía por perfil.</p>
       </li>
       <li>
         <h3>La clave de los documentos de CJ</h3>
@@ -655,7 +655,7 @@
 
         <rect class="box paso" x="216" y="170" width="190" height="80" rx="8"/>
         <text class="bt tit" x="311" y="204" text-anchor="middle"><tspan class="n">1</tspan> · ¿Es pública?</text>
-        <text class="bt det" x="311" y="222" text-anchor="middle">Inicio, Manual, Flujo…</text>
+        <text class="bt det" x="311" y="222" text-anchor="middle">Inicio, Privacidad…</text>
 
         <rect class="box paso" x="446" y="170" width="200" height="80" rx="8"/>
         <text class="bt tit" x="546" y="204" text-anchor="middle"><tspan class="n">2</tspan> · ¿Sesión válida?</text>
@@ -1170,7 +1170,7 @@
           </tr>
           <tr>
             <td>Lo público</td>
-            <td><code>[AllowAnonymous]</code> en Home, Acceso, Passkey, AccesoCj y Guia, los ficheros estáticos y <code>GET /healthz</code>
+            <td><code>[AllowAnonymous]</code> en Home (salvo el Manual), Acceso, Passkey y AccesoCj, los ficheros estáticos que no son páginas <code>.html</code> y <code>GET /healthz</code>
               (ruta mínima de <code>Program.cs</code>, sin controlador)</td>
             <td>Política global de usuario autenticado. <code>/pendientes-cj</code> va aparte, con su propia clave. Cualquier pantalla
               pública nueva hay que añadirla a propósito, y <code>SesionTests</code> lo vigila. <code>/healthz</code> contesta «ok» con un 200
@@ -1208,7 +1208,7 @@
   </section>
 
   <footer>
-    ResidApp · Acceso y sesión · Estado a 10/12/2026. El detalle de cada pantalla está en el <a href="/Home/Manual">Manual de usuario</a>.
+    ResidApp · Acceso y sesión · Estado a 15/12/2026. El detalle de cada pantalla está en el <a href="/Home/Manual">Manual de usuario</a>.
   </footer>
 </div>
 

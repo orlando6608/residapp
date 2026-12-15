@@ -206,10 +206,14 @@
             @{ var versionLayout = sessionSubjectLayout is null ? null : typeof(ResidApp.Web.Security.SessionAuthentication).Assembly.GetName().Version?.ToString(3); }
             <span>&copy; 2026 ResidApp@(versionLayout is null ? "" : " v" + versionLayout)</span>
             <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
-            <a asp-area="" asp-controller="Home" asp-action="Manual">Manual de usuario</a>
-            <a href="~/flujo-de-trabajo.html">Flujo de trabajo</a>
-            <a asp-area="" asp-controller="Guia" asp-action="Index">Guía por perfil</a>
-            <a href="~/acceso-y-sesion.html">Acceso y sesión</a>
+            @* La documentación pide sesión: sin ella, no se enlaza. *@
+            @if (sessionSubjectLayout is not null)
+            {
+                <a asp-area="" asp-controller="Home" asp-action="Manual">Manual de usuario</a>
+                <a href="~/flujo-de-trabajo.html">Flujo de trabajo</a>
+                <a asp-area="" asp-controller="Guia" asp-action="Index">Guía por perfil</a>
+                <a href="~/acceso-y-sesion.html">Acceso y sesión</a>
+            }
             <a href="~/pendientes-cj/index.html">Documentos de CJ</a>
         </div>
     </footer>
