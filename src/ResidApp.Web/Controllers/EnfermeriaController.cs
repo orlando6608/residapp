@@ -387,7 +387,9 @@ public sealed partial class EnfermeriaController(
             return RedirectToAction(nameof(Valoracion), new { eventoId });
         }
 
-        TempData["Error"] = result.Error!.Code == ApplicationFailureCode.Conflict ? ConcurrencyMessage : result.Error.Message;
+        TempData["Error"] = result.Error!.Code == ApplicationFailureCode.Conflict && result.Error.Message != ApplicationResultRunner.ResidentSuspendedMessage
+            ? ConcurrencyMessage
+            : result.Error.Message;
         return RedirectToAction(nameof(DetalleCambio), new { eventoId });
     }
 
@@ -437,7 +439,7 @@ public sealed partial class EnfermeriaController(
         }
 
         ModelState.AddModelError(string.Empty, result.Error!.Code == ApplicationFailureCode.Conflict
-            ? ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo."
+            ? FormConflictDisplay.Message(result.Error, ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo.")
             : "Revisa los datos: la valoración necesita al menos un dato, la PA con ambas cifras, el flujo de O₂ solo con oxigenoterapia y la otra constante con nombre y valor.");
         return View(new ValoracionViewModel(detail, form));
     }
@@ -494,7 +496,7 @@ public sealed partial class EnfermeriaController(
 
         ModelState.AddModelError(string.Empty, result.Error!.Code switch
         {
-            ApplicationFailureCode.Conflict => CorrectionConflictMessage,
+            ApplicationFailureCode.Conflict => FormConflictDisplay.Message(result.Error, CorrectionConflictMessage),
             ApplicationFailureCode.AccessDenied => CorrectionUnavailableMessage,
             _ => "Revisa los datos: el motivo es obligatorio, la valoración necesita al menos un dato, la PA con ambas cifras, el flujo de O₂ solo con oxigenoterapia y la otra constante con nombre y valor.",
         });
@@ -550,7 +552,7 @@ public sealed partial class EnfermeriaController(
 
         ModelState.AddModelError(string.Empty, result.Error!.Code switch
         {
-            ApplicationFailureCode.Conflict => CorrectionConflictMessage,
+            ApplicationFailureCode.Conflict => FormConflictDisplay.Message(result.Error, CorrectionConflictMessage),
             ApplicationFailureCode.AccessDenied => CorrectionUnavailableMessage,
             _ => "Revisa los datos: la rectificación y el motivo son obligatorios. Si todavía estás dentro del plazo, corrige la valoración en lugar de rectificarla.",
         });
@@ -639,7 +641,7 @@ public sealed partial class EnfermeriaController(
 
         ModelState.AddModelError(string.Empty, result.Error!.Code switch
         {
-            ApplicationFailureCode.Conflict => ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo.",
+            ApplicationFailureCode.Conflict => FormConflictDisplay.Message(result.Error, ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo."),
             ApplicationFailureCode.InvalidInput => "Revisa los datos: la nota es demasiado larga. Para activar el protocolo hace falta una valoración guardada.",
             _ => result.Error.Message,
         });
@@ -718,7 +720,7 @@ public sealed partial class EnfermeriaController(
 
         ModelState.AddModelError(string.Empty, result.Error!.Code switch
         {
-            ApplicationFailureCode.Conflict => ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo.",
+            ApplicationFailureCode.Conflict => FormConflictDisplay.Message(result.Error, ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo."),
             ApplicationFailureCode.InvalidInput => UrgentProtocolDisplay.InvalidMessage(form.Tipo),
             _ => result.Error.Message,
         });
@@ -790,7 +792,8 @@ public sealed partial class EnfermeriaController(
 
         if (result.Error!.Code == ApplicationFailureCode.Conflict)
         {
-            ModelState.AddModelError(string.Empty, unread && detail.Revision == form.Revision ? ReferralDisplay.ChangedUnreadMessage : ReferralDisplay.ChangedMessage);
+            ModelState.AddModelError(string.Empty, FormConflictDisplay.Message(
+                result.Error, unread && detail.Revision == form.Revision ? ReferralDisplay.ChangedUnreadMessage : ReferralDisplay.ChangedMessage));
             form.Revision = detail.Revision;
             return View(new DerivarViewModel(detail, form, preview));
         }
@@ -853,7 +856,7 @@ public sealed partial class EnfermeriaController(
 
         ModelState.AddModelError(string.Empty, result.Error!.Code switch
         {
-            ApplicationFailureCode.Conflict => ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo.",
+            ApplicationFailureCode.Conflict => FormConflictDisplay.Message(result.Error, ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo."),
             ApplicationFailureCode.InvalidInput => ReferralDisplay.CallInvalidMessage,
             _ => result.Error.Message,
         });
@@ -920,7 +923,7 @@ public sealed partial class EnfermeriaController(
 
         ModelState.AddModelError(string.Empty, result.Error!.Code switch
         {
-            ApplicationFailureCode.Conflict => ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo.",
+            ApplicationFailureCode.Conflict => FormConflictDisplay.Message(result.Error, ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo."),
             ApplicationFailureCode.InvalidInput =>
                 "Revisa los datos: indica una fecha prevista o un criterio de revisión. Para iniciar un seguimiento hace falta una valoración guardada.",
             _ => result.Error.Message,
@@ -971,7 +974,7 @@ public sealed partial class EnfermeriaController(
 
         ModelState.AddModelError(string.Empty, result.Error!.Code switch
         {
-            ApplicationFailureCode.Conflict => ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo.",
+            ApplicationFailureCode.Conflict => FormConflictDisplay.Message(result.Error, ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo."),
             ApplicationFailureCode.InvalidInput =>
                 "Revisa los datos: el motivo del escalado es obligatorio. Para escalar hace falta una valoración guardada.",
             _ => result.Error.Message,
@@ -1048,7 +1051,7 @@ public sealed partial class EnfermeriaController(
 
         ModelState.AddModelError(string.Empty, result.Error!.Code switch
         {
-            ApplicationFailureCode.Conflict => ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo.",
+            ApplicationFailureCode.Conflict => FormConflictDisplay.Message(result.Error, ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo."),
             ApplicationFailureCode.InvalidInput => form.Tipo switch
             {
                 FollowUpActionType.Reprogramacion => "Para reprogramar indica una nueva fecha o criterio y justifica el cambio.",
@@ -1108,7 +1111,7 @@ public sealed partial class EnfermeriaController(
 
         ModelState.AddModelError(string.Empty, result.Error!.Code switch
         {
-            ApplicationFailureCode.Conflict => ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo.",
+            ApplicationFailureCode.Conflict => FormConflictDisplay.Message(result.Error, ConcurrencyMessage + " Lo que has escrito sigue aquí para que puedas copiarlo."),
             ApplicationFailureCode.InvalidInput when HasUnfulfilledIndications(detail) =>
                 "No se puede cerrar el evento mientras queden indicaciones de Medicina sin cumplir: léelas y registra si se realizaron.",
             ApplicationFailureCode.InvalidInput when detail.Referral is not null => ReferralDisplay.CloseMessage,

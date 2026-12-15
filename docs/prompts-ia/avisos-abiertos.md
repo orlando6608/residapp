@@ -19,6 +19,8 @@ usuario cuando encajen:
   - Tras un fallecimiento, las indicaciones sin cumplir siguen en las listas de Enfermería y Medicina, marcadas «Residente fallecido», y se pueden
     confirmar y registrar (2026-12-12). **CJ:** si deben salir de las listas y si Enfermería puede registrarlas después
     (`docs/pendientes-cj/bajas-ingresos-y-basal-cj.html`, 4.1). El detalle del episodio sigue ofreciendo «Ir a Indicaciones».
+  - El detalle de un episodio y sus formularios, en Enfermería y en Medicina, no dicen que el residente está suspendido: se sabe por la marca de la lista de indicaciones o
+    por el aviso al intentar guardar (2026-12-15, visto en el navegador en local). Propuesta: la misma marca «Residente suspendido» en el detalle.
   - Ninguna escritura clínica vuelve a comprobar la unidad concedida al profesional, la asignación del Auxiliar ni sus permisos.
   - `AuthorizationGuard` no lo llama nadie.
 - **Prueba que admite dos resultados (2026-12-12, `qa-revisor-residapp`):** `EstadoResidenteAlGuardarTests.Un_cambio_registrado_con_la_suspension_a_medias_…` da por bueno que el registro

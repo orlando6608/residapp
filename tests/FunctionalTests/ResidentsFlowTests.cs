@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
+using ResidApp.Application.UseCases;
 using ResidApp.Domain.Baseline;
 using ResidApp.Infrastructure.Persistence;
 using ResidApp.IntegrationTests.TestSupport;
@@ -5721,6 +5722,147 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         });
         Assert.Contains("Evento cerrado.", closed);
         return await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.comunicaciones_familiares WHERE evento_id = @eventId", new { eventId });
+    }
+
+    [Theory]
+    [InlineData("Enfermeria")]
+    [InlineData("Medicina")]
+    public async Task ActuarSobreUnEpisodio_ConElResidenteSuspendido_DiceQueEstaSuspendido_YAlReanudarSeGuarda(string area)
+    {
+        // Se decía «Este evento ha cambiado… Recarga», que era falso y no servía: al recargar volvía a pasar. Cada acción del episodio se envía con el residente
+        // suspendido (no se guarda, dice el motivo y conserva lo escrito) y, al reanudar su atención, el mismo envío se guarda.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        var subject = area == "Medicina" ? await GrantMedicineAsync(seed) : nurseSubject;
+        var professional = area == "Medicina" ? await LoginAsync(subject) : nurse;
+        // Sin plazo de corrección, la valoración se rectifica en vez de corregirse.
+        var sinPlazo = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddSingleton(new AssessmentCorrectionSettings(TimeSpan.Zero)))).CreateClient();
+        (await SesionTests.PostLoginAsync(sinPlazo, subject)).EnsureSuccessStatusCode();
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var (residentId, eventId) = ("", Guid.Empty);
+        var acciones = new List<string>();
+        var sinMotivo = new List<string>();
+        Task<string> GuardadoAsync() => connection.QuerySingleAsync<string>("""
+            SELECT CONCAT(e.revision, '/', (SELECT COUNT(*) FROM dbo.valoraciones_enfermeria_correcciones WHERE evento_id = e.id), '/',
+                   (SELECT COUNT(*) FROM dbo.valoraciones_medicas_correcciones WHERE evento_id = e.id), '/',
+                   (SELECT COUNT(*) FROM dbo.valoraciones_rectificaciones WHERE evento_id = e.id))
+              FROM dbo.eventos_asistenciales e WHERE e.id = @eventId
+            """, new { eventId });
+        // El de Medicina es un escalado de Enfermería: en un evento propio la valoración ya nace empezada.
+        async Task NuevoEventoAsync(string name)
+        {
+            residentId = await CreateResidentAsync(admin, seed, $"{name} {area}");
+            var registerPage = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
+            var detailPage = await PostFormPageAsync(nurse, "/Enfermeria/RegistrarEvento", registerPage, new()
+            {
+                ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+                ["Observacion"] = "Disnea progresiva (prueba funcional).", ["Clasificacion"] = "Ordinario",
+            });
+            eventId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+            if (area == "Medicina")
+            {
+                async Task<string> RevisionAsync() => (await EventRevisionAsync(connection, eventId)).ToString();
+                await PostFormPageAsync(nurse, "/Enfermeria/EmpezarValoracion", detailPage, new() { ["eventoId"] = eventId.ToString(), ["revision"] = await RevisionAsync() });
+                await PostFormPageAsync(nurse, "/Enfermeria/Valoracion", detailPage, new()
+                {
+                    ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync(), ["Form.Hallazgos"] = "Disnea de esfuerzo.",
+                });
+                await PostFormPageAsync(nurse, "/Enfermeria/Escalar", detailPage, new()
+                {
+                    ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync(), ["Form.Motivo"] = "Disnea pese al oxígeno.",
+                });
+            }
+        }
+        async Task AccionAsync(HttpClient client, string accion, string page, Dictionary<string, string> fields, string? escrito)
+        {
+            var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
+            await PostFormPageAsync(admin, "/Administracion/Suspender", suspendPage, new()
+            {
+                ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"),
+            });
+            var antes = await GuardadoAsync();
+            var rechazo = await PostFormPageAsync(client, $"/{area}/{accion}", page, fields);
+            Assert.Equal(antes, await GuardadoAsync());
+            acciones.Add(accion);
+            if (!rechazo.Contains("El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él") || rechazo.Contains("ha cambiado desde")
+                || (escrito is not null && !rechazo.Contains("Lo que has escrito sigue aquí")))
+            {
+                sinMotivo.Add(accion);
+            }
+            Assert.True(escrito is null || rechazo.Contains(escrito), $"{accion}: se pierde lo escrito.");
+
+            await PostFormPageAsync(admin, $"/Administracion/Reanudar?residenteId={residentId}",
+                await admin.GetStringAsync($"/Administracion/Residente?residenteId={residentId}"), new());
+            var guardado = await PostFormPageAsync(client, $"/{area}/{accion}", page, fields);
+            Assert.DoesNotContain("El residente está suspendido", guardado);
+            Assert.True(antes != await GuardadoAsync(), $"{accion}: tampoco se guarda al reanudar.");
+        }
+        async Task FormularioAsync(string accion, Dictionary<string, string> fields, string? escrito)
+        {
+            var page = await professional.GetStringAsync($"/{area}/{accion}?eventoId={eventId}");
+            fields["Form.EventoId"] = eventId.ToString();
+            fields["Form.Revision"] = (await EventRevisionAsync(connection, eventId)).ToString();
+            await AccionAsync(professional, accion, page, fields, escrito);
+        }
+        async Task ValorarAsync()
+        {
+            var detailPage = await professional.GetStringAsync($"/{area}/{(area == "Medicina" ? "Escalado" : "DetalleCambio")}?eventoId={eventId}");
+            await AccionAsync(professional, "EmpezarValoracion", detailPage,
+                new() { ["eventoId"] = eventId.ToString(), ["revision"] = (await EventRevisionAsync(connection, eventId)).ToString() }, escrito: null);
+            await FormularioAsync("Valoracion", new() { ["Form.Valoracion"] = "Crepitantes en la base derecha." }, "Crepitantes en la base derecha.");
+        }
+
+        // El recorrido urgente entero, hasta cerrar.
+        await NuevoEventoAsync("Residente Suspendido Urgente");
+        await ValorarAsync();
+        await FormularioAsync("ActivarProtocolo", new() { ["Form.Nota"] = "Saturación en descenso." }, "Saturación en descenso.");
+        await FormularioAsync("Protocolo", new() { ["Form.Tipo"] = "Actuacion", ["Form.Texto"] = "Oxígeno a 2 litros." }, "Oxígeno a 2 litros.");
+        var referralPage = await professional.GetStringAsync($"/{area}/Derivar?eventoId={eventId}");
+        var preview = await PostFormPageAsync(professional, $"/{area}/Derivar", referralPage, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await EventRevisionAsync(connection, eventId)).ToString(),
+            ["Form.OperacionId"] = ExtractValue(referralPage, "Form.OperacionId"), ["Form.Motivo"] = "Desaturación que no remonta.", ["Form.Accion"] = "VistaPrevia",
+        });
+        await AccionAsync(professional, "Derivar", preview, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = ExtractValue(preview, "Form.Revision"),
+            ["Form.OperacionId"] = ExtractValue(preview, "Form.OperacionId"), ["Form.Motivo"] = ExtractValue(preview, "Form.Motivo"),
+            ["Form.Huella"] = ExtractValue(preview, "Form.Huella"), ["Form.Accion"] = "Firmar",
+        }, "Desaturación que no remonta.");
+        var callPage = await professional.GetStringAsync($"/{area}/Protocolo?eventoId={eventId}");
+        await AccionAsync(professional, "IntentoLlamada", callPage, new()
+        {
+            ["Call.EventoId"] = eventId.ToString(), ["Call.Revision"] = (await EventRevisionAsync(connection, eventId)).ToString(), ["Call.Contacto"] = "Su hija",
+            ["Call.LlamadoEn"] = ExtractValue(callPage, "Call.LlamadoEn"), ["Call.Resultado"] = "NoContesta", ["Call.Nota"] = "Volver a llamar por la tarde.",
+        }, "Volver a llamar por la tarde.");
+        await FormularioAsync("Cerrar", new()
+        {
+            ["Form.OperacionId"] = Guid.NewGuid().ToString(), ["Form.Comunicacion"] = "Preparar", ["Form.TipoComunicacion"] = "Relevante",
+            ["Form.TextoComunicacion"] = "Ha ido a Urgencias para que la valoren.",
+        }, "Ha ido a Urgencias para que la valoren.");
+
+        // El seguimiento, la salida hacia el otro perfil y la corrección de la valoración.
+        await NuevoEventoAsync("Residente Suspendido Seguimiento");
+        await ValorarAsync();
+        await FormularioAsync("IniciarSeguimiento", new() { ["Form.Criterio"] = "Si empeora la disnea.", ["Form.Objetivo"] = "Vigilar la evolución." }, "Si empeora la disnea.");
+        await FormularioAsync("Seguimiento", new() { ["Form.Tipo"] = "Actuacion", ["Form.Texto"] = "Cambio postural." }, "Cambio postural.");
+        await (area == "Medicina"
+            ? FormularioAsync("Indicacion", new() { ["Form.Texto"] = "Control de la saturación cada 4 horas.", ["Form.Criterio"] = "Si baja, avisar." }, "Control de la saturación cada 4 horas.")
+            : FormularioAsync("Escalar", new() { ["Form.Motivo"] = "Disnea pese al oxígeno." }, "Disnea pese al oxígeno."));
+        await FormularioAsync("CorregirValoracion", new()
+        {
+            ["Form.Correcciones"] = "0", ["Form.Motivo"] = "Era el otro lado.", ["Form.Valoracion"] = "Crepitantes en la base izquierda.",
+        }, "Crepitantes en la base izquierda.");
+        await AccionAsync(sinPlazo, "RectificarValoracion", await sinPlazo.GetStringAsync($"/{area}/RectificarValoracion?eventoId={eventId}"), new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Rectificaciones"] = "0", ["Form.Texto"] = "También sibilancias.", ["Form.Motivo"] = "Faltaba un hallazgo.",
+        }, "También sibilancias.");
+
+        Assert.Equal(12, acciones.Distinct().Count());
+        Assert.True(sinMotivo.Count == 0, "No dicen que el residente está suspendido: " + string.Join(", ", sinMotivo.Distinct()));
     }
 
     [Theory]
