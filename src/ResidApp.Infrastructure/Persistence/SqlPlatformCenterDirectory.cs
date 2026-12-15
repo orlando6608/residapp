@@ -72,17 +72,14 @@ public sealed class SqlPlatformCenterDirectory(SqlConnectionFactory connections)
         using var connection = await connections.OpenAsync(ct);
         await SqlPlatformCenterRepository.EnsureOperatorAsync(connection, null, access, ct);
         // Primero solo los identificadores (una agregación sobre los ámbitos) y después los datos de esas pocas cuentas: con una sola
-        // consulta, el optimizador recorría todas las cuentas con sus subconsultas (26 s con 120.000 cuentas).
-        var ids = (await connection.QueryAsync<Guid>(new CommandDefinition("""
+        // consulta, el optimizador recorría todas las cuentas con sus subconsultas (26 s con 120.000 cuentas). Van en una tabla temporal con
+        // clave y no en JSON: con un plan calculado cuando había pocas, el JSON se volvía a abrir por cada fila (28 s con 2.150 cuentas).
+        using var results = await connection.QueryMultipleAsync(new CommandDefinition($"""
+            CREATE TABLE #varios (cuenta_id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY);
+            INSERT INTO #varios (cuenta_id)
             SELECT cuenta_id FROM dbo.ambitos_perfil WHERE estado = 'ACTIVE' AND cuenta_id <> @ActorId
-             GROUP BY cuenta_id HAVING COUNT(DISTINCT centro_id) >= 2
-            """, new { ActorId = access.AccountId.Value }, cancellationToken: ct))).ToList();
-        if (ids.Count == 0)
-        {
-            return [];
-        }
+             GROUP BY cuenta_id HAVING COUNT(DISTINCT centro_id) >= 2;
 
-        var accounts = (await connection.QueryAsync<MultiCenterRow>(new CommandDefinition("""
             SELECT account.id AS AccountId, account.sujeto_externo AS Subject, account.nombre_visible AS DisplayName,
                    CAST(CASE WHEN account.estado = 'ACTIVE' THEN 1 ELSE 0 END AS BIT) AS Active,
                    CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.credenciales credential WHERE credential.cuenta_id = account.id
@@ -94,21 +91,17 @@ public sealed class SqlPlatformCenterDirectory(SqlConnectionFactory connections)
                      WHERE invitation.cuenta_id = account.id AND invitation.usada_en IS NULL AND invitation.anulada_en IS NULL
                        AND invitation.caduca_en <= @Now) AS ExpiredInvitationAt
               FROM dbo.cuentas account
-             WHERE account.id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@Ids))
-            """, new { Ids = SqlIdList.Json(ids), Now = now }, cancellationToken: ct)))
-            .OrderBy(account => account.DisplayName ?? account.Subject, StringComparer.CurrentCultureIgnoreCase).ToList();
-        if (accounts.Count == 0)
-        {
-            return [];
-        }
+             WHERE account.id IN (SELECT cuenta_id FROM #varios);
 
-        var scopes = (await connection.QueryAsync<(Guid AccountId, string Center, string Profile, string? ServiceTypeCode)>(new CommandDefinition($"""
             SELECT profile.cuenta_id AS AccountId, center.nombre_visible AS Center, profile.perfil_codigo AS Profile,
                    CASE WHEN center.codigo = N'PLATAFORMA' THEN NULL ELSE {CenterServiceCodes.ListSql} END AS ServiceTypeCode
               FROM dbo.ambitos_perfil profile JOIN dbo.centros center ON center.id = profile.centro_id
-             WHERE profile.estado = 'ACTIVE' AND profile.cuenta_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@Ids))
-             ORDER BY center.nombre_visible, profile.perfil_codigo
-            """, new { Ids = SqlIdList.Json(accounts.Select(account => account.AccountId)) }, cancellationToken: ct)))
+             WHERE profile.estado = 'ACTIVE' AND profile.cuenta_id IN (SELECT cuenta_id FROM #varios)
+             ORDER BY center.nombre_visible, profile.perfil_codigo;
+            """, new { ActorId = access.AccountId.Value, Now = now }, cancellationToken: ct));
+        var accounts = (await results.ReadAsync<MultiCenterRow>())
+            .OrderBy(account => account.DisplayName ?? account.Subject, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var scopes = (await results.ReadAsync<(Guid AccountId, string Center, string Profile, string? ServiceTypeCode)>())
             .GroupBy(scope => scope.AccountId)
             .ToDictionary(group => group.Key, group => (IReadOnlyList<PlatformAccountScope>)group.Select(scope => new PlatformAccountScope(
                 scope.Center, EnumCode.ParseCode<SystemProfile>(scope.Profile), CenterServiceCodes.Parse(scope.ServiceTypeCode))).ToList());

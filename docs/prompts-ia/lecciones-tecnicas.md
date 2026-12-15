@@ -54,6 +54,9 @@ Repite estos pasos antes de dar un bloque por cerrado:
   solicitudes de cita y otras listas que crecen con el uso dejaban de cargar. Partir en tandas de 2.000 no basta: SQL Server tarda segundos en preparar cada una (3,3 s medidos con 2.000, frente a 0,1 s
   con un solo parámetro). Una lista que crece con los datos va en JSON (`SqlIdList.Json`) con `IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@Lista))`; `IN @lista` queda para las acotadas.
   Ninguna prueba con pocos datos lo ve: la cubre `ListasGrandesTests`.
+- **Una lista en JSON puede volverse lentísima con un plan viejo (2026-12-15).** Con pocas filas, SQL Server puede elegir recorrer la tabla y abrir el `OPENJSON` una vez por cada fila; si conserva ese plan cuando la tabla
+  crece, 2.150 cuentas tardan 28 s en vez de 0,15 s. Se reproduce calculando el plan con pocas filas y `OPTION (KEEPFIXED PLAN)`. Si los identificadores salen de la propia base, mejor una tabla temporal con clave
+  primaria en el mismo lote (`SqlPlatformCenterDirectory.ListMultiCenterAccountsAsync`): 1,7 s en el mismo caso.
 - **El filtro por centro (RLS) se paga en cada fila y en cada consulta (2026-12-11).** Siete consultas que repetían el mismo recorrido de 30.000 episodios tardaban 6 s. Se lee una vez a una tabla temporal
   (`SELECT … INTO #…`) y las demás parten de ella, todo en un lote (`ProcessMilestoneQueries`, `SqlSupervisionDirectory`): 1,4 s. Con la cuenta `db_owner` de las pruebas el filtro no se aplica: para medirlo hay que activarlo.
 - **Una prueba que siembra mucho puede tumbar a otras (2026-12-11).** Fallaban pruebas distintas en cada pasada por tiempo de espera. Revocar 4.300 filas de `ambitos_perfil` de una vez tarda unos 26 s (su disparador crece con el

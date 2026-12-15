@@ -1,7 +1,5 @@
 -- Copia de lectura generada por tests/IntegrationTests/EsquemaVigenteTests.cs: no se edita a mano. La fuente de verdad son los scripts de database/scripts/.
 
-/* ---- 8. Crear una unidad en un centro con más de un servicio ---- */
-
 /* Repite lo que hace la aplicación al crear una unidad (código y nombre no repetidos, con el centro bloqueado), con su tipo, su línea ALTA con la petición del centro (referencia UNIDAD-0001…,
    consecutiva por centro) y su auditoría, sin unidad_id: no se concede a nadie (ADR 0020, punto 5) y así la Administración la ve en su auditoría (condición 5.2 del DPO). */
 CREATE PROCEDURE dbo.crear_unidad_plataforma
@@ -48,13 +46,14 @@ BEGIN
         THROW 51213, 'UNIT_SERVICE_TYPE_SINGLE_SERVICE', 1;
     IF NOT EXISTS (SELECT 1 FROM dbo.servicios_centro WITH (FORCESEEK) WHERE centro_id = @centro_id AND servicio_codigo = @tipo_codigo)
         THROW 51195, 'UNIT_SERVICE_TYPE_INVALID', 1;
-    IF EXISTS (SELECT 1 FROM dbo.unidades WITH (UPDLOCK, HOLDLOCK) WHERE centro_id = @centro_id AND codigo = @codigo)
+    -- Quien crea o cambia una unidad bloquea antes la fila de su centro (arriba): basta leer las de este centro, buscando por él. Con HOLDLOCK y sin índice se bloqueaban también las de otros.
+    IF EXISTS (SELECT 1 FROM dbo.unidades WITH (READCOMMITTEDLOCK, FORCESEEK (UX_units_center_code (centro_id, codigo))) WHERE centro_id = @centro_id AND codigo = @codigo)
         THROW 51210, 'UNIT_CODE_TAKEN', 1;
-    IF EXISTS (SELECT 1 FROM dbo.unidades WITH (UPDLOCK, HOLDLOCK) WHERE centro_id = @centro_id AND nombre_visible = @nombre)
+    IF EXISTS (SELECT 1 FROM dbo.unidades WITH (READCOMMITTEDLOCK, FORCESEEK (UX_units_center_id (centro_id))) WHERE centro_id = @centro_id AND nombre_visible = @nombre)
         THROW 51211, 'UNIT_NAME_TAKEN', 1;
 
-    SET @referencia = CONCAT(N'UNIDAD-', FORMAT(1 + (SELECT COUNT(*) FROM dbo.tipos_servicio_unidad WITH (READCOMMITTEDLOCK)
-                                                      WHERE centro_id = @centro_id AND referencia_solicitud LIKE N'UNIDAD-%'), 'D4'));
+    SET @referencia = CONCAT(N'UNIDAD-', FORMAT(1 + (SELECT COUNT(*) FROM dbo.tipos_servicio_unidad WITH (READCOMMITTEDLOCK, FORCESEEK (UX_tsu_referencia (centro_id)))
+                                                      WHERE centro_id = @centro_id AND referencia_solicitud IS NOT NULL AND referencia_solicitud LIKE N'UNIDAD-%'), 'D4'));
 
     INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
     VALUES (@unidad_id, @centro_id, @codigo, @nombre, 'ACTIVE', @ahora, @tipo_codigo);

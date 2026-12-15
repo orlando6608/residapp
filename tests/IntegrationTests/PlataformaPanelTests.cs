@@ -2,6 +2,7 @@ using Dapper;
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
+using ResidApp.Domain.Accounts;
 using ResidApp.Domain.Platform;
 using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
@@ -337,6 +338,43 @@ public class PlataformaPanelTests
         var listed = accounts.Single(a => a.AccountId.Value == shared.AccountId);
         Assert.NotNull(listed.ExpiredInvitationAt);
         Assert.Null(listed.LiveInvitationExpiresAt);
+    }
+
+    [Fact]
+    public async Task La_lista_de_cuentas_con_varios_centros_solo_lleva_perfiles_activos_de_centros_distintos_sin_la_propia_y_en_orden()
+    {
+        var op = await CreateOperatorAsync();
+        var one = await DayCenterFixture.CreateAsync(CenterServiceType.CentroDeDia);
+        var two = await DayCenterFixture.CreateAsync(CenterServiceType.Residencia);
+        // Dos centros y tres perfiles; suspendida, sigue en la lista para poder reactivarla.
+        var last = await AddAccountAsync(one.CenterId, "MEDICINA");
+        await AddScopeAsync(last.AccountId, Guid.NewGuid(), one.CenterId, "ENFERMERIA");
+        await AddScopeAsync(last.AccountId, Guid.NewGuid(), two.CenterId, "AUXILIAR");
+        var first = await AddAccountAsync(one.CenterId, "ENFERMERIA", suspended: true);
+        await AddScopeAsync(first.AccountId, Guid.NewGuid(), two.CenterId, "ENFERMERIA");
+        await ExecuteAsync("UPDATE dbo.cuentas SET nombre_visible = @name WHERE id = @AccountId", new { name = "Zoe (ficticia)", last.AccountId });
+        await ExecuteAsync("UPDATE dbo.cuentas SET nombre_visible = @name WHERE id = @AccountId", new { name = "ana (ficticia)", first.AccountId });
+        // Fuera: dos perfiles en un solo centro, el segundo centro revocado y la propia cuenta.
+        var sameCenter = await AddAccountAsync(one.CenterId, "MEDICINA");
+        await AddScopeAsync(sameCenter.AccountId, Guid.NewGuid(), one.CenterId, "ENFERMERIA");
+        var revoked = await AddAccountAsync(one.CenterId, "ENFERMERIA");
+        var revokedScope = Guid.NewGuid();
+        await AddScopeAsync(revoked.AccountId, revokedScope, two.CenterId, "ENFERMERIA");
+        await ExecuteAsync("UPDATE dbo.ambitos_perfil SET estado = 'REVOKED', revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @AccountId WHERE id = @revokedScope",
+            new { revoked.AccountId, revokedScope });
+        await AddScopeAsync(op.Access.AccountId.Value, Guid.NewGuid(), one.CenterId, "ADMINISTRACION");
+
+        var listed = (await new SqlPlatformCenterDirectory(TestDatabase.ConnectionFactory).ListMultiCenterAccountsAsync(op.Access, DateTime.UtcNow)).ToList();
+
+        var mine = new[] { first.AccountId, last.AccountId, sameCenter.AccountId, revoked.AccountId, op.Access.AccountId.Value };
+        Assert.Equal([first.AccountId, last.AccountId], listed.Select(a => a.AccountId.Value).Where(mine.Contains));
+        Assert.False(listed.Single(a => a.AccountId.Value == first.AccountId).Active);
+        var scopes = listed.Single(a => a.AccountId.Value == last.AccountId).Scopes;
+        Assert.Equal(3, scopes.Count);
+        // Por centro y, dentro de cada uno, por perfil; cada perfil con el servicio de su centro.
+        Assert.Equal(scopes.OrderBy(s => s.CenterName, StringComparer.CurrentCultureIgnoreCase).Select(s => s.CenterName), scopes.Select(s => s.CenterName));
+        Assert.Equal([SystemProfile.Enfermeria, SystemProfile.Medicina], scopes.Where(s => s.Profile != SystemProfile.Auxiliar).Select(s => s.Profile));
+        Assert.All(scopes, s => Assert.Equal(s.Profile == SystemProfile.Auxiliar ? CenterServiceType.Residencia : CenterServiceType.CentroDeDia, Assert.Single(s.Services!)));
     }
 
     [Fact]
