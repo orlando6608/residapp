@@ -97,7 +97,7 @@
       "pasos": [
         { "texto": "Abre al residente desde **Mis residentes**. Verás tres tarjetas: «Sin cambios», «Registrar cambio» y «No valorable».", "botones": ["Mis residentes"] },
         { "texto": "En la tarjeta **Sin cambios**, pulsa **Confirmar sin cambios**. No hay pantalla de confirmación: se guarda al pulsar.", "botones": ["Confirmar sin cambios"] },
-        { "texto": "Vuelves a **Mis residentes** con el aviso «Cierre registrado: sin cambios.» y el residente sale como «Cerrado hoy»." }
+        { "texto": "Vuelves a **Mis residentes** con el aviso «Cierre registrado: sin cambios.» dentro de la tarjeta de ese residente, que sale como «Cerrado hoy»." }
       ],
       "despues": [
         { "para": "Auxiliar", "texto": "«Sin cambios» confirma que la situación habitual se mantiene y **no genera ninguna tarea para Enfermería**. Queda registrado con la fecha y la hora que pone la aplicación." }
@@ -124,7 +124,7 @@
         { "texto": "Abre al residente desde **Mis residentes**.", "botones": ["Mis residentes"] },
         { "texto": "En la tarjeta **No valorable**, escribe el «Motivo».", "campos": ["Motivo"] },
         { "texto": "Pulsa **Marcar no valorable**.", "botones": ["Marcar no valorable"] },
-        { "texto": "Vuelves a **Mis residentes** con el aviso «Cierre registrado: día marcado como no valorable.»" }
+        { "texto": "Vuelves a **Mis residentes** con el aviso «Cierre registrado: día marcado como no valorable.» en la tarjeta del residente." }
       ],
       "despues": [
         { "para": "Auxiliar", "texto": "Queda registrado el cierre con tu motivo. **No valorable nunca equivale a estabilidad clínica**: dice que no se pudo valorar, no que todo esté bien." }
@@ -159,7 +159,7 @@
       ],
       "despues": [
         { "para": "Enfermería", "texto": "Le llega a la **Bandeja de cambios ordinarios** (la ficha «Cambios ordinarios» de su inicio). La fecha y la hora las pone la aplicación." },
-        { "para": "Auxiliar", "texto": "Vuelves a **Mis residentes** con «Cambio registrado: enviado a la bandeja ordinaria de Enfermería.» No ves lo que Enfermería haga después, y no puedes corregir ni anular lo enviado (ver AUX-08)." }
+        { "para": "Auxiliar", "texto": "Vuelves a **Mis residentes** con «Cambio registrado: enviado a la bandeja ordinaria de Enfermería.» en la tarjeta del residente. No ves lo que Enfermería haga después, y no puedes corregir ni anular lo enviado (ver AUX-08)." }
       ],
       "dudas": [
         { "p": "«Selecciona al menos un área con contenido o anota la temperatura.»", "r": "No has marcado ni escrito nada. Completa al menos un área o la temperatura." },
@@ -194,7 +194,7 @@
       ],
       "despues": [
         { "para": "Enfermería", "texto": "Le llega a la **Bandeja prioritaria** (la ficha «Bandeja prioritaria» de su inicio)." },
-        { "para": "Auxiliar", "texto": "Vuelves a **Mis residentes** con «Cambio registrado: enviado a la bandeja prioritaria de Enfermería.» No ves lo que pasa después ni puedes corregirlo (ver AUX-08)." }
+        { "para": "Auxiliar", "texto": "Vuelves a **Mis residentes** con «Cambio registrado: enviado a la bandeja prioritaria de Enfermería.» en la tarjeta del residente. No ves lo que pasa después ni puedes corregirlo (ver AUX-08)." }
       ],
       "dudas": [
         { "p": "«Elige el motivo prioritario.»", "r": "Has marcado «Prioritario» sin elegir motivo. Elige uno de los seis." },

@@ -71,6 +71,8 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
         {
             return await NotSavedNoticeAsync(operacionId, ct);
         }
+        // El aviso, en la tarjeta de este residente (Index.cshtml).
+        TempData["Fila"] = residenteId.ToString("N");
         if (await NoticeConflictAsync(result.Error, operacionId, ct))
         {
             return RedirectToAction(nameof(Index));
@@ -109,6 +111,7 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
         {
             return await NotSavedNoticeAsync(form.OperacionId, ct);
         }
+        TempData["Fila"] = form.ResidenteId.ToString("N");
         if (await NoticeConflictAsync(result.Error, form.OperacionId, ct))
         {
             return RedirectToAction(nameof(Index));
@@ -213,6 +216,7 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
         {
             return await NotSavedNoticeAsync(form.OperacionId, ct);
         }
+        TempData["Fila"] = form.ResidenteId.ToString("N");
         if (await NoticeConflictAsync(result.Error, form.OperacionId, ct))
         {
             return RedirectToAction(nameof(Index));

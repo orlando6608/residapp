@@ -3487,6 +3487,45 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             "SELECT temperatura_celsius FROM dbo.cierres_cotidianos_residente WHERE residente_id = @resident", new { resident }));
     }
 
+    [Theory]
+    [InlineData("SinCambios", "Cierre registrado: sin cambios.")]
+    [InlineData("NoValorable", "Cierre registrado: día marcado como no valorable.")]
+    [InlineData("Cambio", "Cambio registrado: enviado a la bandeja ordinaria de Enfermería.")]
+    public async Task Auxiliar_TrasUnCierre_ElAvisoSaleEnLaTarjetaDeEseResidente_GuardadoORechazado(string accion, string message)
+    {
+        // La lista ocupa varias pantallas de móvil: el aviso va en la tarjeta del residente y recibe el foco (site.js), para no tener que bajar otra
+        // vez desde arriba. Un cierre rechazado (residente suspendido) sale en el mismo sitio, y al volver a entrar no se repite.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var first = await CreateResidentAsync(admin, seed, "A Primera Tarjeta Funcional");
+        var closed = await CreateResidentAsync(admin, seed, "B Segunda Tarjeta Funcional");
+        var last = await CreateResidentAsync(admin, seed, "C Tercera Tarjeta Funcional");
+        var auxiliar = await LoginAsync(await GrantAuxiliarAsync(seed, first, closed, last));
+        async Task<string> SendAsync((string Url, Dictionary<string, string> Fields) form) =>
+            WebUtility.HtmlDecode(await (await auxiliar.PostAsync(form.Url, new FormUrlEncodedContent(form.Fields))).Content.ReadAsStringAsync());
+
+        var saved = await SendAsync(await CierreDelAuxiliarAsync(auxiliar, accion, closed));
+        var openForm = await CierreDelAuxiliarAsync(auxiliar, accion, closed);
+        var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={closed}");
+        (await admin.PostAsync("/Administracion/Suspender", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(suspendPage, "__RequestVerificationToken"),
+            ["Form.ResidenteId"] = closed, ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"),
+        }))).EnsureSuccessStatusCode();
+        var rejected = await SendAsync(openForm);
+        var reopened = await auxiliar.GetStringAsync("/Auxiliar");
+
+        foreach (var (list, role) in new[] { (saved, "status"), (rejected, "alert") })
+        {
+            Assert.Single(Regex.Matches(list, $"role=\"{role}\" tabindex=\"-1\" data-foco-aviso"));
+            Assert.InRange(list.IndexOf("data-foco-aviso", StringComparison.Ordinal),
+                list.IndexOf($"residenteId={first}", StringComparison.Ordinal), list.IndexOf($"residenteId={closed}", StringComparison.Ordinal));
+        }
+        Assert.Single(Regex.Matches(saved, Regex.Escape(message)));
+        Assert.DoesNotContain(message, rejected);
+        Assert.DoesNotContain("data-foco-aviso", reopened);
+    }
+
     [Fact]
     public async Task Auxiliar_RegistraSinCambiosYUnCambioConOpciones_ConLaAppEntera()
     {

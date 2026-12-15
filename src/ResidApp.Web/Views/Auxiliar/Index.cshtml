@@ -20,13 +20,24 @@
     }
 </p>
 
-@if (TempData["Mensaje"] is string mensaje)
-{
-    <div class="alert alert-success" role="status">@mensaje</div>
+@* El resultado de un cierre sale en la tarjeta de ese residente, para no tener que volver a bajar por la lista; cualquier otro, aquí arriba.
+   En los dos sitios se lleva el foco al aviso (site.js). *@
+@{
+    var mensaje = TempData["Mensaje"] as string;
+    var error = TempData["Error"] as string;
+    var filaCerrada = TempData["Fila"] as string;
+    if (!Model.Any(r => r.ResidentId.Value.ToString("N") == filaCerrada))
+    {
+        filaCerrada = null;
+    }
 }
-@if (TempData["Error"] is string error)
+@if (filaCerrada is null && mensaje is not null)
 {
-    <div class="alert alert-danger" role="alert">@error</div>
+    <div class="alert alert-success" role="status" tabindex="-1" data-foco-aviso>@mensaje</div>
+}
+@if (filaCerrada is null && error is not null)
+{
+    <div class="alert alert-danger" role="alert" tabindex="-1" data-foco-aviso>@error</div>
 }
 
 @if (ViewData.ModelState.IsValid && Model.Count == 0)
@@ -41,6 +52,10 @@ else
             <div class="col-12 col-md-6 col-lg-4">
                 @* La tarjeta entera abre el registro cotidiano: el enlace del nombre se estira sobre ella (guía, 2.B). *@
                 <div class="card h-100 border-start border-4 @(resident.TieneBasalVigente ? "border-success" : "border-warning")">
+                    @if (resident.ResidentId.Value.ToString("N") == filaCerrada && (error ?? mensaje) is { } aviso)
+                    {
+                        <div class="alert @(error is null ? "alert-success" : "alert-danger") py-2 m-2 mb-0" role="@(error is null ? "status" : "alert")" tabindex="-1" data-foco-aviso>@aviso<span class="visually-hidden"> (@resident.DisplayName)</span></div>
+                    }
                     <div class="card-body d-flex align-items-center gap-3">
                         <partial name="_FotoResidente" model="new ResidentPhotoViewModel(resident.ResidentId.Value, resident.DisplayName, resident.PhotoUpdatedAt)" />
                         <div class="flex-grow-1">
