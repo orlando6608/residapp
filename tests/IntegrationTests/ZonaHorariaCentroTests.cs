@@ -264,6 +264,39 @@ public class ZonaHorariaCentroTests
     }
 
     [Fact]
+    public async Task Cambiar_la_zona_de_varios_centros_a_la_vez_no_se_estorba()
+    {
+        // TR_zc_valid buscaba la fila anterior recorriendo la tabla y esperaba a la de otro centro: error 1205. Solo se ve con pocas filas, es decir, en una base recién creada.
+        var op = await CreateOperatorAsync();
+        var centers = new List<CenterId>();
+        for (var i = 0; i < 8; i++)
+        {
+            centers.Add((await SeedFixture.CreateProfileAsync(SystemProfile.Administracion)).CenterId);
+        }
+
+        var results = await Task.WhenAll(centers.Select(center => Task.Run(async () =>
+        {
+            var errors = new List<string>();
+            foreach (var zone in new[] { Canarias, Madrid, Canarias, Madrid, Canarias })
+            {
+                var result = await BuildPlatform(op.ExternalSubject).ChangeCenterTimeZoneAsync(Change(op, center, zone, CenterTimeZoneChangeReason.ErrorDeAlta));
+                if (!result.Ok)
+                {
+                    errors.Add($"{zone}: {result.Error!.Message}");
+                }
+            }
+
+            return errors;
+        })));
+
+        Assert.Empty(results.SelectMany(errors => errors));
+        foreach (var center in centers)
+        {
+            Assert.Equal(6, await CountAsync("SELECT COUNT(*) FROM dbo.zonas_centro WHERE centro_id = @center", new { center = center.Value }));
+        }
+    }
+
+    [Fact]
     public async Task Si_lo_afectado_ha_cambiado_desde_que_se_vio_no_se_cambia_nada_y_se_pide_confirmar_otra_vez()
     {
         var op = await CreateOperatorAsync();
@@ -327,6 +360,26 @@ public class ZonaHorariaCentroTests
             VALUES (NEWID(), @center, 1, 'Europe/Madrid', 'ALTA', 0, 0, @actor, 'PLATAFORMA', SYSUTCDATETIME())
             """, new { center = PlatformCenter.Id, actor = op.AccountId.Value }));
         Assert.Contains("CENTER_TIMEZONE_CENTER_INVALID", trigger.Message);
+    }
+
+    [Fact]
+    public async Task La_base_de_datos_rechaza_una_fila_sin_la_anterior_o_con_su_misma_zona_y_acepta_las_que_se_siguen_en_una_sola_sentencia()
+    {
+        var op = await CreateOperatorAsync();
+        var center = (await SeedFixture.CreateProfileAsync(SystemProfile.Administracion)).CenterId.Value;
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        Task InsertAsync(params (int Number, string Zone)[] rows) => connection.ExecuteAsync($"""
+            INSERT INTO dbo.zonas_centro (id, centro_id, numero, zona_codigo, motivo_codigo, franjas_afectadas, citas_afectadas, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+            VALUES {string.Join(", ", rows.Select(row => $"(NEWID(), @center, {row.Number}, '{row.Zone}', '{(row.Number == 1 ? "ALTA" : "ERROR_DE_ALTA")}', 0, 0, @actor, 'PLATAFORMA', SYSUTCDATETIME())"))}
+            """, new { center, actor = op.AccountId.Value });
+
+        await InsertAsync((1, Madrid), (2, Canarias));
+        var gap = await Assert.ThrowsAsync<SqlException>(() => InsertAsync((4, Madrid)));
+        var sameZone = await Assert.ThrowsAsync<SqlException>(() => InsertAsync((3, Canarias)));
+
+        Assert.Contains("CENTER_TIMEZONE_SEQUENCE_INVALID", gap.Message);
+        Assert.Contains("CENTER_TIMEZONE_SEQUENCE_INVALID", sameZone.Message);
+        Assert.Equal(2, await CountAsync("SELECT COUNT(*) FROM dbo.zonas_centro WHERE centro_id = @center", new { center }));
     }
 
     [Fact]

@@ -36,6 +36,10 @@ Igual que `modulos_centro`: **sin decidir** (`0098`, línea 15; `antes-de-datos-
 3. La zona la declara el centro al contratar (pregunta C del estudio); Plataforma solo la ejecuta (art. 28.3.a). Que conste en el alta.
 4. Una zona nueva fuera de España no se añade sin su propio estudio (ya en el apartado 18).
 
+## Cambios posteriores
+
+- **Script `0134` (2026-12-15):** cambia solo cómo busca el disparador la fila anterior del mismo centro, para que dos centros no se bloqueen entre sí. Mismas reglas, mismos permisos, ningún dato nuevo. Sin objeciones del agente `dpo-residapp`.
+
 ## Qué debe validar una persona
 
 1. Plazo de conservación de `zonas_centro` (decisión, con el de `modulos_centro`).
