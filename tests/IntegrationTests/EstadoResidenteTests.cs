@@ -136,6 +136,55 @@ public class EstadoResidenteTests
         Assert.Equal("INACTIVE", await QueryAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @id", new { id = resident.Value }));
     }
 
+    // La pantalla solo enseña las camas de la unidad elegida, pero es el navegador quien las filtra: el que decide es el servidor.
+    [Fact]
+    public async Task Reactivar_ConHabitacionOPlazaDeOtraUnidad_SeRechazaSinEscribirNada_YConUnaDeLaSuyaVuelveAElla()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var otherUnit = await AdministracionResidentesTests.AddUnitAsync(admin.CenterId);
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                VALUES (NEWID(), @ProfileScopeId, @CenterId, @UnitId, SYSUTCDATETIME(), @AccountId)
+                """, new { admin.ProfileScopeId, CenterId = admin.CenterId.Value, UnitId = otherUnit.Value, AccountId = admin.AccountId.Value });
+        }
+        // Antes de crear las camas: con alguna libre, el alta obliga a elegirla.
+        var resident = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Reactivación Cama");
+        var estructura = AdministracionResidentesTests.BuildEstructura(admin.ExternalSubject);
+        async Task<(Guid RoomId, Guid PlaceId)> RoomWithPlaceAsync(UnitId unitId)
+        {
+            var roomId = (await estructura.CreateRoomAsync(new CreateRoomCommand(admin.ProfileScopeId, admin.CenterId, Guid.NewGuid(), unitId, "Habitación 1"))).Value;
+            return (roomId, (await estructura.CreatePlaceAsync(new CreatePlaceCommand(admin.ProfileScopeId, admin.CenterId, Guid.NewGuid(), roomId, "Cama A"))).Value);
+        }
+        var own = await RoomWithPlaceAsync(admin.UnitId);
+        var foreign = await RoomWithPlaceAsync(otherUnit);
+        var service = Build(admin.ExternalSubject);
+        Assert.True((await service.DischargeAsync(Discharge(admin, resident))).Ok);
+        Task<ApplicationResult<bool>> ReactivateAsync(Guid? roomId, Guid? placeId) => service.ReactivateAsync(new ReactivateResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, resident, Guid.NewGuid(), admin.UnitId, roomId, placeId));
+
+        var foreignPlace = await ReactivateAsync(null, foreign.PlaceId);
+        var foreignRoom = await ReactivateAsync(foreign.RoomId, null);
+
+        Assert.Equal(ApplicationFailureCode.InvalidInput, foreignPlace.Error!.Code);
+        Assert.Equal(ApplicationFailureCode.InvalidInput, foreignRoom.Error!.Code);
+        Assert.Equal("INACTIVE", await QueryAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @id", new { id = resident.Value }));
+        Assert.Equal(1, await QueryAsync<int>("SELECT COUNT(*) FROM dbo.episodios_residente_centro WHERE residente_id = @id", new { id = resident.Value }));
+        Assert.Equal(0, await QueryAsync<int>(
+            "SELECT COUNT(*) FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @id AND vigente_hasta IS NULL", new { id = resident.Value }));
+        Assert.Equal(0, await QueryAsync<int>(
+            "SELECT COUNT(*) FROM dbo.bajas_residente WHERE residente_id = @id AND reactivada_en IS NOT NULL", new { id = resident.Value }));
+
+        var back = await ReactivateAsync(null, own.PlaceId);
+
+        Assert.True(back.Ok, back.Error?.Message);
+        Assert.Equal(1, await QueryAsync<int>("""
+            SELECT COUNT(*) FROM dbo.intervalos_ubicacion_residente
+             WHERE residente_id = @id AND vigente_hasta IS NULL AND unidad_id = @unit AND habitacion_id = @RoomId AND plaza_id = @PlaceId
+            """, new { id = resident.Value, unit = admin.UnitId.Value, own.RoomId, own.PlaceId }));
+    }
+
     // Reactivar en otra unidad dejaba el episodio donde nadie de la nueva lo veía, o un basal a medias que impedía empezar otro (Orlando, 2026-12-03).
     [Theory]
     [InlineData(false)]

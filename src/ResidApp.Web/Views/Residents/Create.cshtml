@@ -81,12 +81,12 @@
             {
                 <div class="mb-3">
                     <label asp-for="Ubicacion" class="form-label"></label>
-                    <select asp-for="Ubicacion" class="form-select form-select-lg" aria-describedby="ayuda-ubicacion">
+                    <select asp-for="Ubicacion" class="form-select form-select-lg" data-ubicaciones-de="UnidadId" aria-describedby="ayuda-ubicacion">
                         <option value="">Elige la cama…</option>
                         <option value="@CreateResidentFormModel.PendingLocation">Pendiente de asignar</option>
-                        @foreach (var unitGroup in locations.GroupBy(l => l.UnitName))
+                        @foreach (var unitGroup in locations.GroupBy(l => new { l.UnitId, l.UnitName }))
                         {
-                            <optgroup label="@unitGroup.Key">
+                            <optgroup label="@unitGroup.Key.UnitName" data-unidad="@unitGroup.Key.UnitId.Value">
                                 @foreach (var option in unitGroup)
                                 {
                                     @if (option.PlaceId is { } placeId)
@@ -105,6 +105,7 @@
                         Si la unidad tiene camas libres, elige una o «Pendiente de asignar»; si no tiene, puedes dejarlo así. Debe ser de la unidad que
                         elijas arriba; las camas ocupadas no se ofrecen. Para cambiar después de habitación o cama, usa «Trasladar» en la ficha del residente.
                     </div>
+                    <div class="form-text fw-semibold" role="status" data-aviso-ubicacion></div>
                     <span asp-validation-for="Ubicacion" class="text-danger"></span>
                 </div>
             }
@@ -206,4 +207,5 @@
 
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script src="~/js/ubicaciones.js" asp-append-version="true"></script>
 }

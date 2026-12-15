@@ -72,11 +72,11 @@
                 {
                     <div class="mb-3">
                         <label asp-for="Form.Ubicacion" class="form-label"></label>
-                        <select asp-for="Form.Ubicacion" class="form-select form-select-lg" aria-describedby="ayuda-ubicacion">
+                        <select asp-for="Form.Ubicacion" class="form-select form-select-lg" data-ubicaciones-de="Form_UnidadDestinoId" aria-describedby="ayuda-ubicacion">
                             <option value="">Sin habitación ni plaza</option>
-                            @foreach (var unitGroup in Model.Locations.GroupBy(l => l.UnitName))
+                            @foreach (var unitGroup in Model.Locations.GroupBy(l => new { l.UnitId, l.UnitName }))
                             {
-                                <optgroup label="@unitGroup.Key">
+                                <optgroup label="@unitGroup.Key.UnitName" data-unidad="@unitGroup.Key.UnitId.Value">
                                     @foreach (var option in unitGroup)
                                     {
                                         @if (option.PlaceId is { } placeId)
@@ -94,6 +94,7 @@
                         <div id="ayuda-ubicacion" class="form-text">
                             Opcional. Debe ser de la unidad de destino; las plazas ocupadas no se ofrecen.
                         </div>
+                        <div class="form-text fw-semibold" role="status" data-aviso-ubicacion></div>
                         <span asp-validation-for="Form.Ubicacion" class="text-danger"></span>
                     </div>
                 }
