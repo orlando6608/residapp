@@ -199,8 +199,11 @@ public class ListasGrandesTests
         Assert.Empty(offered);
     }
 
-    /// <summary>La lista de Plataforma es de todos los centros: al acabar se revocan los perfiles sembrados para no dejarla así al resto de pruebas.</summary>
+    /// <summary>La lista de Plataforma es de todos los centros: al acabar se revocan los perfiles sembrados para no dejarla así al resto de pruebas.
+    /// Va con las de concurrencia, que la CI ejecuta después y aparte: en paralelo con las demás, sembrar y revocar miles de perfiles provocaba
+    /// interbloqueos (1205) en pruebas ajenas.</summary>
     [Fact]
+    [Trait("Categoria", "Concurrencia")]
     public async Task CuentasConVariosCentros_ConMasDe2100_SeLeenTodasConSusPerfiles()
     {
         var first = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
