@@ -32,6 +32,10 @@ Opciones: `--base http://localhost:5203` (otra dirección, por ejemplo Azure dev
 Tarda medio minuto. Al terminar dice cuántas páginas y fichas tiene cada PDF y **sale con error (código 1) si alguna ficha
 empieza en una página y acaba en otra**: la regla de la Guía es que ninguna ficha se parte.
 
+La ficha que no cabe en una página sale con la letra algo más pequeña, lo justo para que quepa y nunca por debajo de 8,5 puntos (el
+texto normal va a 10). La herramienta dice cuáles ha encogido. Si una no cabe ni así, sale partida: hay que acortar su texto o dividirla
+en dos. Esto solo lo hace la herramienta; al imprimir desde el navegador, una ficha larga puede partirse.
+
 ## Cómo calcula los números de página
 
 Los números de página de un índice no se pueden saber antes de imprimir. El guion renderiza el PDF, lee su texto con `pdfjs-dist`,
