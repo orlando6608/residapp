@@ -84,6 +84,20 @@ else
                                 <a asp-action="Episodio" asp-route-eventoId="@item.EventId" class="stretched-link text-body text-decoration-none">@item.ResidentDisplayName</a>
                             }
                         </h2>
+                        @if (!item.Closed && (item.ResidentSuspended || item.ResidentDischarged))
+                        {
+                            @* Como en «Pendientes»; de un episodio ya cerrado no se marca: la situación de hoy no dice nada de aquella derivación. *@
+                            <p class="mb-1">
+                                @if (item.ResidentSuspended)
+                                {
+                                    <span class="badge text-bg-warning">Residente suspendido</span>
+                                }
+                                @if (item.ResidentDischarged)
+                                {
+                                    <span class="badge text-bg-warning">Residente de baja</span>
+                                }
+                            </p>
+                        }
                         <p class="text-body-secondary small mb-1">@item.UnitName</p>
                         <dl class="row small mb-0">
                             <dt class="col-5 fw-normal text-body-secondary">Protocolo urgente</dt>
@@ -142,7 +156,22 @@ else
                 @foreach (var item in Model.Referrals)
                 {
                     <tr>
-                        <td>@item.ResidentDisplayName</td>
+                        <td>
+                            @item.ResidentDisplayName
+                            @if (!item.Closed && (item.ResidentSuspended || item.ResidentDischarged))
+                            {
+                                <div>
+                                    @if (item.ResidentSuspended)
+                                    {
+                                        <span class="badge text-bg-warning">Residente suspendido</span>
+                                    }
+                                    @if (item.ResidentDischarged)
+                                    {
+                                        <span class="badge text-bg-warning">Residente de baja</span>
+                                    }
+                                </div>
+                            }
+                        </td>
                         <td>@item.UnitName</td>
                         <td>
                             Activado el @CenterTime.Local(item.ProtocolActivatedAt).ToString("g") (@ElapsedTimeDisplay.Since(item.ProtocolActivatedAt))

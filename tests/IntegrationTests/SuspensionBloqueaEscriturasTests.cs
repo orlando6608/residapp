@@ -7,6 +7,7 @@ using ResidApp.Domain.Baseline;
 using ResidApp.Domain.Accounts;
 using ResidApp.Domain.Baseline.Answers;
 using ResidApp.Domain.Baseline.Catalogs;
+using ResidApp.Domain.Enfermeria;
 using ResidApp.Domain.Residents;
 using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
@@ -28,7 +29,10 @@ public class SuspensionBloqueaEscriturasTests
     [InlineData("corregir valoración de Enfermería")]
     [InlineData("rectificar")]
     [InlineData("corregir valoración médica")]
+    [InlineData("rectificar valoración médica")]
     [InlineData("leer indicación")]
+    [InlineData("indicación realizada")]
+    [InlineData("indicación no realizada")]
     public async Task Con_el_residente_suspendido_no_se_guarda_y_al_reanudar_si(string operation)
     {
         var (enfermera, _, eventId) = await SeedOwnEventAsync();
@@ -36,7 +40,7 @@ public class SuspensionBloqueaEscriturasTests
         SeededProfile? medica = null;
         Guid indication = Guid.Empty;
         var indicationRevision = 0;
-        if (operation is "corregir valoración médica" or "leer indicación")
+        if (operation is "corregir valoración médica" or "rectificar valoración médica" or "leer indicación" or "indicación realizada" or "indicación no realizada")
         {
             medica = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, enfermera.CenterId, enfermera.UnitId);
             Assert.True((await BuildService(enfermera.ExternalSubject).EscalateClinicalEventAsync(EscalateCommand(enfermera, eventId, revision))).Ok);
@@ -45,6 +49,13 @@ public class SuspensionBloqueaEscriturasTests
                 .RegisterMedicalIndicationAsync(MedicinaApplicationServiceTests.Indication(medica, eventId, medical))).Ok);
             var registered = (await DetailAsync(enfermera, eventId)).Medical.Indications.Single();
             (indication, indicationRevision) = (registered.Id, registered.Revision);
+            if (operation is "indicación realizada" or "indicación no realizada")
+            {
+                var read = await BuildService(enfermera.ExternalSubject).RecordIndicationProgressAsync(new RecordIndicationProgressCommand(
+                    enfermera.ProfileScopeId, enfermera.CenterId, eventId, indication, indicationRevision));
+                Assert.True(read.Ok, read.Error?.Message);
+                indicationRevision = (await DetailAsync(enfermera, eventId)).Medical.Indications.Single().Revision;
+            }
         }
         else
         {
@@ -69,6 +80,12 @@ public class SuspensionBloqueaEscriturasTests
                 new CorrectMedicalAssessmentCommand(medica.ProfileScopeId, medica.CenterId, eventId, 0, "Exploración anotada en el lado equivocado.",
                     "Crepitantes en base izquierda.", "Posible infección respiratoria.", "Se solicita radiografía.",
                     null, null, null, 96, null, 91, null, null, null, null, null, null))),
+            "rectificar valoración médica" => Ok(MedicinaApplicationServiceTests.BuildMedicina(medica!.ExternalSubject, TimeSpan.Zero).RectifyAssessmentAsync(
+                new RectifyAssessmentCommand(medica.ProfileScopeId, medica.CenterId, eventId, 0, "La crepitación era en la base izquierda.", "Lado equivocado.",
+                    SystemProfile.Medicina))),
+            "indicación realizada" or "indicación no realizada" => Ok(BuildService(enfermera.ExternalSubject).RecordIndicationProgressAsync(
+                new RecordIndicationProgressCommand(enfermera.ProfileScopeId, enfermera.CenterId, eventId, indication, indicationRevision,
+                    operation == "indicación realizada", operation == "indicación realizada" ? null : "No hay material."))),
             _ => Ok(BuildService(enfermera.ExternalSubject).RecordIndicationProgressAsync(new RecordIndicationProgressCommand(
                 enfermera.ProfileScopeId, enfermera.CenterId, eventId, indication, indicationRevision))),
         };
@@ -80,6 +97,58 @@ public class SuspensionBloqueaEscriturasTests
         Assert.True((await status.ResumeAsync(admin.ProfileScopeId, admin.CenterId, resident)).Ok);
         var afterResuming = await Attempt();
         Assert.True(afterResuming.Ok, $"«{operation}» no se admite ni al reanudar: {afterResuming.Error?.Message}");
+    }
+
+    /// <summary>El recorrido urgente entero: con el residente suspendido no avanza ningún paso y, al reanudar, cada uno se guarda.</summary>
+    [Theory]
+    [InlineData("activar")]
+    [InlineData("anotar")]
+    [InlineData("firmar el informe")]
+    [InlineData("anotar la llamada")]
+    public async Task Con_el_residente_suspendido_no_avanza_el_recorrido_urgente_y_al_reanudar_si(string step)
+    {
+        var (nurse, _, eventId) = await SeedOwnEventAsync();
+        var service = BuildService(nurse.ExternalSubject);
+        var revision = await StartAndSaveAsync(nurse, eventId);
+        if (step != "activar")
+        {
+            revision = await DoneAsync(service.ActivateUrgentProtocolAsync(ActivateCommand(nurse, eventId, revision)));
+        }
+
+        if (step == "anotar la llamada")
+        {
+            revision = await DoneAsync(service.SignReferralReportAsync(SignCommand(nurse, eventId, revision, Guid.NewGuid())));
+        }
+
+        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, nurse.CenterId, nurse.UnitId);
+        var resident = (await DetailAsync(nurse, eventId)).ResidentId;
+        var status = EstadoResidenteTests.Build(admin.ExternalSubject);
+        Assert.True((await status.SuspendAsync(new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, resident, Guid.NewGuid(), null))).Ok);
+        var operation = Guid.NewGuid();
+        Task<ApplicationResult<int>> Attempt() => step switch
+        {
+            "activar" => service.ActivateUrgentProtocolAsync(ActivateCommand(nurse, eventId, revision)),
+            "anotar" => service.RecordUrgentProtocolEntryAsync(new RecordUrgentProtocolEntryCommand(
+                nurse.ProfileScopeId, nurse.CenterId, eventId, revision, UrgentProtocolEntryType.Actuacion, "Oxígeno a 2 litros.")),
+            "firmar el informe" => service.SignReferralReportAsync(SignCommand(nurse, eventId, revision, operation)),
+            _ => service.RecordFamilyCallAttemptAsync(CallCommand(nurse, eventId, revision)),
+        };
+        var before = await DetailAsync(nurse, eventId);
+
+        var whileSuspended = await Attempt();
+
+        Assert.Equal(ApplicationResultRunner.ResidentSuspendedMessage, whileSuspended.Error?.Message);
+        var after = await DetailAsync(nurse, eventId);
+        Assert.Equal((before.Status, before.Revision), (after.Status, after.Revision));
+        Assert.True((await status.ResumeAsync(admin.ProfileScopeId, admin.CenterId, resident)).Ok);
+        await DoneAsync(Attempt());
+    }
+
+    private static async Task<int> DoneAsync(Task<ApplicationResult<int>> operation)
+    {
+        var result = await operation;
+        Assert.True(result.Ok, result.Error?.Message);
+        return result.Value;
     }
 
     [Fact]

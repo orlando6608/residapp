@@ -1148,6 +1148,47 @@ public class TipoServicioCentroTests
         Assert.Equal("RESIDENCIA|1|1|ALTA_CENTRO|PLATAFORMA", await ServiceLinesAsync(center.CenterId));
     }
 
+    [Theory]
+    [InlineData("UPDATE dbo.cuentas SET estado = 'SUSPENDED' WHERE id = @account")]
+    [InlineData("UPDATE dbo.ambitos_perfil SET estado = 'REVOKED', revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @account WHERE id = @scope")]
+    public async Task El_servicio_inicial_no_lo_fija_una_cuenta_de_Plataforma_suspendida_ni_con_el_ambito_revocado(string change)
+    {
+        var op = await CreateOperatorAsync();
+        var center = await CreateCenterAsync(op, BuildPlatform(op), CenterServiceType.Residencia);
+        using (var owner = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            Assert.Equal(1, await owner.ExecuteAsync(change, new { account = op.AccountId.Value, scope = op.ProfileScopeId }));
+        }
+
+        using var connection = await OpenAsAppUserAsync(ScopeOf(op));
+        var error = await Assert.ThrowsAsync<SqlException>(() => connection.ExecuteAsync(
+            "EXEC dbo.fijar_servicio_inicial_centro @centerId, 'CENTRO_DE_DIA', @accountId", new { centerId = center.CenterId, accountId = op.AccountId.Value }));
+
+        Assert.Equal("CENTER_SERVICE_TYPE_FORBIDDEN", error.Message);
+        Assert.Equal("RESIDENCIA|1|1|ALTA_CENTRO|PLATAFORMA", await ServiceLinesAsync(center.CenterId));
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Varias_altas_de_centros_distintos_a_la_vez_dejan_a_cada_uno_con_su_servicio()
+    {
+        var op = await CreateOperatorAsync();
+        var service = BuildPlatform(op);
+
+        // Ocho a la vez, para que se solapen de verdad: con dos, una puede acabar antes de que empiece la otra.
+        var centers = await Task.WhenAll(Enumerable.Range(0, 8).Select(async i =>
+        {
+            var type = i % 2 == 0 ? CenterServiceType.Residencia : CenterServiceType.CentroDeDia;
+            return (Type: type.ToCode(), Center: await Task.Run(() => CreateCenterAsync(op, service, type)));
+        }));
+
+        foreach (var (type, center) in centers)
+        {
+            Assert.Equal($"{type}|1|1|ALTA_CENTRO|PLATAFORMA", await ServiceLinesAsync(center.CenterId));
+            Assert.Equal($"{type}:1|{type}|ALTA|PLATAFORMA", await UnitTypesAsync(center.CenterId));
+        }
+    }
+
     [Fact]
     public async Task Pasar_a_Centro_de_Dia_se_rechaza_con_habitaciones_activas_y_se_permite_con_ellas_desactivadas()
     {

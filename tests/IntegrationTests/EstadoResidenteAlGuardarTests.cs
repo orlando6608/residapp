@@ -6,6 +6,7 @@ using ResidApp.Domain.Accounts;
 using ResidApp.Domain.Auxiliar;
 using ResidApp.Domain.Baseline;
 using ResidApp.Domain.Baseline.Catalogs;
+using ResidApp.Domain.Enfermeria;
 using ResidApp.Domain.Residents;
 using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
@@ -399,6 +400,77 @@ public class EstadoResidenteAlGuardarTests
         await AssertRejectedAsync(() => new SqlDailyClosureRepository(TestDatabase.ConnectionFactory).RegisterChangeAsync(input));
 
         Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.cierres_cotidianos_residente WHERE residente_id = @ResidentId", seed));
+    }
+
+    [Theory]
+    // Se deja así por decisión de Orlando (2026-12-12): la valoración es de quien la firmó. Falta que CJ lo confirme (confirmaciones-rapidas-cj, 1.3).
+    [InlineData(SystemProfile.Enfermeria, "traslado", false)]
+    [InlineData(SystemProfile.Enfermeria, "traslado", true)]
+    [InlineData(SystemProfile.Enfermeria, "baja", false)]
+    [InlineData(SystemProfile.Enfermeria, "baja", true)]
+    [InlineData(SystemProfile.Medicina, "traslado", false)]
+    [InlineData(SystemProfile.Medicina, "traslado", true)]
+    [InlineData(SystemProfile.Medicina, "baja", false)]
+    [InlineData(SystemProfile.Medicina, "baja", true)]
+    public async Task Una_valoracion_de_antes_del_traslado_o_de_la_baja_la_corrige_o_rectifica_quien_la_firmo(SystemProfile profile, string change, bool rectify)
+    {
+        var seed = await SeedAsync();
+        var nurse = seed.Nurse;
+        var doctor = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, nurse.CenterId, nurse.UnitId);
+        var registered = await RegisterAsync(EventInput(seed));
+        Assert.True(registered.Ok, registered.Error?.Message);
+        var eventId = registered.Value!.EventId;
+        var nursing = EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject);
+        var revision = await EnfermeriaApplicationServiceTests.StartAndSaveAsync(nurse, eventId);
+        ApplicationResult<int> closed;
+        if (profile == SystemProfile.Medicina)
+        {
+            Assert.True((await nursing.EscalateClinicalEventAsync(EnfermeriaApplicationServiceTests.EscalateCommand(nurse, eventId, revision))).Ok);
+            closed = await MedicinaApplicationServiceTests.BuildMedicina(doctor.ExternalSubject).CloseMedicalEventAsync(new CloseMedicalEventCommand(
+                doctor.ProfileScopeId, doctor.CenterId, eventId, await MedicinaApplicationServiceTests.StartAndSaveMedicalAsync(doctor, eventId), Guid.NewGuid(),
+                FamilyCommunicationDecision.NoComunicar, null, null));
+        }
+        else
+        {
+            closed = await nursing.CloseClinicalEventAsync(EnfermeriaApplicationServiceTests.CloseCommand(nurse, eventId, revision, Guid.NewGuid()));
+        }
+
+        Assert.True(closed.Ok, closed.Error?.Message);
+        if (change == "traslado")
+        {
+            await TransferAsync(seed, await AddDestinationAsync(seed));
+        }
+        else
+        {
+            await DischargeAsync(seed);
+        }
+
+        var author = profile == SystemProfile.Medicina ? doctor : nurse;
+        // Sin ventana de corrección, la misma valoración se rectifica.
+        var window = rectify ? TimeSpan.Zero : (TimeSpan?)null;
+        var rectification = new RectifyAssessmentCommand(
+            author.ProfileScopeId, author.CenterId, eventId, 0, "La crepitación era en la base izquierda.", "Lado equivocado.", profile);
+        var medicine = MedicinaApplicationServiceTests.BuildMedicina(doctor.ExternalSubject, window);
+        nursing = EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject, window);
+        var result = (profile, rectify) switch
+        {
+            (SystemProfile.Medicina, true) => await medicine.RectifyAssessmentAsync(rectification),
+            (SystemProfile.Medicina, false) => await medicine.CorrectMedicalAssessmentAsync(new CorrectMedicalAssessmentCommand(
+                author.ProfileScopeId, author.CenterId, eventId, 0, "Lado equivocado.", "Crepitantes en base izquierda.", "Posible infección respiratoria.",
+                "Se solicita radiografía.", null, null, null, 96, null, 91, null, null, null, null, null, null)),
+            (_, true) => await nursing.RectifyAssessmentAsync(rectification),
+            _ => await nursing.CorrectNursingAssessmentAsync(new CorrectNursingAssessmentCommand(
+                author.ProfileScopeId, author.CenterId, eventId, 0, "Lado equivocado.", "Crepitantes en base izquierda.",
+                null, null, null, null, 37.8m, 130, 80, 92, 22, 93, null, null, null, null, null, null)),
+        };
+
+        Assert.True(result.Ok, result.Error?.Message);
+        Assert.Equal(1, await EnfermeriaApplicationServiceTests.CountAuditAsync(eventId, (profile, rectify) switch
+        {
+            (_, true) => "ASSESSMENT_RECTIFY",
+            (SystemProfile.Medicina, _) => "MEDICAL_ASSESSMENT_CORRECT",
+            _ => "NURSING_ASSESSMENT_CORRECT",
+        }));
     }
 
     // ---- El borrador de basal. Si se quedaba en la unidad anterior no se podía firmar ni empezar otro para el residente. ----

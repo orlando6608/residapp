@@ -1,6 +1,7 @@
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Accounts;
+using ResidApp.Domain.Enfermeria;
 using ResidApp.Domain.Medicina;
 using ResidApp.Domain.Residents;
 using ResidApp.IntegrationTests.TestSupport;
@@ -66,6 +67,32 @@ public class IndicacionesDeFallecidosTests
         Assert.True(nursing.ResidentDeceased);
         Assert.Equal(MedicalIndicationStatus.PendienteLectura, nursing.Indication.Status);
         Assert.True((await MedicineItemAsync(seed)).ResidentDeceased);
+    }
+
+    [Theory]
+    // Lo que hace hoy la app (2026-12-12); falta que CJ confirme si Enfermería puede registrarlas después (bajas-ingresos-y-basal-cj, 4.1).
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Una_indicacion_de_un_fallecido_se_puede_leer_y_registrar_y_el_episodio_sigue_cerrado(bool done)
+    {
+        var seed = await SeedWithIndicationAsync();
+        await DischargeByDeathAsync(seed);
+        var service = BuildService(seed.Nurse.ExternalSubject);
+        async Task RecordAsync(bool? outcome, string? incident)
+        {
+            var indication = Assert.Single((await DetailAsync(seed.Nurse, seed.EventId)).Medical.Indications);
+            var recorded = await service.RecordIndicationProgressAsync(new RecordIndicationProgressCommand(
+                seed.Nurse.ProfileScopeId, seed.Nurse.CenterId, seed.EventId, indication.Id, indication.Revision, outcome, incident));
+            Assert.True(recorded.Ok, recorded.Error?.Message);
+        }
+
+        await RecordAsync(null, null);
+        Assert.Equal(MedicalIndicationStatus.Leida, (await NursingItemAsync(seed)).Indication.Status);
+        await RecordAsync(done, done ? null : "El residente falleció antes de poder hacerla.");
+
+        var detail = await DetailAsync(seed.Nurse, seed.EventId);
+        Assert.Equal(done ? MedicalIndicationStatus.Realizada : MedicalIndicationStatus.NoRealizada, Assert.Single(detail.Medical.Indications).Status);
+        Assert.Equal(ClinicalEventStatus.Cerrado, detail.Status);
     }
 
     [Fact]

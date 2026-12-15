@@ -327,7 +327,9 @@ public sealed class DireccionController(
         TempData["Error"] = result.Error!.Code switch
         {
             ApplicationFailureCode.AccessDenied => "No se puede cerrar ese episodio: no está abierto o no es de tu ámbito.",
-            ApplicationFailureCode.Conflict => "Este episodio no tiene indicaciones médicas abiertas, viene de una derivación a Urgencias (ahí la comunicación a la familia es obligatoria y lo cierran Enfermería o Medicina), o cambió mientras lo mirabas: vuelve a abrirlo.",
+            // Con el residente suspendido también es un conflicto, pero el motivo es otro.
+            ApplicationFailureCode.Conflict when result.Error.Message != ApplicationResultRunner.ResidentSuspendedMessage =>
+                "Este episodio no tiene indicaciones médicas abiertas, viene de una derivación a Urgencias (ahí la comunicación a la familia es obligatoria y lo cierran Enfermería o Medicina), o cambió mientras lo mirabas: vuelve a abrirlo.",
             ApplicationFailureCode.InvalidInput => "Revisa el motivo: es obligatorio y admite hasta " + ResidApp.Domain.Supervision.ExceptionalEpisodeClosure.MaxReasonLength + " caracteres.",
             _ => result.Error.Message,
         };
