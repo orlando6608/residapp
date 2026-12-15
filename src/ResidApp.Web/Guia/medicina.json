@@ -146,6 +146,7 @@
       ],
       "dudas": [
         { "p": "«Este evento ha cambiado desde que lo abriste…»", "r": "Otro profesional (u otra pestaña tuya) lo cambió. Recarga para ver la versión actual; lo que escribiste sigue en el formulario." },
+        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "No se ha guardado, y recargar no lo arregla. Si habías escrito algo, sigue en el formulario para que puedas copiarlo. Podrás seguir cuando Administración reanude su atención." },
         { "p": "«Revisa los datos: la valoración necesita al menos un dato, la PA con ambas cifras…»", "r": "Rellena al menos un campo; la presión arterial lleva las dos cifras; el flujo de O₂ solo con oxigenoterapia; y otra constante, con nombre y valor." },
         { "p": "En el detalle del evento, «Basal vigente» dice «No se ha podido cargar el estado basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que el residente no tenga basal (entonces dice «Sin basal vigente registrado.»). No impide valorar ni hacer ninguna otra acción del evento. Vuelve a abrir el detalle." }
       ],
@@ -154,6 +155,7 @@
         "Valoración médica guardada.",
         "Valoración médica guardada. Escribe ahora la indicación para Enfermería.",
         "Este evento ha cambiado desde que lo abriste",
+        "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.",
         "Revisa los datos: la valoración necesita al menos un dato, la PA con ambas cifras, el flujo de O₂ solo con oxigenoterapia y la otra constante con nombre y valor.",
         "No se ha podido cargar el estado basal. Vuelve a intentarlo."
       ],
