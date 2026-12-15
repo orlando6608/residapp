@@ -40,7 +40,7 @@ BEGIN
         THROW 50992, 'CENTER_TIMEZONE_CENTER_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i
-          LEFT JOIN dbo.zonas_centro previous ON previous.centro_id = i.centro_id AND previous.numero = i.numero - 1
+          LEFT JOIN dbo.zonas_centro previous WITH (FORCESEEK (UX_zc_numero (centro_id, numero))) ON previous.centro_id = i.centro_id AND previous.numero = i.numero - 1
          WHERE i.numero > 1 AND (previous.id IS NULL OR previous.zona_codigo = i.zona_codigo))
         THROW 50993, 'CENTER_TIMEZONE_SEQUENCE_INVALID', 1;
 END;
