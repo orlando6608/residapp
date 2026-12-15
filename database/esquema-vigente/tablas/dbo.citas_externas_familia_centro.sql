@@ -31,7 +31,7 @@ CREATE TRIGGER dbo.TR_cextfc_immutable ON dbo.citas_externas_familia_centro INST
     THROW 50939, 'EXTERNAL_APPOINTMENT_FAMILY_IMMUTABLE', 1;
 GO
 
-/* No se enciende nada en el centro reservado de Plataforma; la primera fila es un encendido y cada una cambia el valor de la anterior (no hay filas «que no cambian nada»). */
+/* No se enciende nada en el centro reservado de Plataforma; la primera fila es un encendido y cada una cambia el valor de la anterior. */
 CREATE TRIGGER dbo.TR_cextfc_reglas ON dbo.citas_externas_familia_centro AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
@@ -39,7 +39,7 @@ BEGIN
         THROW 50941, 'EXTERNAL_APPOINTMENT_FAMILY_CENTER_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i
-          LEFT JOIN dbo.citas_externas_familia_centro previous ON previous.centro_id = i.centro_id AND previous.numero = i.numero - 1
+          LEFT JOIN dbo.citas_externas_familia_centro previous WITH (FORCESEEK (UX_cextfc_numero (centro_id, numero))) ON previous.centro_id = i.centro_id AND previous.numero = i.numero - 1
          WHERE (i.numero = 1 AND i.familia_ve = 0)
             OR (i.numero > 1 AND (previous.id IS NULL OR previous.familia_ve = i.familia_ve)))
         THROW 50940, 'EXTERNAL_APPOINTMENT_FAMILY_SEQUENCE_INVALID', 1;

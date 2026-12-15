@@ -60,6 +60,9 @@ Repite estos pasos antes de dar un bloque por cerrado:
 - **Una consulta enorme puede tardar más en prepararse que en ejecutarse (2026-12-15).** El Inicio de Administración repetía la regla del ámbito por cada cifra (un `WITH` no se calcula una sola vez: se copia en cada uso):
   30 ms de ejecución y 15 s de preparación en Azure dev. Se mide con `avg_compile_duration` en `sys.query_store_query`, o con un comentario único en el texto y `SET STATISTICS XML ON` (`CompileTime` frente a
   `CompileCPU`). Partida en pasos baja a 3,4 s. Para el resultado intermedio pequeño, variable de tabla con clave: con una temporal, SQL Server la prepara otra vez al pasar de un centro pequeño a otro mayor.
+  **Antes de dar por buena una consulta partida, mídela en caliente y con el plan estrenado por el caso vacío, el normal y el grande, y compara los resultados con los de la vieja:** en las citas externas de la familia, la
+  primera visita mejoraba y todas las siguientes empeoraban. Lo que sirvió: filtrar la función por un valor constante, una persona cada vez
+  (`docs/tareas/alta-prioridad/citas-externas-familia-rendimiento.md`).
 - **El filtro por centro (RLS) se paga en cada fila y en cada consulta (2026-12-11).** Siete consultas que repetían el mismo recorrido de 30.000 episodios tardaban 6 s. Se lee una vez a una tabla temporal
   (`SELECT … INTO #…`) y las demás parten de ella, todo en un lote (`ProcessMilestoneQueries`, `SqlSupervisionDirectory`): 1,4 s. Con la cuenta `db_owner` de las pruebas el filtro no se aplica: para medirlo hay que activarlo.
 - **La app que arrancan las funcionales también ejecuta sus tareas programadas (2026-12-15).** En local es `db_owner` y va contra la misma base que las de integración, que corren a la vez: a los 2 minutos,
@@ -236,6 +239,11 @@ Repite estos pasos antes de dar un bloque por cerrado:
   `WITH (UPDLOCK, HOLDLOCK)` reserva un tramo del índice que abarca a otros. Si antes ya se bloquea la fila del residente, sobra: basta
   `WITH (FORCESEEK (...))` en la consulta y en el disparador. **Una base local usada no lo enseña:** hay que lanzar la prueba de varias personas a la vez
   contra una base recién creada, y que sea la primera que toque esa tabla.
+- **`FORCESEEK` por una columna que solo admite un valor deja el disparador sin plan (script `0135`, 2026-12-15).** `CK_mc_modulo` solo permite `DICTADO_VOZ`; dentro del disparador SQL Server da por
+  sabido el módulo, y exigirle buscar también por él da el error 8622: no se guarda nada. Se nombra solo lo anterior a esa columna: `FORCESEEK (UX_mc_numero (centro_id))`. La misma consulta suelta no falla.
+- **Borrar una fila con `ON DELETE CASCADE` bloquea también filas vecinas del índice de la tabla hija (2026-12-15),** aunque el plan vaya por el índice y también con `READ_COMMITTED_SNAPSHOT`: dos personas que
+  guardan cosas distintas se pueden interbloquear. Lo delata el grafo: `RangeS-U` en el índice de la tabla hija, pedido por el `DELETE` de la madre.
+- **Una prueba de guardados a la vez se comprueba también sin el arreglo, y mirando el mensaje (2026-12-15).** `GuardadosALaVezTests` fallaba por un error suyo y parecía demostrar el interbloqueo.
 - **Un interbloqueo que depende de la página se reproduce a mano (script `0124`, 2026-12-03).** El de la reserva de avisos no salía con pruebas en paralelo:
   hacía falta que el alta de un familiar metiera su vínculo justo en la página de `residentes_familiares` que la reserva tenía bloqueada. Receta, en una base
   temporal llena con la integración: (1) `ALTER INDEX ... SET (ALLOW_ROW_LOCKS = OFF)` en las dos tablas, para que SQL Server bloquee por página como hizo en la
