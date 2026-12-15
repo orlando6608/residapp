@@ -175,6 +175,18 @@ public static class ProcessMilestoneDisplay
         _ => "Realización de la indicación médica",
     };
 
+    /// <summary>La pantalla de Enfermería o de Medicina donde se hace la tarea de cada hito. Si el evento ya no está en ese punto, esa misma pantalla
+    /// lleva a su detalle. La llamada a la familia se registra en el protocolo, con el informe ya firmado.</summary>
+    public static string TaskAction(ResidApp.Domain.Supervision.ProcessMilestone milestone) => milestone switch
+    {
+        ResidApp.Domain.Supervision.ProcessMilestone.ValoracionEnfermeria => "DetalleCambio",
+        ResidApp.Domain.Supervision.ProcessMilestone.ValoracionMedica => "Escalado",
+        ResidApp.Domain.Supervision.ProcessMilestone.RecepcionTransferencia => "Seguimiento",
+        ResidApp.Domain.Supervision.ProcessMilestone.InformeDerivacion => "Derivar",
+        ResidApp.Domain.Supervision.ProcessMilestone.LlamadaFamilia => "Protocolo",
+        _ => "Indicaciones",
+    };
+
     public static string Range(ResidApp.Domain.Supervision.ProcessMilestone milestone) => milestone switch
     {
         ResidApp.Domain.Supervision.ProcessMilestone.ValoracionEnfermeria => "Desde que Auxiliar registra un cambio hasta que Enfermería empieza la valoración.",
@@ -229,8 +241,8 @@ public static class ProcessMilestoneDisplay
     }
 }
 
-/// <summary>DIR-11: los avisos de hitos a punto de vencer o vencidos que ve Enfermería o Medicina en su inicio. Controller es el de su ficha
-/// de residente.</summary>
+/// <summary>DIR-11: los avisos de hitos a punto de vencer o vencidos que ve Enfermería o Medicina en su inicio. Controller es el de su
+/// perfil.</summary>
 public sealed record MilestoneWarningsModel(IReadOnlyList<MilestoneEntry>? Items, string Controller);
 
 /// <summary>Cierre excepcional de un episodio con indicaciones sin cumplir (CJ, tercera 5.1; script 0075): el motivo es obligatorio y hay que confirmar

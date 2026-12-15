@@ -1,10 +1,10 @@
 # Seis mejoras funcionales: contraste con una propuesta externa
 
-**Estado:** análisis (2026-12-15). Orlando aprobó el primer cambio recomendado, la lista del Auxiliar (4.1), y ya está en `main` (PR #618). Lo demás sigue sin decidir: ver el apartado 6.
+**Estado:** análisis (2026-12-15). Orlando aprobó los dos primeros cambios recomendados y están hechos: la lista del Auxiliar (4.1, PR #618) y los avisos de plazos (4.2). Lo demás sigue sin decidir: ver el apartado 6.
 
 **Origen.** Orlando pidió a ChatGPT que contrastara seis mejoras con el código. Este documento evalúa el resultado contra `main` (commit `14974875`) y contra lo ya decidido por Orlando y CJ. El original no está en el repositorio.
 
-**Cómo se ha hecho.** Lectura de código, pruebas, flujos clínicos, historias y decisiones. En un navegador solo se ha comprobado la lista del Auxiliar (4.1).
+**Cómo se ha hecho.** Lectura de código, pruebas, flujos clínicos, historias y decisiones. En un navegador solo se han comprobado los dos cambios hechos (4.1 y 4.2).
 
 ## 1. Resumen
 
@@ -90,7 +90,7 @@ CJ no ha contestado todavía la guía 4, la de Dirección. Mejor hacerlos con su
 De más a menos útil para el trabajo diario:
 
 1. **Auxiliar: volver al mismo punto de la lista. Hecho (PR #618).** Tras cada cierre, «Mis residentes» se abría por arriba. Con 20 residentes en un móvil de 375 px, la tarjeta del número 12 quedaba a unos 2.400 px del principio y había que bajar otra vez hasta ella. Ahora la lista se abre en la tarjeta de ese residente, con el aviso de guardado o de error dentro. No cambia el orden ni añade botones.
-2. **Avisos de plazos: ir a la tarea.** Cada aviso enlaza a la ficha del residente. Para confirmar una recepción hay que pasar por la ficha, el evento y el seguimiento: cuatro pulsaciones. El aviso ya conoce el evento (`MilestoneEntry.EventId`). Si el texto del hito enlazara al evento serían tres, y dos si llevara directamente al seguimiento. Sirve para los siete hitos y cubre buena parte de la propuesta 1.
+2. **Avisos de plazos: ir a la tarea. Hecho.** Cada aviso enlazaba a la ficha del residente, y confirmar una recepción costaba cuatro pulsaciones. Ahora abre la pantalla donde se hace la tarea y bastan dos. Sirve para los siete hitos y cubre buena parte de la propuesta 1.
 3. **Lo que CJ ha pedido al probar** (`pendientes-medicina.md`, «Peticiones de CJ», y las notas de las guías 1 y 2):
    - Indicaciones dentro de la propia valoración médica. Hay un atajo; falta que CJ diga si le basta.
    - Enfermedades en texto libre en vez de una a una. Faltan la respuesta de CJ, la revisión de protección de datos y la decisión de Orlando.
@@ -100,7 +100,7 @@ De más a menos útil para el trabajo diario:
 ## 5. Orden recomendado
 
 1. **Primer cambio, hecho (PR #618):** Auxiliar vuelve al mismo punto de la lista (4.1).
-2. **Segundo cambio:** los avisos de plazos enlazan a la tarea (4.2). Toca `_AvisosHitos.cshtml`, el Manual y una prueba funcional por perfil.
+2. **Segundo cambio, hecho:** los avisos de plazos enlazan a la tarea (4.2).
 3. **Pregunta a CJ:** si el cierre del Auxiliar es por turno o por día. Con la respuesta, la hora del último cierre.
 4. **Con las conclusiones de la entrevista-turno:** decidir «por recibir» y el panel de turno.
 5. **Con la guía 4 contestada:** los dos retoques de Dirección.
@@ -109,7 +109,6 @@ De más a menos útil para el trabajo diario:
 
 | Decisión | Quién |
 |---|---|
-| Hacer el segundo cambio, los avisos de plazos (4.2) | Orlando |
 | Si el cierre del Auxiliar es por turno o por día | CJ |
 | Si el atajo de las indicaciones le basta, y qué quiere en enfermedades y en el motivo de la derivación (ya preguntado en las notas) | CJ |
 | Retomar el panel de turno tras la entrevista | Orlando y CJ |

@@ -173,6 +173,9 @@ public static class MedicalIndicationDisplay
         _ => "text-bg-danger",
     };
 
+    /// <summary>El ancla de una indicación en la bandeja de Enfermería. El aviso de su plazo solo conoce el evento y cuándo se emitió.</summary>
+    public static string Anchor(Guid eventId, DateTimeOffset issuedAt) => $"indicacion-{eventId:N}-{issuedAt.UtcTicks}";
+
     /// <summary>Vencida: tiene fecha prevista ya pasada y sigue sin realizarse.</summary>
     public static bool IsOverdue(MedicalIndicationSummary indication) =>
         indication.Status is MedicalIndicationStatus.PendienteLectura or MedicalIndicationStatus.Leida
