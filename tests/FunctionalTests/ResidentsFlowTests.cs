@@ -920,6 +920,69 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task Indicaciones_DeUnSuspendidoSeVenMarcadas_YDeUnTrasladadoElAvisoDiceQueYaNoEstaEnLaLista()
+    {
+        const string name = "Residente Indicacion Suspendido Trasladado Funcional";
+        var (doctor, eventId, connection) = await EventInMedicalValuationAsync(name);
+        using var _ = connection;
+        await PostFormPageAsync(doctor, "/Medicina/Valoracion", await doctor.GetStringAsync($"/Medicina/Valoracion?eventoId={eventId}"), new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await EventRevisionAsync(connection, eventId)).ToString(),
+            ["Form.Valoracion"] = "Posible infección respiratoria.",
+        });
+        await PostFormPageAsync(doctor, "/Medicina/Indicacion", await doctor.GetStringAsync($"/Medicina/Indicacion?eventoId={eventId}"), new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await EventRevisionAsync(connection, eventId)).ToString(),
+            ["Form.Texto"] = "Control de SpO2 cada 4 horas.", ["Form.Criterio"] = "Si baja de 90 %, avisar.",
+        });
+        var accounts = (await connection.QueryAsync<(string Profile, string Subject, Guid ScopeId, Guid CenterId, Guid UnitId, Guid ResidentId)>("""
+            SELECT scope.perfil_codigo, account.sujeto_externo, scope.id, scope.centro_id, e.unidad_id, e.residente_id
+              FROM dbo.eventos_asistenciales e JOIN dbo.ambitos_perfil scope ON scope.centro_id = e.centro_id
+              JOIN dbo.cuentas account ON account.id = scope.cuenta_id
+             WHERE e.id = @eventId
+            """, new { eventId })).ToDictionary(a => a.Profile);
+        var (_, adminSubject, adminScopeId, centerId, unitId, residentId) = accounts["ADMINISTRACION"];
+        var nurse = await LoginAsync(accounts["ENFERMERIA"].Subject);
+        var indicationId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.indicaciones_medicas WHERE evento_id = @eventId", new { eventId });
+        async Task<string> ListAsync() => WebUtility.HtmlDecode(await nurse.GetStringAsync("/Enfermeria/Indicaciones"));
+        Task<string> AcknowledgeAsync(string page) => PostFormPageAsync(nurse, "/Enfermeria/ProgresoIndicacion", page, new()
+        {
+            ["eventoId"] = eventId.ToString(), ["indicacionId"] = indicationId.ToString(), ["revision"] = ExtractValue(page, "revision"),
+        });
+
+        var active = await ListAsync();
+        Assert.Contains(name, active);
+        Assert.DoesNotContain("Residente suspendido", active);
+
+        // Suspendido: la indicación sigue en la lista, marcada; al reanudar su atención, la marca desaparece.
+        var admin = await LoginAsync(adminSubject);
+        var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
+        await PostFormPageAsync(admin, "/Administracion/Suspender", suspendPage, new()
+        {
+            ["Form.ResidenteId"] = residentId.ToString(), ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"),
+        });
+        Assert.Matches($"{name}</h2>(?:(?!</p>).)*Residente suspendido</span>", (await ListAsync()).ReplaceLineEndings(" "));
+        await PostFormPageAsync(admin, $"/Administracion/Reanudar?residenteId={residentId}", await admin.GetStringAsync($"/Administracion/Residente?residenteId={residentId}"), new());
+        var opened = await ListAsync();
+        Assert.Contains(name, opened);
+        Assert.DoesNotContain("Residente suspendido", opened);
+
+        // Trasladado a una unidad que no es de esta Enfermería, con la lista abierta de antes: el aviso dice el posible motivo, no «No se puede acceder…».
+        var destinationId = await GrantUnitAsync((adminSubject, adminScopeId, centerId, unitId), "Planta destino de la indicacion");
+        var transferPage = await admin.GetStringAsync($"/Administracion/Trasladar?residenteId={residentId}");
+        Assert.Contains("Residente trasladado.", await PostFormPageAsync(admin, "/Administracion/Trasladar", transferPage, new()
+        {
+            ["Form.ResidenteId"] = residentId.ToString(), ["Form.UnidadOrigenId"] = ExtractValue(transferPage, "Form.UnidadOrigenId"),
+            ["Form.OperacionId"] = ExtractValue(transferPage, "Form.OperacionId"), ["Form.UnidadDestinoId"] = destinationId.ToString(),
+        }));
+        var rejected = await AcknowledgeAsync(opened);
+        Assert.Matches("alert-danger[^>]*>\\s*No se ha guardado: esta indicación ya no está en tu lista. Puede que el residente haya cambiado de unidad\\.", rejected);
+        Assert.DoesNotContain("No se puede acceder a esta operación", rejected);
+        Assert.DoesNotContain(name, rejected);
+        Assert.Equal("PENDIENTE_LECTURA", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.indicaciones_medicas WHERE id = @indicationId", new { indicationId }));
+    }
+
+    [Fact]
     public async Task Valoracion_GuardarEIndicar_GuardaYSaltaAlFormularioDeIndicaciones_ConLaAppEntera()
     {
         // Guía de pruebas 2, prueba 9 (CJ): desde la valoración, «Guardar e indicar a Enfermería» guarda y abre el formulario de indicaciones, sin pasar por el

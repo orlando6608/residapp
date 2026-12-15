@@ -140,6 +140,9 @@ public sealed partial class EnfermeriaController(
                     is not (ApplicationResultRunner.ResidentChangedMessage or ApplicationResultRunner.ResidentSuspendedMessage) =>
                     "Esta indicación ha cambiado desde que abriste la bandeja (otro profesional, u otra pestaña o pulsación tuya). Revisa su estado actual.",
                 ApplicationFailureCode.InvalidInput => "Para registrarla como no realizada, describe la incidencia.",
+                // La indicación ya no está a su alcance: lo normal es que trasladaran al residente con esta lista abierta.
+                ApplicationFailureCode.AccessDenied =>
+                    "No se ha guardado: esta indicación ya no está en tu lista. Puede que el residente haya cambiado de unidad.",
                 _ => result.Error.Message,
             };
         }

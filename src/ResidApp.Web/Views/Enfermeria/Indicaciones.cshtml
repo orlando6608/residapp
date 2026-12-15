@@ -49,6 +49,10 @@ else
                     {
                         <span class="badge text-bg-warning">Residente fallecido</span>
                     }
+                    @if (item.ResidentSuspended)
+                    {
+                        <span class="badge text-bg-warning">Residente suspendido</span>
+                    }
                     @if (MedicalIndicationDisplay.IsOverdue(indicacion))
                     {
                         <span class="badge text-bg-danger">Vencida</span>
