@@ -48,6 +48,9 @@
   .docs li { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
   .docs a { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; }
   .docs p { color: var(--muted); font-size: 0.95rem; }
+  h3 { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; line-height: 1.25; margin: 12px 0 0; }
+  .tareas { padding-left: 1.3em; display: flex; flex-direction: column; gap: 12px; }
+  .cuando { display: block; color: var(--muted); font-size: 0.95rem; }
   .back { font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .vacio { background: var(--surface); border: 1px dashed var(--rule); border-radius: 6px; padding: 16px 18px; color: var(--muted); }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
@@ -73,9 +76,65 @@
     </p>
   </header>
 
+  <section aria-labelledby="pendiente">
+    <h2 id="pendiente">Lo que tienes pendiente</h2>
+    <p>Solo lo que depende de ti, por orden de prisa. Cuando termines algo, dímelo por el chat y lo quito. Revisado el 15 de diciembre de 2026.</p>
+    <h3>Ahora o con fecha</h3>
+    <ul class="tareas">
+      <li><strong><a href="orlando/traslado-organizacion-github.html">Trasladar el repositorio a la organización de GitHub</a>.</strong> Guía paso a paso, parte 1.
+        <span class="cuando">Para cuándo: antes del 3 de febrero de 2027. Si se retrasa, antes de ese día habrá que renovar aparte el permiso que prepara las versiones.</span></li>
+      <li><strong>Repetir la comprobación técnica del 10 de diciembre en la web de desarrollo.</strong> Es una sola orden; te guío por el chat.
+        <span class="cuando">Para cuándo: a partir del 17 de diciembre de 2026.</span></li>
+      <li><strong>Buscar a la persona experta en protección de datos (DPO o abogado).</strong> El dossier para enviarle está preparado en <code>docs/privacidad/dossier-persona-experta.md</code>.
+        <span class="cuando">Para cuándo: sin fecha, pero sin su validación no se pueden usar datos reales.</span></li>
+      <li><strong>Revisar las decisiones abiertas del plan de la empresa.</strong> Están en su repositorio privado.
+        <span class="cuando">Para cuándo: sin fecha. Las vemos de una en una cuando me digas.</span></li>
+    </ul>
+    <h3>Antes de la primera demostración a otra persona</h3>
+    <ul class="tareas">
+      <li><strong><a href="orlando/traslado-organizacion-github.html#parte-2">Hacer privado el repositorio</a>.</strong> Misma guía, parte 2. Antes hay que decidir qué análisis de seguridad se paga.
+        <span class="cuando">Depende de: el traslado. Avísame con unos días de margen.</span></li>
+      <li><strong><a href="orlando/alta-juego-demo.html">Dar de alta el juego «demo»</a>.</strong> Y prepararlo antes de cada ensayo.
+        <span class="cuando">Depende de: nada. Se puede hacer ya.</span></li>
+    </ul>
+    <h3>Pruebas que solo puedes hacer tú</h3>
+    <ul class="tareas">
+      <li><strong><a href="orlando/guia-pruebas-dictado.html">Probar el dictado por voz</a></strong> en el móvil, con frases inventadas.
+        <span class="cuando">Para cuándo: sin fecha.</span></li>
+      <li><strong>Probar el micrófono con el auricular.</strong> Te guío por el chat.
+        <span class="cuando">Para cuándo: sin fecha.</span></li>
+      <li><strong>Recorrer en Azure dev lo que falta:</strong> el regreso a casa del Centro de Día, los paneles de Plataforma (solo se entra con tu llave de acceso) y Calidad e Indicadores de Dirección.
+        <span class="cuando">Para cuándo: sin fecha. Dime cuándo y lo preparo.</span></li>
+    </ul>
+    <h3>Decisiones tuyas</h3>
+    <ul class="tareas">
+      <li><strong>Cuándo cerrar la versión 0.6.0.</strong> Antes reviso y sello los documentos de usuario.
+        <span class="cuando">Para cuándo: cuando des por terminado el hito.</span></li>
+      <li><strong>Centro de Día, asistencia:</strong> cuatro decisiones pequeñas (nombres de personas para lectores de pantalla, avisos al elegir una fecha pasada, la tercera casilla de Ajustes y la guía 10 para CJ).
+        <span class="cuando">Para cuándo: sin fecha. Te las pregunto de una en una.</span></li>
+    </ul>
+    <h3>Antes de usar datos reales</h3>
+    <ul class="tareas">
+      <li><strong>Terminar la preparación del correo:</strong> los registros de envío en Azure, la protección contra suplantación (DMARC) y la revisión del dominio por Microsoft. La explicación está en <a href="orlando/dominio-y-correo.html">«Dominio, certificado y correo»</a>.
+        <span class="cuando">Depende de: nada. Conviene unas semanas antes, porque hay que revisar informes.</span></li>
+      <li><strong>Contratar Microsoft 365</strong> para tener buzones de ResidApp.
+        <span class="cuando">Para cuándo: antes de hablar con un centro real.</span></li>
+      <li><strong>Comprobar la dirección europea del proveedor de voz (Mistral)</strong> con tu clave, y pedirle por escrito las condiciones.
+        <span class="cuando">Depende de: nada. Te guío por el chat, sin que me enseñes la clave.</span></li>
+      <li><strong>Asegurar que hay una persona suplente en Azure</strong> que pueda leer los registros y apagar el dictado.
+        <span class="cuando">Depende de: que esa persona acepte la invitación, ya enviada.</span></li>
+    </ul>
+    <p>Lo aparcado a propósito (por ejemplo, la pulsera, los dispositivos autorizados o la «Operación técnica» de Plataforma) no está en la lista: se retoma cuando tú lo digas.</p>
+  </section>
+
   <section aria-labelledby="documentos">
     <h2 id="documentos">Documentos</h2>
     <ul class="docs">
+      <li>
+        <a href="orlando/traslado-organizacion-github.html">Trasladar el repositorio a la organización de GitHub y hacerlo privado</a>
+        <p>Guía paso a paso en dos partes, con lo que haces tú y lo que hago yo: crear la organización, trasladar el repositorio, renovar los permisos y
+          comprobarlo todo; y después contratar el plan, poner un límite de gasto y hacerlo privado. Termina con qué hacer si algo falla. Sin formulario.</p>
+      </li>
       <li>
         <a href="orlando/alta-juego-demo.html">Centro de demostración: dar de alta el juego «demo» y prepararlo antes de cada ensayo</a>
         <p>Guía paso a paso para hacerlo tú en Azure dev y repetirlo cuando haga falta: la invitación desde Plataforma, el alta de las cuentas con un
