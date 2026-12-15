@@ -16,6 +16,10 @@ const BASE = (args.base ?? "http://localhost:5203").replace(/\/$/, "");
 const SALIDA = path.resolve(args.salida ?? "salida");
 const SOLO = args.solo ? args.solo.split(",") : null;
 const MAX_PASADAS = 4;
+// Hueco útil de la hoja en píxeles: A4 menos los márgenes de @page de guia.css (12 mm a los lados y arriba, 15 mm abajo).
+const HOJA = { width: Math.floor((210 - 24) * 96 / 25.4), height: Math.floor((297 - 27) * 96 / 25.4) };
+// Lo más que se encoge una ficha que no cabe en una página: de 10 a 8,5 puntos. Por debajo cuesta leerla: hay que acortarla o dividirla.
+const REDUCCION_MINIMA = 0.85;
 
 const PERFILES = ["plataforma", "administracion", "auxiliar", "enfermeria", "medicina", "direccion", "familia"];
 const DOCUMENTOS = [...PERFILES.map((s) => ({ nombre: `guia-${s}`, ruta: `/Guia/${s}`, completa: false })), { nombre: "guia-para-todos", ruta: "/Guia/para-todos", completa: false }, { nombre: "guia-completa", ruta: "/Guia/todo", completa: true }];
@@ -108,6 +112,29 @@ async function preparar(page, ruta, { numeros, capitulos, marcadores }) {
       }
     }
   }, { numeros, capitulos, marcadores });
+  return await encoger(page);
+}
+
+/** Encoge la letra de cada ficha que no cabe en una página, lo justo para que quepa. La que no cabría ni con la reducción mínima se deja
+ *  como está: saldrá partida y el guion lo avisa. Devuelve los códigos de las encogidas. */
+async function encoger(page) {
+  await page.setViewportSize(HOJA);
+  return await page.evaluate(({ alto, minima }) => {
+    const altura = (selector) => document.querySelector(selector)?.getBoundingClientRect().height ?? 0;
+    const hueco = alto - altura(".impresion-marca") - altura(".impresion-pie") - 4; // 4 px de holgura por el redondeo al paginar
+    const encogidas = [];
+    for (const ficha of document.querySelectorAll(".ficha")) {
+      // El título «Tareas» no se separa de la primera ficha: las dos tienen que caber juntas.
+      const anterior = ficha.previousElementSibling;
+      const desde = anterior?.matches("h2") ? anterior : ficha;
+      const cabe = () => ficha.getBoundingClientRect().bottom - desde.getBoundingClientRect().top <= hueco;
+      if (cabe()) continue;
+      for (let porcentaje = 99; porcentaje >= minima * 100 && !cabe(); porcentaje--) ficha.style.zoom = porcentaje / 100;
+      if (cabe()) encogidas.push(ficha.id);
+      else ficha.style.zoom = "";
+    }
+    return encogidas;
+  }, { alto: HOJA.height, minima: REDUCCION_MINIMA });
 }
 
 async function pdf(page) {
@@ -137,9 +164,10 @@ async function generar(browser, doc) {
   let capitulos = {};
   let buffer;
   let fichas;
+  let encogidas;
   let estable = false;
   for (let pasada = 1; pasada <= MAX_PASADAS && !estable; pasada++) {
-    await preparar(page, doc.ruta, { numeros, capitulos, marcadores: doc.completa });
+    encogidas = await preparar(page, doc.ruta, { numeros, capitulos, marcadores: doc.completa });
     buffer = await pdf(page);
     const paginas = await textoPorPagina(buffer);
     fichas = localizarFichas(paginas);
@@ -152,7 +180,7 @@ async function generar(browser, doc) {
   if (!estable) console.warn(`  ${doc.nombre}: los números de página no se estabilizaron en ${MAX_PASADAS} pasadas; revisa el índice.`);
   // Último render sin marcadores, con los números definitivos.
   if (doc.completa) {
-    await preparar(page, doc.ruta, { numeros, capitulos, marcadores: false });
+    encogidas = await preparar(page, doc.ruta, { numeros, capitulos, marcadores: false });
     buffer = await pdf(page);
     const paginas = await textoPorPagina(buffer);
     fichas = localizarFichas(paginas);
@@ -163,7 +191,7 @@ async function generar(browser, doc) {
   fs.writeFileSync(ruta, buffer);
   const paginasTotal = (await textoPorPagina(buffer)).length;
   const partidas = [...fichas].filter(([, f]) => f.fin !== f.inicio).map(([codigo, f]) => `${codigo} (p. ${f.inicio}${f.fin > 0 ? ` a ${f.fin}` : ", sin final"})`);
-  console.log(`${doc.nombre}.pdf: ${paginasTotal} páginas, ${fichas.size} fichas${partidas.length ? `, ¡PARTIDAS: ${partidas.join(", ")}!` : ", ninguna partida"}.`);
+  console.log(`${doc.nombre}.pdf: ${paginasTotal} páginas, ${fichas.size} fichas${partidas.length ? `, ¡PARTIDAS: ${partidas.join(", ")}!` : ", ninguna partida"}${encogidas.length ? `; con letra más pequeña: ${encogidas.join(", ")}` : ""}.`);
   return { partidas, fichas: fichas.size };
 }
 
