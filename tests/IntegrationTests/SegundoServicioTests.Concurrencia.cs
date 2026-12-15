@@ -85,6 +85,94 @@ public partial class SegundoServicioTests
         Assert.Equal("UNIDAD-0003", await second.WaitAsync(TimeSpan.FromSeconds(30)));
     }
 
+    // El nombre no tiene un índice único que lo respalde: solo lo protege el bloqueo del centro.
+    [Theory]
+    [InlineData(true, 51210)]
+    [InlineData(false, 51211)]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Dos_unidades_nuevas_a_la_vez_no_repiten_el_codigo_ni_el_nombre(bool sameCode, int expected)
+    {
+        var mixed = await CreateMixedAsync();
+        var centerId = mixed.Center.CenterId;
+        var code = Code();
+        var name = $"Unidad {Code()} (ficticia)";
+        using var first = await OpenAsAsync(mixed.Op);
+        using var pending = first.BeginTransaction();
+        await PendingRequestAsync(first, pending, "dbo.crear_unidad_plataforma", new
+        {
+            centro_id = centerId, unidad_id = Guid.NewGuid(), codigo = code, nombre = name, tipo_codigo = "RESIDENCIA", canal_codigo = "TELEFONO",
+            recibida_en = DateTime.UtcNow.AddMinutes(-5), cuenta_id = mixed.Op.AccountId,
+        });
+
+        var second = Task.Run(() => CreatePlatformUnitAsync(mixed.Op, centerId, Guid.NewGuid(), "RESIDENCIA", sameCode ? code : null, sameCode ? null : name));
+        await AssertWaitsAsync(second);
+        pending.Commit();
+
+        Assert.Equal(expected, await RejectedWithAsync(second));
+        Assert.Equal(1, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.unidades WHERE centro_id = @centerId AND (codigo = @code OR nombre_visible = @name)", new { centerId, code, name }));
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Una_unidad_nueva_de_Plataforma_y_un_cambio_de_nombre_de_la_Administracion_a_la_vez_no_repiten_el_nombre()
+    {
+        var mixed = await CreateMixedAsync();
+        var center = mixed.Center;
+        var admin = await StaffAsync(SystemProfile.Administracion, center.CenterId, center.AccountId, center.UnitId);
+        var name = $"Unidad {Code()} (ficticia)";
+        using var first = await OpenAsAsync(mixed.Op);
+        using var pending = first.BeginTransaction();
+        await PendingRequestAsync(first, pending, "dbo.crear_unidad_plataforma", new
+        {
+            centro_id = center.CenterId, unidad_id = Guid.NewGuid(), codigo = Code(), nombre = name, tipo_codigo = "RESIDENCIA", canal_codigo = "TELEFONO",
+            recibida_en = DateTime.UtcNow.AddMinutes(-5), cuenta_id = mixed.Op.AccountId,
+        });
+
+        var rename = Task.Run(() => new SqlCenterStructureRepository(TestDatabase.ConnectionFactory).RenameUnitAsync(AccessOf(admin), UnitId.From(center.UnitId), name));
+        await AssertWaitsAsync(rename);
+        pending.Commit();
+
+        Assert.Equal("UNIT_NAME_TAKEN", (await Assert.ThrowsAsync<DomainValidationException>(() => rename.WaitAsync(TimeSpan.FromSeconds(30)))).Message);
+        Assert.Equal(1, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.unidades WHERE centro_id = @CenterId AND nombre_visible = @name", new { center.CenterId, name }));
+    }
+
+    // Crear una unidad leía unidades y constancias sin buscar por el centro y tropezaba con las de otro que se estaba corrigiendo: las dos operaciones se interbloqueaban (error 1205, script 0133).
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Corregir_el_servicio_de_unos_centros_y_crear_unidades_en_otros_a_la_vez_no_se_estorban()
+    {
+        var op = await CreateOperatorAsync();
+        var corrected = new List<SeededProfile>();
+        var growing = new List<Day>();
+        for (var i = 0; i < 4; i++)
+        {
+            corrected.Add(await SeedFixture.CreateProfileAsync(SystemProfile.Administracion));
+            growing.Add(await DayCenterFixture.CreateAsync(CenterServiceType.CentroDeDia));
+        }
+
+        await Task.WhenAll(
+            corrected.Select(center => Task.Run(async () =>
+            {
+                using var connection = await OpenAsAsync(op);
+                foreach (var type in new[] { "CENTRO_DE_DIA", "RESIDENCIA", "CENTRO_DE_DIA", "RESIDENCIA", "CENTRO_DE_DIA" })
+                {
+                    await connection.ExecuteAsync("EXEC dbo.corregir_servicio_centro @centerId, @type, @AccountId", new { centerId = center.CenterId.Value, type, op.AccountId });
+                }
+            })).Concat(growing.Select(center => Task.Run(async () =>
+            {
+                await AddServiceAsync(op, center.CenterId, "RESIDENCIA");
+                for (var i = 0; i < 5; i++)
+                {
+                    await CreatePlatformUnitAsync(op, center.CenterId, Guid.NewGuid(), i % 2 == 0 ? "RESIDENCIA" : "CENTRO_DE_DIA");
+                }
+            }))));
+
+        Assert.Equal(4, await ScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.unidades WHERE centro_id IN @ids AND tipo_de_servicio = N'CENTRO_DE_DIA'", new { ids = corrected.Select(c => c.CenterId.Value) }));
+        Assert.Equal(20, await ScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.tipos_servicio_unidad WHERE centro_id IN @ids AND referencia_solicitud LIKE N'UNIDAD-%'", new { ids = growing.Select(c => c.CenterId) }));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
