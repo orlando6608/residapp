@@ -65,7 +65,7 @@
 <div class="page">
   <header>
     <nav class="back" aria-label="Navegación"><a href="../orlando.html">← Para Orlando</a> <a href="/">Volver a ResidApp</a></nav>
-    <p class="eyebrow">ResidApp · Para Orlando · Escrito el 10 de diciembre de 2026 y revisado el 11</p>
+    <p class="eyebrow">ResidApp · Para Orlando · Escrito el 10 de diciembre de 2026 y revisado el 15</p>
     <h1>Los trabajos automáticos de GitHub y cómo hacer privado el repositorio</h1>
     <p class="lead">Qué hace cada cosa que GitHub ejecuta sola, por qué la necesitas, y qué hemos averiguado para que el código deje de ser público sin perder esas protecciones. Por ahora <strong>sigue público</strong>. No tienes que rellenar nada.</p>
   </header>
@@ -76,8 +76,8 @@
       <li>Hay <strong>cuatro trabajos automáticos</strong>: probar y publicar, buscar fallos de seguridad, preparar las versiones y ahorrar en la base de datos.</li>
       <li>El repositorio <strong>es público</strong>: cualquiera puede leer el código. <strong>Decidiste el 10 de diciembre que siga así por ahora</strong> y hacerlo privado antes de la primera demo a un tercero o antes de fusionar el despliegue en el servidor real, lo que ocurra primero.</li>
       <li>Con el plan gratuito de GitHub, hacerlo privado <strong>deja sin protección la versión principal del código</strong>. Lo hemos probado.</li>
-      <li>Cuando llegue ese momento: una <strong>organización</strong> en GitHub y el plan <strong>Team</strong> (4 dólares por persona y mes). A ese precio se suman los minutos que gastan los trabajos automáticos: al ritmo actual saldría por unos <strong>26 dólares al mes</strong>, y eso sin buscar fallos de seguridad ni contraseñas subidas por error.</li>
-      <li><strong>Antes de contratar, compara con Enterprise</strong> (21 dólares). Con análisis de seguridad saldría <strong>más barato que Team</strong>, porque incluye muchos más minutos. Falta confirmar que se pueda contratar para una o dos personas.</li>
+      <li>Cuando llegue ese momento: una <strong>organización</strong> en GitHub y el plan <strong>Enterprise</strong> (21 dólares por persona y mes), si se puede contratar para una sola persona. Si exige más, el plan <strong>Team</strong> (4 dólares). Lo decidiste el 15 de diciembre.</li>
+      <li>Al ritmo actual y con una sola persona, Enterprise sale <strong>más barato que Team</strong>, porque incluye muchos más minutos de los trabajos automáticos: unos <strong>21 dólares al mes</strong> frente a 29 sin análisis de seguridad, y 51 frente a 81 buscando fallos en el código.</li>
       <li><strong>Todavía no se ha cambiado nada</strong> en GitHub ni en Azure.</li>
     </ul>
   </section>
@@ -205,37 +205,37 @@
         </tbody>
       </table>
     </div>
-    <p>Precios por persona y mes; los minutos incluidos son para toda la cuenta. En la columna Gratis hemos probado la protección de <code>main</code> y la aprobación; el resto de la tabla sale de la documentación oficial de GitHub (leída el 10 y el 11 de diciembre), sin probar. No existe prueba gratuita de Team; Enterprise anuncia una de 30 días.</p>
+    <p>Precios por persona y mes; los minutos incluidos son para toda la cuenta. En la columna Gratis hemos probado la protección de <code>main</code> y la aprobación; el resto de la tabla sale de la documentación oficial de GitHub (leída entre el 10 y el 15 de diciembre), sin probar. No existe prueba gratuita de Team. La de Enterprise dura 30 días, pero solo incluye 3.000 minutos: en privado, al ritmo actual, se acabarían en unos 8 días y, sin una forma de pago, los trabajos se pararían.</p>
     <p><strong>Quedarte en tu cuenta con Pro</strong> (unos 4 dólares al mes, precio sin confirmar) evitaría de momento el traslado, los permisos nuevos de Azure y rehacer el permiso de las versiones. A cambio: no se puede pagar CodeQL, CJ no podría tener acceso solo para leer y, cuando exista la sociedad, habría que trasladarlo igualmente. Además, Pro no aparece entre los planes que cubre el acuerdo de tratamiento de datos de GitHub (por confirmar con la persona experta). Se prefiere la organización; Pro queda como salida provisional si hubiera prisa.</p>
   </section>
 
   <section aria-labelledby="coste">
     <h2 id="coste">Lo que cuesta de verdad en privado</h2>
     <p>Lo que más pesa no es el plan, sino los <strong>minutos</strong> que GitHub dedica a ejecutar los trabajos. Hoy son gratis porque el repositorio es público. En privado, cada minuto cuesta 0,006 dólares y el plan incluye una cantidad: Team, 18 dólares al mes (unos 3.000 minutos); Enterprise, 300 (unos 50.000).</p>
-    <p>En los 30 días anteriores al 10 de diciembre se gastaron unos <strong>10.500 minutos</strong>, con 323 cambios fusionados. Antes habíamos calculado 3.300: esa cifra, y los precios de 4, 34 y 53 dólares que ponía esta página, se quedaban muy cortos.</p>
+    <p>Del 15 de noviembre al 14 de diciembre se gastaron unos <strong>10.800 minutos</strong>, con 334 cambios fusionados. Es una estimación hecha con una muestra de las ejecuciones reales. De ellos, unos 3.600 son de CodeQL: la fila «Sin análisis del código» no los cuenta. En la medición anterior, del 10 de diciembre, salieron 10.500.</p>
     <div class="tabla">
       <table>
         <thead><tr><th scope="col">Dólares al mes en privado</th><th scope="col">Team, hoy</th><th scope="col">Team con recortes</th><th scope="col">Enterprise</th></tr></thead>
         <tbody>
-          <tr><td>Sin análisis del código</td><td>26</td><td>18</td><td>21</td></tr>
-          <tr><td>Con CodeQL</td><td>79</td><td>60</td><td>51</td></tr>
-          <tr><td>Con CodeQL y escaneo de secretos</td><td>98</td><td>79</td><td>70</td></tr>
+          <tr><td>Sin análisis del código</td><td>29</td><td>20</td><td>21</td></tr>
+          <tr><td>Con CodeQL</td><td>81</td><td>64</td><td>51</td></tr>
+          <tr><td>Con CodeQL y escaneo de secretos</td><td>100</td><td>83</td><td>70</td></tr>
           <tr><td>Seguir en público</td><td>0</td><td>0</td><td>0</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Cifras aproximadas, con una sola persona que sube cambios. Salen de la duración real de los trabajos y de los precios oficiales; no están probadas. En privado GitHub usa máquinas menos potentes: si todo tardara un 50 % más (es una suposición, para ver el margen), con Team y recortes serían 34 sin análisis y 82 con CodeQL.</p>
-    <p>Si CJ entra a leer el código, paga licencia: hay que sumar 4 dólares en Team o 21 en Enterprise. Con CodeQL y sin recortes serían 83 en Team y 72 en Enterprise; sin análisis, 30 y 42.</p>
-    <p class="nota"><strong>Enterprise no está confirmado para tu caso.</strong> GitHub dice que se paga por las licencias que se usan, pero no hemos encontrado si admite una o dos personas sin un mínimo. Hay que preguntarlo antes de descartarlo o contarlo, y no empezar la prueba de 30 días antes de tiempo. Con Enterprise no harían falta los recortes.</p>
+    <p>Cifras aproximadas, sin contar impuestos y con una sola persona que sube cambios. Salen de la duración real de los trabajos y de los precios oficiales leídos el 15 de diciembre; no están probadas. En privado GitHub usa máquinas menos potentes: si todo tardara un 50 % más (es una suposición, para ver el margen), con Team y recortes serían 37 sin análisis y 88 con CodeQL. Con Enterprise no cambiaría nada: seguirían cabiendo en los minutos incluidos.</p>
+    <p>Si CJ entra a leer el código, paga licencia: hay que sumar 4 dólares en Team o 21 en Enterprise. Con CodeQL y sin recortes serían 85 en Team y 72 en Enterprise; sin análisis, 33 y 42.</p>
+    <p class="nota"><strong>Falta confirmar si Enterprise exige un mínimo de personas.</strong> GitHub dice que se paga por las licencias que se usan y permite contratarlo por la web, pero no aclara si hay mínimo: se verá en la pantalla de compra, antes de pagar. Tampoco está confirmado que después se pueda bajar a Team. Con Enterprise no hacen falta los recortes.</p>
     <p>Antes de contratar, medir de nuevo: mismo periodo de 30 días, trabajo por trabajo, y comprobar los precios.</p>
     <h3>Los recortes posibles</h3>
     <ul>
-      <li><strong>Proponer la versión nueva una vez al día, no tras cada fusión:</strong> unos 960 minutos menos al mes. Se pierde inmediatez: antes de publicar una versión se lanzaría a mano.</li>
+      <li><strong>Proponer la versión nueva una vez al día, no tras cada fusión:</strong> unos 710 minutos menos al mes. Se pierde inmediatez: antes de publicar una versión se lanzaría a mano.</li>
       <li><strong>No repetir CodeQL después de fusionar</strong> (queda en cada PR y los lunes): unos 1.400 menos. La lista de avisos de <code>main</code> se actualizaría una vez por semana. Solo cuenta si se paga CodeQL.</li>
       <li><strong>En cambios de solo documentación, pasar solo las pruebas que leen la documentación:</strong> unos 750 menos (calculado, sin medir). Hay que definir muy bien qué es «solo documentación».</li>
     </ul>
     <p>No se propone dejar de probar antes de publicar: GitHub no obliga aquí a que cada rama esté al día con <code>main</code>, así que la pasada de después de fusionar es la única que prueba el resultado ya combinado.</p>
-    <p>También se ahorra sin tocar ningún trabajo: 88 de los 323 cambios solo tocaban documentación y costaron unos 1.800 minutos. Meter esa documentación en el mismo PR que el código evitaría buena parte.</p>
+    <p>También se ahorra sin tocar ningún trabajo: en la medición del 10 de diciembre, 88 de los 323 cambios solo tocaban documentación y costaron unos 1.800 minutos. Meter esa documentación en el mismo PR que el código evitaría buena parte.</p>
     <p class="nota">Nada de esto hace falta ahora: en público los minutos son gratis. Se aplica justo antes de privatizar. El límite de gasto tendrá que quedar por encima de lo previsto para la opción elegida. GitHub puede solo avisar o además parar: si está puesto para parar y se agota, los trabajos se paran y no se puede fusionar nada.</p>
     <p>También se miraron GitLab, Azure DevOps y Bitbucket. Ninguna es claramente mejor: el gasto viene de cuántas veces se ejecutan los trabajos, y cambiar obligaría a rehacerlos.</p>
     <p>Existen dos herramientas gratuitas: <strong>Semgrep</strong> (en lugar de CodeQL) y <strong>gitleaks</strong> (secretos). Las probamos el 10 de diciembre y decidiste <strong>no ponerlas todavía</strong>: mientras el repositorio es público, GitHub hace lo mismo gratis y mejor, y habría que mantenerlas.</p>
@@ -251,8 +251,8 @@
     <h2 id="aprobacion">La aprobación antes de publicar en producción (se decide más adelante)</h2>
     <p>Hoy la web de pruebas se publica sin que nadie apruebe, porque así lo decidiste. Para el servidor real, con datos reales, hay dos caminos:</p>
     <ul>
-      <li><strong>Team más Azure DevOps:</strong> el código sigue en GitHub y solo la publicación en el servidor real espera tu aprobación en Azure DevOps (otro servicio de Microsoft). Más barato, pero hay que montar y mantener un segundo sistema. Que las aprobaciones no tengan coste está sin confirmar.</li>
-      <li><strong>Enterprise:</strong> se activa en lo que ya tienes. Más sencillo y más caro.</li>
+      <li><strong>Team más Azure DevOps:</strong> el código sigue en GitHub y solo la publicación en el servidor real espera tu aprobación en Azure DevOps (otro servicio de Microsoft). Hay que montar y mantener un segundo sistema. Que las aprobaciones no tengan coste está sin confirmar.</li>
+      <li><strong>Enterprise:</strong> se activa en lo que ya tienes. Es más sencillo y, al ritmo actual, también más barato con una sola persona. Es el plan elegido si no exige un mínimo.</li>
     </ul>
     <p>No sirven como aprobación lanzar la publicación a mano ni preparar una copia de la web y cambiarla después: los cambios de la base de datos ya se habrían aplicado. Y si apruebas tú mismo lo que tú publicas, es una pausa para revisar, <strong>no una segunda persona</strong>.</p>
   </section>
@@ -268,14 +268,14 @@
     <p>El plazo para hacerlo privado: antes de la primera demo a un tercero o antes de fusionar el despliegue en el servidor real, lo que ocurra primero. Lleva trabajo (traslado, permisos de Azure y de las versiones), así que conviene empezar unos días antes.</p>
     <p>Llegado ese momento, si la sociedad que será dueña de ResidApp aún no existe, no se espera: se crea una <strong>organización provisional</strong> (una cuenta de empresa dentro de GitHub) a tu nombre y se siguen estos pasos.</p>
     <ol>
-      <li>Elegir el plan (Team o Enterprise) y no fusionar ni publicar nada mientras dure el traslado.</li>
+      <li>No fusionar ni publicar nada mientras dure el traslado.</li>
       <li>Anotar lo que hay: reglas, permisos, variables, nombres de los secretos (nunca sus valores) y conexiones.</li>
       <li>Crear la organización en plan gratuito.</li>
       <li>Preparar en Azure los permisos para la organización.</li>
       <li>Pasar el repositorio a la organización, <strong>todavía público</strong>.</li>
       <li>Comprobar que reglas y accesos siguen ahí, y lanzar un despliegue de pruebas, el trabajo de la base de datos y el de las versiones. GitHub conserva los secretos al trasladar, pero eso no asegura que el permiso que guardan siga valiendo.</li>
       <li>Decidir qué pasa con CodeQL y el escaneo de secretos. Si CodeQL deja de funcionar, hay que quitar la comprobación <code>analyze</code> de las reglas de <code>main</code>; si no, no se podría fusionar nada.</li>
-      <li>Contratar el plan y, solo entonces, hacerlo privado.</li>
+      <li>Contratar el plan (Enterprise; si exige más de una persona, Team) y, solo entonces, hacerlo privado.</li>
       <li>Comprobar los bloqueos: un cambio directo a <code>main</code> se rechaza (probarlo con un cambio de solo documentación, que no publica nada si la regla fallara), un PR con una prueba que falla no se puede fusionar y alguien sin acceso no ve el repositorio.</li>
       <li>Comprobar que tus herramientas (y las de CJ, si entra) siguen llegando al repositorio, y borrar los permisos antiguos de Azure.</li>
     </ol>
@@ -288,7 +288,7 @@
     <p>La mayoría puede esperar a que llegue el momento de hacerlo privado.</p>
     <ul>
       <li>El nombre de la organización.</li>
-      <li>Team o Enterprise (o Pro de forma provisional), preguntando antes las condiciones de Enterprise.</li>
+      <li>Si Enterprise exige un mínimo de personas, al ir a contratarlo. Si lo exige, se contrata Team.</li>
       <li>Si CJ necesita acceso al código. Si entra, firma antes confidencialidad y cesión de sus aportaciones.</li>
       <li>El límite de gasto de los trabajos automáticos y qué recortes de minutos se aplican.</li>
       <li>La forma de aprobar la publicación en producción.</li>

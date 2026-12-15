@@ -214,19 +214,24 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
    con un centro** (propuesta de la lectura del DPO: este ADR y su flujo pondrían en un repositorio público los nombres y la estructura de producción), y además **la propiedad se
    transfiere a una organización de GitHub** (nombre y titular por decidir: el titular persona física o sociedad sigue abierto, ver Puertas abiertas). Una organización resuelve también el
    acceso de CJ: en un repositorio personal GitHub no admite los roles Read ni Triage (por eso CJ salió el 2026-11-03); en una organización sí.
-   - **Vigente a 2026-12-11** (prevalece sobre las notas fechadas de este punto, que quedan como antecedentes en lo que digan de plazo, plan y coste):
+   - **Vigente a 2026-12-15** (prevalece sobre las notas fechadas de este punto, que quedan como antecedentes en lo que digan de plazo, plan y coste):
      - **Plazo (Orlando, 2026-12-10):** el repositorio sigue público por ahora; se privatiza **antes de** la primera demo a un tercero o de fusionar el despliegue de producción, lo que ocurra primero.
        La condición del 2026-11-08 de privatizar antes de firmar con un centro no se ha revocado.
-     - **Destino (decidido):** organización provisional y plan Team. **Antes de contratar, Orlando revisa Enterprise [Decidir]:** con los precios y minutos incluidos leídos el 2026-12-11 saldría
-       más barato en cuanto se pague CodeQL; **[A verificar]** que admite una o dos licencias sin mínimo. GitHub Pro en la cuenta personal protege `main` en privado, pero no permite contratar
-       CodeQL: solo valdría como salida provisional.
-     - **Coste [medido el 2026-12-10, sin probar en privado]:** ~10.500 min de Actions en 30 días. Cifras, recortes y comparación en `docs/pendientes-cj/orlando/repositorio-y-actions.html`.
+     - **Destino (Orlando, 2026-12-15; sustituye al plan Team decidido el 2026-12-10):** organización provisional y plan **Enterprise** (Enterprise Cloud en github.com), **si se puede contratar
+       con una sola licencia; si exige un mínimo, Team**. Motivos: al ritmo actual y sin recortar minutos sale más barato con una persona, incluso sin CodeQL, y permite exigir un revisor antes de desplegar en privado
+       (con una sola persona es una pausa deliberada, no una segunda persona).
+       El orden no cambia: crear en Free, transferir aún público, verificar, contratar y privatizar. **[A verificar]** en la pantalla de compra, si hay mínimo de licencias (la documentación no
+       lo dice; el alta es de autoservicio); y si después se puede bajar a Team. La prueba gratuita de 30 días no sirve para trabajar en privado: incluye 3.000 min, unos 8 días de uso actual.
+       Al pasar a Enterprise se puede crear una cuenta de empresa por encima de la organización: si se crea, hay que volver a dar ahí los permisos de escritura de Actions (documentación de GitHub).
+       GitHub Pro en la cuenta personal protege `main` en privado, pero no permite contratar CodeQL: solo valdría como salida provisional.
+     - **Coste [estimado el 2026-12-15 con una muestra de ejecuciones, sin probar en privado]:** ~10.800 min de Actions del 2026-11-15 al 2026-12-14. Cifras, recortes y comparación en
+       `docs/pendientes-cj/orlando/repositorio-y-actions.html`. Se vuelve a medir antes de contratar.
      - **Análisis y secretos:** CodeQL y el escaneo de secretos son de pago en privado. Pagarlos, sustituirlos (Semgrep y gitleaks, probados y sin fusionar) o quedarse sin ellos **se decide
        justo antes de privatizar** (**[Decidir]**; la lectura del DPO pide algún sustituto, así que quedarse sin ellos exige dejar el motivo por escrito). No se quita `analyze` del ruleset sin esa
        decisión ni, si hay sustituto, sin fijar qué debe detectar.
      - **Protección de datos [A verificar, leído en resumen el 2026-12-11]:** Enterprise Cloud sin residencia de datos no cambia la lectura respecto de Team. GitHub Pro en la cuenta personal no
        figura entre los planes que cita el acuerdo de tratamiento de GitHub (`github.com/customer-terms`): usarlo, aun de forma provisional, requiere que el DPO real confirme que no hace falta ese
-       acuerdo (art. 28.3 RGPD). La entrada del registro de actividades, con la transferencia a EE. UU., se mantiene.
+       acuerdo (art. 28.3 RGPD). Free tampoco figura: la organización solo está en Free mientras el repositorio es público. La entrada del registro de actividades, con la transferencia a EE. UU., se mantiene.
    - **Nota del 2026-11-12: CI/CD de dev (no cambia lo decidido aquí).**
      - **El entorno `production` de GitHub que existe hoy** (el que despliega a Azure dev, con datos ficticios) **no tiene revisor**: Orlando lo quitó el 2026-11-11 por lento y lo
        confirmó el 2026-11-12. Donde este ADR habla del entorno `production` «con su revisor» (transferencia, pasos 4 y 8) se refiere a lo que se propone para el producción real, no a lo
@@ -288,7 +293,7 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
    - Lo que cambia o hay que tener presente: `LICENSE` («se publican solo para su consulta») queda obsoleta; los enlaces antiguos de `CHANGELOG.md` dependen de la redirección; los commits llevan el
      correo de Orlando (se puede ocultar hacia delante con la dirección `noreply`, no hacia atrás sin reescribir historia); **lo ya clonado o leído mientras fue público no se recupera** y a la
      persona experta se le dice «todo lo que fue público se trata como conocido» (correo de Orlando en los commits, cabeceras de un correo de prueba, diseño de seguridad con sus debilidades).
-     Se puede volver a público. **[A verificar]** dónde guarda GitHub los datos del plan elegido (la residencia en la UE solo consta para Enterprise Cloud) y su acuerdo de tratamiento; GitHub
+     Se puede volver a público. **[A verificar]** dónde guarda GitHub los datos del plan elegido (la residencia en la UE solo consta para Enterprise Cloud con residencia de datos, GHE.com, que no es el plan elegido) y su acuerdo de tratamiento; GitHub
      entra en el registro de actividades como proveedor de desarrollo con la regla escrita «ningún dato personal en el repositorio, PR, issues ni registros de CI» (en el despliegue de
      producción, ningún paso imprime resultados de consultas). **Pendiente de la lectura del DPO:** el efecto de la transferencia en datos personales (el titular de la organización, GitHub
      como proveedor, residencia de datos del plan elegido); la lectura de `docs/privacidad/entorno-produccion-lectura-dpo.md` es anterior a esta decisión.
@@ -300,7 +305,7 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
      - **Al constituirse la sociedad:** cesión escrita de los derechos sobre el código (ser dueño de la organización no los da; `LICENSE` los atribuye a «ResidApp», que no es una persona
        jurídica), cambio de propietarios y de pago de la organización, contrato con GitHub a nombre de la sociedad y actualización del registro de actividades. **[A verificar]** que basta con
        cambiar los propietarios, sin volver a transferir el repositorio, y que las condiciones de GitHub admiten ese traspaso.
-     - **Orden:** crear en Free, transferir con el repositorio **aún público**, verificar y solo entonces contratar **Team** (4 USD por usuario y mes) y privatizar.
+     - **Orden:** crear en Free, transferir con el repositorio **aún público**, verificar y solo entonces contratar **Team** (4 USD por usuario y mes; plan sustituido, ver «Vigente a 2026-12-15») y privatizar.
      - **Prueba del 2026-12-09 en un repositorio desechable de cuenta Free [Hecho]:** en privado no se puede crear la protección de `main` (ni la clásica ni un ruleset: HTTP 403) y un ruleset
        creado en público **deja de aplicarse al privatizar, sin aviso** (un push directo pasó). Los secretos de repositorio y de entorno sí llegan a un workflow, también tras pasar a público y
        volver a privado (la documentación decía lo contrario para el entorno). El revisor obligatorio del entorno se rechaza (HTTP 422).
@@ -317,6 +322,7 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
      - **GitHub como proveedor:** proveedor de desarrollo, no subencargado de datos de residentes mientras no entren (si entran, es una brecha). La organización Team **no ofrece residencia de
        datos en la UE**: eso es Enterprise Cloud en GHE.com, que es una migración (usuarios gestionados y sin repositorios públicos), no una subida de plan. El RGPD no exige residencia en la
        UE; admite la transferencia con garantías (arts. 44 a 46). **[A verificar]** que el acuerdo de tratamiento de GitHub cubre una organización Team pagada por un particular.
+       (2026-12-15: con el plan Enterprise Cloud en github.com vale lo mismo: tampoco ofrece residencia en la UE, y lo que hay que verificar se refiere al plan que se contrate.)
      - **Datos personales en el repositorio:** la regla es «ningún dato de residentes, familiares, personal de centros ni terceros en repositorio, PR, issues, registros o artefactos de CI; de
        colaboradores, los mínimos». Hoy la historia y algún documento llevan datos de contacto de colaboradores: usar la dirección `noreply` desde ahora, activar el bloqueo de push que exponga
        el correo y limpiar hacia adelante, sin reescribir la historia solo por correos propios.
@@ -370,8 +376,9 @@ si hace falta WAF, uno **regional** (Application Gateway) **[A verificar]** prec
 3. Objetivos de RPO y RTO, y cifras de la prueba de carga (**Orlando y CJ**).
 4. Plazos de los registros de seguridad y plazo máximo de aviso de brecha a cada centro; quién cubre la guardia (**DPO y Orlando**).
 5. Segunda persona para operaciones irreversibles; PIM o equivalente; inquilino de Entra de la suscripción nueva (**Orlando**).
-6. **Nombre de la organización de GitHub, límite de gasto de Actions y si CJ necesita acceso** (**Orlando**). Decididos ya: privatizar antes, transferir a una organización (provisional, plan Team al
-   privatizar) y que, si entra, CJ lo haga con rol de lectura. Para producción: Enterprise o aprobación en Azure DevOps.
+6. **Nombre de la organización de GitHub, límite de gasto de Actions y si CJ necesita acceso** (**Orlando**). Decididos ya: privatizar antes, transferir a una organización (provisional; al
+   privatizar, Enterprise si admite una sola licencia y, si no, Team) y que, si entra, CJ lo haga con rol de lectura. La aprobación del despliegue a producción se elige en la Puerta 2: revisor de
+   GitHub si el plan es Enterprise; si es Team, Azure DevOps.
 7. Dominio de envío de producción y de dev; si se usa un WAF regional o ninguno (**Orlando**).
 8. Titular de ResidApp: **la sociedad** propietaria del repositorio, de la organización de GitHub y de la cuenta y suscripción de Azure como activos intangibles (**Orlando**). Condiciona los
    contratos con los centros. Sin ella no se crea la suscripción de producción, no se firma con ningún centro y no se cargan datos reales. La organización y la transferencia del repositorio **no

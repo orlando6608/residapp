@@ -307,3 +307,8 @@ leídas por resumen automático.
   personas en tareas críticas. Se decide en la Puerta 2.
 - **Validan personas:** DPO real (registro, acuerdo de GitHub, regla de datos) y abogado (cesiones, `LICENSE`, traspaso). **A verificar con GitHub:** el acuerdo de tratamiento para un particular en
   Team y el cambio de propietarios sin volver a transferir.
+
+**Nota del 2026-12-15 (borrador del agente `dpo-residapp`; la valida una persona).** El plan previsto pasa de Team a Enterprise Cloud en github.com, sin residencia de datos (Team si exige un mínimo de
+licencias). No cambia la lectura: no se exige residencia en la UE (arts. 44 y siguientes) y se mantienen la entrada del registro y la transferencia a EE. UU. El acuerdo de tratamiento de GitHub
+(`github.com/customer-terms`, leído en resumen ese día) cita Enterprise Cloud, Enterprise (Unified) y Teams; ni Pro ni Free figuran en esa lectura. **A verificar:** el texto literal, que cubra a una
+organización pagada por una persona física y qué contrato se aplica a una organización sin cuenta de empresa. Donde el texto anterior dice «en Team», léase «en el plan que se contrate».
