@@ -554,6 +554,46 @@ public class DireccionSupervisionTests
     }
 
     [Fact]
+    public async Task Derivaciones_MarcanAlResidenteSuspendidoODeBaja_HastaQueSeReanudaOSeReactiva()
+    {
+        var (direccion, enfermera, residentId) = await SeedCenterAsync();
+        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, direccion.CenterId, direccion.UnitId);
+        var eventId = await RegisterAsync(enfermera, residentId, "Desaturación brusca.");
+        Assert.True((await BuildService(enfermera.ExternalSubject).ActivateUrgentProtocolAsync(
+            ActivateCommand(enfermera, eventId, await StartAndSaveAsync(enfermera, eventId)))).Ok);
+        var statuses = EstadoResidenteTests.Build(admin.ExternalSubject);
+        async Task<(bool Suspended, bool Discharged)> ReadAsync()
+        {
+            var listed = await BuildDireccion(direccion.ExternalSubject).ListReferralsAsync(Query(direccion));
+            Assert.True(listed.Ok, listed.Error?.Message);
+            var referral = Assert.Single(listed.Value!);
+            return (referral.ResidentSuspended, referral.ResidentDischarged);
+        }
+
+        var before = await ReadAsync();
+        Assert.True((await statuses.SuspendAsync(new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), null))).Ok);
+        var suspended = await ReadAsync();
+        Assert.True((await statuses.ResumeAsync(admin.ProfileScopeId, admin.CenterId, residentId)).Ok);
+        var resumed = await ReadAsync();
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await BajaAnteriorAlBloqueo.RegistrarAsync(connection, residentId.Value, admin.AccountId.Value);
+        }
+
+        var discharged = await ReadAsync();
+        var reactivated = await statuses.ReactivateAsync(new ReactivateResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), direccion.UnitId, null, null));
+        Assert.True(reactivated.Ok, reactivated.Error?.Message);
+        var after = await ReadAsync();
+
+        Assert.Equal((false, false), before);
+        Assert.Equal((true, false), suspended);
+        Assert.Equal((false, false), resumed);
+        Assert.Equal((false, true), discharged);
+        Assert.Equal((false, false), after);
+    }
+
+    [Fact]
     public async Task Indicadores_SeguimientosConLaFechaVencidaEnElPeriodo_SiguenElPlanVigenteYElCierre()
     {
         var (direccion, enfermera, residentId) = await SeedCenterAsync();

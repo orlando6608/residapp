@@ -22,29 +22,23 @@ usuario cuando encajen:
     (`docs/pendientes-cj/bajas-ingresos-y-basal-cj.html`, 4.1). El detalle del episodio sigue ofreciendo «Ir a Indicaciones».
   - Ninguna escritura clínica vuelve a comprobar la unidad concedida al profesional, la asignación del Auxiliar ni sus permisos.
   - `AuthorizationGuard` no lo llama nadie.
-- **Revisión de calidad del bloque anterior (2026-12-12, `qa-revisor-residapp`, por lectura; corregidos solo los envíos del basal y de la ficha que no decían nada):**
-  - Sin prueba: registrar la indicación de un fallecido; corregir y rectificar tras traslado o alta; con suspensión, indicación realizada o no realizada, rectificación de Medicina,
-    corrección de comunicado y recorrido urgente. La del registro con la suspensión a medias admite los dos resultados.
+- **Prueba que admite dos resultados (2026-12-12, `qa-revisor-residapp`):** `EstadoResidenteAlGuardarTests.Un_cambio_registrado_con_la_suspension_a_medias_…` da por bueno que el registro
+  se guarde (antes de la suspensión) o se rechace; no fuerza ninguno de los dos órdenes.
 - **Dos pestañas pisan las respuestas de CJ (2026-12-14, por lectura):** los cuestionarios de `docs/pendientes-cj/` guardan solos y el `PUT` de `RespuestasCjController` sustituye
   el fichero entero sin versión ni `If-Match`; con el mismo documento abierto en dos pestañas o aparatos gana el último guardado (solo queda `.anterior.json`). Visto al
   contrastar las propuestas externas (`docs/producto/contraste-interfaz-de-voz.md`, apartado 6). Decidir si se corrige.
 - **La nota de la transferencia de un seguimiento es opcional (2026-12-14, por lectura):** `FollowUp.cs:100` admite nota vacía y la historia 4 de Enfermería no la exige.
   No es un fallo; una propuesta externa daba por hecho que era obligatoria. Si CJ la quiere obligatoria, se le pregunta.
 - **El selector de cama no depende de la unidad elegida (2026-12-11):** en el alta, el reingreso y el traslado la lista junta las camas de todas las unidades, también cuando se elige una de Centro de Día; el envío se rechaza al guardar. Filtrarla al cambiar de unidad pide JavaScript en los tres formularios.
-- **«Flujo de trabajo» ofrece una opción que «Nuevo centro» no tiene (2026-12-10):** `wwwroot/flujo-de-trabajo.html` dice que el tipo de servicio puede ser «Residencia y Centro de Día» y el desplegable solo ofrece «Residencia» o «Centro de Día».
 - **Pantallas de Plataforma sin ficha en la Guía (2026-12-10):** `GuiaDerivaTests` solo exige ficha a las acciones POST de Plataforma; una pantalla nueva de solo lectura puede quedarse sin explicar sin que falle ninguna prueba.
-- **Falta una prueba (2026-12-10, `doc-usuario-residapp`):** comparar la hora de «Flujo de trabajo» con `DayCenterDefault`; habría detectado un texto viejo.
 - **Dirección europea de Mistral sin comprobar (2026-12-03):** falta `GET /v1/models` con la clave de Orlando y un dictado completo contra `api.eu.mistral.ai` (en dev, con
   `IA__Mistral__SoloUe=true`), y la respuesta escrita de Mistral sobre transcripción, retención cero y países (la [documentación](https://docs.mistral.ai/inference/regional-inference)
   dice UE y AELC, y un 10 % de recargo). Ver `antes-de-datos-reales.md`, apartado 13. En dev la voz de quien prueba sale a la dirección general: si va a probar alguien distinto de Orlando,
   valorar antes `SoloUe=true`. `tools/PruebaDictado` lleva la general fija: usarlo solo con audio inventado.
 - **Reactivar una unidad dentro de un edificio o planta inactivos (2026-12-03, por lectura):** `SqlCenterStructureRepository` no lo comprueba y queda una unidad activa donde no se
   deja colocar ninguna. Falta decidir si debe impedirse.
-- **Dirección, restos del cierre excepcional y de las marcas (2026-12-03, por lectura):** (1) si el residente se suspende con el detalle abierto y se pulsa «Cerrar el episodio»,
-  `DireccionController` sustituye el motivo por el mensaje general de conflicto (al volver al detalle sale la explicación correcta). (2) La lista de «Derivaciones» no lleva las
-  marcas «Residente suspendido» ni «Residente de baja». (3) El flujo de supervisión dice que Dirección solo tiene dos escrituras, y Dirección Clínica con permiso también guarda
-  rangos de referencia y plazos de proceso: aclarar si la frase habla solo de episodios y comunicados. (4) Sin prueba: Dirección cierra de verdad el episodio de un residente de
-  baja, y Enfermería lo valora y cierra (comprobado una vez a mano el 2026-12-03).
+- **Dirección, una frase del flujo (2026-12-03, por lectura):** el flujo de supervisión dice que Dirección solo tiene dos escrituras, y Dirección Clínica con permiso también guarda
+  rangos de referencia y plazos de proceso: aclarar si la frase habla solo de episodios y comunicados.
 - **Pruebas intermitentes de las respuestas de CJ (2026-11-28):** en la funcional completa en local han fallado sueltas `RespuestasCjTests.UnSegundoGuardado_SustituyeAlPrimero_…` (dos pasadas), `RespuestasCjTests.VariosGuardadosAlMismoTiempo_…` (un guardado de 40 respondió error 500) y `AvisoRespuestasCjTests.VariosCambiosSeguidos_…`; al repetir, sus clases y la suite completa pasaron. Escriben ficheros en disco. Causa sin investigar.
 - **Revisión de calidad al cerrar los fallos de lectura (2026-11-29, `qa-revisor-residapp`, por lectura del código; fuera de la lista cerrada; lo grave, lo medio y lo menor que encontró ya está corregido):**
   - La revisión buscó atajos por texto y no es exhaustiva. Los atajos nuevos los vigila `AtajosDeLecturaTests` (2026-12-02: cuenta `Value ?? []` y `Ok ? Value : null` en `src` y falla si la cifra cambia; no detecta el fallo, solo obliga a mirar cada atajo nuevo). No ve otras formas (`: 0`, un `catch` que devuelve vacío).
@@ -65,8 +59,8 @@ usuario cuando encajen:
   `cerrar_envios_correo_sin_resolver`, que cierra los pendientes de toda la base.
 - **Pruebas que faltan del script `0126` (2026-12-04, `qa-revisor-residapp`, por lectura; lo grave ya está cubierto):** `fijar_horario_inicial_centro` (`TipoServicioCentroTests.El_procedimiento_del_horario_inicial_solo_lo_ejecuta_Plataforma_…`, anterior al `0126`,
   promete «no pisa una fila» y solo prueba el rechazo sin ámbito; faltan el centro reservado y el centro sin servicio); volver a encender la asistencia tras
-  el apagado de Plataforma y que una corrección con la asistencia ya apagada no escriba fila; cuenta suspendida o ámbito revocado en `fijar_servicio_inicial_centro`; dos altas de centro
-  a la vez; un familiar dado de alta durante la corrección; los perfiles distintos de Plataforma y Administración; las comprobaciones de la petición (`CK_scc_peticion` a medias,
+  el apagado de Plataforma y que una corrección con la asistencia ya apagada no escriba fila; un alta de centro a la vez que la corrección de otro;
+  un familiar dado de alta durante la corrección; los perfiles distintos de Plataforma y Administración; las comprobaciones de la petición (`CK_scc_peticion` a medias,
   `CK_tsu_peticion`) y del perfil de la línea de unidad; que las líneas de una corrección comparten instante y cuenta con su auditoría; el historial con filas de
   `tipos_servicio_centro`; un espacio final en `unidades` y en `tipos_servicio_unidad`; y los dos mensajes nuevos por HTTP. La prueba `Con_la_correccion_parada_antes_de_cambiar_la_lista_…` acepta
   el 1205 en los dos hilos. Si un centro que no es el reservado se queda sin fila en la lista (solo a mano), `SqlCenterServiceTypes` lo trata como Plataforma, sin aviso.

@@ -39,6 +39,16 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
                 WHERE restriction.ambito_perfil_id = profile.id AND restriction.centro_id = profile.centro_id))
         """;
 
+    /// <summary>Las marcas «Residente suspendido» y «Residente de baja» de las listas de episodios y de derivaciones.</summary>
+    private const string ResidentMarks = """
+        CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.suspensiones_residente suspension
+                                WHERE suspension.residente_id = ea.residente_id AND suspension.centro_id = ea.centro_id
+                                  AND suspension.finalizada_en IS NULL) THEN 1 ELSE 0 END AS BIT) AS ResidentSuspended,
+        CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.bajas_residente discharge
+                                WHERE discharge.residente_id = ea.residente_id AND discharge.centro_id = ea.centro_id
+                                  AND discharge.reactivada_en IS NULL) THEN 1 ELSE 0 END AS BIT) AS ResidentDischarged
+        """;
+
     private const string ScopedEpisodesSelect = $"""
         SELECT ea.id AS EventId, ea.residente_id AS ResidentId, resident.nombre_visible AS ResidentDisplayName,
                ea.unidad_id AS UnitId, unit.nombre_visible AS UnitName, ea.origen_codigo AS OriginCode,
@@ -54,12 +64,7 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
                  WHERE i.evento_id = ea.id AND i.estado_codigo IN ('PENDIENTE_LECTURA', 'LEIDA')) AS IndicationsPending,
                (SELECT COUNT(*) FROM dbo.indicaciones_medicas i
                  WHERE i.evento_id = ea.id AND i.estado_codigo = 'NO_REALIZADA') AS IndicationsNotDone,
-               CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.suspensiones_residente suspension
-                                       WHERE suspension.residente_id = ea.residente_id AND suspension.centro_id = ea.centro_id
-                                         AND suspension.finalizada_en IS NULL) THEN 1 ELSE 0 END AS BIT) AS ResidentSuspended,
-               CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.bajas_residente discharge
-                                       WHERE discharge.residente_id = ea.residente_id AND discharge.centro_id = ea.centro_id
-                                         AND discharge.reactivada_en IS NULL) THEN 1 ELSE 0 END AS BIT) AS ResidentDischarged
+               {ResidentMarks}
         {ScopedEventsFrom}
           OUTER APPLY (SELECT CASE WHEN reschedule.id IS NULL THEN seg.fecha_prevista ELSE reschedule.fecha_prevista END AS DueDate,
                               CASE WHEN reschedule.id IS NULL THEN seg.hora_prevista ELSE reschedule.hora_prevista END AS DueTime
@@ -271,7 +276,8 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
                    report.perfil_codigo AS ReportProfileCode, report.firmado_en AS ReportSignedAt,
                    (SELECT COUNT(*) FROM dbo.intentos_llamada_familia call WHERE call.evento_id = ea.id) AS FamilyCallAttempts,
                    (SELECT MAX(call.llamado_en) FROM dbo.intentos_llamada_familia call WHERE call.evento_id = ea.id) AS LastCallAt,
-                   ea.cerrado_en AS ClosedAt
+                   ea.cerrado_en AS ClosedAt,
+                   {ResidentMarks}
             {ScopedEventsFrom}
               JOIN dbo.protocolos_urgentes protocol ON protocol.evento_id = ea.id
               LEFT JOIN dbo.informes_derivacion report ON report.evento_id = ea.id
@@ -285,7 +291,7 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
             EnumCode.ParseCode<SystemProfile>(r.ProtocolProfileCode), Utc(r.ProtocolActivatedAt),
             r.ReportProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(r.ReportProfileCode),
             r.ReportSignedAt is { } signed ? Utc(signed) : null, r.FamilyCallAttempts, r.LastCallAt is { } last ? Utc(last) : null,
-            r.ClosedAt is { } closed ? Utc(closed) : null)).ToList();
+            r.ClosedAt is { } closed ? Utc(closed) : null, r.ResidentSuspended, r.ResidentDischarged)).ToList();
     }
 
     /// <summary>Segunda defensa del permiso QUALITY_REVIEW (0076): la aplicación ya lo comprueba, y aquí se vuelve a comprobar contra
@@ -495,7 +501,7 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
     private sealed record ReferralRow(
         Guid EventId, Guid ResidentId, string ResidentName, Guid UnitId, string UnitName, string ProtocolProfileCode,
         DateTime ProtocolActivatedAt, string? ReportProfileCode, DateTime? ReportSignedAt, int FamilyCallAttempts, DateTime? LastCallAt,
-        DateTime? ClosedAt);
+        DateTime? ClosedAt, bool ResidentSuspended, bool ResidentDischarged);
 
     private sealed record StartRow(DateTime? AssessmentStartedAt, DateTime? MedicalStartedAt);
 

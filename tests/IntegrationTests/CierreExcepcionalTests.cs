@@ -223,11 +223,33 @@ public class CierreExcepcionalTests
         var closed = await CloseAsync(setup.Direccion, setup.EventId);
 
         Assert.Equal(ApplicationFailureCode.Conflict, closed.Error!.Code);
+        // La pantalla reconoce la suspensión por este texto para decir el motivo de verdad.
+        Assert.Equal(ApplicationResultRunner.ResidentSuspendedMessage, closed.Error.Message);
         Assert.Equal("CON_INDICACION_PENDIENTE", await StateAsync(setup.EventId));
         Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.cierres_excepcionales_direccion WHERE evento_id = @id", new { id = setup.EventId }));
         var resumed = await statuses.ResumeAsync(admin.ProfileScopeId, admin.CenterId, residentId);
         Assert.True(resumed.Ok, resumed.Error?.Message);
         Assert.True((await CloseAsync(setup.Direccion, setup.EventId)).Ok);
+    }
+
+    /// <summary>Una baja de antes del 2026-12-08 pudo dejar el episodio abierto: Dirección lo ve marcado y lo puede cerrar.</summary>
+    [Fact]
+    public async Task ConElResidenteDeBaja_DireccionCierraElEpisodioQueQuedoAbierto()
+    {
+        var setup = await SeedWithOpenIndicationAsync();
+        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, setup.Enfermera.CenterId, setup.Enfermera.UnitId);
+        var residentId = await ScalarAsync<Guid>("SELECT residente_id FROM dbo.eventos_asistenciales WHERE id = @id", new { id = setup.EventId });
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await BajaAnteriorAlBloqueo.RegistrarAsync(connection, residentId, admin.AccountId.Value);
+        }
+
+        var closed = await CloseAsync(setup.Direccion, setup.EventId);
+
+        Assert.True(closed.Ok, closed.Error?.Message);
+        Assert.Equal("CERRADO", await StateAsync(setup.EventId));
+        Assert.Equal(1, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.cierres_excepcionales_direccion WHERE evento_id = @id", new { id = setup.EventId }));
+        Assert.Equal("INACTIVE", await ScalarAsync<string>("SELECT estado FROM dbo.residentes WHERE id = @residentId", new { residentId }));
     }
 
     /// <summary>La base de datos no deja cerrar «de sistema» por Dirección sin la fila del cierre excepcional de ESA transacción, ni cambiar o borrar la fila.</summary>

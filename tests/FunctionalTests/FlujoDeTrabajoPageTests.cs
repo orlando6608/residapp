@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
 using ResidApp.Application.Email;
+using ResidApp.Domain.Enfermeria;
 
 namespace ResidApp.FunctionalTests;
 
@@ -32,6 +33,19 @@ public class FlujoDeTrabajoPageTests : IClassFixture<ResidentsFlowTests.WebAppFa
         Assert.Contains("<img src=\"/images/logo.svg\"", html);
         Assert.Contains("Plataforma Asistencial Geriátrica", html);
         Assert.Contains("<a href=\"/\">← Volver a ResidApp</a>", html);
+    }
+
+    /// <summary>La hora y el margen de los comunicados que cuenta la página son los de partida del código: si cambian, esta prueba avisa.</summary>
+    [Fact]
+    public async Task WorkflowPage_CuentaElHorarioDePartidaDeCadaServicio()
+    {
+        var flow = await _factory.CreateClient().GetStringAsync("/flujo-de-trabajo.html");
+        var (home, day) = (FamilyCommunicationScheduleSettings.Default, FamilyCommunicationScheduleSettings.DayCenterDefault);
+
+        Assert.Contains($"las {home.PublicationTime:HH\\:mm} y {home.MarginMinutes} minutos en una Residencia y las " +
+            $"{day.PublicationTime:HH\\:mm} y {day.MarginMinutes} minutos en un Centro de Día", flow);
+        Assert.Contains($"las {home.PublicationTime:HH\\:mm} con {home.Margin.TotalHours} hora de margen en una Residencia y las " +
+            $"{day.PublicationTime:HH\\:mm} con {day.MarginMinutes} minutos en un Centro de Día", flow);
     }
 
     /// <summary>El Manual cuenta los dos avisos por correo de las citas y cita el asunto real del aviso de cambio (si cambia la plantilla, esta prueba avisa): no vuelve a decir que

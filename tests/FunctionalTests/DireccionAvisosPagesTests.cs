@@ -240,6 +240,50 @@ public class DireccionAvisosPagesTests(ResidentsFlowTests.WebAppFactory factory)
         Assert.Contains("name=\"Form.Motivo\"", detail);
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task Derivaciones_MarcanAlResidenteSuspendidoODeBaja_SoloEnLosEpisodiosAbiertos(bool suspended, bool discharged)
+    {
+        var client = await ClientAsync(With(inner => new FakeEpisodes(inner, _ => [], unit =>
+        [
+            Referral(unit, "Residente Abierto") with { ResidentSuspended = suspended, ResidentDischarged = discharged },
+            Referral(unit, "Residente Cerrado") with { ResidentSuspended = suspended, ResidentDischarged = discharged, ClosedAt = DateTimeOffset.UtcNow },
+        ])));
+
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/Direccion/Derivaciones?cerradas=true"));
+
+        Assert.Contains("Residente Cerrado", page);
+        // Dos veces por derivación (la tarjeta del móvil y la fila de la tabla), y ninguna por la del episodio cerrado.
+        Assert.Equal(suspended ? 2 : 0, Regex.Count(page, "<span class=\"badge text-bg-warning\">Residente suspendido</span>"));
+        Assert.Equal(discharged ? 2 : 0, Regex.Count(page, "<span class=\"badge text-bg-warning\">Residente de baja</span>"));
+    }
+
+    [Theory]
+    // El residente se suspende con el detalle ya abierto: se decía «no tiene indicaciones médicas abiertas…», que no era el motivo.
+    [InlineData("RESIDENT_SUSPENDED", "El residente está suspendido por un ingreso hospitalario")]
+    [InlineData("CLINICAL_EVENT_REVISION_CONFLICT", "Este episodio no tiene indicaciones médicas abiertas")]
+    public async Task SiElCierreExcepcionalSeRechaza_LaPantallaDiceElMotivoDeVerdad(string code, string expected)
+    {
+        SupervisionEpisode? seeded = null;
+        var client = await ClientAsync(With(inner => new FakeEpisodes(inner, unit =>
+            [seeded ??= Episode(unit, ClinicalEventStatus.EnSeguimiento) with { IndicationsPending = 1 }], closingError: code)));
+        await client.GetStringAsync("/Direccion/Pendientes");
+        var detail = await client.GetStringAsync($"/Direccion/Episodio?eventoId={seeded!.EventId}");
+
+        var response = await client.PostAsync("/Direccion/CerrarEpisodio", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = SesionTests.ExtractValue(detail, "__RequestVerificationToken"),
+            ["Form.EventoId"] = seeded.EventId.ToString(), ["Form.Motivo"] = "Nadie va a cumplirla.", ["Form.Confirmo"] = "true",
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var landed = WebUtility.HtmlDecode(await client.GetStringAsync(response.Headers.Location));
+
+        Assert.Contains(expected, landed);
+        Assert.Equal(code == "CLINICAL_EVENT_REVISION_CONFLICT", landed.Contains("Este episodio no tiene indicaciones médicas abiertas", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task LasBarrasDeIndicadores_SeDibujanSinEstilosEnLinea()
     {
@@ -283,6 +327,9 @@ public class DireccionAvisosPagesTests(ResidentsFlowTests.WebAppFactory factory)
         Guid.NewGuid(), ResidentId.From(Guid.NewGuid()), "Residente de prueba", unit, "Unidad", ClinicalEventOrigin.EventoEnfermeria,
         classification, status, DateTimeOffset.UtcNow, false, false, null, false, 0, 0);
 
+    private static SupervisionReferral Referral(UnitId unit, string resident) => new(
+        Guid.NewGuid(), ResidentId.From(Guid.NewGuid()), resident, unit, "Unidad", SystemProfile.Enfermeria, DateTimeOffset.UtcNow, null, null, 0, null);
+
     private static SupervisionEpisode Urgent(UnitId unit) => Episode(unit, ClinicalEventStatus.EnSeguimiento) with { HasUrgentProtocol = true };
 
     private static SupervisionEpisode Priority(UnitId unit) => Episode(unit, ClinicalEventStatus.Pendiente, DailyChangeClassification.Prioritario);
@@ -292,8 +339,10 @@ public class DireccionAvisosPagesTests(ResidentsFlowTests.WebAppFactory factory)
 
     private static SupervisionEpisode NotDone(UnitId unit) => Episode(unit, ClinicalEventStatus.EnSeguimiento) with { IndicationsNotDone = 3 };
 
-    /// <summary>La lectura real salvo los episodios abiertos, que se inventan en la primera unidad del ámbito.</summary>
-    private sealed class FakeEpisodes(ISupervisionDirectory inner, Func<UnitId, IReadOnlyList<SupervisionEpisode>> episodes) : ISupervisionDirectory
+    /// <summary>La lectura real salvo los episodios abiertos (y, si se pasan, las derivaciones), que se inventan en la primera unidad del ámbito.</summary>
+    private sealed class FakeEpisodes(
+        ISupervisionDirectory inner, Func<UnitId, IReadOnlyList<SupervisionEpisode>> episodes,
+        Func<UnitId, IReadOnlyList<SupervisionReferral>>? referrals = null, string? closingError = null) : ISupervisionDirectory
     {
         public async Task<IReadOnlyList<SupervisionEpisode>> ListOpenEpisodesAsync(Guid profileScopeId, CenterId centerId, CancellationToken ct = default) =>
             episodes((await inner.FindScopeAsync(profileScopeId, centerId, ct))!.Units[0].Id);
@@ -305,9 +354,9 @@ public class DireccionAvisosPagesTests(ResidentsFlowTests.WebAppFactory factory)
             (await ListOpenEpisodesAsync(profileScopeId, centerId, ct))
             .Where(e => e.EventId == eventId).Select(e => new SupervisionEpisodeDetail(e, [])).SingleOrDefault();
 
-        public Task<IReadOnlyList<SupervisionReferral>> ListReferralsAsync(
+        public async Task<IReadOnlyList<SupervisionReferral>> ListReferralsAsync(
             Guid profileScopeId, CenterId centerId, DateTime? closedFrom = null, DateTime? closedToExclusive = null, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+            referrals is null ? throw new NotSupportedException() : referrals((await inner.FindScopeAsync(profileScopeId, centerId, ct))!.Units[0].Id);
 
         public Task<IReadOnlyList<MilestoneFact>> ListMilestoneFactsAsync(
             Guid profileScopeId, CenterId centerId, DateTime from, DateTime toExclusive, CancellationToken ct = default) =>
@@ -326,6 +375,6 @@ public class DireccionAvisosPagesTests(ResidentsFlowTests.WebAppFactory factory)
 
         public Task CloseExceptionallyAsync(
             Guid profileScopeId, CenterId centerId, AccountId accountId, Guid eventId, string reason, CancellationToken ct = default) =>
-            throw new NotSupportedException();
+            throw (closingError is null ? new NotSupportedException() : new InvalidOperationException(closingError));
     }
 }
