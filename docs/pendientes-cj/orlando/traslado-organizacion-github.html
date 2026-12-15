@@ -1,0 +1,361 @@
+<!doctype html>
+<!--
+  Guía para Orlando: trasladar el repositorio a la organización de GitHub y, después, hacerlo privado.
+  Fuentes: ADR 0014 (apartado 8, punto 4) y docs.github.com, leído el 2026-12-15. Manda el ADR: si cambia el orden o el plan, se cambia también aquí.
+  NUNCA escribas aquí una contraseña, una clave ni un permiso de acceso, ni el nombre de la organización antes de que exista: este repositorio es público.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trasladar el repositorio a la organización de GitHub · Para Orlando</title>
+<style>
+  :root {
+    --bg: #f5f7f7;
+    --surface: #ffffff;
+    --ink: #1a2427;
+    --muted: #55686c;
+    --rule: #d3dcdd;
+    --accent: #1b5f6b;
+    --accent-soft: #e3eff0;
+    --warn-bg: #fff3bf;
+    --warn-ink: #5c4400;
+    --warn-rule: #e0b800;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: Consolas, "Courier New", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #101618;
+      --surface: #172023;
+      --ink: #e2eaeb;
+      --muted: #9aafb2;
+      --rule: #2a383b;
+      --accent: #72c0cb;
+      --accent-soft: #1b2e32;
+      --warn-bg: #3a3000;
+      --warn-ink: #ffe27a;
+      --warn-rule: #8a7000;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; padding-inline: 16px; }
+  .page { max-width: 780px; margin: 0 auto; padding-block: 40px 64px; display: flex; flex-direction: column; gap: 28px; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.25; margin: 0; }
+  h1 { font-size: 2rem; }
+  h2 { font-size: 1.4rem; }
+  h3 { font-size: 1.1rem; }
+  p, ol, ul { margin: 0; }
+  a { color: var(--accent); }
+  code, pre, .dato { font-family: var(--mono); }
+  code { background: var(--accent-soft); border-radius: 4px; padding: 1px 6px; overflow-wrap: anywhere; }
+  pre { background: var(--accent-soft); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; margin: 0; overflow-x: auto;
+    white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.92rem; }
+  .back { font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 16px; }
+  .eyebrow { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0; }
+  .lead { font-size: 1.08rem; }
+  .paso { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px;
+    break-inside: avoid; }
+  .paso > h2 { display: flex; align-items: baseline; gap: 12px; }
+  .num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 50%;
+    background: var(--accent); color: var(--bg); font-family: var(--sans); font-size: 1rem; }
+  .pasos { padding-left: 1.4em; display: flex; flex-direction: column; gap: 8px; }
+  .nota { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 4px; padding: 10px 14px; }
+  .cuidado { background: var(--warn-bg); color: var(--warn-ink); border-left: 4px solid var(--warn-rule); border-radius: 4px; padding: 10px 14px; }
+  .dato { display: inline-block; background: var(--accent-soft); border: 1px solid var(--rule); border-radius: 6px; padding: 0 8px; font-weight: 700;
+    overflow-wrap: anywhere; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .tabla { overflow-x: auto; min-width: 0; max-width: 100%; }
+  .paso { min-width: 0; }
+  .aviso { color: var(--muted); font-size: 0.95rem; }
+
+  .quien { align-self: flex-start; background: var(--accent-soft); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 12px; font-size: 0.9rem; font-weight: 700; }
+  .parte { border-top: 3px solid var(--accent); padding-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+
+  @media print {
+    :root { --bg: #fff; --surface: #fff; --ink: #000; --muted: #333; --rule: #bbb; --accent: #1b5f6b; --accent-soft: #e3eff0;
+      --warn-bg: #fff3bf; --warn-ink: #5c4400; --warn-rule: #e0b800; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { padding-inline: 0; }
+    .no-print { display: none !important; }
+    .page { padding-block: 0; gap: 16px; }
+    .paso { padding: 14px 16px; }
+  }
+</style>
+</head>
+
+<body>
+
+<div class="page">
+  <header>
+    <nav class="back no-print" aria-label="Navegación">
+      <a href="../orlando.html">← Para Orlando</a>
+      <a href="../index.html">Documentos de CJ</a>
+      <a href="/">Volver a ResidApp</a>
+    </nav>
+    <p class="eyebrow">ResidApp · Guía para Orlando · Escrita el 15 de diciembre de 2026</p>
+    <h1>Trasladar el repositorio a la organización de GitHub y hacerlo privado</h1>
+    <p class="lead">Son dos partes. Primero, el código pasa de tu cuenta personal a una organización y sigue siendo público. Después, cuando toque, se
+      hace privado. Pueden hacerse en días distintos.</p>
+  </header>
+
+  <section class="paso" aria-labelledby="p-antes">
+    <h2 id="p-antes"><span>Antes de empezar</span></h2>
+    <p><strong>Qué es una organización.</strong> Una cuenta de GitHub para un proyecto o una empresa, con una o varias personas como propietarias. Será
+      provisional y a tu nombre hasta que exista la sociedad. Crearla <strong>no cambia</strong> de quién son los derechos sobre el código.</p>
+    <div class="tabla">
+      <table>
+        <thead><tr><th>Parte</th><th>Cuándo</th><th>Cuesta</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1. Traslado</strong> (pasos 1 a 10)</td><td>Conviene <strong>antes del 3 de febrero de 2027</strong>: hacia ese día caduca el permiso que
+            prepara las versiones, y con el traslado se hace uno nuevo.</td><td>Nada: plan gratuito y repositorio público.</td></tr>
+          <tr><td><strong>2. Hacerlo privado</strong> (pasos 11 a 15)</td><td>Antes de la primera demostración a un tercero o de publicar el despliegue en el servidor
+            real, lo que ocurra primero.</td><td>Desde unos 21 dólares al mes (<a href="repositorio-y-actions.html#coste">cálculo</a>).</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Qué necesitas.</strong></p>
+    <ul class="pasos">
+      <li>Tu ordenador, con tu cuenta de GitHub abierta en el navegador y PowerShell.</li>
+      <li>El nombre acordado para la organización. Está en el plan de la empresa; aquí no se escribe porque el repositorio todavía es público. En esta
+        guía aparece como <code>ORGANIZACION</code>.</li>
+      <li>Un rato sin prisas. Cada prueba de publicación tarda entre 8 y 12 minutos.</li>
+    </ul>
+    <p class="cuidado"><strong>Tres reglas.</strong> (1) Mientras dure la parte 1, <strong>no se fusiona nada</strong>, tampoco desde otras sesiones, salvo el cambio de prueba del paso 9. (2) El
+      repositorio no se hace privado <strong>ni un momento</strong> con el plan gratuito: perdería la protección de <code>main</code> sin avisar. (3) Las claves no se
+      escriben en el chat ni en una captura.</p>
+    <p class="nota"><strong>La web de desarrollo sigue funcionando todo el rato.</strong> Está en Azure. Si algo fallara, lo único que se para es publicar versiones
+      nuevas. No hace falta que sigas la guía a solas: te voy guiando por el chat, paso a paso.</p>
+    <p class="aviso">GitHub está en inglés y puede cambiar algún botón. Si un texto no coincide, para y dime qué ves.</p>
+  </section>
+
+  <div class="parte">
+    <h2>Parte 1. El traslado</h2>
+    <p>Al terminar, el repositorio estará en la organización, todavía público, y todo funcionará como antes.</p>
+  </div>
+
+  <section class="paso" aria-labelledby="p1">
+    <h2 id="p1"><span class="num" aria-hidden="true">1</span> <span>Parar y anotar cómo está todo</span></h2>
+    <p class="quien">Entre los dos</p>
+    <ol class="pasos">
+      <li><strong>Tú:</strong> cierra las demás sesiones que trabajen en el proyecto y escríbeme: «Empezamos el traslado a la organización».</li>
+      <li><strong>Yo:</strong> compruebo que no hay nada a medio publicar y anoto la configuración actual: reglas de <code>main</code>, entorno, variables,
+        acciones permitidas y los <strong>nombres</strong> de los secretos (sus valores no se pueden leer). Sirve para comparar después.</li>
+      <li><strong>Tú:</strong> abre <span class="dato">https://github.com/settings/installations</span> y dime qué aplicaciones aparecen. Las que estén en tu cuenta
+        personal pueden necesitar instalarse también en la organización.</li>
+    </ol>
+  </section>
+
+  <section class="paso" aria-labelledby="p2">
+    <h2 id="p2"><span class="num" aria-hidden="true">2</span> <span>Comprueba la verificación en dos pasos de tu cuenta</span></h2>
+    <p class="quien">Lo haces tú</p>
+    <ol class="pasos">
+      <li>Abre <span class="dato">https://github.com/settings/security</span>.</li>
+      <li>Busca <strong>Two-factor authentication</strong> (verificación en dos pasos). Tiene que estar activada.</li>
+      <li>Comprueba que guardas los códigos de recuperación (<strong>Recovery codes</strong>) fuera del ordenador. Serás la única persona propietaria: si pierdes el
+        acceso, nadie más puede entrar.</li>
+    </ol>
+    <p><strong>Qué me dices:</strong> solo «activada» o «no activada». Nunca los códigos.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p3">
+    <h2 id="p3"><span class="num" aria-hidden="true">3</span> <span>Crea la organización</span></h2>
+    <p class="quien">Lo haces tú</p>
+    <ol class="pasos">
+      <li>En GitHub, pulsa tu foto (arriba a la derecha) → <strong>Settings</strong> → <strong>Organizations</strong> → <strong>New organization</strong>.</li>
+      <li>Elige el plan <strong>gratuito</strong> (Free). El de pago se contrata en la parte 2.</li>
+      <li>En el nombre, escribe el acordado. Si GitHub dice que no está disponible, <strong>para</strong> y lo hablamos: no pruebes variantes.</li>
+      <li>En el correo de contacto pon el que quieras usar para avisos. Si te pregunta a quién pertenece, elige tu cuenta personal: la sociedad aún no existe.</li>
+      <li>Si te ofrece invitar a personas, sáltalo.</li>
+    </ol>
+    <p><strong>Qué debes ver.</strong> La página de la organización, vacía, en <code>https://github.com/ORGANIZACION</code>. Avísame al llegar ahí.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p4">
+    <h2 id="p4"><span class="num" aria-hidden="true">4</span> <span>Protege la organización</span></h2>
+    <p class="quien">Lo haces tú</p>
+    <ol class="pasos">
+      <li>En la página de la organización, pulsa <strong>Settings</strong>.</li>
+      <li>En <strong>Authentication security</strong>, marca <strong>Require two-factor authentication for everyone in your organization</strong> y pulsa
+        <strong>Save</strong> y <strong>Confirm</strong>.</li>
+      <li>En <strong>Member privileges</strong>, busca <strong>Base permissions</strong> y elige <strong>No permission</strong>. Así, quien entre en el futuro no ve ningún repositorio
+        hasta que tú se lo des.</li>
+    </ol>
+  </section>
+
+  <section class="paso" aria-labelledby="p5">
+    <h2 id="p5"><span class="num" aria-hidden="true">5</span> <span>Preparar los permisos de Azure</span></h2>
+    <p class="quien">Lo hago yo, con tu permiso</p>
+    <p>Azure deja publicar a GitHub sin contraseña porque reconoce el nombre y el número de quien es dueño del repositorio. Al cambiar de dueño, deja de
+      reconocerlo.</p>
+    <p>Creo <strong>dos permisos nuevos</strong> para la organización, uno para publicar y otro para el ajuste nocturno de la base de datos. Los antiguos se quedan hasta
+      el paso 10. Antes te enseño los dos textos exactos y espero tu visto bueno.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p6">
+    <h2 id="p6"><span class="num" aria-hidden="true">6</span> <span>Traslada el repositorio</span></h2>
+    <p class="quien">Lo haces tú</p>
+    <p class="cuidado">Espera a que te confirme que el paso 5 está hecho.</p>
+    <ol class="pasos">
+      <li>Abre el repositorio <code>residapp</code> en GitHub y pulsa <strong>Settings</strong>.</li>
+      <li>Baja hasta el final, a <strong>Danger Zone</strong>, y pulsa <strong>Transfer</strong>.</li>
+      <li>En <strong>New owner</strong>, elige <strong>Select one of my organizations</strong> y la organización. No cambies el nombre del repositorio.</li>
+      <li>Escribe el nombre que te pide para confirmar y pulsa <strong>I understand, transfer this repository</strong>.</li>
+    </ol>
+    <p><strong>Qué debes ver.</strong> El repositorio en <code>https://github.com/ORGANIZACION/residapp</code>. Puede tardar un momento. Los enlaces antiguos llevan al
+      nuevo.</p>
+    <p class="cuidado"><strong>A partir de aquí, no crees en tu cuenta personal otro repositorio llamado <code>residapp</code>.</strong> Rompería para siempre los enlaces
+      antiguos.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p7">
+    <h2 id="p7"><span class="num" aria-hidden="true">7</span> <span>Comprobar que ha llegado todo</span></h2>
+    <p class="quien">Lo hago yo, con tu permiso</p>
+    <ul class="pasos">
+      <li>Comparo con lo anotado en el paso 1: reglas de <code>main</code>, entorno y su límite a <code>main</code>, variables, acciones permitidas y nombres de los secretos. GitHub
+        no detalla si todo esto se conserva, así que repongo lo que falte; si es un secreto, te pido que lo guardes tú.</li>
+      <li>Cambio la dirección del repositorio en tu ordenador. Vale para todas las copias de trabajo a la vez.</li>
+    </ul>
+  </section>
+
+  <section class="paso" aria-labelledby="p8">
+    <h2 id="p8"><span class="num" aria-hidden="true">8</span> <span>Crea el permiso nuevo para preparar las versiones</span></h2>
+    <p class="quien">Lo haces tú</p>
+    <p>El trabajo que propone cada versión usa un permiso tuyo (un <em>token</em>: una clave larga con acceso limitado). El de ahora vale solo para tu cuenta
+      personal.</p>
+    <ol class="pasos">
+      <li>Tu foto → <strong>Settings</strong> → <strong>Developer settings</strong> → <strong>Personal access tokens</strong> → <strong>Fine-grained tokens</strong> →
+        <strong>Generate new token</strong>.</li>
+      <li><strong>Token name:</strong> <code>residapp-versiones</code>. <strong>Expiration:</strong> un año como máximo. Apunta la fecha y dímela: la fecha no es
+        secreta.</li>
+      <li><strong>Resource owner:</strong> la organización, no tu cuenta. Si pide una justificación, escribe «Preparar versiones de ResidApp».</li>
+      <li><strong>Repository access:</strong> <strong>Only select repositories</strong> y marca solo <code>residapp</code>.</li>
+      <li><strong>Permissions:</strong> <strong>Contents</strong>, <strong>Pull requests</strong> e <strong>Issues</strong>, los tres en <strong>Read and write</strong>. Nada más.</li>
+      <li>Pulsa <strong>Generate token</strong> y cópialo. GitHub solo lo enseña una vez.</li>
+      <li>En PowerShell, cambia <code>ORGANIZACION</code> por su nombre y ejecuta esta orden. Te pedirá la clave: pégala y pulsa <kbd>Intro</kbd>.</li>
+    </ol>
+<pre>gh secret set RELEASE_PLEASE_TOKEN --repo ORGANIZACION/residapp</pre>
+    <p><strong>Qué debes ver.</strong> Un mensaje que dice que el secreto <code>RELEASE_PLEASE_TOKEN</code> se ha guardado. Cierra después la página de GitHub donde se veía la
+      clave.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p9">
+    <h2 id="p9"><span class="num" aria-hidden="true">9</span> <span>Probar que todo funciona</span></h2>
+    <p class="quien">Entre los dos</p>
+    <p>Preparo un cambio pequeño de documentación, que además pone al día las direcciones antiguas, y compruebo:</p>
+    <ul class="pasos">
+      <li>que las pruebas se lanzan solas y que sin ellas en verde no deja fusionar;</li>
+      <li>que, al fusionarlo <strong>con tu visto bueno</strong>, se publica en Azure dev y la web responde;</li>
+      <li>que el ajuste de la base de datos funciona lanzado a mano;</li>
+      <li>que la propuesta de versión se actualiza con el permiso nuevo.</li>
+    </ul>
+    <p class="nota">Si una de estas pruebas falla, no seguimos: los permisos antiguos todavía existen y buscamos la causa con calma.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p10">
+    <h2 id="p10"><span class="num" aria-hidden="true">10</span> <span>Retirar lo antiguo</span></h2>
+    <p class="quien">Entre los dos</p>
+    <ol class="pasos">
+      <li><strong>Yo:</strong> con tu visto bueno, borro en Azure los dos permisos de tu cuenta personal.</li>
+      <li><strong>Tú:</strong> en <strong>Settings</strong> → <strong>Developer settings</strong> → <strong>Fine-grained tokens</strong>, borra el permiso antiguo de versiones con
+        <strong>Delete</strong>. Es el que tiene como dueño tu cuenta personal.</li>
+      <li><strong>Yo:</strong> actualizo el inventario de la empresa y tu lista de pendientes.</li>
+    </ol>
+    <p><strong>Fin de la parte 1.</strong> Se puede volver a trabajar y a fusionar con normalidad.</p>
+  </section>
+
+  <div class="parte">
+    <h2 id="parte-2">Parte 2. Hacerlo privado</h2>
+    <p>Solo con la parte 1 terminada. Avísame unos días antes: hay que volver a medir y decidir.</p>
+  </div>
+
+  <section class="paso" aria-labelledby="p11">
+    <h2 id="p11"><span class="num" aria-hidden="true">11</span> <span>Decidir qué análisis de seguridad se paga</span></h2>
+    <p class="quien">Entre los dos</p>
+    <p>Con el repositorio privado, dejan de ser gratis <strong>CodeQL</strong> (busca fallos en el código) y la <strong>detección de contraseñas</strong> subidas por error. Vuelvo a medir
+      el uso y a mirar los precios, y eliges: pagar los dos, pagar solo uno o usar los sustitutos gratuitos, que detectan menos.</p>
+    <p class="aviso">La lectura de protección de datos pide algún sustituto si no se pagan. Las cifras de hoy están en
+      <a href="repositorio-y-actions.html#coste">«Lo que cuesta de verdad en privado»</a>.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p12">
+    <h2 id="p12"><span class="num" aria-hidden="true">12</span> <span>Contrata el plan</span></h2>
+    <p class="quien">Lo haces tú</p>
+    <ol class="pasos">
+      <li>En la organización, <strong>Settings</strong> → <strong>Billing &amp; Licensing</strong>, y busca la opción de cambiar de plan (<strong>Upgrade</strong>).</li>
+      <li>Elige <strong>Enterprise</strong> y mira cuántas licencias pide como mínimo <strong>antes de pagar</strong>.</li>
+      <li>Si deja contratar <strong>una sola</strong>, sigue. Si exige más, vuelve atrás y elige <strong>Team</strong>.</li>
+      <li>Si te propone crear una cuenta de empresa (<strong>enterprise account</strong>), para y avísame: cambia algunos permisos de los trabajos automáticos.</li>
+    </ol>
+    <p class="cuidado"><strong>No actives la prueba gratuita de 30 días.</strong> Incluye pocos minutos: al ritmo actual se acabarían en unos 8 días.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p13">
+    <h2 id="p13"><span class="num" aria-hidden="true">13</span> <span>Pon un límite de gasto</span></h2>
+    <p class="quien">Lo haces tú</p>
+    <ol class="pasos">
+      <li>En <strong>Billing &amp; Licensing</strong> → <strong>Budgets and alerts</strong> → <strong>New budget</strong>.</li>
+      <li>Elige un presupuesto por producto (<strong>Product-level budget</strong>) para <strong>Actions</strong>, con la organización como alcance, y el importe que hayamos calculado en el
+        paso 11.</li>
+      <li>Activa los avisos: <strong>Receive budget threshold alerts</strong>.</li>
+      <li><strong>Stop usage when budget limit is reached</strong> corta el gasto al llegar al límite. También para los trabajos, y entonces <strong>no se puede fusionar nada</strong>.
+        Lo decidimos juntos.</li>
+    </ol>
+  </section>
+
+  <section class="paso" aria-labelledby="p14">
+    <h2 id="p14"><span class="num" aria-hidden="true">14</span> <span>Haz privado el repositorio</span></h2>
+    <p class="quien">Lo haces tú</p>
+    <p class="cuidado">Solo con el plan de pago ya activo y cuando te lo confirme por el chat.</p>
+    <ol class="pasos">
+      <li>En el repositorio, <strong>Settings</strong> → <strong>Danger Zone</strong> → <strong>Change visibility</strong>.</li>
+      <li>Elige <strong>privado</strong>, lee el aviso y pulsa <strong>I have read and understand these effects</strong> y <strong>Make this repository private</strong>.</li>
+    </ol>
+    <p>Lo que alguien haya copiado mientras era público no se recupera.</p>
+  </section>
+
+  <section class="paso" aria-labelledby="p15">
+    <h2 id="p15"><span class="num" aria-hidden="true">15</span> <span>Comprobar que está bien cerrado</span></h2>
+    <p class="quien">Entre los dos</p>
+    <ol class="pasos">
+      <li><strong>Tú:</strong> abre la dirección del repositorio en una ventana de incógnito (<kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>N</kbd>). Tiene que salir un error 404, como si no
+        existiera.</li>
+      <li><strong>Yo:</strong> activo el análisis de seguridad elegido en el paso 11 y las alertas de Dependabot.</li>
+      <li><strong>Yo:</strong> compruebo que un cambio directo a <code>main</code> se rechaza, que una prueba fallida impide fusionar y que se publica una versión completa en Azure
+        dev.</li>
+      <li><strong>Yo:</strong> corrijo los documentos que todavía digan que el repositorio es público.</li>
+      <li><strong>Entre los dos:</strong> decidimos si el repositorio privado de la empresa pasa también a la organización y si CJ necesita acceso para leer.</li>
+    </ol>
+  </section>
+
+  <section class="paso" aria-labelledby="p-fallos">
+    <h2 id="p-fallos"><span>Si algo falla</span></h2>
+    <div class="tabla">
+      <table>
+        <thead><tr><th>Qué ves</th><th>Qué significa y qué hacer</th></tr></thead>
+        <tbody>
+          <tr><td>El nombre de la organización no está disponible.</td><td>Alguien lo tiene o GitHub lo reserva. Para en el paso 3: no se ha cambiado nada.</td></tr>
+          <tr><td>GitHub no deja trasladar el repositorio.</td><td>Copia el mensaje y cuéntamelo. El repositorio sigue en tu cuenta y funciona igual.</td></tr>
+          <tr><td>Falla la entrada en Azure al publicar.</td><td>El permiso nuevo no coincide. La web sigue con la versión anterior; lo corrijo y repito.</td></tr>
+          <tr><td>No aparece la propuesta de versión, o ese trabajo sale en rojo.</td><td>El permiso del paso 8 no tiene bien el dueño, el repositorio o los accesos. Se borra y se
+            crea otro.</td></tr>
+          <tr><td>PowerShell dice que no encuentra el repositorio de la organización.</td><td>Puede que la organización tenga que autorizar la herramienta <code>gh</code>. Dime el mensaje
+            exacto.</td></tr>
+          <tr><td>Un PR espera un análisis que no llega.</td><td>CodeQL ha dejado de funcionar al hacerlo privado. No quites la regla: avísame.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Volver atrás.</strong> GitHub permite trasladar un repositorio de una organización a una cuenta personal, pero no lo hemos probado. Por eso los permisos antiguos
+      no se borran hasta el paso 10.</p>
+    <p class="aviso">El detalle técnico está en <code>docs/decisiones-arquitectura/0014-entorno-produccion.md</code>, apartado 8, punto 4.</p>
+  </section>
+
+  <p class="back no-print"><a href="../orlando.html">← Para Orlando</a> <a href="../index.html">Documentos de CJ</a> <a href="/">Volver a ResidApp</a></p>
+</div>
+
+</body>
+</html>
