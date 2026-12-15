@@ -51,9 +51,9 @@ usuario cuando encajen:
 - **Qué cuentas entran en «Cuentas de varios centros» de Plataforma, sin escribir (2026-12-15, `qa-revisor-residapp`, por lectura):** la lista cuenta cualquier perfil activo, también el de Familiar y el de Plataforma, y el
   panel de servicio solo los de personal; el ADR 0007 (I2b) dice «solo perfiles de personal». Sin comprobar si una cuenta de familia puede tener perfil en dos centros. Falta además la prueba funcional de
   `/Plataforma/Cuentas` con la lectura fallando.
-- **Esperas de 30 s en la suite completa en local: consultas que tardan en prepararse, no en ejecutarse (2026-12-15).** En cada pasada fallan de una a cuatro pruebas distintas, casi siempre por el resumen de Administración
-  (`SqlAdministrationOverview.ReadAsync`, `ListAttentionAsync`) o las citas externas de la familia. Medido: se ejecutan en 15–200 ms, pero SQL Server tarda de 1,5 a 6 s en preparar cada una (planes de hasta 1 MB) y lo
-  repite cuando las tablas crecen; con toda la suite a la vez pasa de 30 s. Sin corregir. Sin medir en Azure dev: la primera visita tras reiniciar la base podría notarse. Posible salida: partir esas consultas.
+- **Consultas que tardan en prepararse, no en ejecutarse (2026-12-15):** la primera vez tras reiniciar la base o perder el plan guardado. En la suite completa en local alguna pasa de 30 s y falla una prueba suelta. El Inicio de
+  Administración y «requiere atención» ya están partidos (ver `lecciones-tecnicas.md`). Quedan: las citas externas de la familia, sin medir en Azure dev, y la asistencia del Centro de Día, 4,1 s en Azure dev (una sola
+  muestra del Almacén de consultas). Azure dev es Basic (5 DTU) y alarga unas 12 veces el trabajo de procesador; el ADR 0014 descarta ese nivel para producción.
 - **Las listas con `OPENJSON` pueden volverse lentas según qué centro las estrene (2026-12-15):** en unas 20 consultas (`SqlIdList`), si el plan se calcula para un centro vacío, el siguiente con muchas filas vuelve a abrir
   el JSON por cada una. Medido en las correcciones de comunicados (`SqlFamilyCommunicationPublication.ListAsync`): 12 s con 2.150, frente a 0,1 s. Corregido solo en
   `SqlPlatformCenterDirectory.ListMultiCenterAccountsAsync` (ver `lecciones-tecnicas.md`). Conviene un arreglo común.
