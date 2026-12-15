@@ -15,7 +15,30 @@ public sealed partial class SqlFamilyExternalAppointments(SqlConnectionFactory c
 {
     private static readonly string Gate = $"{ExternalFamilyVisibilitySql.CenterEnabled} AND NOT {ExternalFamilyVisibilitySql.ResidentRestricted("@ResidentId")}";
 
-    private static readonly string SelectSql = $"""
+    /// <summary>Lo que ve la familia, precedido de quién se encarga hoy (@held). Se pregunta a <c>fn_citas_externas_encargos_vigentes</c> por cada vínculo que se ha encargado de algo (de uno a cinco):
+    /// llamada por cita y sin el vínculo, SQL Server recorre todos los familiares del sistema (diseño y medidas en docs/tareas/alta-prioridad/citas-externas-familia-rendimiento.md).
+    /// @seen no filtra por acción, estado ni visibilidad: puede sobrar, pero no faltar nadie. La regla de acceso sigue solo en la función, y la visibilidad, solo en la consulta final, que no se adelanta.
+    /// Entre dos vueltas puede haber una suelta y una toma: por eso la clave de @held incluye el vínculo y LAPSED exige que el encargo ya estuviera en @seen. Las acciones lo revalidan todo en su transacción.
+    /// Un error no se captura aquí: con @held vacía parecería que no se encarga nadie. No llevar este patrón a los correos ni a los avisos sin otra revisión de protección de datos.</summary>
+    internal static readonly string SelectSql = $"""
+        DECLARE @seen TABLE (ArrangementId UNIQUEIDENTIFIER NOT NULL PRIMARY KEY, LinkId UNIQUEIDENTIFIER NOT NULL);
+        INSERT INTO @seen (ArrangementId, LinkId)
+        SELECT taken.id, taken.vinculo_id
+          FROM dbo.citas_externas own
+          JOIN dbo.citas_externas_encargos taken ON taken.centro_id = own.centro_id AND taken.cita_id = own.id
+         WHERE own.centro_id = @CenterId AND own.residente_id = @ResidentId AND own.fecha BETWEEN @From AND @To;
+
+        DECLARE @held TABLE (AppointmentId UNIQUEIDENTIFIER NOT NULL, ScopeCode NVARCHAR(16) NOT NULL, LinkId UNIQUEIDENTIFIER NOT NULL, PRIMARY KEY (AppointmentId, ScopeCode, LinkId));
+        DECLARE @holder UNIQUEIDENTIFIER = (SELECT MIN(LinkId) FROM @seen);
+        WHILE @holder IS NOT NULL
+        BEGIN
+            INSERT INTO @held (AppointmentId, ScopeCode, LinkId)
+            SELECT arrangement.cita_id, arrangement.ambito_codigo, arrangement.vinculo_id
+              FROM dbo.fn_citas_externas_encargos_vigentes(@Today) arrangement
+             WHERE arrangement.centro_id = @CenterId AND arrangement.vinculo_id = @holder;
+            SET @holder = (SELECT MIN(LinkId) FROM @seen WHERE LinkId > @holder);
+        END;
+
         SELECT e.id AS Id, e.fecha AS Date, e.hora AS Time, e.tipo_codigo AS Type,
                CASE WHEN e.visibilidad_familia_codigo = 'VISIBLE' THEN e.especialidad_codigo END AS Specialty,
                e.lugar AS Place, e.transporte_modo_codigo AS TransportMode, e.transporte_estado_codigo AS TransportState,
@@ -33,9 +56,10 @@ public sealed partial class SqlFamilyExternalAppointments(SqlConnectionFactory c
 
     /// <summary>Quién tiene hoy una parte de la cita visto por la persona que mira (@LinkId): ella misma (YOU), otra persona de la familia sin decir quién (ANOTHER) o nadie (NOBODY).</summary>
     private static string HolderSql(string scope) => $"""
-        CASE WHEN EXISTS (SELECT 1 FROM dbo.fn_citas_externas_encargos_vigentes(@Today) held WHERE held.cita_id = e.id AND held.ambito_codigo = '{scope}' AND held.vinculo_id = @LinkId) THEN 'YOU'
-             WHEN EXISTS (SELECT 1 FROM dbo.fn_citas_externas_encargos_vigentes(@Today) held WHERE held.cita_id = e.id AND held.ambito_codigo = '{scope}') THEN 'ANOTHER'
+        CASE WHEN EXISTS (SELECT 1 FROM @held held WHERE held.AppointmentId = e.id AND held.ScopeCode = '{scope}' AND held.LinkId = @LinkId) THEN 'YOU'
+             WHEN EXISTS (SELECT 1 FROM @held held WHERE held.AppointmentId = e.id AND held.ScopeCode = '{scope}') THEN 'ANOTHER'
              WHEN EXISTS (SELECT 1 FROM dbo.citas_externas_encargos lapsed WHERE lapsed.cita_id = e.id AND lapsed.ambito_codigo = '{scope}' AND lapsed.accion_codigo = 'ME_ENCARGO' AND lapsed.vinculo_id = @LinkId
+                             AND EXISTS (SELECT 1 FROM @seen seen WHERE seen.ArrangementId = lapsed.id)
                              AND lapsed.numero = (SELECT MAX(x.numero) FROM dbo.citas_externas_encargos x WHERE x.cita_id = lapsed.cita_id AND x.ambito_codigo = lapsed.ambito_codigo)) THEN 'LAPSED'
              ELSE 'NOBODY' END
         """;

@@ -4595,6 +4595,50 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task PortalFamiliar_SiNoSePuedenLeerLasCitasFuera_NiLaListaNiElMesNiLaFicha_DicenQueNoHayNiQueNadieSeEncarga_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Citas Fuera Ilegibles");
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var linkId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.residentes_familiares WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        var authorizationUrl = $"/Administracion/AutorizacionFamiliar?residenteId={residentId}&vinculoId={linkId}";
+        var subject = $"familia-{Guid.NewGuid():N}"[..20];
+
+        async Task PostAsync(string action, Dictionary<string, string> fields)
+        {
+            fields["__RequestVerificationToken"] = ExtractValue(await admin.GetStringAsync(authorizationUrl), "__RequestVerificationToken");
+            (await admin.PostAsync($"/Administracion/{action}", new FormUrlEncodedContent(fields))).EnsureSuccessStatusCode();
+        }
+
+        await PostAsync("AccesoPortalFamiliar", new() { ["residenteId"] = residentId, ["vinculoId"] = linkId.ToString(), ["usuario"] = subject });
+        foreach (var (change, expected) in new[] { ("Abrir", 0), ("Activar", 1) })
+        {
+            await PostAsync("AutorizacionFamiliar", new()
+            {
+                ["Form.ResidenteId"] = residentId, ["Form.VinculoId"] = linkId.ToString(), ["Form.CambiosEsperados"] = expected.ToString(), ["Form.Cambio"] = change,
+            });
+        }
+
+        foreach (var (method, path) in new[]
+                 {
+                     (nameof(IFamilyExternalAppointments.ListAsync), ""), (nameof(IFamilyExternalAppointments.ListAsync), "/Mes"),
+                     (nameof(IFamilyExternalAppointments.FindAsync), $"/{Guid.NewGuid()}"),
+                 })
+        {
+            var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => FailMethod<IFamilyExternalAppointments>(services, method))).CreateClient();
+            (await SesionTests.PostLoginAsync(failing, subject)).EnsureSuccessStatusCode();
+            var response = await failing.GetAsync($"/Familia/Residente/{linkId}/CitasFuera{path}");
+            var unread = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.Contains("No hemos podido cargar la información", unread);
+            Assert.Contains("Esto no significa que no haya novedades", unread);
+            Assert.DoesNotContain("No hay citas", unread);
+            Assert.DoesNotContain("Me encargo yo", unread);
+        }
+    }
+
+    [Fact]
     public async Task PortalFamiliar_SiNoSePuedeComprobarSiHayCitasFuera_LoDiceConUnAvisoNeutro_ConLaAppEntera()
     {
         var seed = await SeedAsync();
