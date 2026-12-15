@@ -5910,6 +5910,46 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Theory]
+    [InlineData("Enfermeria", "DetalleCambio")]
+    [InlineData("Medicina", "Escalado")]
+    public async Task DetalleDelEvento_ConElResidenteSuspendido_LoMarca_YAlReanudarSeQuita(string area, string detalle)
+    {
+        // Sin la marca solo se sabía al intentar guardar algo.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Detalle {area}");
+        var professional = await LoginAsync(area == "Medicina" ? await GrantMedicineAsync(seed) : await GrantNursingAsync(seed));
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var registerPage = await professional.GetStringAsync($"/{area}/RegistrarEvento?residenteId={residentId}");
+        await PostFormPageAsync(professional, $"/{area}/RegistrarEvento", registerPage, new()
+        {
+            ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Febrícula (prueba funcional).", ["Clasificacion"] = "Ordinario",
+        });
+        var eventId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+        async Task<string> DetalleAsync()
+        {
+            var page = WebUtility.HtmlDecode(await professional.GetStringAsync($"/{area}/{detalle}?eventoId={eventId}"));
+            Assert.Contains("Febrícula (prueba funcional).", page);
+            return page.ReplaceLineEndings(" ");
+        }
+        const string marca = "Residente suspendido";
+
+        Assert.DoesNotContain(marca, await DetalleAsync());
+
+        var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
+        await PostFormPageAsync(admin, "/Administracion/Suspender", suspendPage, new()
+        {
+            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"),
+        });
+        Assert.Matches($"Residente Detalle {area}</h1>(?:(?!</p>).)*{marca}</span>", await DetalleAsync());
+
+        await PostFormPageAsync(admin, $"/Administracion/Reanudar?residenteId={residentId}",
+            await admin.GetStringAsync($"/Administracion/Residente?residenteId={residentId}"), new());
+        Assert.DoesNotContain(marca, await DetalleAsync());
+    }
+
+    [Theory]
     [InlineData("Enfermeria")]
     [InlineData("Medicina")]
     public async Task GuardarUnPasoDeUnEpisodio_ConElResidenteYaTrasladado_LaListaDiceQueNoSeGuardo(string area)

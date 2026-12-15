@@ -22,6 +22,10 @@
 <p class="text-muted">
     @(evento.UnitName ?? "Sin unidad") ·
     <span class="badge @ClinicalEventStatusDisplay.BadgeClass(evento.Status, false)">@ClinicalEventStatusDisplay.Label(evento.Status)</span>
+    @if (evento.ResidentSuspended)
+    {
+        <span class="badge text-bg-warning">Residente suspendido</span>
+    }
     @if (escalado is null)
     {
         <span>· evento propio de Medicina, observado el @CenterTime.Local(evento.OccurredAt).ToString("g") (@ElapsedTimeDisplay.Since(evento.OccurredAt))</span>
