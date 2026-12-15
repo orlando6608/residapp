@@ -7,6 +7,7 @@ using ResidApp.Domain.Auxiliar;
 using ResidApp.Domain.Baseline;
 using ResidApp.Domain.Baseline.Catalogs;
 using ResidApp.Domain.Enfermeria;
+using ResidApp.Domain.Medicina;
 using ResidApp.Domain.Residents;
 using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
@@ -503,6 +504,118 @@ public class EstadoResidenteAlGuardarTests
         Assert.Equal("Crepitantes en base derecha.", await ScalarAsync<string>(
             "SELECT hallazgos FROM dbo.valoraciones_enfermeria WHERE residente_id = @ResidentId", seed));
         Assert.Equal(1, await EnfermeriaApplicationServiceTests.CountAuditAsync(eventId, "NURSING_ASSESSMENT_SAVE"));
+    }
+
+    // ---- Las indicaciones de Medicina: si el episodio ha cambiado de unidad, quien lo tenía autorizado ya no confirma ni registra nada en él. ----
+
+    private static async Task<(Seed Seed, MedicalIndicationSummary Indication)> SeedIndicationAsync(bool read)
+    {
+        var seed = await SeedAsync();
+        var nurse = seed.Nurse;
+        var doctor = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, nurse.CenterId, nurse.UnitId);
+        var registered = await RegisterAsync(EventInput(seed));
+        Assert.True(registered.Ok, registered.Error?.Message);
+        var eventId = registered.Value!.EventId;
+        var nursing = EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject);
+        var revision = await EnfermeriaApplicationServiceTests.StartAndSaveAsync(nurse, eventId);
+        Assert.True((await nursing.EscalateClinicalEventAsync(EnfermeriaApplicationServiceTests.EscalateCommand(nurse, eventId, revision))).Ok);
+        Assert.True((await MedicinaApplicationServiceTests.BuildMedicina(doctor.ExternalSubject).RegisterMedicalIndicationAsync(
+            MedicinaApplicationServiceTests.Indication(doctor, eventId, await MedicinaApplicationServiceTests.StartAndSaveMedicalAsync(doctor, eventId)))).Ok);
+        async Task<MedicalIndicationSummary> IndicationAsync() =>
+            Assert.Single((await EnfermeriaApplicationServiceTests.DetailAsync(nurse, eventId)).Medical.Indications);
+        var indication = await IndicationAsync();
+        if (read)
+        {
+            Assert.True((await nursing.RecordIndicationProgressAsync(new RecordIndicationProgressCommand(
+                nurse.ProfileScopeId, nurse.CenterId, eventId, indication.Id, indication.Revision))).Ok);
+            indication = await IndicationAsync();
+        }
+        return (seed, indication);
+    }
+
+    /// <summary>Lo que sigue a la autorización, con la unidad que el episodio tenía en ese momento. Sin resultado (null), confirma la lectura.</summary>
+    private static Task<ApplicationResult<int>> RecordIndicationAsync(Seed seed, MedicalIndicationSummary indication, bool? done)
+    {
+        var repository = new SqlMedicalIndicationRepository(TestDatabase.ConnectionFactory);
+        var nurse = seed.Nurse;
+        return ApplicationResultRunner.RunAsync(() => done is { } value
+            ? repository.ResolveAsync(new ResolveMedicalIndicationInput(nurse.AccountId, nurse.CenterId, seed.Resident, nurse.UnitId, indication.Id,
+                indication.Revision, new MedicalIndicationOutcome(value, value ? null : "La residente lo rechaza.")))
+            : repository.AcknowledgeAsync(new AcknowledgeMedicalIndicationInput(
+                nurse.AccountId, nurse.CenterId, seed.Resident, nurse.UnitId, indication.Id, indication.Revision)));
+    }
+
+    private static async Task AssertIndicationUntouchedAsync(Seed seed, MedicalIndicationSummary indication, bool? done)
+    {
+        Assert.Equal($"{(done is null ? "PENDIENTE_LECTURA" : "LEIDA")} {indication.Revision}", await ScalarAsync<string>(
+            "SELECT CONCAT(estado_codigo, ' ', revision) FROM dbo.indicaciones_medicas WHERE residente_id = @ResidentId", seed));
+        Assert.Equal(0, await EnfermeriaApplicationServiceTests.CountAuditAsync(indication.Id, done switch
+        {
+            null => "MEDICAL_INDICATION_READ",
+            true => "MEDICAL_INDICATION_DONE",
+            false => "MEDICAL_INDICATION_NOT_DONE",
+        }));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Una_indicacion_autorizada_antes_del_traslado_no_se_confirma_ni_se_registra_despues(bool? done)
+    {
+        var (seed, indication) = await SeedIndicationAsync(read: done is not null);
+        await TransferAsync(seed, await AddDestinationAsync(seed));
+
+        var recorded = await RecordIndicationAsync(seed, indication, done);
+
+        Assert.False(recorded.Ok, "Se ha guardado después del traslado.");
+        Assert.Equal(ApplicationFailureCode.Conflict, recorded.Error!.Code);
+        Assert.Equal(ApplicationResultRunner.ResidentChangedMessage, recorded.Error.Message);
+        await AssertIndicationUntouchedAsync(seed, indication, done);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(true)]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Una_indicacion_con_el_traslado_a_medias_lo_espera_y_se_rechaza(bool? done)
+    {
+        var (seed, indication) = await SeedIndicationAsync(read: done is not null);
+        var destination = await AddDestinationAsync(seed);
+
+        // Retiene la fila de ubicación: el traslado la pide después de bloquear la ficha del residente, y ahí se queda esperando.
+        using var holder = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var holding = holder.BeginTransaction();
+        await holder.ExecuteScalarAsync<Guid>(
+            "SELECT id FROM dbo.intervalos_ubicacion_residente WITH (UPDLOCK, ROWLOCK) WHERE residente_id = @ResidentId AND vigente_hasta IS NULL",
+            new { ResidentId = seed.Resident.Value }, holding);
+        var transfer = Task.Run(() => TransferAsync(seed, destination));
+        await WaitUntilResidentLockedAsync(seed);
+
+        var record = Task.Run(() => RecordIndicationAsync(seed, indication, done));
+        await Task.WhenAny(record, Task.Delay(1500));
+        Assert.False(record.IsCompleted, "La indicación tiene que esperar al traslado que está a medias");
+        holding.Commit();
+
+        await transfer.WaitAsync(TimeSpan.FromSeconds(30));
+        var recorded = await record.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.False(recorded.Ok);
+        Assert.Equal(ApplicationResultRunner.ResidentChangedMessage, recorded.Error!.Message);
+        await AssertIndicationUntouchedAsync(seed, indication, done);
+    }
+
+    [Fact]
+    // Tras un fallecimiento las indicaciones se siguen confirmando (IndicacionesDeFallecidosTests): tampoco se rechaza si coincide con él.
+    public async Task Una_indicacion_autorizada_antes_del_fallecimiento_se_confirma_despues()
+    {
+        var (seed, indication) = await SeedIndicationAsync(read: false);
+        var died = await EstadoResidenteTests.Build(seed.Admin.ExternalSubject).DischargeAsync(new DischargeResidentCommand(
+            seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, Guid.NewGuid(), ResidentDischargeReason.Fallecimiento, null));
+        Assert.True(died.Ok, died.Error?.Message);
+
+        var recorded = await RecordIndicationAsync(seed, indication, null);
+
+        Assert.True(recorded.Ok, recorded.Error?.Message);
     }
 
     // ---- El borrador de basal. Si se quedaba en la unidad anterior no se podía firmar ni empezar otro para el residente. ----

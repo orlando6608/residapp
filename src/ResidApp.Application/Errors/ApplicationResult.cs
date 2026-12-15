@@ -297,6 +297,10 @@ public static class ApplicationResultRunner
         "Tiene un episodio abierto o un basal a medias en otra unidad. Reactívalo en la que tenía al darle de baja («última unidad»; si esa unidad " +
         "está inactiva, reactívala antes) y trasládalo después: el traslado se lleva los episodios abiertos y cancela el basal a medias.";
 
+    /// <summary>Una baja o un traslado entre la autorización y la escritura: las pantallas lo reconocen por este texto.</summary>
+    public const string ResidentChangedMessage =
+        "No se ha guardado: mientras lo registrabas, el residente se ha dado de baja o ha cambiado de unidad. Comprueba su situación antes de volver a registrarlo.";
+
     public const string ResidentSuspendedMessage =
         "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.";
 
@@ -344,8 +348,7 @@ public static class ApplicationResultRunner
 
         if (message == "RESIDENT_CHANGED_WHILE_REGISTERING")
         {
-            return new ApplicationFailure(ApplicationFailureCode.Conflict,
-                "No se ha guardado: mientras lo registrabas, el residente se ha dado de baja o ha cambiado de unidad. Comprueba su situación antes de volver a registrarlo.");
+            return new ApplicationFailure(ApplicationFailureCode.Conflict, ResidentChangedMessage);
         }
 
         if (message == "RESIDENT_SUSPENDED")
