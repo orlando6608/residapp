@@ -1,11 +1,9 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ResidApp.Web.Models;
 
 namespace ResidApp.Web.Controllers;
 
-/// <summary>Guía por perfil: «soy X, ¿cómo hago Y?». Es pública y sin sesión, como el Manual y el Flujo de trabajo: no contiene datos de nadie.</summary>
-[AllowAnonymous]
+/// <summary>Guía por perfil: «soy X, ¿cómo hago Y?». Pide sesión, como el Manual y el Flujo de trabajo, y la ve cualquier perfil: no contiene datos de nadie.</summary>
 public class GuiaController(GuiaCatalogo catalogo) : Controller
 {
     public IActionResult Index() => View(catalogo);

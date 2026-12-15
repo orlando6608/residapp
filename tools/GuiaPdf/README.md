@@ -23,6 +23,9 @@ npm install
 node generar.mjs
 ```
 
+La Guía pide iniciar sesión: se abre una ventana de Chrome para que entres con cualquier cuenta de esa base. Al entrar se cierra sola y los PDF
+se generan sin ventana. La herramienta no ve ni guarda tu contraseña; la sesión solo se usa mientras dura la ejecución.
+
 Opciones: `--base http://localhost:5203` (otra dirección, por ejemplo Azure dev), `--salida carpeta` y `--solo plataforma,todo`
 (solo esos; `todo` es la guía completa).
 

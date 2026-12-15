@@ -319,7 +319,7 @@ Notas: (a) el hook ignora los documentos solo si la ruta es exacta y sin `*`; lo
 +++ b/.claude/agents/doc-usuario-residapp.md
 @@ ## Qué compruebas
 +- **Guía por perfil** (fichas en `src/ResidApp.Web/Guia/*.json`): cada ficha frente al código (`rutas` = Controlador/Acción existentes; `botones` y `mensajes` literales en la vista o el controlador; `permisos` de `ProfilePermissions`; perfiles de `SystemProfile`) y frente al Manual, el Flujo y Acceso (la sección citada existe y su título coincide). La Guía resume y enlaza: si una ficha copia un párrafo del Manual, señálalo.
-+- **Contenido que no es de usuario real** (cuentas de prueba, notas de Orlando o CJ, avisos de entorno de pruebas) no debe aparecer en la Guía, que es pública.
++- **Contenido que no es de usuario real** (cuentas de prueba, notas de Orlando o CJ, avisos de entorno de pruebas) no debe aparecer en la Guía, que ve cualquier perfil.
 +- Si cambia una ficha, recuerda que hay que actualizar su campo `revisado`.
 @@ ## Cómo trabajas
 -- Si un desajuste es mecánico y repetible (un enlace roto, un texto de botón), propón además un test en `tests/FunctionalTests/`. Hoy `PendientesCjPagesTests.cs` ...
@@ -387,7 +387,7 @@ Va en `FunctionalTests` porque es el único proyecto de pruebas que referencia `
 3. Ejecutar `dotnet test tests/FunctionalTests --filter Guia`: avisa de lo mecánico (rutas, botones, campos, mensajes, permisos, referencias).
 4. Recorrer con la skill `probar-en-navegador` solo las fichas afectadas: los pasos, su orden y los avisos reales. Es lo que el test no ve.
 5. Fichas nuevas para tareas nuevas; fichas retiradas con su código en la lista de códigos retirados.
-6. Reglas de siempre: nada de cuentas de prueba ni notas internas en la Guía (es pública), y los cambios del Manual, el Flujo o Acceso y sesión, con el visto bueno de Orlando.
+6. Reglas de siempre: nada de cuentas de prueba ni notas internas en la Guía (la ve cualquier perfil), y los cambios del Manual, el Flujo o Acceso y sesión, con el visto bueno de Orlando.
 
 Un sello no dice que la Guía sea perfecta, sino que se ha repasado para esa versión; lo que quede sin recorrer se anota en el registro. Las versiones de PARCHE no obligan a repasar. Una versión MENOR con mucha interfaz nueva puede obligar a recorrer varios perfiles a fondo, como en el recorrido de noviembre de 2026.
 
@@ -433,7 +433,7 @@ Un sello no dice que la Guía sea perfecta, sino que se ha repasado para esa ver
 | D6 | Permisos de basal | **Los dos permisos, tal como el código** | Las fichas de Enfermería y Medicina nombran «Basal inicial (al alta)» y «Reevaluar el basal» y explican que el botón de Enfermería sale siempre. |
 | D7 | PDF | **Generar PDFs con Playwright** (v2 incluida) | Se añade a la fase 4 un script que genera un PDF por perfil con «Página X de Y» y un índice con números de página (dos pasadas). Playwright no es dependencia del proyecto web: va en `tools/` (como `PruebaDictado`), no en `src/`. El imprimir-desde-navegador sigue funcionando igual. |
 | D8 | Orden | **El de §5** | Fase 0 → Plataforma y Auxiliar → Familia, Medicina, Enfermería, Dirección → Administración en 3 entregas → anexos y cierre. |
-| D9 | Visibilidad | **Pública, sin sesión** | `GuiaController` con `[AllowAnonymous]`; el test #8 de palabras prohibidas pasa a ser obligatorio. |
+| D9 | Visibilidad | **Con sesión, para cualquier perfil** (Orlando, 2026-12-15; sustituye a «Pública, sin sesión», del 2026-11-05) | La Guía, el Manual, el Flujo de trabajo y Acceso y sesión piden iniciar sesión, para no enseñar el producto a la competencia. Una vez dentro los ve cualquiera, también las familias. El test #8 de palabras prohibidas sigue siendo obligatorio. |
 | D10 | Idioma | **Solo español** | Catalán para Familia, si CJ lo pide, en una segunda fase. |
 | D11 | Qué significan «Depende de», «Le entrega trabajo a» y la matriz (2026-11-06) | **Dos criterios distintos** | «Le entrega trabajo a» (`entregaA`) es solo trabajo que se pasa a otro perfil para que actúe; «Depende de» (`dependeDe`) es de quién se necesita algo (datos, accesos o trabajo previo) y **no** es el inverso exacto de `entregaA`. La matriz «Quién entrega qué a quién» sale de «Qué pasa después» de cada ficha y es más amplia: incluye lo que otro perfil solo ve (p. ej. el basal en solo lectura para Auxiliar). La prueba exige que cada `entregaA` tenga al menos una ficha que lo haga; no exige lo contrario. Una frase negativa («no lo ve hasta que…») no es una entrega: va en `dudas` o `antes`. Se explica en cada guía, bajo el diagrama. |
 

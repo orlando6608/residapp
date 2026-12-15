@@ -5,7 +5,7 @@
 // Un PDF por perfil, otro de «Para todos» y otro con la guía completa (/Guia/todo). Cada página lleva «Página X de Y» y cada
 // índice de tareas lleva el número de página de cada ficha. Para eso se renderiza varias veces: se mide en qué página cae cada ficha
 // y se escribe el número en el índice, hasta que deja de cambiar. Al final comprueba que ninguna ficha empieza en una página y acaba
-// en otra (sale con código 1 si alguna se parte). Los PDF salen de la versión de la Guía que sirve la web: no se suben al repositorio.
+// en otra (sale con código 1 si alguna se parte). La Guía pide sesión: se abre una ventana de Chrome para que entres con tu cuenta. Los PDF salen de la versión de la Guía que sirve la web: no se suben al repositorio.
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
@@ -73,6 +73,7 @@ function localizarCapitulos(paginas) {
 async function preparar(page, ruta, { numeros, capitulos, marcadores }) {
   const respuesta = await page.goto(BASE + ruta, { waitUntil: "networkidle" });
   if (!respuesta || respuesta.status() !== 200) throw new Error(`${ruta}: la web responde ${respuesta?.status()}. ¿Está en marcha en ${BASE}?`);
+  if (new URL(page.url()).pathname !== ruta) throw new Error(`${ruta}: la web pide iniciar sesión otra vez. Vuelve a lanzar la herramienta.`);
   await page.emulateMedia({ media: "print" });
   await page.addStyleTag({ content: ESTILO_NUMEROS });
   await page.evaluate(({ numeros, capitulos, marcadores }) => {
@@ -115,6 +116,21 @@ async function pdf(page) {
 
 const mapa = (m) => Object.fromEntries([...m].map(([k, v]) => [k, typeof v === "object" ? v.inicio : v]));
 
+/** Abre la Guía en una ventana de Chrome, espera a que la persona entre con su cuenta y devuelve las cookies de esa sesión (solo en memoria). */
+async function iniciarSesion() {
+  const visible = await chromium.launch({ channel: "chrome", headless: false });
+  try {
+    const context = await visible.newContext();
+    const page = await context.newPage();
+    console.log("Entra con tu cuenta en la ventana de Chrome que se ha abierto (tienes 5 minutos).");
+    await page.goto(`${BASE}/Guia`);
+    await page.waitForURL((url) => url.pathname === "/Guia", { timeout: 300_000 });
+    return await context.storageState();
+  } finally {
+    await visible.close();
+  }
+}
+
 async function generar(browser, doc) {
   const page = await browser.newPage();
   let numeros = {};
@@ -153,7 +169,9 @@ async function generar(browser, doc) {
 
 const documentos = DOCUMENTOS.filter((d) => !SOLO || SOLO.some((s) => d.nombre === `guia-${s}` || d.nombre === s || (s === "todo" && d.completa)));
 if (documentos.length === 0) { console.error(`Nada que generar con --solo ${args.solo}.`); process.exit(2); }
-const browser = await chromium.launch({ channel: "chrome", headless: true });
+const sesion = await iniciarSesion();
+const chrome = await chromium.launch({ channel: "chrome", headless: true });
+const browser = await chrome.newContext({ storageState: sesion });
 let fallos = 0;
 try {
   for (const doc of documentos) {
@@ -161,7 +179,7 @@ try {
     fallos += r.partidas.length;
   }
 } finally {
-  await browser.close();
+  await chrome.close();
 }
 console.log(`PDF en ${SALIDA}`);
 process.exit(fallos ? 1 : 0);

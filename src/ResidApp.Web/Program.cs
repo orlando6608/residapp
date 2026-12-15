@@ -212,8 +212,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.LoginPath = "/Acceso/Entrar";
         options.EventsType = typeof(SessionCookieEvents);
     });
-// Toda pantalla exige sesión salvo las marcadas con [AllowAnonymous] (Inicio, Manual, inicio de sesión, passkeys, clave de CJ)
-// y los estáticos.
+// Toda pantalla exige sesión salvo las marcadas con [AllowAnonymous] (Inicio, Privacidad, inicio de sesión, passkeys, clave de CJ)
+// y los estáticos que no son páginas .html.
 builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 builder.Services.AddRateLimiter(options =>
@@ -629,8 +629,15 @@ app.UseMiddleware<CenterTimeMiddleware>();
 // El tipo de servicio del centro del ámbito activo para toda la petición (CurrentCenterService, ADR 0017): etiqueta, rótulos de ubicación y lo que se oculta en un Centro de Día.
 app.UseMiddleware<CenterServiceTypeMiddleware>();
 
-// Con la política global, los estáticos (CSS, JS, manifest.json, sw.js, flujo-de-trabajo.html) también pedirían sesión.
-app.MapStaticAssets().Add(endpoint => endpoint.Metadata.Add(new AllowAnonymousAttribute()));
+// Con la política global, los estáticos (CSS, JS, manifest.json, sw.js) también pedirían sesión. Las páginas .html (Flujo de trabajo y Acceso y sesión) sí la piden,
+// como el Manual y la Guía por perfil: la documentación solo la ve quien tiene cuenta (decisión de Orlando, 2026-12-15).
+app.MapStaticAssets().Add(endpoint =>
+{
+    if (!((RouteEndpointBuilder)endpoint).RoutePattern.RawText!.Contains(".html", StringComparison.OrdinalIgnoreCase))
+    {
+        endpoint.Metadata.Add(new AllowAnonymousAttribute());
+    }
+});
 // Un documento de CJ que ya no existe da 404, no el inicio de sesión de la app: esa carpeta tiene su propia clave.
 app.MapFallback("/pendientes-cj/{**path}", () => Results.NotFound()).AllowAnonymous();
 app.MapFallback("/entrevista-turno/{**path}", () => Results.NotFound()).AllowAnonymous();

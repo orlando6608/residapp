@@ -9,10 +9,10 @@ using ResidApp.Web.Security;
 
 namespace ResidApp.Web.Controllers;
 
-// Inicio, Privacidad, Manual, la página sin conexión de la PWA y la de error se ven sin sesión.
-[AllowAnonymous]
+// Inicio, Privacidad, la página sin conexión de la PWA y la de error se ven sin sesión. El Manual, no.
 public class HomeController(ListActiveScopePermissions listPermissions) : Controller
 {
+    [AllowAnonymous]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         // Sin sesión (por ejemplo, caducada) no cuenta la cookie de ámbito que haya quedado.
@@ -41,6 +41,7 @@ public class HomeController(ListActiveScopePermissions listPermissions) : Contro
         return View();
     }
 
+    [AllowAnonymous]
     public IActionResult Privacy()
     {
         return View();
@@ -55,12 +56,14 @@ public class HomeController(ListActiveScopePermissions listPermissions) : Contro
     /// informativa, sin formularios ni datos locales. Ver docs/decisiones-arquitectura/directrices-pwa-movil.md,
     /// punto 5: no es un modo de trabajo offline.</summary>
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    [AllowAnonymous]
     public IActionResult Offline()
     {
         return View();
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    [AllowAnonymous]
     public IActionResult Error()
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
