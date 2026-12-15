@@ -36,7 +36,7 @@ BEGIN
         THROW 50471, 'ADMIN_PRINCIPAL_PROFILE_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i
-          LEFT JOIN dbo.administraciones_principales_cambios previous
+          LEFT JOIN dbo.administraciones_principales_cambios previous WITH (FORCESEEK (UX_apc_numero (ambito_perfil_id, numero)))
                  ON previous.ambito_perfil_id = i.ambito_perfil_id AND previous.numero = i.numero - 1
          WHERE (i.numero = 1 AND i.principal = 0)
             OR (i.numero > 1 AND (previous.id IS NULL OR previous.principal = i.principal)))

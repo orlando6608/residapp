@@ -145,9 +145,10 @@ public sealed partial class SqlExternalAppointmentRepository : IExternalAppointm
         }
     }
 
+    // Sin HOLDLOCK, aquí y en los interruptores de correo: alcanzaba a otros centros y acababa en interbloqueos. Si dos cambios leen lo mismo, el índice único deja pasar uno y el otro es un conflicto.
     private static Task<CenterSwitchRow?> LatestCenterAsync(SqlConnection connection, SqlTransaction? transaction, ExternalAppointmentActor actor, CancellationToken ct, bool lockRow = false) =>
         connection.QuerySingleOrDefaultAsync<CenterSwitchRow?>(new CommandDefinition($"""
-            SELECT TOP (1) numero AS Number, familia_ve AS Enabled FROM dbo.citas_externas_familia_centro {(lockRow ? "WITH (UPDLOCK, HOLDLOCK)" : "")}
+            SELECT TOP (1) numero AS Number, familia_ve AS Enabled FROM dbo.citas_externas_familia_centro {(lockRow ? "WITH (UPDLOCK)" : "")}
              WHERE centro_id = @CenterId ORDER BY numero DESC
             """, Params(actor, new { }), transaction, cancellationToken: ct));
 

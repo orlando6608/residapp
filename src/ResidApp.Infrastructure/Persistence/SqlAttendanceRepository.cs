@@ -603,9 +603,10 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
                AND {Scope(DayUnitsNowSql, "resident.id")}
             """, Params(actor, new { ResidentId = residentId.Value }), transaction, cancellationToken: ct)) ?? throw new AccessDeniedException();
 
+    // Sin HOLDLOCK: alcanzaba a otros centros y acababa en interbloqueos. Si dos cambios leen lo mismo, el índice único deja pasar uno y el otro es un conflicto.
     private static Task<SwitchRow?> LatestSwitchAsync(SqlConnection connection, SqlTransaction? transaction, AttendanceActor actor, bool lockRow, CancellationToken ct) =>
         connection.QuerySingleOrDefaultAsync<SwitchRow?>(new CommandDefinition($"""
-            SELECT TOP (1) numero AS Number, activa AS Active FROM dbo.asistencia_centro {(lockRow ? "WITH (UPDLOCK, HOLDLOCK)" : "")} WHERE centro_id = @CenterId ORDER BY numero DESC
+            SELECT TOP (1) numero AS Number, activa AS Active FROM dbo.asistencia_centro {(lockRow ? "WITH (UPDLOCK)" : "")} WHERE centro_id = @CenterId ORDER BY numero DESC
             """, Params(actor), transaction, cancellationToken: ct));
 
     /// <summary>Las versiones de la pauta de una persona. Al cambiarla se llama con la fila del residente ya bloqueada (<see cref="RequireResidentAsync"/>), que es lo que ordena dos cambios sobre la

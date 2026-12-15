@@ -26,12 +26,13 @@ CREATE TRIGGER dbo.TR_cextfr_immutable ON dbo.citas_externas_familia_residente I
     THROW 50939, 'EXTERNAL_APPOINTMENT_FAMILY_IMMUTABLE', 1;
 GO
 
+/* Lo mismo, por residente: la primera fila es un «la familia no lo ve» y cada una cambia el valor de la anterior. */
 CREATE TRIGGER dbo.TR_cextfr_reglas ON dbo.citas_externas_familia_residente AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
         SELECT 1 FROM inserted i
-          LEFT JOIN dbo.citas_externas_familia_residente previous
+          LEFT JOIN dbo.citas_externas_familia_residente previous WITH (FORCESEEK (UX_cextfr_numero (centro_id, residente_id, numero)))
                  ON previous.centro_id = i.centro_id AND previous.residente_id = i.residente_id AND previous.numero = i.numero - 1
          WHERE (i.numero = 1 AND i.familia_no_ve = 0)
             OR (i.numero > 1 AND (previous.id IS NULL OR previous.familia_no_ve = i.familia_no_ve)))

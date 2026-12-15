@@ -59,8 +59,9 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
 
             var occurredAt = AfterAll(DateTimeOffset.UtcNow, current.Since, episodeSince);
             await connection.ExecuteAsync(new CommandDefinition($"""
-                UPDATE dbo.suspensiones_residente
+                UPDATE suspension
                    SET finalizada_en = @OccurredAt, finalizada_por_cuenta_id = @AccountId
+                  FROM dbo.suspensiones_residente suspension WITH (FORCESEEK)
                  WHERE residente_id = @ResidentId AND centro_id = @CenterId AND finalizada_en IS NULL;
 
                 UPDATE dbo.intervalos_ubicacion_residente SET vigente_hasta = @OccurredAt WHERE id = @IntervalId;
@@ -309,12 +310,14 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
         using var connection = await connections.OpenAsync(ct);
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         var p = new { ResidentId = target.ResidentId.Value, CenterId = target.CenterId.Value };
+        await LockResidentAsync(connection, transaction, p.ResidentId, p.CenterId, "ACTIVE", ct);
         var since = await connection.QuerySingleOrDefaultAsync<DateTime?>(new CommandDefinition("""
-            SELECT iniciada_en FROM dbo.suspensiones_residente WITH (UPDLOCK, ROWLOCK)
+            SELECT iniciada_en FROM dbo.suspensiones_residente WITH (UPDLOCK, ROWLOCK, FORCESEEK)
              WHERE residente_id = @ResidentId AND centro_id = @CenterId AND finalizada_en IS NULL
             """, p, transaction, cancellationToken: ct)) ?? throw new DomainValidationException("RESIDENT_STATUS_CONFLICT");
         await connection.ExecuteAsync(new CommandDefinition($"""
-            UPDATE dbo.suspensiones_residente SET finalizada_en = @OccurredAt, finalizada_por_cuenta_id = @AccountId
+            UPDATE suspension SET finalizada_en = @OccurredAt, finalizada_por_cuenta_id = @AccountId
+              FROM dbo.suspensiones_residente suspension WITH (FORCESEEK)
              WHERE residente_id = @ResidentId AND centro_id = @CenterId AND finalizada_en IS NULL;
 
             {InsertAudit}

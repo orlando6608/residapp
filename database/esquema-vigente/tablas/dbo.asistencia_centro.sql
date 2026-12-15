@@ -30,10 +30,8 @@ CREATE TRIGGER dbo.TR_asc_immutable ON dbo.asistencia_centro INSTEAD OF UPDATE, 
     THROW 51152, 'ASSISTANCE_IMMUTABLE', 1;
 GO
 
-/* ---- 5. Las reglas de la asistencia, por persona (ADR 0020, punto 14). Se suman a «el centro tiene el servicio de Centro de Día» del 0126, que se conserva al escribir. ---- */
-
--- Encender exige una unidad de Centro de Día activa (más estricto que tener el servicio: es lo que hace coherente el apagado automático). Apagar no se impide nunca.
-CREATE   TRIGGER dbo.TR_asc_reglas ON dbo.asistencia_centro AFTER INSERT AS
+/* Encender exige una unidad de Centro de Día activa; apagar no se impide nunca. Cada cambio sigue al anterior y lo contradice (0127). */
+CREATE TRIGGER dbo.TR_asc_reglas ON dbo.asistencia_centro AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
@@ -46,7 +44,7 @@ BEGIN
         THROW 51150, 'ASSISTANCE_CENTER_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i
-          LEFT JOIN dbo.asistencia_centro previous ON previous.centro_id = i.centro_id AND previous.numero = i.numero - 1
+          LEFT JOIN dbo.asistencia_centro previous WITH (FORCESEEK (UX_asc_numero (centro_id, numero))) ON previous.centro_id = i.centro_id AND previous.numero = i.numero - 1
          WHERE (i.numero = 1 AND i.activa = 0)
             OR (i.numero > 1 AND (previous.id IS NULL OR previous.activa = i.activa)))
         THROW 51151, 'ASSISTANCE_SEQUENCE_INVALID', 1;

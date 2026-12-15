@@ -34,16 +34,16 @@ BEGIN
         THROW 50945, 'EXTERNAL_APPOINTMENT_MAIL_CENTER_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i
-          LEFT JOIN dbo.citas_externas_correo_centro previous ON previous.centro_id = i.centro_id AND previous.numero = i.numero - 1
+          LEFT JOIN dbo.citas_externas_correo_centro previous WITH (FORCESEEK (UX_cextcc_numero (centro_id, numero))) ON previous.centro_id = i.centro_id AND previous.numero = i.numero - 1
          WHERE (i.numero = 1 AND i.correo_activo = 0)
             OR (i.numero > 1 AND (previous.id IS NULL OR previous.correo_activo = i.correo_activo)))
         THROW 50946, 'EXTERNAL_APPOINTMENT_MAIL_SEQUENCE_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i
          WHERE i.correo_activo = 1
-           AND NOT EXISTS (SELECT 1 FROM dbo.citas_externas_familia_centro family
+           AND NOT EXISTS (SELECT 1 FROM dbo.citas_externas_familia_centro family WITH (FORCESEEK (UX_cextfc_numero (centro_id, numero)))
                             WHERE family.centro_id = i.centro_id AND family.familia_ve = 1
-                              AND family.numero = (SELECT MAX(latest.numero) FROM dbo.citas_externas_familia_centro latest WHERE latest.centro_id = family.centro_id)))
+                              AND family.numero = (SELECT MAX(latest.numero) FROM dbo.citas_externas_familia_centro latest WITH (FORCESEEK (UX_cextfc_numero (centro_id))) WHERE latest.centro_id = family.centro_id)))
         THROW 50947, 'EXTERNAL_APPOINTMENT_MAIL_NEEDS_FAMILY', 1;
 END;
 GO

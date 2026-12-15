@@ -10,8 +10,9 @@ namespace ResidApp.Infrastructure.Persistence;
 /// <summary>
 /// Rangos de referencia de constantes por centro. El permiso REFERENCE_RANGES_MANAGE se comprueba en SQL
 /// sobre el ámbito concreto (mismo patrón que CLINICAL_DETAIL_READ en SqlBaselineRepository). La versión es
-/// el número de filas de historial del centro; al guardar se lee con UPDLOCK/HOLDLOCK para que dos
-/// guardados simultáneos no pasen ambos la comprobación.
+/// el número de filas de historial del centro; al guardar se lee con la fila del centro bloqueada para que dos
+/// guardados simultáneos no pasen ambos la comprobación. No se bloquea el historial: HOLDLOCK alcanzaba a
+/// otros centros y acababa en interbloqueos.
 /// </summary>
 public sealed class SqlReferenceRangeRepository(SqlConnectionFactory connections) : IReferenceRangeRepository
 {
@@ -44,9 +45,10 @@ public sealed class SqlReferenceRangeRepository(SqlConnectionFactory connections
         using var connection = await connections.OpenAsync(ct);
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         await EnsurePermissionAsync(connection, transaction, access, ct);
+        await SqlCenterStructureRepository.LockCenterAsync(connection, transaction, access.CenterId, ct);
 
         var version = await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
-            SELECT COUNT(*) FROM dbo.rangos_referencia_constantes_historial WITH (UPDLOCK, HOLDLOCK) WHERE centro_id = @CenterId
+            SELECT COUNT(*) FROM dbo.rangos_referencia_constantes_historial WHERE centro_id = @CenterId
             """, new { CenterId = access.CenterId.Value }, transaction, cancellationToken: ct));
         if (version != input.ExpectedVersion)
         {

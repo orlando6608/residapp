@@ -25,12 +25,13 @@ CREATE TRIGGER dbo.TR_cextcf_immutable ON dbo.citas_externas_correo_familiar INS
     THROW 50942, 'EXTERNAL_APPOINTMENT_FAMILY_ACTION_IMMUTABLE', 1;
 GO
 
+/* La primera fila es una baja de avisos y cada una cambia el valor de la anterior. */
 CREATE TRIGGER dbo.TR_cextcf_reglas ON dbo.citas_externas_correo_familiar AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
         SELECT 1 FROM inserted i
-          LEFT JOIN dbo.citas_externas_correo_familiar previous ON previous.centro_id = i.centro_id AND previous.familiar_id = i.familiar_id AND previous.numero = i.numero - 1
+          LEFT JOIN dbo.citas_externas_correo_familiar previous WITH (FORCESEEK (UX_cextcf_numero (centro_id, familiar_id, numero))) ON previous.centro_id = i.centro_id AND previous.familiar_id = i.familiar_id AND previous.numero = i.numero - 1
          WHERE (i.numero = 1 AND i.sin_avisos = 0)
             OR (i.numero > 1 AND (previous.id IS NULL OR previous.sin_avisos = i.sin_avisos)))
         THROW 50946, 'EXTERNAL_APPOINTMENT_MAIL_SEQUENCE_INVALID', 1;

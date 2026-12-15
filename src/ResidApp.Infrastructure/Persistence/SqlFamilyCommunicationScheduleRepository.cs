@@ -10,7 +10,7 @@ namespace ResidApp.Infrastructure.Persistence;
 
 /// <summary>
 /// Hora de publicación y margen de los comunicados por centro (script 0051) y, desde el 0127, por servicio del centro (ADR 0020, punto 18). Mismo patrón que SqlProcessDeadlineRepository: la versión es
-/// el número de filas de historial del centro y al guardar se lee con UPDLOCK/HOLDLOCK para que dos guardados simultáneos no pasen ambos la comprobación. Todo servicio tiene su fila (scripts 0114 y
+/// el número de filas de historial del centro y al guardar se lee con la fila del centro bloqueada para que dos guardados simultáneos no pasen ambos la comprobación. Todo servicio tiene su fila (scripts 0114 y
 /// 0127); el horario de CJ (FamilyCommunicationScheduleSettings.Default) solo es el respaldo si faltara en un centro de un solo servicio. Leer y guardar los hace Administración del centro, comprobado en
 /// la misma transacción; las dos operaciones de un solo horario (<see cref="ReadAsync"/>, <see cref="SaveAsync"/>) con varios servicios se rechazan con FAMILY_COMMUNICATION_SCHEDULE_SEVERAL_SERVICES,
 /// sin leer ni cambiar «el primero» (lectura del DPO, 6.9.4); un centro con varios servicios usa <see cref="ReadByServiceAsync"/> y <see cref="SaveByServiceAsync"/> (B3a).
@@ -49,9 +49,10 @@ public sealed class SqlFamilyCommunicationScheduleRepository(SqlConnectionFactor
         using var connection = await connections.OpenAsync(ct);
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         await SqlProfessionalAccountRepository.EnsureAdministratorAsync(connection, transaction, access, ct);
+        await SqlCenterStructureRepository.LockCenterAsync(connection, transaction, access.CenterId, ct);
 
         var version = await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
-            SELECT COUNT(*) FROM dbo.comunicados_horario_centro_historial WITH (UPDLOCK, HOLDLOCK) WHERE centro_id = @CenterId
+            SELECT COUNT(*) FROM dbo.comunicados_horario_centro_historial WHERE centro_id = @CenterId
             """, new { CenterId = access.CenterId.Value }, transaction, cancellationToken: ct));
         if (version != expectedVersion)
         {
@@ -144,9 +145,10 @@ public sealed class SqlFamilyCommunicationScheduleRepository(SqlConnectionFactor
         using var connection = await connections.OpenAsync(ct);
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         await SqlProfessionalAccountRepository.EnsureAdministratorAsync(connection, transaction, access, ct);
+        await SqlCenterStructureRepository.LockCenterAsync(connection, transaction, access.CenterId, ct);
 
         var version = await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
-            SELECT COUNT(*) FROM dbo.comunicados_horario_centro_historial WITH (UPDLOCK, HOLDLOCK) WHERE centro_id = @CenterId
+            SELECT COUNT(*) FROM dbo.comunicados_horario_centro_historial WHERE centro_id = @CenterId
             """, new { CenterId = access.CenterId.Value }, transaction, cancellationToken: ct));
         if (version != expectedVersion)
         {
