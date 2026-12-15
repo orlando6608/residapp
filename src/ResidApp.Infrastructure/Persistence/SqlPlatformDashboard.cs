@@ -66,8 +66,9 @@ public sealed class SqlPlatformDashboard(SqlConnectionFactory connections) : IPl
             SELECT unit.centro_id AS CenterId, unit.nombre_visible AS Name
               FROM dbo.unidades unit
              WHERE unit.estado = 'ACTIVE'
+               -- FORCESEEK: con un plan calculado cuando había pocos centros, recorría la tabla entera por cada Administración (27 s con 4.000 centros).
                AND NOT EXISTS (
-                       SELECT 1 FROM dbo.ambitos_perfil_unidad granted
+                       SELECT 1 FROM dbo.ambitos_perfil_unidad granted WITH (FORCESEEK)
                          JOIN dbo.ambitos_perfil profile ON profile.id = granted.ambito_perfil_id
                         WHERE granted.centro_id = unit.centro_id AND granted.unidad_id = unit.id AND granted.revocado_en IS NULL
                           AND profile.perfil_codigo = 'ADMINISTRACION' AND profile.estado = 'ACTIVE' AND profile.revocado_en IS NULL)
