@@ -142,14 +142,15 @@ public sealed class SqlAdministrationScope(SqlConnectionFactory connections) : I
             """, parameters, transaction, cancellationToken: ct));
     }
 
-    /// <summary>Escribe el siguiente cambio de marca del ámbito. Si ya tiene esa marca, ACCOUNT_CHANGE_CONFLICT.</summary>
+    /// <summary>Escribe el siguiente cambio de marca del ámbito. Si ya tiene esa marca, ACCOUNT_CHANGE_CONFLICT. Quien llama tiene ya bloqueada (o acaba de crear) la fila del ámbito, que es lo que
+    /// ordena dos cambios a la vez; con HOLDLOCK la lectura alcanzaba a otros ámbitos.</summary>
     internal static async Task AppendPrincipalChangeAsync(
         SqlConnection connection, SqlTransaction transaction, CenterId centerId, Guid targetProfileScopeId, bool principal, AccountId actor,
         string actorProfile, DateTimeOffset occurredAt, CancellationToken ct)
     {
         var last = await connection.QuerySingleOrDefaultAsync<(int Number, bool Principal)?>(new CommandDefinition("""
             SELECT TOP (1) numero AS Number, principal AS Principal
-              FROM dbo.administraciones_principales_cambios WITH (UPDLOCK, HOLDLOCK)
+              FROM dbo.administraciones_principales_cambios WITH (UPDLOCK)
              WHERE ambito_perfil_id = @ProfileScopeId ORDER BY numero DESC
             """, new { ProfileScopeId = targetProfileScopeId }, transaction, cancellationToken: ct));
         if ((last?.Principal ?? false) == principal)

@@ -28,14 +28,13 @@ CREATE TRIGGER dbo.TR_cfc_immutable ON dbo.comunicaciones_familiares_correccione
     THROW 50490, 'FAMILY_COMMUNICATION_CORRECTION_IMMUTABLE', 1;
 GO
 
-/* La primera corrección es la número 1 y cada una sigue a la anterior; el residente es el del comunicado; no se corrige tras la publicación
-   anticipada ni a un residente suspendido. */
+/* La primera corrección es la número 1 y cada una sigue a la anterior; el residente es el del comunicado; no se corrige tras la publicación anticipada ni a un residente suspendido. */
 CREATE TRIGGER dbo.TR_cfc_valid ON dbo.comunicaciones_familiares_correcciones AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
         SELECT 1 FROM inserted i
-          LEFT JOIN dbo.comunicaciones_familiares_correcciones previous
+          LEFT JOIN dbo.comunicaciones_familiares_correcciones previous WITH (FORCESEEK (UX_cfc_numero (comunicacion_id, numero)))
                  ON previous.comunicacion_id = i.comunicacion_id AND previous.numero = i.numero - 1
          WHERE i.numero > 1 AND previous.id IS NULL)
         THROW 50491, 'FAMILY_COMMUNICATION_CORRECTION_SEQUENCE_INVALID', 1;

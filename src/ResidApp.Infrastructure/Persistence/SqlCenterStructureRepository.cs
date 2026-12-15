@@ -193,9 +193,12 @@ public sealed class SqlCenterStructureRepository(SqlConnectionFactory connection
     }
 
     internal static Task LockCenterAsync(SqlConnection connection, SqlTransaction transaction, AccountAdministrationAccess access, CancellationToken ct) =>
+        LockCenterAsync(connection, transaction, access.CenterId, ct);
+
+    internal static Task LockCenterAsync(SqlConnection connection, SqlTransaction transaction, CenterId centerId, CancellationToken ct) =>
         connection.ExecuteScalarAsync<Guid>(new CommandDefinition(
             "SELECT id FROM dbo.centros WITH (UPDLOCK, ROWLOCK) WHERE id = @CenterId",
-            new { CenterId = access.CenterId.Value }, transaction, cancellationToken: ct));
+            new { CenterId = centerId.Value }, transaction, cancellationToken: ct));
 
     /// <summary>Bloquea la unidad si está concedida, sin revocar, al ámbito de quien gestiona; si no, acceso denegado.</summary>
     private static async Task<UnitRow> LockUnitAsync(

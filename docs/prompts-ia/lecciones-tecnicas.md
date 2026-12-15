@@ -236,6 +236,11 @@ Repite estos pasos antes de dar un bloque por cerrado:
   `WITH (UPDLOCK, HOLDLOCK)` reserva un tramo del índice que abarca a otros. Si antes ya se bloquea la fila del residente, sobra: basta
   `WITH (FORCESEEK (...))` en la consulta y en el disparador. **Una base local usada no lo enseña:** hay que lanzar la prueba de varias personas a la vez
   contra una base recién creada, y que sea la primera que toque esa tabla.
+- **`FORCESEEK` por una columna que solo admite un valor deja el disparador sin plan (script `0135`, 2026-12-15).** `CK_mc_modulo` solo permite `DICTADO_VOZ`; dentro del disparador SQL Server da por
+  sabido el módulo, y exigirle buscar también por él da el error 8622: no se guarda nada. Se nombra solo lo anterior a esa columna: `FORCESEEK (UX_mc_numero (centro_id))`. La misma consulta suelta no falla.
+- **Borrar una fila con `ON DELETE CASCADE` bloquea también filas vecinas del índice de la tabla hija (2026-12-15),** aunque el plan vaya por el índice y también con `READ_COMMITTED_SNAPSHOT`: dos personas que
+  guardan cosas distintas se pueden interbloquear. Lo delata el grafo: `RangeS-U` en el índice de la tabla hija, pedido por el `DELETE` de la madre.
+- **Una prueba de guardados a la vez se comprueba también sin el arreglo, y mirando el mensaje (2026-12-15).** `GuardadosALaVezTests` fallaba por un error suyo y parecía demostrar el interbloqueo.
 - **Un interbloqueo que depende de la página se reproduce a mano (script `0124`, 2026-12-03).** El de la reserva de avisos no salía con pruebas en paralelo:
   hacía falta que el alta de un familiar metiera su vínculo justo en la página de `residentes_familiares` que la reserva tenía bloqueada. Receta, en una base
   temporal llena con la integración: (1) `ALTER INDEX ... SET (ALLOW_ROW_LOCKS = OFF)` en las dos tablas, para que SQL Server bloquee por página como hizo en la

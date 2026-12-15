@@ -40,11 +40,15 @@ usuario cuando encajen:
 - **Pruebas intermitentes de las respuestas de CJ (2026-11-28):** en la funcional completa en local han fallado sueltas `RespuestasCjTests.UnSegundoGuardado_SustituyeAlPrimero_…` (dos pasadas), `RespuestasCjTests.VariosGuardadosAlMismoTiempo_…` (un guardado de 40 respondió error 500) y `AvisoRespuestasCjTests.VariosCambiosSeguidos_…`; al repetir, sus clases y la suite completa pasaron. Escriben ficheros en disco. Causa sin investigar.
 - **Revisión de calidad al cerrar los fallos de lectura (2026-11-29, `qa-revisor-residapp`, por lectura del código; fuera de la lista cerrada; lo grave, lo medio y lo menor que encontró ya está corregido):**
   - La revisión buscó atajos por texto y no es exhaustiva. Los atajos nuevos los vigila `AtajosDeLecturaTests` (2026-12-02: cuenta `Value ?? []` y `Ok ? Value : null` en `src` y falla si la cifra cambia; no detecta el fallo, solo obliga a mirar cada atajo nuevo). No ve otras formas (`: 0`, un `catch` que devuelve vacío).
-- **Interbloqueo al terminar una suspensión (2026-12-04):** en la CI del PR #502, `PortalFamiliarTests.AlSuspenderODarDeBajaAlResidente…` (línea 160) falló con el error 1205 dentro de
-  `SqlResidentStatusRepository.ResumeAsync`: su `SELECT … WITH (UPDLOCK, ROWLOCK)` chocó con un `UPDATE` de `suspensiones_residente`. Pasó al relanzar el job con el mismo código. Es del mismo
-  tipo que los que arreglaron `0056`, `0117` y `0118` (búsquedas sin `FORCESEEK` o bloqueos en distinto orden); no se examinó la causa. En uso real, «No se ha podido completar la operación.» y repetir funciona. Se repitió el 2026-12-04 en la suite completa en local (rama del `0126`, que no toca
-  `suspensiones_residente`), en esa prueba y en `CitasExternasFamiliaTests.SinAccesoAlPortal_…` (línea 320), las dos en `ResumeAsync`; solas pasaron dos veces. El 2026-12-10 falló en la suite completa en local `CitasExternasFamiliaActuaTests.ConElResidenteSuspendidoODeBaja_…` (una operación de estado no salió bien; la salida
-  solo decía `Assert.True`, así que **no consta que fuera el 1205**); la clase sola pasó (24 de 24).
+- **Prueba intermitente de citas externas con el residente suspendido (2026-12-10):** en la suite completa en local falló `CitasExternasFamiliaActuaTests.ConElResidenteSuspendidoODeBaja_…` (una operación de estado no salió
+  bien; la salida solo decía `Assert.True`, así que no consta el error); la clase sola pasó (24 de 24). Si era el interbloqueo al reanudar, está corregido desde el 2026-12-15 (PR del script `0135`).
+- **Interbloqueo al guardar el Barthel del borrador del basal (2026-12-15), también con `READ_COMMITTED_SNAPSHOT` (como Azure dev):** con ocho centros guardándolo a la vez en una base recién creada se cancelan de 1 a 3 de cada
+  80 guardados (de 4 a 8 sin esa opción): error 1205, «No se ha podido completar la operación.», y repetir funciona. Al volver a guardar se borra la cabecera y sus respuestas caen en cascada (`0132`); SQL Server bloquea para
+  ello también las filas vecinas del índice (`RangeS-U` en `UX_bdbi_item`), que pueden ser de otro residente. No es la búsqueda sin índice: el plan ya va por él. Guardar un área no falla. En la suite completa en local rompió
+  una vez `HistorialTests.Direccion_LeeLineaTemporal…`, `EstadoResidenteAlGuardarTests.Un_borrador_de_basal_…` y `DatabaseTriggerTests.ForbiddenWrite_…`. Siguiente paso (Orlando, 2026-12-15): preparar el arreglo aparte y
+  enseñárselo antes de tocar la base; la idea es actualizar las respuestas en vez de borrarlas y crearlas.
+- **Activar dos veces a la vez el mismo módulo de un centro deja dos altas seguidas (2026-12-15):** el código y `TR_mc_valid` admiten un alta sobre otra (por ejemplo, una renovación) y la pantalla no manda qué versión se vio.
+  Sin efecto en el acceso; solo una fila de más en el historial.
 - **Prueba intermitente de citas externas (2026-12-11):** `CitasExternasFamiliaActuaTests.QuienTomaMientrasOtraPersonaSuelta_NoDejaDosDuenos_…` falló una vez en la suite completa en local: la lectura de
   después (`SeenAsync`, línea 513) devolvió «No se ha podido completar la operación.» y la prueba tardó 47 s. Su clase sola pasó tres veces (24 de 24) y la siguiente pasada completa, también. No consta el error de SQL.
 - **Qué cuentas entran en «Cuentas de varios centros» de Plataforma, sin escribir (2026-12-15, `qa-revisor-residapp`, por lectura):** la lista cuenta cualquier perfil activo, también el de Familiar y el de Plataforma, y el
@@ -86,10 +90,6 @@ usuario cuando encajen:
 - **El registro público del despliegue lista cuentas y centros de Azure dev (2026-11-26):** la consulta final de `database/seed/centros_prueba.sql` saca cada cuenta de prueba (la elige por el
   prefijo de su nombre) con el nombre de **todos** los centros donde tiene perfil, también los creados a mano. El repositorio es público, y los registros del CI también. Opción: limitar la consulta a
   los centros de la semilla; si algún nombre no debía publicarse, borrar además los registros de las ejecuciones que lo muestran (no se ha mirado desde cuándo aparece). Orlando decidió el 2026-12-03 dejarlo así: vale mientras solo haya nombres de centros ficticios.
-- **Interruptor de la asistencia (2026-11-25):** encender o apagar la asistencia en varios centros **en el mismo instante** puede acabar en error 1205 («No se ha podido completar la operación.»;
-  repetir funciona). En bases recién creadas, con 8 centros cambiándolo sin parar, falló en 3 de 4 intentos (con y sin `READ_COMMITTED_SNAPSHOT`). Causas, las mismas que arregló `0118` en la
-  asistencia y la pauta: `LatestSwitchAsync` usa `UPDLOCK, HOLDLOCK` y `TR_asc_reglas` lee sin `FORCESEEK`. Aquí no hay fila de residente que ordene los cambios, así que el arreglo no es el mismo.
-  En uso real es muy improbable: lo cambia la Administración de cada centro, muy de vez en cuando.
 - **Inicio y permisos:** desde el bloque 4 de Administración, «Alta de residente» y «Rangos de referencia» solo salen con
   el permiso, y «Firmar borrador de basal» con el de basal inicial o el de reevaluar (2026-10-01). Si cambian las reglas
   de perfiles o permisos de una pantalla, revisa también los `@if` de `Views/Home/Index.cshtml`.
@@ -106,10 +106,6 @@ usuario cuando encajen:
   Enfermería no recibe aviso de que hay una baja esperando: Administración tiene que decírselo. Con indicaciones médicas sin cumplir, el episodio solo lo cierra Dirección Clínica.
   La firma de una aportación al basal (2.1) sigue sin construir: `pendientes-enfermeria.md`, historia 9.
 
-- **Interbloqueo en el cambio de Administración principal (2026-11-20):** entre el disparador `TR_apc_valid` y el `INSERT` en
-  `administraciones_principales_cambios` (`PK_apc` y `UX_apc_numero`); 11 errores 1205 en 1 de 3 vueltas completas con base nueva, y ninguno en las 3
-  siguientes. Rompió `RlsCentroTests.Una_cuenta_con_ambitos_en_dos_centros_solo_ve_la_estructura_del_ambito_activo`. Es del mismo tipo que el que arregló `0056`:
-  si reaparece, candidato a `FORCESEEK` en la búsqueda del disparador. Receta: «Cómo reproducir el CI en local» de `lecciones-tecnicas.md`, sin `--filter`.
 - **Zonas lejanas: lo que queda como está (2026-11-22).** Con zonas a 4–6 h de UTC siguen usando el día UTC, a propósito o por ser el lado seguro: `RetainUntil` de una baja (día UTC de la baja + 15 años, script `0086`: sale un día más largo, nunca más corto), el tope de año de las fichas de antecedentes (`0096`, `0097`) y la vigencia de los contratos de módulos, que es hora de Madrid por decisión de Orlando (2026-11-16): con UTC-5 un contrato «hasta el día 30» vence a las 18:00 locales del 29. Ver `docs/producto/zonas-horarias-por-centro-estudio.md`, apartado 3.8.
 - **Comunicados que la familia no ve, de personas de baja o suspendidas (2026-12-10, revisado leyendo el código):** que la familia no vea a esas personas está pedido así
   (`docs/historias-usuarios/portal-familiar.md`). Queda:

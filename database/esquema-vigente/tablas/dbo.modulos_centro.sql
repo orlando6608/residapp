@@ -45,7 +45,9 @@ CREATE TRIGGER dbo.TR_mc_immutable ON dbo.modulos_centro INSTEAD OF UPDATE, DELE
     THROW 50980, 'CENTER_MODULE_IMMUTABLE', 1;
 GO
 
-/* No se activa ni se apaga nada en el centro reservado de Plataforma; el primer cambio es el número 1 y es un alta; cada uno sigue al anterior, y una baja solo sigue a un alta. */
+/* No se activa ni se apaga nada en el centro reservado de Plataforma; el primer cambio es el número 1 y es un alta; cada uno sigue al anterior, y una baja solo sigue a un alta.
+   Aquí FORCESEEK nombra solo el centro: mientras la tabla admita un único módulo (CK_mc_modulo), SQL Server da por sabido el módulo y, si se le exige buscar también por él, no puede preparar la
+   consulta (error 8622) y no se guarda ningún cambio. */
 CREATE TRIGGER dbo.TR_mc_valid ON dbo.modulos_centro AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
@@ -53,7 +55,7 @@ BEGIN
         THROW 50981, 'CENTER_MODULE_CENTER_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i
-          LEFT JOIN dbo.modulos_centro previous
+          LEFT JOIN dbo.modulos_centro previous WITH (FORCESEEK (UX_mc_numero (centro_id)))
                  ON previous.centro_id = i.centro_id AND previous.modulo_codigo = i.modulo_codigo AND previous.numero = i.numero - 1
          WHERE (i.numero = 1 AND i.estado_codigo <> 'ACTIVE')
             OR (i.numero > 1 AND (previous.id IS NULL OR (i.estado_codigo = 'DISABLED' AND previous.estado_codigo = 'DISABLED'))))

@@ -10,7 +10,7 @@ namespace ResidApp.Infrastructure.Persistence;
 /// <summary>
 /// Plazos de los hitos del proceso por centro (script 0046). Mismo patrón que SqlReferenceRangeRepository: el permiso
 /// PROCESS_DEADLINES_MANAGE se comprueba en SQL sobre el ámbito concreto, la versión es el número de filas de historial del centro y al
-/// guardar se lee con UPDLOCK/HOLDLOCK para que dos guardados simultáneos no pasen ambos la comprobación. Todo centro tiene sus filas
+/// guardar se lee con la fila del centro bloqueada para que dos guardados simultáneos no pasen ambos la comprobación. Todo centro tiene sus filas
 /// (script 0119); los plazos de CJ (ProcessMilestoneRules.Defaults) solo son el respaldo si faltara alguna.
 /// </summary>
 public sealed class SqlProcessDeadlineRepository(SqlConnectionFactory connections) : IProcessDeadlineRepository
@@ -44,9 +44,10 @@ public sealed class SqlProcessDeadlineRepository(SqlConnectionFactory connection
         using var connection = await connections.OpenAsync(ct);
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         await EnsurePermissionAsync(connection, transaction, access, ct);
+        await SqlCenterStructureRepository.LockCenterAsync(connection, transaction, access.CenterId, ct);
 
         var version = await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
-            SELECT COUNT(*) FROM dbo.plazos_hitos_centro_historial WITH (UPDLOCK, HOLDLOCK) WHERE centro_id = @CenterId
+            SELECT COUNT(*) FROM dbo.plazos_hitos_centro_historial WHERE centro_id = @CenterId
             """, new { CenterId = access.CenterId.Value }, transaction, cancellationToken: ct));
         if (version != input.ExpectedVersion)
         {

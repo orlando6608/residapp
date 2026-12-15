@@ -45,7 +45,7 @@ public sealed partial class SqlExternalAppointmentRepository
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         await RequireAdministrationAsync(connection, transaction, actor, ct);
         var latest = await connection.QuerySingleOrDefaultAsync<MailSwitchRow?>(new CommandDefinition("""
-            SELECT TOP (1) numero AS Number, correo_activo AS Enabled FROM dbo.citas_externas_correo_centro WITH (UPDLOCK, HOLDLOCK) WHERE centro_id = @CenterId ORDER BY numero DESC
+            SELECT TOP (1) numero AS Number, correo_activo AS Enabled FROM dbo.citas_externas_correo_centro WITH (UPDLOCK) WHERE centro_id = @CenterId ORDER BY numero DESC
             """, Params(actor, new { }), transaction, cancellationToken: ct));
         if ((latest?.Number ?? 0) != expectedNumber || (latest?.Enabled ?? false) == enable)
         {
@@ -116,7 +116,7 @@ public sealed partial class SqlExternalAppointmentRepository
         }
 
         var latest = await connection.QuerySingleOrDefaultAsync<OptOutRow?>(new CommandDefinition("""
-            SELECT TOP (1) numero AS Number, sin_avisos AS OptedOut FROM dbo.citas_externas_correo_familiar WITH (UPDLOCK, HOLDLOCK)
+            SELECT TOP (1) numero AS Number, sin_avisos AS OptedOut FROM dbo.citas_externas_correo_familiar WITH (UPDLOCK)
              WHERE centro_id = @CenterId AND familiar_id = @FamilyId ORDER BY numero DESC
             """, Params(actor, new { FamilyId = familyId }), transaction, cancellationToken: ct));
         if ((latest?.Number ?? 0) != expectedNumber || (latest?.OptedOut ?? false) == optOut)
