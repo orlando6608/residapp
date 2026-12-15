@@ -40,7 +40,7 @@ else
     {
         var indicacion = item.Indication;
         var incidenciaId = $"incidencia-{indicacion.Id}";
-        <div class="card mb-3 border-start border-4 @(indicacion.Status == MedicalIndicationStatus.PendienteLectura ? "border-warning" : "border-info")">
+        <div id="@MedicalIndicationDisplay.Anchor(item.EventId, indicacion.IssuedAt)" tabindex="-1" class="card mb-3 border-start border-4 @(indicacion.Status == MedicalIndicationStatus.PendienteLectura ? "border-warning" : "border-info")">
             <div class="card-body">
                 <h2 class="h5 card-title">@item.ResidentDisplayName</h2>
                 <p class="mb-1">
