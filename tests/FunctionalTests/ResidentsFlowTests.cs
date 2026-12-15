@@ -15,6 +15,7 @@ using ResidApp.Domain.Baseline;
 using ResidApp.Infrastructure.Persistence;
 using ResidApp.IntegrationTests.TestSupport;
 using ResidApp.Shared;
+using ResidApp.Web.Correo;
 using ResidApp.Web.Models;
 using ResidApp.Web.Security;
 
@@ -6373,7 +6374,16 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         // En CreateHost y no en ConfigureWebHost, que sobrescriben las fábricas derivadas; WithWebHostBuilder también pasa por aquí.
         protected override IHost CreateHost(IHostBuilder builder)
         {
-            builder.ConfigureServices(services => services.AddTransient<IStartupFilter, EntradaDePruebas>());
+            builder.ConfigureServices(services =>
+            {
+                services.AddTransient<IStartupFilter, EntradaDePruebas>();
+                // Estas tres tareas limpian toda la base con la hora real: a los 2 minutos de arrancar cerraban avisos y códigos que las pruebas de integración, a la vez, crean con una hora simulada.
+                // Single: si una deja de estar registrada en Program.cs, las pruebas no arrancan.
+                foreach (var task in new[] { typeof(UnresolvedNoticeWorker), typeof(AccessCodePurgeWorker), typeof(EmailLogPurgeWorker) })
+                {
+                    services.Remove(services.Single(service => service.ImplementationType == task));
+                }
+            });
             return base.CreateHost(builder);
         }
     }
