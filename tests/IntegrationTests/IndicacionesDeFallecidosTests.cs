@@ -106,6 +106,7 @@ public class IndicacionesDeFallecidosTests
         var suspended = await NursingItemAsync(seed);
         Assert.True(suspended.ResidentSuspended);
         Assert.False(suspended.ResidentDeceased);
+        Assert.True((await MedicineItemAsync(seed)).ResidentSuspended);
 
         Assert.True((await status.ResumeAsync(seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident)).Ok);
         Assert.False((await NursingItemAsync(seed)).ResidentSuspended);
