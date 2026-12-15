@@ -39,8 +39,8 @@ public sealed class RecordIndicationProgress(
 
             return outcome is null
                 ? await repository.AcknowledgeAsync(new AcknowledgeMedicalIndicationInput(
-                    scope.AccountId, command.CentroId, command.IndicacionId, command.Revision), ct)
+                    scope.AccountId, command.CentroId, detail.ResidentId, detail.UnitId, command.IndicacionId, command.Revision), ct)
                 : await repository.ResolveAsync(new ResolveMedicalIndicationInput(
-                    scope.AccountId, command.CentroId, command.IndicacionId, command.Revision, outcome), ct);
+                    scope.AccountId, command.CentroId, detail.ResidentId, detail.UnitId, command.IndicacionId, command.Revision, outcome), ct);
         });
 }

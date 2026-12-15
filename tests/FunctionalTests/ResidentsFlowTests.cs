@@ -699,6 +699,33 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         var indicationId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.indicaciones_medicas WHERE evento_id = @eventId", new { eventId });
         Task<int> IndicationRevisionAsync() => connection.ExecuteScalarAsync<int>("SELECT revision FROM dbo.indicaciones_medicas WHERE id = @indicationId", new { indicationId });
         var inbox = await nurse.GetStringAsync("/Enfermeria/Indicaciones");
+
+        // Si lo trasladan justo al confirmar, el aviso dice ese motivo y no que otro profesional ha cambiado la indicación.
+        var transferredMeanwhile = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddScoped<IMedicalIndicationRepository, TransferredMeanwhileIndications>())).CreateClient();
+        (await SesionTests.PostLoginAsync(transferredMeanwhile, nurseSubject)).EnsureSuccessStatusCode();
+        var rejected = await PostAsync(transferredMeanwhile, "/Enfermeria/ProgresoIndicacion", await transferredMeanwhile.GetStringAsync("/Enfermeria/Indicaciones"), new()
+        {
+            ["eventoId"] = eventId.ToString(), ["indicacionId"] = indicationId.ToString(), ["revision"] = (await IndicationRevisionAsync()).ToString(),
+        });
+        Assert.Contains("No se ha guardado: mientras lo registrabas, el residente se ha dado de baja o ha cambiado de unidad.", rejected);
+        Assert.DoesNotContain("Esta indicación ha cambiado", rejected);
+
+        // Lo mismo si lo suspenden por un ingreso hospitalario con la lista ya abierta; al reanudar su atención, se puede confirmar.
+        var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
+        await PostAsync(admin, "/Administracion/Suspender", suspendPage, new()
+        {
+            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"),
+        });
+        var whileSuspended = await PostAsync(nurse, "/Enfermeria/ProgresoIndicacion", inbox, new()
+        {
+            ["eventoId"] = eventId.ToString(), ["indicacionId"] = indicationId.ToString(), ["revision"] = (await IndicationRevisionAsync()).ToString(),
+        });
+        Assert.Contains("El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él", whileSuspended);
+        Assert.DoesNotContain("Esta indicación ha cambiado", whileSuspended);
+        Assert.Equal("PENDIENTE_LECTURA", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.indicaciones_medicas WHERE id = @indicationId", new { indicationId }));
+        await PostAsync(admin, $"/Administracion/Reanudar?residenteId={residentId}", await admin.GetStringAsync($"/Administracion/Residente?residenteId={residentId}"), new());
+
         await PostAsync(nurse, "/Enfermeria/ProgresoIndicacion", inbox, new()
         {
             ["eventoId"] = eventId.ToString(), ["indicacionId"] = indicationId.ToString(), ["revision"] = (await IndicationRevisionAsync()).ToString(),
@@ -2824,6 +2851,16 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             settings.When = when;
             return proxy;
         });
+    }
+
+    /// <summary>Lo que responde el repositorio de verdad si trasladan al residente entre la autorización y la escritura.</summary>
+    private sealed class TransferredMeanwhileIndications : IMedicalIndicationRepository
+    {
+        public Task<int> AcknowledgeAsync(AcknowledgeMedicalIndicationInput input, CancellationToken ct = default) =>
+            throw new DomainValidationException("RESIDENT_CHANGED_WHILE_REGISTERING");
+
+        public Task<int> ResolveAsync(ResolveMedicalIndicationInput input, CancellationToken ct = default) =>
+            throw new DomainValidationException("RESIDENT_CHANGED_WHILE_REGISTERING");
     }
 
     /// <summary>Es público porque DispatchProxy hereda de él.</summary>

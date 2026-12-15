@@ -15,7 +15,6 @@ usuario cuando encajen:
   `docs/privacidad/procedimiento-derechos-borrador.md` (la redacta `dpo-residapp` si se pide).
 - **Revalidación al guardar, lo que queda (2026-12-11):** el #570 solo comprueba el residente al registrar un cambio, un evento o un cierre. La valoración en curso ya
   estaba protegida por la revisión del episodio (reproducido).
-  - Confirmar la lectura de una indicación autorizada justo antes de un traslado se guarda (reproducido; ventana muy corta).
   - Corregir o rectificar tras un traslado o un alta se admite (Orlando, 2026-12-12: se deja así; falta que CJ lo confirme).
   - Tras un fallecimiento, las indicaciones sin cumplir siguen en las listas de Enfermería y Medicina, marcadas «Residente fallecido», y se pueden
     confirmar y registrar (2026-12-12). **CJ:** si deben salir de las listas y si Enfermería puede registrarlas después

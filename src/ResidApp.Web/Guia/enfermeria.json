@@ -369,6 +369,8 @@
       "dudas": [
         { "p": "«Para registrarla como no realizada, describe la incidencia.»", "r": "La incidencia es obligatoria para marcarla como no realizada." },
         { "p": "«Esta indicación ha cambiado desde que abriste la bandeja…»", "r": "Otro profesional (u otra pestaña tuya) la actualizó. Mira su estado actual en la lista." },
+        { "p": "«No se ha guardado: mientras lo registrabas, el residente se ha dado de baja o ha cambiado de unidad…»", "r": "El residente cambió de unidad justo al pulsar y no se ha guardado nada. Comprueba su situación y vuelve a registrarlo solo si sigue en una de tus unidades." },
+        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "No se ha guardado nada. La indicación sigue en la lista: regístrala cuando Administración reanude su atención." },
         { "p": "«No hay indicaciones pendientes.»", "r": "No tienes ninguna por leer ni por registrar." },
         { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya indicaciones ni episodios para cerrar. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." }
       ],
@@ -379,6 +381,8 @@
         "Indicación registrada como no realizada, con su incidencia.",
         "Para registrarla como no realizada, describe la incidencia.",
         "Esta indicación ha cambiado desde que abriste la bandeja",
+        "No se ha guardado: mientras lo registrabas, el residente se ha dado de baja o ha cambiado de unidad. Comprueba su situación antes de volver a registrarlo.",
+        "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.",
         "No hay indicaciones pendientes.",
         "No se ha podido completar la operación.",
         "No se puede acceder a esta operación."

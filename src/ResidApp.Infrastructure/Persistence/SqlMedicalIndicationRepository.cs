@@ -15,6 +15,7 @@ public sealed class SqlMedicalIndicationRepository(SqlConnectionFactory connecti
     {
         using var connection = await connections.OpenAsync(ct);
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
+        await LockInAuthorizedUnitAsync(connection, transaction, input.ResidentId, input.CenterId, input.UnitId, input.IndicationId, ct);
         var occurredAt = DateTimeOffset.UtcNow;
 
         var updated = await connection.ExecuteAsync(new CommandDefinition("""
@@ -34,6 +35,7 @@ public sealed class SqlMedicalIndicationRepository(SqlConnectionFactory connecti
     {
         using var connection = await connections.OpenAsync(ct);
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
+        await LockInAuthorizedUnitAsync(connection, transaction, input.ResidentId, input.CenterId, input.UnitId, input.IndicationId, ct);
         var occurredAt = DateTimeOffset.UtcNow;
 
         var updated = await connection.ExecuteAsync(new CommandDefinition("""
@@ -49,6 +51,24 @@ public sealed class SqlMedicalIndicationRepository(SqlConnectionFactory connecti
 
         return await FinishAsync(connection, transaction, updated, input.AccountId, input.CenterId, input.IndicationId,
             input.Outcome.Done ? "MEDICAL_INDICATION_DONE" : "MEDICAL_INDICATION_NOT_DONE", occurredAt, ct);
+    }
+
+    /// <summary>La unidad se autoriza al empezar la petición. Se bloquea la ficha del residente, como el traslado, y se exige que el episodio siga en esa
+    /// unidad. Se mira la del episodio y no la del residente: un fallecido ya no tiene ubicación y sus indicaciones se siguen registrando.</summary>
+    private static async Task LockInAuthorizedUnitAsync(
+        SqlConnection connection, SqlTransaction transaction, ResidentId residentId, CenterId centerId, UnitId unitId, Guid indicationId,
+        CancellationToken ct)
+    {
+        await ResidentRegistrationLock.LockResidentAsync(connection, transaction, residentId.Value, centerId.Value, ct);
+        var currentUnit = await connection.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition("""
+            SELECT ea.unidad_id
+              FROM dbo.indicaciones_medicas i JOIN dbo.eventos_asistenciales ea ON ea.id = i.evento_id
+             WHERE i.id = @IndicationId
+            """, new { IndicationId = indicationId }, transaction, cancellationToken: ct));
+        if (currentUnit is { } current && current != unitId.Value)
+        {
+            throw new DomainValidationException(ResidentRegistrationLock.ChangedCode);
+        }
     }
 
     private static async Task<int> FinishAsync(
