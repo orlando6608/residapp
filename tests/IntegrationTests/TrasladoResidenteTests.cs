@@ -369,6 +369,29 @@ public class TrasladoResidenteTests
             "SELECT unidad_id FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @id AND vigente_hasta IS NULL", new { id = resident.Value }));
     }
 
+    // Lo que la pantalla evita al cambiar de unidad, si el navegador no filtra la lista: la habitación o la plaza de la unidad de origen con otro destino.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Trasladar_ConHabitacionOPlazaDeLaUnidadDeOrigen_AOtraUnidad_SeRechazaSinEscribirNada(bool byNurse)
+    {
+        var (admin, origin, destination, resident, _, _) = await SeedAsync();
+        var estructura = AdministracionResidentesTests.BuildEstructura(admin.ExternalSubject);
+        var roomId = (await estructura.CreateRoomAsync(new CreateRoomCommand(admin.ProfileScopeId, admin.CenterId, Guid.NewGuid(), origin, "Habitación 8"))).Value;
+        var placeId = (await estructura.CreatePlaceAsync(new CreatePlaceCommand(admin.ProfileScopeId, admin.CenterId, Guid.NewGuid(), roomId, "Cama B"))).Value;
+        var actor = byNurse ? await NurseWithTransferAsync(admin, origin, destination) : admin;
+        var before = await QueryAsync<Guid>("SELECT id FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @id AND vigente_hasta IS NULL", new { id = resident.Value });
+
+        var withPlace = await Build(actor.ExternalSubject).TransferAsync(Transfer(actor, resident, origin, destination) with { PlazaId = placeId });
+        var withRoom = await Build(actor.ExternalSubject).TransferAsync(Transfer(actor, resident, origin, destination) with { HabitacionId = roomId });
+
+        Assert.Equal(ApplicationFailureCode.InvalidInput, withPlace.Error!.Code);
+        Assert.Equal(ApplicationFailureCode.InvalidInput, withRoom.Error!.Code);
+        Assert.Equal(0, await QueryAsync<int>("SELECT COUNT(*) FROM dbo.traslados_residente WHERE residente_id = @id", new { id = resident.Value }));
+        Assert.Equal(before, await QueryAsync<Guid>(
+            "SELECT id FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @id AND vigente_hasta IS NULL", new { id = resident.Value }));
+    }
+
     [Fact]
     public async Task Trasladar_ResidenteDeBaja_OAUnaUnidadInactiva_EsAccesoDenegado_YNoEscribeNada()
     {

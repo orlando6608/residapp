@@ -1803,6 +1803,59 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Equal((null, null), await StoredAsync());
     }
 
+    // ubicaciones.js enseña solo las camas de la unidad elegida: necesita saber de qué lista depende y de qué unidad es cada grupo. Las dos unidades
+    // se llaman igual para que no baste con el nombre, y una tercera sin habitaciones no tiene grupo: de ahí sale el aviso de que no hay.
+    [Fact]
+    public async Task AltaTrasladoYReactivacion_CadaGrupoDeCamasDiceDeQueUnidadEs_YLaPaginaCargaElScript()
+    {
+        var seed = await SeedAsync();
+        var otherUnit = Guid.NewGuid();
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            DECLARE @account UNIQUEIDENTIFIER = (SELECT cuenta_id FROM dbo.ambitos_perfil WHERE id = @profileScopeId);
+            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
+            SELECT @otherUnit, centro_id, LEFT(CONCAT('U-', @otherUnit), 20), nombre_visible, 'ACTIVE', SYSUTCDATETIME(), tipo_de_servicio
+              FROM dbo.unidades WHERE id = @unitId;
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @profileScopeId, @centerId, @otherUnit, SYSUTCDATETIME(), @account);
+            INSERT INTO dbo.habitaciones (id, centro_id, unidad_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+            VALUES (NEWID(), @centerId, @unitId, N'Habitación 1', 'ACTIVE', SYSUTCDATETIME(), @account),
+                   (NEWID(), @centerId, @otherUnit, N'Habitación 2', 'ACTIVE', SYSUTCDATETIME(), @account);
+            """, new { otherUnit, unitId = seed.UnitId, centerId = seed.CenterId, profileScopeId = seed.ProfileScopeId });
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var staying = await CreateResidentAsync(admin, seed, "Residente Que Se Traslada");
+        var leaving = await CreateResidentAsync(admin, seed, "Residente Que Vuelve");
+        await DarDeBajaPorFallecimientoAsync(admin, leaving);
+        var emptyUnit = await GrantUnitAsync(seed, "Unidad sin habitaciones");
+        var nurseSubject = await GrantNursingAsync(seed);
+        await connection.ExecuteAsync("""
+            DECLARE @account UNIQUEIDENTIFIER = (SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject);
+            DECLARE @scope UNIQUEIDENTIFIER = (SELECT id FROM dbo.ambitos_perfil WHERE cuenta_id = @account);
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @scope, @centerId, @otherUnit, SYSUTCDATETIME(), @account), (NEWID(), @scope, @centerId, @emptyUnit, SYSUTCDATETIME(), @account);
+            INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @scope, @centerId, 'RESIDENT_TRANSFER', SYSUTCDATETIME(), @account);
+            """, new { nurseSubject, centerId = seed.CenterId, otherUnit, emptyUnit });
+        var nurse = await LoginAsync(nurseSubject);
+
+        foreach (var (client, url) in new[]
+        {
+            (admin, "/Residents/Create"), (admin, $"/Administracion/Trasladar?residenteId={staying}"),
+            (admin, $"/Administracion/Reactivar?residenteId={leaving}"), (nurse, $"/Enfermeria/Trasladar?residenteId={staying}"),
+        })
+        {
+            var page = WebUtility.HtmlDecode(await client.GetStringAsync(url));
+            var unitList = Regex.Match(page, "data-ubicaciones-de=\"([^\"]+)\"").Groups[1].Value;
+
+            Assert.Matches($"<select[^>]* id=\"{unitList}\"", page);
+            Assert.Contains($"<option value=\"{emptyUnit}\"", page);
+            Assert.Contains("data-aviso-ubicacion", page);
+            Assert.Contains("/js/ubicaciones.js", page);
+            Assert.Equal(new[] { seed.UnitId, otherUnit }.Order(),
+                Regex.Matches(page, "<optgroup[^>]* data-unidad=\"([^\"]+)\"").Select(m => Guid.Parse(m.Groups[1].Value)).Order());
+        }
+    }
+
     [Fact]
     public async Task UbicacionDeUnidad_SiLosEdificiosNoSePuedenLeer_LoDice_YNoOfreceGuardar_ConLaAppEntera()
     {
