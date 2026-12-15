@@ -96,6 +96,22 @@ public class IndicacionesDeFallecidosTests
     }
 
     [Fact]
+    public async Task Las_de_un_suspendido_siguen_en_la_lista_marcadas_hasta_que_se_reanuda_su_atencion()
+    {
+        var seed = await SeedWithIndicationAsync();
+        Assert.False((await NursingItemAsync(seed)).ResidentSuspended);
+        var status = EstadoResidenteTests.Build(seed.Admin.ExternalSubject);
+
+        Assert.True((await status.SuspendAsync(new SuspendResidentCommand(seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, Guid.NewGuid(), null))).Ok);
+        var suspended = await NursingItemAsync(seed);
+        Assert.True(suspended.ResidentSuspended);
+        Assert.False(suspended.ResidentDeceased);
+
+        Assert.True((await status.ResumeAsync(seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident)).Ok);
+        Assert.False((await NursingItemAsync(seed)).ResidentSuspended);
+    }
+
+    [Fact]
     public async Task Si_el_fallecimiento_se_registro_por_error_al_reactivar_se_quita_la_marca()
     {
         var seed = await SeedWithIndicationAsync();

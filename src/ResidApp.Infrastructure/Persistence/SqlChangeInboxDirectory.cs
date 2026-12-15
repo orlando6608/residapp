@@ -697,7 +697,11 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                    CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.bajas_residente discharge
                                            WHERE discharge.residente_id = ea.residente_id AND discharge.centro_id = ea.centro_id
                                              AND discharge.motivo_codigo = 'FALLECIMIENTO' AND discharge.reactivada_en IS NULL)
-                        THEN 1 ELSE 0 END AS BIT) AS ResidentDeceased
+                        THEN 1 ELSE 0 END AS BIT) AS ResidentDeceased,
+                   CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.suspensiones_residente suspension
+                                           WHERE suspension.residente_id = ea.residente_id AND suspension.centro_id = ea.centro_id
+                                             AND suspension.finalizada_en IS NULL)
+                        THEN 1 ELSE 0 END AS BIT) AS ResidentSuspended
             {ScopedEventsFrom}
                AND EXISTS (SELECT 1 FROM dbo.indicaciones_medicas i WHERE i.evento_id = ea.id)
             """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value }, cancellationToken: ct))).ToDictionary(e => e.EventId);
@@ -716,7 +720,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                 EnumCode.ParseCode<ClinicalEventStatus>(e.StatusCode),
                 e.ClosedAt is null ? null : new DateTimeOffset(e.ClosedAt.Value, TimeSpan.Zero), i.Summary,
                 e.ClosedByProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(e.ClosedByProfileCode), ServiceOf(e.UnitServiceCode),
-                e.ResidentDeceased);
+                e.ResidentDeceased, e.ResidentSuspended);
         }).ToList();
     }
 
@@ -743,7 +747,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
 
     private sealed record IndicationEventRow(
         Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string? UnitServiceCode, string StatusCode, DateTime? ClosedAt,
-        string? ClosedByProfileCode, bool ResidentDeceased);
+        string? ClosedByProfileCode, bool ResidentDeceased, bool ResidentSuspended);
 
     private sealed record IndicationRow(
         Guid Id, Guid EventId, string Text, DateTime? DueDate, TimeSpan? DueTime, string? Criterion, string? AdditionalInformation,
