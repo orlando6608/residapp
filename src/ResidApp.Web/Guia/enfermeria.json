@@ -24,7 +24,7 @@
     "Crear, completar y firmar el **estado basal**: **Basal inicial (al alta)** para el basal del alta y **Reevaluar el basal** para cualquier otro motivo (ver ENF-18).",
     "**Poner, cambiar y quitar la foto del residente** (ver ENF-19).",
     "**Rellenar y cambiar la ficha de antecedentes de salud** (alergias e intolerancias a medicamentos, ver ENF-20; enfermedades e intervenciones, ver ENF-21; medicación habitual, ver ENF-22).",
-    "**Registrar y cambiar las citas externas de los residentes** (ver ENF-23).",
+    "**Registrar y cambiar las citas externas de los residentes** (ver ENF-23), confirmarlas y cerrarlas (ver ENF-30).",
     "**Trasladar a un residente de unidad, habitación o plaza** (ver ENF-26).",
     "Estos permisos los concede Administración."
   ],
@@ -829,11 +829,11 @@
     {
       "codigo": "ENF-23",
       "pregunta": "¿Cómo registro y cambio las citas externas de un residente?",
-      "palabras": ["citas externas", "cita externa", "hospital", "consulta", "prueba", "transporte", "acompañante", "reprogramar", "cancelar", "permiso"],
+      "palabras": ["citas externas", "cita externa", "hospital", "consulta", "prueba", "transporte", "acompañante", "reprogramar", "permiso"],
       "permisos": ["EXTERNAL_APPOINTMENT_MANAGE"],
       "concede": "Administración",
       "antes": [
-        "Tener el permiso **Registrar y cambiar las citas externas de los residentes**. Sin él, ves las citas de tus residentes pero no las cambias: te dice que se lo pidas a Administración. Verlas no necesita permiso, ni tampoco anotar «Al terminar» en una cita realizada (ver ENF-24).",
+        "Tener el permiso **Registrar y cambiar las citas externas de los residentes**. Sin él, ves las citas de tus residentes, pero no las cambias.",
         "Tener a mano lo que te han dado en el hospital o en el centro de salud: el día, la hora si la hay, el nombre del lugar y qué hay que llevar o hacer para salir.",
         "Saber que aquí solo van datos de agenda: el lugar es solo el nombre del hospital o centro, y «qué preparar» es solo lo que hay que llevar o hacer para salir. Las indicaciones clínicas no se escriben aquí."
       ],
@@ -843,49 +843,32 @@
         { "texto": "Rellena el «Día» y, si ya la saben, la «Hora (opcional)»; si no, déjala vacía y saldrá como «Por confirmar». Elige el «Tipo de cita» y, si quieres, la «Especialidad (opcional)».", "campos": ["Día", "Hora (opcional)", "Tipo de cita", "Especialidad (opcional)"] },
         { "texto": "Escribe el «Lugar» (solo el nombre del hospital o centro), elige el «Transporte» y el «Acompañante» y marca «El transporte está confirmado» o «El acompañante está confirmado» cuando esté resuelto. «Sin determinar» siempre queda pendiente y «No necesita» queda confirmado.", "campos": ["Lugar", "Transporte", "Acompañante", "El transporte está confirmado", "El acompañante está confirmado"] },
         { "texto": "Marca lo que hay que llevar o hacer en «Qué preparar», elige «Qué ve la familia» y pulsa **Registrar la cita**.", "botones": ["Registrar la cita"], "campos": ["Qué preparar", "Qué ve la familia"] },
-        { "texto": "Para cambiarla, ábrela desde la lista y pulsa **Cambiar la cita**, haz el cambio y pulsa **Guardar los cambios**. Si cambias el día, o una hora que ya estaba puesta, es una reprogramación: elige el «Motivo de la reprogramación». Poner la hora por primera vez (si estaba «Por confirmar») no pide motivo.", "botones": ["Cambiar la cita", "Guardar los cambios"], "campos": ["Motivo de la reprogramación"] },
-        { "texto": "Cuando pase, abre la cita y pulsa **Confirmada por el hospital**, **Dar por realizada** o **No se acudió**. Para anularla, pulsa **Cancelar la cita** y elige el «Motivo de la cancelación».", "botones": ["Confirmada por el hospital", "Dar por realizada", "No se acudió", "Cancelar la cita"], "campos": ["Motivo de la cancelación"] }
+        { "texto": "Para cambiarla, ábrela desde la lista, pulsa **Cambiar la cita** y, al acabar, **Guardar los cambios**. Si cambias el día, o una hora que ya estaba puesta, elige el «Motivo de la reprogramación»; poner la hora por primera vez no pide motivo.", "botones": ["Cambiar la cita", "Guardar los cambios"], "campos": ["Motivo de la reprogramación"] }
       ],
       "despues": [
-        { "para": "Tú", "texto": "Verás «Cita externa registrada.» (o «Cita externa guardada.», «Estado de la cita guardado.», «Cita externa cancelada.») y la ficha de la cita, con «Falta algo» mientras el transporte o el acompañante estén pendientes y «Cubierta» cuando estén resueltos." },
-        { "para": "Administración", "texto": "Mientras falte transporte o acompañante en una cita de los próximos 7 días, le sale un aviso en su Inicio, con el residente y el día, sin la especialidad ni el lugar." },
+        { "para": "Tú", "texto": "Verás «Cita externa registrada.» (o «Cita externa guardada.») y la ficha de la cita, con «Falta algo» mientras el transporte o el acompañante estén pendientes y «Cubierta» cuando estén resueltos. Para confirmarlos, darla por realizada o cancelarla, ver ENF-30." },
+        { "para": "Administración", "texto": "Le sale un aviso en su Inicio mientras falte transporte o acompañante en una cita de los próximos 7 días." },
         { "para": "Medicina", "texto": "Ve la cita en su lista y en la ficha del residente, pero no la cambia." },
-        { "para": "Familia", "texto": "Solo la ve si el centro ha abierto las citas externas a las familias y la de ese residente no está restringida. Si el transporte o el acompañante son de la familia, puede ofrecerse con «Me encargo yo» (ver FAM-10): con este permiso ves su nombre en la ficha («Ofrecido, sin confirmar»); sin él, ves «un familiar». La parte sigue pendiente hasta que alguien con el permiso la confirme. Tú puedes restringirla para un residente de tus unidades sin este permiso (ver ENF-25)." },
-        { "para": "Tú", "texto": "Para ver las citas por días, usa las pestañas **Mes** y **Semana** de la lista: cada cita lleva una marca con palabra («Cubierta», «Falta transporte», «Por confirmar», «Por cerrar»…). Con «Mostrar solo las que tienen algo sin cubrir» y **Aplicar** ves solo las que necesitan algo." }
+        { "para": "Familia", "texto": "Solo la ve si el centro ha abierto las citas externas a las familias y la de ese residente no está restringida. Tú puedes restringirla para un residente de tus unidades sin este permiso (ver ENF-25)." }
       ],
       "dudas": [
         { "p": "«Para registrar o cambiar citas externas hace falta el permiso…»", "r": "Tu ámbito no tiene el permiso. Pídeselo a Administración, que es quien lo concede." },
-        { "p": "«Revisa la cita: el día no puede ser anterior a hoy…»", "r": "Falta elegir el tipo, el transporte, el acompañante o qué ve la familia; el día es anterior a hoy; el lugar o «qué preparar» pasan de una línea corta; o has cambiado el día, o una hora ya puesta, sin elegir el motivo." },
-        { "p": "«Otra persona ha cambiado esta cita…»", "r": "Alguien la guardó antes que tú. Te llevamos a la cita para que veas cómo está ahora y, si hace falta, repitas tu cambio." },
-        { "p": "«La cita ya está cerrada…»", "r": "Una cita realizada, no acudida o cancelada ya no se cambia ni se reabre. Si fue realizada o no se acudió, pulsa **Registrar la siguiente cita** (necesita el mismo permiso) y se abre el formulario con lo principal ya puesto (ver ADM-48); si se canceló, regístrala de nuevo." },
-        { "p": "«Ese cambio de estado no es posible…»", "r": "«Dar por realizada» y «No se acudió» solo se pueden marcar desde el día de la cita (el de hoy cuenta): en una cita futura, los botones no salen. Si la cita futura está equivocada, cámbiala o cancélala. Una cita confirmada por el hospital no vuelve a programada." },
-        { "p": "Pone «Residente suspendido».", "r": "Está ingresado en un hospital. La cita sigue viva; la familia no recibe avisos." },
-        { "p": "Sale «Citas externas por cerrar».", "r": "Son citas abiertas cuyo día ya pasó. Ábrelas y pulsa **Dar por realizada** o **No se acudió**, o **Cancelar la cita**." },
+        { "p": "«Revisa la cita: el día no puede ser anterior a hoy…»", "r": "Falta el tipo, el transporte, el acompañante o qué ve la familia; el día es anterior a hoy; el lugar o «qué preparar» pasan de una línea corta; o falta el motivo al cambiar el día o una hora ya puesta." },
+        { "p": "«Otra persona ha cambiado esta cita…»", "r": "Alguien la guardó antes que tú. Mira cómo ha quedado y, si hace falta, repite tu cambio." },
         { "p": "Me equivoqué al registrarla.", "r": "Cámbiala. Si cambias el día o una hora ya puesta, elige el motivo «Error de registro»; el historial lo conserva." },
-        { "p": "En la ficha del residente, el bloque dice «No se han podido cargar las citas externas. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tenga citas. Desde la ficha no se ofrece registrar una; «Ver todas sus citas externas» sigue en el bloque. Vuelve a abrir la ficha." },
-        { "p": "En la ficha del residente o en la pestaña «Próximas» de las citas externas sale «No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.»", "r": "No se ha podido leer: puede haber citas con el día pasado que no estás viendo. En la lista, las citas de las fechas elegidas siguen saliendo. Vuelve a abrir la ficha o la lista." },
-        { "p": "El bloque «Siguiente cita» dice «No se ha podido cargar la siguiente cita. Vuelve a intentarlo.» y no está el botón.", "r": "No se ha podido leer: no significa que no haya una siguiente cita registrada o prevista, y por eso no se ofrece registrarla. Si el aviso sale al pulsar **Registrar la siguiente cita**, vuelves a la cita sin que se abra el formulario. Vuelve a abrir la cita." },
-        { "p": "En la ficha de la cita, «Lo que ha ofrecido la familia» dice «No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que nadie se haya ofrecido ni que nadie haya dicho «No puedo». Si tienes el permiso, los botones de la cita no cambian. Si pulsas «Cambiar la cita» y siguen sin leerse, el formulario lo avisa junto a «Transporte y acompañante»: puedes guardar, pero si confirmas el transporte o el acompañante, un ofrecimiento de la familia dejaría de contar. Vuelve a abrir la cita." },
-        { "p": "Sale «No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.»", "r": "No significa que te falte el permiso: no se ha podido comprobar. En la ficha de la cita sale donde irían los botones. Si sale al intentar registrar, cambiar o cancelar una cita, no se abre el formulario; si sale al enviarlo, no se guarda nada. Vuelve a intentarlo." },
-        { "p": "Al abrir «Citas externas», «Mes» o «Semana» aparezco en «Inicio» con «No se han podido cargar las citas externas. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no haya citas. Es la pantalla general «Inicio»: entra en **Mi panel** y vuelve a abrir las citas externas." },
-        { "p": "En la lista de un solo residente sale «No se ha podido cargar el nombre del residente. La lista sigue filtrada por esa persona. Vuelve a intentarlo.»", "r": "El título sale sin su nombre, pero la lista sigue siendo solo la de esa persona, no la de todos. Vuelve a abrir la pantalla, o pulsa **Ver todos los residentes** si quieres quitar el filtro." },
-        { "p": "En «Registrar una cita externa» sale «No se han podido cargar los residentes. Vuelve a intentarlo.» y no está «Registrar la cita».", "r": "No se han podido leer: no significa que no haya residentes. Al abrir la pantalla solo salen el aviso y «Volver a la lista». Si sale después de enviar el formulario, lo escrito sigue a la vista, pero desde ahí no se puede registrar: apunta lo que necesites, pulsa **Volver a la lista** y empieza de nuevo." }
+        { "p": "Pone «Residente suspendido».", "r": "Está ingresado en un hospital. La cita sigue viva; la familia no recibe avisos." },
+        { "p": "Sale «No se han podido cargar las citas externas…» o «No se han podido cargar los residentes…».", "r": "No se ha podido leer: no significa que no haya citas o residentes. Donde sale el aviso no se puede registrar: vuelve a abrir la pantalla. Si ya habías rellenado el formulario, apunta antes lo escrito. Si apareces en la pantalla general «Inicio», entra en **Mi panel**." },
+        { "p": "Sale «No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que te falte el permiso. Si sale al ir a registrar o cambiar una cita, no se abre el formulario; si sale al enviarlo, no se guarda nada. Vuelve a intentarlo." }
       ],
-      "rutas": ["Enfermeria/Index", "Enfermeria/Residente", "CitasExternas/Index", "CitasExternas/Mes", "CitasExternas/Semana", "CitasExternas/Nueva", "CitasExternas/Ver", "CitasExternas/Editar", "CitasExternas/Estado", "CitasExternas/Cancelar", "CitasExternas/SiguienteCita"],
+      "rutas": ["Enfermeria/Index", "Enfermeria/Residente", "CitasExternas/Index", "CitasExternas/Nueva", "CitasExternas/Ver", "CitasExternas/Editar"],
       "mensajes": [
         "Cita externa registrada.",
         "Cita externa guardada.",
-        "Estado de la cita guardado.",
-        "Cita externa cancelada.",
         "Revisa la cita:",
         "Otra persona ha cambiado esta cita",
         "No se han podido cargar las citas externas. Vuelve a intentarlo.",
-        "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.",
-        "No se ha podido cargar la siguiente cita. Vuelve a intentarlo.",
-        "No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.",
         "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.",
-        "No se han podido cargar los residentes. Vuelve a intentarlo.",
-        "No se ha podido cargar el nombre del residente. La lista sigue filtrada por esa persona. Vuelve a intentarlo."
+        "No se han podido cargar los residentes. Vuelve a intentarlo."
       ],
       "manual": { "id": "citas-externas", "titulo": "Citas externas de los residentes" }
     },
@@ -914,7 +897,7 @@
         { "para": "Auxiliar", "texto": "No ve nada de la nota. La familia tampoco." }
       ],
       "dudas": [
-        { "p": "«La nota «al terminar» se anota cuando la cita está realizada.»", "r": "La cita sigue abierta, se canceló o no se acudió. Cuando esté realizada, vuelve a abrirla." },
+        { "p": "«La nota «al terminar» se anota cuando la cita está realizada.»", "r": "La cita sigue abierta, se canceló o no se acudió. Cuando esté realizada (ver ENF-30), vuelve a abrirla." },
         { "p": "«Otra persona ha cambiado la nota…»", "r": "Alguien la guardó antes que tú. Mira cómo está ahora y, si hace falta, vuelve a anotar." },
         { "p": "«Revisa la nota:…»", "r": "Falta elegir «Qué cambia para el centro», la línea pasa de 150 caracteres o tiene saltos de línea, o la siguiente cita no es un día posterior a la cita ni un plazo de 1 a 36 meses." },
         { "p": "«La nota «al terminar» la escribe Enfermería…»", "r": "Solo Enfermería anota. Medicina y Administración no pueden." },
@@ -982,27 +965,23 @@
       ],
       "pasos": [
         { "texto": "En la ficha del residente, pulsa **Trasladar**. Ves su ubicación actual.", "botones": ["Trasladar"] },
-        { "texto": "Elige la «Unidad de destino» y, si quieres, la «Habitación o plaza en la unidad (opcional)». Si no eliges ninguna, queda «Sin habitación ni plaza» y el residente pierde la que tenía. Las plazas ocupadas no se ofrecen. Si la unidad de destino es de otro servicio que la de origen (Residencia o Centro de Día), sale debajo un aviso informativo que explica qué cambia (la asistencia, la habitación y la plaza, el horario de los comunicados); no impide el traslado.", "campos": ["Unidad de destino", "Habitación o plaza en la unidad (opcional)"] },
+        { "texto": "Elige la «Unidad de destino» y, si quieres, la «Habitación o plaza en la unidad (opcional)». Empieza en «Sin habitación ni plaza»: si lo dejas así, **el residente pierde la que tenía**, aunque no cambie de unidad. Las plazas ocupadas no se ofrecen. Si la unidad de destino es de otro servicio (Residencia o Centro de Día), un aviso explica qué cambia; no impide el traslado.", "campos": ["Unidad de destino", "Habitación o plaza en la unidad (opcional)"] },
         { "texto": "Pulsa **Trasladar**.", "botones": ["Trasladar"] }
       ],
       "despues": [
         { "para": "Tú", "texto": "Verás «Residente trasladado.» y cuántos episodios abiertos pasaron a la unidad de destino. El cambio queda en el historial de ubicación de la ficha; reenviar el formulario no lo repite." },
         { "para": "Enfermería", "texto": "La Enfermería de la unidad de origen deja de ver los episodios abiertos del residente, que pasan a la unidad de destino. Los episodios cerrados no cambian de unidad." },
-        { "para": "Medicina", "texto": "Si tenía un borrador de basal a medias, el borrador se cancela aunque lo hubiera creado otra persona, y quien lo creó ve en la ficha del residente un aviso con la fecha, si sigue viendo al residente (si el traslado lo saca de su ámbito, no abre la ficha y no lo ve). El basal se rehace en la unidad de destino." },
+        { "para": "Medicina", "texto": "Un borrador de basal a medias se cancela, aunque lo hubiera creado otra persona. Quien lo creó ve en la ficha un aviso con la fecha, si el residente sigue en su ámbito. El basal se rehace en la unidad de destino." },
         { "para": "Administración", "texto": "El traslado queda en la auditoría con el perfil Enfermería y la cuenta que lo hizo." }
       ],
       "dudas": [
-        { "p": "No veo el botón «Trasladar».", "r": "Si la ficha dice «No se ha podido comprobar si puedes trasladar a este residente. Vuelve a intentarlo.», no se ha podido leer tu permiso: no significa que no lo tengas; vuelve a abrir la ficha. Si no sale ese aviso, tu ámbito no tiene el permiso de trasladar: pídeselo a Administración, que es quien lo concede." },
-        { "p": "«No tienes permiso para trasladar residentes. Pídeselo a Administración.»", "r": "Has abierto la pantalla de traslado sin el permiso. Pídeselo a Administración." },
-        { "p": "«No se ha podido comprobar si puedes trasladar residentes. Vuelve a intentarlo.»", "r": "No se ha podido leer tu permiso: no significa que no lo tengas. Has vuelto a la ficha del residente; ábrela de nuevo y prueba otra vez." },
-        { "p": "En la pantalla de traslado sale «No se han podido cargar las unidades. Vuelve a intentarlo.» o «No se han podido cargar las ubicaciones disponibles. Vuelve a intentarlo.» y solo está «Cancelar».", "r": "No se ha podido leer: no significa que no haya unidades ni plazas libres. Pulsa «Cancelar» para volver a la ficha y abre de nuevo «Trasladar»." },
-        { "p": "Pulsé «Trasladar» sin tocar nada más y el residente se quedó sin habitación.", "r": "El desplegable de habitación o plaza empieza en «Sin habitación ni plaza»: si no eliges una, el residente conserva la unidad, pero pierde la habitación que tenía. Vuelve a trasladarlo eligiendo la habitación o plaza." },
+        { "p": "No veo el botón «Trasladar», o sale «No tienes permiso para trasladar residentes. Pídeselo a Administración.»", "r": "Tu ámbito no tiene el permiso: pídeselo a Administración. Pero si en la ficha sale «No se ha podido comprobar…», puede que sí lo tengas: mira la duda siguiente." },
+        { "p": "Sale «No se ha podido comprobar si puedes trasladar…», «No se han podido cargar las unidades…» o «No se han podido cargar las ubicaciones disponibles…».", "r": "No se ha podido leer: no significa que te falte el permiso ni que no haya unidades o plazas libres. Vuelve a la ficha (con «Cancelar», si estás en la pantalla de traslado), ábrela de nuevo y prueba otra vez." },
         { "p": "«Tu ámbito activo no tiene ninguna unidad a la que trasladar.»", "r": "Solo puedes trasladar a unidades de tu ámbito: pide a Administración que te añada la unidad." },
         { "p": "«Revisa el destino: tiene que ser una unidad activa de tu ámbito, con una habitación o plaza disponibles de esa unidad, y algo tiene que cambiar.»", "r": "Elige otra unidad, habitación o plaza, o comprueba que no es la actual." },
         { "p": "«Esa unidad es de Centro de Día, que no tiene habitaciones ni plazas.»", "r": "La unidad de destino es de Centro de Día y elegiste una habitación o plaza. Déjala en «Sin habitación ni plaza» y vuelve a pulsar **Trasladar**." },
         { "p": "«El residente ya no está donde lo veías, esa plaza está ocupada o el traslado ya se hizo.»", "r": "Revisa la ficha y vuelve a intentarlo." },
-        {"p": "Sale un aviso de que la persona tiene una restricción de entrega anotada.", "r": "Está en una unidad de Centro de Día y la pasas a una de Residencia, donde la restricción no se ve. No se muestran nombres y no impide el traslado: avisa a Administración para que el centro decida si sigue en vigor."},
-        {"p": "«No se ha podido comprobar si esta persona tiene una restricción de entrega anotada en el Centro de Día.»", "r": "No se ha podido leer: no significa que no la tenga. Vuelve a abrir la pantalla antes de trasladar."}
+        { "p": "Sale un aviso de que la persona tiene una restricción de entrega anotada, o de que no se ha podido comprobar si la tiene.", "r": "La pasas de una unidad de Centro de Día a una de Residencia, donde la restricción no se ve. No se muestran nombres y no impide el traslado: avisa a Administración para que el centro decida si sigue en vigor. Si no se ha podido comprobar, no significa que no la tenga: vuelve a abrir la pantalla antes de trasladar." }
       ],
       "rutas": ["Enfermeria/Residente", "Enfermeria/Trasladar"],
       "mensajes": [
@@ -1086,11 +1065,7 @@
         { "p": "«La ausencia no puede empezar antes del día en que la persona entró en su unidad de Centro de Día.»", "r": "Elige un primer día igual o posterior. Las ausencias de antes de esa entrada (por ejemplo, de antes de una temporada en la residencia o de una baja) ya no cuentan ni salen en la lista." },
         { "p": "La ausencia no se deja registrar.", "r": "El último día no puede ser anterior al primero y no puede pasar de 90 días." },
         { "p": "Sin pauta, ¿qué días se espera a la persona?", "r": "Todos. Fíjale la pauta para que los días que no tocan salgan marcados." },
-        { "p": "En «Ausencias programadas» sale «No se han podido cargar las personas, así que ahora no se puede registrar una ausencia. Vuelve a intentarlo.» y no está el formulario.", "r": "No se han podido leer: no significa que no haya personas. Vuelve a abrir la pantalla." },
-        { "p": "Bajo «Terminadas» sale «No se han podido cargar las ausencias terminadas. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no haya ninguna. Vuelve a abrir la pantalla." },
-        { "p": "«No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya personas. Por eso no salen **Fijar su pauta**, **Cambiar su pauta** ni **Ausencias programadas**. Vuelve a abrir la pantalla." },
-        { "p": "Al pulsar «Fijar su pauta» o «Cambiar su pauta» vuelvo a la lista de hoy con «No se ha podido cargar la pauta. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que la persona no tenga pauta. Vuelve a abrirla. Si venías de guardar, comprueba si se ha guardado." },
-        { "p": "Al abrir «Ausencias programadas» vuelvo a la lista de hoy con «No se han podido cargar las ausencias programadas. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no haya ninguna. Vuelve a abrir la pantalla. Si venías de registrar, acortar o anular, comprueba si ha quedado hecho." }
+        { "p": "Sale «No se ha podido cargar…» o «No se han podido cargar…» (la asistencia del día, la pauta, las personas o las ausencias).", "r": "No se ha podido leer: no significa que no haya personas, pauta ni ausencias. Mientras tanto no sale lo que depende de ese dato (la lista, los botones de la pauta, **Ausencias programadas** o el formulario de la ausencia), o vuelves a la lista de hoy. Vuelve a abrir la pantalla. Si venías de guardar, registrar, acortar o anular, comprueba primero si ha quedado hecho." }
       ],
       "rutas": ["Asistencia/Index", "Asistencia/Pauta", "Asistencia/Ausencias", "Asistencia/RegistrarAusencia", "Asistencia/AnularAusencia", "Asistencia/AcortarAusencia"],
       "mensajes": [
@@ -1140,6 +1115,51 @@
       ],
       "manual": {"id": "regreso-a-casa", "titulo": "Regreso a casa (solo Centro de Día)"},
       "flujo": {"id": "asistencia", "titulo": "Asistencia del Centro de Día"}
+    },
+    {
+      "codigo": "ENF-30",
+      "pregunta": "¿Cómo sigo las citas externas de mis residentes, confirmo lo que falta y las cierro?",
+      "palabras": ["citas externas", "sin cubrir", "por cerrar", "transporte", "acompañante", "me encargo yo", "realizada", "no se acudió", "cancelar", "calendario", "permiso"],
+      "permisos": ["EXTERNAL_APPOINTMENT_MANAGE"],
+      "concede": "Administración",
+      "antes": [
+        "Tener el permiso **Registrar y cambiar las citas externas de los residentes** para confirmar, cerrar o cancelar una cita. Verlas no necesita permiso, ni tampoco anotar «Al terminar» en una cita realizada (ver ENF-24).",
+        "Que la cita esté registrada (ver ENF-23)."
+      ],
+      "pasos": [
+        { "texto": "En el Inicio, abre la tarjeta **Citas externas**.", "botones": ["Citas externas"] },
+        { "texto": "Para verlas por días, usa las pestañas **Mes** y **Semana** de la lista: cada cita lleva una marca con palabra («Cubierta», «Falta transporte», «Por confirmar», «Por cerrar»…). Con «Mostrar solo las que tienen algo sin cubrir» y **Aplicar** ves solo las que necesitan algo.", "botones": ["Mes", "Semana", "Aplicar"], "campos": ["Mostrar solo las que tienen algo sin cubrir"] },
+        { "texto": "Cuando el transporte o el acompañante esté resuelto, abre la cita, pulsa **Cambiar la cita**, marca «El transporte está confirmado» o «El acompañante está confirmado» y pulsa **Guardar los cambios**.", "botones": ["Cambiar la cita", "Guardar los cambios"], "campos": ["El transporte está confirmado", "El acompañante está confirmado"] },
+        { "texto": "Si el hospital la confirma, abre la cita y pulsa **Confirmada por el hospital**. Desde el día de la cita, pulsa **Dar por realizada** o **No se acudió**.", "botones": ["Confirmada por el hospital", "Dar por realizada", "No se acudió"] },
+        { "texto": "Para anularla, abre la cita, pulsa **Cancelar la cita** y elige el «Motivo de la cancelación».", "botones": ["Cancelar la cita"], "campos": ["Motivo de la cancelación"] }
+      ],
+      "despues": [
+        { "para": "Tú", "texto": "Verás «Cita externa guardada.», «Estado de la cita guardado.» o «Cita externa cancelada.». La cita pasa de «Falta algo» a «Cubierta» cuando el transporte y el acompañante están resueltos." },
+        { "para": "Familia", "texto": "Si el transporte o el acompañante son de la familia y ve la cita (ver ENF-25), puede ofrecerse con «Me encargo yo» (ver FAM-10): con este permiso ves su nombre en la ficha («Ofrecido, sin confirmar»); sin él, ves «un familiar». La parte sigue pendiente hasta que alguien con el permiso la confirme." }
+      ],
+      "dudas": [
+        { "p": "Sale «Citas externas por cerrar».", "r": "Son citas abiertas cuyo día ya pasó. Ábrelas y pulsa **Dar por realizada** o **No se acudió**, o **Cancelar la cita**." },
+        { "p": "«Ese cambio de estado no es posible…»", "r": "«Dar por realizada» y «No se acudió» solo se pueden marcar desde el día de la cita (el de hoy cuenta): en una futura, los botones no salen; si está equivocada, cámbiala o cancélala. Una cita confirmada por el hospital no vuelve a programada." },
+        { "p": "«La cita ya está cerrada…»", "r": "Una cita realizada, no acudida o cancelada ya no se cambia ni se reabre. Si se canceló, regístrala de nuevo; si no, pulsa **Registrar la siguiente cita** (necesita el mismo permiso) y se abre el formulario con lo principal ya puesto (ver ADM-48)." },
+        { "p": "No salen los botones de la cita.", "r": "Si pone «Solo puedes ver esta cita…», tu ámbito no tiene el permiso: pídeselo a Administración. Si pone «No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.», no se ha podido leer: no significa que te falte. Vuelve a abrir la cita." },
+        { "p": "Sale «No se ha podido comprobar si hay citas por cerrar…» o, en una cita, «No se ha podido cargar la siguiente cita…».", "r": "No se ha podido leer: puede haber citas con el día pasado, o una siguiente cita ya registrada o prevista, que no estás viendo; por eso tampoco se ofrece registrarla. Vuelve a abrir la pantalla." },
+        { "p": "En la ficha de la cita, «Lo que ha ofrecido la familia» dice «No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que nadie se haya ofrecido ni que nadie haya dicho «No puedo». Vuelve a abrir la cita antes de cambiarla: si confirmas el transporte o el acompañante sin haberlo leído, un ofrecimiento de la familia dejaría de contar. El formulario también lo avisa." },
+        { "p": "Al abrir las citas aparezco en «Inicio» con «No se han podido cargar las citas externas. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no haya citas. Entra en **Mi panel** y vuelve a abrirlas." },
+        { "p": "En la lista de un solo residente sale «No se ha podido cargar el nombre del residente…».", "r": "La lista sigue siendo solo la de esa persona. Vuelve a abrirla, o pulsa **Ver todos los residentes** para quitar el filtro." }
+      ],
+      "rutas": ["Enfermeria/Index", "Enfermeria/Residente", "CitasExternas/Index", "CitasExternas/Mes", "CitasExternas/Semana", "CitasExternas/Ver", "CitasExternas/Editar", "CitasExternas/Estado", "CitasExternas/Cancelar", "CitasExternas/SiguienteCita"],
+      "mensajes": [
+        "Cita externa guardada.",
+        "Estado de la cita guardado.",
+        "Cita externa cancelada.",
+        "No se han podido cargar las citas externas. Vuelve a intentarlo.",
+        "No se ha podido comprobar si hay citas por cerrar. Vuelve a intentarlo.",
+        "No se ha podido cargar la siguiente cita. Vuelve a intentarlo.",
+        "No se ha podido cargar lo que ha ofrecido la familia. Vuelve a intentarlo.",
+        "No se ha podido comprobar si puedes registrar o cambiar citas. Vuelve a intentarlo.",
+        "No se ha podido cargar el nombre del residente. La lista sigue filtrada por esa persona. Vuelve a intentarlo."
+      ],
+      "manual": {"id": "citas-externas", "titulo": "Citas externas de los residentes"}
     }
   ]
 }
