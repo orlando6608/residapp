@@ -530,3 +530,7 @@ Repositorio (archivos y líneas citados). Fuentes externas, **todas leídas a tr
 ## Cambios del PR 4 (2026-11-26)
 
 Lectura de `dpo-residapp`, por validar por una persona. La parte A y la vista recogen el código de acceso (textos condicionados a que esté encendido), la baja de avisos con su fecha y quién la anota, las entradas, sesiones y auditoría de la familia (faltaban, y no dependen del código) y qué pasa por el servicio de correo (antes se decía que solo la dirección y la hora).
+
+## Cambios del PR #622 (2026-12-15)
+
+Lectura de `dpo-residapp`, por validar por una persona. El Manual y la ayuda (Guía por perfil, Flujo de trabajo y Acceso y sesión) piden iniciar sesión. La vista ya lo dice: sin sesión se ven «esta página, el inicio y las pantallas de acceso» (apartados 2.4 y 11). La parte A conserva en esos dos apartados las frases anteriores, que daban por abiertos el Manual y la ayuda: valen las de la vista.
