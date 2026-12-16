@@ -220,12 +220,19 @@ public class ListasGrandesTests
             """, new { operatorAccount, operatorScope, prefix, platform = PlatformCenter.Id });
         try
         {
-            await connection.ExecuteAsync($"""
-                {Numbers}
-                SELECT NEWID() AS id, n INTO #a FROM #n;
-                INSERT dbo.cuentas (id, sujeto_externo, estado, creado_en) SELECT id, CONCAT(@prefix, N'-', n), 'ACTIVE', SYSUTCDATETIME() FROM #a;
-                INSERT dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
-                    SELECT NEWID(), id, center, 'ENFERMERIA', 'ACTIVE', SYSUTCDATETIME(), @actor FROM #a CROSS JOIN (VALUES (@first), (@second)) c(center);
+            // Cuenta a cuenta: insertar los perfiles de golpe recorre centros entera con páginas de ambitos_perfil bloqueadas y tumba con un 1205 el alta de un centro de otra prueba.
+            await connection.ExecuteAsync("""
+                SET NOCOUNT ON;
+                DECLARE @i INT = 1;
+                WHILE @i <= @many
+                BEGIN
+                    DECLARE @account UNIQUEIDENTIFIER = NEWID();
+                    INSERT dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@account, CONCAT(@prefix, N'-', @i), 'ACTIVE', SYSUTCDATETIME());
+                    INSERT dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+                        VALUES (NEWID(), @account, @first, 'ENFERMERIA', 'ACTIVE', SYSUTCDATETIME(), @actor),
+                               (NEWID(), @account, @second, 'ENFERMERIA', 'ACTIVE', SYSUTCDATETIME(), @actor);
+                    SET @i += 1;
+                END;
                 """, parameters);
 
             var accounts = await new SqlPlatformCenterDirectory(TestDatabase.ConnectionFactory)
