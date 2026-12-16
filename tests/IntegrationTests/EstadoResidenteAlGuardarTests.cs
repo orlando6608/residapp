@@ -724,7 +724,7 @@ public class EstadoResidenteAlGuardarTests
             await repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(draft.Owner, area, answer, "Antes de la baja"));
         }
         await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(draft.Owner, new DateOnly(2026, 9, 28), BaselineTestData.FullBarthelItems()));
-        return draft;
+        return draft with { Created = draft.Created with { DraftRevision = (await repository.LoadOwnedDraftAsync(draft.Owner))!.DraftRevision } };
     }
 
     private static Task WriteDraftAsync(Draft draft, string action)

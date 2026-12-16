@@ -402,6 +402,64 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task Enfermeria_SiCorrigeElBasalEnOtraPestanaDespuesDeAbrirLaConfirmacion_NoFirmaLoQueNoHaVisto_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Dos Pestañas");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        var hub = await nurse.GetStringAsync($"/EnfermeriaBasal/Draft?residenteId={residentId}");
+        await nurse.PostAsync("/EnfermeriaBasal/CrearBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(hub, "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = "Alta",
+            ["FuenteInformacionComun"] = "ValoracionDirecta", ["FechaInformacionComun"] = "2026-10-06",
+        }));
+        // Las nueve áreas, directamente: lo que se prueba es el Barthel, la confirmación y la firma.
+        var connections = new SqlConnectionFactory(WebAppFactory.TestConnectionString);
+        using var connection = await connections.OpenAsync();
+        var nurseAccount = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject", new { nurseSubject });
+        var owner = new OwnedActiveDraftInput(AccountId.From(nurseAccount), SystemProfile.Enfermeria, CenterId.From(seed.CenterId), ResidentId.From(Guid.Parse(residentId)));
+        foreach (var (area, answer) in ResidApp.IntegrationTests.TestSupport.BaselineTestData.NineAreas())
+        {
+            await new SqlBaselineRepository(connections).SaveAreaAsync(new SaveBaselineDraftAreaInput(owner, area, answer, null));
+        }
+
+        async Task SaveBarthelAsync(string comer)
+        {
+            var form = await nurse.GetStringAsync($"/EnfermeriaBasal/Barthel?residenteId={residentId}");
+            var fields = BarthelCatalog.Options.ToDictionary(o => $"Opciones[{o.Key.ToCode()}]", o => o.Value[0].OptionCode);
+            fields["Opciones[COMER]"] = comer;
+            fields["__RequestVerificationToken"] = ExtractValue(form, "__RequestVerificationToken");
+            fields["ResidenteId"] = residentId;
+            fields["FechaValoracion"] = "2026-10-06";
+            Assert.Contains("Índice de Barthel guardado.", WebUtility.HtmlDecode(await (await nurse.PostAsync("/EnfermeriaBasal/Barthel", new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync()));
+        }
+
+        async Task<string> SignFromAsync(string confirmation) => WebUtility.HtmlDecode(await (await nurse.PostAsync("/Baseline/Sign", new FormUrlEncodedContent(
+            new[] { "__RequestVerificationToken", "AmbitoPerfilId", "CentroId", "ResidenteId", "BorradorId", "RevisionBorradorEsperada", "OperacionId" }
+                .ToDictionary(name => name, name => ExtractValue(confirmation, name))))).Content.ReadAsStringAsync());
+        Task<int> SignedAsync() => connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.basales_version WHERE residente_id = @residentId", new { residentId });
+
+        await SaveBarthelAsync("INDEPENDIENTE");
+        var firstTab = await nurse.GetStringAsync($"/EnfermeriaBasal/Confirmar?residenteId={residentId}");
+        Assert.Contains("100 / 100", firstTab);
+        await SaveBarthelAsync("DEPENDIENTE");
+
+        var afterOldTab = await SignFromAsync(firstTab);
+
+        Assert.Equal(0, await SignedAsync());
+        Assert.Contains("El borrador ha cambiado desde que abriste esta pantalla, así que no se ha firmado. Revísalo aquí y vuelve a firmarlo.", afterOldTab);
+        Assert.Contains("90 / 100", afterOldTab);
+
+        await SignFromAsync(afterOldTab);
+
+        Assert.Equal(1, await SignedAsync());
+        Assert.Equal(90, await connection.ExecuteScalarAsync<int>("SELECT puntuacion_total FROM dbo.basales_version_barthel WHERE residente_id = @residentId", new { residentId }));
+    }
+
+    [Fact]
     public async Task Enfermeria_RegistraUnEventoYGuardaSuValoracion_ConLaAppEntera()
     {
         // Flujo clínico por la app real con cookie y ámbito: con la app conectada como usuario limitado

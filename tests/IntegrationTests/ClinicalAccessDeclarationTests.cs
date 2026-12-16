@@ -42,7 +42,7 @@ public class ClinicalAccessDeclarationTests
         }
         await _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 14), BaselineTestData.FullBarthelItems()));
         await _repository.SignDraftAsync(new SignBaselineDraftInput(
-            nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, resident.ResidentId, created.DraftId, created.DraftRevision, Guid.NewGuid()));
+            nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, resident.ResidentId, created.DraftId, (await _repository.LoadOwnedDraftAsync(owner))!.DraftRevision, Guid.NewGuid()));
 
         var direction = await SeedFixture.AddProfileToCenterAsync(
             SystemProfile.DireccionClinica, admin.CenterId, admin.UnitId, withPermission ? [ResidentBaselinePermission.ClinicalDetailRead.ToCode()] : null);

@@ -173,7 +173,7 @@ public sealed class RlsCentroTests
             await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 14), BaselineTestData.FullBarthelItems()));
             await repository.SignDraftAsync(new SignBaselineDraftInput(
                 nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, resident.ResidentId,
-                created.DraftId, created.DraftRevision, Guid.NewGuid()));
+                created.DraftId, (await repository.LoadOwnedDraftAsync(owner))!.DraftRevision, Guid.NewGuid()));
         }
         return nurse;
     }

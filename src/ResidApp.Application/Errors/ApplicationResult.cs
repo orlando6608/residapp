@@ -351,6 +351,13 @@ public static class ApplicationResultRunner
             return new ApplicationFailure(ApplicationFailureCode.Conflict, ResidentChangedMessage);
         }
 
+        if (message == "BASELINE_DRAFT_REVISION_CONFLICT")
+        {
+            // La firma vuelve a la confirmación, que ya enseña el borrador como está ahora.
+            return new ApplicationFailure(ApplicationFailureCode.Conflict,
+                "El borrador ha cambiado desde que abriste esta pantalla, así que no se ha firmado. Revísalo aquí y vuelve a firmarlo.");
+        }
+
         if (message == "RESIDENT_SUSPENDED")
         {
             // Script 0041: la base de datos impide escribir sobre un residente suspendido por un ingreso hospitalario prolongado.
