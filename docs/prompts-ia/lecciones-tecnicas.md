@@ -215,6 +215,7 @@ Repite estos pasos antes de dar un bloque por cerrado:
   después en la tabla destino, error 1205, también con `READ_COMMITTED_SNAPSHOT`. Fila a fila va directa a la suya (`Seek`) y no espera a nadie. Pasó con 501 eventos de auditoría (`AdministracionAuditoriaTests`) y el alta de un
   centro (CI de `main` tras el PR #644). La categoría «Concurrencia» no lo arregla: en esa tanda hay centros a medias a propósito durante segundos. Para reproducirlo, una sesión que inserte un centro con un
   identificador que ordene el primero, espere y escriba después en la auditoría. `ListasGrandesTests` siembra de golpe en tablas clínicas y de citas, pero no choca (medido: 5 vueltas en base nueva).
+  Sus cuentas con varios centros sí chocaban, con 4.300 perfiles de golpe: 12 altas de centro canceladas en 8 vueltas desde una base nueva; sembradas cuenta a cuenta, ninguna en 16.
 - **El índice no basta en una BD recién creada, como la de CI.** El plan se compila con las tablas vacías y
   recorre la clave primaria. Pasó en el CI de `0013`: dos guardados de valoración se bloqueaban en `PK_ve` a
   pesar de `IX_ve_evento`. Por eso las sentencias que leen o actualizan la valoración por evento dentro de
