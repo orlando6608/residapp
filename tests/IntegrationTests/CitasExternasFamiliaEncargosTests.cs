@@ -1,6 +1,7 @@
-using System.Transactions;
+using System.Diagnostics;
 using Dapper;
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient.Diagnostics;
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
@@ -365,12 +366,55 @@ public class CitasExternasFamiliaEncargosTests
         Assert.Empty(await RunAsync(connection, SqlFamilyExternalAppointments.SelectSql, theirs, theirs.LinkId));
     }
 
-    /// <summary>La base lee por versiones (READ_COMMITTED_SNAPSHOT, como Azure) y una lectura normal no espera a una fila bloqueada; con REPEATABLE READ, sí. Todo lo que se lea dentro usa la misma cadena de conexión.</summary>
-    private static async Task<T> WaitingForLocksAsync<T>(Func<Task<T>> read)
+    /// <summary>La base lee por versiones (READ_COMMITTED_SNAPSHOT, como Azure) y una lectura normal no espera a una fila bloqueada. Mientras exista, en las conexiones con su nombre espera
+    /// solo la lectura de los encargos, que va directa a los de su centro; todo lo demás sigue leyendo por versiones. Con REPEATABLE READ esperaba la lectura entera y retenía filas de otras
+    /// familias (con la base recién creada recorre las tablas enteras): se interbloqueaba con otras pruebas.
+    /// Lo que se limita es la espera por un bloqueo (error 1222) y no el tiempo total: en una base recién creada, preparar la consulta tarda hasta 2 segundos sin que nada la bloquee.</summary>
+    private sealed class WaitingForArrangementLocks : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
     {
-        using var scope = new TransactionScope(
-            TransactionScopeOption.RequiresNew, new TransactionOptions { IsolationLevel = IsolationLevel.RepeatableRead }, TransactionScopeAsyncFlowOption.Enabled);
-        return await read();
+        private static readonly string LockingSql = "SET LOCK_TIMEOUT 1000;\n" + Insert(" ON taken.centro_id", " WITH (READCOMMITTEDLOCK, FORCESEEK)");
+
+        private readonly string name = $"encargos-{Guid.NewGuid():N}";
+        private readonly List<IDisposable> subscriptions = [];
+
+        public WaitingForArrangementLocks() => subscriptions.Add(DiagnosticListener.AllListeners.Subscribe(this));
+
+        public SqlConnectionFactory Connections => new(new SqlConnectionStringBuilder(TestDatabase.ConnectionString) { ApplicationName = name }.ConnectionString);
+
+        /// <summary>Lecturas que han fallado por esperar a la fila, y no por otra causa.</summary>
+        public int LockTimeouts { get; private set; }
+
+        public void OnNext(DiagnosticListener listener)
+        {
+            if (listener.Name == "SqlClientDiagnosticListener")
+            {
+                subscriptions.Add(listener.Subscribe(this));
+            }
+        }
+
+        public void OnNext(KeyValuePair<string, object?> item)
+        {
+            if (item.Value is SqlClientCommandBefore { Command: { } command } && IsMine(command))
+            {
+                command.CommandText = command.CommandText.Replace(SqlFamilyExternalAppointments.SelectSql, LockingSql, StringComparison.Ordinal);
+            }
+            else if (item.Value is SqlClientCommandError { Exception: SqlException { Number: 1222 }, Command: { } failed } && IsMine(failed))
+            {
+                LockTimeouts++;
+            }
+        }
+
+        private bool IsMine(SqlCommand command) => command.Connection.ConnectionString.Contains(name, StringComparison.Ordinal);
+
+        public void OnCompleted()
+        {
+        }
+
+        public void OnError(Exception error)
+        {
+        }
+
+        public void Dispose() => subscriptions.ForEach(s => s.Dispose());
     }
 
     [Fact]
@@ -380,22 +424,23 @@ public class CitasExternasFamiliaEncargosTests
         var ana = new Relative(setup.Subject, setup.LinkId);
         var id = await RegisterAsync(setup, 5);
         await ActAsync(ana, id, ExternalArrangementScope.Transporte);
-        var impatient = new SqlConnectionFactory(new SqlConnectionStringBuilder(TestDatabase.ConnectionString) { CommandTimeout = 2 }.ConnectionString);
+        using var waiting = new WaitingForArrangementLocks();
         var query = await QueryAsync(ana.Subject);
 
         // Sin nada bloqueado, la misma lectura funciona: lo que falla después es por la fila.
-        Assert.True((await WaitingForLocksAsync(() => Family(ana.Subject, impatient).ListAsync(query, ana.LinkId))).Ok);
-        Assert.True((await WaitingForLocksAsync(() => Family(ana.Subject, impatient).FindAsync(query, ana.LinkId, id))).Ok);
+        Assert.True((await Family(ana.Subject, waiting.Connections).ListAsync(query, ana.LinkId)).Ok);
+        Assert.True((await Family(ana.Subject, waiting.Connections).FindAsync(query, ana.LinkId, id)).Ok);
 
-        // La fila del encargo, bloqueada por una escritura sin confirmar: el paso que lee quién se encarga agota su tiempo.
+        // La fila del encargo, bloqueada por una escritura sin confirmar: el paso que lee quién se encarga se cansa de esperarla.
         using (var blocker = await TestDatabase.ConnectionFactory.OpenAsync())
         using (var transaction = blocker.BeginTransaction())
         {
             await blocker.ExecuteAsync(ArrangementSql(id, ana.LinkId, 2, "SOLTAR"), transaction: transaction);
-            Assert.Equal(ApplicationFailureCode.Unavailable, (await WaitingForLocksAsync(() => Family(ana.Subject, impatient).ListAsync(query, ana.LinkId))).Error?.Code);
-            Assert.Equal(ApplicationFailureCode.Unavailable, (await WaitingForLocksAsync(() => Family(ana.Subject, impatient).FindAsync(query, ana.LinkId, id))).Error?.Code);
+            Assert.Equal(ApplicationFailureCode.Unavailable, (await Family(ana.Subject, waiting.Connections).ListAsync(query, ana.LinkId)).Error?.Code);
+            Assert.Equal(ApplicationFailureCode.Unavailable, (await Family(ana.Subject, waiting.Connections).FindAsync(query, ana.LinkId, id)).Error?.Code);
         }
 
+        Assert.Equal(2, waiting.LockTimeouts);
         Assert.Equal(ExternalFamilyHolder.You, (await ListAsync(ana))[id].TransportHolder);
     }
 
@@ -407,7 +452,7 @@ public class CitasExternasFamiliaEncargosTests
         var id = await RegisterAsync(setup, 5);
         await ActAsync(sibling, id, ExternalArrangementScope.Transporte);
 
-        // Aquí los encargos sí se leen; lo bloqueado es la autorización de quien se encarga, que solo mira la función. Con LOCK_TIMEOUT el error llega a la consulta, que podría capturarlo. REPEATABLE READ, por lo que dice WaitingForLocksAsync.
+        // Aquí los encargos sí se leen; lo bloqueado es la autorización de quien se encarga, que solo mira la función. Con LOCK_TIMEOUT el error llega a la consulta, que podría capturarlo. REPEATABLE READ, para que espere (la base lee por versiones); sin transacción, cada paso suelta lo suyo al acabar.
         using (var blocker = await TestDatabase.ConnectionFactory.OpenAsync())
         using (var transaction = blocker.BeginTransaction())
         {
