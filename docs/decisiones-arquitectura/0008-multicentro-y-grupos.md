@@ -110,7 +110,7 @@ Consecuencias para el diseño:
 La seguridad por filas decide **qué filas** ve y escribe la aplicación; no decide **qué operaciones** puede hacer en cada tabla. Hasta `0091`, `residapp_app` era `db_datawriter`: podía modificar y borrar en cualquier tabla, y lo único que lo impedía en las
 inmutables eran los disparadores `INSTEAD OF`. Ahora el usuario es `db_datareader` más el rol `residapp_aplicacion` (el usuario se crea después de los scripts, así que los permisos van al rol, como en `residapp_tareas`, `0083`):
 
-- INSERT en las 100 tablas de la aplicación; UPDATE solo donde el código actualiza (48; en `declaraciones_acceso_clinico` y `declaraciones_historial_traslado`, solo la columna `terminada_en`); DELETE solo en 13 tablas de configuración, borradores y credenciales.
+- INSERT en las 100 tablas de la aplicación; UPDATE solo donde el código actualiza (48; en `declaraciones_acceso_clinico` y `declaraciones_historial_traslado`, solo la columna `terminada_en`); DELETE solo en 12 tablas de configuración, borradores y credenciales (13 hasta el `0137`).
 - Todo lo no concedido va con `DENY`, que gana a cualquier permiso heredado. Una tabla nueva no recibe permiso alguno hasta que un script la añada, y `PermisosAplicacionTests` obliga a declararlo: compara la matriz con los permisos
   efectivos y con el código de `src/`.
 - **No cubre:** el INSERT (lo acotan las políticas por filas), qué columnas se actualizan en las tablas con UPDATE ni la autoría de lo insertado. Una purga futura se hace con un procedimiento `EXECUTE AS OWNER` (`0085`, `0089`), no quitando un `DENY`.

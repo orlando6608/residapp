@@ -152,7 +152,7 @@ ve ni cambia el de un centro ya creado. No ve la auditoría de otros centros (`0
 ## 10. Permisos mínimos del usuario de la app (`0091`, M2; lectura de `dpo-residapp` del 2026-11-04)
 
 `residapp_app`, el usuario con el que la web entra en la base, ya **no** es `db_datawriter`: pertenece al rol `residapp_aplicacion`, que recibe en cada tabla solo lo que el código hace en ella (INSERT en las 100 tablas, UPDATE en 48,
-DELETE en 13) y lleva un `DENY` de todo lo demás, que gana aunque alguien vuelva a meter a la aplicación en `db_datawriter`. Las tablas inmutables (auditoría, versiones, correcciones, cambios) quedan protegidas dos veces:
+DELETE en 12) y lleva un `DENY` de todo lo demás, que gana aunque alguien vuelva a meter a la aplicación en `db_datawriter`. Las tablas inmutables (auditoría, versiones, correcciones, cambios) quedan protegidas dos veces:
 por sus disparadores y por permisos. Las dos declaraciones de acceso clínico (`declaraciones_*`) solo permiten actualizar la columna `terminada_en`. Es una medida técnica del artículo 32 (integridad y mínimo privilegio):
 no cambia ningún tratamiento, finalidad ni dato.
 
@@ -163,7 +163,7 @@ no cambia ningún tratamiento, finalidad ni dato.
   `actualizado_por_*` (apartado 9); (3) hay tablas con UPDATE que son registro de hechos pero mutables por diseño (`sesiones`, `invitaciones_acceso`, borradores de basal); (4) la clave TOTP en claro (puerta abierta) sigue
   siendo legible por la aplicación: M2 no la mitiga; (5) el borrado de `passkeys` no deja evento de auditoría (`SqlCredentialStore`): mejora aparte.
 - **Cualquier purga futura** (los 15 años, `envios_correo`, el motivo de un cambio de cita, `eventos_acceso`, `sesiones`, la auditoría) debe hacerse con un procedimiento `EXECUTE AS OWNER` aprobado por el DPO, como `0085` y `0089`, **no quitando
-  un `DENY`**. Ninguna cuenta de la aplicación puede borrar por la vía ordinaria fuera de las 13 tablas de configuración, borradores y credenciales que la matriz declara. Además, al borrar la cabecera del Barthel de un borrador, la base borra en cascada sus ítems (`0132`), aunque la aplicación no puede borrarlos sueltos. Desde el `0136` la aplicación ya no borra esa cabecera (la corrige en su sitio), aunque conserva el permiso.
+  un `DENY`**. Ninguna cuenta de la aplicación puede borrar por la vía ordinaria fuera de las 12 tablas de configuración, borradores y credenciales que la matriz declara. Al borrar la cabecera del Barthel de un borrador, la base borra en cascada sus ítems (`0132`), pero desde el `0137` la aplicación no puede borrar ni la cabecera ni los ítems: solo el dueño de la base o un procedimiento `EXECUTE AS OWNER`.
 - **Reversión de emergencia:** `ALTER ROLE db_datawriter ADD MEMBER residapp_app;`. En un centro con datos reales debe autorizarla Orlando y dejar constancia (incidencia), no quedar como parche silencioso.
 - **Pendiente de CJ:** que los rangos de referencia (`rangos_referencia_constantes`) y los borradores de basal se puedan borrar sin perder historial clínico (los valores ya registrados se copian en el registro; a confirmar).
 - **Cargos (`cargos_ocupantes`, `cargos_unidades`):** se borran filas al cambiar de ocupante; el historial de quién ocupó un cargo lo conserva la auditoría (`0073`: quién cambió qué cargo y cuándo, no los nombres de quienes lo ocuparon). Aceptado así en el organigrama.
