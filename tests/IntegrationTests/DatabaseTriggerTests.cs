@@ -47,7 +47,8 @@ public class DatabaseTriggerTests
     [InlineData("DELETE FROM dbo.basales_borrador_areas WHERE borrador_id = @SignedDraftId", "BASELINE_DRAFT_AREA_IMMUTABLE")]
     [InlineData("UPDATE dbo.basales_borrador_barthel SET puntuacion_total = 0 WHERE borrador_id = @SignedDraftId", "BASELINE_DRAFT_BARTHEL_PARENT_NOT_ACTIVE")]
     // Sobre el borrador cancelado, cuyo Barthel no tiene ítems: con ítems, la FK de estos rechaza el borrado antes que el trigger.
-    [InlineData("DELETE FROM dbo.basales_borrador_barthel WHERE borrador_id = @CancelledDraftId", "BASELINE_DRAFT_BARTHEL_IMMUTABLE")]
+    // LOOP JOIN: sin él, con la tabla casi vacía, el borrado en cascada recorre los ítems de todos los residentes y choca (error 1205) con las pruebas que guardan un Barthel a la vez.
+    [InlineData("DELETE FROM dbo.basales_borrador_barthel WHERE borrador_id = @CancelledDraftId OPTION (LOOP JOIN)", "BASELINE_DRAFT_BARTHEL_IMMUTABLE")]
     [InlineData("UPDATE dbo.basales_borrador_barthel_items SET puntuacion_otorgada = 0 WHERE borrador_id = @SignedDraftId", "BASELINE_DRAFT_BARTHEL_ITEM_PARENT_NOT_ACTIVE")]
     [InlineData("DELETE FROM dbo.basales_borrador_barthel_items WHERE borrador_id = @SignedDraftId", "BASELINE_DRAFT_BARTHEL_ITEM_IMMUTABLE")]
     // Versiones firmadas: append-only estricto.

@@ -151,7 +151,8 @@ public class SqlBaselineRepositoryDraftTests
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         var id = new { Id = resident.ResidentId.Value };
 
-        await Assert.ThrowsAsync<SqlException>(() => connection.ExecuteAsync("DELETE FROM dbo.basales_borrador_barthel WHERE residente_id = @Id", id));
+        // LOOP JOIN: para no recorrer los ítems de los demás residentes (ver DatabaseTriggerTests).
+        await Assert.ThrowsAsync<SqlException>(() => connection.ExecuteAsync("DELETE FROM dbo.basales_borrador_barthel WHERE residente_id = @Id OPTION (LOOP JOIN)", id));
 
         Assert.Equal(10, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.basales_borrador_barthel_items WHERE residente_id = @Id", id));
     }
