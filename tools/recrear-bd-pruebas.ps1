@@ -80,6 +80,9 @@ finally {
     foreach ($nombre in $anteriores.Keys) { [Environment]::SetEnvironmentVariable($nombre, $anteriores[$nombre]) }
 }
 
+# Lectura por versiones, como la base de Azure y la de la CI. Después de los scripts (docs/prompts-ia/lecciones-tecnicas.md).
+Invoke-Sql master -Q "ALTER DATABASE [$Base] SET READ_COMMITTED_SNAPSHOT ON;"
+
 # Sin la marca de entorno, las pruebas de los módulos opcionales fallan.
 $null = Invoke-Sql $Base -i (Join-Path $repo 'database\seed\entorno_desarrollo.sql')
 

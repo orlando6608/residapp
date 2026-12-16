@@ -237,9 +237,12 @@ Repite estos pasos antes de dar un bloque por cerrado:
   scripts aplicados, `database/seguridad/crear_usuario_aplicacion.sql` y `RESIDAPP_TEST_APP_CONNECTION_STRING` con `residapp_app` (las contraseñas, generadas en un fichero,
   nunca en el chat). La zona del propio centro la lee la aplicación de `zonas_centro` y `zonas_horarias`, como `SqlCenterTimeZones`; las funciones y los disparadores sí
   usan la vista, por la cadena de propiedad.
-- **La concurrencia falla distinto en local y en Azure (2026-11-25).** Azure tiene `READ_COMMITTED_SNAPSHOT` encendido y las bases locales apagado: una
-  regla de disparador sin bloqueo previo acaba en local en error 1205 y en Azure deja pasar los dos cambios. Para verlo, crea una base temporal con
-  `ALTER DATABASE ... SET READ_COMMITTED_SNAPSHOT ON`, aplica los scripts y apunta ahí las pruebas con `RESIDAPP_TEST_CONNECTION_STRING`.
+- **Toda base de pruebas lleva `READ_COMMITTED_SNAPSHOT` encendido, como Azure (2026-12-16).** La CI, `tools/recrear-bd-pruebas.ps1` y las bases locales ya lo tienen; una base temporal hecha a mano lo necesita
+  también (`ALTER DATABASE ... SET READ_COMMITTED_SNAPSHOT ON`). Apagado, la concurrencia falla distinto: una regla de disparador sin bloqueo previo acaba en error 1205 y en Azure deja pasar los dos cambios, y leer una
+  lista mientras otro escribe da interbloqueos que en Azure no existen. Encendido, una lectura normal no espera a una fila bloqueada: una prueba que necesite que espere la hace con `REPEATABLE READ`
+  (`CitasExternasFamiliaEncargosTests.WaitingForLocksAsync`) y comprueba antes que, sin el bloqueo, esa misma lectura funciona.
+  **Se enciende después de aplicar los scripts, no al crear la base:** encendido antes, cambian los números internos de las restricciones y, si un dato incumple dos, SQL Server nombra la otra
+  (`RegresoEsquemaTests.Cada_funcion_tiene_su_interruptor_…` espera `CK_rfc_funcion` y salía `CK_rfc_confirmaciones`; comprobado con seis bases nuevas).
 - **`HOLDLOCK` sobre una tabla casi vacía interbloquea a personas distintas, también en Azure (script `0118`, 2026-11-25).** Leer «la última versión» con
   `WITH (UPDLOCK, HOLDLOCK)` reserva un tramo del índice que abarca a otros. Si antes ya se bloquea la fila del residente, sobra: basta
   `WITH (FORCESEEK (...))` en la consulta y en el disparador. **Una base local usada no lo enseña:** hay que lanzar la prueba de varias personas a la vez
@@ -271,6 +274,7 @@ Repite estos pasos antes de dar un bloque por cerrado:
   db=ResidAppCi1
   sqlcmd -S ACER-ORLANDO -E -C -b -Q "IF DB_ID('$db') IS NOT NULL BEGIN ALTER DATABASE [$db] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$db]; END; CREATE DATABASE [$db]"
   SQL_SERVER=ACER-ORLANDO SQL_DATABASE=$db SQLCMD_EXTRA=-C bash database/aplicar-scripts.sh > /dev/null
+  sqlcmd -S ACER-ORLANDO -E -C -b -Q "ALTER DATABASE [$db] SET READ_COMMITTED_SNAPSHOT ON"
   RESIDAPP_TEST_CONNECTION_STRING="Server=ACER-ORLANDO;Database=$db;Integrated Security=True;MultipleActiveResultSets=true;TrustServerCertificate=True" \
     dotnet test src/ResidApp.sln --no-build -c Release
   sqlcmd -S ACER-ORLANDO -E -C -Q "ALTER DATABASE [$db] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$db]"
