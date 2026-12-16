@@ -496,7 +496,8 @@ public class RecordatorioCitaTests
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         var stored = (IDictionary<string, object?>)await connection.QuerySingleAsync(
             "SELECT * FROM dbo.envios_correo WITH (NOLOCK) WHERE plantilla_codigo = 'RECORDATORIO_CITA' AND referencia_id = @appointment", new { appointment });
-        var values = string.Join('|', stored.Values);
+        // Sin «resuelto_en»: es la hora real a la que corre la prueba, y a las 13:12:45 contiene «12:45».
+        var values = string.Join('|', stored.Where(column => column.Key != "resuelto_en").Select(column => column.Value));
         Assert.Equal(14, stored.Count); // las columnas de 0081: ninguna nueva guarda dirección, hora ni motivo
         Assert.DoesNotContain("example.test", values);
         Assert.DoesNotContain("12:45", values);

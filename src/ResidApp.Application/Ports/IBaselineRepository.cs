@@ -88,9 +88,9 @@ public sealed record CreateBaselineDraftResult(BaselineDraftId DraftId, int Draf
 /// comprobación de propiedad y permiso vigente que LoadAuthorizedDraftAsync ya hace para la firma.</summary>
 public sealed record OwnedActiveDraftInput(AccountId AccountId, SystemProfile ActiveProfile, CenterId CenterId, ResidentId ResidentId);
 
-public sealed record BaselineDraftAreaDetail(BaselineArea AreaCode, IBaselineAreaAnswer Answer, string? Observation);
+public sealed record BaselineDraftAreaDetail(BaselineArea AreaCode, IBaselineAreaAnswer Answer, string? Observation, DateTimeOffset RecordedAt);
 
-public sealed record BaselineDraftBarthelDetail(DateOnly? AssessmentDate, int? TotalScore, IReadOnlyList<BarthelItem> Items);
+public sealed record BaselineDraftBarthelDetail(DateOnly? AssessmentDate, int? TotalScore, IReadOnlyList<BarthelItem> Items, DateTimeOffset? RecordedAt);
 
 /// <summary>Estado completo del borrador activo propio (ENF-20/ENF-21/ENF-22): las áreas ya completadas
 /// (nunca las 9 rellenas de null — el llamador decide cómo mostrar las que faltan) y el Barthel si ya

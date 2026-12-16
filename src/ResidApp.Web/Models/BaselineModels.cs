@@ -30,6 +30,9 @@ public sealed class SignBaselineFormModel
     [Display(Name = "Revisión de borrador esperada")]
     public int RevisionBorradorEsperada { get; set; } = 1;
 
+    /// <summary>Hora (en ticks) del último guardado que enseñaba la confirmación: si la firma se rechaza, lo guardado después es lo que ha cambiado.</summary>
+    public long? VistoHasta { get; set; }
+
     [Required]
     public Guid OperacionId { get; set; }
 }
