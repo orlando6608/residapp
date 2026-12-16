@@ -57,6 +57,8 @@ Repite estos pasos antes de dar un bloque por cerrado:
 - **Una lista en JSON puede volverse lentísima con un plan viejo (2026-12-15).** Con pocas filas, SQL Server puede elegir recorrer la tabla y abrir el `OPENJSON` una vez por cada fila; si conserva ese plan cuando la tabla
   crece, 2.150 cuentas tardan 28 s en vez de 0,15 s. Se reproduce calculando el plan con pocas filas y `OPTION (KEEPFIXED PLAN)`. Si los identificadores salen de la propia base, mejor una tabla temporal con clave
   primaria en el mismo lote (`SqlPlatformCenterDirectory.ListMultiCenterAccountsAsync`): 1,7 s en el mismo caso.
+- **`KEEPFIXED PLAN` no garantiza que se mida el plan viejo (2026-12-16).** En el panel de Plataforma, una corrección parcial parecía buena porque SQL Server recalculaba el plan por su cuenta; obligándolo a usar el calculado con 5
+  centros (`OPTION (USE PLAN N'…')`, con el XML de `sys.dm_exec_query_plan`), tardaba lo mismo que sin corregir. Comprobar también `execution_count` en `sys.dm_exec_query_stats`: si no sube, el plan es otro.
 - **Una consulta enorme puede tardar más en prepararse que en ejecutarse (2026-12-15).** El Inicio de Administración repetía la regla del ámbito por cada cifra (un `WITH` no se calcula una sola vez: se copia en cada uso):
   30 ms de ejecución y 15 s de preparación en Azure dev. Se mide con `avg_compile_duration` en `sys.query_store_query`, o con un comentario único en el texto y `SET STATISTICS XML ON` (`CompileTime` frente a
   `CompileCPU`). Partida en pasos baja a 3,4 s. Para el resultado intermedio pequeño, variable de tabla con clave: con una temporal, SQL Server la prepara otra vez al pasar de un centro pequeño a otro mayor.
