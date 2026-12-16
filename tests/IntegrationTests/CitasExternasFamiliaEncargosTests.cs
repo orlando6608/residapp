@@ -1,3 +1,4 @@
+using System.Transactions;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using ResidApp.Application.Errors;
@@ -36,7 +37,7 @@ public class CitasExternasFamiliaEncargosTests
     private static DateOnly Today => ResidApp.Domain.Modules.CenterModuleRules.TodayInMadrid(DateTimeOffset.UtcNow);
 
     private static FamilyExternalAppointmentsApplicationService Family(string subject, SqlConnectionFactory? connections = null) =>
-        new(Scopes, new FixedFamilySessionIdentityProvider(subject), new SqlFamilyExternalAppointments(connections ?? TestDatabase.ConnectionFactory), TimeProvider.System);
+        new(new SqlProfileScopeDirectoryProvider(connections ?? TestDatabase.ConnectionFactory), new FixedFamilySessionIdentityProvider(subject), new SqlFamilyExternalAppointments(connections ?? TestDatabase.ConnectionFactory), TimeProvider.System);
 
     private static ExternalAppointmentFamilySettingsApplicationService Settings(Setup setup) =>
         new(Scopes, new FixedFamilySessionIdentityProvider(setup.Admin.ExternalSubject), new SqlExternalAppointmentRepository(TestDatabase.ConnectionFactory), TimeProvider.System);
@@ -364,6 +365,14 @@ public class CitasExternasFamiliaEncargosTests
         Assert.Empty(await RunAsync(connection, SqlFamilyExternalAppointments.SelectSql, theirs, theirs.LinkId));
     }
 
+    /// <summary>La base lee por versiones (READ_COMMITTED_SNAPSHOT, como Azure) y una lectura normal no espera a una fila bloqueada; con REPEATABLE READ, sí. Todo lo que se lea dentro usa la misma cadena de conexión.</summary>
+    private static async Task<T> WaitingForLocksAsync<T>(Func<Task<T>> read)
+    {
+        using var scope = new TransactionScope(
+            TransactionScopeOption.RequiresNew, new TransactionOptions { IsolationLevel = IsolationLevel.RepeatableRead }, TransactionScopeAsyncFlowOption.Enabled);
+        return await read();
+    }
+
     [Fact]
     public async Task SiNoSePuedeLeerQuienSeEncarga_LaLecturaFalla_YNoDiceQueNoSeEncargaNadie()
     {
@@ -374,13 +383,17 @@ public class CitasExternasFamiliaEncargosTests
         var impatient = new SqlConnectionFactory(new SqlConnectionStringBuilder(TestDatabase.ConnectionString) { CommandTimeout = 2 }.ConnectionString);
         var query = await QueryAsync(ana.Subject);
 
+        // Sin nada bloqueado, la misma lectura funciona: lo que falla después es por la fila.
+        Assert.True((await WaitingForLocksAsync(() => Family(ana.Subject, impatient).ListAsync(query, ana.LinkId))).Ok);
+        Assert.True((await WaitingForLocksAsync(() => Family(ana.Subject, impatient).FindAsync(query, ana.LinkId, id))).Ok);
+
         // La fila del encargo, bloqueada por una escritura sin confirmar: el paso que lee quién se encarga agota su tiempo.
         using (var blocker = await TestDatabase.ConnectionFactory.OpenAsync())
         using (var transaction = blocker.BeginTransaction())
         {
             await blocker.ExecuteAsync(ArrangementSql(id, ana.LinkId, 2, "SOLTAR"), transaction: transaction);
-            Assert.Equal(ApplicationFailureCode.Unavailable, (await Family(ana.Subject, impatient).ListAsync(query, ana.LinkId)).Error?.Code);
-            Assert.Equal(ApplicationFailureCode.Unavailable, (await Family(ana.Subject, impatient).FindAsync(query, ana.LinkId, id)).Error?.Code);
+            Assert.Equal(ApplicationFailureCode.Unavailable, (await WaitingForLocksAsync(() => Family(ana.Subject, impatient).ListAsync(query, ana.LinkId))).Error?.Code);
+            Assert.Equal(ApplicationFailureCode.Unavailable, (await WaitingForLocksAsync(() => Family(ana.Subject, impatient).FindAsync(query, ana.LinkId, id))).Error?.Code);
         }
 
         Assert.Equal(ExternalFamilyHolder.You, (await ListAsync(ana))[id].TransportHolder);
@@ -394,7 +407,7 @@ public class CitasExternasFamiliaEncargosTests
         var id = await RegisterAsync(setup, 5);
         await ActAsync(sibling, id, ExternalArrangementScope.Transporte);
 
-        // Aquí los encargos sí se leen; lo bloqueado es la autorización de quien se encarga, que solo mira la función. Con LOCK_TIMEOUT el error llega a la consulta, que podría capturarlo.
+        // Aquí los encargos sí se leen; lo bloqueado es la autorización de quien se encarga, que solo mira la función. Con LOCK_TIMEOUT el error llega a la consulta, que podría capturarlo. REPEATABLE READ, por lo que dice WaitingForLocksAsync.
         using (var blocker = await TestDatabase.ConnectionFactory.OpenAsync())
         using (var transaction = blocker.BeginTransaction())
         {
@@ -403,7 +416,7 @@ public class CitasExternasFamiliaEncargosTests
                 VALUES (NEWID(), @centerId, @linkId, 3, 'SUSPENDIDA', NULL, N'Prueba', @accountId, 'ADMINISTRACION', SYSUTCDATETIME())
                 """, new { centerId = setup.Admin.CenterId.Value, linkId = sibling.LinkId, accountId = setup.Admin.AccountId.Value }, transaction);
             using var reader = await TestDatabase.ConnectionFactory.OpenAsync();
-            var error = await Assert.ThrowsAsync<SqlException>(() => RunAsync(reader, "SET LOCK_TIMEOUT 1000;\n" + SqlFamilyExternalAppointments.SelectSql, setup, setup.LinkId));
+            var error = await Assert.ThrowsAsync<SqlException>(() => RunAsync(reader, "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;\nSET LOCK_TIMEOUT 1000;\n" + SqlFamilyExternalAppointments.SelectSql, setup, setup.LinkId));
             Assert.Equal(1222, error.Number);
         }
 

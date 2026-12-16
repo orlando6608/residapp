@@ -61,12 +61,11 @@ usuario cuando encajen:
   el JSON por cada una. Medido en las correcciones de comunicados (`SqlFamilyCommunicationPublication.ListAsync`): 12 s con 2.150, frente a 0,1 s. Corregido solo en
   `SqlPlatformCenterDirectory.ListMultiCenterAccountsAsync` (ver `lecciones-tecnicas.md`). Conviene un arreglo común.
 - **Panel de Plataforma, cuentas (2026-12-15):** `SqlPlatformDashboard.ReadAccountsAsync` gastó hasta 8,5 s de procesador con unas 2.100 cuentas de personal en la suite completa y llegó a 29 s. Sin localizar la parte lenta.
-- **La lista de centros de Plataforma puede fallar si a la vez se crea un centro (2026-12-15):** la lectura (`SqlPlatformCenterDirectory.ListAsync`, y lo mismo las cifras del panel) y el alta se interbloquean y SQL Server cancela
-  la lectura. En la suite completa en local tumbó tres funcionales de Plataforma (`ServiciosYUnidadesPaginasTests`, `TipoServicioPaginasTests` y `PlataformaPanelPagesTests`), que solas pasan. La pantalla avisa y repetir funciona.
-  **Causa:** el alta escribe `centros` y después `unidades` y `ambitos_perfil_unidad`; la lectura recorre esas tablas en otro orden y cada una espera a la otra. Reproducido en una copia con las clases reales: con la
-  configuración local, 13 lecturas canceladas en 265 altas; con `READ_COMMITTED_SNAPSHOT`, que es como está Azure dev, ninguna en 286 (y ningún interbloqueo en el registro de Azure dev del último mes).
-  **Propuesta, sin decidir:** activar esa opción en la base de la CI y en las locales, para que las pruebas se parezcan a Azure, en lugar de cambiar la lista. Antes hay que pasar la suite así: se romperán las pruebas que
-  esperan a una fila bloqueada. Si no compensa, la alternativa es que la lectura vaya tabla a tabla.
+- **Prueba intermitente por la siembra de las cuentas con varios centros (2026-12-16):** `TipoServicioCentroTests.Un_alta_de_residente_a_medias_se_espera_…` falló una vez en local, en el paso de concurrencia, al crear su centro
+  (error 1205): `ListasGrandesTests.CuentasConVariosCentros_…` sembraba a la vez miles de perfiles, con `ambitos_perfil` bloqueada entera, y esperaba una página de `centros`. Parece el mismo mecanismo que el de los 501 eventos de
+  auditoría (`lecciones-tecnicas.md`). Repetida, pasa (sola, 3 de 3; el paso entero, 5 de 5). El choque es con la siembra de una prueba. Sin corregir.
+- **Tiempo de espera agotado sin explicar (2026-12-16):** en una pasada completa en local, `HistorialTrasTrasladoTests.SinPeticionElDestinoNoVe_…` falló al agotar 30 s en `SqlChangeInboxDirectory.ListClosedEventsAsync`, y en el mismo
+  minuto también `SqlAdministrationDashboard.ReadOccupancyAsync`. Era el arranque de la suite en una base recién creada; SQL Server usaba un 9 % de procesador, sin interbloqueos. Sola pasa (3 de 3) y la pasada siguiente salió limpia.
 - **Prueba intermitente de la auditoría por centro (2026-12-15):** `RlsCentroTests.La_auditoria_solo_se_ve_la_del_centro_del_ambito` falló una vez en local con un interbloqueo (error 1205): su recuento recorre
   `eventos_auditoria` entera (busca por `accion_codigo`, sin índice) mientras otra prueba escribía en ella. Sola pasa (3 de 3). Es una consulta solo de la prueba.
 - **Pruebas que borran un Barthel a propósito (2026-12-16):** `DatabaseTriggerTests.ForbiddenWrite_IsRejectedByTrigger` y `SqlBaselineRepositoryDraftTests.ABarthelOfACancelledDraft_CannotBeDeleted_AndKeepsItsItems`
