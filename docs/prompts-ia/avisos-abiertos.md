@@ -44,11 +44,8 @@ usuario cuando encajen:
   - La revisión buscó atajos por texto y no es exhaustiva. Los atajos nuevos los vigila `AtajosDeLecturaTests` (2026-12-02: cuenta `Value ?? []` y `Ok ? Value : null` en `src` y falla si la cifra cambia; no detecta el fallo, solo obliga a mirar cada atajo nuevo). No ve otras formas (`: 0`, un `catch` que devuelve vacío).
 - **Prueba intermitente de citas externas con el residente suspendido (2026-12-10):** en la suite completa en local falló `CitasExternasFamiliaActuaTests.ConElResidenteSuspendidoODeBaja_…` (una operación de estado no salió
   bien; la salida solo decía `Assert.True`, así que no consta el error); la clase sola pasó (24 de 24). Si era el interbloqueo al reanudar, está corregido desde el 2026-12-15 (PR del script `0135`).
-- **Interbloqueo al guardar el Barthel del borrador del basal (2026-12-15), también con `READ_COMMITTED_SNAPSHOT` (como Azure dev):** con ocho centros guardándolo a la vez en una base recién creada se cancelan de 1 a 3 de cada
-  80 guardados (de 4 a 8 sin esa opción): error 1205, «No se ha podido completar la operación.», y repetir funciona. Al volver a guardar se borra la cabecera y sus respuestas caen en cascada (`0132`); SQL Server bloquea para
-  ello también las filas vecinas del índice (`RangeS-U` en `UX_bdbi_item`), que pueden ser de otro residente. No es la búsqueda sin índice: el plan ya va por él. Guardar un área no falla. En la suite completa en local rompió
-  una vez `HistorialTests.Direccion_LeeLineaTemporal…`, `EstadoResidenteAlGuardarTests.Un_borrador_de_basal_…` y `DatabaseTriggerTests.ForbiddenWrite_…`. Siguiente paso (Orlando, 2026-12-15): preparar el arreglo aparte y
-  enseñárselo antes de tocar la base; la idea es actualizar las respuestas en vez de borrarlas y crearlas.
+- **Permiso sin uso: borrar la cabecera del Barthel de un borrador de basal (2026-12-16):** desde el script `0136` la aplicación corrige el Barthel en su sitio y ya no borra `basales_borrador_barthel`, pero conserva el
+  permiso (`0091`): no podía retirarse en el mismo script, que se aplica antes de desplegar el código nuevo. Con el `0136` ya desplegado, quitarlo en otro script y de la lista `Delete` de `PermisosAplicacionTests`, si Orlando lo aprueba.
 - **Activar dos veces a la vez el mismo módulo de un centro deja dos altas seguidas (2026-12-15):** el código y `TR_mc_valid` admiten un alta sobre otra (por ejemplo, una renovación) y la pantalla no manda qué versión se vio.
   Sin efecto en el acceso; solo una fila de más en el historial.
 - **Prueba intermitente de citas externas (2026-12-11):** `CitasExternasFamiliaActuaTests.QuienTomaMientrasOtraPersonaSuelta_NoDejaDosDuenos_…` falló una vez en la suite completa en local: la lectura de

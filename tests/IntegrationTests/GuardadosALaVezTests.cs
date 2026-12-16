@@ -1,8 +1,11 @@
 using Dapper;
+using Microsoft.Data.SqlClient;
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Accounts;
+using ResidApp.Domain.Baseline;
+using ResidApp.Domain.Baseline.Catalogs;
 using ResidApp.Domain.Enfermeria;
 using ResidApp.Domain.Modules;
 using ResidApp.Domain.Platform;
@@ -178,6 +181,34 @@ public class GuardadosALaVezTests
         await AssertNoInterferenceAsync("corregir comunicado", [.. all.Select(x => new Func<int, Task<string?>>(async r =>
             E(await new CorrectFamilyCommunication(Scopes, new Id(x.nurse.ExternalSubject), new SqlFamilyCommunicationCorrection(Cf.ConnectionFactory))
                 .ExecuteAsync(new CorrectFamilyCommunicationCommand(x.nurse.ProfileScopeId, x.nurse.CenterId, x.id, r, FamilyCommunicationType.Ordinaria, $"Texto ficticio {r}.")))))]);
+    }
+
+    /// <summary>Antes del script 0136, volver a guardar el Barthel borraba el anterior y, al borrar sus respuestas en cascada, SQL Server bloqueaba también las de otros residentes.</summary>
+    [Fact]
+    public async Task El_Barthel_de_un_borrador_de_basal_no_se_estorba_entre_residentes()
+    {
+        var repository = new SqlBaselineRepository(Cf.ConnectionFactory);
+        var all = await Eight(async () =>
+        {
+            var admin = await Admin();
+            var resident = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Barthel A La Vez");
+            var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId, ["BASELINE_INITIAL_COMPLETE"]);
+            await repository.CreateDraftAsync(new CreateBaselineDraftInput(nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, resident,
+                BaselineReason.Alta, InformationSourceCode.ValoracionDirecta, null, new DateOnly(2026, 9, 14), Guid.NewGuid()));
+            return new OwnedActiveDraftInput(nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, resident);
+        });
+        await AssertNoInterferenceAsync("Barthel del basal", [.. all.Select(x => new Func<int, Task<string?>>(async r =>
+        {
+            try
+            {
+                await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(x, new DateOnly(2026, 9, 1 + r), BaselineTestData.FullBarthelItems()));
+                return null;
+            }
+            catch (SqlException error)
+            {
+                return $"SQL {error.Number}: {error.Message}";
+            }
+        }))], pairs: false);
     }
 
     [Fact]

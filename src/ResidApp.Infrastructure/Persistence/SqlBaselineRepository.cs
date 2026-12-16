@@ -752,37 +752,57 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                 ?? throw new DomainValidationException("BASELINE_DRAFT_NOT_AUTHORIZED");
             var occurredAt = DateTimeOffset.UtcNow;
 
-            await connection.ExecuteAsync(new CommandDefinition("""
-                DELETE FROM dbo.basales_borrador_barthel WHERE borrador_id = @DraftId
-                """, new { DraftId = draft.Id }, transaction, cancellationToken: ct));
-
-            var barthelId = Guid.NewGuid();
-            await connection.ExecuteAsync(new CommandDefinition("""
-                INSERT INTO dbo.basales_borrador_barthel
-                    (id, borrador_id, residente_id, centro_id, instrumento_version_codigo, fecha_valoracion, puntuacion_total,
-                     registrado_por_cuenta_id, registrado_por_perfil, registrado_en)
-                VALUES (@Id, @DraftId, @ResidentId, @CenterId, @Instrument, @AssessmentDate, @TotalScore,
-                     @AccountId, @ActiveProfile, @OccurredAt)
-                """, new
+            // Si ya había un Barthel se corrige en su sitio. Antes se borraba y se volvía a crear, y el borrado en cascada de sus ítems bloqueaba también los de otros residentes (error 1205).
+            var header = new
             {
-                Id = barthelId, DraftId = draft.Id, ResidentId = input.Owner.ResidentId.Value, CenterId = input.Owner.CenterId.Value,
+                Id = Guid.NewGuid(), DraftId = draft.Id, ResidentId = input.Owner.ResidentId.Value, CenterId = input.Owner.CenterId.Value,
                 Instrument = BarthelInstrument, AssessmentDate = input.AssessmentDate, TotalScore = totalScore,
                 AccountId = input.Owner.AccountId.Value, ActiveProfile = input.Owner.ActiveProfile.ToCode(), OccurredAt = occurredAt,
-            }, transaction, cancellationToken: ct));
+            };
+            var existingId = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition("""
+                SELECT id FROM dbo.basales_borrador_barthel WITH (UPDLOCK, FORCESEEK) WHERE borrador_id = @DraftId
+                """, header, transaction, cancellationToken: ct));
+            await connection.ExecuteAsync(new CommandDefinition(existingId is null
+                ? """
+                  INSERT INTO dbo.basales_borrador_barthel
+                      (id, borrador_id, residente_id, centro_id, instrumento_version_codigo, fecha_valoracion, puntuacion_total,
+                       registrado_por_cuenta_id, registrado_por_perfil, registrado_en)
+                  VALUES (@Id, @DraftId, @ResidentId, @CenterId, @Instrument, @AssessmentDate, @TotalScore,
+                       @AccountId, @ActiveProfile, @OccurredAt)
+                  """
+                : """
+                  UPDATE barthel
+                     SET fecha_valoracion = @AssessmentDate, puntuacion_total = @TotalScore,
+                         registrado_por_cuenta_id = @AccountId, registrado_por_perfil = @ActiveProfile, registrado_en = @OccurredAt
+                    FROM dbo.basales_borrador_barthel barthel WITH (FORCESEEK)
+                   WHERE borrador_id = @DraftId
+                  """, header, transaction, cancellationToken: ct));
 
             foreach (var item in input.Items)
             {
-                await connection.ExecuteAsync(new CommandDefinition("""
-                    INSERT INTO dbo.basales_borrador_barthel_items
-                        (id, barthel_id, borrador_id, residente_id, centro_id, instrumento_version_codigo,
-                         item_codigo, opcion_seleccionada_codigo, puntuacion_otorgada)
-                    VALUES (@Id, @BarthelId, @DraftId, @ResidentId, @CenterId, @Instrument, @ItemCode, @SelectedOptionCode, @AwardedScore)
-                    """, new
+                var written = await connection.ExecuteAsync(new CommandDefinition(existingId is null
+                    ? """
+                      INSERT INTO dbo.basales_borrador_barthel_items
+                          (id, barthel_id, borrador_id, residente_id, centro_id, instrumento_version_codigo,
+                           item_codigo, opcion_seleccionada_codigo, puntuacion_otorgada)
+                      VALUES (@Id, @BarthelId, @DraftId, @ResidentId, @CenterId, @Instrument, @ItemCode, @SelectedOptionCode, @AwardedScore)
+                      """
+                    : """
+                      UPDATE item
+                         SET opcion_seleccionada_codigo = @SelectedOptionCode, puntuacion_otorgada = @AwardedScore
+                        FROM dbo.basales_borrador_barthel_items item WITH (FORCESEEK (UX_bdbi_item (barthel_id, item_codigo)))
+                       WHERE barthel_id = @BarthelId AND item_codigo = @ItemCode
+                      """, new
                 {
-                    Id = Guid.NewGuid(), BarthelId = barthelId, DraftId = draft.Id, ResidentId = input.Owner.ResidentId.Value,
-                    CenterId = input.Owner.CenterId.Value, Instrument = BarthelInstrument,
+                    Id = Guid.NewGuid(), BarthelId = existingId ?? header.Id, header.DraftId, header.ResidentId,
+                    header.CenterId, header.Instrument,
                     ItemCode = item.ItemCode.ToCode(), item.SelectedOptionCode, item.AwardedScore,
                 }, transaction, cancellationToken: ct));
+                if (written != 1)
+                {
+                    // Sin esto, una respuesta que no estuviera en la base se quedaría sin corregir y el total no cuadraría con las respuestas que se firman.
+                    throw new InvalidOperationException("BASELINE_DRAFT_BARTHEL_ITEM_NOT_WRITTEN");
+                }
             }
 
             transaction.Commit();
