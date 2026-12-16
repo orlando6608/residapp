@@ -61,10 +61,15 @@ usuario cuando encajen:
   el JSON por cada una. Medido en las correcciones de comunicados (`SqlFamilyCommunicationPublication.ListAsync`): 12 s con 2.150, frente a 0,1 s. Corregido solo en
   `SqlPlatformCenterDirectory.ListMultiCenterAccountsAsync` (ver `lecciones-tecnicas.md`). Conviene un arreglo común.
 - **Panel de Plataforma, cuentas (2026-12-15):** `SqlPlatformDashboard.ReadAccountsAsync` gastó hasta 8,5 s de procesador con unas 2.100 cuentas de personal en la suite completa y llegó a 29 s. Sin localizar la parte lenta.
-- **Tiempos de espera al arrancar la suite en una base recién creada (2026-12-16):** falla una prueba distinta cada vez (`HistorialTrasTrasladoTests`, `AsistenciaCasosDeUsoTests`, `AdministracionPanelTests`…), siempre en los dos
-  primeros minutos; solas pasan. Causa más probable, medida sin ver el fallo en directo: SQL Server prepara a la vez todas las consultas grandes y se forma cola (`RESOURCE_SEMAPHORE_QUERY_COMPILE`); en una pasada dedicó 467 s a
-  prepararlas y 240 s a ejecutarlas. La más cara, `SqlAdministrationDashboard.ReadOccupancyAsync`, ya se prepara en dos pasos: 21 MB en lugar de 45 y un 35 % menos de procesador. Quedan otras, sobre todo las de `SqlChangeInboxDirectory`
-  (`FindAsync`, `ListClosedEventsAsync`). Sin medir en Azure.
+- **Tiempos de espera al arrancar la suite en una base recién creada, solo en local (2026-12-16):** falla una prueba distinta cada vez (`HistorialTrasTrasladoTests`, `AsistenciaCasosDeUsoTests`, `AdministracionPanelTests`…), siempre en
+  los dos primeros minutos; solas pasan. **Causa sin demostrar.** SQL Server prepara a la vez muchas consultas grandes (467 s preparando y 240 s ejecutando en una pasada) y se forma cola (`RESOURCE_SEMAPHORE_QUERY_COMPILE`). Provocada
+  a propósito, la cola casi solo aparece mientras el SQL Server local se declara con poca memoria: unos 5 s cada minuto, con 8-12 GB libres en el equipo y sin aviso de Windows (44 de 74 muestras, frente a 2 de 846 el resto del tiempo).
+  No se sabe por qué lo hace, y la peor espera provocada fue de 12 s, no de 30. Partir `ReadOccupancyAsync` (#658) no mejoró la cola de forma clara.
+  - Probado sin éxito: reservar a SQL Server un mínimo de 6 GB y un máximo de 10 GB (deshecho). Si los fallos vuelven a molestar, queda por probar la última actualización acumulativa de SQL Server, con copia previa de las bases.
+  - Para verlo: `system_low_memory_signal_state` en `sys.dm_os_sys_memory`, `committed_target_kb` en `sys.dm_os_sys_info` y `sys.dm_exec_query_optimizer_memory_gateways`.
+- **Primera carga lenta en Azure dev (medido el 2026-12-16; se deja así):** preparar las consultas del Inicio de Enfermería (`SqlChangeInboxDirectory`) suma 10,1 s la primera vez y 0,18 s las siguientes; lo preparado dura días. En local,
+  entre el 70 y el 85 % de ese coste es la seguridad por filas, que no se toca. Dividir cada consulta en dos pasos ahorraría un 15 % en el detalle del episodio y un 35 % en el Inicio (estimado con el tiempo de preparación): no compensa.
+  La ocupación de Administración bajó de 8,8 a 5,0 s con el #658; con un centro de 6 residentes, las cargas siguientes tardan lo mismo que antes. Sin medir allí un perfil restringido a algunos residentes.
 - **Prueba intermitente de la auditoría por centro (2026-12-15):** `RlsCentroTests.La_auditoria_solo_se_ve_la_del_centro_del_ambito` falló una vez en local con un interbloqueo (error 1205): su recuento recorre
   `eventos_auditoria` entera (busca por `accion_codigo`, sin índice) mientras otra prueba escribía en ella. Sola pasa (3 de 3). Es una consulta solo de la prueba.
 - **Prueba intermitente del panel de Administración (2026-12-16):** `AdministracionPanelTests.LoPasado_CuentaAQuienEstabaEntonces_TambienEnUnaUnidadHoyInactiva_YUnTrasladoNoEsAltaNiBaja` falló una vez sin guardar el mensaje; repetida
