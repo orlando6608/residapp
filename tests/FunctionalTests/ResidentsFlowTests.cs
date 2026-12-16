@@ -347,6 +347,13 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             ["ResidenteId"] = residentId,
             ["Motivo"] = "Desde otra pestaña",
         }))).Content.ReadAsStringAsync());
+        var withoutReason = WebUtility.HtmlDecode(await (await nurse.PostAsync("/EnfermeriaBasal/CancelarBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(afterCreate, "__RequestVerificationToken"),
+            ["AmbitoPerfilId"] = openedScope,
+            ["ResidenteId"] = residentId,
+            ["Motivo"] = "   ",
+        }))).Content.ReadAsStringAsync());
         var afterCancel = WebUtility.HtmlDecode(await (await nurse.PostAsync("/EnfermeriaBasal/CancelarBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = ExtractValue(afterCreate, "__RequestVerificationToken"),
@@ -357,6 +364,8 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
 
         Assert.Contains("Borrador creado.", afterCreate);
         Assert.Contains("Has cambiado de perfil o de centro en otra pestaña", afterOtherTab);
+        Assert.Contains("Indica un motivo para cancelar el borrador.", withoutReason);
+        Assert.DoesNotContain("Borrador cancelado.", withoutReason);
         Assert.Contains("Borrador cancelado.", afterCancel);
         using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
         Assert.Equal(1, await connection.ExecuteScalarAsync<int>(

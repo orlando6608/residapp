@@ -186,13 +186,14 @@ public class SuspensionBloqueaEscriturasTests
             new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), null))).Ok);
 
         var result = await baseline.SaveBaselineDraftBarthelAsync(new SaveBaselineDraftBarthelCommand(
-            nurse.ProfileScopeId, nurse.CenterId, residentId, new DateOnly(2026, 9, 15), BaselineTestData.FullBarthelItems()));
+            nurse.ProfileScopeId, nurse.CenterId, residentId, new DateOnly(2026, 9, 15), BaselineTestData.LowestBarthelItems()));
 
         Assert.False(result.Ok);
         Assert.Contains("suspendido", result.Error!.Message);
         var barthel = (await baseline.LoadBaselineDraftAsync(new LoadBaselineDraftCommand(nurse.ProfileScopeId, nurse.CenterId, residentId))).Value!.Barthel!;
         Assert.Equal(new DateOnly(2026, 9, 14), barthel.AssessmentDate);
-        Assert.Equal(10, barthel.Items.Count);
+        Assert.Equal(100, barthel.TotalScore);
+        Assert.Equal(BaselineTestData.FullBarthelItems().OrderBy(i => i.ItemCode), barthel.Items.OrderBy(i => i.ItemCode));
     }
 
     /// <summary>0136: las respuestas ya se pueden modificar, así que su tabla rechaza el cambio por sí misma, aunque no se toque la cabecera.</summary>

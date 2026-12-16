@@ -1,0 +1,226 @@
+using Dapper;
+using ResidApp.Application.Ports;
+using ResidApp.Domain.Accounts;
+using ResidApp.Domain.Baseline;
+using ResidApp.Domain.Baseline.Catalogs;
+using ResidApp.Infrastructure.Persistence;
+using ResidApp.IntegrationTests.TestSupport;
+using ResidApp.Shared;
+
+namespace ResidApp.IntegrationTests;
+
+/// <summary>Lo que un borrador de basal no deja hacer: guardar el Barthel a quien no lo creó o cuando ya no está activo, firmar un Barthel que no está entero,
+/// y que dos acciones a la vez sobre el mismo borrador dejen una mezcla de las dos.</summary>
+public class BorradorBasalProteccionesTests
+{
+    private static readonly string[] BaselinePermissions = ["BASELINE_INITIAL_COMPLETE", "BASELINE_REEVALUATE"];
+    private static readonly DateOnly OriginalDate = new(2026, 9, 14);
+    private static readonly string Original = Expected(OriginalDate, BaselineTestData.FullBarthelItems());
+
+    private readonly SqlBaselineRepository _repository = new(TestDatabase.ConnectionFactory);
+
+    private sealed record Draft(SeededProfile Nurse, OwnedActiveDraftInput Owner, BaselineDraftId Id);
+
+    [Theory]
+    [InlineData("otra cuenta")]
+    [InlineData("otro perfil")]
+    [InlineData("otro centro")]
+    [InlineData("firmado")]
+    [InlineData("cancelado")]
+    public async Task El_Barthel_de_un_borrador_ajeno_o_que_ya_no_esta_activo_no_se_cambia(string situation)
+    {
+        var draft = await DraftAsync();
+        var nurse = draft.Nurse;
+        var writer = draft.Owner;
+        switch (situation)
+        {
+            // Con el mismo permiso y en la misma unidad: lo único que falla es que no creó el borrador.
+            case "otra cuenta":
+                writer = writer with { AccountId = (await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, BaselinePermissions)).AccountId };
+                break;
+            case "otro perfil":
+                await GrantAsync(nurse.AccountId, SystemProfile.Medicina, nurse.CenterId, nurse.UnitId);
+                writer = writer with { ActiveProfile = SystemProfile.Medicina };
+                break;
+            case "otro centro":
+                var other = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+                await GrantAsync(nurse.AccountId, SystemProfile.Enfermeria, other.CenterId, other.UnitId);
+                writer = writer with { CenterId = other.CenterId };
+                break;
+            case "firmado":
+                await SignAsync(draft, await RevisionAsync(draft));
+                break;
+            default:
+                await _repository.CancelDraftAsync(new CancelBaselineDraftInput(draft.Owner, "Se repite"));
+                break;
+        }
+        var revision = await RevisionAsync(draft);
+
+        var rejected = await Assert.ThrowsAsync<DomainValidationException>(() => SaveLowestAsync(writer));
+
+        Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", rejected.Code);
+        Assert.Equal(Original, await StoredBarthelAsync(draft));
+        Assert.Equal(revision, await RevisionAsync(draft));
+    }
+
+    [Theory]
+    [InlineData("sin Barthel")]
+    [InlineData("falta una respuesta")]
+    [InlineData("el total no cuadra")]
+    public async Task No_se_firma_un_Barthel_incompleto_o_cuyo_total_no_cuadra(string problem)
+    {
+        var draft = await DraftAsync(withBarthel: problem != "sin Barthel");
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        var damaged = problem switch
+        {
+            "falta una respuesta" => await connection.ExecuteAsync("""
+                DELETE FROM dbo.basales_borrador_barthel_items
+                 WHERE item_codigo = 'ESCALERAS' AND barthel_id = (SELECT id FROM dbo.basales_borrador_barthel WHERE borrador_id = @Id)
+                """, new { Id = draft.Id.Value }),
+            "el total no cuadra" => await connection.ExecuteAsync(
+                "UPDATE dbo.basales_borrador_barthel SET puntuacion_total = 95 WHERE borrador_id = @Id", new { Id = draft.Id.Value }),
+            _ => 1,
+        };
+        Assert.Equal(1, damaged);
+        var revision = await RevisionAsync(draft);
+
+        var rejected = await Assert.ThrowsAsync<DomainValidationException>(() => SignAsync(draft, revision));
+
+        Assert.Equal("BASELINE_BARTHEL_INCOMPLETE", rejected.Code);
+        Assert.Equal(("ACTIVE", 0), await StateAndVersionsAsync(draft));
+    }
+
+    /// <summary>Dos acciones a la vez sobre el mismo borrador van una detrás de otra. La segunda se encuentra lo que dejó la primera: lo guarda entero encima o se rechaza, sin mezclas.</summary>
+    [Theory]
+    [InlineData("guardar", "guardar", null, "ACTIVE", "el segundo")]
+    [InlineData("guardar", "firmar", "BASELINE_DRAFT_REVISION_CONFLICT", "ACTIVE", "el primero")]
+    [InlineData("firmar", "guardar", "BASELINE_DRAFT_NOT_AUTHORIZED", "SIGNED", "el original")]
+    [InlineData("guardar", "cancelar", null, "CANCELLED", "el primero")]
+    [InlineData("cancelar", "guardar", "BASELINE_DRAFT_NOT_AUTHORIZED", "CANCELLED", "el original")]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Dos_acciones_a_la_vez_sobre_el_mismo_borrador_no_se_mezclan(string first, string second, string? secondError, string state, string barthel)
+    {
+        var draft = await DraftAsync();
+        var revision = await RevisionAsync(draft);
+        var firstItems = BaselineTestData.LowestBarthelItems();
+        var secondItems = BaselineTestData.FullBarthelItems();
+        secondItems[0] = new BarthelItem(BarthelItemCode.Comer, "DEPENDIENTE", BarthelCatalog.ScoreOf(BarthelItemCode.Comer, "DEPENDIENTE"));
+        Task RunAsync(string action, DateOnly date, IReadOnlyList<BarthelItem> items) => action switch
+        {
+            "guardar" => _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(draft.Owner, date, items)),
+            "firmar" => SignAsync(draft, revision),
+            _ => _repository.CancelDraftAsync(new CancelBaselineDraftInput(draft.Owner, "Se repite")),
+        };
+
+        // Las dos hacen cola en la ficha del residente, que retiene esta transacción, y se sueltan cuando ya están esperando en el orden de la prueba.
+        using var holder = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var holding = holder.BeginTransaction();
+        await holder.ExecuteScalarAsync<Guid>(
+            "SELECT id FROM dbo.residentes WITH (UPDLOCK, ROWLOCK) WHERE id = @Id", new { Id = draft.Owner.ResidentId.Value }, holding);
+        async Task WaitForQueueAsync(int length)
+        {
+            var limit = DateTime.UtcNow.AddSeconds(30);
+            while (await holder.ExecuteScalarAsync<int>("""
+                SELECT COUNT(*) FROM sys.dm_exec_requests r
+                 WHERE r.blocking_session_id = @@SPID
+                    OR r.blocking_session_id IN (SELECT w.session_id FROM sys.dm_exec_requests w WHERE w.blocking_session_id = @@SPID)
+                """, transaction: holding) < length)
+            {
+                Assert.True(DateTime.UtcNow < limit, $"No han llegado a esperar {length} acciones.");
+                await Task.Delay(50);
+            }
+        }
+        var firstTask = Task.Run(() => RunAsync(first, new DateOnly(2026, 9, 15), firstItems));
+        await WaitForQueueAsync(1);
+        var secondTask = Task.Run(() => RunAsync(second, new DateOnly(2026, 9, 16), secondItems));
+        await WaitForQueueAsync(2);
+        holding.Commit();
+
+        await firstTask.WaitAsync(TimeSpan.FromSeconds(30));
+        var error = await Record.ExceptionAsync(() => secondTask.WaitAsync(TimeSpan.FromSeconds(30)));
+
+        Assert.Equal(secondError, error is null ? null : Assert.IsType<DomainValidationException>(error).Code);
+        Assert.Equal((state, state == "SIGNED" ? 1 : 0), await StateAndVersionsAsync(draft));
+        Assert.Equal(barthel switch
+        {
+            "el primero" => Expected(new DateOnly(2026, 9, 15), firstItems),
+            "el segundo" => Expected(new DateOnly(2026, 9, 16), secondItems),
+            _ => Original,
+        }, await StoredBarthelAsync(draft));
+        if (state == "SIGNED")
+        {
+            Assert.Equal(Original, await StoredBarthelAsync(draft, signed: true));
+        }
+    }
+
+    private async Task<Draft> DraftAsync(bool withBarthel = true)
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId, BaselinePermissions);
+        var residentId = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Borrador Protegido");
+        var created = await _repository.CreateDraftAsync(new CreateBaselineDraftInput(nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, residentId,
+            BaselineReason.Alta, InformationSourceCode.ValoracionDirecta, null, OriginalDate, Guid.NewGuid()));
+        var draft = new Draft(nurse, new OwnedActiveDraftInput(nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, residentId), created.DraftId);
+        foreach (var (area, answer) in BaselineTestData.NineAreas())
+        {
+            await _repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(draft.Owner, area, answer, null));
+        }
+        if (withBarthel)
+        {
+            await _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(draft.Owner, OriginalDate, BaselineTestData.FullBarthelItems()));
+        }
+        return draft;
+    }
+
+    private Task SaveLowestAsync(OwnedActiveDraftInput owner) =>
+        _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 15), BaselineTestData.LowestBarthelItems()));
+
+    private Task<SignBaselineDraftResult> SignAsync(Draft draft, int revision) => _repository.SignDraftAsync(new SignBaselineDraftInput(
+        draft.Nurse.AccountId, SystemProfile.Enfermeria, draft.Nurse.CenterId, draft.Nurse.UnitId, draft.Owner.ResidentId, draft.Id, revision, Guid.NewGuid()));
+
+    /// <summary>Otro ámbito, con permiso de basal, para una cuenta que ya existe.</summary>
+    private static async Task GrantAsync(AccountId accountId, SystemProfile profile, CenterId centerId, UnitId unitId)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+            VALUES (@Scope, @Account, @Center, @Profile, 'ACTIVE', SYSUTCDATETIME(), @Account);
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @Scope, @Center, @Unit, SYSUTCDATETIME(), @Account);
+            INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @Scope, @Center, 'BASELINE_INITIAL_COMPLETE', SYSUTCDATETIME(), @Account);
+            """, new { Scope = Guid.NewGuid(), Account = accountId.Value, Center = centerId.Value, Profile = profile.ToCode(), Unit = unitId.Value });
+    }
+
+    private static async Task<int> RevisionAsync(Draft draft)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        return await connection.QuerySingleAsync<int>("SELECT revision_borrador FROM dbo.basales_borrador WHERE id = @Id", new { Id = draft.Id.Value });
+    }
+
+    private static async Task<(string State, int Versions)> StateAndVersionsAsync(Draft draft)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        return await connection.QuerySingleAsync<(string, int)>("""
+            SELECT d.estado, (SELECT COUNT(*) FROM dbo.basales_version v WHERE v.residente_id = d.residente_id) FROM dbo.basales_borrador d WHERE d.id = @Id
+            """, new { Id = draft.Id.Value });
+    }
+
+    /// <summary>El Barthel guardado entero en un texto: fecha, total y cada respuesta con su puntuación.</summary>
+    private static async Task<string> StoredBarthelAsync(Draft draft, bool signed = false)
+    {
+        var table = signed ? "dbo.basales_version_barthel" : "dbo.basales_borrador_barthel";
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        var (date, total) = await connection.QuerySingleAsync<(DateTime, int)>(
+            $"SELECT fecha_valoracion, puntuacion_total FROM {table} WHERE residente_id = @Id", new { Id = draft.Owner.ResidentId.Value });
+        var items = await connection.QueryAsync<(string, string, int)>(
+            $"SELECT item_codigo, opcion_seleccionada_codigo, puntuacion_otorgada FROM {table}_items WHERE residente_id = @Id", new { Id = draft.Owner.ResidentId.Value });
+        return Text(DateOnly.FromDateTime(date), total, items);
+    }
+
+    private static string Expected(DateOnly date, IReadOnlyList<BarthelItem> items) =>
+        Text(date, items.Sum(i => i.AwardedScore), items.Select(i => (i.ItemCode.ToCode(), i.SelectedOptionCode, i.AwardedScore)));
+
+    private static string Text(DateOnly date, int total, IEnumerable<(string Item, string Option, int Score)> items) =>
+        $"{date:yyyy-MM-dd} {total}: {string.Join(", ", items.Order().Select(i => $"{i.Item}={i.Option}({i.Score})"))}";
+}

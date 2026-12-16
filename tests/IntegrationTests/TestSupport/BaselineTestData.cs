@@ -27,6 +27,10 @@ internal static class BaselineTestData
         (BaselineArea.AyudasHabituales, new UsualAidsAreaAnswer([UsualAidCode.Ninguno], null, null)),
     ];
 
+    /// <summary>La última opción de cada respuesta: ninguna coincide con las de <see cref="FullBarthelItems"/>.</summary>
+    public static List<BarthelItem> LowestBarthelItems() =>
+        BarthelCatalog.Options.Select(o => new BarthelItem(o.Key, o.Value[^1].OptionCode, BarthelCatalog.ScoreOf(o.Key, o.Value[^1].OptionCode))).ToList();
+
     public static List<BarthelItem> FullBarthelItems() =>
     [
         new(BarthelItemCode.Comer, "INDEPENDIENTE", BarthelCatalog.ScoreOf(BarthelItemCode.Comer, "INDEPENDIENTE")),
