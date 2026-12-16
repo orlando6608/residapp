@@ -147,14 +147,10 @@ public class AdministracionAuditoriaTests
     public async Task ConMasDeQuinientosEventos_TruncaAlosMasRecientes_YLoAvisa()
     {
         var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
-        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        // De uno en uno: insertarlos de golpe recorre centros entera con páginas de la auditoría bloqueadas y, en una base recién creada, tumba con un 1205 el alta de un centro de otra prueba.
+        for (var i = 0; i <= AuditPage.MaxEntries; i++)
         {
-            await connection.ExecuteAsync("""
-                INSERT INTO dbo.eventos_auditoria
-                    (id, cuenta_id, perfil_activo, centro_id, unidad_id, residente_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en)
-                SELECT TOP (501) NEWID(), @actor, 'ADMINISTRACION', @center, NULL, NULL, 'ACCOUNT', @actor, 'ACCOUNT_RENAME', SYSUTCDATETIME()
-                  FROM sys.all_columns
-                """, new { actor = admin.AccountId.Value, center = admin.CenterId.Value });
+            await InsertAuditAsync(admin, "ADMINISTRACION", "ACCOUNT_RENAME", "ACCOUNT", admin.AccountId.Value);
         }
 
         var page = await ListAsync(admin);

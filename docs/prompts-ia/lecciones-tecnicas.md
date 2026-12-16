@@ -210,6 +210,11 @@ Repite estos pasos antes de dar un bloque por cerrado:
   revocaba 4.300 perfiles en paralelo con las demás y tumbó hasta 18 pruebas ajenas con interbloqueos. No sirvió pedir la tabla entera (`TABLOCKX`: la espera crea cruces nuevos) ni escribir
   fila a fila (sin interbloqueos, pero los datos duran más y hacen lentas las pantallas que leen otras pruebas). En local, pasa la suite como la CI: primero `Categoria!=Concurrencia` y después
   `Categoria=Concurrencia`.
+- **Sembrar cientos de filas de golpe puede tumbar a otra prueba, aunque sean de un centro propio (2026-12-16).** En una base recién creada SQL Server comprueba las claves ajenas de un `INSERT ... SELECT` grande
+  recorriendo enteras las tablas a las que apuntan (`Merge Join` con `Clustered Index Scan`), con páginas de la tabla destino ya bloqueadas. Si tropieza con una fila a medias de otra transacción y esa transacción escribe
+  después en la tabla destino, error 1205, también con `READ_COMMITTED_SNAPSHOT`. Fila a fila va directa a la suya (`Seek`) y no espera a nadie. Pasó con 501 eventos de auditoría (`AdministracionAuditoriaTests`) y el alta de un
+  centro (CI de `main` tras el PR #644). La categoría «Concurrencia» no lo arregla: en esa tanda hay centros a medias a propósito durante segundos. Para reproducirlo, una sesión que inserte un centro con un
+  identificador que ordene el primero, espere y escriba después en la auditoría. `ListasGrandesTests` siembra de golpe en tablas clínicas y de citas, pero no choca (medido: 5 vueltas en base nueva).
 - **El índice no basta en una BD recién creada, como la de CI.** El plan se compila con las tablas vacías y
   recorre la clave primaria. Pasó en el CI de `0013`: dos guardados de valoración se bloqueaban en `PK_ve` a
   pesar de `IX_ve_evento`. Por eso las sentencias que leen o actualizan la valoración por evento dentro de
