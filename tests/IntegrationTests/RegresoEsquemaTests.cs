@@ -84,7 +84,8 @@ public class RegresoEsquemaTests
 
         // Empieza apagado: la primera fila de una función es un encendido.
         Assert.Contains("REGRESO_SEQUENCE_INVALID", await SwitchAsync(d, "COMO_VUELVE", 1, on: false) ?? "");
-        Assert.Contains("CK_rfc_funcion", await SwitchAsync(d, "OTRA", 1, on: true) ?? "");
+        // Una función que no existe incumple también CK_rfc_confirmaciones, y cuál de las dos nombra SQL Server cambia de una base a otra.
+        Assert.Matches("CK_rfc_(funcion|confirmaciones)", await SwitchAsync(d, "OTRA", 1, on: true) ?? "");
         // «Cómo vuelve»: dos confirmaciones, y las dos de los terceros no tienen sentido.
         Assert.Contains("CK_rfc_confirmaciones", await SwitchAsync(d, "COMO_VUELVE", 1, on: true, informed: false) ?? "");
         Assert.Contains("CK_rfc_confirmaciones", await SwitchAsync(d, "COMO_VUELVE", 1, on: true, eipd: false) ?? "");

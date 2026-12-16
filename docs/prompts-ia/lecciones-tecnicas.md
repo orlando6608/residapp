@@ -252,6 +252,10 @@ Repite estos pasos antes de dar un bloque por cerrado:
 - **Borrar una fila con `ON DELETE CASCADE` bloquea también filas vecinas del índice de la tabla hija (2026-12-15),** aunque el plan vaya por el índice y también con `READ_COMMITTED_SNAPSHOT`: dos personas que
   guardan cosas distintas se pueden interbloquear. Lo delata el grafo: `RangeS-U` en el índice de la tabla hija, pedido por el `DELETE` de la madre.
 - **Una prueba de guardados a la vez se comprueba también sin el arreglo, y mirando el mensaje (2026-12-15).** `GuardadosALaVezTests` fallaba por un error suyo y parecía demostrar el interbloqueo.
+- **Un interbloqueo que va y viene puede depender del plan (2026-12-16).** El borrado en cascada del Barthel de un borrador recorría `basales_borrador_barthel_items` entera con la tabla casi vacía y, con más filas, iba
+  directo por `UX_bdbi_item`: chocaba en una base nueva y no en una usada. Mira el plan en las dos (`SET SHOWPLAN_TEXT ON`) antes de dar por bueno que ya no pasa. `OPTION (LOOP JOIN)` también alcanza a la cascada, donde no se
+  puede poner `FORCESEEK`: 9 choques de 20 recorriendo la tabla, 0 de 20 con él.
+- **Si una fila incumple dos `CHECK`, no exijas cuál nombra el error (2026-12-16).** Depende del `object_id` de cada restricción, que cambia de una base nueva a otra: la prueba pasa en unas y falla siempre en otras.
 - **Un interbloqueo que depende de la página se reproduce a mano (script `0124`, 2026-12-03).** El de la reserva de avisos no salía con pruebas en paralelo:
   hacía falta que el alta de un familiar metiera su vínculo justo en la página de `residentes_familiares` que la reserva tenía bloqueada. Receta, en una base
   temporal llena con la integración: (1) `ALTER INDEX ... SET (ALLOW_ROW_LOCKS = OFF)` en las dos tablas, para que SQL Server bloquee por página como hizo en la
