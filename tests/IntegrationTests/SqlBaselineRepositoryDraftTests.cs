@@ -116,6 +116,25 @@ public class SqlBaselineRepositoryDraftTests
         Assert.Equal("DEPENDIENTE", Assert.Single(draft.Barthel.Items, i => i.ItemCode == BarthelItemCode.Comer).SelectedOptionCode);
     }
 
+    /// <summary>Si faltara una respuesta en la base, corregir el Barthel no puede dejar un total que no cuadra con ellas: no se guarda nada.</summary>
+    [Fact]
+    public async Task SaveBarthelAsync_WhenAStoredItemIsMissing_FailsAndChangesNothing()
+    {
+        var (seed, resident) = await SeedResidentAsync();
+        await _repository.CreateDraftAsync(CreateInput(seed, resident.ResidentId, BaselineReason.Alta, Guid.NewGuid()));
+        var owner = Owner(seed, resident.ResidentId);
+        await _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 14), BaselineTestData.FullBarthelItems()));
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        var id = new { Id = resident.ResidentId.Value };
+        await connection.ExecuteAsync("DELETE FROM dbo.basales_borrador_barthel_items WHERE residente_id = @Id AND item_codigo = 'ESCALERAS'", id);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 15), BaselineTestData.FullBarthelItems())));
+
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.basales_borrador_barthel WHERE residente_id = @Id AND fecha_valoracion = '2026-09-14'", id));
+    }
+
     /// <summary>0132: el borrado en cascada no abre la puerta a borrar el Barthel de un borrador que ya no está activo.</summary>
     [Fact]
     public async Task ABarthelOfACancelledDraft_CannotBeDeleted_AndKeepsItsItems()

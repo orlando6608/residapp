@@ -30,3 +30,12 @@ BEGIN
         THROW 50175, 'BASELINE_DRAFT_BARTHEL_ITEM_IMMUTABLE', 1;
 END;
 GO
+
+CREATE TRIGGER dbo.TR_bdbi_suspension_guard ON dbo.basales_borrador_barthel_items AFTER UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.suspensiones_residente s WITH (FORCESEEK)
+                ON s.residente_id = i.residente_id AND s.centro_id = i.centro_id AND s.finalizada_en IS NULL)
+        THROW 50454, 'RESIDENT_SUSPENDED', 1;
+END;
+GO

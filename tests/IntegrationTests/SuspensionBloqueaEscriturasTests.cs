@@ -1,4 +1,5 @@
 using Dapper;
+using Microsoft.Data.SqlClient;
 using ResidApp.Application.Authorization;
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
@@ -176,7 +177,7 @@ public class SuspensionBloqueaEscriturasTests
         Assert.True((await SaveBarthel()).Ok, "Al reanudar, el Barthel tampoco se guarda.");
     }
 
-    /// <summary>0132: sustituir un Barthel ya guardado borra su cabecera y, en cascada, los ítems. Con suspensión no se toca nada.</summary>
+    /// <summary>Volver a guardar un Barthel corrige su cabecera y sus ítems (0136). Con suspensión no se toca nada.</summary>
     [Fact]
     public async Task Con_el_residente_suspendido_no_se_sustituye_el_Barthel_ya_guardado()
     {
@@ -192,6 +193,24 @@ public class SuspensionBloqueaEscriturasTests
         var barthel = (await baseline.LoadBaselineDraftAsync(new LoadBaselineDraftCommand(nurse.ProfileScopeId, nurse.CenterId, residentId))).Value!.Barthel!;
         Assert.Equal(new DateOnly(2026, 9, 14), barthel.AssessmentDate);
         Assert.Equal(10, barthel.Items.Count);
+    }
+
+    /// <summary>0136: las respuestas ya se pueden modificar, así que su tabla rechaza el cambio por sí misma, aunque no se toque la cabecera.</summary>
+    [Fact]
+    public async Task Con_el_residente_suspendido_la_base_rechaza_cambiar_una_respuesta_del_Barthel_y_al_reanudar_no()
+    {
+        var (admin, _, residentId, _) = await SeedDraftAsync("Residente Respuesta Suspendido", withBarthel: true);
+        var status = EstadoResidenteTests.Build(admin.ExternalSubject);
+        Assert.True((await status.SuspendAsync(new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), null))).Ok);
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        Task<int> ChangeAnswer() => connection.ExecuteAsync(
+            "UPDATE dbo.basales_borrador_barthel_items SET puntuacion_otorgada = 0 WHERE residente_id = @id AND item_codigo = 'COMER'", new { id = residentId.Value });
+
+        var rejected = await Assert.ThrowsAsync<SqlException>(ChangeAnswer);
+
+        Assert.Equal(50454, rejected.Number);
+        Assert.True((await status.ResumeAsync(admin.ProfileScopeId, admin.CenterId, residentId)).Ok);
+        Assert.Equal(1, await ChangeAnswer());
     }
 
     [Fact]

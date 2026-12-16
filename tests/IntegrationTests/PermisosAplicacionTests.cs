@@ -17,9 +17,9 @@ public sealed class PermisosAplicacionTests
     private const string RoleOnlyUser = "residapp_permisos_rol"; // como el usuario real: db_datareader + el rol, nada más
     private static readonly string[] Separators = [" ", "\r", "\n"];
 
-    // Tablas que la aplicación actualiza (columna: solo terminada_en, ver ColumnaTerminada).
+    // Tablas que la aplicación actualiza (algunas, solo en unas columnas: ver SoloColumnas).
     private static readonly HashSet<string> Update = Names("""
-        ambitos_perfil ambitos_perfil_residente ambitos_perfil_unidad bajas_residente basales_borrador basales_vigentes_residente cargos centros citas citas_bloqueos
+        ambitos_perfil ambitos_perfil_residente ambitos_perfil_unidad bajas_residente basales_borrador basales_borrador_barthel basales_borrador_barthel_items basales_vigentes_residente cargos centros citas citas_bloqueos
         citas_configuracion_centro citas_externas citas_franjas citas_solicitudes codigos_acceso_correo credenciales cuentas declaraciones_acceso_clinico declaraciones_historial_traslado edificios envios_correo
         episodios_residente_centro equipos equipos_miembros eventos_asistenciales familiares fotos_residente habitaciones indicaciones_medicas intervalos_ubicacion_residente
         invitaciones_acceso logos_centro operaciones_idempotencia passkeys permisos_perfil planificacion_turnos plantas plantillas_intercambio plazas portal_familiar_visitas
@@ -33,8 +33,14 @@ public sealed class PermisosAplicacionTests
         fotos_residente fotos_residente_negativas logos_centro passkeys plazos_hitos_centro rangos_referencia_constantes
         """);
 
-    // Su UPDATE es solo de la columna terminada_en (cierre de la declaración): concedido por columna; el disparador rechaza el resto.
-    private static readonly HashSet<string> ColumnaTerminada = Names("declaraciones_acceso_clinico declaraciones_historial_traslado");
+    // Su UPDATE es solo de estas columnas, concedidas una a una, y las demás están denegadas: cerrar una declaración (script 0091) y corregir el Barthel de un borrador de basal (script 0136).
+    private static readonly Dictionary<string, HashSet<string>> SoloColumnas = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["declaraciones_acceso_clinico"] = Names("terminada_en"),
+        ["declaraciones_historial_traslado"] = Names("terminada_en"),
+        ["basales_borrador_barthel"] = Names("fecha_valoracion puntuacion_total registrado_por_cuenta_id registrado_por_perfil registrado_en"),
+        ["basales_borrador_barthel_items"] = Names("opcion_seleccionada_codigo puntuacion_otorgada"),
+    };
 
     // UPDATE de la tabla concedido, pero con DENY de esta columna (script 0126: el tipo de una unidad solo lo cambia el procedimiento corregir_servicio_centro; la columna del centro, de 0113,
     // ya no existe).
@@ -54,6 +60,13 @@ public sealed class PermisosAplicacionTests
         return (await connection.QueryAsync<string>("SELECT name FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo')")).ToList();
     }
 
+    private static async Task<ILookup<string, string>> ColumnsAsync()
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        return (await connection.QueryAsync<(string Table, string Column)>("SELECT OBJECT_NAME(object_id), name FROM sys.columns WHERE OBJECTPROPERTY(object_id, N'IsUserTable') = 1"))
+            .ToLookup(c => c.Table, c => c.Column, StringComparer.OrdinalIgnoreCase);
+    }
+
     private sealed record Grant(string Table, string Permission, string State, int ColumnId, string? Column);
 
     private static async Task<List<Grant>> RoleGrantsAsync(string principal)
@@ -71,6 +84,7 @@ public sealed class PermisosAplicacionTests
     public async Task Cada_tabla_tiene_declarados_y_concedidos_exactamente_sus_permisos_de_escritura()
     {
         var tables = await TablesAsync();
+        var columns = await ColumnsAsync();
         var grants = await RoleGrantsAsync(Rol);
         Assert.True(grants.Count > 0, $"El rol {Rol} no existe o no tiene permisos: ¿se aplicó el script 0091?");
 
@@ -90,9 +104,9 @@ public sealed class PermisosAplicacionTests
 
             if (SoloProcedimientos.Contains(table)) Check(table, "INSERT", false, Granted("INSERT", false), Denied("INSERT"), problems);
             else if (!Granted("INSERT", false)) problems.Add($"{table}: falta INSERT (¿tabla nueva sin declarar en la matriz y en un script?)");
-            if (ColumnaTerminada.Contains(table))
+            if (SoloColumnas.ContainsKey(table))
             {
-                // Un GRANT de columna prevalece sobre un DENY de tabla, así que aquí no hay UPDATE de tabla (ni concedido ni denegado): solo la columna.
+                // Un GRANT de columna prevalece sobre un DENY de tabla, así que aquí no hay UPDATE de tabla (ni concedido ni denegado): solo las columnas.
                 if (Granted("UPDATE", false) || Denied("UPDATE")) problems.Add($"{table}: no debe tener UPDATE de tabla (ni GRANT ni DENY)");
             }
             else
@@ -103,17 +117,23 @@ public sealed class PermisosAplicacionTests
             Check(table, "DELETE", Delete.Contains(table), Granted("DELETE", false), Denied("DELETE"), problems);
             var columnGrants = own.Count(g => g.Permission == "UPDATE" && g.State == "GRANT" && g.ColumnId > 0);
             var columnDenies = own.Count(g => g.Permission == "UPDATE" && g.State == "DENY" && g.ColumnId > 0);
-            var grantedColumn = own.Where(g => g.Permission == "UPDATE" && g.State == "GRANT" && g.ColumnId > 0).Select(g => g.Column).SingleOrDefault();
-            if (ColumnaTerminada.Contains(table) && (columnGrants != 1 || grantedColumn != "terminada_en" || columnDenies == 0)) problems.Add($"{table}: debe tener UPDATE solo de terminada_en (esa columna concedida y el resto denegadas)");
+            if (SoloColumnas.TryGetValue(table, out var allowedColumns))
+            {
+                bool ColumnsAre(string state, IEnumerable<string> expected) =>
+                    expected.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(own.Where(g => g.Permission == "UPDATE" && g.State == state && g.ColumnId > 0).Select(g => g.Column!));
+                if (!ColumnsAre("GRANT", allowedColumns) || !ColumnsAre("DENY", columns[table].Except(allowedColumns, StringComparer.OrdinalIgnoreCase)))
+                    problems.Add($"{table}: debe tener UPDATE solo de {string.Join(", ", allowedColumns)} (esas columnas concedidas y todas las demás denegadas)");
+            }
+
             if (ColumnaDenegada.TryGetValue(table, out var deniedColumn))
             {
                 var deniedColumns = own.Where(g => g.Permission == "UPDATE" && g.State == "DENY" && g.ColumnId > 0).Select(g => g.Column).ToList();
                 if (columnGrants > 0 || deniedColumns.Count != 1 || deniedColumns[0] != deniedColumn) problems.Add($"{table}: debe tener solo el DENY de UPDATE de la columna {deniedColumn}");
             }
-            else if (!ColumnaTerminada.Contains(table) && (columnGrants > 0 || columnDenies > 0)) problems.Add($"{table}: no debe tener permisos de UPDATE por columna");
+            else if (!SoloColumnas.ContainsKey(table) && (columnGrants > 0 || columnDenies > 0)) problems.Add($"{table}: no debe tener permisos de UPDATE por columna");
         }
 
-        foreach (var name in Update.Concat(Delete).Concat(ColumnaTerminada).Concat(SoloProcedimientos))
+        foreach (var name in Update.Concat(Delete).Concat(SoloColumnas.Keys).Concat(SoloProcedimientos))
             if (!tables.Contains(name, StringComparer.OrdinalIgnoreCase)) problems.Add($"{name}: figura en la matriz pero la tabla no existe");
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
@@ -259,8 +279,8 @@ public sealed class PermisosAplicacionTests
         foreach (var (table, insert, update, delete) in effective.OrderBy(e => e.Table, StringComparer.OrdinalIgnoreCase))
         {
             var expectedInsert = SinPermisos.Contains(table) || SoloProcedimientos.Contains(table) ? 0 : 1;
-            // HAS_PERMS_BY_NAME de tabla da 1 solo con UPDATE de tabla entera; las declaraciones (solo una columna) se prueban aparte.
-            var expectedUpdate = Update.Contains(table) && !ColumnaTerminada.Contains(table) && !ColumnaDenegada.ContainsKey(table) ? 1 : 0;
+            // HAS_PERMS_BY_NAME de tabla da 1 solo con UPDATE de tabla entera; las de SoloColumnas se prueban aparte.
+            var expectedUpdate = Update.Contains(table) && !SoloColumnas.ContainsKey(table) && !ColumnaDenegada.ContainsKey(table) ? 1 : 0;
             var expectedDelete = Delete.Contains(table) ? 1 : 0;
             if (insert != expectedInsert || update != expectedUpdate || delete != expectedDelete)
                 problems.Add($"{table}: efectivo I/U/D {insert}/{update}/{delete}, esperado {expectedInsert}/{expectedUpdate}/{expectedDelete}");
@@ -310,6 +330,23 @@ public sealed class PermisosAplicacionTests
         // El peor caso (también db_datawriter): los DENY de columna ganan al UPDATE de tabla.
         Assert.Equal(230, await ErrorOfAsync("UPDATE dbo.declaraciones_acceso_clinico SET cuenta_id = cuenta_id WHERE 1 = 0"));
         Assert.Equal(230, await ErrorOfAsync("UPDATE dbo.declaraciones_historial_traslado SET caduca_en = caduca_en WHERE 1 = 0"));
+    }
+
+    /// <summary>Script 0136: del Barthel de un borrador se corrigen la fecha, el total, las respuestas y quién y cuándo; nunca de qué residente o centro es ni qué pregunta es cada fila.</summary>
+    [Theory]
+    [InlineData(RoleOnlyUser)]
+    [InlineData(ProbeUser)]
+    public async Task El_Barthel_de_un_borrador_solo_se_corrige_en_sus_columnas(string user)
+    {
+        Assert.Null(await ErrorOfAsync("""
+            UPDATE dbo.basales_borrador_barthel SET fecha_valoracion = fecha_valoracion, puntuacion_total = puntuacion_total, registrado_por_cuenta_id = registrado_por_cuenta_id,
+                   registrado_por_perfil = registrado_por_perfil, registrado_en = registrado_en WHERE 1 = 0
+            """, user));
+        Assert.Null(await ErrorOfAsync("UPDATE dbo.basales_borrador_barthel_items SET opcion_seleccionada_codigo = opcion_seleccionada_codigo, puntuacion_otorgada = puntuacion_otorgada WHERE 1 = 0", user));
+        foreach (var column in new[] { "borrador_id", "residente_id", "centro_id" })
+            Assert.Equal(230, await ErrorOfAsync($"UPDATE dbo.basales_borrador_barthel SET {column} = {column} WHERE 1 = 0", user));
+        foreach (var column in new[] { "barthel_id", "residente_id", "centro_id", "item_codigo" })
+            Assert.Equal(230, await ErrorOfAsync($"UPDATE dbo.basales_borrador_barthel_items SET {column} = {column} WHERE 1 = 0", user));
     }
 
     [Fact]
