@@ -107,7 +107,11 @@
                                     @(profileLabelLayout ?? User.Identity!.Name)
                                     @if (activeScopeLayout is not null)
                                     {
-                                        <span class="d-none d-lg-inline-block text-truncate opacity-75 centro-activo">· @centerNameLayout</span>
+                                        @* El nombre del centro ya va en la marca de la izquierda; junto al perfil solo sale si esa marca falta. *@
+                                        if (brandingLayout is null)
+                                        {
+                                            <span class="d-none d-lg-inline-block text-truncate opacity-75 centro-activo">· @centerNameLayout</span>
+                                        }
                                         <partial name="_EtiquetaServiciosDelCentro" model="ResidApp.Domain.Platform.CurrentCenterService.Services" />
                                     }
                                 </button>

@@ -153,6 +153,22 @@ public class LogoCentroPageTests(WebAppFactory factory) : IClassFixture<WebAppFa
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(logoUrl)).StatusCode);
     }
 
+    /// <summary>En una tableta, el nombre del centro se partía letra a letra: salía dos veces en la barra y se encogía para dejar sitio al menú.</summary>
+    [Fact]
+    public async Task BarraSuperior_ElNombreDelCentroSaleUnaVez_YSiNoCabeBajaElMenu()
+    {
+        var (_, nurseSubject, code) = await SeedAsync();
+        var nurse = await LoginAsync(nurseSubject);
+
+        var bar = Regex.Match(await BodyAsync(await nurse.GetAsync("/Enfermeria")), "<nav [^>]*navbar-residapp.*?</nav>", RegexOptions.Singleline).Value;
+
+        Assert.Contains(code, Brand(bar));
+        Assert.DoesNotContain("centro-activo", bar);
+        // Al abrir el menú del perfil, el ámbito sigue diciendo de qué centro es.
+        Assert.Contains($"Ámbito: Enfermería · {code}", bar);
+        Assert.Matches(@"\.navbar-residapp\s*\{[^}]*flex-wrap:\s*wrap;", await nurse.GetStringAsync("/css/site.css"));
+    }
+
     [Fact]
     public async Task Plataforma_VeLaMarcaDeResidApp_PuedeSubirElLogoAlDarDeAltaUnCentro_YSinSesionElLogoNoSeSirve()
     {
@@ -193,6 +209,7 @@ public class LogoCentroPageTests(WebAppFactory factory) : IClassFixture<WebAppFa
         // Plataforma ve siempre la marca de ResidApp, y no tiene logo que servir.
         Assert.Contains("ResidApp", Brand(created));
         Assert.Contains("/images/logo.svg", Brand(created));
+        Assert.Contains("centro-activo", created);
         Assert.DoesNotContain("Generado con ResidApp", created);
         Assert.Equal(HttpStatusCode.NotFound, (await platform.GetAsync("/CentroLogo/Ver")).StatusCode);
         using var verification = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();

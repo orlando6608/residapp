@@ -137,7 +137,12 @@
 }
 
 /* El nombre del centro (script 0068) sustituye a «ResidApp» en la marca de la esquina superior izquierda y puede ser largo: pasa a la línea
-   siguiente en vez de desbordar la pantalla. En móvil la marca ocupa el hueco que deja el botón del menú. */
+   siguiente en vez de desbordar la pantalla. En móvil la marca ocupa el hueco que deja el botón del menú. Con el menú a la vista (desde
+   768 px), si los dos no caben juntos baja el menú a una segunda línea, en vez de encoger el nombre hasta partirlo letra a letra. */
+.navbar-residapp {
+  flex-wrap: wrap;
+}
+
 .navbar-brand {
   white-space: normal;
   overflow-wrap: anywhere;
