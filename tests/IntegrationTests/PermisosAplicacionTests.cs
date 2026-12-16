@@ -29,7 +29,7 @@ public sealed class PermisosAplicacionTests
 
     // Tablas que la aplicación borra.
     private static readonly HashSet<string> Delete = Names("""
-        basales_borrador_areas basales_borrador_barthel cargos_ocupantes cargos_unidades citas_modalidades_habilitadas comunicados_horario_centro credenciales
+        basales_borrador_areas cargos_ocupantes cargos_unidades citas_modalidades_habilitadas comunicados_horario_centro credenciales
         fotos_residente fotos_residente_negativas logos_centro passkeys plazos_hitos_centro rangos_referencia_constantes
         """);
 
@@ -214,6 +214,7 @@ public sealed class PermisosAplicacionTests
     [InlineData("UPDATE dbo.eventos_auditoria SET accion_codigo = accion_codigo WHERE 1 = 0")]
     [InlineData("DELETE FROM dbo.eventos_auditoria WHERE 1 = 0")]
     [InlineData("UPDATE dbo.basales_version SET centro_id = centro_id WHERE 1 = 0")]
+    [InlineData("DELETE FROM dbo.basales_borrador_barthel WHERE 1 = 0")]
     [InlineData("DELETE FROM dbo.valoraciones_enfermeria WHERE 1 = 0")]
     [InlineData("DELETE FROM dbo.cuentas WHERE 1 = 0")]
     [InlineData("DELETE FROM dbo.residentes WHERE 1 = 0")]
