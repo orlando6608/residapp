@@ -130,6 +130,23 @@ public class ResidentBaselineApplicationServiceTests
         Assert.Null(afterCancel.Value);
     }
 
+    /// <summary>ENF-20: un borrador solo se cancela con motivo. Sin él sigue activo.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task CancelBaselineDraftAsync_WithoutReason_ReturnsInvalidInput_AndKeepsTheDraft(string reason)
+    {
+        var (seed, resident) = await SeedResidentWithEnfermeriaAsync([ResidentBaselinePermission.BaselineInitialComplete.ToCode()]);
+        var service = BuildService(seed.ExternalSubject);
+        Assert.True((await service.CreateBaselineDraftAsync(DraftCommand(seed, resident.ResidentId, BaselineReason.Alta))).Ok);
+
+        var result = await service.CancelBaselineDraftAsync(new CancelBaselineDraftCommand(seed.ProfileScopeId, seed.CenterId, resident.ResidentId, reason));
+
+        Assert.False(result.Ok);
+        Assert.Equal(ApplicationFailureCode.InvalidInput, result.Error!.Code);
+        Assert.NotNull((await service.LoadBaselineDraftAsync(new LoadBaselineDraftCommand(seed.ProfileScopeId, seed.CenterId, resident.ResidentId))).Value);
+    }
+
     [Fact]
     public async Task CreateBaselineDraftAsync_WithAuxiliarProfile_ReturnsAccessDenied()
     {

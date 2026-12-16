@@ -129,10 +129,14 @@ public class SqlBaselineRepositoryDraftTests
         await connection.ExecuteAsync("DELETE FROM dbo.basales_borrador_barthel_items WHERE residente_id = @Id AND item_codigo = 'ESCALERAS'", id);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 15), BaselineTestData.FullBarthelItems())));
+            _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 15), BaselineTestData.LowestBarthelItems())));
 
         Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
-            "SELECT COUNT(*) FROM dbo.basales_borrador_barthel WHERE residente_id = @Id AND fecha_valoracion = '2026-09-14'", id));
+            "SELECT COUNT(*) FROM dbo.basales_borrador_barthel WHERE residente_id = @Id AND fecha_valoracion = '2026-09-14' AND puntuacion_total = 100", id));
+        var stored = await connection.QueryAsync<(string, string, int)>(
+            "SELECT item_codigo, opcion_seleccionada_codigo, puntuacion_otorgada FROM dbo.basales_borrador_barthel_items WHERE residente_id = @Id", id);
+        Assert.Equal(BaselineTestData.FullBarthelItems().Where(i => i.ItemCode != BarthelItemCode.Escaleras)
+            .Select(i => (i.ItemCode.ToCode(), i.SelectedOptionCode, i.AwardedScore)).Order(), stored.Order());
     }
 
     /// <summary>0132: el borrado en cascada no abre la puerta a borrar el Barthel de un borrador que ya no está activo.</summary>
@@ -221,7 +225,7 @@ public class SqlBaselineRepositoryDraftTests
         var items = BaselineTestData.FullBarthelItems();
         if (change == "Barthel")
         {
-            items = BarthelCatalog.Options.Select(o => new BarthelItem(o.Key, o.Value[^1].OptionCode, BarthelCatalog.ScoreOf(o.Key, o.Value[^1].OptionCode))).ToList();
+            items = BaselineTestData.LowestBarthelItems();
             await _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 15), items));
         }
         else
