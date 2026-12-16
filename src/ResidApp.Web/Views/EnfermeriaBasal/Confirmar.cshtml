@@ -6,6 +6,12 @@
     ViewData["Title"] = "Confirmación y firma del basal";
     var resident = (ScopeResidentSummary)ViewBag.Resident;
     var activeScope = (ActiveProfileScopeCookieValue)ViewBag.ActiveScope;
+    // Tras una firma rechazada: lo guardado después de lo que enseñaba la confirmación desde la que se firmó.
+    // Sin aviso no se señala nada: la hora sería de otro rechazo, tras el que no se pudo abrir esta pantalla.
+    var seenUntil = long.TryParse(TempData["BasalVistoHasta"] as string, out var ticks) && TempData["Error"] is not null ? ticks : long.MaxValue;
+    var changedAreas = Model.Areas.Where(a => a.RecordedAt.Ticks > seenUntil).Select(a => a.AreaCode).Order().ToList();
+    var barthelChanged = Model.Barthel.RecordedAt?.Ticks > seenUntil;
+    var lastSaved = Model.Areas.Select(a => a.RecordedAt.Ticks).Append(Model.Barthel.RecordedAt?.Ticks ?? 0).Max();
 }
 
 <nav aria-label="breadcrumb">
@@ -22,7 +28,23 @@
 
 @if (TempData["Error"] is string error)
 {
-    <div class="alert alert-danger" role="alert">@error</div>
+    <div class="alert alert-danger" role="alert">
+        @error
+        @if (changedAreas.Count > 0 || barthelChanged)
+        {
+            <p class="mt-2 mb-0">Ha cambiado:</p>
+            <ul class="mb-0">
+                @foreach (var area in changedAreas)
+                {
+                    <li class="py-1"><a class="alert-link" href="#@BaselineAreaDisplay.Icon(area)">@BaselineAreaDisplay.Label(area)</a></li>
+                }
+                @if (barthelChanged)
+                {
+                    <li class="py-1"><a class="alert-link" href="#barthel">Índice de Barthel</a></li>
+                }
+            </ul>
+        }
+    </div>
 }
 
 <div class="card mb-3">
@@ -38,9 +60,15 @@
     @foreach (var area in Model.Areas.OrderBy(a => a.AreaCode))
     {
         <div class="col-12 col-md-6">
-            <div class="card h-100">
+            <div class="card h-100" id="@BaselineAreaDisplay.Icon(area.AreaCode)" tabindex="-1">
                 <div class="card-body">
-                    <h3 class="h6 card-title d-flex align-items-center gap-2"><partial name="_Icono" model="BaselineAreaDisplay.Icon(area.AreaCode)" />@BaselineAreaDisplay.Label(area.AreaCode)</h3>
+                    <h3 class="h6 card-title d-flex align-items-center gap-2">
+                        <partial name="_Icono" model="BaselineAreaDisplay.Icon(area.AreaCode)" />@BaselineAreaDisplay.Label(area.AreaCode)
+                        @if (changedAreas.Contains(area.AreaCode))
+                        {
+                            <span class="badge text-bg-warning">Ha cambiado</span>
+                        }
+                    </h3>
                     <ul class="mb-0">
                         @foreach (var value in BaselineAreaDisplay.Summarize(area.Answer))
                         {
@@ -57,9 +85,15 @@
     }
 </div>
 
-<div class="card mb-3">
+<div class="card mb-3" id="barthel" tabindex="-1">
     <div class="card-body">
-        <h2 class="h5 card-title d-flex align-items-center gap-2"><partial name="_Icono" model='"barthel"' />Índice de Barthel</h2>
+        <h2 class="h5 card-title d-flex align-items-center gap-2">
+            <partial name="_Icono" model='"barthel"' />Índice de Barthel
+            @if (barthelChanged)
+            {
+                <span class="badge text-bg-warning">Ha cambiado</span>
+            }
+        </h2>
         <p class="mb-0"><strong>@Model.Barthel.TotalScore / 100</strong> (@Model.Barthel.AssessmentDate?.ToString("dd/MM/yyyy"))</p>
     </div>
 </div>
@@ -75,6 +109,7 @@
     <input type="hidden" name="ResidenteId" value="@resident.ResidentId.Value" />
     <input type="hidden" name="BorradorId" value="@Model.Id.Value" />
     <input type="hidden" name="RevisionBorradorEsperada" value="@Model.DraftRevision" />
+    <input type="hidden" name="VistoHasta" value="@lastSaved" />
     <input type="hidden" name="OperacionId" value="@Guid.NewGuid()" />
     <div class="d-grid d-md-flex justify-content-md-end">
         <button type="submit" class="btn btn-success btn-lg">Firmar estado basal</button>
