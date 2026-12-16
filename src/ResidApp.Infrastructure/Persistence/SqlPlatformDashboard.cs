@@ -21,10 +21,10 @@ public sealed class SqlPlatformDashboard(SqlConnectionFactory connections) : IPl
     /// <summary>La cuenta puede entrar: tiene contraseña y, si no es solo de familia, también el código del móvil (como exige AccesoController).
     /// De «credenciales» no se mira nada más.</summary>
     private static string CanEnter(string account) => $"""
-        EXISTS (SELECT 1 FROM dbo.credenciales credential
+        EXISTS (SELECT 1 FROM dbo.credenciales credential WITH (FORCESEEK)
                  WHERE credential.cuenta_id = {account} AND credential.hash_contrasena IS NOT NULL
                    AND (credential.segundo_factor_activo = 1
-                        OR NOT EXISTS (SELECT 1 FROM dbo.ambitos_perfil staffed
+                        OR NOT EXISTS (SELECT 1 FROM dbo.ambitos_perfil staffed WITH (FORCESEEK)
                                         WHERE staffed.cuenta_id = {account} AND staffed.estado = 'ACTIVE' AND staffed.perfil_codigo <> 'FAMILIAR')))
         """;
 
@@ -33,25 +33,26 @@ public sealed class SqlPlatformDashboard(SqlConnectionFactory connections) : IPl
         using var connection = await connections.OpenAsync(ct);
         await SqlPlatformCenterRepository.EnsureOperatorAsync(connection, null, access, ct);
         using var results = await connection.QueryMultipleAsync(new CommandDefinition($"""
+            -- FORCESEEK (también en CanEnter): con un plan calculado cuando había pocos centros, recorría las tablas enteras por cada centro (23 s con 200 centros).
             SELECT center.id AS CenterId, center.nombre_visible AS Name,
                    CAST(CASE WHEN center.estado = 'ACTIVE' THEN 1 ELSE 0 END AS BIT) AS Active,
                    center.creado_en AS CreatedAt, {CenterServiceCodes.ListSql} AS ServiceTypeCode,
                    CAST(CASE WHEN EXISTS (
-                            SELECT 1 FROM dbo.ambitos_perfil profile
-                              JOIN dbo.cuentas account ON account.id = profile.cuenta_id AND account.estado = 'ACTIVE'
+                            SELECT 1 FROM dbo.ambitos_perfil profile WITH (FORCESEEK)
+                              JOIN dbo.cuentas account WITH (FORCESEEK) ON account.id = profile.cuenta_id AND account.estado = 'ACTIVE'
                              WHERE profile.centro_id = center.id AND profile.perfil_codigo = 'ADMINISTRACION'
                                AND profile.estado = 'ACTIVE' AND profile.revocado_en IS NULL AND {CanEnter("account.id")})
                         THEN 1 ELSE 0 END AS BIT) AS AdministrationCanEnter,
                    -- Todas sus Administraciones trabajan además en otro centro: se les devuelve el acceso desde «Cuentas de varios centros», no desde la ficha.
                    CAST(CASE WHEN EXISTS (
-                            SELECT 1 FROM dbo.ambitos_perfil profile
+                            SELECT 1 FROM dbo.ambitos_perfil profile WITH (FORCESEEK)
                              WHERE profile.centro_id = center.id AND profile.perfil_codigo = 'ADMINISTRACION'
                                AND profile.estado = 'ACTIVE' AND profile.revocado_en IS NULL)
                          AND NOT EXISTS (
-                            SELECT 1 FROM dbo.ambitos_perfil profile
+                            SELECT 1 FROM dbo.ambitos_perfil profile WITH (FORCESEEK)
                              WHERE profile.centro_id = center.id AND profile.perfil_codigo = 'ADMINISTRACION'
                                AND profile.estado = 'ACTIVE' AND profile.revocado_en IS NULL
-                               AND NOT EXISTS (SELECT 1 FROM dbo.ambitos_perfil other
+                               AND NOT EXISTS (SELECT 1 FROM dbo.ambitos_perfil other WITH (FORCESEEK)
                                                 WHERE other.cuenta_id = profile.cuenta_id AND other.centro_id <> center.id AND other.estado = 'ACTIVE'))
                         THEN 1 ELSE 0 END AS BIT) AS AdministrationOnlyShared
               FROM dbo.centros center

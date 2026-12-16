@@ -28,8 +28,15 @@ public sealed class SqlAdministrationDashboard(SqlConnectionFactory connections)
     {
         using var connection = await OpenAsync(access, ct);
         var units = await connection.QueryAsync<DashboardUnit>(new CommandDefinition($"""
-            WITH scoped AS ({SqlAdministracionResidentDirectory.ScopedResidentsSelect}),
-            units AS (
+            -- Los residentes de hoy, en un paso aparte: dentro de la consulta, la regla del ámbito se repetía por cada cifra y prepararla (no ejecutarla) tardaba segundos.
+            DECLARE @current_location TABLE (ResidentId UNIQUEIDENTIFIER NOT NULL PRIMARY KEY, UnitId UNIQUEIDENTIFIER NOT NULL, PlaceId UNIQUEIDENTIFIER NULL);
+            INSERT INTO @current_location (ResidentId, UnitId, PlaceId)
+            SELECT scoped.ResidentId, scoped.UnitId, location.plaza_id
+              FROM ({SqlAdministracionResidentDirectory.ScopedResidentsSelect}) scoped
+              JOIN dbo.intervalos_ubicacion_residente location ON location.residente_id = scoped.ResidentId
+                   AND location.centro_id = @CenterId AND location.vigente_hasta IS NULL;
+
+            WITH units AS (
                 SELECT unit.id AS UnitId, unit.nombre_visible AS UnitName, building.nombre_visible AS BuildingName,
                        CAST(CASE WHEN unit.estado = 'ACTIVE' THEN 1 ELSE 0 END AS BIT) AS Active,
                        CAST(CASE WHEN unit.tipo_de_servicio = N'RESIDENCIA' THEN 1 ELSE 0 END AS BIT) AS Residence
@@ -43,11 +50,6 @@ public sealed class SqlAdministrationDashboard(SqlConnectionFactory connections)
                   JOIN dbo.habitaciones room ON room.id = place.habitacion_id AND room.centro_id = place.centro_id AND room.estado = 'ACTIVE'
                   JOIN dbo.unidades unit ON unit.id = place.unidad_id AND unit.centro_id = place.centro_id AND unit.estado = 'ACTIVE'
                  WHERE place.centro_id = @CenterId AND place.estado = 'ACTIVE'),
-            current_location AS (
-                SELECT scoped.UnitId, location.plaza_id AS PlaceId
-                  FROM scoped
-                  JOIN dbo.intervalos_ubicacion_residente location ON location.residente_id = scoped.ResidentId
-                       AND location.centro_id = @CenterId AND location.vigente_hasta IS NULL),
             past_location AS (
                 SELECT location.unidad_id AS UnitId, location.plaza_id AS PlaceId
                   FROM dbo.intervalos_ubicacion_residente location
@@ -55,9 +57,9 @@ public sealed class SqlAdministrationDashboard(SqlConnectionFactory connections)
                    AND (location.vigente_hasta IS NULL OR location.vigente_hasta >= @Before)
                    AND {ResidentAllowed("location.residente_id")})
             SELECT units.UnitId, units.UnitName, units.BuildingName,
-                   (SELECT COUNT(*) FROM current_location here WHERE here.UnitId = units.UnitId) AS Residents,
+                   (SELECT COUNT(*) FROM @current_location here WHERE here.UnitId = units.UnitId) AS Residents,
                    (SELECT COUNT(*) FROM active_places place WHERE place.UnitId = units.UnitId) AS Places,
-                   (SELECT COUNT(*) FROM current_location here JOIN active_places place ON place.PlaceId = here.PlaceId
+                   (SELECT COUNT(*) FROM @current_location here JOIN active_places place ON place.PlaceId = here.PlaceId
                      WHERE here.UnitId = units.UnitId) AS Occupied,
                    (SELECT COUNT(*) FROM past_location past WHERE past.UnitId = units.UnitId) AS ResidentsBefore,
                    (SELECT COUNT(*) FROM past_location past JOIN active_places place ON place.PlaceId = past.PlaceId
