@@ -242,8 +242,11 @@ Repite estos pasos antes de dar un bloque por cerrado:
   usan la vista, por la cadena de propiedad.
 - **Toda base de pruebas lleva `READ_COMMITTED_SNAPSHOT` encendido, como Azure (2026-12-16).** La CI, `tools/recrear-bd-pruebas.ps1` y las bases locales ya lo tienen; una base temporal hecha a mano lo necesita
   también (`ALTER DATABASE ... SET READ_COMMITTED_SNAPSHOT ON`). Apagado, la concurrencia falla distinto: una regla de disparador sin bloqueo previo acaba en error 1205 y en Azure deja pasar los dos cambios, y leer una
-  lista mientras otro escribe da interbloqueos que en Azure no existen. Encendido, una lectura normal no espera a una fila bloqueada: una prueba que necesite que espere la hace con `REPEATABLE READ`
-  (`CitasExternasFamiliaEncargosTests.WaitingForLocksAsync`) y comprueba antes que, sin el bloqueo, esa misma lectura funciona.
+  lista mientras otro escribe da interbloqueos que en Azure no existen. Encendido, una lectura normal no espera a una fila bloqueada: una prueba que necesite que espere lo pide solo para la tabla de esa fila,
+  con `WITH (READCOMMITTEDLOCK, FORCESEEK)` (`CitasExternasFamiliaEncargosTests.WaitingForArrangementLocks`), y comprueba antes que, sin el bloqueo, esa misma lectura funciona.
+  **No envuelvas la lectura entera en una transacción `REPEATABLE READ`:** retiene todo lo que lee y, en una base recién creada, recorre tablas enteras; así chocaba con quien anonimizaba a un familiar
+  de otro centro. **Ni provoques el fallo con un `CommandTimeout` corto:** en el arranque de la suite, preparar una consulta larga tarda hasta 2 s sin que nada la bloquee, y un interbloqueo sale como tiempo agotado
+  porque SQL Server los busca cada 5 s. `SET LOCK_TIMEOUT` cuenta solo la espera por bloqueos y da el error 1222, que la prueba puede exigir.
   **Se enciende después de aplicar los scripts, no al crear la base:** encendido antes, cambian los números internos de las restricciones y, si un dato incumple dos, SQL Server nombra la otra
   (`RegresoEsquemaTests.Cada_funcion_tiene_su_interruptor_…` espera `CK_rfc_funcion` y salía `CK_rfc_confirmaciones`; comprobado con seis bases nuevas).
 - **`HOLDLOCK` sobre una tabla casi vacía interbloquea a personas distintas, también en Azure (script `0118`, 2026-11-25).** Leer «la última versión» con

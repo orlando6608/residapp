@@ -65,9 +65,6 @@ usuario cuando encajen:
   primeros minutos; solas pasan. Causa más probable, medida sin ver el fallo en directo: SQL Server prepara a la vez todas las consultas grandes y se forma cola (`RESOURCE_SEMAPHORE_QUERY_COMPILE`); en una pasada dedicó 467 s a
   prepararlas y 240 s a ejecutarlas. La más cara, `SqlAdministrationDashboard.ReadOccupancyAsync`, ya se prepara en dos pasos: 21 MB en lugar de 45 y un 35 % menos de procesador. Quedan otras, sobre todo las de `SqlChangeInboxDirectory`
   (`FindAsync`, `ListClosedEventsAsync`). Sin medir en Azure.
-- **Prueba intermitente de quién se encarga de una cita externa (2026-12-16):** `CitasExternasFamiliaEncargosTests.SiNoSePuedeLeerQuienSeEncarga_LaLecturaFalla_YNoDiceQueNoSeEncargaNadie` falló una vez en la suite completa en
-  local, con base recién creada. No se guardó el mensaje; causa casi segura, un interbloqueo (error 1205) registrado en ese momento: desde el PR #651 la prueba lee con `REPEATABLE READ` (`WaitingForLocksAsync`), retuvo una fila de
-  `ambitos_perfil` y esperó una de `familiares_autorizaciones_cambios`, mientras otra prueba revocaba un perfil y las tenía al revés. Sola pasa (5 de 5) y la suite completa siguiente salió limpia. Sin corregir.
 - **Prueba intermitente de la auditoría por centro (2026-12-15):** `RlsCentroTests.La_auditoria_solo_se_ve_la_del_centro_del_ambito` falló una vez en local con un interbloqueo (error 1205): su recuento recorre
   `eventos_auditoria` entera (busca por `accion_codigo`, sin índice) mientras otra prueba escribía en ella. Sola pasa (3 de 3). Es una consulta solo de la prueba.
 - **Prueba intermitente del panel de Administración (2026-12-16):** `AdministracionPanelTests.LoPasado_CuentaAQuienEstabaEntonces_TambienEnUnaUnidadHoyInactiva_YUnTrasladoNoEsAltaNiBaja` falló una vez sin guardar el mensaje; repetida
