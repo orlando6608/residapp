@@ -69,6 +69,11 @@ usuario cuando encajen:
   configuración local, 13 lecturas canceladas en 265 altas; con `READ_COMMITTED_SNAPSHOT`, que es como está Azure dev, ninguna en 286 (y ningún interbloqueo en el registro de Azure dev del último mes).
   **Propuesta, sin decidir:** activar esa opción en la base de la CI y en las locales, para que las pruebas se parezcan a Azure, en lugar de cambiar la lista. Antes hay que pasar la suite así: se romperán las pruebas que
   esperan a una fila bloqueada. Si no compensa, la alternativa es que la lectura vaya tabla a tabla.
+- **Prueba intermitente: el alta de un centro y una inserción masiva de auditoría se interbloquean (2026-12-15):** tumbó el primer intento del CI/CD de `main` tras el PR #644 (ejecución 49657422023) y dejó ese cambio sin
+  desplegar. Falló `AsistenciaPaginasTests.Si_la_pantalla_pedida_no_se_puede_leer_se_vuelve_al_dia_diciendo_cual` al crear su centro (`SqlPlatformCenterRepository.CreateCenterAsync`, error 1205), 1 de 1063 funcionales.
+  Según el registro de SQL Server, el alta tenía bloqueada una fila de `centros` y esperaba una página de `eventos_auditoria`; `AdministracionAuditoriaTests.ConMasDeQuinientosEventos_…`, que inserta 501 registros de
+  golpe, tenía esa página y esperaba la fila. No es el caso de la lista de centros: aquí chocan dos escrituras, así que `READ_COMMITTED_SNAPSHOT` podría no evitarlo (sin probar). La inserción masiva es solo de la prueba.
+  Sin reproducir ni corregir. Por examinar: por qué la inserción espera la fila de `centros` de otro centro (hipótesis: la comprobación de la clave ajena) y si basta con cambiar la preparación de esa prueba.
 - **Prueba intermitente de la auditoría por centro (2026-12-15):** `RlsCentroTests.La_auditoria_solo_se_ve_la_del_centro_del_ambito` falló una vez en local con un interbloqueo (error 1205): su recuento recorre
   `eventos_auditoria` entera (busca por `accion_codigo`, sin índice) mientras otra prueba escribía en ella. Sola pasa (3 de 3). Es una consulta solo de la prueba.
 - **Prueba intermitente de ubicación pendiente (2026-12-10):** `TipoServicioCentroTests.Un_residente_sin_habitacion_solo_tiene_la_ubicacion_pendiente_en_una_residencia` falló una vez con un interbloqueo (error 1205) en la suite completa con base recién creada; la clase entera pasa al repetirla (52 de 52). No se examinó la causa.
