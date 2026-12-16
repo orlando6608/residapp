@@ -690,10 +690,12 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
             EnumCode.ParseCode<InformationSourceCode>(draft.CommonInformationSourceCode!), draft.CommonInformationSourceOtherText,
             DateOnly.FromDateTime(draft.CommonInformationDate!.Value), new DateTimeOffset(draft.CreatedAt, TimeSpan.Zero),
             areas.Select(a => new BaselineDraftAreaDetail(
-                EnumCode.ParseCode<BaselineArea>(a.AreaCode), BaselineAreaAnswerReader.Parse(EnumCode.ParseCode<BaselineArea>(a.AreaCode), a.AnswerPayload), a.Observation)).ToList(),
+                EnumCode.ParseCode<BaselineArea>(a.AreaCode), BaselineAreaAnswerReader.Parse(EnumCode.ParseCode<BaselineArea>(a.AreaCode), a.AnswerPayload), a.Observation,
+                new DateTimeOffset(a.RecordedAt, TimeSpan.Zero))).ToList(),
             new BaselineDraftBarthelDetail(
                 barthel?.AssessmentDate is { } assessmentDate ? DateOnly.FromDateTime(assessmentDate) : null, barthel?.TotalScore,
-                barthelItems.Select(i => new BarthelItem(EnumCode.ParseCode<BarthelItemCode>(i.ItemCode), i.SelectedOptionCode, i.AwardedScore)).ToList()));
+                barthelItems.Select(i => new BarthelItem(EnumCode.ParseCode<BarthelItemCode>(i.ItemCode), i.SelectedOptionCode, i.AwardedScore)).ToList(),
+                barthel is null ? null : new DateTimeOffset(barthel.RecordedAt, TimeSpan.Zero)));
     }
 
     /// <summary>ENF-20: guarda (crea o reemplaza) la respuesta de una de las nueve áreas. Upsert por

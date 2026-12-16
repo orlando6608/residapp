@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using ResidApp.Application.Authorization;
 using ResidApp.Application.Errors;
@@ -39,6 +40,7 @@ public sealed class BaselineController(
         if (!result.Ok)
         {
             TempData["Error"] = result.Error!.Message;
+            TempData["BasalVistoHasta"] = form.VistoHasta?.ToString(CultureInfo.InvariantCulture);
             return RedirectToAction("Confirmar", "EnfermeriaBasal", new { residenteId = form.ResidenteId });
         }
 

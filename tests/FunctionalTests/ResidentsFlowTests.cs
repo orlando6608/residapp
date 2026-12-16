@@ -446,8 +446,8 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             Assert.Contains("Índice de Barthel guardado.", WebUtility.HtmlDecode(await (await nurse.PostAsync("/EnfermeriaBasal/Barthel", new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync()));
         }
 
-        async Task<string> SignFromAsync(string confirmation) => WebUtility.HtmlDecode(await (await nurse.PostAsync("/Baseline/Sign", new FormUrlEncodedContent(
-            new[] { "__RequestVerificationToken", "AmbitoPerfilId", "CentroId", "ResidenteId", "BorradorId", "RevisionBorradorEsperada", "OperacionId" }
+        async Task<string> SignFromAsync(string confirmation, params string[] more) => WebUtility.HtmlDecode(await (await nurse.PostAsync("/Baseline/Sign", new FormUrlEncodedContent(
+            new[] { "__RequestVerificationToken", "AmbitoPerfilId", "CentroId", "ResidenteId", "BorradorId", "RevisionBorradorEsperada", "OperacionId" }.Concat(more)
                 .ToDictionary(name => name, name => ExtractValue(confirmation, name))))).Content.ReadAsStringAsync());
         Task<int> SignedAsync() => connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.basales_version WHERE residente_id = @residentId", new { residentId });
 
@@ -461,8 +461,34 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Equal(0, await SignedAsync());
         Assert.Contains("El borrador ha cambiado desde que abriste esta pantalla, así que no se ha firmado. Revísalo aquí y vuelve a firmarlo.", afterOldTab);
         Assert.Contains("90 / 100", afterOldTab);
+        // Una confirmación abierta antes de que llevara «VistoHasta»: se rechaza igual, sin decir qué ha cambiado.
+        Assert.DoesNotContain("Ha cambiado", afterOldTab);
 
-        await SignFromAsync(afterOldTab);
+        // Qué bloques nombra el aviso (por su enlace) y cuántas tarjetas llevan la etiqueta.
+        static (string Links, int Badges) Changed(string html) => (
+            string.Join(" ", Regex.Matches(html, "<a class=\"alert-link\" href=\"(#[a-z-]+)\">").Select(m => m.Groups[1].Value)),
+            Regex.Matches(html, ">Ha cambiado</span>").Count);
+        var seen = await nurse.GetStringAsync($"/EnfermeriaBasal/Confirmar?residenteId={residentId}");
+        Assert.Equal(("", 0), Changed(seen));
+        var (mobility, mobilityAnswer) = ResidApp.IntegrationTests.TestSupport.BaselineTestData.NineAreas()[0];
+        await new SqlBaselineRepository(connections).SaveAreaAsync(new SaveBaselineDraftAreaInput(owner, mobility, mobilityAnswer, "Corregida en otra pestaña"));
+        await SaveBarthelAsync("INDEPENDIENTE");
+
+        var twoChanges = await SignFromAsync(seen, "VistoHasta");
+        await SaveBarthelAsync("DEPENDIENTE");
+        var oneChange = await SignFromAsync(twoChanges, "VistoHasta");
+
+        Assert.Equal(("#area-movilidad #barthel", 2), Changed(twoChanges));
+        Assert.Equal(("#barthel", 1), Changed(oneChange));
+        Assert.All(new[] { "area-movilidad", "barthel" }, id => Assert.Contains($"id=\"{id}\"", oneChange));
+        Assert.Equal(0, await SignedAsync());
+
+        // Si tras el rechazo la confirmación no llega a abrirse (aquí, porque ese residente no tiene borrador), la siguiente que se abra no señala nada.
+        var withoutDraft = await CreateResidentAsync(admin, seed, "Residente Sin Borrador");
+        Assert.Contains("No tienes un borrador activo para este residente.", await SignFromAsync(seen.Replace(residentId, withoutDraft), "VistoHasta"));
+        Assert.Equal(("", 0), Changed(await nurse.GetStringAsync($"/EnfermeriaBasal/Confirmar?residenteId={residentId}")));
+
+        await SignFromAsync(oneChange, "VistoHasta");
 
         Assert.Equal(1, await SignedAsync());
         Assert.Equal(90, await connection.ExecuteScalarAsync<int>("SELECT puntuacion_total FROM dbo.basales_version_barthel WHERE residente_id = @residentId", new { residentId }));
