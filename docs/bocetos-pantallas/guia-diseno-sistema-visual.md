@@ -73,7 +73,7 @@ En oscuro, los textos y los botones de contorno de color (`text-danger`, `btn-ou
 
 ### B. El Panel Principal (Dashboard del Personal de Planta)
 Pensado para pantallas táctiles de tablets y smartphones (Auxiliares y Enfermería en movimiento).
-* **Cabecera (Navbar):** Fondo azul oscuro (`--color-primary-dark`; en modo oscuro, `--color-navbar-bg`) con el icono de la app y el nombre **ResidApp** visible (con sesión de un centro, el logo y el nombre del centro; véase la sección 4). A la derecha lleva el enlace **«Mi panel»** al inicio del perfil activo, el selector de tema y un **menú de usuario** cuyo botón muestra el **Perfil Activo** y, al abrirlo, la identidad, «Cambiar ámbito», «Cambiar de identidad» y «Salir».
+* **Cabecera (Navbar):** Fondo azul oscuro (`--color-primary-dark`; en modo oscuro, `--color-navbar-bg`) con el icono de la app y el nombre **ResidApp** visible (con sesión de un centro, el logo y el nombre del centro; véase la sección 4). A la derecha lleva el enlace **«Mi panel»** al inicio del perfil activo, el selector de tema y un **menú de usuario** cuyo botón muestra el **Perfil Activo** y, al abrirlo, la identidad, «Cambiar ámbito», «Cambiar de identidad» y «Salir». El nombre del centro sale una sola vez, en la marca, y no se encoge para hacer sitio: si no cabe junto al menú (tabletas, nombres largos), el menú baja a una segunda línea.
 * **Cuerpo:** Fondo gris claro (`--color-bg-main`). Los residentes no se listarán en tablas densas de escritorio; se presentarán en **tarjetas móviles responsivas** (`.card`). Una tarjeta que lleva a una sola pantalla es pulsable entera (`stretched-link` en el enlace del nombre), sin botón a todo el ancho.
 * **Tarjetas de Residentes:**
   * Nombre en texto oscuro destacado (`--color-text-dark`).
