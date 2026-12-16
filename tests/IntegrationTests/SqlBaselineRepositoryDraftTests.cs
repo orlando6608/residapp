@@ -181,7 +181,7 @@ public class SqlBaselineRepositoryDraftTests
         await _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 14), BaselineTestData.FullBarthelItems()));
 
         var signed = await _repository.SignDraftAsync(new SignBaselineDraftInput(
-            seed.AccountId, SystemProfile.Enfermeria, seed.CenterId, seed.UnitId, resident.ResidentId, created.DraftId, created.DraftRevision, Guid.NewGuid()));
+            seed.AccountId, SystemProfile.Enfermeria, seed.CenterId, seed.UnitId, resident.ResidentId, created.DraftId, (await _repository.LoadOwnedDraftAsync(owner))!.DraftRevision, Guid.NewGuid()));
         Assert.Equal(1, signed.VersionNumber);
 
         var current = await _repository.ReadCurrentSummaryAsync(new ReadCurrentBaselineSummaryInput(seed.CenterId, resident.ResidentId));
@@ -200,6 +200,56 @@ public class SqlBaselineRepositoryDraftTests
             directionSeed, seed.CenterId, seed.UnitId, resident.ResidentId, ClinicalResourceType.BaselineCurrent, Guid.NewGuid()));
         Assert.Single(headers);
         Assert.Equal(1, headers[0].VersionNumber);
+    }
+
+    /// <summary>Se firma lo que se vio al abrir la confirmación: si el borrador cambió después (en otra pestaña), se rechaza. Al volver a confirmarlo, lo firmado es la última corrección entera.</summary>
+    [Theory]
+    [InlineData("Barthel")]
+    [InlineData("Area")]
+    public async Task SignDraftAsync_WhenTheDraftChangedAfterOpeningTheConfirmation_IsRejected_AndThenSignsTheLastCorrection(string change)
+    {
+        var (seed, resident) = await SeedResidentAsync();
+        await _repository.CreateDraftAsync(CreateInput(seed, resident.ResidentId, BaselineReason.Alta, Guid.NewGuid()));
+        var owner = Owner(seed, resident.ResidentId);
+        foreach (var (area, answer) in BaselineTestData.NineAreas())
+        {
+            await _repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(owner, area, answer, null));
+        }
+        await _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 14), BaselineTestData.FullBarthelItems()));
+        var seen = (await _repository.LoadOwnedDraftAsync(owner))!;
+
+        var items = BaselineTestData.FullBarthelItems();
+        if (change == "Barthel")
+        {
+            items = BarthelCatalog.Options.Select(o => new BarthelItem(o.Key, o.Value[^1].OptionCode, BarthelCatalog.ScoreOf(o.Key, o.Value[^1].OptionCode))).ToList();
+            await _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 15), items));
+        }
+        else
+        {
+            var (area, answer) = BaselineTestData.NineAreas()[0];
+            await _repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(owner, area, answer, "Corregida después"));
+        }
+
+        Task<SignBaselineDraftResult> SignAsync(int revision) => _repository.SignDraftAsync(new SignBaselineDraftInput(
+            seed.AccountId, SystemProfile.Enfermeria, seed.CenterId, seed.UnitId, resident.ResidentId, seen.Id, revision, Guid.NewGuid()));
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        var id = new { Id = resident.ResidentId.Value };
+
+        var rejected = await Assert.ThrowsAsync<DomainValidationException>(() => SignAsync(seen.DraftRevision));
+
+        Assert.Equal("BASELINE_DRAFT_REVISION_CONFLICT", rejected.Code);
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.basales_version WHERE residente_id = @Id", id));
+
+        await SignAsync((await _repository.LoadOwnedDraftAsync(owner))!.DraftRevision);
+
+        var (date, total) = await connection.QuerySingleAsync<(DateTime, int)>(
+            "SELECT fecha_valoracion, puntuacion_total FROM dbo.basales_version_barthel WHERE residente_id = @Id", id);
+        Assert.Equal((change == "Barthel" ? new DateTime(2026, 9, 15) : new DateTime(2026, 9, 14), items.Sum(i => i.AwardedScore)), (date, total));
+        var signedItems = await connection.QueryAsync<(string Item, string Option, int Score)>(
+            "SELECT item_codigo, opcion_seleccionada_codigo, puntuacion_otorgada FROM dbo.basales_version_barthel_items WHERE residente_id = @Id", id);
+        Assert.Equal(items.Select(i => (i.ItemCode.ToCode(), i.SelectedOptionCode, i.AwardedScore)).Order(), signedItems.Order());
+        Assert.Equal(change == "Area" ? 1 : 0, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.basales_version_areas WHERE residente_id = @Id AND observacion = 'Corregida después'", id));
     }
 
     private static CreateBaselineDraftInput CreateInput(SeededProfile seed, ResidentId residentId, BaselineReason reason, Guid operationId) =>

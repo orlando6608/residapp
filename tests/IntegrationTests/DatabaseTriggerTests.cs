@@ -222,7 +222,7 @@ public class DatabaseTriggerTests
         await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 28), BaselineTestData.FullBarthelItems()));
         await repository.SignDraftAsync(new SignBaselineDraftInput(
             enfermeria.AccountId, SystemProfile.Enfermeria, enfermeria.CenterId, enfermeria.UnitId, residentId,
-            created.DraftId, created.DraftRevision, Guid.NewGuid()));
+            created.DraftId, (await repository.LoadOwnedDraftAsync(owner))!.DraftRevision, Guid.NewGuid()));
         return created.DraftId;
     }
 

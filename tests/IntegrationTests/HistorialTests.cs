@@ -521,7 +521,7 @@ public class HistorialTests
         }
         await _baselines.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 14), BaselineTestData.FullBarthelItems()));
         await _baselines.SignDraftAsync(new SignBaselineDraftInput(
-            seed.AccountId, SystemProfile.Enfermeria, seed.CenterId, seed.UnitId, residentId, created.DraftId, created.DraftRevision, Guid.NewGuid()));
+            seed.AccountId, SystemProfile.Enfermeria, seed.CenterId, seed.UnitId, residentId, created.DraftId, (await _baselines.LoadOwnedDraftAsync(owner))!.DraftRevision, Guid.NewGuid()));
     }
 
     private static async Task<Guid> RegisterAsync(SeededProfile enfermera, ResidentId residentId, string observation) =>

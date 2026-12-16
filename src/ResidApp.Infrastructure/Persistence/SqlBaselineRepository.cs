@@ -41,6 +41,11 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
 
             var draft = await LoadAuthorizedDraftAsync(connection, transaction, input, ct)
                 ?? throw new DomainValidationException("BASELINE_SIGN_NOT_AUTHORIZED");
+            if (draft.DraftRevision != input.ExpectedDraftRevision)
+            {
+                // Cambió después de abrir la confirmación: no se firma lo que no se ha visto.
+                throw new DomainValidationException("BASELINE_DRAFT_REVISION_CONFLICT");
+            }
 
             var areas = await LoadAreasAsync(connection, transaction, draft.Id, ct);
             AssertAllAreasComplete(areas);
@@ -724,6 +729,7 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                 OccurredAt = DateTimeOffset.UtcNow,
             }, transaction, cancellationToken: ct));
 
+            await AdvanceDraftRevisionAsync(connection, transaction, draft.Id, input.Owner, ct);
             transaction.Commit();
         }
         catch
@@ -805,12 +811,33 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                 }
             }
 
+            await AdvanceDraftRevisionAsync(connection, transaction, draft.Id, input.Owner, ct);
             transaction.Commit();
         }
         catch
         {
             transaction.Rollback();
             throw;
+        }
+    }
+
+    /// <summary>Cada guardado sube la revisión del borrador, para que la firma rechace una confirmación abierta antes. Va lo último de la transacción: los disparadores de las áreas y del Barthel leen el
+    /// borrador, y con su fila ya bloqueada dos guardados de residentes distintos podrían esperarse entre sí.</summary>
+    private static async Task AdvanceDraftRevisionAsync(
+        IDbConnection connection, IDbTransaction transaction, Guid draftId, OwnedActiveDraftInput owner, CancellationToken ct)
+    {
+        var updated = await connection.ExecuteAsync(new CommandDefinition("""
+            UPDATE draft
+               SET revision_borrador = revision_borrador + 1, actualizado_por_cuenta_id = @AccountId, actualizado_por_perfil = @ActiveProfile, actualizado_en = @OccurredAt
+              FROM dbo.basales_borrador draft WITH (FORCESEEK)
+             WHERE id = @DraftId AND estado = 'ACTIVE'
+            """, new
+        {
+            DraftId = draftId, AccountId = owner.AccountId.Value, ActiveProfile = owner.ActiveProfile.ToCode(), OccurredAt = DateTimeOffset.UtcNow,
+        }, transaction, cancellationToken: ct));
+        if (updated != 1)
+        {
+            throw new DomainValidationException("BASELINE_DRAFT_NOT_AUTHORIZED");
         }
     }
 
@@ -930,7 +957,7 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
               JOIN dbo.cuentas a ON a.id = @AccountId AND a.estado = 'ACTIVE'
              WHERE d.id = @DraftId AND d.centro_id = @CenterId AND d.residente_id = @ResidentId
                AND d.creado_en_unidad_id = @UnitId AND li.unidad_id = @UnitId
-               AND d.estado = 'ACTIVE' AND d.revision_borrador = @ExpectedDraftRevision
+               AND d.estado = 'ACTIVE'
                AND d.creado_por_cuenta_id = @AccountId AND d.creado_por_perfil = @ActiveProfile
                AND r.estado = 'ACTIVE'
                AND d.motivo_codigo IS NOT NULL AND d.fuente_informacion_comun_codigo IS NOT NULL AND d.fecha_informacion_comun IS NOT NULL
@@ -945,7 +972,7 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
         {
             AccountId = input.AccountId.Value, DraftId = input.DraftId.Value, CenterId = input.CenterId.Value,
             ResidentId = input.ResidentId.Value, UnitId = input.UnitId.Value,
-            input.ExpectedDraftRevision, ActiveProfile = input.ActiveProfile.ToCode(),
+            ActiveProfile = input.ActiveProfile.ToCode(),
         }, transaction, cancellationToken: ct));
 
     private static async Task<IReadOnlyList<AreaRow>> LoadAreasAsync(IDbConnection c, IDbTransaction t, Guid draftId, CancellationToken ct) =>

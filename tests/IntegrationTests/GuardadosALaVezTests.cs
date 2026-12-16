@@ -183,9 +183,10 @@ public class GuardadosALaVezTests
                 .ExecuteAsync(new CorrectFamilyCommunicationCommand(x.nurse.ProfileScopeId, x.nurse.CenterId, x.id, r, FamilyCommunicationType.Ordinaria, $"Texto ficticio {r}.")))))]);
     }
 
-    /// <summary>Antes del script 0136, volver a guardar el Barthel borraba el anterior y, al borrar sus respuestas en cascada, SQL Server bloqueaba también las de otros residentes.</summary>
+    /// <summary>Antes del script 0136, volver a guardar el Barthel borraba el anterior y, al borrar sus respuestas en cascada, SQL Server bloqueaba también las de otros residentes.
+    /// Cada guardado, también el de un área, sube además la revisión de su borrador.</summary>
     [Fact]
-    public async Task El_Barthel_de_un_borrador_de_basal_no_se_estorba_entre_residentes()
+    public async Task Las_areas_y_el_Barthel_de_un_borrador_de_basal_no_se_estorban_entre_residentes()
     {
         var repository = new SqlBaselineRepository(Cf.ConnectionFactory);
         var all = await Eight(async () =>
@@ -197,18 +198,24 @@ public class GuardadosALaVezTests
                 BaselineReason.Alta, InformationSourceCode.ValoracionDirecta, null, new DateOnly(2026, 9, 14), Guid.NewGuid()));
             return new OwnedActiveDraftInput(nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, resident);
         });
-        await AssertNoInterferenceAsync("Barthel del basal", [.. all.Select(x => new Func<int, Task<string?>>(async r =>
+        static async Task<string?> Try(Func<Task> save)
         {
             try
             {
-                await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(x, new DateOnly(2026, 9, 1 + r), BaselineTestData.FullBarthelItems()));
+                await save();
                 return null;
             }
             catch (SqlException error)
             {
                 return $"SQL {error.Number}: {error.Message}";
             }
-        }))], pairs: false);
+        }
+
+        await AssertNoInterferenceAsync("Barthel del basal", [.. all.Select(x => new Func<int, Task<string?>>(r =>
+            Try(() => repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(x, new DateOnly(2026, 9, 1 + r), BaselineTestData.FullBarthelItems())))))], pairs: false);
+        var areas = BaselineTestData.NineAreas();
+        await AssertNoInterferenceAsync("áreas del basal", [.. all.Select(x => new Func<int, Task<string?>>(r =>
+            Try(() => repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(x, areas[r % areas.Count].Area, areas[r % areas.Count].Answer, $"Ficticio {r}")))))], pairs: false);
     }
 
     [Fact]
