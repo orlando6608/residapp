@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
@@ -137,8 +138,9 @@ public sealed class RegistroFallosTecnicosTests
         var previous = ApplicationResultRunner.FailureObserver;
         try
         {
-            var seen = new List<ApplicationFailureCode>();
-            ApplicationResultRunner.FailureObserver = (_, failure) => seen.Add(failure.Code);
+            // El observador es uno para todo el proceso: las pruebas que corren a la vez también escriben aquí.
+            var seen = new ConcurrentQueue<ApplicationFailureCode>();
+            ApplicationResultRunner.FailureObserver = (_, failure) => seen.Enqueue(failure.Code);
             var denied = await ApplicationResultRunner.RunAsync<int>(() => throw new AccessDeniedException());
             Assert.Equal(ApplicationFailureCode.AccessDenied, denied.Error!.Code);
             Assert.Contains(ApplicationFailureCode.AccessDenied, seen);
