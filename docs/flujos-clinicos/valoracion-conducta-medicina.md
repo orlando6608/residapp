@@ -45,7 +45,7 @@ Este flujo cubre la gestión de escalados, la valoración médica y la decisión
 - Las cuatro salidas de la conducta médica (indicaciones, cierre, seguimiento, protocolo urgente) son mutuamente excluyentes en un mismo ciclo de valoración.
 - Si Medicina cierra el evento, Enfermería no realiza un segundo cierre sobre el mismo evento. Medicina no cierra con indicaciones sin cumplir (salvo en protocolo urgente): cuando se cumplen, cierra Enfermería (o Medicina).
 - La continuidad entre médicos al cambio de turno exige una decisión explícita: transferir o conservar; nunca queda implícita.
-- Un seguimiento vencido, o una indicación no leída o con incidencia, permanecen visibles hasta su resolución.
+- Un seguimiento vencido, o una indicación no leída o con incidencia, permanecen visibles hasta su resolución. Excepción: al darse de baja un residente por fallecimiento, sus indicaciones salen de las listas de Enfermería y Medicina y quedan solo dentro del episodio (CJ, 2026-12-17).
 - Un evento propio de Medicina sigue exactamente el mismo ciclo de decisión que uno recibido por escalado.
 - La observación original y la valoración previa de Enfermería nunca se modifican desde Medicina.
 

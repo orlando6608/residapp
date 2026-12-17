@@ -2169,7 +2169,8 @@
         Medicina: su valoración (con sus correcciones y rectificaciones), sus indicaciones con su estado y el
         seguimiento médico si lo hay. Lo mismo ocurre en un evento propio de Medicina que te envía una indicación.
         Si alguna indicación está por leer o por realizar, <strong>Ir a Indicaciones</strong> te lleva a la bandeja
-        donde se confirma y se registra.
+        donde se confirma y se registra. Si el residente ha fallecido, en lugar del botón se lee
+        <strong>El residente ha fallecido: lo que quedó sin cumplir ya no sale en Indicaciones.</strong>
     </p>
     <p>
         Para no perder de vista lo que se ha escalado, la tarjeta <strong>Escalados a Medicina</strong> del inicio de
@@ -2273,10 +2274,10 @@
         cuántas siguen sin leer o tienen incidencia, y la lista indica en cada una si está pendiente de
         lectura, leída, realizada o no realizada (con la incidencia), y si está vencida (ha pasado su hora prevista, o el día de su fecha si no tiene hora,
         sin realizar). De los eventos que ya cerraste, marcados como "Evento cerrado", siguen las que
-        Enfermería aún no ha resuelto y las que registró como no realizadas después del cierre. Si el residente se ha
-        dado de baja por fallecimiento, la indicación lleva la marca <strong>Residente fallecido</strong>; si está
-        suspendido por un ingreso hospitalario, <strong>Residente suspendido</strong>, y Enfermería no puede registrarla
-        hasta que Administración reanude su atención.
+        Enfermería aún no ha resuelto y las que registró como no realizadas después del cierre. Si el residente se
+        da de baja por fallecimiento, sus indicaciones salen de la lista y de la cifra del inicio y quedan solo dentro del
+        episodio; si se reactiva, vuelven. Si está suspendido por un ingreso hospitalario, la indicación lleva la marca
+        <strong>Residente suspendido</strong>, y Enfermería no puede registrarla hasta que Administración reanude su atención.
     </p>
     <p class="mb-0">
         Con el perfil <strong>Enfermería</strong>, la tarjeta <strong>Indicaciones</strong> del inicio abre las
@@ -2284,8 +2285,8 @@
         después, <strong>Registrar como realizada</strong> o, si no ha podido hacerse, describes la incidencia y
         pulsas <strong>Registrar como no realizada</strong>. Confirmar la lectura nunca la marca como realizada,
         y ninguna indicación caduca: sigue en la lista hasta registrar su resultado, aunque Medicina ya haya
-        cerrado el evento. Tampoco sale de la lista si el residente se da de baja por fallecimiento: queda con la
-        marca <strong>Residente fallecido</strong>. Si el residente cambia de unidad justo mientras pulsas uno de
+        cerrado el evento. La única excepción es el fallecimiento: si el residente se da de baja por ese motivo, sus
+        indicaciones salen de la lista y quedan solo dentro del episodio (si se reactiva, vuelven). Si el residente cambia de unidad justo mientras pulsas uno de
         esos botones, no se guarda nada y vuelves a la lista con este aviso: <strong>No se ha guardado: mientras lo
         registrabas, el residente se ha dado de baja o ha cambiado de unidad. Comprueba su situación antes de volver
         a registrarlo.</strong> Si ya lo habían trasladado a una unidad que no es de las tuyas y tenías la lista abierta

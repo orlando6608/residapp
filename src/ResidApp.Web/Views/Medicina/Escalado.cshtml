@@ -1,4 +1,5 @@
 @using ResidApp.Domain.Enfermeria
+@using ResidApp.Domain.Medicina
 @using ResidApp.Web.Models
 @model MedicinaEscaladoViewModel
 @{
@@ -167,6 +168,10 @@
                     </li>
                 }
             </ul>
+            @if (evento.ResidentDeceased && medico.Indications.Any(i => i.Status is MedicalIndicationStatus.PendienteLectura or MedicalIndicationStatus.Leida))
+            {
+                <p class="small text-muted mb-0">El residente ha fallecido: lo que quedó sin cumplir ya no sale en Indicaciones.</p>
+            }
         </div>
     </div>
 }

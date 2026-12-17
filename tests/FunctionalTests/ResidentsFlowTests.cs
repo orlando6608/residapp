@@ -1055,7 +1055,7 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
-    public async Task Indicaciones_DeUnResidenteFallecido_SeVenMarcadasEnEnfermeriaYEnMedicina()
+    public async Task Indicaciones_DeUnResidenteFallecido_SalenDeLasListas_YElEpisodioLoDice()
     {
         var (doctor, eventId, connection) = await EventInMedicalValuationAsync("Residente Indicacion Fallecido Funcional");
         using var _ = connection;
@@ -1080,20 +1080,30 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         var admin = await LoginAsync(await SubjectAsync("ADMINISTRACION"));
         var residentId = await connection.QuerySingleAsync<Guid>("SELECT residente_id FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId });
 
-        async Task<string> ListAsync(HttpClient client, string url)
-        {
-            var page = WebUtility.HtmlDecode(await client.GetStringAsync(url));
-            Assert.Contains("Residente Indicacion Fallecido Funcional", page);
-            return page;
-        }
+        async Task<string> PageAsync(HttpClient client, string url) => WebUtility.HtmlDecode(await client.GetStringAsync(url));
+        const string name = "Residente Indicacion Fallecido Funcional";
+        const string notice = "El residente ha fallecido: lo que quedó sin cumplir ya no sale en Indicaciones.";
+        var nurseDetail = $"/Enfermeria/DetalleCambio?eventoId={eventId}";
+        var doctorDetail = $"/Medicina/Escalado?eventoId={eventId}";
 
-        Assert.DoesNotContain("Residente fallecido", await ListAsync(nurse, "/Enfermeria/Indicaciones"));
-        Assert.DoesNotContain("Residente fallecido", await ListAsync(doctor, "/Medicina/Indicaciones"));
+        Assert.Contains(name, await PageAsync(nurse, "/Enfermeria/Indicaciones"));
+        Assert.Contains(name, await PageAsync(doctor, "/Medicina/Indicaciones"));
+        var before = await PageAsync(nurse, nurseDetail);
+        Assert.Contains("Ir a Indicaciones", before);
+        Assert.DoesNotContain(notice, before);
+        Assert.DoesNotContain(notice, await PageAsync(doctor, doctorDetail));
 
         await DarDeBajaPorFallecimientoAsync(admin, residentId.ToString());
 
-        Assert.Contains("Residente fallecido", await ListAsync(nurse, "/Enfermeria/Indicaciones"));
-        Assert.Contains("Residente fallecido", await ListAsync(doctor, "/Medicina/Indicaciones"));
+        Assert.DoesNotContain(name, await PageAsync(nurse, "/Enfermeria/Indicaciones"));
+        Assert.DoesNotContain(name, await PageAsync(doctor, "/Medicina/Indicaciones"));
+        var after = await PageAsync(nurse, nurseDetail);
+        Assert.Contains("Control de SpO2 cada 4 horas.", after);
+        Assert.Contains(notice, after);
+        Assert.DoesNotContain("Ir a Indicaciones", after);
+        var medical = await PageAsync(doctor, doctorDetail);
+        Assert.Contains("Control de SpO2 cada 4 horas.", medical);
+        Assert.Contains(notice, medical);
     }
 
     [Fact]
