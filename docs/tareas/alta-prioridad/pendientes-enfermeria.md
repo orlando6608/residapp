@@ -281,6 +281,36 @@ De `bajas-ingresos-y-basal-cj` (retirado; ver el README de `docs/pendientes-cj`)
   - La familia puede leer durante una semana la última actualización, tras un ingreso o una baja (3.2): si vale también tras un fallecimiento, y si hace falta decirle que se intentó llamar. **Lectura previa de `dpo-residapp` (2026-12-17, borrador, no es un dictamen):** admisible con condiciones. Solo la última actualización ya publicada o aprobada, con autorización vigente en el momento de leer y corte inmediato si se revoca; 7 días desde la baja o la suspensión; lectura registrada; ningún correo nuevo; mencionarlo en la política del portal y en la autorización; y una excepción aparte, sin cambiar `fn_familiares_con_acceso`, porque de ella cuelgan los avisos de citas externas. En un fallecimiento recomienda no mantenerlo sin una decisión expresa (art. 3 LOPDGDD y 18.4 de la Ley 41/2002). Cambia la historia 1 del Portal Familiar («Mientras el residente está suspendido o de baja no lo veo»). El plazo y el caso del fallecimiento los valida el DPO real.
   - Si se guarda el resultado de una indicación anotado desde una lista abierta antes de registrar el fallecimiento (4.1).
 
+### Motivo y permiso del basal: lo que queda (2026-12-17, siguiente tarea)
+
+Detectado al hacer que el motivo encaje con el basal (#668: «Alta» solo sin basal firmado; los otros dos, solo con él). Sin construir; las decisiones son de Orlando. No hace falta script SQL.
+
+1. **Borradores anteriores al arreglo.** La regla se aplica al crear el borrador, no al firmarlo (`SqlBaselineRepository.SignDraftAsync`), así que uno creado antes con «Alta» sobre un basal firmado todavía se puede firmar. Ya no pueden aparecer
+   nuevos: solo hay un borrador activo por residente, y el basal solo cambia al firmarlo.
+   - **Primero, mirar si hay alguno en Azure dev** (solo lectura y solo recuentos; con el administrador de la base y la autorización de Orlando). No encajan los borradores «ALTA, con basal» y los de otro motivo «sin basal»:
+
+     ```sql
+     SELECT d.motivo_codigo, CASE WHEN v.residente_id IS NULL THEN 'sin basal' ELSE 'con basal' END AS basal, COUNT(*) AS cuantos
+       FROM dbo.basales_borrador d
+       LEFT JOIN dbo.basales_vigentes_residente v ON v.residente_id = d.residente_id AND v.centro_id = d.centro_id
+      WHERE d.estado = 'ACTIVE'
+      GROUP BY d.motivo_codigo, CASE WHEN v.residente_id IS NULL THEN 'sin basal' ELSE 'con basal' END;
+     ```
+
+     Probada en local. En `ResidAppPruebas` salen cinco, de pruebas pasadas antes del arreglo.
+   - **Propuesta:** si no hay ninguno, cerrarlo sin tocar código. Si hay alguno, comprobar el motivo también al firmar, con un mensaje que diga que se cancele y se cree otro, y una prueba que falle sin esa comprobación.
+2. **El acceso al basal sin el permiso que toca** (reproducido en Enfermería el 2026-12-17 con una prueba temporal, ya retirada; en Medicina, por lectura). El permiso depende de si hay basal firmado: «Basal inicial» sin él, «Reevaluar el basal» con él.
+   - **Medicina:** la ficha ofrece el botón a quien tenga cualquiera de los dos (`CreateBaselineDraft.CanCreateAsync` prueba ambos).
+   - **Enfermería:** la ficha no comprueba nada y lo ofrece siempre; la Guía por perfil lo dice.
+   - En los dos casos, al crear el borrador sale «No se puede acceder a esta operación.», sin decir qué permiso falta ni a quién pedirlo. Solo pasa si se le quita un permiso a la cuenta: por defecto, los dos perfiles tienen los dos.
+   - **Propuesta:** las dos fichas comprueban solo el permiso que toca (`TieneBasalVigente` ya viene con el residente). Quien no lo tenga ve, en lugar del botón, una frase con el permiso que falta y que lo concede Administración. No pierde nada: sin ese permiso tampoco se
+     puede abrir un borrador propio empezado (`LoadOwnedDraftRowAsync`). En Enfermería es una lectura nueva: si falla, se dice, y lleva su prueba.
+   - **Decide Orlando:** la frase en lugar del botón (recomendado), esconder el botón sin más, o dejarlo y explicar mejor el rechazo.
+   - **Al construir:** tres comprobaciones de `ResidentBaselineApplicationServiceTests` llaman a `CanManageBaselineAsync`; si cambia su forma, hay que preguntar antes de adaptarlas. Cambian los textos de la Guía de Enfermería y de Medicina («Tener el permiso en tu ámbito…») y del Manual.
+3. **«No hay ningún borrador activo para este residente.» cuando sí lo hay** (visto al preparar esto y reproducido igual, con el borrador de otra enfermera). La pantalla solo lee el borrador propio: si lo ha empezado otra persona, o es mío pero me han quitado el permiso, dice que no hay ninguno y
+   deja crearlo; al enviarlo sale «Revisa los datos de la operación.».
+   - **Propuesta:** que la pantalla diga que hay un borrador empezado por otra persona y no ofrezca crear otro. Es la misma pantalla que el punto 2 y la base de «Aportar a un borrador ajeno» (CJ, 1.2). **Decide Orlando** si entra ahora o con esa historia.
+
 ### Respuesta de CJ del 2026-10-25, por construir
 
 - **Motivo con lista cerrada (CJ, 2026-10-28, 3.2 B) — hecho, script `0079`:** la petición se hace eligiendo una finalidad (revisión de continuidad asistencial, revisión de una incidencia o reclamación asistencial, verificación de trazabilidad documental u «Otro motivo») y, si se quiere, un texto breve de hasta **150 caracteres** (recomendación del agente DPO; lo fija CJ), obligatorio solo con «Otro motivo». `declaraciones_historial_traslado.proposito_codigo` (nulo en las anteriores); `motivo` guarda la etiqueta y, si lo hay, el texto (`TransferHistoryRequest.Normalize`), así que el `NOT NULL` y las filas de lectura siguen igual. CJ aceptó que no haya límite de antigüedad (3.1) y la lista de Dirección (3.3, en `pendientes-direccion.md`). **Mejoras del DPO que siguen sin hacer:** que las lecturas no copien el texto libre (lo copian), registrar las peticiones rechazadas y la vía de purga (espera el plazo legal).
