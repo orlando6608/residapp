@@ -10,6 +10,8 @@
     var barthelComplete = Model.Draft?.Barthel.TotalScore is not null;
     var copied = Model.Draft?.Areas.Where(a => a.Copied is not null).ToDictionary(a => a.AreaCode, a => a.Copied!) ?? [];
     var barthelCopied = Model.Draft?.Barthel.IsCopied == true;
+    // «Alta» es el primer basal; con uno firmado, se reevalúa. Al crear el borrador se comprueba otra vez.
+    var reasons = Html.GetEnumSelectList<BaselineReason>().Where(r => (r.Value == $"{BaselineReason.Alta:D}") != Model.Resident.TieneBasalVigente);
 }
 
 <nav aria-label="breadcrumb">
@@ -47,7 +49,7 @@
                 <input type="hidden" asp-for="@createForm.OperacionId" />
                 <div class="mb-3">
                     <label asp-for="@createForm.Motivo" class="form-label"></label>
-                    <select asp-for="@createForm.Motivo" class="form-select" asp-items="Html.GetEnumSelectList<BaselineReason>()">
+                    <select asp-for="@createForm.Motivo" class="form-select" asp-items="reasons">
                         <option value="">— Elige un motivo —</option>
                     </select>
                 </div>
