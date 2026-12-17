@@ -73,6 +73,10 @@ usuario cuando encajen:
   `eventos_auditoria` entera (busca por `accion_codigo`, sin índice) mientras otra prueba escribía en ella. Sola pasa (3 de 3). Es una consulta solo de la prueba.
 - **Prueba intermitente del panel de Administración (2026-12-16):** `AdministracionPanelTests.LoPasado_CuentaAQuienEstabaEntonces_TambienEnUnaUnidadHoyInactiva_YUnTrasladoNoEsAltaNiBaja` falló una vez sin guardar el mensaje; repetida
   después, agotó el tiempo en `ReadOccupancyAsync`: es el aviso de los tiempos de espera al arrancar la suite.
+- **Prueba intermitente del cambio de correo de un familiar (2026-12-17):** `CambioCorreoFamiliaTests.SinCambioDeAcceso_NiCierraNiAvisa` (caso `perfil-revocado`) falló una vez en local con un interbloqueo (error 1205) en un `UPDATE` de
+  la propia prueba sobre `ambitos_perfil`. No se ha repetido en las pasadas completas posteriores. No se examinó la causa.
+- **Indicaciones de un fallecido, detalle del episodio (2026-12-17, `qa-revisor-residapp`, por lectura):** la frase que explica que ya no salen en las listas solo aparece si quedó algo sin cumplir; si todo está «No realizada», la incidencia
+  sale de la lista de Medicina sin esa frase. Y las sin cumplir siguen con la marca «Vencida» dentro del episodio. Se deja así salvo que CJ diga otra cosa.
 - **Prueba intermitente de ubicación pendiente (2026-12-10):** `TipoServicioCentroTests.Un_residente_sin_habitacion_solo_tiene_la_ubicacion_pendiente_en_una_residencia` falló una vez con un interbloqueo (error 1205) en la suite completa con base recién creada; la clase entera pasa al repetirla (52 de 52). No se examinó la causa.
 - **Prueba intermitente de Plataforma (2026-12-10):** `ResidentsFlowTests.PlataformaEInvitacionIlegibles_VencimientosCentroYAcceso_NoDesaparecen_…` falló una vez en la suite completa en local (base temporal con muchos centros, los tres proyectos a la vez); pasó dos veces sola y en las funcionales completas. Otra pasada de las funcionales falló en otra comprobación de Plataforma (no apareció «Nuevo centro») y la siguiente pasó entera. La base acumulaba 27 834 centros: causa probable, sin examinar.
 - **Pruebas que faltan del script `0126` (2026-12-04, `qa-revisor-residapp`, por lectura; lo grave ya está cubierto):** `fijar_horario_inicial_centro` (`TipoServicioCentroTests.El_procedimiento_del_horario_inicial_solo_lo_ejecuta_Plataforma_…`, anterior al `0126`,
@@ -112,8 +116,8 @@ usuario cuando encajen:
   el usuario decidió no acortarlos mientras la app siga en desarrollo.
 - **Baja con episodios abiertos y color de «Basal pendiente» (CJ, 2026-12-08, `docs/pendientes-cj/bajas-firma-basal-y-colores-cj.html`): construidos el 2026-12-10, sin scripts SQL.**
   Salvo por fallecimiento, la baja se rechaza mientras haya episodios abiertos y la pantalla dice cuántos (1.1); «Basal pendiente» va en ámbar (3.1); «Vencido» se queda como está (3.2).
-  **Queda:** no hay un cierre propio «por baja» ni un campo de motivo (CJ cuenta con que Enfermería lo explique; hoy va en la valoración normal): preguntado el 2026-12-10; desde el 2026-12-14 en `docs/pendientes-cj/bajas-ingresos-y-basal-cj.html`, 2.1.
-  Enfermería no recibe aviso de que hay una baja esperando: Administración tiene que decírselo. Con indicaciones médicas sin cumplir, el episodio solo lo cierra Dirección Clínica.
+  **Queda:** no hay un cierre propio «por baja» ni un campo de motivo (CJ cuenta con que Enfermería lo explique; hoy va en la valoración normal): CJ lo pidió el 2026-12-17 y está sin construir (`pendientes-enfermeria.md`, «Respuestas de CJ del 2026-12-17»).
+  Enfermería no recibe aviso de que hay una baja esperando (CJ también lo pidió ese día): Administración tiene que decírselo. Con indicaciones médicas sin cumplir, el episodio solo lo cierra Dirección Clínica.
   La firma de una aportación al basal (2.1) sigue sin construir: `pendientes-enfermeria.md`, historia 9.
 
 - **Zonas lejanas: lo que queda como está (2026-11-22).** Con zonas a 4–6 h de UTC siguen usando el día UTC, a propósito o por ser el lado seguro: `RetainUntil` de una baja (día UTC de la baja + 15 años, script `0086`: sale un día más largo, nunca más corto), el tope de año de las fichas de antecedentes (`0096`, `0097`) y la vigencia de los contratos de módulos, que es hora de Madrid por decisión de Orlando (2026-11-16): con UTC-5 un contrato «hasta el día 30» vence a las 18:00 locales del 29. Ver `docs/producto/zonas-horarias-por-centro-estudio.md`, apartado 3.8.
@@ -125,7 +129,7 @@ usuario cuando encajen:
   - **Suspendida por ingreso:** desde el 2026-12-17 Administración ya no puede suspender con una derivación sin terminar (CJ, pregunta 3.1). Quien ya estuviera suspendido así
     sigue sin poder firmar el informe, anotar la llamada ni cerrar hasta que se reanude. Queda que la actualización relevante de la derivación
     (`docs/flujos-clinicos/derivacion-urgencias.md`) preparada antes de suspender queda oculta hasta reanudar, y la llamada basta con intentarla (deducido del código).
-    Preguntado a CJ en `docs/pendientes-cj/bajas-ingresos-y-basal-cj.html`, tema 3. CJ ya había decidido que al suspender se corta el acceso y que la derivación se avisa por
+    CJ contestó el 2026-12-17 que la familia pueda leerla durante una semana; sin construir, faltan detalles (`docs/pendientes-cj/aclaraciones-bajas-y-basal-cj.html`, tema 3). CJ ya había decidido que al suspender se corta el acceso y que la derivación se avisa por
     teléfono (preguntas 1.3 y 2.1 del portal): no volver a preguntarlo.
 - **Vulnerabilidad alta de .NET, denegación de servicio (CVE-2026-128145, GHSA-jhxf-6qff-p2jg, publicada el 2026-12-10):** datos JSON o CBOR preparados, sin iniciar sesión,
   agotan el procesador; no permite leer ni cambiar datos. Afecta al motor de .NET hasta la 10.0.15 y se corrige en la 10.0.16. El paquete `Microsoft.Bcl.Cryptography` se fijó

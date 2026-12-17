@@ -18,6 +18,7 @@ Criterios de aceptación:
 - El sexo documentado se toma literalmente de un catálogo cerrado (Hombre, Mujer, Otra categoría documentada, No consta), nunca por inferencia ni texto libre.
 - El alta deja el basal en estado pendiente; no lo completo yo, lo completa Enfermería o Medicina cuando tengan permiso.
 - Ninguna pantalla de gestión de residentes muestra basal, Barthel ni contenido clínico.
+- No puedo suspender a un residente por ingreso hospitalario mientras tenga sin cerrar un episodio con protocolo urgente o derivación a Urgencias; la pantalla me dice por qué (CJ, 2026-12-17).
 
 Códigos de origen: `ADM-02`, `RES-01`, `RES-02`.
 
