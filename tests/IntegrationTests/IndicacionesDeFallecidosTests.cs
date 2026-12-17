@@ -1,6 +1,7 @@
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Accounts;
+using ResidApp.Domain.Auxiliar;
 using ResidApp.Domain.Enfermeria;
 using ResidApp.Domain.Medicina;
 using ResidApp.Domain.Residents;
@@ -22,13 +23,18 @@ public class IndicacionesDeFallecidosTests
     {
         var (nurse, _, eventId) = await SeedOwnEventAsync();
         var doctor = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, nurse.CenterId, nurse.UnitId);
+        await IndicateAsync(nurse, doctor, eventId);
+        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, nurse.CenterId, nurse.UnitId);
+        return new Seed(nurse, doctor, admin, (await DetailAsync(nurse, eventId)).ResidentId, eventId);
+    }
+
+    private static async Task IndicateAsync(SeededProfile nurse, SeededProfile doctor, Guid eventId)
+    {
         var assessed = await StartAndSaveAsync(nurse, eventId);
         Assert.True((await BuildService(nurse.ExternalSubject).EscalateClinicalEventAsync(EscalateCommand(nurse, eventId, assessed))).Ok);
         var revision = await MedicinaApplicationServiceTests.StartAndSaveMedicalAsync(doctor, eventId);
         Assert.True((await MedicinaApplicationServiceTests.BuildMedicina(doctor.ExternalSubject)
             .RegisterMedicalIndicationAsync(MedicinaApplicationServiceTests.Indication(doctor, eventId, revision))).Ok);
-        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, nurse.CenterId, nurse.UnitId);
-        return new Seed(nurse, doctor, admin, (await DetailAsync(nurse, eventId)).ResidentId, eventId);
     }
 
     private static async Task<MedicalIndicationListItem> NursingItemAsync(Seed seed) => Assert.Single(await NursingListAsync(seed));
@@ -73,6 +79,37 @@ public class IndicacionesDeFallecidosTests
         var detail = await DetailAsync(seed.Nurse, seed.EventId);
         Assert.True(detail.ResidentDeceased);
         Assert.Equal(MedicalIndicationStatus.PendienteLectura, Assert.Single(detail.Medical.Indications).Status);
+    }
+
+    [Fact]
+    public async Task La_baja_de_un_fallecido_no_saca_de_las_listas_las_indicaciones_de_otro_residente()
+    {
+        var seed = await SeedWithIndicationAsync();
+        var other = await AdministracionResidentesTests.CreateResidentAsync(seed.Admin, "Residente Otra Indicación");
+        var otherEvent = (await BuildService(seed.Nurse.ExternalSubject).RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
+            seed.Nurse.ProfileScopeId, seed.Nurse.CenterId, other, "Tos desde la mañana.", DailyChangeClassification.Ordinario, null, Guid.NewGuid()))).Value!.EventId;
+        await IndicateAsync(seed.Nurse, seed.Doctor, otherEvent);
+        Assert.Equal(2, (await NursingListAsync(seed)).Count);
+        Assert.Equal(2, (await MedicineListAsync(seed)).Count);
+
+        await DischargeByDeathAsync(seed);
+
+        Assert.Equal(otherEvent, (await NursingItemAsync(seed)).EventId);
+        Assert.Equal(otherEvent, (await MedicineItemAsync(seed)).EventId);
+    }
+
+    [Fact]
+    public async Task Las_de_una_baja_por_otro_motivo_siguen_en_las_listas()
+    {
+        var seed = await SeedWithIndicationAsync();
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await BajaAnteriorAlBloqueo.RegistrarAsync(connection, seed.Resident.Value, seed.Admin.AccountId.Value);
+        }
+
+        await NursingItemAsync(seed);
+        await MedicineItemAsync(seed);
+        Assert.False((await DetailAsync(seed.Nurse, seed.EventId)).ResidentDeceased);
     }
 
     [Theory]
