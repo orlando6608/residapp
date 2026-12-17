@@ -147,7 +147,7 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [Theory]
     [InlineData("app-catalan-castellano-cj")]
     [InlineData("avisos-direccion-clinica-cj")]
-    [InlineData("bajas-ingresos-y-basal-cj")]
+    [InlineData("aclaraciones-bajas-y-basal-cj")]
     [InlineData("centro-de-dia-pendiente-cj")]
     [InlineData("confirmaciones-rapidas-cj")]
     [InlineData("medicacion-modulo-propuesta-cj")]
@@ -183,7 +183,7 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [InlineData("pruebas-2-medicina-indicaciones")]
     [InlineData("pruebas-8-aislamiento")]
     [InlineData("centro-de-dia-pendiente-cj")]
-    [InlineData("bajas-ingresos-y-basal-cj")]
+    [InlineData("aclaraciones-bajas-y-basal-cj")]
     [InlineData("confirmaciones-rapidas-cj")]
     public async Task LasPaginasDeCj_YaNoMandanGuardarNiEnviarUnFichero(string page)
     {
