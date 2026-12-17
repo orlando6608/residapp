@@ -344,6 +344,60 @@ public class EstadoResidenteTests
         Assert.True(detail!.Closure!.ClosedBySystemForDeath);
     }
 
+    // CJ, 2026-12-17: no se suspende con la derivación a Urgencias sin terminar; terminarla es firmar el informe, anotar la llamada y cerrar el episodio.
+    [Theory]
+    [InlineData(SystemProfile.Enfermeria)]
+    [InlineData(SystemProfile.Medicina)]
+    public async Task Suspension_ConLaDerivacionSinTerminar_SeRechazaSinEscribirNada_YTrasCerrarElEpisodioSiSeHace(SystemProfile profile)
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId);
+        var resident = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Suspensión Con Derivación");
+        var nursing = EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject);
+        var eventId = (await nursing.RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
+            nurse.ProfileScopeId, nurse.CenterId, resident, "Disnea brusca.", DailyChangeClassification.Prioritario, null, Guid.NewGuid()))).Value!.EventId;
+        var revision = await EnfermeriaApplicationServiceTests.StartAndSaveAsync(nurse, eventId);
+        var service = Build(admin.ExternalSubject);
+
+        async Task AssertRefusedAsync()
+        {
+            var refused = await service.SuspendAsync(Suspend(admin, resident));
+            Assert.Equal(ApplicationFailureCode.Conflict, refused.Error!.Code);
+            Assert.Equal(ApplicationResultRunner.SuspendUnfinishedReferralMessage, refused.Error.Message);
+            Assert.Equal(0, await QueryAsync<int>("SELECT COUNT(*) FROM dbo.suspensiones_residente WHERE residente_id = @id", new { id = resident.Value }));
+        }
+
+        if (profile == SystemProfile.Medicina)
+        {
+            var doctor = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, admin.CenterId, admin.UnitId);
+            var medicine = MedicinaApplicationServiceTests.BuildMedicina(doctor.ExternalSubject);
+            Assert.True((await nursing.EscalateClinicalEventAsync(new EscalateClinicalEventCommand(
+                nurse.ProfileScopeId, nurse.CenterId, eventId, revision, "Disnea pese al oxígeno."))).Ok);
+            revision = await MedicinaApplicationServiceTests.StartAndSaveMedicalAsync(doctor, eventId);
+            revision = (await medicine.ActivateUrgentProtocolAsync(EnfermeriaApplicationServiceTests.ActivateCommand(doctor, eventId, revision))).Value;
+            await AssertRefusedAsync();
+            revision = (await medicine.SignReferralReportAsync(EnfermeriaApplicationServiceTests.SignCommand(doctor, eventId, revision, Guid.NewGuid()))).Value;
+            await AssertRefusedAsync();
+            revision = (await medicine.RecordFamilyCallAttemptAsync(EnfermeriaApplicationServiceTests.CallCommand(doctor, eventId, revision))).Value;
+            await AssertRefusedAsync();
+            Assert.True((await medicine.CloseMedicalEventAsync(new CloseMedicalEventCommand(doctor.ProfileScopeId, doctor.CenterId, eventId, revision, Guid.NewGuid(),
+                FamilyCommunicationDecision.Preparar, FamilyCommunicationType.Relevante, "Ha sido trasladado a Urgencias."))).Ok);
+        }
+        else
+        {
+            revision = (await nursing.ActivateUrgentProtocolAsync(EnfermeriaApplicationServiceTests.ActivateCommand(nurse, eventId, revision))).Value;
+            await AssertRefusedAsync();
+            revision = (await nursing.SignReferralReportAsync(EnfermeriaApplicationServiceTests.SignCommand(nurse, eventId, revision, Guid.NewGuid()))).Value;
+            await AssertRefusedAsync();
+            revision = (await nursing.RecordFamilyCallAttemptAsync(EnfermeriaApplicationServiceTests.CallCommand(nurse, eventId, revision))).Value;
+            await AssertRefusedAsync();
+            Assert.True((await nursing.CloseClinicalEventAsync(new CloseClinicalEventCommand(nurse.ProfileScopeId, nurse.CenterId, eventId, revision, Guid.NewGuid(),
+                FamilyCommunicationDecision.Preparar, FamilyCommunicationType.Relevante, "Ha sido trasladado a Urgencias."))).Ok);
+        }
+
+        Assert.True((await service.SuspendAsync(Suspend(admin, resident))).Ok);
+    }
+
     // CJ, 2026-12-08: salvo por fallecimiento, no se da de baja a un residente con episodios abiertos.
     [Theory]
     [InlineData(ResidentDischargeReason.AltaVoluntaria)]

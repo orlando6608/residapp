@@ -309,6 +309,11 @@ public static class ApplicationResultRunner
         "No se puede dar la baja: tiene episodios abiertos. Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina " +
         "(o Dirección Clínica, si quedan indicaciones médicas sin cumplir). Si está suspendido, reanuda antes su atención en la ficha.";
 
+    /// <summary>Suspender con un episodio en protocolo urgente, que es donde se deriva a Urgencias (CJ, 2026-12-17): la pantalla lo reconoce por este texto.</summary>
+    public const string SuspendUnfinishedReferralMessage =
+        "No se puede suspender: tiene sin cerrar un episodio con protocolo urgente o derivación a Urgencias. " +
+        "Antes tiene que cerrarlo Enfermería o Medicina; después podrás suspenderlo.";
+
     /// <summary>Con el código por correo, dar acceso o invitar a un familiar sin dirección: las pantallas lo reconocen por este texto.</summary>
     public const string FamilyEmailRequiredMessage =
         "Este familiar no tiene correo en su ficha y lo necesita para entrar en el portal: añádelo antes.";
@@ -344,6 +349,11 @@ public static class ApplicationResultRunner
         if (message == "RESIDENT_DISCHARGE_OPEN_EVENTS")
         {
             return new ApplicationFailure(ApplicationFailureCode.Conflict, DischargeOpenEventsMessage);
+        }
+
+        if (message == "RESIDENT_SUSPEND_UNFINISHED_REFERRAL")
+        {
+            return new ApplicationFailure(ApplicationFailureCode.Conflict, SuspendUnfinishedReferralMessage);
         }
 
         if (message == "RESIDENT_CHANGED_WHILE_REGISTERING")

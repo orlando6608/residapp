@@ -203,6 +203,7 @@ public sealed partial class AdministracionController
             }
 
             ModelState.AddModelError(string.Empty, result.Error!.Code == ApplicationFailureCode.Conflict
+                && result.Error.Message != ApplicationResultRunner.SuspendUnfinishedReferralMessage
                 ? "El residente ya estaba suspendido o ha cambiado de estado. Revisa su ficha."
                 : result.Error.Message);
         }

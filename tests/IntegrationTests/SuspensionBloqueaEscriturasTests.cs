@@ -124,7 +124,11 @@ public class SuspensionBloqueaEscriturasTests
         var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, nurse.CenterId, nurse.UnitId);
         var resident = (await DetailAsync(nurse, eventId)).ResidentId;
         var status = EstadoResidenteTests.Build(admin.ExternalSubject);
-        Assert.True((await status.SuspendAsync(new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, resident, Guid.NewGuid(), null))).Ok);
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await SuspensionAnteriorAlBloqueo.RegistrarAsync(connection, resident.Value, admin.AccountId.Value);
+        }
+
         var operation = Guid.NewGuid();
         Task<ApplicationResult<int>> Attempt() => step switch
         {

@@ -776,6 +776,7 @@
       "permisos": [],
       "antes": [
         "Que se trate de un ingreso hospitalario **prolongado**: si deja el centro, es una baja (ver ADM-24).",
+        "Que no tenga sin cerrar un episodio con protocolo urgente o derivación a Urgencias: si lo tiene, antes lo cierra Enfermería o Medicina. Los demás episodios abiertos no lo impiden.",
         "Opcional: el hospital, para la nota."
       ],
       "pasos": [
@@ -790,12 +791,14 @@
         { "para": "Administración", "texto": "Verás «Residente suspendido: no se puede actuar sobre él hasta que lo reanudes.» y, al volver, «Atención reanudada: ya se puede actuar sobre el residente.»." }
       ],
       "dudas": [
+        { "p": "«No se puede suspender: tiene sin cerrar un episodio con protocolo urgente o derivación a Urgencias. Antes tiene que cerrarlo Enfermería o Medicina; después podrás suspenderlo.»", "r": "No se ha suspendido, y la nota que escribiste sigue en el formulario. Pide a Enfermería o Medicina que cierre el episodio y vuelve a pulsar «Suspender»." },
         { "p": "«El residente no estaba suspendido.»", "r": "Ya se había reanudado: abre su ficha para ver su estado." },
         { "p": "En la ficha del residente sale «No se ha podido comprobar si el residente está suspendido por ingreso hospitalario. Vuelve a intentarlo.» y no están «Suspender (ingreso hospitalario)» ni «Reanudar atención».", "r": "No se ha podido leer, así que la ficha no dice si está suspendido o no. Vuelve a abrir la ficha. «Corregir identidad», «Trasladar» y «Dar de baja» siguen disponibles." }
       ],
       "rutas": ["Administracion/Residente", "Administracion/Suspender", "Administracion/Reanudar"],
       "mensajes": [
         "Residente suspendido: no se puede actuar sobre él hasta que lo reanudes.",
+        "No se puede suspender: tiene sin cerrar un episodio con protocolo urgente o derivación a Urgencias.",
         "Atención reanudada: ya se puede actuar sobre el residente.",
         "El residente no estaba suspendido.",
         "No se ha podido comprobar si el residente está suspendido por ingreso hospitalario. Vuelve a intentarlo."

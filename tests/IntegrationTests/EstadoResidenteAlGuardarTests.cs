@@ -314,6 +314,61 @@ public class EstadoResidenteAlGuardarTests
             """, seed));
     }
 
+    /// <summary>Activar el protocolo no bloquea la ficha del residente: la suspensión tiene que esperar a la activación que está a medias, no leer el episodio como estaba antes.</summary>
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task La_suspension_espera_a_un_protocolo_urgente_a_medio_activar_y_se_rechaza()
+    {
+        var seed = await SeedAsync();
+        var eventId = (await RegisterAsync(EventInput(seed))).Value!.EventId;
+        await EnfermeriaApplicationServiceTests.StartAndSaveAsync(seed.Nurse, eventId);
+        using var activating = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var transaction = activating.BeginTransaction();
+        await activating.ExecuteAsync("UPDATE dbo.eventos_asistenciales SET estado_codigo = 'PROTOCOLO_URGENTE', revision = revision + 1 WHERE id = @eventId",
+            new { eventId }, transaction);
+
+        var suspend = Task.Run(() => SuspendAsync(seed));
+        await Task.Delay(1500);
+        var waited = !suspend.IsCompleted;
+        transaction.Commit();
+        var suspended = await suspend.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.True(waited, "La suspensión no esperó a la activación.");
+        Assert.Equal(ApplicationResultRunner.SuspendUnfinishedReferralMessage, suspended.Error?.Message);
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Activar_el_protocolo_y_suspender_a_la_vez_nunca_dejan_las_dos_cosas()
+    {
+        var all = new List<(Seed Seed, Guid EventId, int Revision)>();
+        for (var i = 0; i < 12; i++)
+        {
+            var seed = await SeedAsync();
+            var eventId = (await RegisterAsync(EventInput(seed))).Value!.EventId;
+            all.Add((seed, eventId, await EnfermeriaApplicationServiceTests.StartAndSaveAsync(seed.Nurse, eventId)));
+        }
+
+        var results = await Task.WhenAll(all.Select(async x =>
+        {
+            var activate = Task.Run(() => EnfermeriaApplicationServiceTests.BuildService(x.Seed.Nurse.ExternalSubject)
+                .ActivateUrgentProtocolAsync(EnfermeriaApplicationServiceTests.ActivateCommand(x.Seed.Nurse, x.EventId, x.Revision)));
+            var suspend = Task.Run(() => SuspendAsync(x.Seed));
+            return (Activated: await activate, Suspended: await suspend);
+        })).WaitAsync(TimeSpan.FromSeconds(60));
+
+        Assert.All(results, r =>
+        {
+            Assert.True(r.Activated.Ok != r.Suspended.Ok, $"Protocolo: {r.Activated.Error?.Message ?? "activado"}; suspensión: {r.Suspended.Error?.Message ?? "hecha"}");
+            Assert.Equal(r.Activated.Ok ? ApplicationResultRunner.SuspendUnfinishedReferralMessage : ApplicationResultRunner.ResidentSuspendedMessage,
+                (r.Activated.Ok ? r.Suspended.Error : r.Activated.Error)!.Message);
+        });
+    }
+
+    private static Task<ApplicationResult<bool>> SuspendAsync(Seed seed) =>
+        EstadoResidenteTests.Build(seed.Admin.ExternalSubject).SuspendAsync(new SuspendResidentCommand(
+            seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, Guid.NewGuid(), "Hospital de referencia."));
+
     [Fact]
     [Trait("Categoria", "Concurrencia")]
     public async Task Dos_pulsaciones_a_la_vez_del_mismo_registro_guardan_un_solo_evento()
