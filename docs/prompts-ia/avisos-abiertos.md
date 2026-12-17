@@ -75,8 +75,6 @@ usuario cuando encajen:
   después, agotó el tiempo en `ReadOccupancyAsync`: es el aviso de los tiempos de espera al arrancar la suite.
 - **Prueba intermitente del cambio de correo de un familiar (2026-12-17):** `CambioCorreoFamiliaTests.SinCambioDeAcceso_NiCierraNiAvisa` (caso `perfil-revocado`) falló una vez en local con un interbloqueo (error 1205) en un `UPDATE` de
   la propia prueba sobre `ambitos_perfil`. No se ha repetido en las pasadas completas posteriores. No se examinó la causa.
-- **La base `ResidAppPruebas` vuelve a estar llena (2026-12-17):** unos 23.000 centros y 81.000 cuentas; `PlataformaPanelPagesTests.ElInicio_EnlazaAlPanel_…` agota los 100 s contra ella y pasa con una base limpia. Se arregla con
-  `tools/recrear-bd-pruebas.ps1`, que la borra: preguntar antes a Orlando.
 - **Indicaciones de un fallecido, detalle del episodio (2026-12-17, `qa-revisor-residapp`, por lectura):** la frase que explica que ya no salen en las listas solo aparece si quedó algo sin cumplir; si todo está «No realizada», la incidencia
   sale de la lista de Medicina sin esa frase. Y las sin cumplir siguen con la marca «Vencida» dentro del episodio. Se deja así salvo que CJ diga otra cosa.
 - **Prueba intermitente de ubicación pendiente (2026-12-10):** `TipoServicioCentroTests.Un_residente_sin_habitacion_solo_tiene_la_ubicacion_pendiente_en_una_residencia` falló una vez con un interbloqueo (error 1205) en la suite completa con base recién creada; la clase entera pasa al repetirla (52 de 52). No se examinó la causa.
