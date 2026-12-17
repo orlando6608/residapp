@@ -65,6 +65,8 @@ Este fichero es **lo único que se lee al arrancar una sesión** (con Claude, Ch
 
 Antes de proponer nada, haz `git fetch` y mira `origin/main` y los PR abiertos: otras sesiones lo cambian. Las citas externas están construidas y el hito 0.5.0 está cerrado; lo que sigue depende de Orlando, de CJ o de una decisión.
 
+**Empieza por aquí (lo pidió Orlando el 2026-12-17):** `docs/tareas/alta-prioridad/pendientes-enfermeria.md`, «Motivo y permiso del basal: lo que queda». Son tres puntos pequeños, sin script SQL, con su propuesta: mirar si en Azure dev queda algún borrador con un motivo que no encaja (pídele antes autorización para consultar la base), que la ficha solo ofrezca el basal a quien tenga el permiso que toca, y que no se diga que no hay borrador cuando lo ha empezado otra persona. Pregúntale las decisiones de una en una antes de construir.
+
 **Lo siguiente que ya está claro y no depende de nadie más que de Orlando** (respuestas de CJ del 2026-12-17): el cierre corto «por baja» con motivo, el aviso a Enfermería y Medicina de que hay una baja esperando y aportar a un borrador de basal ajeno. Las dos primeras van juntas; las tres pueden necesitar un script SQL, así que pregunta antes.
 
 **Regreso a casa:** está en Azure dev; falta recorrerlo allí con un Centro de Día de prueba, cuando Orlando avise. Queda también abrir en Azure dev Calidad e Indicadores con la cuenta de Dirección: los tiempos solo están medidos en local. Del ADR 0020 no queda nada por construir ni por probar.
