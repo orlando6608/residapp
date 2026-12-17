@@ -250,7 +250,7 @@
         { "texto": "En **Conducta médica**, pulsa **Activar protocolo urgente**.", "botones": ["Activar protocolo urgente"] },
         { "texto": "Si quieres, escribe la «Nota de activación (opcional)» y pulsa de nuevo **Activar protocolo urgente**.", "campos": ["Nota de activación (opcional)"] },
         { "texto": "En el protocolo, cuando puedas, documenta con **Registrar actuación**, **Registrar evolución** o **Registrar contacto** (en «Registrar contacto con un servicio», con el «Servicio contactado» y la «Hora del contacto», que no puede ser futura).", "botones": ["Registrar actuación", "Registrar evolución", "Registrar contacto"], "campos": ["Servicio contactado", "Hora del contacto"] },
-        { "texto": "Desde el protocolo puedes **Derivar a Urgencias** (ver MED-08) o **Cerrar el evento** (ver MED-09).", "botones": ["Derivar a Urgencias", "Cerrar el evento"] }
+        { "texto": "Desde el protocolo puedes **Derivar a Urgencias** (ver MED-08) o **Cerrar el evento** (ver MED-09). Hasta que cierres el evento, Administración no puede registrar el ingreso en el hospital.", "botones": ["Derivar a Urgencias", "Cerrar el evento"] }
       ],
       "despues": [
         { "para": "Medicina", "texto": "El evento pasa a «Protocolo urgente activo (Medicina)», sale de las demás bandejas y entra en la tarjeta **Protocolos urgentes**. Si había un seguimiento, termina. Cada registro conserva quién y cuándo, y nada se modifica después." },
@@ -490,7 +490,7 @@
       ],
       "dudas": [
         { "p": "No me sale el botón «Crear borrador de basal».", "r": "Si la ficha dice «No se ha podido cargar el estado basal. Vuelve a intentarlo.», no se ha podido leer: no significa que el residente no tenga basal; vuelve a abrir la ficha. Si en la tarjeta del basal dice «No se ha podido comprobar si puedes preparar el basal de este residente. Vuelve a intentarlo.», no significa que te falte el permiso; vuelve a abrir la ficha. Si el residente ya tiene basal vigente, el botón se llama «Iniciar reevaluación». Si no es ninguno de estos casos, tu ámbito no tiene el permiso de basal: pídeselo a Administración, que es quien lo concede." },
-        { "p": "He iniciado una reevaluación y las áreas ya salen como «Copiada».", "r": "El residente ya tenía un basal firmado y el borrador empieza con una copia. Cambia solo lo que haya variado. Lo que no toques conserva la fuente y la fecha que tenía, y así consta, en las áreas, en la versión firmada. Si guardas un Barthel copiado, constará como valorado en la fecha que pongas (sale la de hoy)." },
+        { "p": "He iniciado una reevaluación y las áreas ya salen como «Copiada».", "r": "El residente ya tenía un basal firmado y el borrador empieza con una copia. Cambia solo lo que haya variado. Lo que no toques conserva la fuente y la fecha que tenía, y así consta, en las áreas, en la versión firmada, con el perfil de quien lo anotó y cuándo. Si guardas un Barthel copiado, constará como valorado en la fecha que pongas (sale la de hoy)." },
         { "p": "«Cancelar borrador»: ¿puedo anular un borrador?", "r": "Sí, antes de firmarlo: escribe el «Motivo de la cancelación» y pulsa «Cancelar borrador»." },
         { "p": "«No tienes un borrador activo para este residente.»", "r": "No hay borrador o ya se firmó o se canceló. Vuelve a la ficha y créalo de nuevo." },
         { "p": "No puedo firmar un borrador creado por otra persona.", "r": "Solo firma la cuenta que lo creó, con el mismo perfil: si lo empezó otra persona, que lo firme ella." },

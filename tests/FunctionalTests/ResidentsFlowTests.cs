@@ -569,11 +569,16 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         var confirmation = await GetAsync("Confirmar?");
         Assert.Equal(8, Regex.Matches(confirmation, Regex.Escape(note)).Count);
         Assert.Contains("Copiado del basal anterior, con la fecha en que se valoró.", confirmation);
+        var recorded = $"Anotado por Enfermería el {CenterTime.Today:dd/MM/yyyy}.";
+        Assert.Equal(8, Regex.Matches(confirmation, Regex.Escape($"{note} {recorded}")).Count);
+        Assert.Contains($"con la fecha en que se valoró. {recorded}", confirmation);
         await SignAsync();
 
         var version = WebUtility.HtmlDecode(await nurse.GetStringAsync($"/Enfermeria/VersionBasal?residenteId={residentId}&version=2"));
         Assert.Contains("Vigente", version);
         Assert.Equal(8, Regex.Matches(version, Regex.Escape(note)).Count);
+        Assert.Equal(8, Regex.Matches(version, Regex.Escape($"{note} {recorded}")).Count);
+        Assert.Contains($"Valorado el 02/03/2026. {recorded}", version);
         Assert.DoesNotContain("Copiado del basal anterior", WebUtility.HtmlDecode(await nurse.GetStringAsync($"/Enfermeria/VersionBasal?residenteId={residentId}&version=1")));
     }
 
@@ -6116,6 +6121,10 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         });
         await PostFormPageAsync(nurse, "/Enfermeria/ActivarProtocolo", page, new() { ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync() });
         Assert.Equal("PROTOCOLO_URGENTE", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId }));
+
+        // Quien tiene que cerrarlo también lo sabe, sin que Administración se lo diga.
+        Assert.Contains("Hasta que cierres el evento, Administración no puede registrar el ingreso en el hospital.",
+            WebUtility.HtmlDecode(await nurse.GetStringAsync($"/Enfermeria/Protocolo?eventoId={eventId}")));
 
         var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
         var refused = await PostFormPageAsync(admin, "/Administracion/Suspender", suspendPage, new()

@@ -81,7 +81,7 @@
                     }
                     @if (area.Copied is { } copied)
                     {
-                        <p class="small text-body-secondary mt-2 mb-0">@BaselineVersionDisplay.Copied(copied)</p>
+                        <p class="small text-body-secondary mt-2 mb-0">@BaselineVersionDisplay.Copied(copied, area.RecordedBy)</p>
                     }
                 </div>
             </div>
@@ -101,7 +101,7 @@
         <p class="mb-0"><strong>@Model.Barthel.TotalScore / 100</strong> (@Model.Barthel.AssessmentDate?.ToString("dd/MM/yyyy"))</p>
         @if (Model.Barthel.IsCopied)
         {
-            <p class="small text-body-secondary mt-2 mb-0">Copiado del basal anterior, con la fecha en que se valoró.</p>
+            <p class="small text-body-secondary mt-2 mb-0">Copiado del basal anterior, con la fecha en que se valoró. @BaselineVersionDisplay.RecordedBy(Model.Barthel.RecordedBy)</p>
         }
     </div>
 </div>

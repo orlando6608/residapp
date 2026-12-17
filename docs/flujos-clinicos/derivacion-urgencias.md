@@ -30,7 +30,7 @@ El informe de derivación reúne: identificación del residente y del centro, la
 - Los servicios contactados y las horas de contacto se conservan en la trazabilidad interna del sistema, pero no se añaden de forma automática al informe que se entrega externamente. Solo viaja con el informe lo que el profesional escribe en el apartado «Comunicaciones» (decisión de CJ, 2026-10-06); ese apartado no se rellena solo con los contactos del protocolo ni con el campo «Comunicaciones» de la valoración.
 - El comportamiento del módulo es idéntico se active desde Enfermería o desde Medicina: mismas pantallas, mismo contenido, misma vista previa obligatoria.
 - Toda derivación genera una actualización relevante para la familia y exige documentar el intento de llamada al contacto familiar designado, sin que esa documentación retrase la atención al residente.
-- Mientras la derivación está sin terminar no se puede suspender al residente por ingreso hospitalario: primero se cierra el episodio (CJ, 2026-12-17). Se aplica a todo episodio abierto con protocolo urgente activo, de Enfermería o de Medicina, aunque todavía no tenga informe.
+- Mientras la derivación está sin terminar no se puede suspender al residente por ingreso hospitalario: primero se cierra el episodio (CJ, 2026-12-17). Se aplica a todo episodio abierto con protocolo urgente activo, de Enfermería o de Medicina, aunque todavía no tenga informe. La pantalla del protocolo se lo recuerda a quien tiene que cerrarlo.
 
 ## Trazabilidad
 
