@@ -285,6 +285,17 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
             }
 
             await LockResidentAsync(connection, transaction, p.ResidentId, p.CenterId, "ACTIVE", ct);
+            // CJ (2026-12-17): no se suspende con la derivación a Urgencias sin terminar, y esta nace siempre de un protocolo urgente, que solo termina
+            // al cerrar el episodio. Activarlo no bloquea la ficha del residente: UPDLOCK sobre todos los episodios abiertos hace esperar a una o a otro.
+            if (await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
+                    SELECT COUNT(CASE WHEN estado_codigo IN ('PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO') THEN 1 END)
+                      FROM dbo.eventos_asistenciales WITH (UPDLOCK, FORCESEEK)
+                     WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO'
+                    """, p, transaction, cancellationToken: ct)) > 0)
+            {
+                throw new DomainValidationException("RESIDENT_SUSPEND_UNFINISHED_REFERRAL");
+            }
+
             await connection.ExecuteAsync(new CommandDefinition($"""
                 INSERT INTO dbo.suspensiones_residente (id, residente_id, centro_id, unidad_id, nota, iniciada_por_cuenta_id, iniciada_en)
                 VALUES (@SuspensionId, @ResidentId, @CenterId, @UnitId, @Note, @AccountId, @OccurredAt);

@@ -5998,11 +5998,9 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         }
         async Task AccionAsync(HttpClient client, string accion, string page, Dictionary<string, string> fields, string? escrito)
         {
-            var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
-            await PostFormPageAsync(admin, "/Administracion/Suspender", suspendPage, new()
-            {
-                ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"),
-            });
+            // Directa en la base: con el protocolo urgente sin cerrar, la pantalla ya no deja suspender.
+            var accountId = await connection.ExecuteScalarAsync<Guid>("SELECT cuenta_id FROM dbo.ambitos_perfil WHERE id = @scope", new { scope = seed.ProfileScopeId });
+            await SuspensionAnteriorAlBloqueo.RegistrarAsync(connection, Guid.Parse(residentId), accountId);
             var antes = await GuardadoAsync();
             var rechazo = await PostFormPageAsync(client, $"/{area}/{accion}", page, fields);
             Assert.Equal(antes, await GuardadoAsync());
@@ -6083,6 +6081,42 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
 
         Assert.Equal(12, acciones.Distinct().Count());
         Assert.True(sinMotivo.Count == 0, "No dicen que el residente está suspendido: " + string.Join(", ", sinMotivo.Distinct()));
+    }
+
+    [Fact]
+    public async Task Suspender_ConUnProtocoloUrgenteSinCerrar_DiceQueAntesHayQueCerrarlo_YNoSuspende_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Suspender Derivacion");
+        var nurse = await LoginAsync(await GrantNursingAsync(seed));
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var page = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
+        await PostFormPageAsync(nurse, "/Enfermeria/RegistrarEvento", page, new()
+        {
+            ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(page, "OperacionId"),
+            ["Observacion"] = "Disnea brusca (prueba funcional).", ["Clasificacion"] = "Prioritario",
+        });
+        var eventId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+        async Task<string> RevisionAsync() => (await EventRevisionAsync(connection, eventId)).ToString();
+        await PostFormPageAsync(nurse, "/Enfermeria/EmpezarValoracion", page, new() { ["eventoId"] = eventId.ToString(), ["revision"] = await RevisionAsync() });
+        await PostFormPageAsync(nurse, "/Enfermeria/Valoracion", page, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync(), ["Form.Hallazgos"] = "Crepitantes bilaterales.",
+        });
+        await PostFormPageAsync(nurse, "/Enfermeria/ActivarProtocolo", page, new() { ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync() });
+        Assert.Equal("PROTOCOLO_URGENTE", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId }));
+
+        var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
+        var refused = await PostFormPageAsync(admin, "/Administracion/Suspender", suspendPage, new()
+        {
+            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"), ["Form.Nota"] = "Hospital ficticio.",
+        });
+
+        Assert.Contains(ApplicationResultRunner.SuspendUnfinishedReferralMessage, refused);
+        Assert.Contains("Hospital ficticio.", refused);
+        Assert.DoesNotContain("ya estaba suspendido", refused);
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.suspensiones_residente WHERE residente_id = @residentId", new { residentId }));
     }
 
     [Theory]

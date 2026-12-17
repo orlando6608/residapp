@@ -123,8 +123,8 @@ usuario cuando encajen:
   - **De baja:** el evento que quedó abierto se puede cerrar con «Preparar comunicado»; ninguna pantalla de Enfermería ni de Medicina marca la baja, y «Comunicados» de
     Administración y Dirección lo da por publicado a su hora, sin marca. CJ ya contestó el 2026-12-08 que una baja sin fallecimiento no se dé con cosas abiertas (aviso
     «Dos etiquetas en rojo y bajas…», más arriba): al construirlo deja de pasar en las bajas nuevas. No hay que volver a preguntárselo.
-  - **Suspendida por ingreso:** Administración puede suspender con una derivación sin terminar, sin aviso en pantalla, y entonces no se puede firmar el informe, anotar la
-    llamada ni cerrar el episodio hasta reanudar (comprobado ejecutándolo el 2026-12-10). Además, la actualización relevante de la derivación
+  - **Suspendida por ingreso:** desde el 2026-12-17 Administración ya no puede suspender con una derivación sin terminar (CJ, pregunta 3.1). Quien ya estuviera suspendido así
+    sigue sin poder firmar el informe, anotar la llamada ni cerrar hasta que se reanude. Queda que la actualización relevante de la derivación
     (`docs/flujos-clinicos/derivacion-urgencias.md`) preparada antes de suspender queda oculta hasta reanudar, y la llamada basta con intentarla (deducido del código).
     Preguntado a CJ en `docs/pendientes-cj/bajas-ingresos-y-basal-cj.html`, tema 3. CJ ya había decidido que al suspender se corta el acceso y que la derivación se avisa por
     teléfono (preguntas 1.3 y 2.1 del portal): no volver a preguntarlo.

@@ -571,7 +571,11 @@ public class DireccionSupervisionTests
         }
 
         var before = await ReadAsync();
-        Assert.True((await statuses.SuspendAsync(new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), null))).Ok);
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await SuspensionAnteriorAlBloqueo.RegistrarAsync(connection, residentId.Value, admin.AccountId.Value);
+        }
+
         var suspended = await ReadAsync();
         Assert.True((await statuses.ResumeAsync(admin.ProfileScopeId, admin.CenterId, residentId)).Ok);
         var resumed = await ReadAsync();

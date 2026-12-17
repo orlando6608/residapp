@@ -24,6 +24,7 @@
     <Compile Include="../IntegrationTests/TestSupport/SqlErrorLog.cs" Link="TestSupport/SqlErrorLog.cs" />
     <Compile Include="../IntegrationTests/TestSupport/BaselineTestData.cs" Link="TestSupport/BaselineTestData.cs" />
     <Compile Include="../IntegrationTests/TestSupport/BajaAnteriorAlBloqueo.cs" Link="TestSupport/BajaAnteriorAlBloqueo.cs" />
+    <Compile Include="../IntegrationTests/TestSupport/SuspensionAnteriorAlBloqueo.cs" Link="TestSupport/SuspensionAnteriorAlBloqueo.cs" />
   </ItemGroup>
 
   <ItemGroup>
