@@ -183,18 +183,19 @@ public class DatabaseTriggerTests
         await repository.ReadAsClinicalDirectionAsync(DirectionReadTestData.Input(
             direction, enfermeria.CenterId, enfermeria.UnitId, residentId, ClinicalResourceType.BaselineCurrent, Guid.NewGuid()));
 
-        // Borrador cancelado con un Barthel sin ítems (insertado a mano mientras estaba activo).
+        // Borrador cancelado con un Barthel sin ítems: nace con la copia del vigente y se le quitan a mano mientras está activo.
+        // FORCESEEK: los ítems solo tienen índice por Barthel; sin él, el borrado recorrería los de las pruebas que corren a la vez.
         var cancelled = await repository.CreateDraftAsync(DraftInput(enfermeria, residentId, BaselineReason.RevisionProgramada));
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
-        await connection.ExecuteAsync("""
-            INSERT INTO dbo.basales_borrador_barthel
-                (id, borrador_id, residente_id, centro_id, fecha_valoracion, puntuacion_total, registrado_por_cuenta_id, registrado_por_perfil, registrado_en)
-            VALUES (@Id, @DraftId, @ResidentId, @CenterId, '2026-09-28', NULL, @AccountId, 'ENFERMERIA', SYSUTCDATETIME())
-            """, new
-        {
-            Id = Guid.NewGuid(), DraftId = cancelled.DraftId.Value, ResidentId = residentId.Value,
-            CenterId = enfermeria.CenterId.Value, AccountId = enfermeria.AccountId.Value,
-        });
+        var copiedItems = await connection.ExecuteAsync("""
+            DELETE item
+              FROM dbo.basales_borrador_barthel barthel WITH (FORCESEEK)
+              JOIN dbo.basales_borrador_barthel_items item WITH (FORCESEEK (UX_bdbi_item (barthel_id))) ON item.barthel_id = barthel.id
+             WHERE barthel.borrador_id = @DraftId
+            """, new { DraftId = cancelled.DraftId.Value });
+        Assert.Equal(10, copiedItems);
+        await connection.ExecuteAsync(
+            "UPDATE dbo.basales_borrador_barthel SET puntuacion_total = NULL WHERE borrador_id = @DraftId", new { DraftId = cancelled.DraftId.Value });
         await repository.CancelDraftAsync(new CancelBaselineDraftInput(Owner(enfermeria, residentId), "Verificación de triggers"));
 
         var residentScopeId = Guid.NewGuid();

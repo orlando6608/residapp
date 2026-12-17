@@ -495,6 +495,89 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task Enfermeria_ReevaluaElBasal_PartiendoDeUnaCopiaDelVigente_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Basal Reevaluado");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        var connections = new SqlConnectionFactory(WebAppFactory.TestConnectionString);
+        using var connection = await connections.OpenAsync();
+        var nurseAccount = AccountId.From(await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject", new { nurseSubject }));
+        // GrantNursingAsync solo concede el basal de alta.
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+            SELECT NEWID(), id, centro_id, 'BASELINE_REEVALUATE', SYSUTCDATETIME(), cuenta_id FROM dbo.ambitos_perfil WHERE cuenta_id = @Id
+            """, new { Id = nurseAccount.Value });
+        var repository = new SqlBaselineRepository(connections);
+        var owner = new OwnedActiveDraftInput(nurseAccount, SystemProfile.Enfermeria, CenterId.From(seed.CenterId), ResidentId.From(Guid.Parse(residentId)));
+
+        async Task<string> CreateAsync(string reason, string date)
+        {
+            var hub = await nurse.GetStringAsync($"/EnfermeriaBasal/Draft?residenteId={residentId}");
+            return WebUtility.HtmlDecode(await (await nurse.PostAsync("/EnfermeriaBasal/CrearBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractValue(hub, "__RequestVerificationToken"),
+                ["ResidenteId"] = residentId, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = reason,
+                ["FuenteInformacionComun"] = "ValoracionDirecta", ["FechaInformacionComun"] = date,
+            }))).Content.ReadAsStringAsync());
+        }
+        async Task<string> GetAsync(string action) => WebUtility.HtmlDecode(await nurse.GetStringAsync($"/EnfermeriaBasal/{action}residenteId={residentId}"));
+        async Task SignAsync()
+        {
+            var confirmation = await GetAsync("Confirmar?");
+            await nurse.PostAsync("/Baseline/Sign", new FormUrlEncodedContent(
+                new[] { "__RequestVerificationToken", "AmbitoPerfilId", "CentroId", "ResidenteId", "BorradorId", "RevisionBorradorEsperada", "OperacionId" }
+                    .ToDictionary(name => name, name => ExtractValue(confirmation, name))));
+        }
+
+        var first = await CreateAsync("Alta", "2026-03-02");
+        Assert.Contains("Borrador creado. Completa ahora las nueve áreas y el índice de Barthel.", first);
+        Assert.DoesNotContain("Copiad", first);
+        foreach (var (area, answer) in ResidApp.IntegrationTests.TestSupport.BaselineTestData.NineAreas())
+        {
+            await repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(owner, area, answer, null));
+        }
+        await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 3, 2), ResidApp.IntegrationTests.TestSupport.BaselineTestData.FullBarthelItems()));
+        Assert.DoesNotContain("Copiado del basal anterior", await GetAsync("Confirmar?"));
+        await SignAsync();
+
+        var copy = await CreateAsync("RevisionProgramada", "2026-09-14");
+
+        // Está entero desde el principio: se puede firmar sin abrir nada más.
+        Assert.Contains("Borrador creado con una copia del basal vigente (versión 1). Cambia solo lo que haya variado y fírmalo.", copy);
+        Assert.Equal(9, Regex.Matches(copy, ">Copiada</span>").Count);
+        Assert.Equal(9, Regex.Matches(copy, "Información del 02/03/2026").Count);
+        Assert.Contains("Copiado (100/100)", copy);
+        Assert.Contains("Valorado el 02/03/2026", copy);
+        Assert.Contains("Confirmar y firmar", copy);
+
+        // El Barthel trae las respuestas, pero propone la fecha de hoy: con la de entonces, lo cambiado ahora constaría como antiguo.
+        var barthel = await GetAsync("Barthel?");
+        Assert.Equal(CenterTime.Today.ToString("yyyy-MM-dd"), ExtractValue(barthel, "FechaValoracion"));
+        Assert.Contains("Las respuestas están copiadas del Barthel del 02/03/2026.", barthel);
+        Assert.Equal(10, Regex.Matches(barthel, "checked=\"checked\"").Count);
+
+        var area1 = await GetAsync("Area?areaCode=AseoHigiene&");
+        await nurse.PostAsync("/EnfermeriaBasal/Area", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(area1, "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId, ["AreaCode"] = "AseoHigiene", ["PersonalCareAssistanceCode"] = "NoDocumentado", ["BathingAssistanceCode"] = "NoDocumentado",
+        }));
+        const string note = "Copiado del basal anterior. Información del 02/03/2026; fuente: Valoración directa.";
+        var confirmation = await GetAsync("Confirmar?");
+        Assert.Equal(8, Regex.Matches(confirmation, Regex.Escape(note)).Count);
+        Assert.Contains("Copiado del basal anterior, con la fecha en que se valoró.", confirmation);
+        await SignAsync();
+
+        var version = WebUtility.HtmlDecode(await nurse.GetStringAsync($"/Enfermeria/VersionBasal?residenteId={residentId}&version=2"));
+        Assert.Contains("Vigente", version);
+        Assert.Equal(8, Regex.Matches(version, Regex.Escape(note)).Count);
+        Assert.DoesNotContain("Copiado del basal anterior", WebUtility.HtmlDecode(await nurse.GetStringAsync($"/Enfermeria/VersionBasal?residenteId={residentId}&version=1")));
+    }
+
+    [Fact]
     public async Task Enfermeria_RegistraUnEventoYGuardaSuValoracion_ConLaAppEntera()
     {
         // Flujo clínico por la app real con cookie y ámbito: con la app conectada como usuario limitado

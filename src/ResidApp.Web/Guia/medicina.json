@@ -479,9 +479,9 @@
       "pasos": [
         { "texto": "En la ficha del residente, pulsa **Crear borrador de basal** (si ya tiene uno vigente, sale **Iniciar reevaluación**).", "botones": ["Crear borrador de basal", "Iniciar reevaluación"] },
         { "texto": "En «Crear borrador» elige el «Motivo», la «Fuente de la información» y la «Fecha de la información», y pulsa **Crear borrador**.", "botones": ["Crear borrador"], "campos": ["Motivo", "Fuente de la información", "Fecha de la información"] },
-        { "texto": "Completa las nueve áreas, una a una: en cada una pulsa **Guardar área** y queda «Completada».", "botones": ["Guardar área"], "campos": ["Completada"] },
-        { "texto": "Completa el **Índice de Barthel** (diez ítems; el total sale sobre 100) y pulsa **Guardar Barthel**.", "botones": ["Guardar Barthel"], "campos": ["Índice de Barthel"] },
-        { "texto": "Con las nueve áreas y el Barthel completos, pulsa **Confirmar y firmar**, revisa el resumen y pulsa **Firmar estado basal**.", "botones": ["Confirmar y firmar", "Firmar estado basal"] }
+        { "texto": "Completa las nueve áreas, una a una: en cada una pulsa **Guardar área** y queda «Completada». En una reevaluación vienen copiadas del basal vigente («Copiada»): abre y guarda solo las que hayan variado.", "botones": ["Guardar área"], "campos": ["Completada", "Copiada"] },
+        { "texto": "Completa el **Índice de Barthel** (diez ítems; el total sale sobre 100) y pulsa **Guardar Barthel**. En una reevaluación también viene copiado: ábrelo solo si ha variado.", "botones": ["Guardar Barthel"], "campos": ["Índice de Barthel"] },
+        { "texto": "Con las nueve áreas y el Barthel completos (en una reevaluación lo están desde el principio), pulsa **Confirmar y firmar**, revisa el resumen y pulsa **Firmar estado basal**.", "botones": ["Confirmar y firmar", "Firmar estado basal"] }
       ],
       "despues": [
         { "para": "Medicina", "texto": "Verás «Basal firmado»: la versión nueva pasa a vigente de inmediato y la anterior, a histórica." },
@@ -490,6 +490,7 @@
       ],
       "dudas": [
         { "p": "No me sale el botón «Crear borrador de basal».", "r": "Si la ficha dice «No se ha podido cargar el estado basal. Vuelve a intentarlo.», no se ha podido leer: no significa que el residente no tenga basal; vuelve a abrir la ficha. Si en la tarjeta del basal dice «No se ha podido comprobar si puedes preparar el basal de este residente. Vuelve a intentarlo.», no significa que te falte el permiso; vuelve a abrir la ficha. Si el residente ya tiene basal vigente, el botón se llama «Iniciar reevaluación». Si no es ninguno de estos casos, tu ámbito no tiene el permiso de basal: pídeselo a Administración, que es quien lo concede." },
+        { "p": "He iniciado una reevaluación y las áreas ya salen como «Copiada».", "r": "El residente ya tenía un basal firmado y el borrador empieza con una copia. Cambia solo lo que haya variado. Lo que no toques conserva la fuente y la fecha que tenía, y así consta, en las áreas, en la versión firmada. Si guardas un Barthel copiado, constará como valorado en la fecha que pongas (sale la de hoy)." },
         { "p": "«Cancelar borrador»: ¿puedo anular un borrador?", "r": "Sí, antes de firmarlo: escribe el «Motivo de la cancelación» y pulsa «Cancelar borrador»." },
         { "p": "«No tienes un borrador activo para este residente.»", "r": "No hay borrador o ya se firmó o se canceló. Vuelve a la ficha y créalo de nuevo." },
         { "p": "No puedo firmar un borrador creado por otra persona.", "r": "Solo firma la cuenta que lo creó, con el mismo perfil: si lo empezó otra persona, que lo firme ella." },
@@ -502,6 +503,7 @@
       "rutas": ["Medicina/Residente", "EnfermeriaBasal/Draft", "EnfermeriaBasal/Area", "EnfermeriaBasal/Barthel", "EnfermeriaBasal/Confirmar", "Baseline/Sign", "EnfermeriaBasal/CrearBorrador", "EnfermeriaBasal/CancelarBorrador"],
       "mensajes": [
         "Borrador creado. Completa ahora las nueve áreas y el índice de Barthel.",
+        "Cambia solo lo que haya variado y fírmalo.",
         "Índice de Barthel guardado.",
         "No tienes un borrador activo para este residente.",
         "Has cambiado de perfil o de centro en otra pestaña, así que no se ha guardado nada. Vuelve a elegir el perfil con el que empezaste y repite el paso.",

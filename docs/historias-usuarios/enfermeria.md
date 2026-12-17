@@ -109,6 +109,8 @@ Códigos de origen: `ENF-11`.
 Criterios de aceptación:
 - Solo puedo crear o reevaluar el basal si tengo el permiso correspondiente y el residente está dentro de mi ámbito.
 - Solo puede existir un borrador activo por residente a la vez.
+- La reevaluación empieza con una copia del basal vigente (las nueve áreas y el Barthel) y cambio solo lo que haya variado; el primer basal empieza en blanco (CJ, 2026-12-17).
+- Lo que no cambio conserva quién lo anotó, su fuente y su fecha; la versión firmada muestra la fuente y la fecha de cada área copiada.
 - Otro profesional autorizado puede aportar al borrador sin convertirse en su autor.
 - El permiso para gestionar el basal es distinto del permiso para crear la identidad administrativa de un residente.
 

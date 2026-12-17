@@ -64,6 +64,10 @@ public static class BaselineVersionDisplay
     public static string BarthelOption(BarthelItem item) =>
         BarthelCatalog.Options[item.ItemCode].FirstOrDefault(o => o.OptionCode == item.SelectedOptionCode)?.Label
         ?? item.SelectedOptionCode;
+
+    /// <summary>Un área que la reevaluación copió del basal anterior y nadie volvió a guardar: de cuándo es y de qué fuente.</summary>
+    public static string Copied(CopiedBaselineInformation copied) =>
+        $"Copiado del basal anterior. Información del {copied.Date:dd/MM/yyyy}; fuente: {EnumDisplay.Label(copied.Source)}{(copied.SourceOtherText is null ? "" : $" ({copied.SourceOtherText})")}.";
 }
 
 public static class ResidentHistoryDisplay
