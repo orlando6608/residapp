@@ -1,10 +1,13 @@
 using Dapper;
 using Microsoft.Data.SqlClient;
+using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
+using ResidApp.Application.UseCases;
 using ResidApp.Domain.Accounts;
 using ResidApp.Domain.Baseline;
 using ResidApp.Domain.Baseline.Answers;
 using ResidApp.Domain.Baseline.Catalogs;
+using ResidApp.Domain.Residents;
 using ResidApp.Infrastructure.Persistence;
 using ResidApp.IntegrationTests.TestSupport;
 using ResidApp.Shared;
@@ -234,6 +237,47 @@ public class ReevaluacionConCopiaTests
         })));
 
         Assert.All(errors, Assert.Null);
+    }
+
+    /// <summary>El permiso que se exige sale del motivo: con «Alta» sobre un basal ya firmado se reevaluaba solo con el permiso del primer basal.</summary>
+    [Theory]
+    [InlineData(false, BaselineReason.RevisionProgramada)]
+    [InlineData(false, BaselineReason.CambioFuncionalConsolidado)]
+    [InlineData(true, BaselineReason.Alta)]
+    public async Task Un_motivo_que_no_encaja_con_el_basal_no_crea_el_borrador(bool signed, BaselineReason reason)
+    {
+        var (nurse, _, residentId) = await SeedAsync();
+        if (signed)
+        {
+            await SignFirstAsync(nurse, residentId);
+        }
+
+        var refused = await ApplicationResultRunner.RunAsync(() => CreateAsync(nurse, residentId, reason, SecondDate));
+
+        Assert.Equal((ApplicationFailureCode.Conflict, ApplicationResultRunner.BaselineReasonMismatchMessage), (refused.Error!.Code, refused.Error.Message));
+        Assert.Null(await _repository.LoadOwnedDraftAsync(Owner(nurse, residentId)));
+
+        var accepted = await CreateAsync(nurse, residentId, signed ? BaselineReason.CambioFuncionalConsolidado : BaselineReason.Alta, SecondDate);
+        Assert.Equal(signed ? 1 : null, accepted.CopiedFromVersionNumber);
+    }
+
+    /// <summary>La baja no borra el basal: al volver, el que tenía sigue vigente y lo que toca es reevaluarlo (Orlando, 2026-12-17).</summary>
+    [Fact]
+    public async Task Quien_vuelve_tras_una_baja_conserva_su_basal_y_necesita_una_reevaluacion()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId, BaselinePermissions);
+        var residentId = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Que Vuelve");
+        await SignFirstAsync(nurse, residentId);
+        var status = EstadoResidenteTests.Build(admin.ExternalSubject);
+        Assert.True((await status.DischargeAsync(new DischargeResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), ResidentDischargeReason.AltaVoluntaria, null))).Ok);
+        Assert.True((await status.ReactivateAsync(new ReactivateResidentCommand(
+            admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), admin.UnitId, null, null))).Ok);
+
+        var refused = await ApplicationResultRunner.RunAsync(() => CreateAsync(nurse, residentId, BaselineReason.Alta, SecondDate));
+        Assert.Equal(ApplicationResultRunner.BaselineReasonMismatchMessage, refused.Error!.Message);
+        Assert.Equal(1, (await CreateAsync(nurse, residentId, BaselineReason.RevisionProgramada, SecondDate)).CopiedFromVersionNumber);
     }
 
     private static async Task<(SeededProfile First, SeededProfile Second, ResidentId ResidentId)> SeedAsync()

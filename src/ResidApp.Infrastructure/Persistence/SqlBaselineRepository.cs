@@ -620,6 +620,15 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                 throw new DomainValidationException("BASELINE_DRAFT_ALREADY_ACTIVE");
             }
 
+            // El permiso se ha comprobado según el motivo: «Alta» sobre un basal ya firmado sería reevaluarlo con el permiso del primero.
+            var hasCurrent = await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
+                SELECT CAST(COUNT(*) AS BIT) FROM dbo.basales_vigentes_residente WHERE residente_id = @ResidentId AND centro_id = @CenterId
+                """, new { ResidentId = input.ResidentId.Value, CenterId = input.CenterId.Value }, transaction, cancellationToken: ct));
+            if (hasCurrent == (input.ReasonCode == BaselineReason.Alta))
+            {
+                throw new DomainValidationException("BASELINE_DRAFT_REASON_MISMATCH");
+            }
+
             var occurredAt = DateTimeOffset.UtcNow;
             var draftId = BaselineDraftId.New();
             await connection.ExecuteAsync(new CommandDefinition("""

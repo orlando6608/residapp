@@ -192,6 +192,29 @@ public class ResidentBaselineApplicationServiceTests
         Assert.True(version.IsCurrent);
     }
 
+    /// <summary>Cada motivo exige su permiso, y con el del primer basal no se puede sustituir uno ya firmado eligiendo «Alta». Lo intenta Medicina, que usa las mismas pantallas que Enfermería.</summary>
+    [Theory]
+    [InlineData(ResidentBaselinePermission.BaselineInitialComplete, false, BaselineReason.Alta, null)]
+    [InlineData(ResidentBaselinePermission.BaselineInitialComplete, true, BaselineReason.Alta, ApplicationFailureCode.Conflict)]
+    [InlineData(ResidentBaselinePermission.BaselineInitialComplete, true, BaselineReason.RevisionProgramada, ApplicationFailureCode.AccessDenied)]
+    [InlineData(ResidentBaselinePermission.BaselineReevaluate, true, BaselineReason.RevisionProgramada, null)]
+    [InlineData(ResidentBaselinePermission.BaselineReevaluate, false, BaselineReason.Alta, ApplicationFailureCode.AccessDenied)]
+    public async Task Con_un_solo_permiso_de_basal_solo_se_crea_el_borrador_que_le_toca(
+        ResidentBaselinePermission permission, bool signed, BaselineReason reason, ApplicationFailureCode? expected)
+    {
+        var (nurse, resident) = await SeedResidentWithEnfermeriaAsync(
+            [ResidentBaselinePermission.BaselineInitialComplete.ToCode(), ResidentBaselinePermission.BaselineReevaluate.ToCode()]);
+        if (signed)
+        {
+            await DatabaseTriggerTests.SignFullDraftAsync(new SqlBaselineRepository(TestDatabase.ConnectionFactory), nurse, resident.ResidentId, BaselineReason.Alta);
+        }
+        var doctor = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, nurse.CenterId, nurse.UnitId, [permission.ToCode()]);
+
+        var result = await BuildService(doctor.ExternalSubject).CreateBaselineDraftAsync(DraftCommand(doctor, resident.ResidentId, reason));
+
+        Assert.Equal(expected, result.Error?.Code);
+    }
+
     /// <summary>Historia 8 de Medicina: sin permiso no se ofrece ni se crea el basal, y el permiso de basal nunca
     /// concede el alta administrativa de residentes.</summary>
     [Fact]

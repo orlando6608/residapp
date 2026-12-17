@@ -532,6 +532,12 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
                     .ToDictionary(name => name, name => ExtractValue(confirmation, name))));
         }
 
+        // Solo se ofrecen los motivos que encajan con que haya o no un basal firmado.
+        async Task<string[]> ReasonsAsync() => Regex.Matches(Regex.Match(await GetAsync("Draft?"), "<select[^>]*Motivo.*?</select>", RegexOptions.Singleline).Value,
+            "<option[^>]*>([^<]*)</option>").Select(m => m.Groups[1].Value).ToArray();
+        Assert.Equal(["— Elige un motivo —", "Alta"], await ReasonsAsync());
+        Assert.Contains("No se ha creado el borrador: «Alta» es el motivo del primer basal", await CreateAsync("RevisionProgramada", "2026-03-02"));
+
         var first = await CreateAsync("Alta", "2026-03-02");
         Assert.Contains("Borrador creado. Completa ahora las nueve áreas y el índice de Barthel.", first);
         Assert.DoesNotContain("Copiad", first);
@@ -542,6 +548,12 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 3, 2), ResidApp.IntegrationTests.TestSupport.BaselineTestData.FullBarthelItems()));
         Assert.DoesNotContain("Copiado del basal anterior", await GetAsync("Confirmar?"));
         await SignAsync();
+
+        Assert.Equal(["— Elige un motivo —", "Revisión programada", "Cambio funcional consolidado"], await ReasonsAsync());
+        // Una pantalla abierta desde antes de la firma todavía ofrecía «Alta».
+        var stale = await CreateAsync("Alta", "2026-09-14");
+        Assert.Contains("No se ha creado el borrador: «Alta» es el motivo del primer basal", stale);
+        Assert.Contains("No hay ningún borrador activo para este residente.", stale);
 
         var copy = await CreateAsync("RevisionProgramada", "2026-09-14");
 

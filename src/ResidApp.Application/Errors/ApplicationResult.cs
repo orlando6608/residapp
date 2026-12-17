@@ -314,6 +314,11 @@ public static class ApplicationResultRunner
         "No se puede suspender: tiene sin cerrar un episodio con protocolo urgente o derivación a Urgencias. " +
         "Antes tiene que cerrarlo Enfermería o Medicina; después podrás suspenderlo.";
 
+    /// <summary>Un motivo que no encaja con que haya o no un basal firmado (Orlando, 2026-12-17): la pantalla vuelve a ofrecer solo los que valen.</summary>
+    public const string BaselineReasonMismatchMessage =
+        "No se ha creado el borrador: «Alta» es el motivo del primer basal, y los otros son para cuando el residente ya tiene uno firmado. " +
+        "Elige uno de los que salen ahora en la lista.";
+
     /// <summary>Con el código por correo, dar acceso o invitar a un familiar sin dirección: las pantallas lo reconocen por este texto.</summary>
     public const string FamilyEmailRequiredMessage =
         "Este familiar no tiene correo en su ficha y lo necesita para entrar en el portal: añádelo antes.";
@@ -366,6 +371,11 @@ public static class ApplicationResultRunner
             // La firma vuelve a la confirmación, que ya enseña el borrador como está ahora.
             return new ApplicationFailure(ApplicationFailureCode.Conflict,
                 "El borrador ha cambiado desde que abriste esta pantalla, así que no se ha firmado. Revísalo aquí y vuelve a firmarlo.");
+        }
+
+        if (message == "BASELINE_DRAFT_REASON_MISMATCH")
+        {
+            return new ApplicationFailure(ApplicationFailureCode.Conflict, BaselineReasonMismatchMessage);
         }
 
         if (message == "RESIDENT_SUSPENDED")
