@@ -566,18 +566,28 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
     /// valida el borrador al firmar).</summary>
     private static async Task<IReadOnlyList<BaselineAreaSummary>> ReadVersionAreasAsync(IDbConnection connection, Guid versionId, CancellationToken ct) =>
         (await connection.QueryAsync<CurrentAreaRow>(new CommandDefinition("""
-            SELECT area_codigo AS AreaCode, respuestas_json AS AnswerPayload, observacion AS Observation
+            SELECT area_codigo AS AreaCode, respuestas_json AS AnswerPayload, observacion AS Observation,
+                   fuente_informacion_sustituta_codigo AS InformationSourceOverrideCode,
+                   fuente_informacion_sustituta_otro_texto AS InformationSourceOverrideOtherText,
+                   fecha_informacion_sustituta AS InformationDateOverride
               FROM dbo.basales_version_areas WHERE version_basal_id = @VersionId ORDER BY area_codigo
             """, new { VersionId = versionId }, cancellationToken: ct)))
             .Select(area => new BaselineAreaSummary(
                 EnumCode.ParseCode<BaselineArea>(area.AreaCode),
                 BaselineAreaAnswerReader.Parse(EnumCode.ParseCode<BaselineArea>(area.AreaCode), area.AnswerPayload),
-                area.Observation))
+                area.Observation,
+                CopiedInformation(area.InformationSourceOverrideCode, area.InformationSourceOverrideOtherText, area.InformationDateOverride)))
             .ToList();
+
+    private static CopiedBaselineInformation? CopiedInformation(string? sourceCode, string? sourceOtherText, DateTime? date) =>
+        sourceCode is null || date is null
+            ? null
+            : new CopiedBaselineInformation(EnumCode.ParseCode<InformationSourceCode>(sourceCode), sourceOtherText, DateOnly.FromDateTime(date.Value));
 
     /// <summary>Traduce ENF-19/ENF-20 "crear borrador": comprueba primero, en aplicación, que no exista ya
     /// un borrador activo para el residente (UX_bd_active es la defensa en profundidad si esta
-    /// comprobación se saltara) e inserta el borrador con los campos comunes de versión ya completos.</summary>
+    /// comprobación se saltara) e inserta el borrador con los campos comunes de versión ya completos. Si el
+    /// residente tiene basal vigente, el borrador empieza con una copia (CopyCurrentVersionAsync).</summary>
     public async Task<CreateBaselineDraftResult> CreateDraftAsync(CreateBaselineDraftInput input, CancellationToken ct = default)
     {
         var requestHash = CreateDraftRequestHash.Of(input);
@@ -606,8 +616,6 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
 
             var occurredAt = DateTimeOffset.UtcNow;
             var draftId = BaselineDraftId.New();
-            var result = new CreateBaselineDraftResult(draftId, 1);
-
             await connection.ExecuteAsync(new CommandDefinition("""
                 INSERT INTO dbo.operaciones_idempotencia (id, cuenta_id, centro_id, accion_codigo, operacion_id, hash_solicitud, estado, creado_en)
                 VALUES (@Id, @AccountId, @CenterId, 'BASELINE_DRAFT_CREATE', @OperationId, @RequestHash, 'IN_PROGRESS', @OccurredAt)
@@ -632,6 +640,9 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                 SourceOtherText = input.CommonInformationSourceOtherText, InformationDate = input.CommonInformationDate,
                 AccountId = input.AccountId.Value, ActiveProfile = activeProfileCode, OccurredAt = occurredAt,
             }, transaction, cancellationToken: ct));
+
+            var copiedFrom = await CopyCurrentVersionAsync(connection, transaction, draftId, input.ResidentId, input.CenterId, ct);
+            var result = new CreateBaselineDraftResult(draftId, 1, copiedFrom);
 
             await connection.ExecuteAsync(new CommandDefinition("""
                 INSERT INTO dbo.eventos_auditoria (id, cuenta_id, perfil_activo, centro_id, unidad_id, residente_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en)
@@ -669,6 +680,91 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
         }
     }
 
+    /// <summary>CJ (2026-12-17): la reevaluación empieza con las nueve áreas y el Barthel del basal vigente, y se cambia solo lo que haya variado. Lo copiado conserva quién lo anotó, cuándo, su
+    /// fuente y su fecha, para que la fecha del borrador no dé a entender que se ha vuelto a comprobar; al guardar un área o el Barthel pasan a ser de quien los guarda. Devuelve el número de la
+    /// versión copiada, o null si no hay basal vigente. Va fila a fila, como la firma: con varias filas a la vez, SQL Server puede comprobar las claves recorriendo borradores de otros residentes.</summary>
+    private static async Task<int?> CopyCurrentVersionAsync(
+        IDbConnection connection, IDbTransaction transaction, BaselineDraftId draftId, ResidentId residentId, CenterId centerId, CancellationToken ct)
+    {
+        var current = await connection.QuerySingleOrDefaultAsync<CurrentRow>(new CommandDefinition("""
+            SELECT cb.version_basal_id AS BaselineVersionId, bv.numero_version AS VersionNumber
+              FROM dbo.basales_vigentes_residente cb
+              JOIN dbo.basales_version bv ON bv.id = cb.version_basal_id
+             WHERE cb.centro_id = @CenterId AND cb.residente_id = @ResidentId
+            """, new { CenterId = centerId.Value, ResidentId = residentId.Value }, transaction, cancellationToken: ct));
+        if (current is null)
+        {
+            return null;
+        }
+
+        var areas = await connection.QueryAsync<AreaRow>(new CommandDefinition("""
+            SELECT a.id AS Id, a.area_codigo AS AreaCode, a.catalogo_version_codigo AS CatalogVersionCode, a.respuestas_json AS AnswerPayload,
+                   a.observacion AS Observation,
+                   COALESCE(a.fuente_informacion_sustituta_codigo, v.fuente_informacion_comun_codigo) AS InformationSourceOverrideCode,
+                   CASE WHEN a.fuente_informacion_sustituta_codigo IS NULL THEN v.fuente_informacion_comun_otro_texto
+                        ELSE a.fuente_informacion_sustituta_otro_texto END AS InformationSourceOverrideOtherText,
+                   COALESCE(a.fecha_informacion_sustituta, v.fecha_informacion_comun) AS InformationDateOverride,
+                   a.registrado_por_cuenta_id AS RecordedByAccountId, a.registrado_por_perfil AS RecordedByProfile, a.registrado_en AS RecordedAt
+              FROM dbo.basales_version_areas a
+              JOIN dbo.basales_version v ON v.id = a.version_basal_id
+             WHERE a.version_basal_id = @VersionId
+            """, new { VersionId = current.BaselineVersionId }, transaction, cancellationToken: ct));
+        foreach (var area in areas)
+        {
+            await connection.ExecuteAsync(new CommandDefinition("""
+                INSERT INTO dbo.basales_borrador_areas
+                    (id, borrador_id, residente_id, centro_id, area_codigo, catalogo_version_codigo, respuestas_json, observacion,
+                     fuente_informacion_sustituta_codigo, fuente_informacion_sustituta_otro_texto, fecha_informacion_sustituta,
+                     registrado_por_cuenta_id, registrado_por_perfil, registrado_en)
+                VALUES (@Id, @DraftId, @ResidentId, @CenterId, @AreaCode, @CatalogVersionCode, @AnswerPayload, @Observation,
+                     @InformationSourceOverrideCode, @InformationSourceOverrideOtherText, @InformationDateOverride,
+                     @RecordedByAccountId, @RecordedByProfile, @RecordedAt)
+                """, new
+            {
+                Id = Guid.NewGuid(), DraftId = draftId.Value, ResidentId = residentId.Value, CenterId = centerId.Value,
+                area.AreaCode, area.CatalogVersionCode, area.AnswerPayload, area.Observation,
+                area.InformationSourceOverrideCode, area.InformationSourceOverrideOtherText, area.InformationDateOverride,
+                area.RecordedByAccountId, area.RecordedByProfile, area.RecordedAt,
+            }, transaction, cancellationToken: ct));
+        }
+
+        var barthel = await connection.QuerySingleAsync<BarthelRow>(new CommandDefinition("""
+            SELECT id AS Id, fecha_valoracion AS AssessmentDate, puntuacion_total AS TotalScore,
+                   registrado_por_cuenta_id AS RecordedByAccountId, registrado_por_perfil AS RecordedByProfile, registrado_en AS RecordedAt
+              FROM dbo.basales_version_barthel WHERE version_basal_id = @VersionId
+            """, new { VersionId = current.BaselineVersionId }, transaction, cancellationToken: ct));
+        var items = await connection.QueryAsync<BarthelItemRow>(new CommandDefinition("""
+            SELECT item_codigo AS ItemCode, opcion_seleccionada_codigo AS SelectedOptionCode, puntuacion_otorgada AS AwardedScore
+              FROM dbo.basales_version_barthel_items WHERE version_basal_id = @VersionId
+            """, new { VersionId = current.BaselineVersionId }, transaction, cancellationToken: ct));
+        var barthelId = Guid.NewGuid();
+        await connection.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO dbo.basales_borrador_barthel
+                (id, borrador_id, residente_id, centro_id, instrumento_version_codigo, fecha_valoracion, puntuacion_total,
+                 registrado_por_cuenta_id, registrado_por_perfil, registrado_en)
+            VALUES (@Id, @DraftId, @ResidentId, @CenterId, @Instrument, @AssessmentDate, @TotalScore,
+                 @RecordedByAccountId, @RecordedByProfile, @RecordedAt)
+            """, new
+        {
+            Id = barthelId, DraftId = draftId.Value, ResidentId = residentId.Value, CenterId = centerId.Value, Instrument = BarthelInstrument,
+            barthel.AssessmentDate, barthel.TotalScore, barthel.RecordedByAccountId, barthel.RecordedByProfile, barthel.RecordedAt,
+        }, transaction, cancellationToken: ct));
+        foreach (var item in items)
+        {
+            await connection.ExecuteAsync(new CommandDefinition("""
+                INSERT INTO dbo.basales_borrador_barthel_items
+                    (id, barthel_id, borrador_id, residente_id, centro_id, instrumento_version_codigo,
+                     item_codigo, opcion_seleccionada_codigo, puntuacion_otorgada)
+                VALUES (@Id, @BarthelId, @DraftId, @ResidentId, @CenterId, @Instrument, @ItemCode, @SelectedOptionCode, @AwardedScore)
+                """, new
+            {
+                Id = Guid.NewGuid(), BarthelId = barthelId, DraftId = draftId.Value, ResidentId = residentId.Value, CenterId = centerId.Value,
+                Instrument = BarthelInstrument, item.ItemCode, item.SelectedOptionCode, item.AwardedScore,
+            }, transaction, cancellationToken: ct));
+        }
+        return current.VersionNumber;
+    }
+
     /// <summary>ENF-20/ENF-21/ENF-22: el estado completo del borrador activo propio, o null si no hay
     /// ninguno (o el que hay no es propio/autorizado). A diferencia de LoadAuthorizedDraftAsync (que exige
     /// completitud porque lo usa la firma), aquí se devuelve lo que exista, aunque esté a medias.</summary>
@@ -691,11 +787,14 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
             DateOnly.FromDateTime(draft.CommonInformationDate!.Value), new DateTimeOffset(draft.CreatedAt, TimeSpan.Zero),
             areas.Select(a => new BaselineDraftAreaDetail(
                 EnumCode.ParseCode<BaselineArea>(a.AreaCode), BaselineAreaAnswerReader.Parse(EnumCode.ParseCode<BaselineArea>(a.AreaCode), a.AnswerPayload), a.Observation,
-                new DateTimeOffset(a.RecordedAt, TimeSpan.Zero))).ToList(),
+                new DateTimeOffset(a.RecordedAt, TimeSpan.Zero),
+                CopiedInformation(a.InformationSourceOverrideCode, a.InformationSourceOverrideOtherText, a.InformationDateOverride))).ToList(),
             new BaselineDraftBarthelDetail(
                 barthel?.AssessmentDate is { } assessmentDate ? DateOnly.FromDateTime(assessmentDate) : null, barthel?.TotalScore,
                 barthelItems.Select(i => new BarthelItem(EnumCode.ParseCode<BarthelItemCode>(i.ItemCode), i.SelectedOptionCode, i.AwardedScore)).ToList(),
-                barthel is null ? null : new DateTimeOffset(barthel.RecordedAt, TimeSpan.Zero)));
+                barthel is null ? null : new DateTimeOffset(barthel.RecordedAt, TimeSpan.Zero),
+                // El Barthel no tiene fuente propia: lo copiado se anotó antes de que existiera este borrador.
+                IsCopied: barthel?.RecordedAt < draft.CreatedAt));
     }
 
     /// <summary>ENF-20: guarda (crea o reemplaza) la respuesta de una de las nueve áreas. Upsert por
@@ -1078,7 +1177,9 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
         int? ReplacesVersionNumber, string InformationSourceCode, string? InformationSourceOtherText, DateTime InformationDate,
         DateTime BarthelDate);
 
-    private sealed record CurrentAreaRow(string AreaCode, string AnswerPayload, string? Observation);
+    private sealed record CurrentAreaRow(
+        string AreaCode, string AnswerPayload, string? Observation,
+        string? InformationSourceOverrideCode, string? InformationSourceOverrideOtherText, DateTime? InformationDateOverride);
 
     private sealed record DraftRow(
         Guid Id, Guid ResidentId, Guid CenterId, Guid CreatedInUnitId, string ReasonCode, string CommonInformationSourceCode,

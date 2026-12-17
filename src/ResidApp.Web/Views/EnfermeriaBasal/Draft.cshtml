@@ -8,6 +8,8 @@
     var completedAreas = Model.Draft?.Areas.Select(a => a.AreaCode).ToHashSet() ?? [];
     var allAreasComplete = completedAreas.Count == Enum.GetValues<BaselineArea>().Length;
     var barthelComplete = Model.Draft?.Barthel.TotalScore is not null;
+    var copied = Model.Draft?.Areas.Where(a => a.Copied is not null).ToDictionary(a => a.AreaCode, a => a.Copied!) ?? [];
+    var barthelCopied = Model.Draft?.Barthel.IsCopied == true;
 }
 
 <nav aria-label="breadcrumb">
@@ -38,6 +40,7 @@
         <div class="card-body">
             <h2 class="h5 card-title">Crear borrador</h2>
             <p class="text-muted">No hay ningún borrador activo para este residente. Solo puede existir uno a la vez.</p>
+            <p class="text-muted">Si el residente ya tiene un basal firmado, el borrador empieza con una copia y cambias solo lo que haya variado. El motivo, la fuente y la fecha son los de este cambio: lo que no toques conserva la fuente y la fecha que tenía.</p>
             <form asp-controller="EnfermeriaBasal" asp-action="CrearBorrador" method="post">
                 <partial name="_AmbitoAbierto" />
                 <input type="hidden" asp-for="@createForm.ResidenteId" />
@@ -75,6 +78,10 @@ else if (Model.Draft is not null)
             <p class="mb-1">Motivo: <strong>@EnumDisplay.Label(Model.Draft.ReasonCode)</strong></p>
             <p class="mb-1">Fuente de la información: <strong>@EnumDisplay.Label(Model.Draft.CommonInformationSourceCode)@(Model.Draft.CommonInformationSourceOtherText is null ? "" : $" ({Model.Draft.CommonInformationSourceOtherText})")</strong></p>
             <p class="mb-0">Fecha de la información: <strong>@Model.Draft.CommonInformationDate.ToString("dd/MM/yyyy")</strong></p>
+            @if (copied.Count > 0 || barthelCopied)
+            {
+                <p class="text-muted mt-2 mb-0">Lo que pone «Copiada» o «Copiado» viene del basal anterior y conserva su fuente y su fecha. Abre y guarda solo lo que haya variado.</p>
+            }
         </div>
     </div>
 
@@ -82,12 +89,17 @@ else if (Model.Draft is not null)
         @foreach (var area in Enum.GetValues<BaselineArea>())
         {
             var done = completedAreas.Contains(area);
+            var from = copied.GetValueOrDefault(area);
             <div class="col-12 col-md-6 col-lg-4">
                 <a asp-action="Area" asp-route-residenteId="@Model.Resident.ResidentId.Value" asp-route-areaCode="@area"
                    class="card text-decoration-none h-100 border-start border-4 @(done ? "border-success" : "border-secondary")">
                     <div class="card-body">
                         <h3 class="h6 card-title mb-1 d-flex align-items-center gap-2"><partial name="_Icono" model="BaselineAreaDisplay.Icon(area)" />@BaselineAreaDisplay.Label(area)</h3>
-                        <span class="badge @(done ? "text-bg-success" : "text-bg-light")">@(done ? "Completada" : "Pendiente")</span>
+                        <span class="badge @(done ? "text-bg-success" : "text-bg-light")">@(from is not null ? "Copiada" : done ? "Completada" : "Pendiente")</span>
+                        @if (from is not null)
+                        {
+                            <p class="small text-body-secondary mt-1 mb-0">Información del @from.Date.ToString("dd/MM/yyyy")</p>
+                        }
                     </div>
                 </a>
             </div>
@@ -98,8 +110,12 @@ else if (Model.Draft is not null)
                 <div class="card-body">
                     <h3 class="h6 card-title mb-1 d-flex align-items-center gap-2"><partial name="_Icono" model='"barthel"' />Índice de Barthel</h3>
                     <span class="badge @(barthelComplete ? "text-bg-success" : "text-bg-light")">
-                        @(barthelComplete ? $"Completado ({Model.Draft.Barthel.TotalScore}/100)" : "Pendiente")
+                        @(barthelComplete ? $"{(barthelCopied ? "Copiado" : "Completado")} ({Model.Draft.Barthel.TotalScore}/100)" : "Pendiente")
                     </span>
+                    @if (barthelCopied)
+                    {
+                        <p class="small text-body-secondary mt-1 mb-0">Valorado el @Model.Draft.Barthel.AssessmentDate?.ToString("dd/MM/yyyy")</p>
+                    }
                 </div>
             </a>
         </div>

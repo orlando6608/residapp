@@ -29,6 +29,10 @@
         <div class="card-body">
             <label asp-for="FechaValoracion" class="form-label"></label>
             <input asp-for="FechaValoracion" type="date" class="form-control" style="max-width: 220px;" />
+            @if (ViewBag.CopiadoDel is DateOnly copiadoDel)
+            {
+                <p class="form-text mb-0">Las respuestas están copiadas del Barthel del @copiadoDel.ToString("dd/MM/yyyy"). Si guardas, constará como valorado en la fecha de arriba; si no ha variado nada, puedes volver sin guardar.</p>
+            }
         </div>
     </div>
 

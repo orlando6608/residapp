@@ -68,7 +68,9 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
         var result = await baselineService.CreateBaselineDraftAsync(command, ct);
 
         TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
-            ? "Borrador creado. Completa ahora las nueve áreas y el índice de Barthel."
+            ? result.Value!.CopiedFromVersionNumber is { } version
+                ? $"Borrador creado con una copia del basal vigente (versión {version}). Cambia solo lo que haya variado y fírmalo."
+                : "Borrador creado. Completa ahora las nueve áreas y el índice de Barthel."
             : result.Error!.Message;
         return RedirectToAction(nameof(Draft), new { residenteId = createForm.ResidenteId });
     }
@@ -179,9 +181,11 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
         var form = new BarthelFormModel
         {
             ResidenteId = residenteId,
-            FechaValoracion = barthel.AssessmentDate ?? CenterTime.Today,
+            // Guardar un Barthel copiado es volver a valorarlo: con la fecha de entonces, lo cambiado hoy constaría como de hace meses.
+            FechaValoracion = barthel.IsCopied ? CenterTime.Today : barthel.AssessmentDate ?? CenterTime.Today,
             Opciones = barthel.Items.ToDictionary(i => i.ItemCode.ToCode(), i => i.SelectedOptionCode),
         };
+        ViewBag.CopiadoDel = barthel.IsCopied ? barthel.AssessmentDate : null;
         return View(form);
     }
 
