@@ -530,7 +530,8 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                    CAST(CASE WHEN cur.version_basal_id IS NULL THEN 0 ELSE 1 END AS BIT) AS IsCurrent,
                    previous.numero_version AS ReplacesVersionNumber,
                    v.fuente_informacion_comun_codigo AS InformationSourceCode, v.fuente_informacion_comun_otro_texto AS InformationSourceOtherText,
-                   v.fecha_informacion_comun AS InformationDate, b.fecha_valoracion AS BarthelDate
+                   v.fecha_informacion_comun AS InformationDate, b.fecha_valoracion AS BarthelDate,
+                   b.registrado_por_perfil AS BarthelRecordedByProfile, b.registrado_en AS BarthelRecordedAt
               FROM dbo.basales_version v
               JOIN dbo.basales_version_barthel b ON b.version_basal_id = v.id
               LEFT JOIN dbo.basales_vigentes_residente cur ON cur.version_basal_id = v.id
@@ -559,7 +560,8 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                 EnumCode.ParseCode<SystemProfile>(version.SignedByProfile), new DateTimeOffset(version.SignedAt, TimeSpan.Zero),
                 version.BarthelTotal, version.IsCurrent, version.ReplacesVersionNumber),
             EnumCode.ParseCode<InformationSourceCode>(version.InformationSourceCode), version.InformationSourceOtherText,
-            DateOnly.FromDateTime(version.InformationDate), areas, DateOnly.FromDateTime(version.BarthelDate), barthelItems);
+            DateOnly.FromDateTime(version.InformationDate), areas, DateOnly.FromDateTime(version.BarthelDate), barthelItems,
+            Authorship(version.BarthelRecordedByProfile, version.BarthelRecordedAt));
     }
 
     /// <summary>Las nueve áreas de una versión firmada, ya tipadas con BaselineAreaAnswerReader (el mismo parser que
@@ -569,15 +571,19 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
             SELECT area_codigo AS AreaCode, respuestas_json AS AnswerPayload, observacion AS Observation,
                    fuente_informacion_sustituta_codigo AS InformationSourceOverrideCode,
                    fuente_informacion_sustituta_otro_texto AS InformationSourceOverrideOtherText,
-                   fecha_informacion_sustituta AS InformationDateOverride
+                   fecha_informacion_sustituta AS InformationDateOverride, registrado_por_perfil AS RecordedByProfile, registrado_en AS RecordedAt
               FROM dbo.basales_version_areas WHERE version_basal_id = @VersionId ORDER BY area_codigo
             """, new { VersionId = versionId }, cancellationToken: ct)))
             .Select(area => new BaselineAreaSummary(
                 EnumCode.ParseCode<BaselineArea>(area.AreaCode),
                 BaselineAreaAnswerReader.Parse(EnumCode.ParseCode<BaselineArea>(area.AreaCode), area.AnswerPayload),
                 area.Observation,
-                CopiedInformation(area.InformationSourceOverrideCode, area.InformationSourceOverrideOtherText, area.InformationDateOverride)))
+                CopiedInformation(area.InformationSourceOverrideCode, area.InformationSourceOverrideOtherText, area.InformationDateOverride),
+                Authorship(area.RecordedByProfile, area.RecordedAt)))
             .ToList();
+
+    private static BaselineRecordedBy Authorship(string profileCode, DateTime recordedAt) =>
+        new(EnumCode.ParseCode<SystemProfile>(profileCode), new DateTimeOffset(recordedAt, TimeSpan.Zero));
 
     private static CopiedBaselineInformation? CopiedInformation(string? sourceCode, string? sourceOtherText, DateTime? date) =>
         sourceCode is null || date is null
@@ -787,14 +793,15 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
             DateOnly.FromDateTime(draft.CommonInformationDate!.Value), new DateTimeOffset(draft.CreatedAt, TimeSpan.Zero),
             areas.Select(a => new BaselineDraftAreaDetail(
                 EnumCode.ParseCode<BaselineArea>(a.AreaCode), BaselineAreaAnswerReader.Parse(EnumCode.ParseCode<BaselineArea>(a.AreaCode), a.AnswerPayload), a.Observation,
-                new DateTimeOffset(a.RecordedAt, TimeSpan.Zero),
+                new DateTimeOffset(a.RecordedAt, TimeSpan.Zero), Authorship(a.RecordedByProfile, a.RecordedAt),
                 CopiedInformation(a.InformationSourceOverrideCode, a.InformationSourceOverrideOtherText, a.InformationDateOverride))).ToList(),
             new BaselineDraftBarthelDetail(
                 barthel?.AssessmentDate is { } assessmentDate ? DateOnly.FromDateTime(assessmentDate) : null, barthel?.TotalScore,
                 barthelItems.Select(i => new BarthelItem(EnumCode.ParseCode<BarthelItemCode>(i.ItemCode), i.SelectedOptionCode, i.AwardedScore)).ToList(),
                 barthel is null ? null : new DateTimeOffset(barthel.RecordedAt, TimeSpan.Zero),
                 // El Barthel no tiene fuente propia: lo copiado se anotó antes de que existiera este borrador.
-                IsCopied: barthel?.RecordedAt < draft.CreatedAt));
+                IsCopied: barthel?.RecordedAt < draft.CreatedAt,
+                RecordedBy: barthel is null ? null : Authorship(barthel.RecordedByProfile, barthel.RecordedAt)));
     }
 
     /// <summary>ENF-20: guarda (crea o reemplaza) la respuesta de una de las nueve áreas. Upsert por
@@ -1175,11 +1182,12 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
     private sealed record VersionRow(
         Guid Id, int VersionNumber, string ReasonCode, string SignedByProfile, DateTime SignedAt, int BarthelTotal, bool IsCurrent,
         int? ReplacesVersionNumber, string InformationSourceCode, string? InformationSourceOtherText, DateTime InformationDate,
-        DateTime BarthelDate);
+        DateTime BarthelDate, string BarthelRecordedByProfile, DateTime BarthelRecordedAt);
 
     private sealed record CurrentAreaRow(
         string AreaCode, string AnswerPayload, string? Observation,
-        string? InformationSourceOverrideCode, string? InformationSourceOverrideOtherText, DateTime? InformationDateOverride);
+        string? InformationSourceOverrideCode, string? InformationSourceOverrideOtherText, DateTime? InformationDateOverride,
+        string RecordedByProfile, DateTime RecordedAt);
 
     private sealed record DraftRow(
         Guid Id, Guid ResidentId, Guid CenterId, Guid CreatedInUnitId, string ReasonCode, string CommonInformationSourceCode,

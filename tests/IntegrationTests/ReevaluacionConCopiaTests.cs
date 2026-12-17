@@ -148,6 +148,39 @@ public class ReevaluacionConCopiaTests
         Assert.Equal(barthel, await BarthelAsync(residentId, 3));
     }
 
+    /// <summary>Lo que enseñan la confirmación y la versión firmada: el perfil y la fecha de quien anotó cada parte, no los de quien firma.</summary>
+    [Fact]
+    public async Task Lo_copiado_dice_el_perfil_y_la_fecha_de_quien_lo_anoto_y_lo_cambiado_los_de_quien_lo_cambia()
+    {
+        var (nurse, _, residentId) = await SeedAsync();
+        var doctor = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, nurse.CenterId, nurse.UnitId, BaselinePermissions);
+        await SignFirstAsync(nurse, residentId);
+        var input = new ReadCurrentBaselineSummaryInput(nurse.CenterId, residentId);
+        var original = (await _repository.ReadVersionAsync(input, 1))!;
+        Assert.All(original.Areas, a => Assert.Equal(SystemProfile.Enfermeria, a.RecordedBy!.Profile));
+
+        var created = await CreateAsync(doctor, residentId, BaselineReason.RevisionProgramada, SecondDate, profile: SystemProfile.Medicina);
+        var owner = Owner(doctor, residentId, SystemProfile.Medicina);
+        await _repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(owner, BaselineArea.AseoHigiene,
+            new PersonalCareAreaAnswer(PersonalCareCode.NoDocumentado, BathingCode.NoDocumentado), null));
+        var draft = (await _repository.LoadOwnedDraftAsync(owner))!;
+        Assert.Equal(original.BarthelRecordedBy, draft.Barthel.RecordedBy);
+        Assert.Equal(SystemProfile.Medicina, draft.Areas.Single(a => a.AreaCode == BaselineArea.AseoHigiene).RecordedBy.Profile);
+        Assert.Equal(RecordedBy(original.Areas), draft.Areas.Where(a => a.Copied is not null).OrderBy(a => a.AreaCode).Select(a => (a.AreaCode, a.RecordedBy)));
+        await SignAsync(doctor, residentId, created.DraftId, SystemProfile.Medicina);
+
+        var version = (await _repository.ReadVersionAsync(input, 2))!;
+        Assert.Equal(SystemProfile.Medicina, version.Header.SignedByProfile);
+        Assert.Equal(original.BarthelRecordedBy, version.BarthelRecordedBy);
+        Assert.Equal(RecordedBy(original.Areas), RecordedBy(version.Areas));
+        var changed = version.Areas.Single(a => a.AreaCode == BaselineArea.AseoHigiene).RecordedBy!;
+        Assert.Equal(SystemProfile.Medicina, changed.Profile);
+        Assert.True(changed.At > original.Areas.Max(a => a.RecordedBy!.At));
+
+        static IEnumerable<(BaselineArea, BaselineRecordedBy)> RecordedBy(IEnumerable<BaselineAreaSummary> areas) =>
+            areas.Where(a => a.AreaCode != BaselineArea.AseoHigiene).OrderBy(a => a.AreaCode).Select(a => (a.AreaCode, a.RecordedBy!));
+    }
+
     [Fact]
     public async Task Tras_cancelar_un_borrador_editado_el_siguiente_vuelve_a_copiar_el_vigente()
     {

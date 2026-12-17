@@ -65,9 +65,13 @@ public static class BaselineVersionDisplay
         BarthelCatalog.Options[item.ItemCode].FirstOrDefault(o => o.OptionCode == item.SelectedOptionCode)?.Label
         ?? item.SelectedOptionCode;
 
-    /// <summary>Un área que la reevaluación copió del basal anterior y nadie volvió a guardar: de cuándo es y de qué fuente.</summary>
-    public static string Copied(CopiedBaselineInformation copied) =>
-        $"Copiado del basal anterior. Información del {copied.Date:dd/MM/yyyy}; fuente: {EnumDisplay.Label(copied.Source)}{(copied.SourceOtherText is null ? "" : $" ({copied.SourceOtherText})")}.";
+    /// <summary>Un área que la reevaluación copió del basal anterior y nadie volvió a guardar: de cuándo es, de qué fuente y quién la anotó.</summary>
+    public static string Copied(CopiedBaselineInformation copied, BaselineRecordedBy? recordedBy) =>
+        $"Copiado del basal anterior. Información del {copied.Date:dd/MM/yyyy}; fuente: {EnumDisplay.Label(copied.Source)}{(copied.SourceOtherText is null ? "" : $" ({copied.SourceOtherText})")}. {RecordedBy(recordedBy)}";
+
+    /// <summary>Quién anotó una parte del basal, por perfil y sin nombre. Vacío si no se sabe.</summary>
+    public static string RecordedBy(BaselineRecordedBy? recordedBy) =>
+        recordedBy is null ? "" : $"Anotado por {SystemProfileDisplay.Label(recordedBy.Profile)} el {CenterTime.Local(recordedBy.At):dd/MM/yyyy}.";
 }
 
 public static class ResidentHistoryDisplay

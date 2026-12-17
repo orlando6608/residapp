@@ -66,7 +66,10 @@ public sealed record DraftCancelledNotice(DateTimeOffset CancelledAt);
 /// <summary>Una de las nueve áreas del basal vigente, ya deserializada a su tipo de dominio (nunca el
 /// Barthel detallado por ítem: eso está fuera del alcance de esta lectura, ver AUX-03).</summary>
 public sealed record BaselineAreaSummary(
-    BaselineArea AreaCode, IBaselineAreaAnswer Answer, string? Observation, CopiedBaselineInformation? Copied = null);
+    BaselineArea AreaCode, IBaselineAreaAnswer Answer, string? Observation, CopiedBaselineInformation? Copied = null, BaselineRecordedBy? RecordedBy = null);
+
+/// <summary>Quién anotó una parte del basal y cuándo: solo el perfil, como en el resto del historial clínico. En lo copiado es quien lo anotó entonces, no quien firma.</summary>
+public sealed record BaselineRecordedBy(SystemProfile Profile, DateTimeOffset At);
 
 /// <summary>De dónde sale un área que la reevaluación copió del basal anterior y nadie volvió a guardar: conserva su fuente y su fecha, porque las del borrador son de lo que se cambia
 /// (CJ, 2026-12-17). Null si el área se anotó en este mismo basal.</summary>
@@ -95,11 +98,11 @@ public sealed record CreateBaselineDraftResult(BaselineDraftId DraftId, int Draf
 public sealed record OwnedActiveDraftInput(AccountId AccountId, SystemProfile ActiveProfile, CenterId CenterId, ResidentId ResidentId);
 
 public sealed record BaselineDraftAreaDetail(
-    BaselineArea AreaCode, IBaselineAreaAnswer Answer, string? Observation, DateTimeOffset RecordedAt, CopiedBaselineInformation? Copied = null);
+    BaselineArea AreaCode, IBaselineAreaAnswer Answer, string? Observation, DateTimeOffset RecordedAt, BaselineRecordedBy RecordedBy, CopiedBaselineInformation? Copied = null);
 
 /// <summary>IsCopied: viene del basal anterior y nadie lo ha vuelto a guardar en este borrador, así que AssessmentDate es la de entonces.</summary>
 public sealed record BaselineDraftBarthelDetail(
-    DateOnly? AssessmentDate, int? TotalScore, IReadOnlyList<BarthelItem> Items, DateTimeOffset? RecordedAt, bool IsCopied = false);
+    DateOnly? AssessmentDate, int? TotalScore, IReadOnlyList<BarthelItem> Items, DateTimeOffset? RecordedAt, bool IsCopied = false, BaselineRecordedBy? RecordedBy = null);
 
 /// <summary>Estado completo del borrador activo propio (ENF-20/ENF-21/ENF-22): las áreas ya completadas
 /// (nunca las 9 rellenas de null — el llamador decide cómo mostrar las que faltan) y el Barthel si ya
@@ -159,7 +162,7 @@ public interface IBaselineRepository
 /// o histórica: su cabecera del historial, la información común, las nueve áreas y el Barthel con sus diez ítems.</summary>
 public sealed record BaselineVersionDetail(
     BaselineHistoryEntry Header, InformationSourceCode InformationSource, string? InformationSourceOtherText,
-    DateOnly InformationDate, IReadOnlyList<BaselineAreaSummary> Areas, DateOnly BarthelDate, IReadOnlyList<BarthelItem> BarthelItems);
+    DateOnly InformationDate, IReadOnlyList<BaselineAreaSummary> Areas, DateOnly BarthelDate, IReadOnlyList<BarthelItem> BarthelItems, BaselineRecordedBy BarthelRecordedBy);
 
 /// <summary>ENF-24: una versión firmada del basal en el historial de Enfermería y Medicina, sin sus nueve áreas.
 /// ReplacesVersionNumber es la versión a la que sustituyó (basales_sustituciones), null en la primera.</summary>
