@@ -16,9 +16,8 @@ usuario cuando encajen:
 - **Revalidación al guardar, lo que queda (2026-12-11):** el #570 solo comprueba el residente al registrar un cambio, un evento o un cierre. La valoración en curso ya
   estaba protegida por la revisión del episodio (reproducido).
   - Corregir o rectificar tras un traslado o un alta se admite (Orlando, 2026-12-12: se deja así; falta que CJ lo confirme).
-  - Tras un fallecimiento, las indicaciones sin cumplir siguen en las listas de Enfermería y Medicina, marcadas «Residente fallecido», y se pueden
-    confirmar y registrar (2026-12-12). **CJ:** si deben salir de las listas y si Enfermería puede registrarlas después
-    (`docs/pendientes-cj/bajas-ingresos-y-basal-cj.html`, 4.1). El detalle del episodio sigue ofreciendo «Ir a Indicaciones».
+  - Tras un fallecimiento, las indicaciones salen de las listas de Enfermería y Medicina desde el 2026-12-17 (CJ, pregunta 4.1) y quedan en el episodio con el estado que
+    tenían. Una lista abierta desde antes de la baja todavía deja confirmar la lectura o registrar el resultado: falta saber si CJ quiere que se impida.
   - «Residente suspendido» sale en el detalle del episodio y en la lista de indicaciones, pero no en las demás listas de Enfermería y Medicina ni en las pantallas de
     seguimiento, de protocolo y de cada formulario: ahí se sabe al intentar guardar (2026-12-15, por lectura).
   - Ninguna escritura clínica vuelve a comprobar la unidad concedida al profesional, la asignación del Auxiliar ni sus permisos.

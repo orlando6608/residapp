@@ -178,11 +178,11 @@ public sealed record MedicalDetail(
     IReadOnlyList<MedicalIndicationSummary> Indications, MedicalFollowUpDetail? FollowUp);
 
 /// <summary>ENF-10/MED-08: una indicación en una lista, con el evento y el residente del que procede, y cuándo
-/// se cerró el evento (null si sigue abierto). ResidentDeceased: consta la baja por fallecimiento, sin reactivar; la indicación sigue en la lista, marcada.
+/// se cerró el evento (null si sigue abierto).
 /// ResidentSuspended: ahora está suspendido por un ingreso hospitalario y no se puede registrar nada sobre él.</summary>
 public sealed record MedicalIndicationListItem(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, string? UnitName, ClinicalEventStatus EventStatus,
-    DateTimeOffset? EventClosedAt, MedicalIndicationSummary Indication, SystemProfile? EventClosedByProfile = null, CenterServiceType? UnitService = null, bool ResidentDeceased = false,
+    DateTimeOffset? EventClosedAt, MedicalIndicationSummary Indication, SystemProfile? EventClosedByProfile = null, CenterServiceType? UnitService = null,
     bool ResidentSuspended = false);
 
 /// <summary>ENF-04: detalle completo de un evento recibido. Según el origen trae las áreas y la temperatura
@@ -191,7 +191,8 @@ public sealed record MedicalIndicationListItem(
 /// valoración (concurrencia optimista). ReferenceRanges son los rangos de referencia de constantes del
 /// centro (vacío si no hay ninguno configurado), para el aviso visual de ENF-05. Assessment es el borrador
 /// o, si el evento está cerrado, la valoración ya cerrada; Closure solo existe si el evento está cerrado.
-/// Context es la instantánea de HIS-03 (null si el evento no la tiene). ResidentSuspended es la suspensión de ahora, no la del evento.</summary>
+/// Context es la instantánea de HIS-03 (null si el evento no la tiene). ResidentSuspended es la suspensión de ahora, no la del evento.
+/// ResidentDeceased: consta la baja por fallecimiento, sin reactivar; sus indicaciones ya no salen en las listas.</summary>
 public sealed record PendingChangeDetail(
     Guid EventId, ClinicalEventOrigin Origin, ResidentId ResidentId, string ResidentDisplayName, UnitId UnitId, string? UnitName,
     DailyChangeClassification Classification, IReadOnlyList<PendingChangeAreaSummary> Areas, decimal? TemperatureCelsius,
@@ -200,7 +201,8 @@ public sealed record PendingChangeDetail(
     ClinicalEventStatus Status, int Revision, bool? AssessmentStartedByCurrentAccount, DateTimeOffset? AssessmentStartedAt,
     NursingAssessmentDraft? Assessment, IReadOnlyList<VitalSignRange> ReferenceRanges, ClinicalEventClosure? Closure,
     FollowUpDetail? FollowUp, ClinicalEventEscalation? Escalation, MedicalDetail Medical, UrgentProtocolDetail? UrgentProtocol,
-    ReferralDetail? Referral, ClinicalEventContext? Context = null, bool FromPreviousUnit = false, bool ResidentSuspended = false);
+    ReferralDetail? Referral, ClinicalEventContext? Context = null, bool FromPreviousUnit = false, bool ResidentSuspended = false,
+    bool ResidentDeceased = false);
 
 /// <summary>HIS-03: basal y ubicación vigentes cuando se creó el evento (dbo.eventos_contexto). La versión del
 /// basal es null si el residente no tenía basal firmado; la unidad, si no tenía ubicación registrada.</summary>

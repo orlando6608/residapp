@@ -88,7 +88,7 @@ Códigos de origen: `ENF-06`, `DER-01` a `DER-06` (ver `docs\flujos-clinicos\der
 Criterios de aceptación:
 - Confirmar la lectura de una indicación no la marca automáticamente como realizada.
 - Puedo registrar una indicación como realizada o como no realizada con incidencia.
-- Ambos hitos (lectura y realización) permanecen visibles hasta su resolución; no caducan silenciosamente.
+- Ambos hitos (lectura y realización) permanecen visibles hasta su resolución; no caducan silenciosamente. Si el residente fallece, sus indicaciones salen de la lista y quedan solo dentro del episodio (CJ, 2026-12-17).
 
 Códigos de origen: `ENF-10`.
 

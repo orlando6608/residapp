@@ -78,7 +78,11 @@
                     </li>
                 }
             </ul>
-            @if (pendientes)
+            @if (pendientes && Model.ResidentDeceased)
+            {
+                <p class="small text-muted mb-0">El residente ha fallecido: lo que quedó sin cumplir ya no sale en Indicaciones.</p>
+            }
+            else if (pendientes)
             {
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <a asp-controller="Enfermeria" asp-action="Indicaciones" class="btn btn-outline-primary">Ir a Indicaciones</a>
