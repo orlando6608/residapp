@@ -65,6 +65,13 @@ Este fichero es **lo único que se lee al arrancar una sesión** (con Claude, Ch
 
 Antes de proponer nada, haz `git fetch` y mira `origin/main` y los PR abiertos: otras sesiones lo cambian. Las citas externas están construidas y el hito 0.5.0 está cerrado; lo que sigue depende de Orlando, de CJ o de una decisión.
 
+**Lo siguiente (lo pidió Orlando el 2026-12-18): lo que quedó dudoso o fuera del alcance al cancelar un borrador de basal sin quien lo creó (D1-P05).** El detalle, con lo ya examinado y una recomendación para cada punto, está en `avisos-abiertos.md`, «Cancelar un borrador del basal sin quien lo creó, lo que queda». No corrijas nada sin el visto bueno de Orlando: pregúntale cada punto en un formulario, de uno en uno.
+1. Faltan tres pruebas: que con el residente suspendido tampoco se cancele por este camino, el borde de los 14 días de su aviso y el motivo de más de 1000 caracteres, que hoy dice «Indica un motivo…». Si una prueba destapa un fallo, avisa antes de arreglarlo.
+2. No hay criterios de aceptación para cancelar un borrador, propio o ajeno, en `docs/historias-usuarios/enfermeria.md` (historias 9 y 10). Hay que proponer el texto.
+3. El botón «Cancelar borrador» no lleva `btn-lg`. Parece la convención de toda la app: la recomendación es dejarlo.
+4. Tras cancelar, el foco no va al aviso. Propuesta: el patrón `data-foco-aviso` en `Draft.cshtml`.
+5. La frase del resumen de `pruebas-3-basal-barthel-flujo.html` («solo lo firma y lo cancela la cuenta que lo creó») tiene ahora una excepción. Es un documento de CJ.
+
 **Lo siguiente que ya está claro y no depende de nadie más que de Orlando** (respuestas de CJ del 2026-12-17): el cierre corto «por baja» con motivo y el aviso a Enfermería y Medicina de que hay una baja esperando. Van juntas; el aviso necesita guardar que la baja espera (tabla nueva, script SQL y consulta a `dpo-residapp`), así que pregunta antes. Aportar a un borrador ajeno y cancelarlo sin quien lo creó (D1-P05) ya están hechos.
 
 **Regreso a casa:** está en Azure dev; falta recorrerlo allí con un Centro de Día de prueba, cuando Orlando avise. Queda también abrir en Azure dev Calidad e Indicadores con la cuenta de Dirección: los tiempos solo están medidos en local. Del ADR 0020 no queda nada por construir ni por probar.
