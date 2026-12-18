@@ -162,6 +162,105 @@ public class BorradorBasalProteccionesTests
             new { Id = draft.Id.Value, Part = part == "área" ? "MOVILIDAD" : "BARTHEL" }));
     }
 
+    /// <summary>Con el permiso que haría falta, pero en otra unidad del mismo centro, no se aporta: no se ve el borrador, no se guarda nada y no queda rastro en
+    /// la auditoría.</summary>
+    [Fact]
+    public async Task Desde_otra_unidad_del_mismo_centro_no_se_aporta()
+    {
+        var draft = await DraftAsync();
+        var otherUnit = UnitId.From(Guid.NewGuid());
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
+                VALUES (@Id, @Center, @Code, @Code, 'ACTIVE', SYSUTCDATETIME(), (SELECT servicio_codigo FROM dbo.servicios_centro WHERE centro_id = @Center))
+                """, new { Id = otherUnit.Value, Center = draft.Nurse.CenterId.Value, Code = $"TEST-UNIT-{Guid.NewGuid():N}"[..22] });
+        }
+        var other = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, draft.Nurse.CenterId, otherUnit, BaselinePermissions);
+        var writer = draft.Owner with { AccountId = other.AccountId, ActiveProfile = SystemProfile.Medicina };
+        var revision = await RevisionAsync(draft);
+
+        var seen = await _repository.LoadOwnedDraftAsync(writer);
+        var barthel = await Assert.ThrowsAsync<DomainValidationException>(() => SaveLowestAsync(writer));
+        var area = await Assert.ThrowsAsync<DomainValidationException>(() =>
+            _repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(writer, BaselineArea.Movilidad, BaselineTestData.NineAreas()[0].Answer, null)));
+
+        Assert.Null(seen);
+        Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", barthel.Code);
+        Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", area.Code);
+        Assert.Equal(Original, await StoredBarthelAsync(draft));
+        Assert.Equal(revision, await RevisionAsync(draft));
+        Assert.Equal(0, await ContributionsAsync(draft));
+    }
+
+    /// <summary>Si a quien aporta le retiran el permiso con el formulario abierto, lo que envía ya no se guarda ni deja rastro en la auditoría, y el borrador
+    /// deja de abrírsele.</summary>
+    [Fact]
+    public async Task Si_le_retiran_el_permiso_con_el_formulario_abierto_ya_no_aporta()
+    {
+        var draft = await DraftAsync();
+        var other = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, draft.Nurse.CenterId, draft.Nurse.UnitId, ["BASELINE_INITIAL_COMPLETE"]);
+        var writer = draft.Owner with { AccountId = other.AccountId, ActiveProfile = SystemProfile.Medicina };
+        var opened = (await _repository.LoadOwnedDraftAsync(writer))!;
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await connection.ExecuteAsync(
+                "UPDATE dbo.permisos_perfil SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @By WHERE ambito_perfil_id = @Scope",
+                new { By = draft.Nurse.AccountId.Value, Scope = other.ProfileScopeId });
+        }
+        var revision = await RevisionAsync(draft);
+
+        var rejected = await Assert.ThrowsAsync<DomainValidationException>(() => _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(
+            writer, new DateOnly(2026, 9, 15), BaselineTestData.LowestBarthelItems(), true, opened.Barthel.RecordedAt)));
+
+        Assert.False(opened.IsOwn);
+        Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", rejected.Code);
+        Assert.Equal(Original, await StoredBarthelAsync(draft));
+        Assert.Equal(revision, await RevisionAsync(draft));
+        Assert.Equal(0, await ContributionsAsync(draft));
+        Assert.Null(await _repository.LoadOwnedDraftAsync(writer));
+    }
+
+    /// <summary>Quien creó el borrador y quien aporta guardan a la vez el Barthel, abierto en el mismo estado: van uno detrás de otro, y el segundo no pisa al
+    /// primero, se rechaza. En la auditoría solo queda la aportación si fue la que se guardó.</summary>
+    [Theory]
+    [InlineData("quien lo creó")]
+    [InlineData("quien aporta")]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Quien_lo_creo_y_quien_aporta_guardando_a_la_vez_no_se_pisan(string first)
+    {
+        var draft = await DraftAsync();
+        var other = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, draft.Nurse.CenterId, draft.Nurse.UnitId, ["BASELINE_INITIAL_COMPLETE"]);
+        var contributor = draft.Owner with { AccountId = other.AccountId, ActiveProfile = SystemProfile.Medicina };
+        var opened = (await _repository.LoadOwnedDraftAsync(draft.Owner))!.Barthel.RecordedAt;
+        var ownerItems = BaselineTestData.LowestBarthelItems();
+        var contributorItems = BaselineTestData.FullBarthelItems();
+        contributorItems[0] = new BarthelItem(BarthelItemCode.Comer, "DEPENDIENTE", BarthelCatalog.ScoreOf(BarthelItemCode.Comer, "DEPENDIENTE"));
+        var ownerFirst = first == "quien lo creó";
+        Task SaveAsync(bool owner) => _repository.SaveBarthelAsync(owner
+            ? new SaveBaselineDraftBarthelInput(draft.Owner, new DateOnly(2026, 9, 15), ownerItems, true, opened)
+            : new SaveBaselineDraftBarthelInput(contributor, new DateOnly(2026, 9, 16), contributorItems, true, opened));
+
+        // Los dos hacen cola en la ficha del residente, que retiene esta transacción, y se sueltan cuando ya están esperando en el orden de la prueba.
+        using var holder = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var holding = holder.BeginTransaction();
+        await holder.ExecuteScalarAsync<Guid>(
+            "SELECT id FROM dbo.residentes WITH (UPDLOCK, ROWLOCK) WHERE id = @Id", new { Id = draft.Owner.ResidentId.Value }, holding);
+        var firstTask = Task.Run(() => SaveAsync(ownerFirst));
+        await WaitForQueueAsync(holder, holding, 1);
+        var secondTask = Task.Run(() => SaveAsync(!ownerFirst));
+        await WaitForQueueAsync(holder, holding, 2);
+        holding.Commit();
+
+        await firstTask.WaitAsync(TimeSpan.FromSeconds(30));
+        var error = await Record.ExceptionAsync(() => secondTask.WaitAsync(TimeSpan.FromSeconds(30)));
+
+        Assert.Equal("BASELINE_DRAFT_PART_CHANGED", Assert.IsType<DomainValidationException>(error).Code);
+        Assert.Equal(ownerFirst ? Expected(new DateOnly(2026, 9, 15), ownerItems) : Expected(new DateOnly(2026, 9, 16), contributorItems),
+            await StoredBarthelAsync(draft));
+        Assert.Equal(ownerFirst ? 0 : 1, await ContributionsAsync(draft));
+    }
+
     [Theory]
     [InlineData("sin Barthel")]
     [InlineData("falta una respuesta")]
@@ -388,6 +487,28 @@ public class BorradorBasalProteccionesTests
             INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
             VALUES (NEWID(), @Scope, @Center, @Permission, SYSUTCDATETIME(), @Account);
             """, new { Scope = Guid.NewGuid(), Account = accountId.Value, Center = centerId.Value, Profile = profile.ToCode(), Unit = unitId.Value, Permission = permission });
+    }
+
+    private static async Task<int> ContributionsAsync(Draft draft)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        return await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE recurso_id = @Id AND accion_codigo = 'BASELINE_DRAFT_CONTRIBUTE'", new { Id = draft.Id.Value });
+    }
+
+    /// <summary>Espera a que haya tantas acciones en cola detrás de la transacción que retiene la ficha del residente.</summary>
+    private static async Task WaitForQueueAsync(System.Data.IDbConnection holder, System.Data.IDbTransaction holding, int length)
+    {
+        var limit = DateTime.UtcNow.AddSeconds(30);
+        while (await holder.ExecuteScalarAsync<int>("""
+            SELECT COUNT(*) FROM sys.dm_exec_requests r
+             WHERE r.blocking_session_id = @@SPID
+                OR r.blocking_session_id IN (SELECT w.session_id FROM sys.dm_exec_requests w WHERE w.blocking_session_id = @@SPID)
+            """, transaction: holding) < length)
+        {
+            Assert.True(DateTime.UtcNow < limit, $"No han llegado a esperar {length} acciones.");
+            await Task.Delay(50);
+        }
     }
 
     private static async Task<int> RevisionAsync(Draft draft)

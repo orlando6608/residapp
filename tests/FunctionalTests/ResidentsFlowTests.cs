@@ -494,6 +494,61 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Equal(90, await connection.ExecuteScalarAsync<int>("SELECT puntuacion_total FROM dbo.basales_version_barthel WHERE residente_id = @residentId", new { residentId }));
     }
 
+    /// <summary>La confirmación abierta por su dirección con el borrador a medias no ofrece firmar: dice qué falta, como la pantalla del borrador, y el Barthel sin
+    /// guardar sale como pendiente. Con todo completo, sí ofrece firmar. El aviso de quién puede firmar no da por hecho el género de nadie.</summary>
+    [Fact]
+    public async Task Enfermeria_ConfirmacionConElBorradorAMedias_NoOfreceFirmar_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Confirmación Temprana");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        var hub = await nurse.GetStringAsync($"/EnfermeriaBasal/Draft?residenteId={residentId}");
+        await nurse.PostAsync("/EnfermeriaBasal/CrearBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(hub, "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = "Alta",
+            ["FuenteInformacionComun"] = "ValoracionDirecta", ["FechaInformacionComun"] = "2026-10-06",
+        }));
+        var connections = new SqlConnectionFactory(WebAppFactory.TestConnectionString);
+        using var connection = await connections.OpenAsync();
+        var nurseAccount = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject", new { nurseSubject });
+        var owner = new OwnedActiveDraftInput(AccountId.From(nurseAccount), SystemProfile.Enfermeria, CenterId.From(seed.CenterId), ResidentId.From(Guid.Parse(residentId)));
+        var repository = new SqlBaselineRepository(connections);
+        var url = $"/EnfermeriaBasal/Confirmar?residenteId={residentId}";
+        const string missing = "Completa las nueve áreas y el índice de Barthel para poder confirmar y firmar.";
+        const string whoSigns = "Solo puede firmarla quien creó este borrador, con el mismo perfil.";
+
+        var empty = WebUtility.HtmlDecode(await nurse.GetStringAsync(url));
+        foreach (var (area, answer) in ResidApp.IntegrationTests.TestSupport.BaselineTestData.NineAreas())
+        {
+            await repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(owner, area, answer, null));
+        }
+        var withoutBarthel = WebUtility.HtmlDecode(await nurse.GetStringAsync(url));
+        await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(
+            owner, new DateOnly(2026, 10, 6), ResidApp.IntegrationTests.TestSupport.BaselineTestData.FullBarthelItems()));
+        var complete = WebUtility.HtmlDecode(await nurse.GetStringAsync(url));
+
+        Assert.All(new[] { empty, withoutBarthel }, page =>
+        {
+            Assert.Contains(missing, page);
+            Assert.DoesNotContain("Firmar estado basal", page);
+            Assert.DoesNotContain("action=\"/Baseline/Sign\"", page);
+            Assert.Contains("<p class=\"mb-0\">Pendiente</p>", page);
+            Assert.DoesNotContain("/ 100", page);
+        });
+        Assert.Contains("100 / 100", complete);
+        Assert.Contains("Firmar estado basal", complete);
+        Assert.Contains("action=\"/Baseline/Sign\"", complete);
+        Assert.DoesNotContain(missing, complete);
+        Assert.All(new[] { empty, withoutBarthel, complete }, page =>
+        {
+            Assert.Contains(whoSigns, page);
+            Assert.DoesNotContain("tú mismo", page);
+        });
+    }
+
     /// <summary>El acceso al basal, en las dos fichas y en la pantalla del borrador, solo con el permiso que toca: el del primer basal si no hay uno firmado y el
     /// de reevaluar si lo hay. Con el otro solo, en su lugar se dice cuál falta (antes salía el botón y, al crear el borrador, «No se puede acceder a esta operación.»).</summary>
     [Theory]

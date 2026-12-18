@@ -1,4 +1,5 @@
 @using ResidApp.Application.Ports
+@using ResidApp.Domain.Baseline
 @using ResidApp.Web.Models
 @using ResidApp.Web.Security
 @model BaselineDraftDetail
@@ -12,6 +13,8 @@
     var changedAreas = Model.Areas.Where(a => a.RecordedAt.Ticks > seenUntil).Select(a => a.AreaCode).Order().ToList();
     var barthelChanged = Model.Barthel.RecordedAt?.Ticks > seenUntil;
     var lastSaved = Model.Areas.Select(a => a.RecordedAt.Ticks).Append(Model.Barthel.RecordedAt?.Ticks ?? 0).Max();
+    // Abierta por su dirección antes de tiempo: sin botón de firmar, como en la pantalla del borrador.
+    var complete = Model.Areas.Select(a => a.AreaCode).Distinct().Count() == Enum.GetValues<BaselineArea>().Length && Model.Barthel.TotalScore is not null;
 }
 
 <nav aria-label="breadcrumb">
@@ -102,7 +105,14 @@
                 <span class="badge text-bg-warning">Ha cambiado</span>
             }
         </h2>
-        <p class="mb-0"><strong>@Model.Barthel.TotalScore / 100</strong> (@Model.Barthel.AssessmentDate?.ToString("dd/MM/yyyy"))</p>
+        @if (Model.Barthel.TotalScore is null)
+        {
+            <p class="mb-0">Pendiente</p>
+        }
+        else
+        {
+            <p class="mb-0"><strong>@Model.Barthel.TotalScore / 100</strong> (@Model.Barthel.AssessmentDate?.ToString("dd/MM/yyyy"))</p>
+        }
         @if (Model.Barthel.IsCopied)
         {
             <p class="small text-body-secondary mt-2 mb-0">Copiado del basal anterior, con la fecha en que se valoró. @BaselineVersionDisplay.RecordedBy(Model.Barthel.RecordedBy)</p>
@@ -115,23 +125,29 @@
 </div>
 
 <div class="alert alert-warning">
-    Al firmar, esta versión pasa a ser la vigente de forma inmediata. Solo puedes firmarla si tú mismo
-    creaste este borrador, con tu mismo perfil.
+    Al firmar, esta versión pasa a ser la vigente de forma inmediata. Solo puede firmarla quien creó este borrador, con el mismo perfil.
     @if (Model.Areas.Any(a => a.ContributedBy is not null) || Model.Barthel.ContributedBy is not null)
     {
         <p class="mt-2 mb-0">Otras personas han cambiado alguna parte: lo dice debajo de cada una. Revísalas antes de firmar, porque firmas todo el contenido.</p>
     }
 </div>
 
-<form asp-controller="Baseline" asp-action="Sign" method="post">
-    <input type="hidden" name="AmbitoPerfilId" value="@activeScope.ProfileScopeId" />
-    <input type="hidden" name="CentroId" value="@activeScope.CenterId" />
-    <input type="hidden" name="ResidenteId" value="@resident.ResidentId.Value" />
-    <input type="hidden" name="BorradorId" value="@Model.Id.Value" />
-    <input type="hidden" name="RevisionBorradorEsperada" value="@Model.DraftRevision" />
-    <input type="hidden" name="VistoHasta" value="@lastSaved" />
-    <input type="hidden" name="OperacionId" value="@Guid.NewGuid()" />
-    <div class="d-grid d-md-flex justify-content-md-end">
-        <button type="submit" class="btn btn-success btn-lg">Firmar estado basal</button>
-    </div>
-</form>
+@if (!complete)
+{
+    <p class="text-muted">Completa las nueve áreas y el índice de Barthel para poder confirmar y firmar.</p>
+}
+else
+{
+    <form asp-controller="Baseline" asp-action="Sign" method="post">
+        <input type="hidden" name="AmbitoPerfilId" value="@activeScope.ProfileScopeId" />
+        <input type="hidden" name="CentroId" value="@activeScope.CenterId" />
+        <input type="hidden" name="ResidenteId" value="@resident.ResidentId.Value" />
+        <input type="hidden" name="BorradorId" value="@Model.Id.Value" />
+        <input type="hidden" name="RevisionBorradorEsperada" value="@Model.DraftRevision" />
+        <input type="hidden" name="VistoHasta" value="@lastSaved" />
+        <input type="hidden" name="OperacionId" value="@Guid.NewGuid()" />
+        <div class="d-grid d-md-flex justify-content-md-end">
+            <button type="submit" class="btn btn-success btn-lg">Firmar estado basal</button>
+        </div>
+    </form>
+}
