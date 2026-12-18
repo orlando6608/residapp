@@ -30,16 +30,34 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
         }
         var (activeScope, resident) = resolved.Value;
 
-        var draftResult = await baselineService.LoadBaselineDraftAsync(
-            new LoadBaselineDraftCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), resident.ResidentId), ct);
+        var draftCommand = new LoadBaselineDraftCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), resident.ResidentId);
+        var draftResult = await baselineService.LoadBaselineDraftAsync(draftCommand, ct);
         if (!draftResult.Ok)
         {
             TempData["Error"] = DraftMessage(draftResult);
         }
 
+        // Sin borrador propio, crearlo solo se ofrece con el permiso que toca y si no hay otro activo que no se pueda abrir (solo puede haber uno).
+        bool? canCreate = null;
+        SystemProfile? otherDraftProfile = null;
+        var otherDraftUnread = true;
+        if (draftResult is { Ok: true, Value: null })
+        {
+            var permission = await baselineService.CanManageBaselineAsync(
+                draftCommand.AmbitoPerfilId, draftCommand.CentroId, resident.ResidentId, resident.TieneBasalVigente, ct);
+            canCreate = permission.Ok ? permission.Value : null;
+            if (canCreate == true)
+            {
+                var other = await baselineService.FindActiveDraftProfileAsync(draftCommand, ct);
+                otherDraftProfile = other.Ok ? other.Value : null;
+                otherDraftUnread = !other.Ok;
+            }
+        }
+
         ViewBag.CreateForm = new CreateBaselineDraftFormModel { ResidenteId = residenteId, OperacionId = Guid.NewGuid() };
         ViewBag.CancelForm = new CancelBaselineDraftFormModel { ResidenteId = residenteId };
-        return View(new BaselineDraftHubViewModel(resident, draftResult.Ok ? draftResult.Value : null, Unread: !draftResult.Ok));
+        return View(new BaselineDraftHubViewModel(resident, draftResult.Ok ? draftResult.Value : null, Unread: !draftResult.Ok,
+            CanCreate: canCreate, OtherDraftProfile: otherDraftProfile, OtherDraftUnread: otherDraftUnread));
     }
 
     [HttpPost]

@@ -169,7 +169,7 @@ public class ResidentBaselineApplicationServiceTests
         var service = BuildService(seed.ExternalSubject);
         var residentId = resident.ResidentId;
 
-        Assert.True((await service.CanManageBaselineAsync(seed.ProfileScopeId, seed.CenterId, residentId)).Value);
+        Assert.True((await service.CanManageBaselineAsync(seed.ProfileScopeId, seed.CenterId, residentId, tieneBasalVigente: false)).Value);
         Assert.True((await service.CreateBaselineDraftAsync(DraftCommand(seed, residentId, BaselineReason.Alta))).Ok);
         foreach (var (area, answer) in BaselineTestData.NineAreas())
         {
@@ -222,7 +222,7 @@ public class ResidentBaselineApplicationServiceTests
     {
         var (withoutPermission, resident) = await SeedResidentWithProfileAsync(SystemProfile.Medicina, []);
         var service = BuildService(withoutPermission.ExternalSubject);
-        Assert.False((await service.CanManageBaselineAsync(withoutPermission.ProfileScopeId, withoutPermission.CenterId, resident.ResidentId)).Value);
+        Assert.False((await service.CanManageBaselineAsync(withoutPermission.ProfileScopeId, withoutPermission.CenterId, resident.ResidentId, tieneBasalVigente: false)).Value);
         Assert.Equal(ApplicationFailureCode.AccessDenied,
             (await service.CreateBaselineDraftAsync(DraftCommand(withoutPermission, resident.ResidentId, BaselineReason.Alta))).Error!.Code);
 
@@ -233,7 +233,7 @@ public class ResidentBaselineApplicationServiceTests
 
         var (auxiliar, auxResident) = await SeedResidentWithProfileAsync(SystemProfile.Auxiliar, []);
         Assert.False((await BuildService(auxiliar.ExternalSubject)
-            .CanManageBaselineAsync(auxiliar.ProfileScopeId, auxiliar.CenterId, auxResident.ResidentId)).Value);
+            .CanManageBaselineAsync(auxiliar.ProfileScopeId, auxiliar.CenterId, auxResident.ResidentId, tieneBasalVigente: false)).Value);
     }
 
     /// <summary>DIR-05: Dirección Clínica ve el contenido del basal vigente solo tras dejar su auditoría; el historial sigue sin

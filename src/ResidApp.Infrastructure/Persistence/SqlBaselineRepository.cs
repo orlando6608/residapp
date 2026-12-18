@@ -813,6 +813,15 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                 RecordedBy: barthel is null ? null : Authorship(barthel.RecordedByProfile, barthel.RecordedAt)));
     }
 
+    public async Task<SystemProfile?> FindActiveDraftProfileAsync(CenterId centerId, ResidentId residentId, CancellationToken ct = default)
+    {
+        using var connection = await connections.OpenAsync(ct);
+        var profile = await connection.QuerySingleOrDefaultAsync<string?>(new CommandDefinition("""
+            SELECT creado_por_perfil FROM dbo.basales_borrador WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado = 'ACTIVE'
+            """, new { ResidentId = residentId.Value, CenterId = centerId.Value }, cancellationToken: ct));
+        return profile is null ? null : EnumCode.ParseCode<SystemProfile>(profile);
+    }
+
     /// <summary>ENF-20: guarda (crea o reemplaza) la respuesta de una de las nueve áreas. Upsert por
     /// borrado+inserción, seguro porque la clave única es (borrador_id, area_codigo) y nada referencia a
     /// estas filas como padre.</summary>

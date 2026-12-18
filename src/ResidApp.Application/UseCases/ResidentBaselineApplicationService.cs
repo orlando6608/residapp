@@ -30,12 +30,16 @@ public sealed class ResidentBaselineApplicationService(
         createBaselineDraft.ExecuteAsync(command, ct);
 
     public Task<ApplicationResult<bool>> CanManageBaselineAsync(
-        Guid ambitoPerfilId, Shared.CenterId centroId, Shared.ResidentId residenteId, CancellationToken ct = default) =>
-        createBaselineDraft.CanCreateAsync(ambitoPerfilId, centroId, residenteId, ct);
+        Guid ambitoPerfilId, Shared.CenterId centroId, Shared.ResidentId residenteId, bool tieneBasalVigente, CancellationToken ct = default) =>
+        createBaselineDraft.CanCreateAsync(ambitoPerfilId, centroId, residenteId, tieneBasalVigente, ct);
 
     public Task<ApplicationResult<BaselineDraftDetail?>> LoadBaselineDraftAsync(
         LoadBaselineDraftCommand command, CancellationToken ct = default) =>
         loadBaselineDraft.ExecuteAsync(command, ct);
+
+    public Task<ApplicationResult<Shared.SystemProfile?>> FindActiveDraftProfileAsync(
+        LoadBaselineDraftCommand command, CancellationToken ct = default) =>
+        loadBaselineDraft.FindActiveDraftProfileAsync(command, ct);
 
     public Task<ApplicationResult<bool>> SaveBaselineDraftAreaAsync(
         SaveBaselineDraftAreaCommand command, CancellationToken ct = default) =>

@@ -1570,9 +1570,10 @@
     </p>
     <p>
         Enfermería y Medicina usan las mismas pantallas y las mismas reglas, y las dos necesitan el permiso de
-        basal de su ámbito: el de alta para un basal inicial y el de reevaluación para los siguientes. En
-        Medicina, el acceso solo aparece en la ficha si tu ámbito tiene ese permiso. Poder gestionar el basal
-        nunca permite dar de alta residentes, que es un permiso aparte.
+        basal de su ámbito: el de alta («Basal inicial (al alta)») para un basal inicial y el de reevaluación («Reevaluar el basal») para los siguientes.
+        En la ficha, el acceso solo aparece si tu ámbito tiene el que toca; si no, en su lugar dice <strong>Para crear el basal hace falta el permiso
+        «Basal inicial (al alta)»: pídeselo a Administración.</strong> o <strong>Para reevaluar el basal hace falta el permiso «Reevaluar el basal»:
+        pídeselo a Administración.</strong> Poder gestionar el basal nunca permite dar de alta residentes, que es un permiso aparte.
     </p>
     <p>
         En un borrador en blanco, completas las nueve áreas una por una (cada una queda marcada como completada) y el
@@ -1584,6 +1585,12 @@
     </p>
     <p>
         Si no se puede leer tu borrador, la pantalla <strong>Estado basal</strong> dice <strong>No se ha podido cargar el borrador del basal. Vuelve a intentarlo.</strong> y no ofrece <strong>Crear borrador</strong> (solo puede haber uno por residente): no significa que no tengas ninguno. Si estabas abriendo un área, el Barthel o la confirmación, vuelves a esa pantalla con el mismo aviso. Para reintentar, ábrela otra vez desde la ficha del residente.
+    </p>
+    <p>
+        Si ya hay un borrador activo que no puedes abrir (lo empezó otra persona, o lo empezaste tú con tu otro perfil), la pantalla <strong>Estado basal</strong>
+        dice de qué perfil es, por ejemplo <strong>Ya hay un borrador activo de Enfermería para este residente. Mientras siga abierto no se puede crear otro.</strong>,
+        y no ofrece <strong>Crear borrador</strong>: cuando se firme o se cancele, podrás crear el tuyo. No dice quién lo empezó. Si no se puede comprobar, dice
+        <strong>No se ha podido comprobar si ya hay un borrador activo del basal de este residente. Vuelve a intentarlo.</strong>, también sin formulario.
     </p>
     <p>
         Cuando las nueve áreas y Barthel están completos, la pantalla de confirmación muestra un resumen
@@ -1883,9 +1890,9 @@
     </p>
     <p class="mb-0">
         Al abrir un residente ves su identidad, su unidad, sus <strong>contactos urgentes</strong> (los familiares que
-        ha designado Administración, con su teléfono; también en la ficha de Medicina), el resumen del basal vigente y el acceso para
-        crear un borrador de basal o iniciar una reevaluación (ver "Crear, completar y firmar el estado
-        basal") y para registrar un evento propio (ver siguiente sección). También ves sus <strong>eventos
+        ha designado Administración, con su teléfono; también en la ficha de Medicina), el resumen del basal vigente, el acceso para
+        crear un borrador de basal o iniciar una reevaluación si tu ámbito tiene el permiso que toca (sin él, la ficha dice cuál falta; ver "Crear, completar y firmar el estado
+        basal") y el de registrar un evento propio (ver siguiente sección). También ves sus <strong>eventos
         abiertos</strong>, del más reciente al más antiguo, con su estado (incluidos los escalados a Medicina) y
         <strong>Ver detalle</strong>; los cerrados están en el Historial. Todavía no está disponible desde
         aquí que un segundo profesional aporte a un borrador ajeno.
@@ -1919,6 +1926,8 @@
         el residente no tenga basal, contacto urgente, antecedentes, foto ni citas externas: vuelve a abrir la ficha. En la ficha de Medicina pasa lo mismo
         con los bloques que tiene (el de la foto no está). Y si no se puede comprobar si un traslado ha cancelado un borrador tuyo del basal, la ficha (la de Enfermería y la de Medicina) lo dice arriba:
         <strong>No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.</strong> No significa que no se haya cancelado ninguno.
+        Si el basal se lee pero no se puede comprobar si puedes prepararlo, en <strong>Estado basal vigente</strong> no salen <strong>Crear borrador de basal</strong> ni
+        <strong>Iniciar reevaluación</strong> y dice <strong>No se ha podido comprobar si puedes preparar el basal de este residente. Vuelve a intentarlo.</strong> No significa que te falte el permiso.
     </p>
 </section>
 
@@ -2212,8 +2221,8 @@
         el mismo criterio que en Enfermería y si tienen un basal vigente, con el mismo buscador por nombre,
         estado basal y unidad (ver "Residentes (Enfermería)"), su foto y su ubicación. Al abrir uno ves su foto, su ubicación y el
         resumen del basal vigente y el acceso para <strong>registrar un evento</strong> que observas
-        directamente. Si tu ámbito tiene permiso de basal, también ves <strong>Crear borrador de basal</strong>
-        o <strong>Iniciar reevaluación</strong> (ver "Crear, completar y firmar el estado basal"). La cuenta de
+        directamente. Si tu ámbito tiene el permiso de basal que toca, también ves <strong>Crear borrador de basal</strong>
+        o <strong>Iniciar reevaluación</strong> (ver "Crear, completar y firmar el estado basal"); si no, la ficha dice qué permiso falta. La cuenta de
         prueba <code>almendros-medicina</code> tiene ese permiso. La ficha muestra también sus
         <strong>eventos abiertos</strong> que ve Medicina: los escalados y los propios de Medicina, con su estado. Si un borrador de basal tuyo se
         cancela porque alguien traslada al residente de unidad, la ficha te lo avisa con la fecha (si el traslado saca al residente de tu ámbito, ya no abres su ficha y no lo ves).

@@ -281,35 +281,25 @@ De `bajas-ingresos-y-basal-cj` (retirado; ver el README de `docs/pendientes-cj`)
   - La familia puede leer durante una semana la última actualización, tras un ingreso o una baja (3.2): si vale también tras un fallecimiento, y si hace falta decirle que se intentó llamar. **Lectura previa de `dpo-residapp` (2026-12-17, borrador, no es un dictamen):** admisible con condiciones. Solo la última actualización ya publicada o aprobada, con autorización vigente en el momento de leer y corte inmediato si se revoca; 7 días desde la baja o la suspensión; lectura registrada; ningún correo nuevo; mencionarlo en la política del portal y en la autorización; y una excepción aparte, sin cambiar `fn_familiares_con_acceso`, porque de ella cuelgan los avisos de citas externas. En un fallecimiento recomienda no mantenerlo sin una decisión expresa (art. 3 LOPDGDD y 18.4 de la Ley 41/2002). Cambia la historia 1 del Portal Familiar («Mientras el residente está suspendido o de baja no lo veo»). El plazo y el caso del fallecimiento los valida el DPO real.
   - Si se guarda el resultado de una indicación anotado desde una lista abierta antes de registrar el fallecimiento (4.1).
 
-### Motivo y permiso del basal: lo que queda (2026-12-17, siguiente tarea)
+### Motivo y permiso del basal (2026-12-17 y 2026-12-18) — hecho
 
-Detectado al hacer que el motivo encaje con el basal (#668: «Alta» solo sin basal firmado; los otros dos, solo con él). Sin construir; las decisiones son de Orlando. No hace falta script SQL.
+Detectado al hacer que el motivo encaje con el basal (#668: «Alta» solo sin basal firmado; los otros dos, solo con él). Sin script SQL.
 
-1. **Borradores anteriores al arreglo.** La regla se aplica al crear el borrador, no al firmarlo (`SqlBaselineRepository.SignDraftAsync`), así que uno creado antes con «Alta» sobre un basal firmado todavía se puede firmar. Ya no pueden aparecer
-   nuevos: solo hay un borrador activo por residente, y el basal solo cambia al firmarlo.
-   - **Primero, mirar si hay alguno en Azure dev** (solo lectura y solo recuentos; con el administrador de la base y la autorización de Orlando). No encajan los borradores «ALTA, con basal» y los de otro motivo «sin basal»:
+1. **Borradores anteriores al arreglo: no hay ninguno.** La regla se aplica al crear el borrador, no al firmarlo (`SqlBaselineRepository.SignDraftAsync`). Consultado Azure dev el 2026-12-18 (solo lectura y recuentos, con la autorización
+   de Orlando y el administrador de Entra, que ve todos los centros): 4 borradores, todos firmados y ninguno activo. Ya no pueden aparecer: solo hay un borrador activo por residente (`UX_bd_active`), y el basal vigente
+   solo se escribe al firmar y no se puede borrar (`TR_rcb_no_delete`). Cerrado sin código, como se proponía. Los cinco de `ResidAppPruebas` son de pruebas antiguas y no importan.
+2. **El basal solo se ofrece con el permiso que toca** (decisión de Orlando: la frase en lugar del botón). Reproducido antes en Medicina, en los dos sentidos, con una prueba temporal: el botón salía y, al crear el borrador,
+   decía «No se puede acceder a esta operación.». Ahora `CanManageBaselineAsync` recibe si hay basal firmado (`TieneBasalVigente`, que ya viene con el residente) y prueba solo el motivo que toca; Orlando aceptó añadir ese
+   dato en las tres llamadas de `ResidentBaselineApplicationServiceTests`. Sin el permiso, las dos fichas y la pantalla del borrador dicen «Para crear (o reevaluar) el basal hace falta el permiso «…»: pídeselo a
+   Administración.» (`Views/Shared/_PermisoBasalQueFalta.cshtml`). En la ficha de Enfermería es una lectura nueva: si falla, «No se ha podido comprobar si puedes preparar el basal de este residente. Vuelve a intentarlo.».
+3. **Borrador que no se puede abrir** (decisión de Orlando: ahora, no con «Aportar a un borrador ajeno»; y con el perfil, como pidió CJ en la prueba 5 de la guía 3). Sin borrador propio, la pantalla del
+   borrador lee el perfil con el que se empezó el activo (`FindActiveDraftProfileAsync`) y, si lo hay, dice «Ya hay un borrador activo de Enfermería (o Medicina) para este residente. Mientras siga abierto no se
+   puede crear otro.» sin ofrecer crearlo; nunca dice quién. Vale también para la misma cuenta con el otro perfil. Si no puede comprobarlo, lo dice y tampoco lo ofrece. «Aportar a un borrador ajeno» (CJ, 1.2) se
+   construirá sobre esta pantalla.
 
-     ```sql
-     SELECT d.motivo_codigo, CASE WHEN v.residente_id IS NULL THEN 'sin basal' ELSE 'con basal' END AS basal, COUNT(*) AS cuantos
-       FROM dbo.basales_borrador d
-       LEFT JOIN dbo.basales_vigentes_residente v ON v.residente_id = d.residente_id AND v.centro_id = d.centro_id
-      WHERE d.estado = 'ACTIVE'
-      GROUP BY d.motivo_codigo, CASE WHEN v.residente_id IS NULL THEN 'sin basal' ELSE 'con basal' END;
-     ```
-
-     Probada en local. En `ResidAppPruebas` salen cinco, de pruebas pasadas antes del arreglo.
-   - **Propuesta:** si no hay ninguno, cerrarlo sin tocar código. Si hay alguno, comprobar el motivo también al firmar, con un mensaje que diga que se cancele y se cree otro, y una prueba que falle sin esa comprobación.
-2. **El acceso al basal sin el permiso que toca** (reproducido en Enfermería el 2026-12-17 con una prueba temporal, ya retirada; en Medicina, por lectura). El permiso depende de si hay basal firmado: «Basal inicial» sin él, «Reevaluar el basal» con él.
-   - **Medicina:** la ficha ofrece el botón a quien tenga cualquiera de los dos (`CreateBaselineDraft.CanCreateAsync` prueba ambos).
-   - **Enfermería:** la ficha no comprueba nada y lo ofrece siempre; la Guía por perfil lo dice.
-   - En los dos casos, al crear el borrador sale «No se puede acceder a esta operación.», sin decir qué permiso falta ni a quién pedirlo. Solo pasa si se le quita un permiso a la cuenta: por defecto, los dos perfiles tienen los dos.
-   - **Propuesta:** las dos fichas comprueban solo el permiso que toca (`TieneBasalVigente` ya viene con el residente). Quien no lo tenga ve, en lugar del botón, una frase con el permiso que falta y que lo concede Administración. No pierde nada: sin ese permiso tampoco se
-     puede abrir un borrador propio empezado (`LoadOwnedDraftRowAsync`). En Enfermería es una lectura nueva: si falla, se dice, y lleva su prueba.
-   - **Decide Orlando:** la frase en lugar del botón (recomendado), esconder el botón sin más, o dejarlo y explicar mejor el rechazo.
-   - **Al construir:** tres comprobaciones de `ResidentBaselineApplicationServiceTests` llaman a `CanManageBaselineAsync`; si cambia su forma, hay que preguntar antes de adaptarlas. Cambian los textos de la Guía de Enfermería y de Medicina («Tener el permiso en tu ámbito…») y del Manual.
-3. **«No hay ningún borrador activo para este residente.» cuando sí lo hay** (visto al preparar esto y reproducido igual, con el borrador de otra enfermera). La pantalla solo lee el borrador propio: si lo ha empezado otra persona, o es mío pero me han quitado el permiso, dice que no hay ninguno y
-   deja crearlo; al enviarlo sale «Revisa los datos de la operación.».
-   - **Propuesta:** que la pantalla diga que hay un borrador empezado por otra persona y no ofrezca crear otro. Es la misma pantalla que el punto 2 y la base de «Aportar a un borrador ajeno» (CJ, 1.2). **Decide Orlando** si entra ahora o con esa historia.
+Pruebas: `Basal_SoloSeOfreceConElPermisoQueToca_…`, `BorradorDelBasal_DeOtraPersona_…` (y que al cancelarlo ya se puede crear), `BorradorDelBasal_PropioConOtroPerfil_…`,
+`BorradorDelBasal_SiNoSePuedeComprobarElPermisoOSiHayOtro_…`, `FichaDelResidente_SiNoSePuedeComprobarElPermisoDelBasal_…` y la fila de Enfermería de `FichaDelResidente_SiUnAvisoOUnPermisoNoSePuedenLeer_…`;
+las doce filas que cambian de comportamiento fallan sin el arreglo. Visto en el navegador en local (claro, oscuro y 375 px), con el texto anterior del aviso.
 
 ### Respuesta de CJ del 2026-10-25, por construir
 
