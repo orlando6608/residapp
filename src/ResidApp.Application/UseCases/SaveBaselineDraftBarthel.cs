@@ -5,10 +5,12 @@ using ResidApp.Shared;
 
 namespace ResidApp.Application.UseCases;
 
+/// <summary>ComprobarVisto y VistoGuardadoEn: ver SaveBaselineDraftBarthelInput (no pisar lo que otra persona ha guardado mientras tanto).</summary>
 public sealed record SaveBaselineDraftBarthelCommand(
-    Guid AmbitoPerfilId, CenterId CentroId, ResidentId ResidenteId, DateOnly FechaValoracion, IReadOnlyList<BarthelItem> Items);
+    Guid AmbitoPerfilId, CenterId CentroId, ResidentId ResidenteId, DateOnly FechaValoracion, IReadOnlyList<BarthelItem> Items,
+    bool ComprobarVisto = false, DateTimeOffset? VistoGuardadoEn = null);
 
-/// <summary>ENF-21: guarda los diez ítems de Barthel del borrador activo propio. AwardedScore de cada
+/// <summary>ENF-21: guarda los diez ítems de Barthel del borrador activo, propio o ajeno al aportar. AwardedScore de cada
 /// BarthelItem ya se deriva del catálogo (BarthelCatalog.ScoreOf) antes de llegar aquí, nunca se acepta
 /// como dato de entrada independiente.</summary>
 public sealed class SaveBaselineDraftBarthel(IProfileScopeDirectoryProvider scopes, IBaselineRepository repository, ISessionIdentityProvider session)
@@ -30,7 +32,8 @@ public sealed class SaveBaselineDraftBarthel(IProfileScopeDirectoryProvider scop
             }
 
             var owner = new OwnedActiveDraftInput(scope.AccountId, scope.Profile, command.CentroId, command.ResidenteId);
-            await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, command.FechaValoracion, command.Items), ct);
+            await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(
+                owner, command.FechaValoracion, command.Items, command.ComprobarVisto, command.VistoGuardadoEn), ct);
             return true;
         });
 }

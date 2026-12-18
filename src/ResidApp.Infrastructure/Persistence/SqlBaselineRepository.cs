@@ -780,13 +780,13 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
         return current.VersionNumber;
     }
 
-    /// <summary>ENF-20/ENF-21/ENF-22: el estado completo del borrador activo propio, o null si no hay
-    /// ninguno (o el que hay no es propio/autorizado). A diferencia de LoadAuthorizedDraftAsync (que exige
-    /// completitud porque lo usa la firma), aquí se devuelve lo que exista, aunque esté a medias.</summary>
+    /// <summary>ENF-20/ENF-21/ENF-22: el estado completo del borrador activo, o null si no hay ninguno que se pueda abrir. Es el propio o, con el permiso que haría falta
+    /// para crearlo, el de otra persona para aportar (IsOwn falso). A diferencia de LoadAuthorizedDraftAsync (que exige completitud porque lo usa la firma), aquí se
+    /// devuelve lo que exista, aunque esté a medias.</summary>
     public async Task<BaselineDraftDetail?> LoadOwnedDraftAsync(OwnedActiveDraftInput input, CancellationToken ct = default)
     {
         using var connection = await connections.OpenAsync(ct);
-        var draft = await LoadOwnedDraftRowAsync(connection, null, input, ct);
+        var draft = await LoadOwnedDraftRowAsync(connection, null, input, ownOnly: false, ct);
         if (draft is null)
         {
             return null;
@@ -795,6 +795,22 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
         var areas = await LoadAreasAsync(connection, null!, draft.Id, ct);
         var barthel = await TryLoadBarthelAsync(connection, null, draft.Id, ct);
         var barthelItems = barthel is null ? [] : await LoadBarthelItemsAsync(connection, null!, barthel.Id, ct);
+        // El Barthel no tiene fuente propia: lo copiado se anotó antes de que existiera este borrador.
+        var barthelCopied = barthel?.RecordedAt < draft.CreatedAt;
+
+        // Lo que guardó otra persona (u otro perfil de la misma cuenta) lo ve, con su nombre, solo quien creó el borrador; quien aporta no ve ningún nombre.
+        var isOwn = IsOwn(draft, input);
+        bool Contributed(Guid account, string profile, bool copied) =>
+            isOwn && !copied && (account != draft.CreatedByAccountId || profile != draft.CreatedByProfile);
+        var contributors = areas.Where(a => Contributed(a.RecordedByAccountId, a.RecordedByProfile, a.InformationSourceOverrideCode is not null)).Select(a => a.RecordedByAccountId)
+            .Concat(barthel is not null && Contributed(barthel.RecordedByAccountId, barthel.RecordedByProfile, barthelCopied == true) ? [barthel.RecordedByAccountId] : [])
+            .Distinct().ToList();
+        var names = contributors.Count == 0 ? new Dictionary<Guid, string>() : (await connection.QueryAsync<(Guid Id, string Name)>(new CommandDefinition("""
+            SELECT id, COALESCE(nombre_visible, sujeto_externo) FROM dbo.cuentas WHERE id IN @Ids
+            """, new { Ids = contributors }, cancellationToken: ct))).ToDictionary(n => n.Id, n => n.Name);
+        BaselineContribution? Contribution(Guid account, string profile, DateTime at, bool copied) => Contributed(account, profile, copied)
+            ? new BaselineContribution(names[account], EnumCode.ParseCode<SystemProfile>(profile), new DateTimeOffset(at, TimeSpan.Zero))
+            : null;
 
         return new BaselineDraftDetail(
             BaselineDraftId.From(draft.Id), input.ResidentId, draft.DraftRevision, EnumCode.ParseCode<BaselineReason>(draft.ReasonCode!),
@@ -803,15 +819,20 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
             areas.Select(a => new BaselineDraftAreaDetail(
                 EnumCode.ParseCode<BaselineArea>(a.AreaCode), BaselineAreaAnswerReader.Parse(EnumCode.ParseCode<BaselineArea>(a.AreaCode), a.AnswerPayload), a.Observation,
                 new DateTimeOffset(a.RecordedAt, TimeSpan.Zero), Authorship(a.RecordedByProfile, a.RecordedAt),
-                CopiedInformation(a.InformationSourceOverrideCode, a.InformationSourceOverrideOtherText, a.InformationDateOverride))).ToList(),
+                CopiedInformation(a.InformationSourceOverrideCode, a.InformationSourceOverrideOtherText, a.InformationDateOverride),
+                Contribution(a.RecordedByAccountId, a.RecordedByProfile, a.RecordedAt, a.InformationSourceOverrideCode is not null))).ToList(),
             new BaselineDraftBarthelDetail(
                 barthel?.AssessmentDate is { } assessmentDate ? DateOnly.FromDateTime(assessmentDate) : null, barthel?.TotalScore,
                 barthelItems.Select(i => new BarthelItem(EnumCode.ParseCode<BarthelItemCode>(i.ItemCode), i.SelectedOptionCode, i.AwardedScore)).ToList(),
                 barthel is null ? null : new DateTimeOffset(barthel.RecordedAt, TimeSpan.Zero),
-                // El Barthel no tiene fuente propia: lo copiado se anotó antes de que existiera este borrador.
-                IsCopied: barthel?.RecordedAt < draft.CreatedAt,
-                RecordedBy: barthel is null ? null : Authorship(barthel.RecordedByProfile, barthel.RecordedAt)));
+                IsCopied: barthelCopied,
+                RecordedBy: barthel is null ? null : Authorship(barthel.RecordedByProfile, barthel.RecordedAt),
+                ContributedBy: barthel is null ? null : Contribution(barthel.RecordedByAccountId, barthel.RecordedByProfile, barthel.RecordedAt, barthelCopied == true)),
+            isOwn, EnumCode.ParseCode<SystemProfile>(draft.CreatedByProfile));
     }
+
+    private static bool IsOwn(OwnedDraftRow draft, OwnedActiveDraftInput input) =>
+        draft.CreatedByAccountId == input.AccountId.Value && draft.CreatedByProfile == input.ActiveProfile.ToCode();
 
     public async Task<SystemProfile?> FindActiveDraftProfileAsync(CenterId centerId, ResidentId residentId, CancellationToken ct = default)
     {
@@ -834,8 +855,15 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
             await ResidentRegistrationLock.AcquireStillAdmittedAsync(
                 connection, transaction, input.Owner.ResidentId.Value, input.Owner.CenterId.Value, ct);
 
-            var draft = await LoadOwnedDraftRowAsync(connection, transaction, input.Owner, ct)
+            var draft = await LoadOwnedDraftRowAsync(connection, transaction, input.Owner, ownOnly: false, ct)
                 ?? throw new DomainValidationException("BASELINE_DRAFT_NOT_AUTHORIZED");
+            if (input.CheckSeen)
+            {
+                // La ficha del residente ya está bloqueada: nadie más guarda en este borrador hasta el final de la transacción.
+                EnsureUnchanged(await connection.QuerySingleOrDefaultAsync<DateTime?>(new CommandDefinition("""
+                    SELECT registrado_en FROM dbo.basales_borrador_areas WHERE borrador_id = @DraftId AND area_codigo = @AreaCode
+                    """, new { DraftId = draft.Id, AreaCode = input.AreaCode.ToCode() }, transaction, cancellationToken: ct)), input.SeenRecordedAt);
+            }
 
             await connection.ExecuteAsync(new CommandDefinition("""
                 DELETE FROM dbo.basales_borrador_areas WHERE borrador_id = @DraftId AND area_codigo = @AreaCode
@@ -855,6 +883,7 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                 OccurredAt = DateTimeOffset.UtcNow,
             }, transaction, cancellationToken: ct));
 
+            await AuditContributionAsync(connection, transaction, draft, input.Owner, input.AreaCode.ToCode(), ct);
             await AdvanceDraftRevisionAsync(connection, transaction, draft.Id, input.Owner, ct);
             transaction.Commit();
         }
@@ -880,7 +909,7 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
             await ResidentRegistrationLock.AcquireStillAdmittedAsync(
                 connection, transaction, input.Owner.ResidentId.Value, input.Owner.CenterId.Value, ct);
 
-            var draft = await LoadOwnedDraftRowAsync(connection, transaction, input.Owner, ct)
+            var draft = await LoadOwnedDraftRowAsync(connection, transaction, input.Owner, ownOnly: false, ct)
                 ?? throw new DomainValidationException("BASELINE_DRAFT_NOT_AUTHORIZED");
             var occurredAt = DateTimeOffset.UtcNow;
 
@@ -891,9 +920,14 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                 Instrument = BarthelInstrument, AssessmentDate = input.AssessmentDate, TotalScore = totalScore,
                 AccountId = input.Owner.AccountId.Value, ActiveProfile = input.Owner.ActiveProfile.ToCode(), OccurredAt = occurredAt,
             };
-            var existingId = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition("""
-                SELECT id FROM dbo.basales_borrador_barthel WITH (UPDLOCK, FORCESEEK) WHERE borrador_id = @DraftId
+            var existing = await connection.QuerySingleOrDefaultAsync<ExistingBarthelRow>(new CommandDefinition("""
+                SELECT id AS Id, registrado_en AS RecordedAt FROM dbo.basales_borrador_barthel WITH (UPDLOCK, FORCESEEK) WHERE borrador_id = @DraftId
                 """, header, transaction, cancellationToken: ct));
+            if (input.CheckSeen)
+            {
+                EnsureUnchanged(existing?.RecordedAt, input.SeenRecordedAt);
+            }
+            var existingId = existing?.Id;
             await connection.ExecuteAsync(new CommandDefinition(existingId is null
                 ? """
                   INSERT INTO dbo.basales_borrador_barthel
@@ -937,6 +971,7 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                 }
             }
 
+            await AuditContributionAsync(connection, transaction, draft, input.Owner, "BARTHEL", ct);
             await AdvanceDraftRevisionAsync(connection, transaction, draft.Id, input.Owner, ct);
             transaction.Commit();
         }
@@ -945,6 +980,35 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
             transaction.Rollback();
             throw;
         }
+    }
+
+    /// <summary>Lo guardado ahora tiene que ser lo que había al abrir el formulario: si no, alguien lo ha vuelto a guardar mientras tanto (otra persona al aportar, o
+    /// la misma en otra pestaña) y no se pisa sin que lo vea.</summary>
+    private static void EnsureUnchanged(DateTime? current, DateTimeOffset? seen)
+    {
+        if (current?.Ticks != seen?.UtcTicks)
+        {
+            throw new DomainValidationException("BASELINE_DRAFT_PART_CHANGED");
+        }
+    }
+
+    /// <summary>Quien no creó el borrador (otra cuenta, u otro perfil de la misma) aporta: queda en la auditoría quién, cuándo, en qué borrador y qué parte (el código del
+    /// área o BARTHEL, en la justificación), sin el contenido (Orlando, 2026-12-18). No sale en la trazabilidad de Dirección Clínica, que enseña el nombre de quien actúa.</summary>
+    private static async Task AuditContributionAsync(
+        IDbConnection connection, IDbTransaction transaction, OwnedDraftRow draft, OwnedActiveDraftInput writer, string part, CancellationToken ct)
+    {
+        if (IsOwn(draft, writer))
+        {
+            return;
+        }
+        await connection.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO dbo.eventos_auditoria (id, cuenta_id, perfil_activo, centro_id, unidad_id, residente_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en, justificacion)
+            VALUES (@Id, @AccountId, @ActiveProfile, @CenterId, @UnitId, @ResidentId, 'BASELINE_DRAFT', @DraftId, 'BASELINE_DRAFT_CONTRIBUTE', @OccurredAt, @Part)
+            """, new
+        {
+            Id = Guid.NewGuid(), AccountId = writer.AccountId.Value, ActiveProfile = writer.ActiveProfile.ToCode(), CenterId = writer.CenterId.Value,
+            draft.UnitId, ResidentId = writer.ResidentId.Value, DraftId = draft.Id, OccurredAt = DateTimeOffset.UtcNow, Part = part,
+        }, transaction, cancellationToken: ct));
     }
 
     /// <summary>Cada guardado sube la revisión del borrador, para que la firma rechace una confirmación abierta antes. Va lo último de la transacción: los disparadores de las áreas y del Barthel leen el
@@ -978,7 +1042,7 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
             await ResidentRegistrationLock.AcquireStillAdmittedAsync(
                 connection, transaction, input.Owner.ResidentId.Value, input.Owner.CenterId.Value, ct);
 
-            var draft = await LoadOwnedDraftRowAsync(connection, transaction, input.Owner, ct)
+            var draft = await LoadOwnedDraftRowAsync(connection, transaction, input.Owner, ownOnly: true, ct)
                 ?? throw new DomainValidationException("BASELINE_DRAFT_NOT_AUTHORIZED");
             var occurredAt = DateTimeOffset.UtcNow;
 
@@ -1006,19 +1070,20 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
         }
     }
 
-    /// <summary>Comparte el mismo criterio de propiedad y permiso vigente que LoadAuthorizedDraftAsync
-    /// exige para firmar, pero sin requerir completitud ni una revisión esperada concreta: "el borrador
-    /// activo que esta cuenta, con este perfil, creó para este residente".</summary>
+    /// <summary>El mismo permiso vigente que LoadAuthorizedDraftAsync exige para firmar, pero sin requerir completitud ni una revisión esperada concreta. Con ownOnly,
+    /// "el borrador activo que esta cuenta, con este perfil, creó para este residente" (cancelar); sin él, también el de otra persona, para aportar (CJ, 2026-12-17,
+    /// 1.2): con el permiso que haría falta para crear ese borrador, en su unidad (Orlando, 2026-12-18).</summary>
     private static async Task<OwnedDraftRow?> LoadOwnedDraftRowAsync(
-        IDbConnection connection, IDbTransaction? transaction, OwnedActiveDraftInput input, CancellationToken ct) =>
-        await connection.QuerySingleOrDefaultAsync<OwnedDraftRow>(new CommandDefinition("""
+        IDbConnection connection, IDbTransaction? transaction, OwnedActiveDraftInput input, bool ownOnly, CancellationToken ct) =>
+        await connection.QuerySingleOrDefaultAsync<OwnedDraftRow>(new CommandDefinition($"""
             SELECT d.id AS Id, d.revision_borrador AS DraftRevision, d.motivo_codigo AS ReasonCode,
                    d.fuente_informacion_comun_codigo AS CommonInformationSourceCode,
                    d.fuente_informacion_comun_otro_texto AS CommonInformationSourceOtherText,
-                   d.fecha_informacion_comun AS CommonInformationDate, d.creado_en AS CreatedAt
+                   d.fecha_informacion_comun AS CommonInformationDate, d.creado_en AS CreatedAt,
+                   d.creado_por_cuenta_id AS CreatedByAccountId, d.creado_por_perfil AS CreatedByProfile, d.creado_en_unidad_id AS UnitId
               FROM dbo.basales_borrador d
              WHERE d.residente_id = @ResidentId AND d.centro_id = @CenterId AND d.estado = 'ACTIVE'
-               AND d.creado_por_cuenta_id = @AccountId AND d.creado_por_perfil = @ActiveProfile
+               {(ownOnly ? "AND d.creado_por_cuenta_id = @AccountId AND d.creado_por_perfil = @ActiveProfile" : "")}
                AND EXISTS (
                  SELECT 1 FROM dbo.ambitos_perfil ps
                  JOIN dbo.ambitos_perfil_unidad pus ON pus.ambito_perfil_id = ps.id AND pus.centro_id = ps.centro_id
@@ -1067,7 +1132,10 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
     // en el código que consume la fila, no en la fila misma.
     private sealed record OwnedDraftRow(
         Guid Id, int DraftRevision, string? ReasonCode, string? CommonInformationSourceCode,
-        string? CommonInformationSourceOtherText, DateTime? CommonInformationDate, DateTime CreatedAt);
+        string? CommonInformationSourceOtherText, DateTime? CommonInformationDate, DateTime CreatedAt,
+        Guid CreatedByAccountId, string CreatedByProfile, Guid UnitId);
+
+    private sealed record ExistingBarthelRow(Guid Id, DateTime RecordedAt);
 
     private static async Task<DraftRow?> LoadAuthorizedDraftAsync(
         IDbConnection connection, IDbTransaction transaction, SignBaselineDraftInput input, CancellationToken ct) =>

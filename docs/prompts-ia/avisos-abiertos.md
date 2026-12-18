@@ -77,10 +77,12 @@ usuario cuando encajen:
   la propia prueba sobre `ambitos_perfil`. No se ha repetido en las pasadas completas posteriores. No se examinó la causa.
 - **Indicaciones de un fallecido, detalle del episodio (2026-12-17, `qa-revisor-residapp`, por lectura):** la frase que explica que ya no salen en las listas solo aparece si quedó algo sin cumplir; si todo está «No realizada», la incidencia
   sale de la lista de Medicina sin esa frase. Y las sin cumplir siguen con la marca «Vencida» dentro del episodio. Se deja así salvo que CJ diga otra cosa.
-- **Borrador del basal con la pantalla abierta de antes (2026-12-18, por lectura):** si la pantalla del borrador se abrió antes de que otra persona empezara el suyo, al crear el borrador sale «Revisa los datos
-  de la operación.», sin decir que ya hay uno. No se ha corregido; se puede mirar con «Aportar a un borrador ajeno». Y sin el permiso que toca, con un borrador propio ya empezado, la pantalla dice «Para crear (o
+- **Borrador del basal sin el permiso que toca (2026-12-18, por lectura):** sin el permiso que toca, con un borrador propio ya empezado, la pantalla dice «Para crear (o
   reevaluar) el basal hace falta el permiso…» aunque el borrador siga abierto y bloquee a los demás (`qa-revisor-residapp`; coherente con lo decidido). Lo demás de «Motivo y permiso del basal» está hecho
-  (`pendientes-enfermeria.md`).
+  (`pendientes-enfermeria.md`). Lo de crear el borrador con la pantalla abierta de antes se corrigió con «Aportar a un borrador ajeno» (2026-12-18).
+- **Aportaciones al borrador del basal fuera de la trazabilidad de Dirección (2026-12-18):** quedan en la auditoría (`BASELINE_DRAFT_CONTRIBUTE`, sin contenido), no en la trazabilidad clínica que ve Dirección,
+  porque esta enseña nombres y el nombre de quien aporta solo debe verlo quien creó el borrador (`dpo-residapp`). El plazo de conservación de esas filas está sin decidir
+  (`docs/privacidad/antes-de-datos-reales.md`, apartado 23).
 - **Prueba intermitente de ubicación pendiente (2026-12-10):** `TipoServicioCentroTests.Un_residente_sin_habitacion_solo_tiene_la_ubicacion_pendiente_en_una_residencia` falló una vez con un interbloqueo (error 1205) en la suite completa con base recién creada; la clase entera pasa al repetirla (52 de 52). No se examinó la causa.
 - **Prueba intermitente de Plataforma (2026-12-10):** `ResidentsFlowTests.PlataformaEInvitacionIlegibles_VencimientosCentroYAcceso_NoDesaparecen_…` falló una vez en la suite completa en local (base temporal con muchos centros, los tres proyectos a la vez); pasó dos veces sola y en las funcionales completas. Otra pasada de las funcionales falló en otra comprobación de Plataforma (no apareció «Nuevo centro») y la siguiente pasó entera. La base acumulaba 27 834 centros: causa probable, sin examinar.
 - **Pruebas que faltan del script `0126` (2026-12-04, `qa-revisor-residapp`, por lectura; lo grave ya está cubierto):** `fijar_horario_inicial_centro` (`TipoServicioCentroTests.El_procedimiento_del_horario_inicial_solo_lo_ejecuta_Plataforma_…`, anterior al `0126`,
@@ -122,7 +124,7 @@ usuario cuando encajen:
   Salvo por fallecimiento, la baja se rechaza mientras haya episodios abiertos y la pantalla dice cuántos (1.1); «Basal pendiente» va en ámbar (3.1); «Vencido» se queda como está (3.2).
   **Queda:** no hay un cierre propio «por baja» ni un campo de motivo (CJ cuenta con que Enfermería lo explique; hoy va en la valoración normal): CJ lo pidió el 2026-12-17 y está sin construir (`pendientes-enfermeria.md`, «Respuestas de CJ del 2026-12-17»).
   Enfermería no recibe aviso de que hay una baja esperando (CJ también lo pidió ese día): Administración tiene que decírselo. Con indicaciones médicas sin cumplir, el episodio solo lo cierra Dirección Clínica.
-  La firma de una aportación al basal (2.1) sigue sin construir: `pendientes-enfermeria.md`, historia 9.
+  La aportación al basal (2.1) quedó resuelta con la reevaluación con copia (2026-12-17) y la aportación a un borrador ajeno (2026-12-18): `pendientes-enfermeria.md`, historia 9.
 
 - **Zonas lejanas: lo que queda como está (2026-11-22).** Con zonas a 4–6 h de UTC siguen usando el día UTC, a propósito o por ser el lado seguro: `RetainUntil` de una baja (día UTC de la baja + 15 años, script `0086`: sale un día más largo, nunca más corto), el tope de año de las fichas de antecedentes (`0096`, `0097`) y la vigencia de los contratos de módulos, que es hora de Madrid por decisión de Orlando (2026-11-16): con UTC-5 un contrato «hasta el día 30» vence a las 18:00 locales del 29. Ver `docs/producto/zonas-horarias-por-centro-estudio.md`, apartado 3.8.
 - **Comunicados que la familia no ve, de personas de baja o suspendidas (2026-12-10, revisado leyendo el código):** que la familia no vea a esas personas está pedido así

@@ -269,10 +269,9 @@ Flujos: [`valoracion-escalado-enfermeria.md`](../../flujos-clinicos/valoracion-e
 
 ### Respuestas de CJ del 2026-12-17, por construir
 
-De `bajas-ingresos-y-basal-cj` (retirado; ver el README de `docs/pendientes-cj`). Construido: la reevaluación con copia (1.1), no suspender con la derivación sin terminar (3.1) y las indicaciones de un fallecido fuera de las listas (4.1).
+De `bajas-ingresos-y-basal-cj` (retirado; ver el README de `docs/pendientes-cj`). Construido: la reevaluación con copia (1.1), la aportación a un borrador ajeno (1.2, 2026-12-18), no suspender con la derivación sin terminar (3.1) y las indicaciones de un fallecido fuera de las listas (4.1).
 
 - **Claro, sin construir:**
-  - Aportar a un borrador de basal ajeno (1.2): detalle en «Historia 9», más abajo.
   - Cierre «por baja»: corto, con un campo para el motivo y sin la valoración entera (2.1).
   - Aviso en el Inicio de Enfermería y de Medicina de que hay una baja esperando, con el nombre del residente y cuántos episodios faltan por cerrar (2.2). Hoy la app no sabe que la baja espera: hay que decidir cómo lo dice Administración.
 - **Por aclarar con CJ** (`aclaraciones-bajas-y-basal-cj`, 2026-12-17); no se construye hasta que conteste:
@@ -280,6 +279,25 @@ De `bajas-ingresos-y-basal-cj` (retirado; ver el README de `docs/pendientes-cj`)
   - Al ingresar en el hospital, los episodios abiertos deben quedar cerrados (2.3): si los cierra una persona o se cierran solos, y qué pasa con las indicaciones sin cumplir.
   - La familia puede leer durante una semana la última actualización, tras un ingreso o una baja (3.2): si vale también tras un fallecimiento, y si hace falta decirle que se intentó llamar. **Lectura previa de `dpo-residapp` (2026-12-17, borrador, no es un dictamen):** admisible con condiciones. Solo la última actualización ya publicada o aprobada, con autorización vigente en el momento de leer y corte inmediato si se revoca; 7 días desde la baja o la suspensión; lectura registrada; ningún correo nuevo; mencionarlo en la política del portal y en la autorización; y una excepción aparte, sin cambiar `fn_familiares_con_acceso`, porque de ella cuelgan los avisos de citas externas. En un fallecimiento recomienda no mantenerlo sin una decisión expresa (art. 3 LOPDGDD y 18.4 de la Ley 41/2002). Cambia la historia 1 del Portal Familiar («Mientras el residente está suspendido o de baja no lo veo»). El plazo y el caso del fallecimiento los valida el DPO real.
   - Si se guarda el resultado de una indicación anotado desde una lista abierta antes de registrar el fallecimiento (4.1).
+
+### Aportar a un borrador de basal ajeno (2026-12-18) — hecho
+
+CJ, 1.2 A del 2026-12-17 (y 2.1 a 2.3 del 2026-10-06). Sin script SQL. Decisiones de Orlando (2026-12-18):
+
+1. **Quién aporta:** quien tenga, en la unidad del borrador, el permiso que haría falta para crearlo («Basal inicial (al alta)» si es de alta; «Reevaluar el basal» si no). `BASELINE_DRAFT_CONTRIBUTE`
+   sigue sin usarse como permiso. Vale también para la misma cuenta con su otro perfil. Firmar y cancelar, solo quien lo creó (como siempre; la base lo exige).
+2. **Qué ve quien lo creó:** «Cambiada por [nombre] ([perfil]) el [fecha] a las [hora].» (en el Barthel, «Cambiado por…») en «Estado basal» y en la confirmación, que además avisa antes de firmar. Solo antes de
+   firmar; quien aporta no ve nombres, y la versión firmada tampoco. Se aparta de «perfil sin nombre» (2026-12-17): `dpo-residapp` lo ve admisible con condiciones (`docs/privacidad/antes-de-datos-reales.md`, apartado 23).
+3. **Registro sin cambiar la base:** cada área y el Barthel guardan quién los guardó por última vez (ya existía) y cada aportación deja una fila de auditoría `BASELINE_DRAFT_CONTRIBUTE` sin contenido (qué
+   parte y qué borrador). No entra en la trazabilidad clínica de Dirección, que enseña nombres.
+4. **Pruebas que cambian:** en `BorradorBasalProteccionesTests`, las filas «otra cuenta» y «otro perfil» pasan a «… sin el permiso» (siguen rechazadas); otra prueba comprueba que con el permiso se guarda.
+
+Decidido en la sesión, sin preguntar: lo que otra persona guardó mientras se tenía abierta un área o el Barthel no se pisa (`BASELINE_DRAFT_PART_CHANGED`); la pantalla la vuelve a abrir como está ahora y lo
+dice. Con el visto bueno de Orlando, crear el borrador con la pantalla abierta de antes dice «No se ha creado: mientras tenías abierta esta pantalla, se ha empezado otro borrador…» en lugar de «Revisa los datos de
+la operación.» (era un aviso abierto).
+
+Pruebas: `Con_el_permiso_otra_persona_aporta_…` y `Lo_guardado_por_otra_persona_mientras_estaba_abierto_no_se_pisa` (integración); `BorradorDelBasal_DeOtraPersona_ConElPermiso_SeAporta_…`,
+`BorradorDelBasal_UnAreaGuardadaPorOtraPersona…` y `BorradorDelBasal_CrearloConLaPantallaDeAntes_…` (funcionales).
 
 ### Motivo y permiso del basal (2026-12-17 y 2026-12-18) — hecho
 
@@ -295,7 +313,7 @@ Detectado al hacer que el motivo encaje con el basal (#668: «Alta» solo sin ba
 3. **Borrador que no se puede abrir** (decisión de Orlando: ahora, no con «Aportar a un borrador ajeno»; y con el perfil, como pidió CJ en la prueba 5 de la guía 3). Sin borrador propio, la pantalla del
    borrador lee el perfil con el que se empezó el activo (`FindActiveDraftProfileAsync`) y, si lo hay, dice «Ya hay un borrador activo de Enfermería (o Medicina) para este residente. Mientras siga abierto no se
    puede crear otro.» sin ofrecer crearlo; nunca dice quién. Vale también para la misma cuenta con el otro perfil. Si no puede comprobarlo, lo dice y tampoco lo ofrece. «Aportar a un borrador ajeno» (CJ, 1.2) se
-   construirá sobre esta pantalla.
+   construyó sobre esta pantalla el 2026-12-18 (apartado anterior).
 
 Pruebas: `Basal_SoloSeOfreceConElPermisoQueToca_…`, `BorradorDelBasal_DeOtraPersona_…` (y que al cancelarlo ya se puede crear), `BorradorDelBasal_PropioConOtroPerfil_…`,
 `BorradorDelBasal_SiNoSePuedeComprobarElPermisoOSiHayOtro_…`, `FichaDelResidente_SiNoSePuedeComprobarElPermisoDelBasal_…` y la fila de Enfermería de `FichaDelResidente_SiUnAvisoOUnPermisoNoSePuedenLeer_…`;
@@ -392,8 +410,8 @@ Huecos de lo ya construido:
   SpO2 88-92 % en EPOC). CJ (2026-10-06): sería lo ideal pero no entra en el mínimo producto salvo que sea sencillo; formarían parte del
   estado basal, cambian con el tiempo, los podría fijar Enfermería pero preferiblemente Medicina, y depende del centro (en algunos, Medicina no tendrá tiempo).
   Sin construir.
-- Historia 9: la aportación de otro profesional autorizado a un borrador ajeno (permiso
-  `BASELINE_DRAFT_CONTRIBUTE`) no está construida; hoy solo el autor del borrador puede editarlo. **CJ respondió el 2026-10-06** (`decisiones-direccion-basal-derivacion`, tema 2): una aportación es un cambio directo en una respuesta del borrador, con registro de quién cambió qué y visible para el autor antes de firmar (2.1, A); se puede aportar sobre las nueve áreas y el Barthel (2.2, A); pueden aportar Enfermería y Medicina (2.3, texto libre); y una aportación a un basal ya firmado no debería firmarla quien la creó. **Aclarado por CJ el 2026-12-08** (`bajas-firma-basal-y-colores-cj`, 2.1, retirado; el detalle se preguntó en `bajas-ingresos-y-basal-cj`, tema 1, también retirado; no se refería a una segunda firma): se crea el borrador y se firma; después, otra persona autorizada que vea un cambio puede **editar ese basal ya firmado** y solo lo observado, sin repasarlo entero; consta como firmante la última que lo modificó, como en un repositorio de código. **Resuelto por CJ el 2026-12-17** (`bajas-ingresos-y-basal-cj`, 1.1 A y 1.2 A): cambiar un basal firmado es una reevaluación que empieza con una copia del vigente, también del Barthel, y se firma como versión nueva; lo firmado antes no se toca, así que no contradice el flujo. **Construido, sin script SQL:** lo copiado y no cambiado conserva autor, fuente y fecha (en los campos «sustituta», que ya existían), y se ve al firmar y en la versión firmada, con el perfil y la fecha de quien lo anotó, sin su nombre (Orlando, 2026-12-17). `dpo-residapp` lo ve admisible en desarrollo; antes de datos reales, el DPO real debe validar que esa autoría por área cumple el art. 9.3 de la Llei 21/2000. **Sin construir:** la aportación a un borrador ajeno (1.2: sigue haciendo falta).
+- Historia 9: la aportación de otro profesional autorizado a un borrador ajeno. **Construida el 2026-12-18** («Aportar a un borrador de basal ajeno», arriba); no usa el permiso
+  `BASELINE_DRAFT_CONTRIBUTE`: aporta quien tiene el que haría falta para crear ese borrador (Orlando). **CJ respondió el 2026-10-06** (`decisiones-direccion-basal-derivacion`, tema 2): una aportación es un cambio directo en una respuesta del borrador, con registro de quién cambió qué y visible para el autor antes de firmar (2.1, A); se puede aportar sobre las nueve áreas y el Barthel (2.2, A); pueden aportar Enfermería y Medicina (2.3, texto libre); y una aportación a un basal ya firmado no debería firmarla quien la creó. **Aclarado por CJ el 2026-12-08** (`bajas-firma-basal-y-colores-cj`, 2.1, retirado; el detalle se preguntó en `bajas-ingresos-y-basal-cj`, tema 1, también retirado; no se refería a una segunda firma): se crea el borrador y se firma; después, otra persona autorizada que vea un cambio puede **editar ese basal ya firmado** y solo lo observado, sin repasarlo entero; consta como firmante la última que lo modificó, como en un repositorio de código. **Resuelto por CJ el 2026-12-17** (`bajas-ingresos-y-basal-cj`, 1.1 A y 1.2 A): cambiar un basal firmado es una reevaluación que empieza con una copia del vigente, también del Barthel, y se firma como versión nueva; lo firmado antes no se toca, así que no contradice el flujo. **Construido, sin script SQL:** lo copiado y no cambiado conserva autor, fuente y fecha (en los campos «sustituta», que ya existían), y se ve al firmar y en la versión firmada, con el perfil y la fecha de quien lo anotó, sin su nombre (Orlando, 2026-12-17). `dpo-residapp` lo ve admisible en desarrollo; antes de datos reales, el DPO real debe validar que esa autoría por área cumple el art. 9.3 de la Llei 21/2000. La aportación a un borrador ajeno (1.2) se construyó el 2026-12-18.
 
 Al construir cada historia, actualizar el Manual de usuario (`src/ResidApp.Web/Views/Home/Manual.cshtml`),
 sección "Próximamente".

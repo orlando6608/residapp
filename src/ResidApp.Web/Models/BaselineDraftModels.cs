@@ -72,6 +72,10 @@ public sealed class BaselineAreaFormModel
     [Display(Name = "Observación")]
     public string? Observacion { get; set; }
 
+    /// <summary>Cuándo estaba guardado al abrir el formulario (ticks UTC; 0 si aún no lo estaba): si se ha vuelto a guardar mientras tanto, no se pisa. Sin el campo
+    /// (una pantalla abierta antes de este cambio) no se comprueba.</summary>
+    public long? VistoGuardadoEn { get; set; }
+
     // Movilidad
     public MobilityDisplacementCode? DisplacementModeCode { get; set; }
     public MobilityAidCode? TechnicalAidCode { get; set; }
@@ -150,6 +154,10 @@ public sealed class BarthelFormModel
     public DateOnly? FechaValoracion { get; set; } = CenterTime.Today;
 
     public Dictionary<string, string> Opciones { get; set; } = new();
+
+    /// <summary>Cuándo estaba guardado al abrir el formulario (ticks UTC; 0 si aún no lo estaba): si se ha vuelto a guardar mientras tanto, no se pisa. Sin el campo
+    /// (una pantalla abierta antes de este cambio) no se comprueba.</summary>
+    public long? VistoGuardadoEn { get; set; }
 }
 
 /// <summary>Historia 8 de Medicina: el módulo del basal es común a Enfermería y Medicina. Sus migas y redirecciones

@@ -6,10 +6,12 @@ using ResidApp.Shared;
 
 namespace ResidApp.Application.UseCases;
 
+/// <summary>ComprobarVisto y VistoGuardadoEn: ver SaveBaselineDraftAreaInput (no pisar lo que otra persona ha guardado mientras tanto).</summary>
 public sealed record SaveBaselineDraftAreaCommand(
-    Guid AmbitoPerfilId, CenterId CentroId, ResidentId ResidenteId, BaselineArea AreaCode, IBaselineAreaAnswer Respuesta, string? Observacion);
+    Guid AmbitoPerfilId, CenterId CentroId, ResidentId ResidenteId, BaselineArea AreaCode, IBaselineAreaAnswer Respuesta, string? Observacion,
+    bool ComprobarVisto = false, DateTimeOffset? VistoGuardadoEn = null);
 
-/// <summary>ENF-20: guarda la respuesta de una de las nueve áreas del borrador activo propio. La respuesta
+/// <summary>ENF-20: guarda la respuesta de una de las nueve áreas del borrador activo, propio o ajeno al aportar (IBaselineRepository lo comprueba). La respuesta
 /// llega ya construida como el record de dominio correcto (Answers/*.cs), así que sus reglas cruzadas ya
 /// se validaron al construirla, antes de llegar aquí.</summary>
 public sealed class SaveBaselineDraftArea(IProfileScopeDirectoryProvider scopes, IBaselineRepository repository, ISessionIdentityProvider session)
@@ -31,7 +33,8 @@ public sealed class SaveBaselineDraftArea(IProfileScopeDirectoryProvider scopes,
             }
 
             var owner = new OwnedActiveDraftInput(scope.AccountId, scope.Profile, command.CentroId, command.ResidenteId);
-            await repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(owner, command.AreaCode, command.Respuesta, command.Observacion), ct);
+            await repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(
+                owner, command.AreaCode, command.Respuesta, command.Observacion, command.ComprobarVisto, command.VistoGuardadoEn), ct);
             return true;
         });
 }
