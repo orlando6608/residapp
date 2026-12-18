@@ -276,7 +276,7 @@
   .nota-ing p { margin: 0; white-space: pre-line; }
 </style>
 </head>
-<body data-doc="pruebas-3-basal-barthel" data-version="2026-11-20">
+<body data-doc="pruebas-3-basal-barthel" data-version="2026-12-18">
 
 <div class="page">
   <header>
@@ -452,10 +452,9 @@
         <div class="prueba-meta"><span>Residente: <strong>Antonio García</strong></span></div>
         <ol class="pasos">
           <li>Como Enfermería, inicia una reevaluación de «Antonio García (ficticio)»: «Iniciar reevaluación», elige el motivo, la fuente y la fecha, y «Crear borrador». El borrador empieza con una copia de su basal vigente: cambia lo que quieras y déjalo sin firmar.</li>
-          <li>Entra como Medicina (<code>almendros-medicina</code>), abre el mismo residente y mira si ve ese borrador; intenta crear uno propio.</li>
+          <li>Entra como Medicina (<code>almendros-medicina</code>), abre el mismo residente, pulsa «Iniciar reevaluación» y mira qué te dice la pantalla.</li>
         </ol>
-        <div class="esperado"><strong>Qué debería ocurrir</strong>Al crearlo, las nueve áreas salen como «Copiada» y el Barthel como «Copiado», con la fecha de su información; lo que guardes pasa a «Completada» o «Completado». Medicina no ve el borrador de Enfermería: en la ficha le ofrece «Iniciar reevaluación» (y, en la pantalla siguiente, «Crear borrador») como si no existiera ninguno. Si intenta crear otro, la app lo rechaza con el mensaje «Revisa los datos de la operación.», que quizá no explica bien el motivo (ya hay un borrador activo). Solo puede firmar la misma cuenta que creó el borrador, con el mismo perfil. Todavía no se puede aportar a un borrador ajeno: lo has pedido y está sin construir.</div>
-        <p class="context">Tu opinión: ¿te parece suficiente ese mensaje, o debería decir «ya hay un borrador activo de Enfermería»?</p>
+        <div class="esperado"><strong>Qué debería ocurrir</strong>Al crearlo, las nueve áreas salen como «Copiada» y el Barthel como «Copiado», con la fecha de su información; lo que guardes pasa a «Completada» o «Completado». Medicina no ve el contenido del borrador de Enfermería, pero la pantalla siguiente le dice «Ya hay un borrador activo de Enfermería para este residente. Mientras siga abierto no se puede crear otro.» y no le ofrece crear otro (no dice quién lo empezó). Solo puede firmar la misma cuenta que creó el borrador, con el mismo perfil. Todavía no se puede aportar a un borrador ajeno: lo has pedido y está sin construir.</div>
         <fieldset class="choices" aria-labelledby="t-5">
           <label class="choice"><input type="radio" name="r-5" value="A"><span class="letter">A</span><span class="txt">Funciona como esperaba.</span></label>
           <label class="choice"><input type="radio" name="r-5" value="B"><span class="letter">B</span><span class="txt">Funciona, pero con un problema o algo que no me convence (descríbelo en el comentario).</span></label>

@@ -27,7 +27,8 @@ public sealed partial class EnfermeriaController(
     CorrectFamilyCommunication correctFamilyCommunication, ListEventsReadyToClose readyToClose, ResidentPhotoApplicationService photos,
     HealthBackgroundApplicationService healthBackground,
     TransferHistoryAccess transferHistory, ResidentTransferApplicationService transfers, ListActiveScopeUnits listUnits,
-    ListActiveScopeLocations listLocations, ListActiveScopePermissions listPermissions, ReadDraftCancelledNotice draftCancelledNotice, ReturnHomeApplicationService returnHome) : Controller
+    ListActiveScopeLocations listLocations, ListActiveScopePermissions listPermissions, ReadDraftCancelledNotice draftCancelledNotice, ReturnHomeApplicationService returnHome,
+    ResidentBaselineApplicationService baselineService) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -1198,6 +1199,8 @@ public sealed partial class EnfermeriaController(
 
         var baselineResult = await service.ReadCurrentBaselineAsync(
             new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId), ct);
+        var canManage = await baselineService.CanManageBaselineAsync(
+            activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId, findResult.Value.TieneBasalVigente, ct);
         var openEvents = await service.ListOpenEventsAsync(
             new ListOpenEventsCommand(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId, SystemProfile.Enfermeria), ct);
         var contact = await findEmergencyContact.ExecuteAsync(
@@ -1207,6 +1210,7 @@ public sealed partial class EnfermeriaController(
         var draftNotice = await draftCancelledNotice.ExecuteAsync(
             new ReadDraftCancelledNoticeCommand(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId), ct);
         return View(new EnfermeriaResidentDetailViewModel(findResult.Value, baselineResult.Ok ? baselineResult.Value : null,
+            CanManageBaseline: canManage.Ok ? canManage.Value : null,
             OpenEvents: openEvents.Ok ? openEvents.Value : null, EmergencyContacts: contact.Ok ? contact.Value : null, Photo: photo.Value,
             HealthBackground: health.Ok ? health.Value : null, CanTransfer: await CanTransferAsync(activeScope, ct),
             DraftCancelledByTransferAt: draftNotice.Value?.CancelledAt, BaselineUnread: !baselineResult.Ok, DraftNoticeUnread: !draftNotice.Ok));

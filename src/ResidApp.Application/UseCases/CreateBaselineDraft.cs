@@ -31,26 +31,23 @@ public sealed class CreateBaselineDraft(
             return await RequestAuthorizationContextResolver.ExecuteBaselineDraftCreateAsync(context, repository, payload, ct);
         });
 
-    /// <summary>MED-21 (historia 8 de Medicina): si la cuenta podría crear un borrador para el residente, de alta o de
-    /// reevaluación, con la misma autorización que ExecuteAsync. Sirve para ofrecer el acceso al basal solo a quien
-    /// tiene el permiso; no escribe nada.</summary>
+    /// <summary>MED-21 (historia 8 de Medicina) y ENF-20: si la cuenta podría crear un borrador para el residente con el motivo
+    /// que le toca (sin basal firmado, «Alta»; con él, una reevaluación), con la misma autorización que ExecuteAsync. Sirve
+    /// para ofrecer el acceso al basal solo a quien tiene ese permiso; no escribe nada.</summary>
     public Task<ApplicationResult<bool>> CanCreateAsync(
-        Guid ambitoPerfilId, CenterId centroId, ResidentId residenteId, CancellationToken ct = default) =>
+        Guid ambitoPerfilId, CenterId centroId, ResidentId residenteId, bool tieneBasalVigente, CancellationToken ct = default) =>
         ApplicationResultRunner.RunAsync(async () =>
         {
-            foreach (var reason in new[] { BaselineReason.Alta, BaselineReason.RevisionProgramada })
+            try
             {
-                try
-                {
-                    await RequestAuthorizationContextResolver.ResolveAsync(
-                        evidenceProvider, session, new AuthorizationSelection(ambitoPerfilId, centroId),
-                        new AuthorizationTarget.Draft(residenteId, reason), ct: ct);
-                    return true;
-                }
-                catch (AccessDeniedException)
-                {
-                }
+                await RequestAuthorizationContextResolver.ResolveAsync(
+                    evidenceProvider, session, new AuthorizationSelection(ambitoPerfilId, centroId),
+                    new AuthorizationTarget.Draft(residenteId, tieneBasalVigente ? BaselineReason.RevisionProgramada : BaselineReason.Alta), ct: ct);
+                return true;
             }
-            return false;
+            catch (AccessDeniedException)
+            {
+                return false;
+            }
         });
 }

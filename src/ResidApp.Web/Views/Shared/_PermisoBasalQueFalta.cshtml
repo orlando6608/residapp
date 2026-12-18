@@ -1,0 +1,5 @@
+@model bool
+@* En lugar del acceso al basal, el permiso que falta: el del primer basal si no hay uno firmado (el modelo) y el de reevaluar si lo hay. *@
+<p class="text-muted small mb-0 mt-3">
+    Para @(Model ? "reevaluar" : "crear") el basal hace falta el permiso «@SupervisionDisplay.PermissionLabel(Model ? "BASELINE_REEVALUATE" : "BASELINE_INITIAL_COMPLETE")»: pídeselo a Administración.
+</p>

@@ -494,6 +494,161 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Equal(90, await connection.ExecuteScalarAsync<int>("SELECT puntuacion_total FROM dbo.basales_version_barthel WHERE residente_id = @residentId", new { residentId }));
     }
 
+    /// <summary>El acceso al basal, en las dos fichas y en la pantalla del borrador, solo con el permiso que toca: el del primer basal si no hay uno firmado y el
+    /// de reevaluar si lo hay. Con el otro solo, en su lugar se dice cuál falta (antes salía el botón y, al crear el borrador, «No se puede acceder a esta operación.»).</summary>
+    [Theory]
+    [InlineData("Enfermeria", false)]
+    [InlineData("Enfermeria", true)]
+    [InlineData("Medicina", false)]
+    [InlineData("Medicina", true)]
+    public async Task Basal_SoloSeOfreceConElPermisoQueToca_YSinElDiceCualFalta_ConLaAppEntera(string area, bool signed)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Permiso Basal {area} {signed}");
+        if (signed)
+        {
+            await SignFirstBaselineAsync(seed, residentId);
+        }
+        var subject = area == "Medicina" ? await GrantMedicineAsync(seed) : await GrantNursingAsync(seed);
+        var (right, wrong) = signed ? ("BASELINE_REEVALUATE", "BASELINE_INITIAL_COMPLETE") : ("BASELINE_INITIAL_COMPLETE", "BASELINE_REEVALUATE");
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        async Task GrantOnlyAsync(string permission, bool revokeOthers) => await connection.ExecuteAsync("""
+            UPDATE pp SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = p.cuenta_id
+              FROM dbo.permisos_perfil pp JOIN dbo.ambitos_perfil p ON p.id = pp.ambito_perfil_id JOIN dbo.cuentas c ON c.id = p.cuenta_id
+             WHERE @revokeOthers = 1 AND c.sujeto_externo = @subject AND pp.revocado_en IS NULL;
+            INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+            SELECT NEWID(), p.id, p.centro_id, @permission, SYSUTCDATETIME(), p.cuenta_id
+              FROM dbo.ambitos_perfil p JOIN dbo.cuentas c ON c.id = p.cuenta_id WHERE c.sujeto_externo = @subject;
+            """, new { subject, permission, revokeOthers });
+        var client = await LoginAsync(subject);
+        async Task<(string Sheet, string Draft)> ReadAsync() => (
+            WebUtility.HtmlDecode(await client.GetStringAsync($"/{area}/Residente?residenteId={residentId}")),
+            WebUtility.HtmlDecode(await client.GetStringAsync($"/EnfermeriaBasal/Draft?residenteId={residentId}")));
+        var button = signed ? "Iniciar reevaluación" : "Crear borrador de basal";
+        var missing = signed
+            ? "Para reevaluar el basal hace falta el permiso «Reevaluar el basal»: pídeselo a Administración."
+            : "Para crear el basal hace falta el permiso «Basal inicial (al alta)»: pídeselo a Administración.";
+
+        await GrantOnlyAsync(wrong, revokeOthers: true);
+        var without = await ReadAsync();
+        await GrantOnlyAsync(right, revokeOthers: true);
+        var with = await ReadAsync();
+
+        Assert.Contains(missing, without.Sheet);
+        Assert.DoesNotContain(button, without.Sheet);
+        Assert.Contains(missing, without.Draft);
+        Assert.DoesNotContain("/EnfermeriaBasal/CrearBorrador", without.Draft);
+        Assert.Contains(button, with.Sheet);
+        Assert.DoesNotContain(missing, with.Sheet);
+        Assert.Contains("/EnfermeriaBasal/CrearBorrador", with.Draft);
+        Assert.DoesNotContain(missing, with.Draft);
+    }
+
+    /// <summary>Si ya hay un borrador activo de otra persona, la pantalla del borrador dice de qué perfil es (CJ, guía 3, prueba 5), nunca quién, y no ofrece
+    /// crear otro (antes decía «No hay ningún borrador activo para este residente.» y, al crearlo, «Revisa los datos de la operación.»). Quien lo empezó lo sigue
+    /// viendo como suyo y, cuando lo cancela, los demás ya pueden crear el suyo.</summary>
+    [Theory]
+    [InlineData("Enfermeria", "Enfermeria", "Enfermería")]
+    [InlineData("Enfermeria", "Medicina", "Enfermería")]
+    [InlineData("Medicina", "Enfermeria", "Medicina")]
+    public async Task BorradorDelBasal_DeOtraPersona_DiceDeQuePerfilEs_YNoOfreceCrearOtroHastaQueSeCancela_ConLaAppEntera(string ownerArea, string viewerArea, string label)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Borrador Ajeno {ownerArea} {viewerArea}");
+        async Task<HttpClient> ClinicianAsync(string area)
+        {
+            if (area == "Enfermeria")
+            {
+                return await LoginAsync(await GrantNursingAsync(seed));
+            }
+            var subject = await GrantMedicineAsync(seed);
+            using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), p.id, p.centro_id, 'BASELINE_INITIAL_COMPLETE', SYSUTCDATETIME(), p.cuenta_id
+                  FROM dbo.ambitos_perfil p JOIN dbo.cuentas c ON c.id = p.cuenta_id WHERE c.sujeto_externo = @subject
+                """, new { subject });
+            return await LoginAsync(subject);
+        }
+        var url = $"/EnfermeriaBasal/Draft?residenteId={residentId}";
+        var owner = await ClinicianAsync(ownerArea);
+        var viewer = await ClinicianAsync(viewerArea);
+        var created = WebUtility.HtmlDecode(await (await owner.PostAsync("/EnfermeriaBasal/CrearBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(await owner.GetStringAsync(url), "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = "Alta",
+            ["FuenteInformacionComun"] = "ValoracionDirecta", ["FechaInformacionComun"] = "2026-03-02",
+        }))).Content.ReadAsStringAsync());
+
+        var page = WebUtility.HtmlDecode(await viewer.GetStringAsync(url));
+        var own = WebUtility.HtmlDecode(await owner.GetStringAsync(url));
+        await owner.PostAsync("/EnfermeriaBasal/CancelarBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(own, "__RequestVerificationToken"), ["ResidenteId"] = residentId, ["Motivo"] = "Prueba de borrador ajeno",
+        }));
+        var afterCancel = WebUtility.HtmlDecode(await viewer.GetStringAsync(url));
+
+        Assert.Contains("Borrador creado.", created);
+        Assert.Contains($"Ya hay un borrador activo de {label} para este residente. Mientras siga abierto no se puede crear otro.", page);
+        Assert.DoesNotContain("No hay ningún borrador activo", page);
+        Assert.DoesNotContain("/EnfermeriaBasal/CrearBorrador", page);
+        Assert.Contains("Borrador activo", own);
+        Assert.DoesNotContain("Ya hay un borrador activo de", own);
+        Assert.Contains("/EnfermeriaBasal/CrearBorrador", afterCancel);
+        Assert.DoesNotContain("Ya hay un borrador activo de", afterCancel);
+    }
+
+    /// <summary>Una cuenta con Enfermería y Medicina en el centro empieza el borrador como Enfermería: como Medicina no lo puede abrir, y la pantalla dice que
+    /// ya hay uno de Enfermería en lugar de «No hay ningún borrador activo» y el formulario.</summary>
+    [Fact]
+    public async Task BorradorDelBasal_PropioConOtroPerfil_DiceDeQuePerfilEs_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Borrador Otro Perfil");
+        var subject = await GrantNursingAsync(seed);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var nursingScope = await connection.ExecuteScalarAsync<Guid>("""
+            SELECT p.id FROM dbo.ambitos_perfil p JOIN dbo.cuentas c ON c.id = p.cuenta_id WHERE c.sujeto_externo = @subject
+            """, new { subject });
+        // La misma cuenta, también con Medicina y el permiso del primer basal, en el mismo centro y la misma unidad.
+        var medicineScope = await connection.ExecuteScalarAsync<Guid>("""
+            DECLARE @scope UNIQUEIDENTIFIER = NEWID(), @now DATETIME2(3) = SYSUTCDATETIME();
+            DECLARE @account UNIQUEIDENTIFIER = (SELECT id FROM dbo.cuentas WHERE sujeto_externo = @subject);
+            INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+            VALUES (@scope, @account, @centerId, 'MEDICINA', 'ACTIVE', @now, @account);
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @scope, @centerId, @unitId, @now, @account);
+            INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @scope, @centerId, 'BASELINE_INITIAL_COMPLETE', @now, @account);
+            SELECT @scope;
+            """, new { subject, centerId = seed.CenterId, unitId = seed.UnitId });
+        var client = await LoginAsync(subject);
+        async Task SelectAsync(Guid scope) => (await client.PostAsync("/ProfileScope/Select", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(await client.GetStringAsync("/ProfileScope/Select?cambiar=true"), "__RequestVerificationToken"),
+            ["profileScopeId"] = scope.ToString(), ["centerId"] = seed.CenterId.ToString(),
+        }))).EnsureSuccessStatusCode();
+        var url = $"/EnfermeriaBasal/Draft?residenteId={residentId}";
+
+        await SelectAsync(nursingScope);
+        var created = WebUtility.HtmlDecode(await (await client.PostAsync("/EnfermeriaBasal/CrearBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(await client.GetStringAsync(url), "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = "Alta",
+            ["FuenteInformacionComun"] = "ValoracionDirecta", ["FechaInformacionComun"] = "2026-03-02",
+        }))).Content.ReadAsStringAsync());
+        await SelectAsync(medicineScope);
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync(url));
+
+        Assert.Contains("Borrador creado.", created);
+        Assert.Contains("Ya hay un borrador activo de Enfermería para este residente. Mientras siga abierto no se puede crear otro.", page);
+        Assert.DoesNotContain("No hay ningún borrador activo", page);
+        Assert.DoesNotContain("/EnfermeriaBasal/CrearBorrador", page);
+    }
+
     [Fact]
     public async Task Enfermeria_ReevaluaElBasal_PartiendoDeUnaCopiaDelVigente_ConLaAppEntera()
     {
@@ -2515,6 +2670,7 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     [InlineData("Enfermeria", "borrador", "No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.")]
     [InlineData("Medicina", "borrador", "No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.")]
     [InlineData("Medicina", "basal", "No se ha podido comprobar si puedes preparar el basal de este residente. Vuelve a intentarlo.")]
+    [InlineData("Enfermeria", "basal", "No se ha podido comprobar si puedes preparar el basal de este residente. Vuelve a intentarlo.")]
     public async Task FichaDelResidente_SiUnAvisoOUnPermisoNoSePuedenLeer_LoDice_ConLaAppEntera(string area, string broken, string unread)
     {
         var seed = await SeedAsync();
@@ -2545,6 +2701,75 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
 
         Assert.DoesNotContain(unread, readable);
         Assert.Contains(unread, page);
+    }
+
+    /// <summary>Si no se puede comprobar el permiso del basal, la ficha lo dice y no ofrece el acceso ni dice que falte el permiso.</summary>
+    [Theory]
+    [InlineData("Enfermeria")]
+    [InlineData("Medicina")]
+    public async Task FichaDelResidente_SiNoSePuedeComprobarElPermisoDelBasal_NoOfreceElAcceso_ConLaAppEntera(string area)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Permiso Sin Comprobar {area}");
+        var subject = area == "Medicina" ? await GrantMedicineAsync(seed) : await GrantNursingAsync(seed);
+        if (area == "Medicina")
+        {
+            using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), p.id, p.centro_id, 'BASELINE_INITIAL_COMPLETE', SYSUTCDATETIME(), p.cuenta_id
+                  FROM dbo.ambitos_perfil p JOIN dbo.cuentas c ON c.id = p.cuenta_id WHERE c.sujeto_externo = @subject
+                """, new { subject });
+        }
+        var url = $"/{area}/Residente?residenteId={residentId}";
+        var readable = WebUtility.HtmlDecode(await (await LoginAsync(subject)).GetStringAsync(url));
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IAuthorizationEvidenceProvider>(services, nameof(IAuthorizationEvidenceProvider.LoadEvidenceAsync),
+                args => args!.Any(a => a is ResidApp.Application.Authorization.AuthorizationTarget.Draft)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, subject)).EnsureSuccessStatusCode();
+        var page = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+
+        Assert.Contains("Crear borrador de basal", readable);
+        Assert.Contains("No se ha podido comprobar si puedes preparar el basal de este residente. Vuelve a intentarlo.", page);
+        Assert.DoesNotContain("Crear borrador de basal", page);
+        Assert.DoesNotContain("Iniciar reevaluación", page);
+        Assert.DoesNotContain("hace falta el permiso «Basal inicial (al alta)»", page);
+    }
+
+    /// <summary>Sin borrador propio, la pantalla del borrador comprueba el permiso que toca y si ya hay otro activo: si no puede, lo dice y no ofrece crearlo.</summary>
+    [Theory]
+    [InlineData("permiso", "No se ha podido comprobar si puedes preparar el basal de este residente. Vuelve a intentarlo.")]
+    [InlineData("ajeno", "No se ha podido comprobar si ya hay un borrador activo del basal de este residente. Vuelve a intentarlo.")]
+    public async Task BorradorDelBasal_SiNoSePuedeComprobarElPermisoOSiHayOtro_LoDice_YNoOfreceCrearlo_ConLaAppEntera(string broken, string unread)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Borrador Sin Comprobar {broken}");
+        var subject = await GrantNursingAsync(seed);
+        var url = $"/EnfermeriaBasal/Draft?residenteId={residentId}";
+        var readable = WebUtility.HtmlDecode(await (await LoginAsync(subject)).GetStringAsync(url));
+
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            if (broken == "permiso")
+            {
+                FailMethod<IAuthorizationEvidenceProvider>(services, nameof(IAuthorizationEvidenceProvider.LoadEvidenceAsync),
+                    args => args!.Any(a => a is ResidApp.Application.Authorization.AuthorizationTarget.Draft));
+            }
+            else
+            {
+                FailMethod<IBaselineRepository>(services, nameof(IBaselineRepository.FindActiveDraftProfileAsync));
+            }
+        })).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, subject)).EnsureSuccessStatusCode();
+        var page = WebUtility.HtmlDecode(await failing.GetStringAsync(url));
+
+        Assert.DoesNotContain(unread, readable);
+        Assert.Contains("/EnfermeriaBasal/CrearBorrador", readable);
+        Assert.Contains(unread, page);
+        Assert.DoesNotContain("/EnfermeriaBasal/CrearBorrador", page);
+        Assert.DoesNotContain("No hay ningún borrador activo", page);
     }
 
     [Fact]
@@ -6851,6 +7076,35 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             VALUES (NEWID(), @profileScopeId, @centerId, 'BASELINE_INITIAL_COMPLETE', @now, @accountId);
             """, new { accountId, externalSubject, now, profileScopeId, centerId = seed.CenterId, unitId = seed.UnitId });
         return externalSubject;
+    }
+
+    /// <summary>Un basal firmado para el residente, de una enfermera nueva con el permiso del primer basal.</summary>
+    private async Task SignFirstBaselineAsync((string ExternalSubject, Guid ProfileScopeId, Guid CenterId, Guid UnitId) seed, string residentId)
+    {
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        var connections = new SqlConnectionFactory(WebAppFactory.TestConnectionString);
+        using var connection = await connections.OpenAsync();
+        var nurseAccount = AccountId.From(await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject", new { nurseSubject }));
+        var hub = await nurse.GetStringAsync($"/EnfermeriaBasal/Draft?residenteId={residentId}");
+        await nurse.PostAsync("/EnfermeriaBasal/CrearBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(hub, "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = "Alta",
+            ["FuenteInformacionComun"] = "ValoracionDirecta", ["FechaInformacionComun"] = "2026-03-02",
+        }));
+        var repository = new SqlBaselineRepository(connections);
+        var owner = new OwnedActiveDraftInput(nurseAccount, SystemProfile.Enfermeria, CenterId.From(seed.CenterId), ResidentId.From(Guid.Parse(residentId)));
+        foreach (var (area, answer) in BaselineTestData.NineAreas())
+        {
+            await repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(owner, area, answer, null));
+        }
+        await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 3, 2), BaselineTestData.FullBarthelItems()));
+        var confirmation = WebUtility.HtmlDecode(await nurse.GetStringAsync($"/EnfermeriaBasal/Confirmar?residenteId={residentId}"));
+        await nurse.PostAsync("/Baseline/Sign", new FormUrlEncodedContent(
+            new[] { "__RequestVerificationToken", "AmbitoPerfilId", "CentroId", "ResidenteId", "BorradorId", "RevisionBorradorEsperada", "OperacionId" }
+                .ToDictionary(name => name, name => ExtractValue(confirmation, name))));
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.basales_vigentes_residente WHERE residente_id = @residentId", new { residentId }));
     }
 
     /// <summary>Una cuenta de Medicina en el centro y la unidad de la semilla.</summary>

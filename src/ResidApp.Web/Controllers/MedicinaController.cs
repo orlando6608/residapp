@@ -1038,7 +1038,7 @@ public sealed class MedicinaController(
         var centroId = CenterId.From(scope.CenterId);
         var baselineResult = await service.ReadCurrentBaselineAsync(
             new ReadCurrentBaselineCommand(scope.ProfileScopeId, centroId, resident.ResidentId), ct);
-        var canManage = await baselineService.CanManageBaselineAsync(scope.ProfileScopeId, centroId, resident.ResidentId, ct);
+        var canManage = await baselineService.CanManageBaselineAsync(scope.ProfileScopeId, centroId, resident.ResidentId, resident.TieneBasalVigente, ct);
         var openEvents = await service.ListOpenEventsAsync(
             new ListOpenEventsCommand(scope.ProfileScopeId, centroId, resident.ResidentId, SystemProfile.Medicina), ct);
         var contact = await findEmergencyContact.ExecuteAsync(

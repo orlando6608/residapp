@@ -129,6 +129,9 @@ public interface IBaselineRepository
 
     Task<BaselineDraftDetail?> LoadOwnedDraftAsync(OwnedActiveDraftInput input, CancellationToken ct = default);
 
+    /// <summary>El perfil con el que se creó el borrador activo del residente (solo puede haber uno), o null si no hay ninguno.</summary>
+    Task<SystemProfile?> FindActiveDraftProfileAsync(CenterId centerId, ResidentId residentId, CancellationToken ct = default);
+
     Task SaveAreaAsync(SaveBaselineDraftAreaInput input, CancellationToken ct = default);
 
     Task SaveBarthelAsync(SaveBaselineDraftBarthelInput input, CancellationToken ct = default);

@@ -35,8 +35,33 @@
     <div class="alert alert-danger" role="alert">@error</div>
 }
 
-@* Sin leer el borrador no se ofrece crearlo, porque solo puede haber uno: el aviso va arriba. *@
-@if (Model.Draft is null && !Model.Unread)
+@* Sin leer el borrador no se ofrece crearlo, porque solo puede haber uno: el aviso va arriba. Tampoco sin el permiso que toca, si ya hay
+   otro activo (de otra persona o de otro perfil) o si no se ha podido comprobar alguna de las dos cosas: se dice en su lugar. *@
+@if (Model.Draft is null && !Model.Unread && (Model.CanCreate != true || Model.OtherDraftUnread || Model.OtherDraftProfile is not null))
+{
+    <div class="card">
+        <div class="card-body">
+            <h2 class="h5 card-title">Borrador del basal</h2>
+            @if (Model.CanCreate is null)
+            {
+                <div class="alert alert-danger mb-0" role="alert">No se ha podido comprobar si puedes preparar el basal de este residente. Vuelve a intentarlo.</div>
+            }
+            else if (Model.CanCreate == false)
+            {
+                <partial name="_PermisoBasalQueFalta" model="Model.Resident.TieneBasalVigente" />
+            }
+            else if (Model.OtherDraftUnread)
+            {
+                <div class="alert alert-danger mb-0" role="alert">No se ha podido comprobar si ya hay un borrador activo del basal de este residente. Vuelve a intentarlo.</div>
+            }
+            else
+            {
+                <p class="mb-0">Ya hay un borrador activo de @SystemProfileDisplay.Label(Model.OtherDraftProfile!.Value) para este residente. Mientras siga abierto no se puede crear otro.</p>
+            }
+        </div>
+    </div>
+}
+else if (Model.Draft is null && !Model.Unread)
 {
     <div class="card">
         <div class="card-body">
