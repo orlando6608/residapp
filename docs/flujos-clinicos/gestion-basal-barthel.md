@@ -71,6 +71,8 @@ La misma regla vale cuando el traslado cambia de servicio, entre una unidad de C
 
 La baja y la reactivación del residente, la otra parte de `D1-P04`, también las respondió CJ el 2026-10-07 y están hechas (script `0041`). Si al darle de baja quedaba un episodio abierto o un borrador de basal a medias, solo se puede reactivar en la unidad que tenía entonces; para cambiarlo de unidad se traslada después, y el traslado se lleva los episodios abiertos y cancela el borrador (Orlando, 2026-12-03). Salvo por fallecimiento, no se puede dar de baja a un residente con episodios abiertos: antes hay que cerrarlos (CJ, 2026-12-08), así que lo del episodio abierto solo alcanza ya a las bajas anteriores.
 
+`D1-P05` la decidió Orlando el 2026-12-18 (script `0138`). Si desde la cuenta y el perfil que crearon un borrador ya no se puede firmar, porque la cuenta está desactivada o le falta ese perfil en el centro, la unidad del borrador o el permiso que toca, lo puede cancelar quien tenga el permiso para crear ese borrador en su unidad (el mismo que para aportar). Tiene que dar un motivo, de 300 caracteres como mucho. Mientras quien lo creó pueda firmarlo, solo esa persona lo cancela. Quien cancela no ve quién lo creó ni por qué ya no puede seguir. Quien lo creó, si sigue entrando, lo ve en la ficha del residente durante 14 días, y Dirección Clínica lo ve en la trazabilidad. Falta que CJ lo revise.
+
 ## Reglas de negocio adicionales
 
 - Un basal firmado es inmutable: no se elimina ni se sobrescribe. Un error se corrige mediante una nueva versión de rectificación vinculada al original, con motivo, autoría y fecha propios.

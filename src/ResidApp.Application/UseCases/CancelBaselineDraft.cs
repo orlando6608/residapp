@@ -6,8 +6,9 @@ namespace ResidApp.Application.UseCases;
 
 public sealed record CancelBaselineDraftCommand(Guid AmbitoPerfilId, CenterId CentroId, ResidentId ResidenteId, string Motivo);
 
-/// <summary>ENF-20 "cancelar el borrador propio con motivo": solo quien lo creó, con el mismo perfil,
-/// puede cancelarlo (D1-P05 deja sin resolver cualquier cancelación excepcional más allá de esto).</summary>
+/// <summary>ENF-20 "cancelar el borrador propio con motivo": quien lo creó, con el mismo perfil. Si desde esa cuenta y ese perfil ya no se puede firmar,
+/// también quien tenga el permiso para crearlo en su unidad, con un motivo corto (D1-P05; Orlando, 2026-12-18; script 0138). Lo decide el repositorio, que lo
+/// comprueba dentro de la transacción.</summary>
 public sealed class CancelBaselineDraft(IProfileScopeDirectoryProvider scopes, IBaselineRepository repository, ISessionIdentityProvider session)
 {
     public Task<ApplicationResult<bool>> ExecuteAsync(CancelBaselineDraftCommand command, CancellationToken ct = default) =>

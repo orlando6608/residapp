@@ -695,6 +695,52 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.DoesNotContain("Cambiada por", areaAfter);
     }
 
+    /// <summary>D1-P05 (Orlando, 2026-12-18; 0138): si quien creó el borrador ya no puede firmarlo (aquí, le han quitado el permiso), quien puede aportar ve, sin
+    /// nombres ni la causa, que puede cancelarlo, y lo cancela con un motivo corto; después ya puede crear otro. Quien lo creó, si sigue entrando, lo ve en la ficha.</summary>
+    [Fact]
+    public async Task BorradorDelBasal_SiQuienLoCreoYaNoPuedeFirmarlo_LoCancelaQuienPuedeAportar_ConLaAppEntera()
+    {
+        var (owner, doctor, residentId) = await DraftWithContributorAsync("Residente Borrador Sin Quien Lo Creó");
+        var url = $"/EnfermeriaBasal/Draft?residenteId={residentId}";
+        async Task<string> ReadAsync(HttpClient client, string path) => WebUtility.HtmlDecode(await client.GetStringAsync(path));
+        const string absent = "Este borrador lo dejó abierto otra persona y ahora no puede continuarlo desde la aplicación. Si lo cancelas, habrá que crear uno nuevo.";
+        const string help = "Escribe solo por qué hay que rehacer el borrador. No pongas nombres, ni datos de salud, ni motivos personales o laborales de ninguna persona.";
+
+        var whileOwnerCanSign = await ReadAsync(doctor, url);
+        using (var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                UPDATE pp SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = d.creado_por_cuenta_id
+                  FROM dbo.permisos_perfil pp
+                  JOIN dbo.ambitos_perfil p ON p.id = pp.ambito_perfil_id
+                  JOIN dbo.basales_borrador d ON d.creado_por_cuenta_id = p.cuenta_id AND d.creado_por_perfil = p.perfil_codigo AND d.centro_id = p.centro_id
+                 WHERE d.residente_id = @residentId AND d.estado = 'ACTIVE' AND pp.permiso_codigo = 'BASELINE_INITIAL_COMPLETE' AND pp.revocado_en IS NULL
+                """, new { residentId });
+        }
+        var orphan = await ReadAsync(doctor, url);
+        async Task<string> CancelAsync(string reason) => WebUtility.HtmlDecode(await (await doctor.PostAsync("/EnfermeriaBasal/CancelarBorrador",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractValue(orphan, "__RequestVerificationToken"), ["ResidenteId"] = residentId, ["Motivo"] = reason,
+            }))).Content.ReadAsStringAsync());
+        var tooLong = await CancelAsync(new string('a', 301));
+        var cancelled = await CancelAsync("Hay que rehacerlo con la valoración de hoy");
+        var ownerRecord = await ReadAsync(owner, $"/Enfermeria/Residente?residenteId={residentId}");
+
+        Assert.DoesNotContain(absent, whileOwnerCanSign);
+        Assert.DoesNotContain("/EnfermeriaBasal/CancelarBorrador", whileOwnerCanSign);
+        Assert.Contains(absent, orphan);
+        Assert.Contains(help, orphan);
+        Assert.Contains("maxlength=\"300\"", orphan);
+        Assert.Contains("/EnfermeriaBasal/CancelarBorrador", orphan);
+        Assert.DoesNotContain("Solo esa persona puede firmarlo o cancelarlo.", orphan);
+        Assert.Contains("No se ha cancelado: el motivo puede tener como mucho 300 caracteres.", tooLong);
+        Assert.Contains("Borrador cancelado.", cancelled);
+        Assert.Contains("Crear borrador", cancelled);
+        Assert.Matches(@"Tu borrador de basal de este residente lo canceló otra persona el \d\d/\d\d/\d{4}, porque desde tu cuenta ya no se podía firmar\.", ownerRecord);
+        Assert.DoesNotContain("Hay que rehacerlo", ownerRecord);
+    }
+
     /// <summary>Si otra persona guarda un área mientras la tienes abierta, al guardar no la pisas: la pantalla la vuelve a abrir como está ahora y lo dice. Guardada
     /// desde ahí, sí se guarda.</summary>
     [Fact]

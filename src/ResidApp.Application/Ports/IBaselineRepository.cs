@@ -61,7 +61,8 @@ public sealed record DraftCancelledNoticeInput(AccountId AccountId, CenterId Cen
 
 /// <summary>Aviso a quien creó un borrador de basal que otra persona canceló al trasladar al residente de unidad: solo cuándo. No lleva el contenido del
 /// borrador ni quién trasladó.</summary>
-public sealed record DraftCancelledNotice(DateTimeOffset CancelledAt);
+/// <summary>CreatorAbsent: lo canceló otra persona porque desde la cuenta que lo creó ya no se podía firmar (0138); si no, un traslado.</summary>
+public sealed record DraftCancelledNotice(DateTimeOffset CancelledAt, bool CreatorAbsent = false);
 
 /// <summary>Una de las nueve áreas del basal vigente, ya deserializada a su tipo de dominio (nunca el
 /// Barthel detallado por ítem: eso está fuera del alcance de esta lectura, ver AUX-03).</summary>
@@ -116,7 +117,8 @@ public sealed record BaselineDraftBarthelDetail(
 public sealed record BaselineDraftDetail(
     BaselineDraftId Id, ResidentId ResidentId, int DraftRevision, BaselineReason ReasonCode,
     InformationSourceCode CommonInformationSourceCode, string? CommonInformationSourceOtherText, DateOnly CommonInformationDate,
-    DateTimeOffset CreatedAt, IReadOnlyList<BaselineDraftAreaDetail> Areas, BaselineDraftBarthelDetail Barthel, bool IsOwn = true, SystemProfile? CreatedByProfile = null);
+    DateTimeOffset CreatedAt, IReadOnlyList<BaselineDraftAreaDetail> Areas, BaselineDraftBarthelDetail Barthel, bool IsOwn = true, SystemProfile? CreatedByProfile = null,
+    bool CreatorCanSign = true);
 
 /// <summary>SeenRecordedAt: cuándo se había guardado esa área al abrir el formulario (UTC; null si aún no lo estaba). Si ahora es otra, alguien la ha guardado mientras
 /// tanto y no se pisa (BASELINE_DRAFT_PART_CHANGED). CheckSeen falso: no se comprueba (llamadas sin formulario o pantallas abiertas antes de este cambio).</summary>
@@ -127,7 +129,12 @@ public sealed record SaveBaselineDraftAreaInput(
 public sealed record SaveBaselineDraftBarthelInput(
     OwnedActiveDraftInput Owner, DateOnly AssessmentDate, IReadOnlyList<BarthelItem> Items, bool CheckSeen = false, DateTimeOffset? SeenRecordedAt = null);
 
-public sealed record CancelBaselineDraftInput(OwnedActiveDraftInput Owner, string Reason);
+/// <summary>Lo cancela quien lo creó o, si desde esa cuenta y ese perfil ya no se puede firmar, quien tenga el permiso para crearlo en su unidad (D1-P05; 0138).
+/// En ese caso el motivo lo escribe otra persona y es corto (dpo-residapp).</summary>
+public sealed record CancelBaselineDraftInput(OwnedActiveDraftInput Owner, string Reason)
+{
+    public const int AbsentCreatorReasonMaxLength = 300;
+}
 
 /// <summary>Traduce signBaselineDraft y readBaselineAsClinicalDirection (baseline-repository.ts y
 /// audit-repository.ts): ambas operaciones combinan lectura autorizada, validación de dominio y escritura

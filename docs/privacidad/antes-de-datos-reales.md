@@ -389,6 +389,23 @@ muchas. **Con datos de prueba sí; con datos reales no hasta cerrar estos puntos
 4. Una línea en el registro de actividades (aportaciones al basal y su auditoría) y la mención en la evaluación de impacto (integridad: lo que otra persona guardó mientras se tenía abierto no se pisa).
 5. El plazo de conservación de esas filas de auditoría, sin decidir.
 
+## 24. Cancelar un borrador de basal cuando quien lo creó ya no puede firmarlo (script `0138`; decisiones de Orlando del 2026-12-18 y lectura de `dpo-residapp` del mismo día, borrador)
+
+Si desde la cuenta y el perfil que crearon un borrador de basal ya no se puede firmar (cuenta desactivada, o sin ese perfil, la unidad o el permiso), lo puede cancelar quien pueda aportar (apartado 23). Quien
+cancela no ve el nombre de quien lo creó ni la causa: solo «Este borrador lo dejó abierto otra persona y ahora no puede continuarlo desde la aplicación». El motivo es obligatorio, de 300 caracteres como mucho,
+con una ayuda para no escribir nombres, datos de salud ni motivos personales o laborales. Queda solo en la fila del borrador, que después no se puede cambiar. La cancelación deja una fila de auditoría sin el
+motivo y sale en la trazabilidad de Dirección Clínica con quien la hizo. Quien lo creó, si sigue entrando, ve en la ficha del residente durante 14 días que otra persona lo canceló, sin su nombre ni el motivo.
+**Con datos de prueba sí; con datos reales no hasta cerrar estos puntos:**
+
+1. Los puntos 1, 4 y 5 del apartado 23 valen también aquí. El 1 pesa más, porque ahora cancela otra persona: si el borrador fuera historia clínica, habría que conservar lo que tenía al cancelarse (la fila del
+   borrador no se borra, pero cada parte guarda solo lo último).
+2. El motivo en texto libre: aunque la ayuda lo pida, puede acabar contando por qué no está quien lo creó, y no se puede retirar después (el mismo asunto que `historial-tras-traslado-05-conservacion-motivo-y-purga.md`).
+   Que una persona experta valide que la ayuda y el límite bastan, o si hace falta una lista cerrada de motivos (lo que `dpo-residapp` ve aún mejor).
+3. Que valide que Dirección Clínica vea esta cancelación en la trazabilidad, con quien la hizo (decidido así por ser un acto excepcional sobre el trabajo de otra persona).
+4. Que la información al personal lo mencione (por ejemplo: «Si ya no puedes firmar un borrador que dejaste abierto, otra persona con el permiso necesario podrá cancelarlo indicando un motivo»).
+5. Una línea en el registro de actividades («cancelación de un borrador de basal por otra persona» y su fila de auditoría) y el plazo de conservación de esa fila, sin decidir, como el de las del apartado 23
+   (art. 5.1.e del RGPD).
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)

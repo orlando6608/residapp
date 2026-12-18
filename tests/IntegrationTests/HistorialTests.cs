@@ -350,6 +350,37 @@ public class HistorialTests
         Assert.All(timeline.Value!.Timeline!, entry => Assert.Null(entry.AuthorName));
     }
 
+    /// <summary>D1-P05 (0138): la cancelación de un borrador del basal por otra persona, porque quien lo creó ya no podía firmarlo, sale en la trazabilidad de
+    /// Dirección con quien la hizo, sin el motivo (Orlando, 2026-12-18, con la lectura de dpo-residapp).</summary>
+    [Fact]
+    public async Task La_trazabilidad_de_Direccion_ensena_quien_cancelo_un_borrador_del_basal_ajeno()
+    {
+        var (enfermera, _, residentId) = await SeedResidentAsync();
+        var medica = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, enfermera.CenterId, enfermera.UnitId, ["BASELINE_INITIAL_COMPLETE"]);
+        await _baselines.CreateDraftAsync(new CreateBaselineDraftInput(enfermera.AccountId, SystemProfile.Enfermeria, enfermera.CenterId, enfermera.UnitId, residentId,
+            BaselineReason.Alta, InformationSourceCode.ValoracionDirecta, null, new DateOnly(2026, 9, 14), Guid.NewGuid()));
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await Dapper.SqlMapper.ExecuteAsync(connection, "UPDATE dbo.cuentas SET estado = 'SUSPENDED' WHERE id = @Id", new { Id = enfermera.AccountId.Value });
+        }
+        await _baselines.CancelDraftAsync(new CancelBaselineDraftInput(
+            new OwnedActiveDraftInput(medica.AccountId, SystemProfile.Medicina, medica.CenterId, residentId), "Hay que rehacerlo"));
+        var direccion = await SeedFixture.AddProfileToCenterAsync(
+            SystemProfile.DireccionClinica, enfermera.CenterId, enfermera.UnitId, ["CLINICAL_DETAIL_READ"]);
+
+        var result = await new ReadDirectionBaseline(
+                new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new FixedHistorialSessionIdentityProvider(direccion.ExternalSubject),
+                _baselines, new SqlChangeInboxDirectory(TestDatabase.ConnectionFactory))
+            .ExecuteAsync(new ReadDirectionBaselineCommand(
+                direccion.ProfileScopeId, direccion.CenterId, residentId, "CLINICAL_TRACEABILITY", "INCIDENCIA_RECLAMACION", Guid.NewGuid(), "Reclamación familiar (prueba)."));
+
+        Assert.True(result.Ok, result.Error?.Message);
+        var cancelled = Assert.Single(result.Value!.Traceability!.Entries, e => e.Action == "BASELINE_DRAFT_CANCEL_ABSENT");
+        Assert.Equal(SystemProfile.Medicina, cancelled.ActorProfile);
+        Assert.NotNull(cancelled.UnitName);
+        Assert.Null(cancelled.Reason);
+    }
+
     /// <summary>DIR-14: Dirección Clínica ve, auditado, quién hizo qué sobre el residente (solo acciones clínicas, no las administrativas),
     /// con el nombre de la cuenta, su perfil, la unidad y la finalidad de las lecturas; la propia lectura aparece la primera. Sin permiso no
     /// ve nada ni deja auditoría.</summary>

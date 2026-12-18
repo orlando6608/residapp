@@ -393,6 +393,12 @@ public static class ApplicationResultRunner
             return new ApplicationFailure(ApplicationFailureCode.Conflict, BaselineDraftAlreadyActiveMessage);
         }
 
+        if (message == "BASELINE_DRAFT_CANCELLATION_REASON_TOO_LONG")
+        {
+            return new ApplicationFailure(ApplicationFailureCode.InvalidInput,
+                $"No se ha cancelado: el motivo puede tener como mucho {CancelBaselineDraftInput.AbsentCreatorReasonMaxLength} caracteres.");
+        }
+
         if (message == "BASELINE_DRAFT_REASON_MISMATCH")
         {
             return new ApplicationFailure(ApplicationFailureCode.Conflict, BaselineReasonMismatchMessage);

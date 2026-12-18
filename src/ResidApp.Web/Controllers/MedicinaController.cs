@@ -1049,7 +1049,7 @@ public sealed class MedicinaController(
         return View(new EnfermeriaResidentDetailViewModel(
             resident, baselineResult.Ok ? baselineResult.Value : null, canManage.Ok ? canManage.Value : null, openEvents.Ok ? openEvents.Value : null,
             contact.Ok ? contact.Value : null, HealthBackground: health.Ok ? health.Value : null,
-            DraftCancelledByTransferAt: draftNotice.Value?.CancelledAt, BaselineUnread: !baselineResult.Ok, DraftNoticeUnread: !draftNotice.Ok));
+            DraftCancelled: draftNotice.Value, BaselineUnread: !baselineResult.Ok, DraftNoticeUnread: !draftNotice.Ok));
     }
 
     /// <summary>MED-22 (historia 9): eventos cerrados del residente que ve Medicina (escalados y propios), con el
