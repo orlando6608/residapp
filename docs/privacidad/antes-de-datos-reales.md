@@ -375,6 +375,20 @@ Cómo vuelve cada persona (cuatro opciones) y el nombre de quien no puede llevá
 6. Que CJ confirme los valores de partida del ADR 0021 (quién anota y quién ve, 5 entradas por persona) y conteste sus preguntas.
 7. Leer el dictamen WP260 del CEPD sobre transparencia, que no se pudo abrir, y añadirlo a `normativa-local/`.
 
+## 23. Aportar a un borrador de basal ajeno (sin script; decisiones de Orlando del 2026-12-18 y lectura de `dpo-residapp` del mismo día, borrador)
+
+Puede aportar quien tenga, en la unidad del borrador, el permiso que haría falta para crearlo. Quien lo creó ve el nombre, el perfil y la fecha de cada cambio ajeno, solo antes de firmar y solo en el borrador y
+en su confirmación; quien aporta no ve nombres, y la versión firmada no los enseña (en la base consta, como antes, qué cuenta guardó cada parte). Cada aportación deja una fila de auditoría sin contenido
+(quién, cuándo, qué parte y qué borrador). Se aparta de «el perfil, sin el nombre» del historial (2026-12-17) porque el borrador es un documento de trabajo que ve una sola persona, y el historial lo ven
+muchas. **Con datos de prueba sí; con datos reales no hasta cerrar estos puntos:**
+
+1. Que una persona experta valide que un borrador sin firmar no es historia clínica a efectos del art. 9.3 de la Llei 21/2000. Si lo fuera, habría que conservar las versiones intermedias, y hoy cada parte
+   guarda solo lo último.
+2. Que valide que enseñar el nombre solo a quien creó el borrador, y solo antes de firmar, es proporcionado.
+3. Que la información al personal lo mencione (por ejemplo: «Si aportas a un borrador de basal de otra persona, esa persona verá tu nombre, tu perfil y la fecha de cada cambio antes de firmarlo»).
+4. Una línea en el registro de actividades (aportaciones al basal y su auditoría) y la mención en la evaluación de impacto (integridad: lo que otra persona guardó mientras se tenía abierto no se pisa).
+5. El plazo de conservación de esas filas de auditoría, sin decidir.
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)

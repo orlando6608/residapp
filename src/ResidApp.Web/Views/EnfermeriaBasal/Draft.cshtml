@@ -10,6 +10,8 @@
     var barthelComplete = Model.Draft?.Barthel.TotalScore is not null;
     var copied = Model.Draft?.Areas.Where(a => a.Copied is not null).ToDictionary(a => a.AreaCode, a => a.Copied!) ?? [];
     var barthelCopied = Model.Draft?.Barthel.IsCopied == true;
+    // Borrador de otra persona, con el permiso que haría falta para crearlo: se aporta, pero ni se firma ni se cancela.
+    var contributing = Model.Draft?.IsOwn == false;
     // «Alta» es el primer basal; con uno firmado, se reevalúa. Al crear el borrador se comprueba otra vez.
     var reasons = Html.GetEnumSelectList<BaselineReason>().Where(r => (r.Value == $"{BaselineReason.Alta:D}") != Model.Resident.TieneBasalVigente);
 }
@@ -102,6 +104,11 @@ else if (Model.Draft is not null)
     <div class="card mb-3">
         <div class="card-body">
             <h2 class="h5 card-title">Borrador activo</h2>
+            @if (contributing)
+            {
+                <p class="mb-2">Ya hay un borrador activo de @SystemProfileDisplay.Label(Model.Draft.CreatedByProfile!.Value) para este residente. Mientras siga abierto no se puede crear otro.</p>
+                <p class="mb-3">Puedes aportar: cambiar sus áreas y su índice de Barthel. Quien lo creó verá tu nombre, tu perfil y la fecha de cada cambio antes de firmarlo. Solo esa persona puede firmarlo o cancelarlo.</p>
+            }
             <p class="mb-1">Motivo: <strong>@EnumDisplay.Label(Model.Draft.ReasonCode)</strong></p>
             <p class="mb-1">Fuente de la información: <strong>@EnumDisplay.Label(Model.Draft.CommonInformationSourceCode)@(Model.Draft.CommonInformationSourceOtherText is null ? "" : $" ({Model.Draft.CommonInformationSourceOtherText})")</strong></p>
             <p class="mb-0">Fecha de la información: <strong>@Model.Draft.CommonInformationDate.ToString("dd/MM/yyyy")</strong></p>
@@ -127,6 +134,10 @@ else if (Model.Draft is not null)
                         {
                             <p class="small text-body-secondary mt-1 mb-0">Información del @from.Date.ToString("dd/MM/yyyy")</p>
                         }
+                        @if (Model.Draft.Areas.FirstOrDefault(a => a.AreaCode == area)?.ContributedBy is { } contribution)
+                        {
+                            <p class="small text-body-secondary mt-1 mb-0">@BaselineVersionDisplay.Contributed(contribution, area: true)</p>
+                        }
                     </div>
                 </a>
             </div>
@@ -143,12 +154,20 @@ else if (Model.Draft is not null)
                     {
                         <p class="small text-body-secondary mt-1 mb-0">Valorado el @Model.Draft.Barthel.AssessmentDate?.ToString("dd/MM/yyyy")</p>
                     }
+                    @if (Model.Draft.Barthel.ContributedBy is { } barthelContribution)
+                    {
+                        <p class="small text-body-secondary mt-1 mb-0">@BaselineVersionDisplay.Contributed(barthelContribution, area: false)</p>
+                    }
                 </div>
             </a>
         </div>
     </div>
 
-    @if (allAreasComplete && barthelComplete)
+    @if (contributing)
+    {
+        <p class="text-muted">Solo quien creó el borrador puede confirmarlo y firmarlo; antes verá lo que has cambiado.</p>
+    }
+    else if (allAreasComplete && barthelComplete)
     {
         <a asp-action="Confirmar" asp-route-residenteId="@Model.Resident.ResidentId.Value" class="btn btn-success btn-lg mb-3">
             Confirmar y firmar
@@ -159,18 +178,21 @@ else if (Model.Draft is not null)
         <p class="text-muted">Completa las nueve áreas y el índice de Barthel para poder confirmar y firmar.</p>
     }
 
-    <div class="card">
-        <div class="card-body">
-            <h2 class="h6 card-title">Cancelar borrador</h2>
-            <form asp-controller="EnfermeriaBasal" asp-action="CancelarBorrador" method="post">
-                <partial name="_AmbitoAbierto" />
-                <input type="hidden" asp-for="@cancelForm.ResidenteId" />
-                <div class="mb-3">
-                    <label asp-for="@cancelForm.Motivo" class="form-label"></label>
-                    <textarea asp-for="@cancelForm.Motivo" class="form-control" rows="2"></textarea>
-                </div>
-                <button type="submit" class="btn btn-outline-danger">Cancelar borrador</button>
-            </form>
+    @if (!contributing)
+    {
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h6 card-title">Cancelar borrador</h2>
+                <form asp-controller="EnfermeriaBasal" asp-action="CancelarBorrador" method="post">
+                    <partial name="_AmbitoAbierto" />
+                    <input type="hidden" asp-for="@cancelForm.ResidenteId" />
+                    <div class="mb-3">
+                        <label asp-for="@cancelForm.Motivo" class="form-label"></label>
+                        <textarea asp-for="@cancelForm.Motivo" class="form-control" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger">Cancelar borrador</button>
+                </form>
+            </div>
         </div>
-    </div>
+    }
 }

@@ -83,6 +83,10 @@
                     {
                         <p class="small text-body-secondary mt-2 mb-0">@BaselineVersionDisplay.Copied(copied, area.RecordedBy)</p>
                     }
+                    @if (area.ContributedBy is { } contribution)
+                    {
+                        <p class="small text-body-secondary mt-2 mb-0">@BaselineVersionDisplay.Contributed(contribution, area: true)</p>
+                    }
                 </div>
             </div>
         </div>
@@ -103,12 +107,20 @@
         {
             <p class="small text-body-secondary mt-2 mb-0">Copiado del basal anterior, con la fecha en que se valoró. @BaselineVersionDisplay.RecordedBy(Model.Barthel.RecordedBy)</p>
         }
+        @if (Model.Barthel.ContributedBy is { } barthelContribution)
+        {
+            <p class="small text-body-secondary mt-2 mb-0">@BaselineVersionDisplay.Contributed(barthelContribution, area: false)</p>
+        }
     </div>
 </div>
 
 <div class="alert alert-warning">
     Al firmar, esta versión pasa a ser la vigente de forma inmediata. Solo puedes firmarla si tú mismo
     creaste este borrador, con tu mismo perfil.
+    @if (Model.Areas.Any(a => a.ContributedBy is not null) || Model.Barthel.ContributedBy is not null)
+    {
+        <p class="mt-2 mb-0">Otras personas han cambiado alguna parte: lo dice debajo de cada una. Revísalas antes de firmar, porque firmas todo el contenido.</p>
+    }
 </div>
 
 <form asp-controller="Baseline" asp-action="Sign" method="post">

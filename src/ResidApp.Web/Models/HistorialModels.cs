@@ -69,6 +69,11 @@ public static class BaselineVersionDisplay
     public static string Copied(CopiedBaselineInformation copied, BaselineRecordedBy? recordedBy) =>
         $"Copiado del basal anterior. Información del {copied.Date:dd/MM/yyyy}; fuente: {EnumDisplay.Label(copied.Source)}{(copied.SourceOtherText is null ? "" : $" ({copied.SourceOtherText})")}. {RecordedBy(recordedBy)}";
 
+    /// <summary>Lo que cambió otra persona en el borrador, para quien lo creó y antes de firmar: con su nombre (Orlando, 2026-12-18). «Cambiada» para un área,
+    /// «Cambiado» para el Barthel.</summary>
+    public static string Contributed(BaselineContribution contribution, bool area) =>
+        $"{(area ? "Cambiada" : "Cambiado")} por {contribution.Name} ({SystemProfileDisplay.Label(contribution.Profile)}) el {CenterTime.Local(contribution.At):dd/MM/yyyy} a las {CenterTime.Local(contribution.At):HH:mm}.";
+
     /// <summary>Quién anotó una parte del basal, por perfil y sin nombre. Vacío si no se sabe.</summary>
     public static string RecordedBy(BaselineRecordedBy? recordedBy) =>
         recordedBy is null ? "" : $"Anotado por {SystemProfileDisplay.Label(recordedBy.Profile)} el {CenterTime.Local(recordedBy.At):dd/MM/yyyy}.";

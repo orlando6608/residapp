@@ -1587,15 +1587,34 @@
         Si no se puede leer tu borrador, la pantalla <strong>Estado basal</strong> dice <strong>No se ha podido cargar el borrador del basal. Vuelve a intentarlo.</strong> y no ofrece <strong>Crear borrador</strong> (solo puede haber uno por residente): no significa que no tengas ninguno. Si estabas abriendo un área, el Barthel o la confirmación, vuelves a esa pantalla con el mismo aviso. Para reintentar, ábrela otra vez desde la ficha del residente.
     </p>
     <p>
-        Si ya hay un borrador activo que no puedes abrir (lo empezó otra persona, o lo empezaste tú con tu otro perfil), la pantalla <strong>Estado basal</strong>
+        Si ya hay un borrador activo de otra persona (o tuyo, con tu otro perfil), la pantalla <strong>Estado basal</strong>
         dice de qué perfil es, por ejemplo <strong>Ya hay un borrador activo de Enfermería para este residente. Mientras siga abierto no se puede crear otro.</strong>,
         y no ofrece <strong>Crear borrador</strong>: cuando se firme o se cancele, podrás crear el tuyo. No dice quién lo empezó. Si no se puede comprobar, dice
         <strong>No se ha podido comprobar si ya hay un borrador activo del basal de este residente. Vuelve a intentarlo.</strong>, también sin formulario.
+        Si pulsas <strong>Crear borrador</strong> con la pantalla abierta desde antes de que se empezara el otro, sale <strong>No se ha creado: mientras tenías abierta
+        esta pantalla, se ha empezado otro borrador para este residente (solo puede haber uno). Aquí tienes el que hay ahora.</strong>
+    </p>
+    <p>
+        Si tu ámbito tiene el permiso que haría falta para crear ese borrador («Basal inicial (al alta)» si es de alta; «Reevaluar el basal» si es una reevaluación),
+        debajo dice <strong>Puedes aportar: cambiar sus áreas y su índice de Barthel. Quien lo creó verá tu nombre, tu perfil y la fecha de cada cambio antes de firmarlo.
+        Solo esa persona puede firmarlo o cancelarlo.</strong> Ves el motivo, la fuente, la fecha y las tarjetas de las nueve áreas y del Barthel: ábrelas y guárdalas
+        como en un borrador propio. No sale <strong>Cancelar borrador</strong>, y en lugar de <strong>Confirmar y firmar</strong> dice <strong>Solo quien creó el borrador
+        puede confirmarlo y firmarlo; antes verá lo que has cambiado.</strong>
+    </p>
+    <p>
+        Quien creó el borrador ve, debajo de cada parte que ha cambiado otra persona, <strong>Cambiada por [nombre] ([perfil]) el [fecha] a las [hora].</strong> (en el
+        Barthel, <strong>Cambiado por…</strong>), en <strong>Estado basal</strong> y en la confirmación, donde el aviso añade <strong>Otras personas han cambiado alguna
+        parte: lo dice debajo de cada una. Revísalas antes de firmar, porque firmas todo el contenido.</strong> Si vuelves a guardar esa parte, deja de constar.
+        Quien aporta no ve ningún nombre, y la versión firmada no lleva estas marcas.
+    </p>
+    <p>
+        Si al guardar un área o el Barthel alguien la ha guardado desde que la abriste (otra persona, o tú en otra pestaña), no se guarda: vuelves a esa parte como está
+        ahora, con <strong>No se ha guardado: mientras lo tenías abierto, se ha vuelto a guardar. Aquí tienes cómo está ahora: revísalo y guarda de nuevo si hace falta.</strong>
     </p>
     <p>
         Cuando las nueve áreas y Barthel están completos, la pantalla de confirmación muestra un resumen
         completo antes de firmar. Solo puede firmar la misma cuenta que creó el borrador, con el mismo
-        perfil; al firmar, la versión anterior (si existía) pasa a histórica y la nueva a vigente, en una
+        perfil (otras personas con el permiso pueden aportar, pero no firmar); al firmar, la versión anterior (si existía) pasa a histórica y la nueva a vigente, en una
         sola operación atómica e inmediata. El perfil activo es uno solo para todas las pestañas del navegador:
         si cambias de perfil o de centro en otra pestaña mientras tienes el basal abierto, al guardar la app no guarda
         nada y te lo avisa; elige otra vez con «Cambiar ámbito» el perfil con el que empezaste y repite el paso.
@@ -1894,8 +1913,8 @@
         crear un borrador de basal o iniciar una reevaluación si tu ámbito tiene el permiso que toca (sin él, la ficha dice cuál falta; ver "Crear, completar y firmar el estado
         basal") y el de registrar un evento propio (ver siguiente sección). También ves sus <strong>eventos
         abiertos</strong>, del más reciente al más antiguo, con su estado (incluidos los escalados a Medicina) y
-        <strong>Ver detalle</strong>; los cerrados están en el Historial. Todavía no está disponible desde
-        aquí que un segundo profesional aporte a un borrador ajeno.
+        <strong>Ver detalle</strong>; los cerrados están en el Historial. Si ya hay un borrador de basal de otra
+        persona y tienes el permiso que toca, desde el mismo acceso puedes aportar a él (ver "Crear, completar y firmar el estado basal").
     </p>
     <p class="mb-0">
         En la ficha también puedes poner, cambiar o quitar la <strong>foto de identificación</strong> del residente, con quién firmó el

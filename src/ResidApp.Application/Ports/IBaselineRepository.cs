@@ -92,29 +92,40 @@ public sealed record CreateBaselineDraftInput(
 /// <summary>CopiedFromVersionNumber: la versión vigente de la que se copió el borrador, o null si el residente no tenía basal y empieza en blanco.</summary>
 public sealed record CreateBaselineDraftResult(BaselineDraftId DraftId, int DraftRevision, int? CopiedFromVersionNumber = null);
 
-/// <summary>Entrada compartida por LoadDraftAsync/SaveAreaAsync/SaveBarthelAsync/CancelDraftAsync: "el
-/// borrador activo que yo mismo (esta cuenta, con este perfil) creé para este residente" — la misma
-/// comprobación de propiedad y permiso vigente que LoadAuthorizedDraftAsync ya hace para la firma.</summary>
+/// <summary>Quién pide el borrador activo de un residente (esta cuenta, con este perfil). LoadOwnedDraftAsync, SaveAreaAsync y SaveBarthelAsync aceptan también el borrador
+/// de otra persona si tiene el permiso que haría falta para crearlo, en su unidad: es aportar (CJ, 2026-12-17, 1.2; Orlando, 2026-12-18). Cancelarlo y firmarlo
+/// siguen siendo solo de quien lo creó, con el mismo perfil.</summary>
 public sealed record OwnedActiveDraftInput(AccountId AccountId, SystemProfile ActiveProfile, CenterId CenterId, ResidentId ResidentId);
 
+/// <summary>Una parte del borrador que guardó otra persona (otra cuenta, u otro perfil de la misma cuenta) que quien lo creó: su nombre, su perfil y cuándo. Solo la
+/// ve quien creó el borrador, antes de firmar; la versión firmada enseña solo el perfil y la fecha (Orlando, 2026-12-18, con la lectura de dpo-residapp).</summary>
+public sealed record BaselineContribution(string Name, SystemProfile Profile, DateTimeOffset At);
+
 public sealed record BaselineDraftAreaDetail(
-    BaselineArea AreaCode, IBaselineAreaAnswer Answer, string? Observation, DateTimeOffset RecordedAt, BaselineRecordedBy RecordedBy, CopiedBaselineInformation? Copied = null);
+    BaselineArea AreaCode, IBaselineAreaAnswer Answer, string? Observation, DateTimeOffset RecordedAt, BaselineRecordedBy RecordedBy, CopiedBaselineInformation? Copied = null,
+    BaselineContribution? ContributedBy = null);
 
 /// <summary>IsCopied: viene del basal anterior y nadie lo ha vuelto a guardar en este borrador, así que AssessmentDate es la de entonces.</summary>
 public sealed record BaselineDraftBarthelDetail(
-    DateOnly? AssessmentDate, int? TotalScore, IReadOnlyList<BarthelItem> Items, DateTimeOffset? RecordedAt, bool IsCopied = false, BaselineRecordedBy? RecordedBy = null);
+    DateOnly? AssessmentDate, int? TotalScore, IReadOnlyList<BarthelItem> Items, DateTimeOffset? RecordedAt, bool IsCopied = false, BaselineRecordedBy? RecordedBy = null,
+    BaselineContribution? ContributedBy = null);
 
-/// <summary>Estado completo del borrador activo propio (ENF-20/ENF-21/ENF-22): las áreas ya completadas
+/// <summary>Estado completo del borrador activo (ENF-20/ENF-21/ENF-22): las áreas ya completadas
 /// (nunca las 9 rellenas de null — el llamador decide cómo mostrar las que faltan) y el Barthel si ya
-/// tiene fecha y algún ítem.</summary>
+/// tiene fecha y algún ítem. IsOwn: lo creó quien lo pide, con este perfil; si no, lo pide para aportar y no lleva ningún nombre.</summary>
 public sealed record BaselineDraftDetail(
     BaselineDraftId Id, ResidentId ResidentId, int DraftRevision, BaselineReason ReasonCode,
     InformationSourceCode CommonInformationSourceCode, string? CommonInformationSourceOtherText, DateOnly CommonInformationDate,
-    DateTimeOffset CreatedAt, IReadOnlyList<BaselineDraftAreaDetail> Areas, BaselineDraftBarthelDetail Barthel);
+    DateTimeOffset CreatedAt, IReadOnlyList<BaselineDraftAreaDetail> Areas, BaselineDraftBarthelDetail Barthel, bool IsOwn = true, SystemProfile? CreatedByProfile = null);
 
-public sealed record SaveBaselineDraftAreaInput(OwnedActiveDraftInput Owner, BaselineArea AreaCode, IBaselineAreaAnswer Answer, string? Observation);
+/// <summary>SeenRecordedAt: cuándo se había guardado esa área al abrir el formulario (UTC; null si aún no lo estaba). Si ahora es otra, alguien la ha guardado mientras
+/// tanto y no se pisa (BASELINE_DRAFT_PART_CHANGED). CheckSeen falso: no se comprueba (llamadas sin formulario o pantallas abiertas antes de este cambio).</summary>
+public sealed record SaveBaselineDraftAreaInput(
+    OwnedActiveDraftInput Owner, BaselineArea AreaCode, IBaselineAreaAnswer Answer, string? Observation, bool CheckSeen = false, DateTimeOffset? SeenRecordedAt = null);
 
-public sealed record SaveBaselineDraftBarthelInput(OwnedActiveDraftInput Owner, DateOnly AssessmentDate, IReadOnlyList<BarthelItem> Items);
+/// <summary>SeenRecordedAt y CheckSeen: como en SaveBaselineDraftAreaInput, con el Barthel.</summary>
+public sealed record SaveBaselineDraftBarthelInput(
+    OwnedActiveDraftInput Owner, DateOnly AssessmentDate, IReadOnlyList<BarthelItem> Items, bool CheckSeen = false, DateTimeOffset? SeenRecordedAt = null);
 
 public sealed record CancelBaselineDraftInput(OwnedActiveDraftInput Owner, string Reason);
 
@@ -127,6 +138,8 @@ public interface IBaselineRepository
 {
     Task<CreateBaselineDraftResult> CreateDraftAsync(CreateBaselineDraftInput input, CancellationToken ct = default);
 
+    /// <summary>El borrador activo propio o, con el permiso que haría falta para crearlo, el de otra persona para aportar (IsOwn falso); null si no hay ninguno que
+    /// se pueda abrir.</summary>
     Task<BaselineDraftDetail?> LoadOwnedDraftAsync(OwnedActiveDraftInput input, CancellationToken ct = default);
 
     /// <summary>El perfil con el que se creó el borrador activo del residente (solo puede haber uno), o null si no hay ninguno.</summary>

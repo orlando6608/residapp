@@ -4,8 +4,9 @@ namespace ResidApp.Domain.Accounts;
 
 /// <summary>
 /// ADM-13 (historia 4, 0024): los permisos configurables que Administración puede conceder a cada perfil, los que usa hoy
-/// la aplicación. Auxiliar, Administración y Familiar no tienen. BASELINE_DRAFT_CONTRIBUTE no se ofrece: no lo usa nada y
-/// su granularidad está pendiente (matriz §12). La BD impide el resto de combinaciones (TR_pp_profile_catalog,
+/// la aplicación. Auxiliar, Administración y Familiar no tienen. BASELINE_DRAFT_CONTRIBUTE no se ofrece: a un borrador ajeno
+/// aporta quien tiene el permiso de crearlo (Orlando, 2026-12-18), y el código solo nombra esa acción en la auditoría. La BD
+/// impide el resto de combinaciones (TR_pp_profile_catalog,
 /// TR_pp_reference_ranges_profile).
 /// </summary>
 public static class ProfilePermissions

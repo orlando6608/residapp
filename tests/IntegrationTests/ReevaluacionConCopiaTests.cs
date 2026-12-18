@@ -184,6 +184,51 @@ public class ReevaluacionConCopiaTests
             areas.Where(a => a.AreaCode != BaselineArea.AseoHigiene).OrderBy(a => a.AreaCode).Select(a => (a.AreaCode, a.RecordedBy!));
     }
 
+    /// <summary>A una reevaluación aporta quien tiene el permiso de reevaluar, no el del primer basal, y el rechazo no deja rastro en la auditoría. Lo copiado del basal
+    /// anterior no sale como un cambio de otra persona aunque lo anotara otra cuenta: solo lo que se guarda en el borrador (Orlando, 2026-12-18).</summary>
+    [Fact]
+    public async Task A_una_reevaluacion_aporta_quien_puede_reevaluar_y_lo_copiado_no_sale_como_aportacion()
+    {
+        var (first, second, residentId) = await SeedAsync();
+        var onlyInitial = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, first.CenterId, first.UnitId, ["BASELINE_INITIAL_COMPLETE"]);
+        var reevaluator = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, first.CenterId, first.UnitId, ["BASELINE_REEVALUATE"]);
+        await SignFirstAsync(first, residentId);
+        var created = await CreateAsync(second, residentId, BaselineReason.RevisionProgramada, SecondDate);
+        var owner = Owner(second, residentId);
+        var copied = (await _repository.LoadOwnedDraftAsync(owner))!;
+        var answer = new PersonalCareAreaAnswer(PersonalCareCode.NoDocumentado, BathingCode.NoDocumentado);
+        var withoutPermission = Owner(onlyInitial, residentId, SystemProfile.Medicina);
+        var contributor = Owner(reevaluator, residentId, SystemProfile.Medicina);
+
+        var rejectedArea = await Assert.ThrowsAsync<DomainValidationException>(() =>
+            _repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(withoutPermission, BaselineArea.AseoHigiene, answer, null)));
+        var rejectedBarthel = await Assert.ThrowsAsync<DomainValidationException>(() =>
+            _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(withoutPermission, SecondDate, BaselineTestData.LowestBarthelItems())));
+        await _repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(contributor, BaselineArea.AseoHigiene, answer, null));
+        await _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(contributor, SecondDate, BaselineTestData.LowestBarthelItems()));
+        var changed = (await _repository.LoadOwnedDraftAsync(owner))!;
+
+        Assert.Equal(9, copied.Areas.Count);
+        Assert.All(copied.Areas, a => Assert.Null(a.ContributedBy));
+        Assert.True(copied.Barthel.IsCopied);
+        Assert.Null(copied.Barthel.ContributedBy);
+        Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", rejectedArea.Code);
+        Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", rejectedBarthel.Code);
+        Assert.Equal(SystemProfile.Medicina, changed.Areas.Single(a => a.AreaCode == BaselineArea.AseoHigiene).ContributedBy!.Profile);
+        Assert.All(changed.Areas.Where(a => a.AreaCode != BaselineArea.AseoHigiene), a => Assert.Null(a.ContributedBy));
+        Assert.Equal(SystemProfile.Medicina, changed.Barthel.ContributedBy!.Profile);
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        // Lo copiado es de otra cuenta (la que firmó el primer basal), y aun así no sale como aportación.
+        Assert.Equal(first.AccountId.Value, await connection.QuerySingleAsync<Guid>(
+            "SELECT DISTINCT registrado_por_cuenta_id FROM dbo.basales_borrador_areas WHERE borrador_id = @Id AND area_codigo <> @Changed",
+            new { Id = created.DraftId.Value, Changed = BaselineArea.AseoHigiene.ToCode() }));
+        Assert.Equal(
+            new[] { (reevaluator.AccountId.Value, BaselineArea.AseoHigiene.ToCode()), (reevaluator.AccountId.Value, "BARTHEL") }.OrderBy(r => r.Item2),
+            (await connection.QueryAsync<(Guid, string)>(
+                "SELECT cuenta_id, justificacion FROM dbo.eventos_auditoria WHERE recurso_id = @Id AND accion_codigo = 'BASELINE_DRAFT_CONTRIBUTE'",
+                new { Id = created.DraftId.Value })).OrderBy(r => r.Item2));
+    }
+
     [Fact]
     public async Task Tras_cancelar_un_borrador_editado_el_siguiente_vuelve_a_copiar_el_vigente()
     {

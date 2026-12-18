@@ -468,13 +468,13 @@
     {
       "codigo": "MED-13",
       "pregunta": "¿Cómo creo, completo y firmo el estado basal de un residente?",
-      "palabras": ["basal", "estado basal", "barthel", "firmar", "reevaluación", "borrador", "permiso"],
+      "palabras": ["basal", "estado basal", "barthel", "firmar", "reevaluación", "borrador", "permiso", "aportar"],
       "permisos": ["BASELINE_INITIAL_COMPLETE", "BASELINE_REEVALUATE"],
       "concede": "Administración",
       "antes": [
         "Tener el permiso en tu ámbito: **Basal inicial (al alta)** para el motivo «Alta» y **Reevaluar el basal** para los demás motivos. Sin el que toca, la ficha no ofrece el botón y dice qué permiso falta: el del primer basal si el residente aún no tiene uno firmado, y el de reevaluar si ya lo tiene. Poder gestionar el basal nunca permite dar de alta residentes.",
         "El motivo del basal, la fuente de la información y su fecha. La lista de motivos solo ofrece «Alta» si el residente no tiene un basal firmado, y «Revisión programada» y «Cambio funcional consolidado» si ya lo tiene (también si vuelve tras una baja).",
-        "Saber que solo puede haber un borrador activo por residente, y que **solo firma la misma cuenta que lo creó, con el mismo perfil**. Si ya hay uno que no puedes abrir, la pantalla «Estado basal» dice de qué perfil es («Ya hay un borrador activo de Enfermería para este residente…») y no deja crear otro mientras siga abierto."
+        "Saber que solo puede haber un borrador activo por residente, y que **solo firma la misma cuenta que lo creó, con el mismo perfil**. Si ya hay uno de otra persona (o tuyo, con tu otro perfil), la pantalla «Estado basal» dice de qué perfil es («Ya hay un borrador activo de Enfermería para este residente…») y no deja crear otro mientras siga abierto. Si tienes el permiso que haría falta para crearlo, puedes **aportar** a ese borrador: cambiar sus áreas y el Barthel. Firmarlo y cancelarlo, solo quien lo creó."
       ],
       "pasos": [
         { "texto": "En la ficha del residente, pulsa **Crear borrador de basal** (si ya tiene uno vigente, sale **Iniciar reevaluación**).", "botones": ["Crear borrador de basal", "Iniciar reevaluación"] },
@@ -494,10 +494,13 @@
         { "p": "He iniciado una reevaluación y las áreas ya salen como «Copiada».", "r": "El residente ya tenía un basal firmado y el borrador empieza con una copia. Cambia solo lo que haya variado. Lo que no toques conserva la fuente y la fecha que tenía, y así consta, en las áreas, en la versión firmada, con el perfil de quien lo anotó y cuándo. Si guardas un Barthel copiado, constará como valorado en la fecha que pongas (sale la de hoy)." },
         { "p": "«Cancelar borrador»: ¿puedo anular un borrador?", "r": "Sí, antes de firmarlo: escribe el «Motivo de la cancelación» y pulsa «Cancelar borrador»." },
         { "p": "«No tienes un borrador activo para este residente.»", "r": "No hay borrador o ya se firmó o se canceló. Vuelve a la ficha y créalo de nuevo." },
-        { "p": "No puedo firmar un borrador creado por otra persona.", "r": "Solo firma la cuenta que lo creó, con el mismo perfil: si lo empezó otra persona, que lo firme ella." },
-        { "p": "«Ya hay un borrador activo de Enfermería para este residente…» (o «de Medicina»).", "r": "Solo puede haber un borrador activo por residente, y ese no lo puedes abrir: lo empezó otra persona, o lo empezaste tú con tu otro perfil. Espera a que se firme o se cancele; entonces podrás crear el tuyo. No significa que te falte el permiso." },
+        { "p": "No puedo firmar un borrador creado por otra persona.", "r": "Solo firma la cuenta que lo creó, con el mismo perfil: si lo empezó otra persona, que lo firme ella. Si tienes el permiso que haría falta para crearlo, sí puedes aportar a él: abre sus áreas y el Barthel desde «Estado basal» y guárdalos; quien lo creó verá tu nombre, tu perfil y la fecha de cada cambio antes de firmar." },
+        { "p": "«Ya hay un borrador activo de Enfermería para este residente…» (o «de Medicina»).", "r": "Solo puede haber un borrador activo por residente: lo empezó otra persona, o lo empezaste tú con tu otro perfil. Si tu ámbito tiene el permiso que haría falta para crearlo, debajo sale «Puedes aportar…»: abre sus áreas y el Barthel y guárdalos; firmarlo y cancelarlo, solo quien lo creó. Si no sale, espera a que se firme o se cancele; entonces podrás crear el tuyo." },
         { "p": "«Has cambiado de perfil o de centro en otra pestaña, así que no se ha guardado nada…»", "r": "Cambiaste de perfil o de centro en otra pestaña del mismo navegador mientras tenías el basal abierto, y el perfil activo es uno solo para todas las pestañas. No se guardó nada. Elige otra vez, con «Cambiar ámbito», el perfil con el que empezaste y repite el paso." },
-        { "p": "«El borrador ha cambiado desde que abriste esta pantalla, así que no se ha firmado…»", "r": "No se ha firmado. Corregiste un área o el Barthel en otra pestaña después de abrir la confirmación. Estás en la misma pantalla, con los datos actualizados. En «Ha cambiado:» tienes un enlace a cada área, o al Barthel, que se ha vuelto a guardar, y su tarjeta lleva la etiqueta «Ha cambiado»: revísalos y pulsa otra vez «Firmar estado basal»." },
+        { "p": "«El borrador ha cambiado desde que abriste esta pantalla, así que no se ha firmado…»", "r": "No se ha firmado. Alguien (tú en otra pestaña, o quien aporta al borrador) volvió a guardar un área o el Barthel después de abrir la confirmación. Estás en la misma pantalla, con los datos actualizados. En «Ha cambiado:» tienes un enlace a cada área, o al Barthel, que se ha vuelto a guardar, y su tarjeta lleva la etiqueta «Ha cambiado»: revísalos y pulsa otra vez «Firmar estado basal»." },
+        { "p": "Una tarjeta de mi borrador dice «Cambiada por…» (en el Barthel, «Cambiado por…»).", "r": "Otra persona con el permiso ha cambiado esa parte de tu borrador, y la tarjeta dice quién, con qué perfil y cuándo. Solo lo ves tú, que lo creaste, y solo antes de firmar. Revísala antes de firmar, porque firmas todo el contenido. Si vuelves a guardarla, deja de constar." },
+        { "p": "«No se ha guardado: mientras lo tenías abierto, se ha vuelto a guardar…»", "r": "Otra persona, o tú en otra pestaña, guardó esa área o el Barthel después de que lo abrieras, y no se ha pisado. Tienes delante cómo está ahora: revísalo y guarda de nuevo si hace falta." },
+        { "p": "«No se ha creado: mientras tenías abierta esta pantalla, se ha empezado otro borrador…»", "r": "Otra persona (o tú en otra pestaña) empezó un borrador mientras tenías la pantalla abierta, y solo puede haber uno. La pantalla enseña ahora el que hay: si tienes el permiso que haría falta para crearlo, puedes aportar a él." },
         { "p": "La ficha dice que mi borrador de basal se canceló por un traslado de unidad.", "r": "Alguien trasladó al residente de unidad mientras el borrador seguía a medias, y un borrador no pasa de una unidad a otra. Crea el basal de nuevo en la unidad de destino." },
         { "p": "La ficha dice «No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no se haya cancelado ninguno. Vuelve a abrir la ficha." },
         { "p": "«No se ha podido cargar el borrador del basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no tengas un borrador. No sale «Crear borrador» (solo puede haber uno por residente). Si estabas abriendo un área, el Barthel o la confirmación, vuelves a «Estado basal». Ábrelo otra vez desde la ficha del residente." },
@@ -517,7 +520,13 @@
         "No se ha podido comprobar si un traslado ha cancelado un borrador tuyo del basal. Vuelve a intentarlo.",
         "No se ha podido cargar el borrador del basal. Vuelve a intentarlo.",
         "No se ha podido comprobar si ya hay un borrador activo del basal de este residente. Vuelve a intentarlo.",
-        "Mientras siga abierto no se puede crear otro."
+        "Mientras siga abierto no se puede crear otro.",
+        "Puedes aportar: cambiar sus áreas y su índice de Barthel. Quien lo creó verá tu nombre, tu perfil y la fecha de cada cambio antes de firmarlo. Solo esa persona puede firmarlo o cancelarlo.",
+        "Solo quien creó el borrador puede confirmarlo y firmarlo; antes verá lo que has cambiado.",
+        "Solo quien creó el borrador puede confirmarlo y firmarlo.",
+        "Otras personas han cambiado alguna parte: lo dice debajo de cada una. Revísalas antes de firmar, porque firmas todo el contenido.",
+        "No se ha guardado: mientras lo tenías abierto, se ha vuelto a guardar. Aquí tienes cómo está ahora: revísalo y guarda de nuevo si hace falta.",
+        "No se ha creado: mientras tenías abierta esta pantalla, se ha empezado otro borrador para este residente (solo puede haber uno). Aquí tienes el que hay ahora."
       ],
       "manual": { "id": "firmar-basal", "titulo": "Crear, completar y firmar el estado basal" },
       "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }

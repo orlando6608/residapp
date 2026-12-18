@@ -240,9 +240,9 @@
     </nav>
     <p class="eyebrow">ResidApp · Ayuda de la guía 3 de pruebas</p>
     <h1>Cómo fluye la guía 3 · Basal y Barthel</h1>
-    <p class="meta">Revisado para ResidApp v0.5.0 · Estado a 19/11/2026 · Para quien hace las pruebas</p>
+    <p class="meta">Revisado para ResidApp v0.5.0 · Estado a 18/12/2026 · Para quien hace las pruebas</p>
     <p class="lead prose">
-      Casi toda la guía la hace Enfermería; Medicina entra solo en la prueba 5, para comprobar que no ve el borrador de otro. Las respuestas se marcan en la <a href="pruebas-3-basal-barthel.html">guía 3</a>; esta página solo orienta.
+      Casi toda la guía la hace Enfermería; Medicina entra solo en la prueba 5, para aportar al borrador de Enfermería y comprobar que no puede firmarlo ni cancelarlo. Las respuestas se marcan en la <a href="pruebas-3-basal-barthel.html">guía 3</a>; esta página solo orienta.
     </p>
   </header>
 
@@ -263,7 +263,7 @@
     <div class="diagrama">
       <svg viewBox="0 0 990 400" style="min-width: 860px" role="img" aria-labelledby="svg-t1 svg-d1">
         <title id="svg-t1">Flujo de la guía 3: crear, firmar y reevaluar el basal</title>
-        <desc id="svg-d1">Dos franjas. Enfermería crea el borrador de basal de Carmen (1), completa las nueve áreas (2) y el Barthel (3) y lo firma (4). Después inicia una reevaluación de Antonio (5), que Medicina no ve (5, en la franja de Medicina), y la cancela y vuelve a firmar (6). La prueba 7 solo mira el historial y las versiones.</desc>
+        <desc id="svg-d1">Dos franjas. Enfermería crea el borrador de basal de Carmen (1), completa las nueve áreas (2) y el Barthel (3) y lo firma (4). Después inicia una reevaluación de Antonio (5), a la que Medicina aporta sin poder firmarla (5, en la franja de Medicina), y la cancela y vuelve a firmar (6). La prueba 7 solo mira el historial y las versiones.</desc>
         <defs>
           <marker id="p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker>
           <marker id="pi1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="punta info" d="M0,0 L10,5 L0,10 z"/></marker>
@@ -309,8 +309,8 @@
         <text class="bt" x="885" y="194" text-anchor="middle"><tspan class="n">7</tspan> · Historial y</text>
         <text class="bt" x="885" y="212" text-anchor="middle">versiones (mirar)</text>
         <rect class="box med" x="300" y="300" width="150" height="56" rx="8"/>
-        <text class="bt" x="375" y="324" text-anchor="middle"><tspan class="n">5</tspan> · No ve el borrador</text>
-        <text class="bt" x="375" y="342" text-anchor="middle">ni puede crear otro</text>
+        <text class="bt" x="375" y="324" text-anchor="middle"><tspan class="n">5</tspan> · Aporta al borrador</text>
+        <text class="bt" x="375" y="342" text-anchor="middle">no firma ni cancela</text>
 
         <!-- Etiquetas -->
         <text class="et" x="385" y="270">mismo residente</text>
@@ -347,11 +347,16 @@
       </li>
       <li class="cambio">Cambia de cuenta («Salir», en el menú de tu perfil) y entra con <code>almendros-medicina</code>.</li>
       <li class="med">
-        <div class="paso-cab"><span class="n">5</span><strong>Medicina no ve el borrador de Enfermería</strong><span class="perfil med">Medicina</span></div>
-        <span>Abre el mismo residente: en la ficha te ofrece «Iniciar reevaluación» y, en la pantalla siguiente, en lugar del formulario, dice «Ya hay un borrador activo de Enfermería para este residente. Mientras siga abierto no se puede crear otro.»</span>
-        <span class="pasa">Solo firma la cuenta que creó el borrador, con el mismo perfil.</span>
+        <div class="paso-cab"><span class="n">5</span><strong>Medicina aporta, pero no firma</strong><span class="perfil med">Medicina</span></div>
+        <span>Abre el mismo residente: en la ficha te ofrece «Iniciar reevaluación» y, en la pantalla siguiente, en lugar del formulario, dice «Ya hay un borrador activo de Enfermería para este residente. Mientras siga abierto no se puede crear otro.» y «Puedes aportar…». Abre un área y el Barthel, cambia algo y guarda.</span>
+        <span class="pasa">No te salen «Confirmar y firmar» ni «Cancelar borrador».</span>
       </li>
       <li class="cambio">Cambia de cuenta («Salir», en el menú de tu perfil) y entra con <code>almendros-enfermeria</code>.</li>
+      <li class="enf">
+        <div class="paso-cab"><span class="n">5</span><strong>Enfermería ve lo que cambió Medicina</strong><span class="perfil enf">Enfermería</span></div>
+        <span>Abre el residente y el borrador: debajo de lo que cambió Medicina pone «Cambiada por…» (en el Barthel, «Cambiado por…»), con su perfil, la fecha y la hora. Abre «Confirmar y firmar» y no firmes.</span>
+        <span class="pasa">Solo firma la cuenta que creó el borrador, con el mismo perfil.</span>
+      </li>
       <li class="enf">
         <div class="paso-cab"><span class="n">6</span><strong>Cancelar el borrador y reevaluar</strong><span class="perfil enf">Enfermería</span></div>
         <span>En el borrador de la prueba 5, escribe un motivo en «Cancelar borrador» y cancélalo. Después «Iniciar reevaluación» y «Crear borrador», cambia solo un área y fírmalo.</span>
@@ -368,7 +373,7 @@
   <section aria-labelledby="mirar">
     <h2 id="mirar">Dónde mirar si no encuentras algo</h2>
     <ul class="lista prose">
-      <li><strong>Solo hay un borrador activo por residente</strong> y solo lo ve y lo firma la cuenta que lo creó: por eso Medicina no ve el de Enfermería en la prueba 5.</li>
+      <li><strong>Solo hay un borrador activo por residente</strong> y solo lo firma y lo cancela la cuenta que lo creó; con el permiso, otras personas pueden aportar a él (Medicina, en la prueba 5).</li>
       <li><strong>Para firmar</strong> hacen falta las nueve áreas y el Barthel completos.</li>
       <li><strong>«Pilar Moreno»</strong> es solo para mirar, y <strong>«Lucía Fernández»</strong> no se toca: está sin basal a propósito para el Manual.</li>
     </ul>

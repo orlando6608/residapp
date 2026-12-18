@@ -600,8 +600,8 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.DoesNotContain("Ya hay un borrador activo de", afterCancel);
     }
 
-    /// <summary>Una cuenta con Enfermería y Medicina en el centro empieza el borrador como Enfermería: como Medicina no lo puede abrir, y la pantalla dice que
-    /// ya hay uno de Enfermería en lugar de «No hay ningún borrador activo» y el formulario.</summary>
+    /// <summary>Una cuenta con Enfermería y Medicina en el centro empieza el borrador como Enfermería: como Medicina no es suyo (desde el 2026-12-18 puede aportar
+    /// a él), y la pantalla dice que ya hay uno de Enfermería en lugar de «No hay ningún borrador activo» y el formulario.</summary>
     [Fact]
     public async Task BorradorDelBasal_PropioConOtroPerfil_DiceDeQuePerfilEs_ConLaAppEntera()
     {
@@ -647,6 +647,145 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("Ya hay un borrador activo de Enfermería para este residente. Mientras siga abierto no se puede crear otro.", page);
         Assert.DoesNotContain("No hay ningún borrador activo", page);
         Assert.DoesNotContain("/EnfermeriaBasal/CrearBorrador", page);
+    }
+
+    /// <summary>Con el permiso que haría falta para crear el borrador, otra persona aporta (CJ, 2026-12-17, 1.2): ve el borrador de Enfermería sin ningún nombre,
+    /// cambia un área y no lo puede confirmar ni cancelar; quien lo creó ve el cambio con su nombre, su perfil y la hora (Orlando, 2026-12-18).</summary>
+    [Fact]
+    public async Task BorradorDelBasal_DeOtraPersona_ConElPermiso_SeAporta_YQuienLoCreoLoVeConElNombre_ConLaAppEntera()
+    {
+        var (owner, doctor, residentId) = await DraftWithContributorAsync("Residente Borrador Aportado");
+        var url = $"/EnfermeriaBasal/Draft?residenteId={residentId}";
+        async Task<string> ReadAsync(HttpClient client, string path) => WebUtility.HtmlDecode(await client.GetStringAsync(path));
+
+        var contributing = await ReadAsync(doctor, url);
+        var area = await ReadAsync(doctor, $"/EnfermeriaBasal/Area?residenteId={residentId}&areaCode=AseoHigiene");
+        var saved = WebUtility.HtmlDecode(await (await doctor.PostAsync("/EnfermeriaBasal/Area", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(area, "__RequestVerificationToken"), ["VistoGuardadoEn"] = ExtractValue(area, "VistoGuardadoEn"),
+            ["ResidenteId"] = residentId, ["AreaCode"] = "AseoHigiene", ["PersonalCareAssistanceCode"] = "NoDocumentado", ["BathingAssistanceCode"] = "NoDocumentado",
+        }))).Content.ReadAsStringAsync());
+        var confirm = await ReadAsync(doctor, $"/EnfermeriaBasal/Confirmar?residenteId={residentId}");
+        var cancel = WebUtility.HtmlDecode(await (await doctor.PostAsync("/EnfermeriaBasal/CancelarBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(area, "__RequestVerificationToken"), ["ResidenteId"] = residentId, ["Motivo"] = "No es mío",
+        }))).Content.ReadAsStringAsync());
+        var own = await ReadAsync(owner, url);
+        var ownConfirm = await ReadAsync(owner, $"/EnfermeriaBasal/Confirmar?residenteId={residentId}");
+        var contributingAfter = await ReadAsync(doctor, url);
+        var areaAfter = await ReadAsync(doctor, $"/EnfermeriaBasal/Area?residenteId={residentId}&areaCode=AseoHigiene");
+
+        Assert.Contains("Ya hay un borrador activo de Enfermería para este residente. Mientras siga abierto no se puede crear otro.", contributing);
+        Assert.Contains("Puedes aportar: cambiar sus áreas y su índice de Barthel. Quien lo creó verá tu nombre, tu perfil y la fecha de cada cambio antes de firmarlo.", contributing);
+        Assert.Contains("areaCode=AseoHigiene", contributing);
+        Assert.DoesNotContain("/EnfermeriaBasal/CancelarBorrador", contributing);
+        Assert.DoesNotContain("Confirmar y firmar", contributing);
+        Assert.Equal("0", ExtractValue(area, "VistoGuardadoEn"));
+        Assert.Contains("guardada.", saved);
+        Assert.Contains("Solo quien creó el borrador puede confirmarlo y firmarlo.", confirm);
+        Assert.DoesNotContain("Firmar estado basal", confirm);
+        Assert.Contains("No se puede acceder a esta operación.", cancel);
+        Assert.Contains("Cancelar borrador", own);
+        Assert.Matches(@"Cambiada por Ana Prueba Aporta \(Medicina\) el \d\d/\d\d/\d{4} a las \d\d:\d\d\.", own);
+        Assert.Single(Regex.Matches(own, "Cambiada por "));
+        Assert.Matches(@"Cambiada por Ana Prueba Aporta \(Medicina\) el \d\d/\d\d/\d{4} a las \d\d:\d\d\.", ownConfirm);
+        Assert.Contains("Otras personas han cambiado alguna parte: lo dice debajo de cada una. Revísalas antes de firmar, porque firmas todo el contenido.", ownConfirm);
+        Assert.DoesNotContain("por Ana Prueba Aporta", contributingAfter);
+        Assert.DoesNotContain("Cambiada por", contributingAfter);
+        Assert.DoesNotContain("Cambiada por", areaAfter);
+    }
+
+    /// <summary>Si otra persona guarda un área mientras la tienes abierta, al guardar no la pisas: la pantalla la vuelve a abrir como está ahora y lo dice. Guardada
+    /// desde ahí, sí se guarda.</summary>
+    [Fact]
+    public async Task BorradorDelBasal_UnAreaGuardadaPorOtraPersonaMientrasEstabaAbierta_NoSePisa_ConLaAppEntera()
+    {
+        var (owner, doctor, residentId) = await DraftWithContributorAsync("Residente Borrador Pisado");
+        var areaUrl = $"/EnfermeriaBasal/Area?residenteId={residentId}&areaCode=AseoHigiene";
+        Task<HttpResponseMessage> SaveAsync(HttpClient client, string page, string care) => client.PostAsync("/EnfermeriaBasal/Area", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken"), ["VistoGuardadoEn"] = ExtractValue(page, "VistoGuardadoEn"),
+            ["ResidenteId"] = residentId, ["AreaCode"] = "AseoHigiene", ["PersonalCareAssistanceCode"] = care, ["BathingAssistanceCode"] = "NoDocumentado",
+        }));
+        var ownerPage = WebUtility.HtmlDecode(await owner.GetStringAsync(areaUrl));
+        var doctorPage = WebUtility.HtmlDecode(await doctor.GetStringAsync(areaUrl));
+
+        await SaveAsync(doctor, doctorPage, "Independiente");
+        var stale = WebUtility.HtmlDecode(await (await SaveAsync(owner, ownerPage, "NoDocumentado")).Content.ReadAsStringAsync());
+        var afterStale = WebUtility.HtmlDecode(await owner.GetStringAsync($"/EnfermeriaBasal/Draft?residenteId={residentId}"));
+        var again = WebUtility.HtmlDecode(await (await SaveAsync(owner, stale, "NoDocumentado")).Content.ReadAsStringAsync());
+        // Un valor que no puede ser una fecha (manipulado) no da un error: se vuelve a abrir el área como está.
+        var tampered = new List<HttpResponseMessage>();
+        foreach (var seen in new[] { "-1", "9223372036854775807" })
+        {
+            tampered.Add(await owner.PostAsync("/EnfermeriaBasal/Area", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractValue(stale, "__RequestVerificationToken"), ["VistoGuardadoEn"] = seen,
+                ["ResidenteId"] = residentId, ["AreaCode"] = "AseoHigiene", ["PersonalCareAssistanceCode"] = "Independiente", ["BathingAssistanceCode"] = "NoDocumentado",
+            })));
+        }
+
+        Assert.Contains("No se ha guardado: mientras lo tenías abierto, se ha vuelto a guardar. Aquí tienes cómo está ahora: revísalo y guarda de nuevo si hace falta.", stale);
+        Assert.Contains("name=\"AreaCode\"", stale);
+        Assert.NotEqual("0", ExtractValue(stale, "VistoGuardadoEn"));
+        Assert.Contains("Cambiada por Ana Prueba Aporta (Medicina)", afterStale);
+        Assert.Contains("guardada.", again);
+        Assert.DoesNotContain("Cambiada por", again);
+        foreach (var response in tampered)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Contains("No se ha guardado: mientras lo tenías abierto, se ha vuelto a guardar.", WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
+        }
+    }
+
+    /// <summary>Con la pantalla abierta desde antes de que otra persona empezara su borrador, «Crear borrador» no crea otro y lo dice (antes salía «Revisa los
+    /// datos de la operación.»); al volver, la pantalla enseña el que hay.</summary>
+    [Fact]
+    public async Task BorradorDelBasal_CrearloConLaPantallaDeAntes_DiceQueYaHayOtro_ConLaAppEntera()
+    {
+        var (_, doctor, residentId) = await DraftWithContributorAsync("Residente Borrador Doble");
+        var area = await doctor.GetStringAsync($"/EnfermeriaBasal/Area?residenteId={residentId}&areaCode=AseoHigiene");
+
+        // Lo mismo que enviaría la pantalla abierta antes de que la enfermera creara el suyo.
+        var created = WebUtility.HtmlDecode(await (await doctor.PostAsync("/EnfermeriaBasal/CrearBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(area, "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = "Alta",
+            ["FuenteInformacionComun"] = "ValoracionDirecta", ["FechaInformacionComun"] = "2026-03-02",
+        }))).Content.ReadAsStringAsync());
+
+        Assert.Contains("No se ha creado: mientras tenías abierta esta pantalla, se ha empezado otro borrador para este residente (solo puede haber uno). Aquí tienes el que hay ahora.", created);
+        Assert.Contains("Ya hay un borrador activo de Enfermería para este residente. Mientras siga abierto no se puede crear otro.", created);
+        Assert.DoesNotContain("Revisa los datos de la operación.", created);
+        Assert.DoesNotContain("Borrador creado.", created);
+    }
+
+    /// <summary>Un borrador de alta de una enfermera y una cuenta de Medicina, «Ana Prueba Aporta», con el permiso del primer basal en la misma unidad.</summary>
+    private async Task<(HttpClient Owner, HttpClient Doctor, string ResidentId)> DraftWithContributorAsync(string residentName)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, residentName);
+        var doctorSubject = await GrantMedicineAsync(seed);
+        using (var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), p.id, p.centro_id, 'BASELINE_INITIAL_COMPLETE', SYSUTCDATETIME(), p.cuenta_id
+                  FROM dbo.ambitos_perfil p JOIN dbo.cuentas c ON c.id = p.cuenta_id WHERE c.sujeto_externo = @doctorSubject;
+                UPDATE dbo.cuentas SET nombre_visible = N'Ana Prueba Aporta' WHERE sujeto_externo = @doctorSubject;
+                """, new { doctorSubject });
+        }
+        var owner = await LoginAsync(await GrantNursingAsync(seed));
+        var url = $"/EnfermeriaBasal/Draft?residenteId={residentId}";
+        var created = WebUtility.HtmlDecode(await (await owner.PostAsync("/EnfermeriaBasal/CrearBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(await owner.GetStringAsync(url), "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = "Alta",
+            ["FuenteInformacionComun"] = "ValoracionDirecta", ["FechaInformacionComun"] = "2026-03-02",
+        }))).Content.ReadAsStringAsync());
+        Assert.Contains("Borrador creado.", created);
+        return (owner, await LoginAsync(doctorSubject), residentId);
     }
 
     [Fact]

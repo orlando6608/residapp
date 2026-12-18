@@ -52,7 +52,7 @@ public static class ApplicationResultRunner
         "APPLICATION_INPUT_INVALID|BASELINE_AREAS_INCOMPLETE|BASELINE_BARTHEL_INCOMPLETE|" +
         "DAILY_CLOSURE_REASON_REQUIRED|VOICE_DICTATION_INPUT_INVALID|DAILY_CHANGE_AREAS_REQUIRED|DAILY_CHANGE_TEMPERATURE_OUT_OF_RANGE|DAILY_CHANGE_AREA_CONTENT_REQUIRED|" +
         "DAILY_CHANGE_AREA_DUPLICATED|DAILY_CHANGE_AREA_OPTION_INVALID|DAILY_CHANGE_PRIORITY_DOCUMENTATION_REQUIRED|" +
-        "BASELINE_DRAFT_ALREADY_ACTIVE|BASELINE_MULTI_VALUE_INVALID|BASELINE_MULTI_VALUE_EXCLUSIVE|" +
+        "BASELINE_MULTI_VALUE_INVALID|BASELINE_MULTI_VALUE_EXCLUSIVE|" +
         "BASELINE_OPEN_TEXT_REQUIRED|BASELINE_OPEN_TEXT_WITHOUT_OPTION|BASELINE_AREA_PAYLOAD_INVALID|" +
         "BASELINE_FEEDING_NOT_APPLICABLE_INVALID|BASELINE_COGNITION_ETIOLOGY_INVALID|BASELINE_COGNITION_SOURCE_INVALID|" +
         "BASELINE_COGNITION_REFERENCE_WITHOUT_DATA|BASELINE_BEHAVIOR_PATTERNS_INVALID|BASELINE_BARTHEL_OPTION_INVALID|" +
@@ -319,6 +319,16 @@ public static class ApplicationResultRunner
         "No se ha creado el borrador: «Alta» es el motivo del primer basal, y los otros son para cuando el residente ya tiene uno firmado. " +
         "Elige uno de los que salen ahora en la lista.";
 
+    /// <summary>Un área o el Barthel del borrador del basal guardados por otra persona (o en otra pestaña) mientras estaban abiertos: no se pisan, y la pantalla, que
+    /// lo reconoce por este texto, vuelve a abrirlos como están ahora.</summary>
+    public const string BaselineDraftPartChangedMessage =
+        "No se ha guardado: mientras lo tenías abierto, se ha vuelto a guardar. Aquí tienes cómo está ahora: revísalo y guarda de nuevo si hace falta.";
+
+    /// <summary>Crear el borrador del basal desde una pantalla abierta antes de que otra persona (u otra pestaña) empezara uno: solo puede haber uno activo, y la
+    /// pantalla, al volver, enseña el que hay.</summary>
+    public const string BaselineDraftAlreadyActiveMessage =
+        "No se ha creado: mientras tenías abierta esta pantalla, se ha empezado otro borrador para este residente (solo puede haber uno). Aquí tienes el que hay ahora.";
+
     /// <summary>Con el código por correo, dar acceso o invitar a un familiar sin dirección: las pantallas lo reconocen por este texto.</summary>
     public const string FamilyEmailRequiredMessage =
         "Este familiar no tiene correo en su ficha y lo necesita para entrar en el portal: añádelo antes.";
@@ -371,6 +381,16 @@ public static class ApplicationResultRunner
             // La firma vuelve a la confirmación, que ya enseña el borrador como está ahora.
             return new ApplicationFailure(ApplicationFailureCode.Conflict,
                 "El borrador ha cambiado desde que abriste esta pantalla, así que no se ha firmado. Revísalo aquí y vuelve a firmarlo.");
+        }
+
+        if (message == "BASELINE_DRAFT_PART_CHANGED")
+        {
+            return new ApplicationFailure(ApplicationFailureCode.Conflict, BaselineDraftPartChangedMessage);
+        }
+
+        if (message == "BASELINE_DRAFT_ALREADY_ACTIVE")
+        {
+            return new ApplicationFailure(ApplicationFailureCode.Conflict, BaselineDraftAlreadyActiveMessage);
         }
 
         if (message == "BASELINE_DRAFT_REASON_MISMATCH")

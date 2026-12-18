@@ -140,6 +140,7 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
         var form = existing is null
             ? new BaselineAreaFormModel { ResidenteId = residenteId, AreaCode = areaCode }
             : FillFromAnswer(residenteId, areaCode, existing.Answer, existing.Observation);
+        form.VistoGuardadoEn = existing?.RecordedAt.UtcTicks ?? 0;
         return View(form);
     }
 
@@ -170,12 +171,17 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
 
         var activeScope = resolved.Value.Scope;
         var command = new SaveBaselineDraftAreaCommand(
-            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), resolved.Value.Resident.ResidentId, form.AreaCode, answer, form.Observacion);
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), resolved.Value.Resident.ResidentId, form.AreaCode, answer, form.Observacion,
+            form.VistoGuardadoEn is not null, Seen(form.VistoGuardadoEn));
         var result = await baselineService.SaveBaselineDraftAreaAsync(command, ct);
 
         TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
             ? $"Área «{BaselineAreaDisplay.Label(form.AreaCode)}» guardada."
             : result.Error!.Message;
+        if (PartChanged(result))
+        {
+            return RedirectToAction(nameof(Area), new { residenteId = form.ResidenteId, areaCode = form.AreaCode });
+        }
         return result.Ok ? RedirectToAction(nameof(Draft), new { residenteId = form.ResidenteId }) : View(form);
     }
 
@@ -202,6 +208,7 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
             // Guardar un Barthel copiado es volver a valorarlo: con la fecha de entonces, lo cambiado hoy constaría como de hace meses.
             FechaValoracion = barthel.IsCopied ? CenterTime.Today : barthel.AssessmentDate ?? CenterTime.Today,
             Opciones = barthel.Items.ToDictionary(i => i.ItemCode.ToCode(), i => i.SelectedOptionCode),
+            VistoGuardadoEn = barthel.RecordedAt?.UtcTicks ?? 0,
         };
         ViewBag.CopiadoDel = barthel.IsCopied ? barthel.AssessmentDate : null;
         return View(form);
@@ -244,10 +251,15 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
 
         var activeScope = resolved.Value.Scope;
         var command = new SaveBaselineDraftBarthelCommand(
-            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), resolved.Value.Resident.ResidentId, form.FechaValoracion!.Value, items);
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), resolved.Value.Resident.ResidentId, form.FechaValoracion!.Value, items,
+            form.VistoGuardadoEn is not null, Seen(form.VistoGuardadoEn));
         var result = await baselineService.SaveBaselineDraftBarthelAsync(command, ct);
 
         TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok ? "Índice de Barthel guardado." : result.Error!.Message;
+        if (PartChanged(result))
+        {
+            return RedirectToAction(nameof(Barthel), new { residenteId = form.ResidenteId });
+        }
         return result.Ok ? RedirectToAction(nameof(Draft), new { residenteId = form.ResidenteId }) : View(form);
     }
 
@@ -267,10 +279,30 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
             return RedirectToAction(nameof(Draft), new { residenteId });
         }
 
+        if (!draftResult.Value.IsOwn)
+        {
+            TempData["Error"] = "Solo quien creó el borrador puede confirmarlo y firmarlo.";
+            return RedirectToAction(nameof(Draft), new { residenteId });
+        }
+
         ViewBag.Resident = resolved.Value.Resident;
         ViewBag.ActiveScope = resolved.Value.Scope;
         return View(draftResult.Value);
     }
+
+    /// <summary>Cuándo estaba guardada la parte al abrir el formulario (0: no lo estaba). Un valor que no puede ser una fecha (manipulado) nunca coincide con lo
+    /// guardado, así que esa parte se vuelve a abrir como está, en lugar de un error.</summary>
+    private static DateTimeOffset? Seen(long? ticks) => ticks switch
+    {
+        null or 0 => null,
+        < 0 => DateTimeOffset.MinValue,
+        _ when ticks > DateTimeOffset.MaxValue.UtcTicks => DateTimeOffset.MinValue,
+        _ => new DateTimeOffset(ticks.Value, TimeSpan.Zero),
+    };
+
+    /// <summary>Otra persona (o la misma en otra pestaña) ha guardado esa parte mientras estaba abierta: se vuelve a abrir como está ahora, con el aviso, en lugar de
+    /// enseñar otra vez lo escrito, que la pisaría con un clic.</summary>
+    private static bool PartChanged(ApplicationResult<bool> result) => result.Error?.Message == ApplicationResultRunner.BaselineDraftPartChangedMessage;
 
     /// <summary>Por qué no se sigue con el borrador: «no tienes» solo si se ha leído y no lo hay.</summary>
     private static string DraftMessage(ApplicationResult<BaselineDraftDetail?> draft) => draft.Ok

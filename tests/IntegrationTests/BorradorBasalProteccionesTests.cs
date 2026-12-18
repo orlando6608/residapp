@@ -9,8 +9,9 @@ using ResidApp.Shared;
 
 namespace ResidApp.IntegrationTests;
 
-/// <summary>Lo que un borrador de basal no deja hacer: guardar el Barthel a quien no lo creó o cuando ya no está activo, firmar un Barthel que no está entero,
-/// y que dos acciones a la vez sobre el mismo borrador dejen una mezcla de las dos.</summary>
+/// <summary>Lo que un borrador de basal no deja hacer: guardar el Barthel a quien no tiene el permiso que haría falta para crearlo o cuando ya no está activo, firmar
+/// un Barthel que no está entero, que dos acciones a la vez sobre el mismo borrador dejen una mezcla de las dos, y pisar lo que otra persona ha guardado mientras
+/// estaba abierto. Con ese permiso, otra persona aporta (CJ, 2026-12-17, 1.2): queda en la auditoría y quien creó el borrador lo ve con su nombre.</summary>
 public class BorradorBasalProteccionesTests
 {
     private static readonly string[] BaselinePermissions = ["BASELINE_INITIAL_COMPLETE", "BASELINE_REEVALUATE"];
@@ -22,8 +23,8 @@ public class BorradorBasalProteccionesTests
     private sealed record Draft(SeededProfile Nurse, OwnedActiveDraftInput Owner, BaselineDraftId Id);
 
     [Theory]
-    [InlineData("otra cuenta")]
-    [InlineData("otro perfil")]
+    [InlineData("otra cuenta sin el permiso")]
+    [InlineData("otro perfil sin el permiso")]
     [InlineData("otro centro")]
     [InlineData("firmado")]
     [InlineData("cancelado")]
@@ -34,12 +35,12 @@ public class BorradorBasalProteccionesTests
         var writer = draft.Owner;
         switch (situation)
         {
-            // Con el mismo permiso y en la misma unidad: lo único que falla es que no creó el borrador.
-            case "otra cuenta":
-                writer = writer with { AccountId = (await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, BaselinePermissions)).AccountId };
+            // En la misma unidad y con el otro permiso de basal: le falta el que haría falta para crear este borrador, que es de alta (aportar lo exige; Orlando, 2026-12-18).
+            case "otra cuenta sin el permiso":
+                writer = writer with { AccountId = (await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, ["BASELINE_REEVALUATE"])).AccountId };
                 break;
-            case "otro perfil":
-                await GrantAsync(nurse.AccountId, SystemProfile.Medicina, nurse.CenterId, nurse.UnitId);
+            case "otro perfil sin el permiso":
+                await GrantAsync(nurse.AccountId, SystemProfile.Medicina, nurse.CenterId, nurse.UnitId, "BASELINE_REEVALUATE");
                 writer = writer with { ActiveProfile = SystemProfile.Medicina };
                 break;
             case "otro centro":
@@ -61,6 +62,103 @@ public class BorradorBasalProteccionesTests
         Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", rejected.Code);
         Assert.Equal(Original, await StoredBarthelAsync(draft));
         Assert.Equal(revision, await RevisionAsync(draft));
+    }
+
+    /// <summary>Con el permiso que haría falta para crear el borrador, otra cuenta u otro perfil de la misma cambian su Barthel: queda en la auditoría sin el contenido,
+    /// quien creó el borrador lo ve con el nombre, el perfil y la hora de quien aportó (quien aporta, sin ningún nombre), solo quien lo creó lo cancela o lo firma,
+    /// y la versión firmada conserva la cuenta de quien aportó.</summary>
+    [Theory]
+    [InlineData("otra cuenta")]
+    [InlineData("otro perfil")]
+    public async Task Con_el_permiso_otra_persona_aporta_queda_en_la_auditoria_y_solo_firma_quien_lo_creo(string situation)
+    {
+        var draft = await DraftAsync();
+        var nurse = draft.Nurse;
+        SeededProfile? other = null;
+        OwnedActiveDraftInput writer;
+        if (situation == "otra cuenta")
+        {
+            other = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, nurse.CenterId, nurse.UnitId, ["BASELINE_INITIAL_COMPLETE"]);
+            using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+            await connection.ExecuteAsync("UPDATE dbo.cuentas SET nombre_visible = N'Ana Prueba Aporta' WHERE id = @Id", new { Id = other.AccountId.Value });
+            writer = draft.Owner with { AccountId = other.AccountId, ActiveProfile = SystemProfile.Medicina };
+        }
+        else
+        {
+            await GrantAsync(nurse.AccountId, SystemProfile.Medicina, nurse.CenterId, nurse.UnitId);
+            writer = draft.Owner with { ActiveProfile = SystemProfile.Medicina };
+        }
+        var revision = await RevisionAsync(draft);
+
+        await SaveLowestAsync(writer);
+        var asOwner = (await _repository.LoadOwnedDraftAsync(draft.Owner))!;
+        var asWriter = (await _repository.LoadOwnedDraftAsync(writer))!;
+        var cancel = await Assert.ThrowsAsync<DomainValidationException>(() => _repository.CancelDraftAsync(new CancelBaselineDraftInput(writer, "No es mío")));
+        var sign = await Assert.ThrowsAsync<DomainValidationException>(() => _repository.SignDraftAsync(new SignBaselineDraftInput(
+            writer.AccountId, SystemProfile.Medicina, nurse.CenterId, nurse.UnitId, writer.ResidentId, draft.Id, revision + 1, Guid.NewGuid())));
+        await SignAsync(draft, revision + 1);
+
+        Assert.Equal(Expected(new DateOnly(2026, 9, 15), BaselineTestData.LowestBarthelItems()), await StoredBarthelAsync(draft, signed: true));
+        Assert.True(asOwner.IsOwn);
+        Assert.Equal(SystemProfile.Enfermeria, asOwner.CreatedByProfile);
+        var contribution = Assert.IsType<BaselineContribution>(asOwner.Barthel.ContributedBy);
+        Assert.Equal(other is null ? nurse.ExternalSubject : "Ana Prueba Aporta", contribution.Name);
+        Assert.Equal(SystemProfile.Medicina, contribution.Profile);
+        Assert.Equal(asOwner.Barthel.RecordedAt, contribution.At);
+        Assert.All(asOwner.Areas, area => Assert.Null(area.ContributedBy));
+        Assert.False(asWriter.IsOwn);
+        Assert.Equal(SystemProfile.Enfermeria, asWriter.CreatedByProfile);
+        Assert.Null(asWriter.Barthel.ContributedBy);
+        Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", cancel.Code);
+        Assert.Equal("BASELINE_SIGN_NOT_AUTHORIZED", sign.Code);
+        using var check = await TestDatabase.ConnectionFactory.OpenAsync();
+        Assert.Equal((writer.AccountId.Value, "MEDICINA", "BARTHEL"), await check.QuerySingleAsync<(Guid, string, string)>("""
+            SELECT cuenta_id, perfil_activo, justificacion FROM dbo.eventos_auditoria WHERE recurso_id = @Id AND accion_codigo = 'BASELINE_DRAFT_CONTRIBUTE'
+            """, new { Id = draft.Id.Value }));
+        Assert.Equal((writer.AccountId.Value, "MEDICINA"), await check.QuerySingleAsync<(Guid, string)>(
+            "SELECT registrado_por_cuenta_id, registrado_por_perfil FROM dbo.basales_version_barthel WHERE residente_id = @Id", new { Id = draft.Owner.ResidentId.Value }));
+    }
+
+    /// <summary>Lo que se guarda tiene que partir de lo que había al abrir el formulario: si otra persona (al aportar, o la misma en otra pestaña) ha guardado esa área
+    /// o el Barthel mientras tanto, no se pisa. Sin la comprobación (pantallas abiertas antes de este cambio) se guarda como siempre.</summary>
+    [Theory]
+    [InlineData("área")]
+    [InlineData("Barthel")]
+    public async Task Lo_guardado_por_otra_persona_mientras_estaba_abierto_no_se_pisa(string part)
+    {
+        var draft = await DraftAsync();
+        var nurse = draft.Nurse;
+        var other = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, BaselinePermissions);
+        var writer = draft.Owner with { AccountId = other.AccountId };
+        DateTimeOffset? SavedAt(BaselineDraftDetail detail) =>
+            part == "área" ? detail.Areas.Single(a => a.AreaCode == BaselineArea.Movilidad).RecordedAt : detail.Barthel.RecordedAt;
+        BaselineContribution? ContributedBy(BaselineDraftDetail detail) =>
+            part == "área" ? detail.Areas.Single(a => a.AreaCode == BaselineArea.Movilidad).ContributedBy : detail.Barthel.ContributedBy;
+        Task SaveAsync(OwnedActiveDraftInput who, bool check, DateTimeOffset? seenAt) => part == "área"
+            ? _repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(who, BaselineArea.Movilidad, BaselineTestData.NineAreas()[0].Answer, null, check, seenAt))
+            : _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(who, OriginalDate, BaselineTestData.FullBarthelItems(), check, seenAt));
+        // Las dos personas abren la misma área (o el Barthel) a la vez.
+        var opened = SavedAt((await _repository.LoadOwnedDraftAsync(draft.Owner))!);
+
+        await SaveAsync(writer, true, opened);
+        var revision = await RevisionAsync(draft);
+        var stale = await Assert.ThrowsAsync<DomainValidationException>(() => SaveAsync(draft.Owner, true, opened));
+        var notSeen = await Assert.ThrowsAsync<DomainValidationException>(() => SaveAsync(draft.Owner, true, null));
+        var afterRejections = (await _repository.LoadOwnedDraftAsync(draft.Owner))!;
+        var revisionAfterRejections = await RevisionAsync(draft);
+        await SaveAsync(draft.Owner, true, SavedAt(afterRejections));
+        var reopened = (await _repository.LoadOwnedDraftAsync(draft.Owner))!;
+        await SaveAsync(writer, false, null);
+
+        Assert.Equal("BASELINE_DRAFT_PART_CHANGED", stale.Code);
+        Assert.Equal("BASELINE_DRAFT_PART_CHANGED", notSeen.Code);
+        Assert.Equal(revision, revisionAfterRejections);
+        Assert.NotNull(ContributedBy(afterRejections));
+        Assert.Null(ContributedBy(reopened));
+        using var check = await TestDatabase.ConnectionFactory.OpenAsync();
+        Assert.Equal(2, await check.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE recurso_id = @Id AND accion_codigo = 'BASELINE_DRAFT_CONTRIBUTE' AND justificacion = @Part",
+            new { Id = draft.Id.Value, Part = part == "área" ? "MOVILIDAD" : "BARTHEL" }));
     }
 
     [Theory]
@@ -178,8 +276,8 @@ public class BorradorBasalProteccionesTests
     private Task<SignBaselineDraftResult> SignAsync(Draft draft, int revision) => _repository.SignDraftAsync(new SignBaselineDraftInput(
         draft.Nurse.AccountId, SystemProfile.Enfermeria, draft.Nurse.CenterId, draft.Nurse.UnitId, draft.Owner.ResidentId, draft.Id, revision, Guid.NewGuid()));
 
-    /// <summary>Otro ámbito, con permiso de basal, para una cuenta que ya existe.</summary>
-    private static async Task GrantAsync(AccountId accountId, SystemProfile profile, CenterId centerId, UnitId unitId)
+    /// <summary>Otro ámbito, con un permiso de basal (por defecto el del primer basal), para una cuenta que ya existe.</summary>
+    private static async Task GrantAsync(AccountId accountId, SystemProfile profile, CenterId centerId, UnitId unitId, string permission = "BASELINE_INITIAL_COMPLETE")
     {
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         await connection.ExecuteAsync("""
@@ -188,8 +286,8 @@ public class BorradorBasalProteccionesTests
             INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
             VALUES (NEWID(), @Scope, @Center, @Unit, SYSUTCDATETIME(), @Account);
             INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
-            VALUES (NEWID(), @Scope, @Center, 'BASELINE_INITIAL_COMPLETE', SYSUTCDATETIME(), @Account);
-            """, new { Scope = Guid.NewGuid(), Account = accountId.Value, Center = centerId.Value, Profile = profile.ToCode(), Unit = unitId.Value });
+            VALUES (NEWID(), @Scope, @Center, @Permission, SYSUTCDATETIME(), @Account);
+            """, new { Scope = Guid.NewGuid(), Account = accountId.Value, Center = centerId.Value, Profile = profile.ToCode(), Unit = unitId.Value, Permission = permission });
     }
 
     private static async Task<int> RevisionAsync(Draft draft)
