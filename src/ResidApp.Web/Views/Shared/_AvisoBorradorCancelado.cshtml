@@ -1,9 +1,18 @@
-@model DateTimeOffset?
-@* Aviso a quien creó un borrador de basal que se canceló porque otra persona trasladó al residente de unidad (solo la fecha, sin el contenido del borrador). *@
-@if (Model is { } cancelledAt)
+@using ResidApp.Application.Ports
+@model DraftCancelledNotice?
+@* Aviso a quien creó un borrador de basal que canceló otra persona: al trasladar al residente de unidad o porque desde su cuenta ya no se podía firmar (0138).
+   Solo la fecha: ni el contenido del borrador, ni quién lo canceló, ni el motivo. *@
+@if (Model is { } notice)
 {
     <div class="alert alert-warning" role="status">
-        Tu borrador de basal de este residente se canceló por un traslado de unidad el @CenterTime.Local(cancelledAt).DateTime.ToString("d").
-        El basal se rehace en la unidad de destino.
+        @if (notice.CreatorAbsent)
+        {
+            @:Tu borrador de basal de este residente lo canceló otra persona el @CenterTime.Local(notice.CancelledAt).DateTime.ToString("d"), porque desde tu cuenta ya no se podía firmar.
+        }
+        else
+        {
+            @:Tu borrador de basal de este residente se canceló por un traslado de unidad el @CenterTime.Local(notice.CancelledAt).DateTime.ToString("d").
+            @:El basal se rehace en la unidad de destino.
+        }
     </div>
 }

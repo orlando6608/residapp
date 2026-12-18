@@ -280,6 +280,25 @@ De `bajas-ingresos-y-basal-cj` (retirado; ver el README de `docs/pendientes-cj`)
   - La familia puede leer durante una semana la última actualización, tras un ingreso o una baja (3.2): si vale también tras un fallecimiento, y si hace falta decirle que se intentó llamar. **Lectura previa de `dpo-residapp` (2026-12-17, borrador, no es un dictamen):** admisible con condiciones. Solo la última actualización ya publicada o aprobada, con autorización vigente en el momento de leer y corte inmediato si se revoca; 7 días desde la baja o la suspensión; lectura registrada; ningún correo nuevo; mencionarlo en la política del portal y en la autorización; y una excepción aparte, sin cambiar `fn_familiares_con_acceso`, porque de ella cuelgan los avisos de citas externas. En un fallecimiento recomienda no mantenerlo sin una decisión expresa (art. 3 LOPDGDD y 18.4 de la Ley 41/2002). Cambia la historia 1 del Portal Familiar («Mientras el residente está suspendido o de baja no lo veo»). El plazo y el caso del fallecimiento los valida el DPO real.
   - Si se guarda el resultado de una indicación anotado desde una lista abierta antes de registrar el fallecimiento (4.1).
 
+### Cancelar un borrador de basal cuando quien lo creó ya no puede firmarlo (D1-P05, 2026-12-18) — hecho
+
+Script `0138`. Lo decidió Orlando el 2026-12-18, tras la lectura de `dpo-residapp` (`docs/privacidad/antes-de-datos-reales.md`, apartado 24). Falta que CJ lo revise: se le pregunta en `confirmaciones-rapidas-cj`, 1.5 (2026-12-18).
+
+1. **Cuándo:** solo si desde la cuenta y el perfil que lo crearon ya no se puede firmar: cuenta desactivada, o sin ese perfil en el centro, sin la unidad del borrador o sin el permiso que toca. Mientras
+   quien lo creó pueda firmarlo, quien aporta no lo cancela («No se puede acceder a esta operación.», como antes).
+2. **Quién:** quien puede aportar, es decir, quien tiene en la unidad del borrador el permiso para crearlo. Vale también la misma cuenta con su otro perfil.
+3. **Qué ve:** «Este borrador lo dejó abierto otra persona y ahora no puede continuarlo desde la aplicación. Si lo cancelas, habrá que crear uno nuevo.» No ve el nombre de quien lo creó ni la causa. Después
+   ve «Cancelar borrador», con el motivo obligatorio (300 caracteres como mucho) y la ayuda «Escribe solo por qué hay que rehacer el borrador. No pongas nombres, ni datos de salud, ni motivos personales
+   o laborales de ninguna persona.».
+4. **Qué queda:** la marca `cancelado_por_creador_ausente` en el borrador, con quién lo canceló y el motivo, y una fila de auditoría `BASELINE_DRAFT_CANCEL_ABSENT` sin el motivo. Sale en la trazabilidad
+   de Dirección Clínica («Borrador de basal de otra persona cancelado»), con quien lo hizo y sin el motivo. Quien lo creó, si sigue entrando, ve en la ficha del residente durante 14 días «Tu borrador de
+   basal de este residente lo canceló otra persona el [fecha], porque desde tu cuenta ya no se podía firmar.», con el mismo aviso que ya había para el traslado.
+5. **La base:** exige la marca, que cancele otra cuenta u otro perfil (de Enfermería o Medicina) y el motivo corto. Que quien lo creó ya no puede firmar lo comprueba la aplicación, dentro de la misma
+   transacción, como el resto de permisos.
+
+Pruebas: `Si_quien_lo_creo_ya_no_puede_firmarlo_lo_cancela_quien_puede_aportar` (las cuatro causas) y `La_cancelacion_por_otra_persona_pide_el_permiso_y_un_motivo_corto` (integración);
+`La_trazabilidad_de_Direccion_ensena_quien_cancelo_un_borrador_del_basal_ajeno` (integración); `BorradorDelBasal_SiQuienLoCreoYaNoPuedeFirmarlo_LoCancelaQuienPuedeAportar_ConLaAppEntera` (funcional).
+
 ### Aportar a un borrador de basal ajeno (2026-12-18) — hecho
 
 CJ, 1.2 A del 2026-12-17 (y 2.1 a 2.3 del 2026-10-06). Sin script SQL. Decisiones de Orlando (2026-12-18):
@@ -298,6 +317,13 @@ la operación.» (era un aviso abierto).
 
 Pruebas: `Con_el_permiso_otra_persona_aporta_…` y `Lo_guardado_por_otra_persona_mientras_estaba_abierto_no_se_pisa` (integración); `BorradorDelBasal_DeOtraPersona_ConElPermiso_SeAporta_…`,
 `BorradorDelBasal_UnAreaGuardadaPorOtraPersona…` y `BorradorDelBasal_CrearloConLaPantallaDeAntes_…` (funcionales).
+
+Revisado después (Orlando, 2026-12-18), y se deja como está:
+
+- Si la cuenta que aportó no tiene nombre, quien creó el borrador ve su identificador de acceso («Cambiada por almendros-medicina (Medicina)…»), como en el resto de la app. Solo pasa con cuentas antiguas o
+  sembradas a mano: la app exige el nombre al crear o renombrar una cuenta de personal.
+- Si alguien guarda un área, vuelve con «Atrás» y la envía otra vez, no se guarda y dice «No se ha guardado: mientras lo tenías abierto, se ha vuelto a guardar…», aunque quien guardó fuera esa misma
+  persona. Le enseña cómo está ahora y puede volver a guardar. El doble clic ya lo frena la app.
 
 ### Motivo y permiso del basal (2026-12-17 y 2026-12-18) — hecho
 

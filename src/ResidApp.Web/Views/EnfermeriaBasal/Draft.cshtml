@@ -1,3 +1,4 @@
+@using ResidApp.Application.Ports
 @using ResidApp.Domain.Baseline
 @using ResidApp.Web.Models
 @model BaselineDraftHubViewModel
@@ -107,7 +108,14 @@ else if (Model.Draft is not null)
             @if (contributing)
             {
                 <p class="mb-2">Ya hay un borrador activo de @SystemProfileDisplay.Label(Model.Draft.CreatedByProfile!.Value) para este residente. Mientras siga abierto no se puede crear otro.</p>
-                <p class="mb-3">Puedes aportar: cambiar sus áreas y su índice de Barthel. Quien lo creó verá tu nombre, tu perfil y la fecha de cada cambio antes de firmarlo. Solo esa persona puede firmarlo o cancelarlo.</p>
+                @if (Model.Draft.CreatorCanSign)
+                {
+                    <p class="mb-3">Puedes aportar: cambiar sus áreas y su índice de Barthel. Quien lo creó verá tu nombre, tu perfil y la fecha de cada cambio antes de firmarlo. Solo esa persona puede firmarlo o cancelarlo.</p>
+                }
+                else
+                {
+                    <p class="mb-3">Este borrador lo dejó abierto otra persona y ahora no puede continuarlo desde la aplicación. Si lo cancelas, habrá que crear uno nuevo.</p>
+                }
             }
             <p class="mb-1">Motivo: <strong>@EnumDisplay.Label(Model.Draft.ReasonCode)</strong></p>
             <p class="mb-1">Fuente de la información: <strong>@EnumDisplay.Label(Model.Draft.CommonInformationSourceCode)@(Model.Draft.CommonInformationSourceOtherText is null ? "" : $" ({Model.Draft.CommonInformationSourceOtherText})")</strong></p>
@@ -165,7 +173,10 @@ else if (Model.Draft is not null)
 
     @if (contributing)
     {
-        <p class="text-muted">Solo quien creó el borrador puede confirmarlo y firmarlo; antes verá lo que has cambiado.</p>
+        if (Model.Draft.CreatorCanSign)
+        {
+            <p class="text-muted">Solo quien creó el borrador puede confirmarlo y firmarlo; antes verá lo que has cambiado.</p>
+        }
     }
     else if (allAreasComplete && barthelComplete)
     {
@@ -178,7 +189,7 @@ else if (Model.Draft is not null)
         <p class="text-muted">Completa las nueve áreas y el índice de Barthel para poder confirmar y firmar.</p>
     }
 
-    @if (!contributing)
+    @if (!contributing || !Model.Draft.CreatorCanSign)
     {
         <div class="card">
             <div class="card-body">
@@ -188,7 +199,17 @@ else if (Model.Draft is not null)
                     <input type="hidden" asp-for="@cancelForm.ResidenteId" />
                     <div class="mb-3">
                         <label asp-for="@cancelForm.Motivo" class="form-label"></label>
-                        <textarea asp-for="@cancelForm.Motivo" class="form-control" rows="2"></textarea>
+                        @if (contributing)
+                        {
+                            @* El motivo lo escribe otra persona: corto y sin contar por qué no está quien lo creó (dpo-residapp, 2026-12-18). *@
+                            <textarea asp-for="@cancelForm.Motivo" class="form-control" rows="2" maxlength="@CancelBaselineDraftInput.AbsentCreatorReasonMaxLength"
+                                      aria-describedby="motivo-cancelacion-ayuda"></textarea>
+                            <div id="motivo-cancelacion-ayuda" class="form-text">Escribe solo por qué hay que rehacer el borrador. No pongas nombres, ni datos de salud, ni motivos personales o laborales de ninguna persona. Como mucho @CancelBaselineDraftInput.AbsentCreatorReasonMaxLength caracteres.</div>
+                        }
+                        else
+                        {
+                            <textarea asp-for="@cancelForm.Motivo" class="form-control" rows="2"></textarea>
+                        }
                     </div>
                     <button type="submit" class="btn btn-outline-danger">Cancelar borrador</button>
                 </form>

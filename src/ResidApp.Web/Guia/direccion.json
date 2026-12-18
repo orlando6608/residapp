@@ -333,7 +333,8 @@
         { "texto": "Pulsa **Consultar**. En los informes de derivación firmados, **Abrir PDF** abre cada uno (cada PDF que abres queda registrado aparte).", "botones": ["Consultar", "Abrir PDF"] }
       ],
       "despues": [
-        { "para": "Dirección / Coordinación Clínica", "texto": "La declaración vale **una hora** para todas las pantallas clínicas de ese residente y termina antes si cambias de residente, de perfil o de ámbito, o cierras sesión. Mientras vale, la pantalla te lo dice y no vuelve a pedirte la finalidad. Todo es de solo lectura." }
+        { "para": "Dirección / Coordinación Clínica", "texto": "La declaración vale **una hora** para todas las pantallas clínicas de ese residente y termina antes si cambias de residente, de perfil o de ámbito, o cierras sesión. Mientras vale, la pantalla te lo dice y no vuelve a pedirte la finalidad. Todo es de solo lectura." },
+        { "para": "Dirección / Coordinación Clínica", "texto": "En la trazabilidad clínica, «Borrador de basal de otra persona cancelado» quiere decir que alguien canceló un borrador de basal que otra persona había dejado abierto y ya no podía firmar. Sale quién lo hizo (persona, perfil, unidad y hora), no el motivo." }
       ],
       "dudas": [
         { "p": "«Elige la finalidad del acceso.» / «Escribe una justificación breve del acceso.»", "r": "Falta la finalidad o la justificación: son obligatorias (salvo que ya hayas declarado la finalidad para ese residente en la última hora)." },

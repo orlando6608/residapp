@@ -123,7 +123,7 @@ public sealed record PendingChangeListViewModel(
 public sealed record EnfermeriaResidentDetailViewModel(
     ScopeResidentSummary Resident, CurrentBaselineSummary? Baseline, bool? CanManageBaseline = false,
     IReadOnlyList<OpenEventSummary>? OpenEvents = null, ResidentEmergencyContacts? EmergencyContacts = null, ResidentPhotoEditorState? Photo = null,
-    HealthBackgroundView? HealthBackground = null, bool? CanTransfer = false, DateTimeOffset? DraftCancelledByTransferAt = null,
+    HealthBackgroundView? HealthBackground = null, bool? CanTransfer = false, DraftCancelledNotice? DraftCancelled = null,
     bool BaselineUnread = false, bool DraftNoticeUnread = false);
 
 /// <summary>ENF-01: contadores de las bandejas ya construidas (ordinarios, prioritarios y seguimientos,

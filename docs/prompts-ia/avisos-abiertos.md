@@ -79,10 +79,15 @@ usuario cuando encajen:
   sale de la lista de Medicina sin esa frase. Y las sin cumplir siguen con la marca «Vencida» dentro del episodio. Se deja así salvo que CJ diga otra cosa.
 - **Borrador del basal sin el permiso que toca (2026-12-18, por lectura):** sin el permiso que toca, con un borrador propio ya empezado, la pantalla dice «Para crear (o
   reevaluar) el basal hace falta el permiso…» aunque el borrador siga abierto y bloquee a los demás (`qa-revisor-residapp`; coherente con lo decidido). Lo demás de «Motivo y permiso del basal» está hecho
-  (`pendientes-enfermeria.md`). Lo de crear el borrador con la pantalla abierta de antes se corrigió con «Aportar a un borrador ajeno» (2026-12-18).
+  (`pendientes-enfermeria.md`). Lo de crear el borrador con la pantalla abierta de antes se corrigió con «Aportar a un borrador ajeno» (2026-12-18). Desde el script `0138` (D1-P05),
+  quien puede aportar puede cancelar ese borrador, porque desde esa cuenta ya no se puede firmar.
 - **Aportaciones al borrador del basal fuera de la trazabilidad de Dirección (2026-12-18):** quedan en la auditoría (`BASELINE_DRAFT_CONTRIBUTE`, sin contenido), no en la trazabilidad clínica que ve Dirección,
   porque esta enseña nombres y el nombre de quien aporta solo debe verlo quien creó el borrador (`dpo-residapp`). El plazo de conservación de esas filas está sin decidir
   (`docs/privacidad/antes-de-datos-reales.md`, apartado 23).
+- **Cancelar un borrador del basal sin quien lo creó, lo que queda (2026-12-18, `qa-revisor-residapp`, por lectura; menor):** no hay prueba de que con el residente suspendido tampoco se cancele
+  por este camino (usa el mismo cerrojo que la cancelación propia, que sí la tiene), ni del borde de los 14 días del aviso de esta cancelación (usa la misma consulta que el del traslado). Un motivo de
+  más de 1000 caracteres dice «Indica un motivo para cancelar el borrador.» en lugar del límite (también al cancelar el propio; en el borrador ajeno el navegador no deja pasar de 300). Las historias de
+  usuario de Enfermería no tienen criterio de aceptación para cancelar un borrador, ni el propio ni el ajeno: la regla vive en el flujo clínico y en `pendientes-enfermeria.md`.
 - **Prueba intermitente de ubicación pendiente (2026-12-10):** `TipoServicioCentroTests.Un_residente_sin_habitacion_solo_tiene_la_ubicacion_pendiente_en_una_residencia` falló una vez con un interbloqueo (error 1205) en la suite completa con base recién creada; la clase entera pasa al repetirla (52 de 52). No se examinó la causa.
 - **Prueba intermitente de Plataforma (2026-12-10):** `ResidentsFlowTests.PlataformaEInvitacionIlegibles_VencimientosCentroYAcceso_NoDesaparecen_…` falló una vez en la suite completa en local (base temporal con muchos centros, los tres proyectos a la vez); pasó dos veces sola y en las funcionales completas. Otra pasada de las funcionales falló en otra comprobación de Plataforma (no apareció «Nuevo centro») y la siguiente pasó entera. La base acumulaba 27 834 centros: causa probable, sin examinar.
 - **Pruebas que faltan del script `0126` (2026-12-04, `qa-revisor-residapp`, por lectura; lo grave ya está cubierto):** `fijar_horario_inicial_centro` (`TipoServicioCentroTests.El_procedimiento_del_horario_inicial_solo_lo_ejecuta_Plataforma_…`, anterior al `0126`,

@@ -446,23 +446,26 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
     public async Task<DraftCancelledNotice?> FindDraftCancelledByTransferAsync(DraftCancelledNoticeInput input, CancellationToken ct = default)
     {
         using var connection = await connections.OpenAsync(ct);
-        // Solo los borradores que creó esta cuenta y que canceló otra persona al trasladar al residente: quien traslada ya ve el aviso en el momento.
+        // Solo los borradores que creó esta cuenta y que canceló otra persona al trasladar al residente o porque desde esta cuenta ya no se podía firmar (0138):
+        // quien cancela ya ve el aviso en el momento.
         // Since va como datetime2: con el tipo datetime por defecto de Dapper se redondea a 3,3 ms y el borde exacto del plazo fallaría.
         var noticeParameters = new DynamicParameters();
         noticeParameters.Add("ResidentId", input.ResidentId.Value);
         noticeParameters.Add("CenterId", input.CenterId.Value);
         noticeParameters.Add("AccountId", input.AccountId.Value);
         noticeParameters.Add("Since", input.Since.UtcDateTime, DbType.DateTime2);
-        var cancelledAt = await connection.QuerySingleOrDefaultAsync<DateTime?>(new CommandDefinition("""
-            SELECT TOP (1) cancelado_en
+        var cancelled = await connection.QuerySingleOrDefaultAsync<CancelledNoticeRow>(new CommandDefinition("""
+            SELECT TOP (1) cancelado_en AS CancelledAt, cancelado_por_creador_ausente AS CreatorAbsent
               FROM dbo.basales_borrador
              WHERE residente_id = @ResidentId AND centro_id = @CenterId AND creado_por_cuenta_id = @AccountId
-               AND estado = 'CANCELLED' AND cancelado_por_traslado_id IS NOT NULL AND cancelado_por_cuenta_id <> creado_por_cuenta_id
-               AND cancelado_en >= @Since
+               AND estado = 'CANCELLED' AND (cancelado_por_traslado_id IS NOT NULL OR cancelado_por_creador_ausente = 1)
+               AND cancelado_por_cuenta_id <> creado_por_cuenta_id AND cancelado_en >= @Since
              ORDER BY cancelado_en DESC
             """, noticeParameters,
             cancellationToken: ct));
-        return cancelledAt is { } at ? new DraftCancelledNotice(new DateTimeOffset(DateTime.SpecifyKind(at, DateTimeKind.Utc))) : null;
+        return cancelled is null
+            ? null
+            : new DraftCancelledNotice(new DateTimeOffset(DateTime.SpecifyKind(cancelled.CancelledAt, DateTimeKind.Utc)), cancelled.CreatorAbsent);
     }
 
     public async Task<CurrentBaselineSummary?> ReadCurrentSummaryAsync(
@@ -828,7 +831,7 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                 IsCopied: barthelCopied,
                 RecordedBy: barthel is null ? null : Authorship(barthel.RecordedByProfile, barthel.RecordedAt),
                 ContributedBy: barthel is null ? null : Contribution(barthel.RecordedByAccountId, barthel.RecordedByProfile, barthel.RecordedAt, barthelCopied == true)),
-            isOwn, EnumCode.ParseCode<SystemProfile>(draft.CreatedByProfile));
+            isOwn, EnumCode.ParseCode<SystemProfile>(draft.CreatedByProfile), draft.CreatorCanSign);
     }
 
     private static bool IsOwn(OwnedDraftRow draft, OwnedActiveDraftInput input) =>
@@ -1031,8 +1034,10 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
         }
     }
 
-    /// <summary>ENF-20 "cancelar el borrador propio con motivo": mantiene revision_borrador sin cambios
-    /// (TR_bd_transition_guard lo exige así fuera de una transición ACTIVE-a-ACTIVE).</summary>
+    /// <summary>ENF-20 "cancelar el borrador propio con motivo" y, desde el 0138 (D1-P05; Orlando, 2026-12-18), el de otra persona cuando desde la cuenta y el
+    /// perfil que lo crearon ya no se puede firmar: con el permiso que haría falta para crearlo en su unidad (el mismo que para aportar), un motivo corto y una fila
+    /// de auditoría sin el motivo, que sale en la trazabilidad de Dirección Clínica. Mantiene revision_borrador sin cambios (TR_bd_transition_guard lo exige así
+    /// fuera de una transición ACTIVE-a-ACTIVE).</summary>
     public async Task CancelDraftAsync(CancelBaselineDraftInput input, CancellationToken ct = default)
     {
         using var connection = await connections.OpenAsync(ct);
@@ -1042,23 +1047,46 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
             await ResidentRegistrationLock.AcquireStillAdmittedAsync(
                 connection, transaction, input.Owner.ResidentId.Value, input.Owner.CenterId.Value, ct);
 
-            var draft = await LoadOwnedDraftRowAsync(connection, transaction, input.Owner, ownOnly: true, ct)
+            var draft = await LoadOwnedDraftRowAsync(connection, transaction, input.Owner, ownOnly: false, ct)
                 ?? throw new DomainValidationException("BASELINE_DRAFT_NOT_AUTHORIZED");
+            // Quien aporta, mientras quien lo creó aún puede firmarlo, no cancela: lo mismo que sin permiso.
+            var creatorAbsent = !IsOwn(draft, input.Owner);
+            if (creatorAbsent && draft.CreatorCanSign)
+            {
+                throw new DomainValidationException("BASELINE_DRAFT_NOT_AUTHORIZED");
+            }
+            // El navegador cuenta cada salto de línea como un carácter (maxlength) y lo envía como dos: aquí también cuenta uno, y así se guarda.
+            var reason = creatorAbsent ? input.Reason.ReplaceLineEndings("\n") : input.Reason;
+            if (creatorAbsent && reason.Length > CancelBaselineDraftInput.AbsentCreatorReasonMaxLength)
+            {
+                throw new DomainValidationException("BASELINE_DRAFT_CANCELLATION_REASON_TOO_LONG");
+            }
             var occurredAt = DateTimeOffset.UtcNow;
 
             var updatedRows = await connection.ExecuteAsync(new CommandDefinition("""
                 UPDATE dbo.basales_borrador
                    SET estado = 'CANCELLED', cancelado_en = @OccurredAt, cancelado_por_cuenta_id = @AccountId,
-                       cancelado_por_perfil = @ActiveProfile, motivo_cancelacion = @Reason
+                       cancelado_por_perfil = @ActiveProfile, motivo_cancelacion = @Reason, cancelado_por_creador_ausente = @CreatorAbsent
                  WHERE id = @DraftId AND estado = 'ACTIVE'
                 """, new
             {
                 DraftId = draft.Id, OccurredAt = occurredAt, AccountId = input.Owner.AccountId.Value,
-                ActiveProfile = input.Owner.ActiveProfile.ToCode(), input.Reason,
+                ActiveProfile = input.Owner.ActiveProfile.ToCode(), Reason = reason, CreatorAbsent = creatorAbsent,
             }, transaction, cancellationToken: ct));
             if (updatedRows != 1)
             {
                 throw new DomainValidationException("BASELINE_DRAFT_NOT_AUTHORIZED");
+            }
+            if (creatorAbsent)
+            {
+                await connection.ExecuteAsync(new CommandDefinition("""
+                    INSERT INTO dbo.eventos_auditoria (id, cuenta_id, perfil_activo, centro_id, unidad_id, residente_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en)
+                    VALUES (@Id, @AccountId, @ActiveProfile, @CenterId, @UnitId, @ResidentId, 'BASELINE_DRAFT', @DraftId, 'BASELINE_DRAFT_CANCEL_ABSENT', @OccurredAt)
+                    """, new
+                {
+                    Id = Guid.NewGuid(), AccountId = input.Owner.AccountId.Value, ActiveProfile = input.Owner.ActiveProfile.ToCode(),
+                    CenterId = input.Owner.CenterId.Value, draft.UnitId, ResidentId = input.Owner.ResidentId.Value, DraftId = draft.Id, OccurredAt = occurredAt,
+                }, transaction, cancellationToken: ct));
             }
 
             transaction.Commit();
@@ -1072,7 +1100,8 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
 
     /// <summary>El mismo permiso vigente que LoadAuthorizedDraftAsync exige para firmar, pero sin requerir completitud ni una revisión esperada concreta. Con ownOnly,
     /// "el borrador activo que esta cuenta, con este perfil, creó para este residente" (cancelar); sin él, también el de otra persona, para aportar (CJ, 2026-12-17,
-    /// 1.2): con el permiso que haría falta para crear ese borrador, en su unidad (Orlando, 2026-12-18).</summary>
+    /// 1.2): con el permiso que haría falta para crear ese borrador, en su unidad (Orlando, 2026-12-18). CreatorCanSign: si desde la cuenta y el perfil que lo crearon
+    /// aún se podría firmar (cuenta activa, con ese perfil, la unidad y el permiso vigentes); si no, quien puede aportar puede cancelarlo (D1-P05; 0138).</summary>
     private static async Task<OwnedDraftRow?> LoadOwnedDraftRowAsync(
         IDbConnection connection, IDbTransaction? transaction, OwnedActiveDraftInput input, bool ownOnly, CancellationToken ct) =>
         await connection.QuerySingleOrDefaultAsync<OwnedDraftRow>(new CommandDefinition($"""
@@ -1080,7 +1109,16 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                    d.fuente_informacion_comun_codigo AS CommonInformationSourceCode,
                    d.fuente_informacion_comun_otro_texto AS CommonInformationSourceOtherText,
                    d.fecha_informacion_comun AS CommonInformationDate, d.creado_en AS CreatedAt,
-                   d.creado_por_cuenta_id AS CreatedByAccountId, d.creado_por_perfil AS CreatedByProfile, d.creado_en_unidad_id AS UnitId
+                   d.creado_por_cuenta_id AS CreatedByAccountId, d.creado_por_perfil AS CreatedByProfile, d.creado_en_unidad_id AS UnitId,
+                   CAST(CASE WHEN EXISTS (
+                     SELECT 1 FROM dbo.cuentas creator
+                     JOIN dbo.ambitos_perfil cps ON cps.cuenta_id = creator.id AND cps.centro_id = d.centro_id
+                          AND cps.perfil_codigo = d.creado_por_perfil AND cps.estado = 'ACTIVE'
+                     JOIN dbo.ambitos_perfil_unidad cpus ON cpus.ambito_perfil_id = cps.id AND cpus.centro_id = cps.centro_id
+                          AND cpus.unidad_id = d.creado_en_unidad_id AND cpus.revocado_en IS NULL
+                     JOIN dbo.permisos_perfil cpp ON cpp.ambito_perfil_id = cps.id AND cpp.centro_id = cps.centro_id AND cpp.revocado_en IS NULL
+                          AND cpp.permiso_codigo = CASE WHEN d.motivo_codigo = 'ALTA' THEN 'BASELINE_INITIAL_COMPLETE' ELSE 'BASELINE_REEVALUATE' END
+                    WHERE creator.id = d.creado_por_cuenta_id AND creator.estado = 'ACTIVE') THEN 1 ELSE 0 END AS BIT) AS CreatorCanSign
               FROM dbo.basales_borrador d
              WHERE d.residente_id = @ResidentId AND d.centro_id = @CenterId AND d.estado = 'ACTIVE'
                {(ownOnly ? "AND d.creado_por_cuenta_id = @AccountId AND d.creado_por_perfil = @ActiveProfile" : "")}
@@ -1133,7 +1171,9 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
     private sealed record OwnedDraftRow(
         Guid Id, int DraftRevision, string? ReasonCode, string? CommonInformationSourceCode,
         string? CommonInformationSourceOtherText, DateTime? CommonInformationDate, DateTime CreatedAt,
-        Guid CreatedByAccountId, string CreatedByProfile, Guid UnitId);
+        Guid CreatedByAccountId, string CreatedByProfile, Guid UnitId, bool CreatorCanSign);
+
+    private sealed record CancelledNoticeRow(DateTime CancelledAt, bool CreatorAbsent);
 
     private sealed record ExistingBarthelRow(Guid Id, DateTime RecordedAt);
 
