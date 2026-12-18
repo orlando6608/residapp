@@ -425,13 +425,167 @@ public class BorradorBasalProteccionesTests
             await DatabaseRejectsAsync(other.AccountId.Value, "MEDICINA", true, new string('a', 301)),
         };
         var stillActive = await connection.ExecuteScalarAsync<string>("SELECT estado FROM dbo.basales_borrador WHERE id = @Id", new { Id = draft.Id.Value });
-        await _repository.CancelDraftAsync(new CancelBaselineDraftInput(canceller, new string('a', 300)));
+        var auditedBefore = await AbsentCancellationsAsync(draft);
+        // 299 caracteres y un salto de línea, que el navegador envía como dos: cuenta como uno, como en el formulario.
+        await _repository.CancelDraftAsync(new CancelBaselineDraftInput(canceller, new string('a', 150) + "\r\n" + new string('a', 149)));
 
         Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", notAllowed.Code);
         Assert.Equal("BASELINE_DRAFT_CANCELLATION_REASON_TOO_LONG", tooLong.Code);
         Assert.Equal(new int?[] { 547, 547, 547 }, rejected);
         Assert.Equal("ACTIVE", stillActive);
-        Assert.Equal("CANCELLED", await connection.ExecuteScalarAsync<string>("SELECT estado FROM dbo.basales_borrador WHERE id = @Id", new { Id = draft.Id.Value }));
+        Assert.Equal(0, auditedBefore);
+        Assert.Equal(("CANCELLED", 300), await connection.QuerySingleAsync<(string, int)>(
+            "SELECT estado, LEN(motivo_cancelacion) FROM dbo.basales_borrador WHERE id = @Id", new { Id = draft.Id.Value }));
+        Assert.Equal(1, await AbsentCancellationsAsync(draft));
+    }
+
+    /// <summary>En un borrador de reevaluación cuenta el permiso de reevaluar, para quien lo creó y para quien cancela: con solo el del primer basal, quien lo creó
+    /// ya no puede firmarlo, y quien solo tiene ese no lo cancela.</summary>
+    [Fact]
+    public async Task En_una_reevaluacion_cuenta_el_permiso_de_reevaluar_al_cancelar_sin_quien_lo_creo()
+    {
+        var first = await DraftAsync();
+        await SignAsync(first, await RevisionAsync(first));
+        var nurse = first.Nurse;
+        var reevaluation = await _repository.CreateDraftAsync(new CreateBaselineDraftInput(nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId,
+            first.Owner.ResidentId, BaselineReason.RevisionProgramada, InformationSourceCode.ValoracionDirecta, null, new DateOnly(2026, 10, 1), Guid.NewGuid()));
+        var onlyInitial = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, nurse.CenterId, nurse.UnitId, ["BASELINE_INITIAL_COMPLETE"]);
+        var reevaluator = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, nurse.CenterId, nurse.UnitId, ["BASELINE_REEVALUATE"]);
+        Task CancelAsync(SeededProfile who) => _repository.CancelDraftAsync(new CancelBaselineDraftInput(
+            first.Owner with { AccountId = who.AccountId, ActiveProfile = SystemProfile.Medicina }, "Hay que rehacerlo"));
+
+        var whileCreatorCanSign = await Assert.ThrowsAsync<DomainValidationException>(() => CancelAsync(reevaluator));
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        await connection.ExecuteAsync("""
+            UPDATE dbo.permisos_perfil SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @By
+             WHERE ambito_perfil_id = @Scope AND permiso_codigo = 'BASELINE_REEVALUATE'
+            """, new { Scope = nurse.ProfileScopeId, By = reevaluator.AccountId.Value });
+        var withInitialOnly = await Assert.ThrowsAsync<DomainValidationException>(() => CancelAsync(onlyInitial));
+        await CancelAsync(reevaluator);
+
+        Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", whileCreatorCanSign.Code);
+        Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", withInitialOnly.Code);
+        Assert.Equal((true, reevaluator.AccountId.Value), await connection.QuerySingleAsync<(bool, Guid)>(
+            "SELECT cancelado_por_creador_ausente, cancelado_por_cuenta_id FROM dbo.basales_borrador WHERE id = @Id", new { Id = reevaluation.DraftId.Value }));
+    }
+
+    /// <summary>La misma cuenta, con su otro perfil, cancela el borrador que creó con el perfil que ya no tiene. Lo ha hecho la misma persona: no le sale el aviso.</summary>
+    [Fact]
+    public async Task Si_quien_lo_creo_pierde_el_perfil_lo_cancela_la_misma_cuenta_con_su_otro_perfil()
+    {
+        var draft = await DraftAsync();
+        var nurse = draft.Nurse;
+        await GrantAsync(nurse.AccountId, SystemProfile.Medicina, nurse.CenterId, nurse.UnitId);
+        await TakeAwayFromCreatorAsync(nurse, "sin el perfil", nurse.AccountId);
+
+        await _repository.CancelDraftAsync(new CancelBaselineDraftInput(draft.Owner with { ActiveProfile = SystemProfile.Medicina }, "Hay que rehacerlo"));
+
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        Assert.Equal((true, nurse.AccountId.Value, "MEDICINA"), await connection.QuerySingleAsync<(bool, Guid, string)>(
+            "SELECT cancelado_por_creador_ausente, cancelado_por_cuenta_id, cancelado_por_perfil FROM dbo.basales_borrador WHERE id = @Id", new { Id = draft.Id.Value }));
+        Assert.Equal(1, await AbsentCancellationsAsync(draft));
+        Assert.Null(await _repository.FindDraftCancelledByTransferAsync(
+            new DraftCancelledNoticeInput(nurse.AccountId, nurse.CenterId, draft.Owner.ResidentId, DateTimeOffset.UtcNow.AddDays(-1))));
+    }
+
+    /// <summary>Si quien lo creó recupera lo que le faltaba (la cuenta, el perfil, la unidad o el permiso, concedidos de nuevo), vuelve a ser el único que lo cancela.</summary>
+    [Theory]
+    [InlineData("cuenta desactivada")]
+    [InlineData("sin el perfil")]
+    [InlineData("sin la unidad")]
+    [InlineData("sin el permiso")]
+    public async Task Si_quien_lo_creo_lo_recupera_ya_no_lo_cancela_otra_persona(string cause)
+    {
+        var draft = await DraftAsync();
+        var nurse = draft.Nurse;
+        var other = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, nurse.CenterId, nurse.UnitId, ["BASELINE_INITIAL_COMPLETE"]);
+        var canceller = draft.Owner with { AccountId = other.AccountId, ActiveProfile = SystemProfile.Medicina };
+        await TakeAwayFromCreatorAsync(nurse, cause, other.AccountId);
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await connection.ExecuteAsync(cause switch
+            {
+                "cuenta desactivada" => "UPDATE dbo.cuentas SET estado = 'ACTIVE' WHERE id = @Account",
+                "sin el perfil" => "SELECT 1",
+                "sin la unidad" => """
+                    INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                    VALUES (NEWID(), @Scope, @Center, @Unit, SYSUTCDATETIME(), @By)
+                    """,
+                _ => """
+                    INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+                    VALUES (NEWID(), @Scope, @Center, 'BASELINE_INITIAL_COMPLETE', SYSUTCDATETIME(), @By)
+                    """,
+            }, new { Account = nurse.AccountId.Value, Scope = nurse.ProfileScopeId, Center = nurse.CenterId.Value, Unit = nurse.UnitId.Value, By = other.AccountId.Value });
+        }
+        if (cause == "sin el perfil")
+        {
+            await GrantAsync(nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId);
+        }
+
+        var seen = (await _repository.LoadOwnedDraftAsync(canceller))!;
+        var rejected = await Assert.ThrowsAsync<DomainValidationException>(() =>
+            _repository.CancelDraftAsync(new CancelBaselineDraftInput(canceller, "Hay que rehacerlo")));
+
+        Assert.True(seen.CreatorCanSign);
+        Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", rejected.Code);
+        Assert.Equal(0, await AbsentCancellationsAsync(draft));
+    }
+
+    /// <summary>Quien lo creó, al cancelar su propio borrador, no lo marca como cancelado por otra persona: ni marca, ni esa fila de auditoría, ni aviso.</summary>
+    [Fact]
+    public async Task La_cancelacion_propia_no_deja_marca_ni_auditoria_de_otra_persona()
+    {
+        var draft = await DraftAsync();
+
+        await _repository.CancelDraftAsync(new CancelBaselineDraftInput(draft.Owner, "Se repite"));
+
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        Assert.Equal(("CANCELLED", false), await connection.QuerySingleAsync<(string, bool)>(
+            "SELECT estado, cancelado_por_creador_ausente FROM dbo.basales_borrador WHERE id = @Id", new { Id = draft.Id.Value }));
+        Assert.Equal(0, await AbsentCancellationsAsync(draft));
+        Assert.Null(await _repository.FindDraftCancelledByTransferAsync(
+            new DraftCancelledNoticeInput(draft.Nurse.AccountId, draft.Nurse.CenterId, draft.Owner.ResidentId, DateTimeOffset.UtcNow.AddDays(-1))));
+    }
+
+    /// <summary>Dos personas cancelan a la vez un borrador cuyo creador ya no puede firmarlo: van una detrás de otra, la segunda se rechaza y solo queda la primera.</summary>
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Dos_personas_cancelan_a_la_vez_un_borrador_sin_quien_lo_creo_y_solo_cuenta_una()
+    {
+        var draft = await DraftAsync();
+        var nurse = draft.Nurse;
+        var doctor = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, nurse.CenterId, nurse.UnitId, ["BASELINE_INITIAL_COMPLETE"]);
+        var otherNurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, ["BASELINE_INITIAL_COMPLETE"]);
+        await TakeAwayFromCreatorAsync(nurse, "sin el permiso", doctor.AccountId);
+        Task CancelAsync(SeededProfile who, SystemProfile profile) =>
+            _repository.CancelDraftAsync(new CancelBaselineDraftInput(draft.Owner with { AccountId = who.AccountId, ActiveProfile = profile }, "Hay que rehacerlo"));
+
+        // Las dos hacen cola en la ficha del residente, que retiene esta transacción, y se sueltan cuando ya están esperando en este orden.
+        using var holder = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var holding = holder.BeginTransaction();
+        await holder.ExecuteScalarAsync<Guid>(
+            "SELECT id FROM dbo.residentes WITH (UPDLOCK, ROWLOCK) WHERE id = @Id", new { Id = draft.Owner.ResidentId.Value }, holding);
+        var firstTask = Task.Run(() => CancelAsync(doctor, SystemProfile.Medicina));
+        await WaitForQueueAsync(holder, holding, 1);
+        var secondTask = Task.Run(() => CancelAsync(otherNurse, SystemProfile.Enfermeria));
+        await WaitForQueueAsync(holder, holding, 2);
+        holding.Commit();
+
+        await firstTask.WaitAsync(TimeSpan.FromSeconds(30));
+        var error = await Record.ExceptionAsync(() => secondTask.WaitAsync(TimeSpan.FromSeconds(30)));
+
+        Assert.Equal("BASELINE_DRAFT_NOT_AUTHORIZED", Assert.IsType<DomainValidationException>(error).Code);
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        Assert.Equal(doctor.AccountId.Value, await connection.ExecuteScalarAsync<Guid>(
+            "SELECT cancelado_por_cuenta_id FROM dbo.basales_borrador WHERE id = @Id", new { Id = draft.Id.Value }));
+        Assert.Equal(1, await AbsentCancellationsAsync(draft));
+    }
+
+    private static async Task<int> AbsentCancellationsAsync(Draft draft)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        return await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE recurso_id = @Id AND accion_codigo = 'BASELINE_DRAFT_CANCEL_ABSENT'", new { Id = draft.Id.Value });
     }
 
     /// <summary>Quita a quien creó el borrador lo que le hace falta para firmarlo.</summary>

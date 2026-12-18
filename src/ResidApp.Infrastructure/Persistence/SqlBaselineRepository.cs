@@ -1055,7 +1055,9 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
             {
                 throw new DomainValidationException("BASELINE_DRAFT_NOT_AUTHORIZED");
             }
-            if (creatorAbsent && input.Reason.Length > CancelBaselineDraftInput.AbsentCreatorReasonMaxLength)
+            // El navegador cuenta cada salto de línea como un carácter (maxlength) y lo envía como dos: aquí también cuenta uno, y así se guarda.
+            var reason = creatorAbsent ? input.Reason.ReplaceLineEndings("\n") : input.Reason;
+            if (creatorAbsent && reason.Length > CancelBaselineDraftInput.AbsentCreatorReasonMaxLength)
             {
                 throw new DomainValidationException("BASELINE_DRAFT_CANCELLATION_REASON_TOO_LONG");
             }
@@ -1069,7 +1071,7 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
                 """, new
             {
                 DraftId = draft.Id, OccurredAt = occurredAt, AccountId = input.Owner.AccountId.Value,
-                ActiveProfile = input.Owner.ActiveProfile.ToCode(), input.Reason, CreatorAbsent = creatorAbsent,
+                ActiveProfile = input.Owner.ActiveProfile.ToCode(), Reason = reason, CreatorAbsent = creatorAbsent,
             }, transaction, cancellationToken: ct));
             if (updatedRows != 1)
             {

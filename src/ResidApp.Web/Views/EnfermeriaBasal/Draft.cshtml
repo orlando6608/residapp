@@ -173,7 +173,10 @@ else if (Model.Draft is not null)
 
     @if (contributing)
     {
-        <p class="text-muted">Solo quien creó el borrador puede confirmarlo y firmarlo; antes verá lo que has cambiado.</p>
+        if (Model.Draft.CreatorCanSign)
+        {
+            <p class="text-muted">Solo quien creó el borrador puede confirmarlo y firmarlo; antes verá lo que has cambiado.</p>
+        }
     }
     else if (allAreasComplete && barthelComplete)
     {
