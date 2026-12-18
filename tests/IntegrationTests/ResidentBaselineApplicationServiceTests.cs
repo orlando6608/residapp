@@ -159,6 +159,40 @@ public class ResidentBaselineApplicationServiceTests
         Assert.Equal(ApplicationFailureCode.AccessDenied, result.Error!.Code);
     }
 
+    /// <summary>Auxiliar no puede tener permisos de basal (la base no deja concedérselos), así que tampoco abre ni cambia el borrador que otra persona tiene
+    /// abierto en su unidad.</summary>
+    [Fact]
+    public async Task Auxiliar_NoAbreNiAportaAlBorradorDeOtraPersona()
+    {
+        var (nurse, resident) = await SeedResidentWithEnfermeriaAsync([ResidentBaselinePermission.BaselineInitialComplete.ToCode()]);
+        Assert.True((await BuildService(nurse.ExternalSubject).CreateBaselineDraftAsync(DraftCommand(nurse, resident.ResidentId, BaselineReason.Alta))).Ok);
+        var auxiliar = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Auxiliar, nurse.CenterId, nurse.UnitId);
+        var service = BuildService(auxiliar.ExternalSubject);
+        var (area, answer) = BaselineTestData.NineAreas()[0];
+
+        var granted = await Record.ExceptionAsync(async () =>
+        {
+            using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+                VALUES (NEWID(), @Scope, @Center, 'BASELINE_INITIAL_COMPLETE', SYSUTCDATETIME(), @Account)
+                """, new { Scope = auxiliar.ProfileScopeId, Center = auxiliar.CenterId.Value, Account = auxiliar.AccountId.Value });
+        });
+        var load = await service.LoadBaselineDraftAsync(new LoadBaselineDraftCommand(auxiliar.ProfileScopeId, auxiliar.CenterId, resident.ResidentId));
+        var saveArea = await service.SaveBaselineDraftAreaAsync(new SaveBaselineDraftAreaCommand(
+            auxiliar.ProfileScopeId, auxiliar.CenterId, resident.ResidentId, area, answer, null));
+        var saveBarthel = await service.SaveBaselineDraftBarthelAsync(new SaveBaselineDraftBarthelCommand(
+            auxiliar.ProfileScopeId, auxiliar.CenterId, resident.ResidentId, new DateOnly(2026, 9, 14), BaselineTestData.FullBarthelItems()));
+
+        Assert.Contains("PROFILE_PERMISSION_NOT_ALLOWED", granted?.Message);
+        Assert.Equal(ApplicationFailureCode.AccessDenied, load.Error?.Code);
+        Assert.Equal(ApplicationFailureCode.AccessDenied, saveArea.Error?.Code);
+        Assert.Equal(ApplicationFailureCode.AccessDenied, saveBarthel.Error?.Code);
+        var own = await BuildService(nurse.ExternalSubject).LoadBaselineDraftAsync(new LoadBaselineDraftCommand(nurse.ProfileScopeId, nurse.CenterId, resident.ResidentId));
+        Assert.Empty(own.Value!.Areas);
+        Assert.Null(own.Value.Barthel.TotalScore);
+    }
+
     /// <summary>Historia 8 de Medicina (MED-21): con permiso de basal, Medicina crea, completa y firma el basal con
     /// el mismo módulo que Enfermería, y la versión queda firmada por Medicina.</summary>
     [Fact]

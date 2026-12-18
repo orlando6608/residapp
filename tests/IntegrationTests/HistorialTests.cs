@@ -495,6 +495,37 @@ public class HistorialTests
         Assert.Equal(3, await AuditedAsync("REFERRAL_REPORT"));
     }
 
+    /// <summary>Aportar al borrador del basal deja su fila en la auditoría, pero no sale en la trazabilidad de Dirección, que enseña nombres: el de quien aporta
+    /// solo lo ve quien creó el borrador, y antes de firmar (`dpo-residapp`, 2026-12-18; ver `avisos-abiertos.md`).</summary>
+    [Fact]
+    public async Task La_trazabilidad_de_Direccion_no_ensena_las_aportaciones_al_borrador_del_basal()
+    {
+        var (enfermera, _, residentId) = await SeedResidentAsync();
+        var medica = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, enfermera.CenterId, enfermera.UnitId, ["BASELINE_INITIAL_COMPLETE"]);
+        await _baselines.CreateDraftAsync(new CreateBaselineDraftInput(enfermera.AccountId, SystemProfile.Enfermeria, enfermera.CenterId, enfermera.UnitId, residentId,
+            BaselineReason.Alta, InformationSourceCode.ValoracionDirecta, null, new DateOnly(2026, 9, 14), Guid.NewGuid()));
+        var (area, answer) = BaselineTestData.NineAreas()[0];
+        await _baselines.SaveAreaAsync(new SaveBaselineDraftAreaInput(
+            new OwnedActiveDraftInput(medica.AccountId, SystemProfile.Medicina, medica.CenterId, residentId), area, answer, null));
+        var direccion = await SeedFixture.AddProfileToCenterAsync(
+            SystemProfile.DireccionClinica, enfermera.CenterId, enfermera.UnitId, ["CLINICAL_DETAIL_READ"]);
+
+        var result = await new ReadDirectionBaseline(
+                new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new FixedHistorialSessionIdentityProvider(direccion.ExternalSubject),
+                _baselines, new SqlChangeInboxDirectory(TestDatabase.ConnectionFactory))
+            .ExecuteAsync(new ReadDirectionBaselineCommand(
+                direccion.ProfileScopeId, direccion.CenterId, residentId, "CLINICAL_TRACEABILITY", "INCIDENCIA_RECLAMACION", Guid.NewGuid(), "Reclamación familiar (prueba)."));
+
+        Assert.True(result.Ok, result.Error?.Message);
+        var entries = result.Value!.Traceability!.Entries;
+        Assert.Contains(entries, e => e.Action == "BASELINE_DRAFT_CREATE");
+        Assert.DoesNotContain(entries, e => e.Action == "BASELINE_DRAFT_CONTRIBUTE");
+        Assert.DoesNotContain(entries, e => e.ActorProfile == SystemProfile.Medicina);
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        Assert.Equal(1, await Dapper.SqlMapper.ExecuteScalarAsync<int>(connection,
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE residente_id = @Id AND accion_codigo = 'BASELINE_DRAFT_CONTRIBUTE'", new { Id = residentId.Value }));
+    }
+
     /// <summary>Un residente en la unidad de una enfermera con permisos de basal y de una médica.</summary>
     private static async Task<(SeededProfile Enfermera, SeededProfile Medica, ResidentId ResidentId)> SeedResidentAsync()
     {
