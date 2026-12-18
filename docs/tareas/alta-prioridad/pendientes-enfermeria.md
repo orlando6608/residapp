@@ -282,7 +282,7 @@ De `bajas-ingresos-y-basal-cj` (retirado; ver el README de `docs/pendientes-cj`)
 
 ### Cancelar un borrador de basal cuando quien lo creó ya no puede firmarlo (D1-P05, 2026-12-18) — hecho
 
-Script `0138`. Lo decidió Orlando el 2026-12-18, tras la lectura de `dpo-residapp` (`docs/privacidad/antes-de-datos-reales.md`, apartado 24). Falta que CJ lo revise: se le pregunta en `confirmaciones-rapidas-cj`, 1.5 (2026-12-18).
+Script `0138`. Lo decidió Orlando el 2026-12-18, tras la lectura de `dpo-residapp` (`docs/privacidad/antes-de-datos-reales.md`, apartado 24). Falta que CJ lo revise: se le pregunta en `confirmaciones-rapidas-cj`, 1.5 (2026-12-18). Recorrido en Azure dev el 2026-12-18 con las cuentas `-orlando`: Administración quitó a la de Enfermería el permiso del primer basal, Medicina canceló el borrador, Enfermería vio el aviso y Dirección la fila sin el motivo; después se devolvió el permiso y se dio de baja al residente ficticio.
 
 1. **Cuándo:** solo si desde la cuenta y el perfil que lo crearon ya no se puede firmar: cuenta desactivada, o sin ese perfil en el centro, sin la unidad del borrador o sin el permiso que toca. Mientras
    quien lo creó pueda firmarlo, quien aporta no lo cancela («No se puede acceder a esta operación.», como antes).
