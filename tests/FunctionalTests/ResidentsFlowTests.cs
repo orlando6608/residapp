@@ -821,6 +821,87 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.DoesNotContain("Hay que rehacerlo", ownerRecord);
     }
 
+    /// <summary>Un área con un texto más largo de lo que admite no se guarda, y el aviso dice cuál; antes se guardaba (los «especificar», de 500) o salía «No se ha
+    /// podido completar la operación.» (la observación, de 1000). Una regla del área que no se cumple se explica, en lugar de enseñar su código interno.</summary>
+    [Fact]
+    public async Task BorradorDelBasal_UnAreaConUnTextoDemasiadoLargoOQueNoEncaja_NoSeGuardaYLoDice_ConLaAppEntera()
+    {
+        var (owner, _, residentId) = await DraftWithContributorAsync("Residente Área Texto Largo");
+        var areaUrl = $"/EnfermeriaBasal/Area?residenteId={residentId}&areaCode=Movilidad";
+        async Task<string> SaveAsync(string otherText, string observation)
+        {
+            var page = WebUtility.HtmlDecode(await owner.GetStringAsync(areaUrl));
+            return WebUtility.HtmlDecode(await (await owner.PostAsync("/EnfermeriaBasal/Area", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken"), ["VistoGuardadoEn"] = ExtractValue(page, "VistoGuardadoEn"),
+                ["ResidenteId"] = residentId, ["AreaCode"] = "Movilidad", ["DisplacementModeCode"] = "DeambulaConAyudaTecnica", ["TechnicalAidCode"] = "Otra",
+                ["TechnicalAidOtherText"] = otherText, ["TransferCode"] = "Independiente", ["Observacion"] = observation,
+            }))).Content.ReadAsStringAsync());
+        }
+        async Task<int> SavedAsync()
+        {
+            using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+            return await connection.ExecuteScalarAsync<int>("""
+                SELECT COUNT(*) FROM dbo.basales_borrador_areas a JOIN dbo.basales_borrador d ON d.id = a.borrador_id
+                 WHERE d.residente_id = @residentId AND d.estado = 'ACTIVE' AND a.area_codigo = 'MOVILIDAD'
+                """, new { residentId });
+        }
+
+        var savedBefore = await SavedAsync();
+        var longOther = await SaveAsync(new string('b', 501), "");
+        var longObservation = await SaveAsync("Bastón de cuatro puntos", new string('o', 1001));
+        var emptyOther = await SaveAsync("", "");
+        var savedAfterRejections = await SavedAsync();
+        var saved = await SaveAsync(new string('b', 500), new string('o', 1000));
+
+        Assert.Contains("Revisa los datos del área: «Ayuda técnica — especificar» puede tener como mucho 500 caracteres.", longOther);
+        Assert.Contains(new string('b', 501), longOther);
+        Assert.Contains("Revisa los datos del área: «Observación» puede tener como mucho 1000 caracteres.", longObservation);
+        Assert.Contains(new string('o', 1001), longObservation);
+        Assert.Contains("Revisa los datos del área: falta un texto. Si eliges «Otra», «Otro» o una opción que pide especificar, escríbelo;", emptyOther);
+        foreach (var page in new[] { longOther, longObservation, emptyOther })
+        {
+            Assert.DoesNotContain("BASELINE_", page);
+            Assert.DoesNotContain("No se ha podido completar la operación.", page);
+            Assert.DoesNotContain("guardada.", page);
+        }
+        Assert.Equal(savedBefore, savedAfterRejections);
+        Assert.Contains("Área «Movilidad» guardada.", saved);
+        Assert.Equal(1, await SavedAsync());
+    }
+
+    /// <summary>Un texto más largo de lo que admite un formulario se dice en español, también en lo que comprueba el navegador (data-val-*): por defecto salía
+    /// «The field Observación must be a string with a maximum length of 2000.». Lo resuelve SpanishValidationMessages para todos los formularios.</summary>
+    [Fact]
+    public async Task RegistrarEvento_UnaObservacionDemasiadoLarga_LoDiceEnEspanol_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Observación Larga");
+        var nurse = await LoginAsync(await GrantNursingAsync(seed));
+        var registerPage = WebUtility.HtmlDecode(await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}"));
+
+        var tooLong = WebUtility.HtmlDecode(await (await nurse.PostAsync("/Enfermeria/RegistrarEvento", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(registerPage, "__RequestVerificationToken"),
+            ["ResidenteId"] = residentId,
+            ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = new string('c', 2001),
+            ["Clasificacion"] = "Ordinario",
+        }))).Content.ReadAsStringAsync());
+
+        Assert.Contains("data-val-length=\"«Observación» puede tener como mucho 2000 caracteres.\"", registerPage);
+        Assert.Matches("field-validation-error[^>]*>«Observación» puede tener como mucho 2000 caracteres\\.<", tooLong);
+        foreach (var page in new[] { registerPage, tooLong })
+        {
+            Assert.DoesNotContain("The field", page);
+            Assert.DoesNotContain("maximum length", page);
+            Assert.DoesNotMatch("The \\w+ field is required", page);
+        }
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId }));
+    }
+
     /// <summary>Si otra persona guarda un área mientras la tienes abierta, al guardar no la pisas: la pantalla la vuelve a abrir como está ahora y lo dice. Guardada
     /// desde ahí, sí se guarda.</summary>
     [Fact]
@@ -4324,6 +4405,34 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Single(Regex.Matches(saved, Regex.Escape(message)));
         Assert.DoesNotContain(message, rejected);
         Assert.DoesNotContain("data-foco-aviso", reopened);
+    }
+
+    /// <summary>Un motivo de «no valorable» más largo de 500 caracteres (la caja corta en 500, pero cada salto de línea llega como dos) dice que es largo, no
+    /// «Indica un motivo…», y no se registra el cierre.</summary>
+    [Fact]
+    public async Task Auxiliar_NoValorableConUnMotivoDemasiadoLargo_DiceQueEsLargo_YNoCierra()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var resident = await CreateResidentAsync(admin, seed, "Residente No Valorable Largo");
+        var auxiliar = await LoginAsync(await GrantAuxiliarAsync(seed, resident));
+        async Task<string> SendAsync(string reason)
+        {
+            var (url, fields) = await CierreDelAuxiliarAsync(auxiliar, "NoValorable", resident);
+            fields["Motivo"] = reason;
+            return WebUtility.HtmlDecode(await (await auxiliar.PostAsync(url, new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        }
+
+        var empty = await SendAsync("   ");
+        var tooLong = await SendAsync(string.Join("\r\n", Enumerable.Repeat(new string('m', 99), 5)) + "m");
+
+        Assert.Contains("Indica un motivo para marcar el día como no valorable.", empty);
+        Assert.Contains("No se ha registrado: el motivo puede tener como mucho 500 caracteres. Acórtalo y vuelve a intentarlo.", tooLong);
+        Assert.DoesNotContain("Indica un motivo para marcar", tooLong);
+        Assert.DoesNotContain("Cierre registrado", tooLong);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.cierres_cotidianos_residente WHERE residente_id = @resident", new { resident }));
     }
 
     [Fact]

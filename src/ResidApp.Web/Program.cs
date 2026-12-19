@@ -46,6 +46,8 @@ builder.Services.AddControllersWithViews(options =>
     messages.SetMissingBindRequiredValueAccessor(field => $"Falta el valor de {field}.");
     messages.SetMissingKeyOrValueAccessor(() => "Falta un valor.");
     messages.SetMissingRequestBodyRequiredValueAccessor(() => "Falta el contenido de la petición.");
+    // Y los de las reglas de los formularios (longitud, obligatorio, intervalo) que no traen mensaje propio.
+    options.ModelMetadataDetailsProviders.Add(new SpanishValidationMessages());
 });
 builder.Services.AddHttpContextAccessor();
 

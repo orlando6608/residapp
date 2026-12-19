@@ -80,6 +80,7 @@ public sealed class BaselineAreaFormModel
     public MobilityDisplacementCode? DisplacementModeCode { get; set; }
     public MobilityAidCode? TechnicalAidCode { get; set; }
     [StringLength(500)]
+    [Display(Name = "Ayuda técnica — especificar")]
     public string? TechnicalAidOtherText { get; set; }
     public MobilityTransferCode? TransferCode { get; set; }
 
@@ -87,11 +88,13 @@ public sealed class BaselineAreaFormModel
     public FeedingRouteCode? RouteCode { get; set; }
     public FoodTextureCode? FoodTextureCode { get; set; }
     [StringLength(500)]
+    [Display(Name = "Textura — especificar")]
     public string? FoodTextureOtherText { get; set; }
     public LiquidConsistencyCode? LiquidConsistencyCode { get; set; }
     public FeedingAssistanceCode? AssistanceCode { get; set; }
     public SwallowingPrecautionsCode? SwallowingPrecautionsCode { get; set; }
     [StringLength(500)]
+    [Display(Name = "Precauciones — especificar")]
     public string? SwallowingPrecautionsText { get; set; }
 
     // Continencia
@@ -99,6 +102,7 @@ public sealed class BaselineAreaFormModel
     public ContinenceValueCode? BowelCode { get; set; }
     public List<ContinenceManagementCode> ManagementCodes { get; set; } = [];
     [StringLength(500)]
+    [Display(Name = "Manejo — especificar")]
     public string? ManagementOtherText { get; set; }
 
     // Aseo/higiene
@@ -109,12 +113,15 @@ public sealed class BaselineAreaFormModel
     public CognitionCategoryCode? CategoryCode { get; set; }
     public EtiologyCode? EtiologyCode { get; set; }
     [StringLength(500)]
+    [Display(Name = "Etiología — especificar")]
     public string? EtiologyOtherText { get; set; }
     public GdsCode? GdsCode { get; set; }
     public InformationSourceCode? ClinicalReferenceSourceCode { get; set; }
     [StringLength(500)]
+    [Display(Name = "Fuente — especificar")]
     public string? ClinicalReferenceSourceOtherText { get; set; }
     [StringLength(50)]
+    [Display(Name = "Fecha de la referencia clínica")]
     public string? ClinicalReferenceDate { get; set; }
 
     // Comunicación
@@ -122,12 +129,14 @@ public sealed class BaselineAreaFormModel
     public ExpressionCode? ExpressionCode { get; set; }
     public List<CommunicationFormCode> UsualFormsCodes { get; set; } = [];
     [StringLength(500)]
+    [Display(Name = "Forma — especificar")]
     public string? UsualFormOtherText { get; set; }
 
     // Conducta
     public BehaviorStatusCode? StatusCode { get; set; }
     public List<BehaviorPatternCode> PatternCodes { get; set; } = [];
     [StringLength(500)]
+    [Display(Name = "Patrón — especificar")]
     public string? PatternOtherText { get; set; }
 
     // Sueño
@@ -136,8 +145,10 @@ public sealed class BaselineAreaFormModel
     // Ayudas habituales
     public List<UsualAidCode> AidCodes { get; set; } = [];
     [StringLength(500)]
+    [Display(Name = "Otro producto de apoyo — especificar")]
     public string? OtherSupportProductText { get; set; }
     [StringLength(500)]
+    [Display(Name = "Otra ayuda — especificar")]
     public string? OtherSupportText { get; set; }
 }
 

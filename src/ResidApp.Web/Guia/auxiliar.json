@@ -130,12 +130,14 @@
         { "para": "Auxiliar", "texto": "Queda registrado el cierre con tu motivo. **No valorable nunca equivale a estabilidad clínica**: dice que no se pudo valorar, no que todo esté bien." }
       ],
       "dudas": [
-        { "p": "«Indica un motivo para marcar el día como no valorable.»", "r": "El motivo es obligatorio: escríbelo y vuelve a pulsar «Marcar no valorable»." }
+        { "p": "«Indica un motivo para marcar el día como no valorable.»", "r": "El motivo es obligatorio: escríbelo y vuelve a pulsar «Marcar no valorable»." },
+        { "p": "«No se ha registrado: el motivo puede tener como mucho 500 caracteres. Acórtalo y vuelve a intentarlo.»", "r": "El motivo es demasiado largo (más de 500 caracteres; cada salto de línea cuenta como dos) y no se ha registrado el cierre. Acórtalo y vuelve a pulsar «Marcar no valorable»." }
       ],
       "rutas": ["Auxiliar/Registro", "Auxiliar/NoValorable"],
       "mensajes": [
         "Cierre registrado: día marcado como no valorable.",
-        "Indica un motivo para marcar el día como no valorable."
+        "Indica un motivo para marcar el día como no valorable.",
+        "No se ha registrado: el motivo puede tener como mucho 500 caracteres. Acórtalo y vuelve a intentarlo."
       ],
       "manual": { "id": "mis-residentes-auxiliar", "titulo": "Mis residentes" },
       "flujo": { "id": "dia", "titulo": "Un día cualquiera: el cierre de cada turno" }

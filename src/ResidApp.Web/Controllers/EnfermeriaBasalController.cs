@@ -161,6 +161,14 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
             return NotSavedBackToResidents();
         }
 
+        // Esta pantalla no comprueba en el navegador la longitud de los textos: un texto demasiado largo se dice aquí y no se guarda.
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Revisa los datos del área: " + string.Join(" ",
+                ModelState.Values.SelectMany(entry => entry.Errors).Select(error => error.ErrorMessage).Where(message => message.Length > 0).Distinct());
+            return View(form);
+        }
+
         IBaselineAreaAnswer answer;
         try
         {
@@ -168,7 +176,7 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
         }
         catch (DomainValidationException error)
         {
-            TempData["Error"] = $"Revisa los datos del área: {error.Message}.";
+            TempData["Error"] = $"Revisa los datos del área: {AreaRuleMessage(error.Code)}";
             return View(form);
         }
 
@@ -305,6 +313,22 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
 
     /// <summary>Otra persona (o la misma en otra pestaña) ha guardado esa parte mientras estaba abierta: se vuelve a abrir como está ahora, con el aviso, en lugar de
     /// enseñar otra vez lo escrito, que la pisaría con un clic.</summary>
+    /// <summary>Qué regla del área no se cumple, en palabras de la pantalla (antes salía el código interno). Las reglas están en Domain/Baseline/Answers.</summary>
+    private static string AreaRuleMessage(string code) => code switch
+    {
+        "BASELINE_OPEN_TEXT_REQUIRED" =>
+            "falta un texto. Si eliges «Otra», «Otro» o una opción que pide especificar, escríbelo; y con etiología o GDS, escribe la fecha de la referencia clínica.",
+        "BASELINE_OPEN_TEXT_WITHOUT_OPTION" => "hay un «especificar» escrito sin elegir la opción a la que corresponde. Bórralo o elige esa opción.",
+        "BASELINE_MULTI_VALUE_INVALID" => "elige al menos una opción en la lista, sin repetir ninguna.",
+        "BASELINE_MULTI_VALUE_EXCLUSIVE" => "«Ninguno», «No documentado» y las opciones de ese tipo no se pueden marcar junto con otras.",
+        "BASELINE_FEEDING_NOT_APPLICABLE_INVALID" => "«No aplica» en la textura o en los líquidos solo vale si la vía de alimentación es «Enteral».",
+        "BASELINE_COGNITION_ETIOLOGY_INVALID" => "la etiología solo se indica si la categoría cognitiva es «Demencia documentada».",
+        "BASELINE_COGNITION_SOURCE_INVALID" => "con etiología o GDS, elige la fuente de la referencia clínica (no «No documentado»).",
+        "BASELINE_COGNITION_REFERENCE_WITHOUT_DATA" => "la fuente y la fecha de la referencia clínica solo se indican si hay etiología o GDS.",
+        "BASELINE_BEHAVIOR_PATTERNS_INVALID" => "los patrones solo se eligen si el estado conductual es «Patrones conductuales habituales».",
+        _ => "alguna respuesta no encaja con las demás.",
+    };
+
     private static bool PartChanged(ApplicationResult<bool> result) => result.Error?.Message == ApplicationResultRunner.BaselineDraftPartChangedMessage;
 
     /// <summary>Por qué no se sigue con el borrador: «no tienes» solo si se ha leído y no lo hay.</summary>
