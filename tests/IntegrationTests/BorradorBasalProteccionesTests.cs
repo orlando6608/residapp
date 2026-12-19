@@ -1,9 +1,12 @@
 using Dapper;
 using Microsoft.Data.SqlClient;
+using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
+using ResidApp.Application.UseCases;
 using ResidApp.Domain.Accounts;
 using ResidApp.Domain.Baseline;
 using ResidApp.Domain.Baseline.Catalogs;
+using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
 using ResidApp.IntegrationTests.TestSupport;
 using ResidApp.Shared;
@@ -391,6 +394,34 @@ public class BorradorBasalProteccionesTests
         Assert.NotEqual(draft.Id, created.DraftId);
     }
 
+    /// <summary>Quien lo creó ve el aviso de esa cancelación los mismos días que el del traslado: el día catorce justo todavía, un minuto después ya no
+    /// (un borrador cancelado es inmutable, así que se adelanta el reloj y no la fecha).</summary>
+    [Fact]
+    public async Task Quien_lo_creo_ve_el_aviso_de_esa_cancelacion_hasta_el_dia_catorce_justo()
+    {
+        var draft = await DraftAsync();
+        var nurse = draft.Nurse;
+        var other = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, nurse.CenterId, nurse.UnitId, ["BASELINE_INITIAL_COMPLETE"]);
+        await TakeAwayFromCreatorAsync(nurse, "sin el permiso", other.AccountId);
+        await _repository.CancelDraftAsync(new CancelBaselineDraftInput(draft.Owner with { AccountId = other.AccountId, ActiveProfile = SystemProfile.Medicina }, "Hay que rehacerlo"));
+        var command = new ReadDraftCancelledNoticeCommand(nurse.ProfileScopeId, nurse.CenterId, draft.Owner.ResidentId);
+        Task<ApplicationResult<DraftCancelledNotice?>> ReadAtAsync(DateTimeOffset now) => new ReadDraftCancelledNotice(
+            new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new FixedNoticeSessionIdentityProvider(nurse.ExternalSubject),
+            _repository, new FixedNoticeClock(now)).ExecuteAsync(command);
+
+        var now = await ReadAtAsync(DateTimeOffset.UtcNow);
+        Assert.True(now.Ok, now.Error?.Message);
+        var cancelledAt = now.Value!.CancelledAt;
+        var lastMoment = await ReadAtAsync(cancelledAt.AddDays(ReadDraftCancelledNotice.DaysShown));
+        var minuteAfter = await ReadAtAsync(cancelledAt.AddDays(ReadDraftCancelledNotice.DaysShown).AddMinutes(1));
+
+        Assert.True(now.Value.CreatorAbsent);
+        Assert.Equal(14, ReadDraftCancelledNotice.DaysShown);
+        Assert.True(lastMoment.Value?.CreatorAbsent, lastMoment.Error?.Message ?? "El día catorce justo ya no sale el aviso.");
+        Assert.True(minuteAfter.Ok, minuteAfter.Error?.Message);
+        Assert.Null(minuteAfter.Value);
+    }
+
     /// <summary>Esa cancelación pide el permiso para crear el borrador y un motivo de 300 caracteres como mucho (lo escribe otra persona; dpo-residapp). Aunque se
     /// salte la aplicación, la base no deja cancelar a otra persona sin la marca, marcar la de quien lo creó ni un motivo más largo.</summary>
     [Fact]
@@ -696,4 +727,15 @@ public class BorradorBasalProteccionesTests
 
     private static string Text(DateOnly date, int total, IEnumerable<(string Item, string Option, int Score)> items) =>
         $"{date:yyyy-MM-dd} {total}: {string.Join(", ", items.Order().Select(i => $"{i.Item}={i.Option}({i.Score})"))}";
+}
+
+file sealed class FixedNoticeClock(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+}
+
+file sealed class FixedNoticeSessionIdentityProvider(string externalSubject) : ISessionIdentityProvider
+{
+    public Task<VerifiedIdentity?> GetVerifiedIdentityAsync(CancellationToken ct = default) =>
+        Task.FromResult<VerifiedIdentity?>(new VerifiedIdentity(externalSubject));
 }

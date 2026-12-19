@@ -181,6 +181,34 @@ public class SuspensionBloqueaEscriturasTests
         Assert.True((await SaveBarthel()).Ok, "Al reanudar, el Barthel tampoco se guarda.");
     }
 
+    /// <summary>D1-P05 (0138): tampoco lo cancela, con el residente suspendido, quien puede aportar cuando quien lo creó ya no puede firmarlo. Al reanudar, sí.</summary>
+    [Fact]
+    public async Task Con_el_residente_suspendido_no_se_cancela_el_borrador_de_quien_ya_no_puede_firmarlo()
+    {
+        var (admin, nurse, residentId, _) = await SeedDraftAsync("Residente Borrador Ajeno Suspendido", withBarthel: true);
+        var doctor = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, admin.CenterId, admin.UnitId,
+            [ResidentBaselinePermission.BaselineInitialComplete.ToCode()]);
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                UPDATE dbo.permisos_perfil SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @By
+                 WHERE ambito_perfil_id = @Scope AND permiso_codigo = 'BASELINE_INITIAL_COMPLETE'
+                """, new { Scope = nurse.ProfileScopeId, By = admin.AccountId.Value });
+        }
+        var status = EstadoResidenteTests.Build(admin.ExternalSubject);
+        Assert.True((await status.SuspendAsync(new SuspendResidentCommand(admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), null))).Ok);
+        Task<ApplicationResult<bool>> Cancel() => BaselineService(doctor.ExternalSubject).CancelBaselineDraftAsync(
+            new CancelBaselineDraftCommand(doctor.ProfileScopeId, doctor.CenterId, residentId, "Hay que rehacerlo"));
+
+        var whileSuspended = await Cancel();
+
+        Assert.False(whileSuspended.Ok, "Se cancela el borrador ajeno con el residente suspendido.");
+        Assert.Contains("suspendido", whileSuspended.Error!.Message);
+        Assert.True((await status.ResumeAsync(admin.ProfileScopeId, admin.CenterId, residentId)).Ok);
+        var afterResume = await Cancel();
+        Assert.True(afterResume.Ok, afterResume.Error?.Message);
+    }
+
     /// <summary>Volver a guardar un Barthel corrige su cabecera y sus ítems (0136). Con suspensión no se toca nada.</summary>
     [Fact]
     public async Task Con_el_residente_suspendido_no_se_sustituye_el_Barthel_ya_guardado()

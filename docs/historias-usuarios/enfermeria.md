@@ -127,6 +127,10 @@ Criterios de aceptación:
 - Solo puedo firmar un borrador que yo mismo haya creado, con mi mismo perfil profesional.
 - Al firmar, la versión anterior pasa a histórica y la nueva a vigente, en una sola operación atómica.
 - Un basal firmado es inmutable; un error se corrige con una nueva versión de rectificación, nunca editando la firmada.
+- Puedo cancelar mi propio borrador activo indicando un motivo; queda cancelado (no se borra) y después se puede crear otro.
+- Otra persona no puede cancelar mi borrador mientras yo pueda firmarlo. Si desde mi cuenta y mi perfil ya no se puede firmar (cuenta desactivada, o sin el perfil, la unidad o el permiso), lo cancela quien puede aportar, con un motivo de 300 caracteres como mucho y sin ver mi nombre ni la causa. Si sigo entrando, lo veo en la ficha del residente durante 14 días, sin el motivo (D1-P05, Orlando, 2026-12-18).
+- Con el residente suspendido o dado de baja no se cancela ningún borrador, ni el propio ni el ajeno.
+- Si trasladan al residente a otra unidad, el borrador se cancela solo y quien lo creó lo ve en la ficha durante 14 días.
 
 Códigos de origen: `ENF-13` (ver `docs\flujos-clinicos\gestion-basal-barthel.md`, requisitos `BAS-*`).
 

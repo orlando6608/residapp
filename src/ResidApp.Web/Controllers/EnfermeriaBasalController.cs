@@ -108,7 +108,10 @@ public sealed class EnfermeriaBasalController(ResidentBaselineApplicationService
         }
         if (!ModelState.IsValid)
         {
-            TempData["Error"] = "Indica un motivo para cancelar el borrador.";
+            // Con motivo, lo que falla es la longitud. El límite depende de quién cancela (1000 el propio, 300 el de otra persona), y aquí no se sabe.
+            TempData["Error"] = string.IsNullOrWhiteSpace(cancelForm.Motivo)
+                ? "Indica un motivo para cancelar el borrador."
+                : "No se ha cancelado: el motivo es demasiado largo. Acórtalo y vuelve a intentarlo.";
             return RedirectToAction(nameof(Draft), new { residenteId = cancelForm.ResidenteId });
         }
 
