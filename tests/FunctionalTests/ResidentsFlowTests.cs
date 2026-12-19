@@ -354,6 +354,14 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             ["ResidenteId"] = residentId,
             ["Motivo"] = "   ",
         }))).Content.ReadAsStringAsync());
+        // Un motivo más largo de lo que admite la base (1000): se dice que es largo, no que falta.
+        var tooLong = WebUtility.HtmlDecode(await (await nurse.PostAsync("/EnfermeriaBasal/CancelarBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(afterCreate, "__RequestVerificationToken"),
+            ["AmbitoPerfilId"] = openedScope,
+            ["ResidenteId"] = residentId,
+            ["Motivo"] = new string('a', 1001),
+        }))).Content.ReadAsStringAsync());
         var afterCancel = WebUtility.HtmlDecode(await (await nurse.PostAsync("/EnfermeriaBasal/CancelarBorrador", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = ExtractValue(afterCreate, "__RequestVerificationToken"),
@@ -366,7 +374,12 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("Has cambiado de perfil o de centro en otra pestaña", afterOtherTab);
         Assert.Contains("Indica un motivo para cancelar el borrador.", withoutReason);
         Assert.DoesNotContain("Borrador cancelado.", withoutReason);
-        Assert.Contains("Borrador cancelado.", afterCancel);
+        Assert.Contains("No se ha cancelado: el motivo es demasiado largo. Acórtalo y vuelve a intentarlo.", tooLong);
+        Assert.DoesNotContain("data-foco-aviso>Indica un motivo", tooLong);
+        Assert.DoesNotContain("Borrador cancelado.", tooLong);
+        // El aviso se lleva el foco, que si no se queda en el formulario, abajo (data-foco-aviso, site.js).
+        Assert.Matches(@"role=""alert"" tabindex=""-1"" data-foco-aviso>No se ha cancelado: el motivo es demasiado largo", tooLong);
+        Assert.Matches(@"role=""status"" tabindex=""-1"" data-foco-aviso>Borrador cancelado\.", afterCancel);
         using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
         Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
             "SELECT COUNT(*) FROM dbo.basales_borrador WHERE residente_id = @residentId", new { residentId }));
@@ -784,6 +797,7 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
                 ["__RequestVerificationToken"] = ExtractValue(orphan, "__RequestVerificationToken"), ["ResidenteId"] = residentId, ["Motivo"] = reason,
             }))).Content.ReadAsStringAsync());
         var tooLong = await CancelAsync(new string('a', 301));
+        var overDatabase = await CancelAsync(new string('a', 1001));
         var cancelled = await CancelAsync("Hay que rehacerlo con la valoración de hoy");
         var ownerRecord = await ReadAsync(owner, $"/Enfermeria/Residente?residenteId={residentId}");
 
@@ -800,6 +814,7 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.DoesNotContain("permiso", orphan[orphan.IndexOf(absent, StringComparison.Ordinal)..]);
         Assert.DoesNotContain("desactivad", orphan);
         Assert.Contains("No se ha cancelado: el motivo puede tener como mucho 300 caracteres.", tooLong);
+        Assert.Contains("No se ha cancelado: el motivo es demasiado largo. Acórtalo y vuelve a intentarlo.", overDatabase);
         Assert.Contains("Borrador cancelado.", cancelled);
         Assert.Contains("Crear borrador", cancelled);
         Assert.Matches(@"Tu borrador de basal de este residente lo canceló otra persona el \d\d/\d\d/\d{4}, porque desde tu cuenta ya no se podía firmar\.", ownerRecord);

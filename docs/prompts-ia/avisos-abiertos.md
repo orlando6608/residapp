@@ -84,20 +84,9 @@ usuario cuando encajen:
 - **Aportaciones al borrador del basal fuera de la trazabilidad de Dirección (2026-12-18):** quedan en la auditoría (`BASELINE_DRAFT_CONTRIBUTE`, sin contenido), no en la trazabilidad clínica que ve Dirección,
   porque esta enseña nombres y el nombre de quien aporta solo debe verlo quien creó el borrador (`dpo-residapp`). El plazo de conservación de esas filas está sin decidir
   (`docs/privacidad/antes-de-datos-reales.md`, apartado 23).
-- **Cancelar un borrador del basal sin quien lo creó, lo que queda (2026-12-18, `qa-revisor-residapp`, por lectura; menor):** no hay prueba de que con el residente suspendido tampoco se cancele
-  por este camino (usa el mismo cerrojo que la cancelación propia, que sí la tiene), ni del borde de los 14 días del aviso de esta cancelación (usa la misma consulta que el del traslado). Un motivo de
-  más de 1000 caracteres dice «Indica un motivo para cancelar el borrador.» en lugar del límite (también al cancelar el propio; en el borrador ajeno el navegador no deja pasar de 300). Las historias de
-  usuario de Enfermería no tienen criterio de aceptación para cancelar un borrador, ni el propio ni el ajeno: la regla vive en el flujo clínico y en `pendientes-enfermeria.md`.
-  Examinado además el 2026-12-18, sin corregir (Orlando decide; es la siguiente tarea del relevo):
-  - El botón «Cancelar borrador» de `Views/EnfermeriaBasal/Draft.cshtml` no lleva `btn-lg`, aunque `CLAUDE.md` lo pide. El tema ya da 48 px a todo botón con pantalla
-    táctil (`wwwroot/css/residapp-theme.css`, «altura táctil mínima»), y en las vistas hay unos 140 botones de tamaño normal, casi todos acciones secundarias: parece
-    la convención y no un fallo suelto. Recomendación: dejarlo; si se cambia, que sea para todas las acciones de ese tipo, no solo esta.
-  - Tras cancelar (el propio o el ajeno), el foco queda en la página y no en «Borrador cancelado.», que sale arriba, tras el título. La app ya tiene el patrón
-    `tabindex="-1" data-foco-aviso` (`wwwroot/js/site.js`), pero solo lo usan 5 vistas (Asistencia y su pauta). Recomendación: ponerlo en los dos avisos de `Draft.cshtml`
-    (`TempData["Mensaje"]` y `TempData["Error"]`), con una prueba funcional que lo compruebe y verlo en el navegador.
-  - `docs/pendientes-cj/pruebas-3-basal-barthel-flujo.html` (resumen del final) dice que el borrador «solo lo firma y lo cancela la cuenta que lo creó». Ahora tiene
-    una excepción: cuando esa cuenta ya no puede firmarlo. En la prueba 5 sigue siendo cierto. Es un documento de CJ: no se toca sin preguntar a Orlando (y la guía
-    `pruebas-3-basal-barthel.html` no sube su `data-version` sin su visto bueno).
+- **Cancelar un borrador del basal sin quien lo creó: el botón sin `btn-lg` (2026-12-19, Orlando: se deja).** «Cancelar borrador» de `Views/EnfermeriaBasal/Draft.cshtml` es de tamaño normal, como unos 140 botones
+  de acciones secundarias; el tema ya les da 48 px en pantalla táctil (`wwwroot/css/residapp-theme.css`). Si algún día se cambia, que sea para todas esas acciones a la vez. Lo demás que quedaba de esa
+  revisión (las tres pruebas, el mensaje del motivo largo, el foco en el aviso, los criterios de aceptación y la frase del resumen de la guía 3 de CJ) se hizo el 2026-12-19.
 - **Prueba intermitente de ubicación pendiente (2026-12-10):** `TipoServicioCentroTests.Un_residente_sin_habitacion_solo_tiene_la_ubicacion_pendiente_en_una_residencia` falló una vez con un interbloqueo (error 1205) en la suite completa con base recién creada; la clase entera pasa al repetirla (52 de 52). No se examinó la causa.
 - **Prueba intermitente de Plataforma (2026-12-10):** `ResidentsFlowTests.PlataformaEInvitacionIlegibles_VencimientosCentroYAcceso_NoDesaparecen_…` falló una vez en la suite completa en local (base temporal con muchos centros, los tres proyectos a la vez); pasó dos veces sola y en las funcionales completas. Otra pasada de las funcionales falló en otra comprobación de Plataforma (no apareció «Nuevo centro») y la siguiente pasó entera. La base acumulaba 27 834 centros: causa probable, sin examinar.
 - **Pruebas que faltan del script `0126` (2026-12-04, `qa-revisor-residapp`, por lectura; lo grave ya está cubierto):** `fijar_horario_inicial_centro` (`TipoServicioCentroTests.El_procedimiento_del_horario_inicial_solo_lo_ejecuta_Plataforma_…`, anterior al `0126`,
