@@ -143,8 +143,9 @@ usuario cuando encajen:
     (`docs/flujos-clinicos/derivacion-urgencias.md`) preparada antes de suspender queda oculta hasta reanudar, y la llamada basta con intentarla (deducido del código).
     CJ contestó el 2026-12-17 que la familia pueda leerla durante una semana; sin construir, faltan detalles (`docs/pendientes-cj/aclaraciones-bajas-y-basal-cj.html`, tema 3). CJ ya había decidido que al suspender se corta el acceso y que la derivación se avisa por
     teléfono (preguntas 1.3 y 2.1 del portal): no volver a preguntarlo. **Pero el 2026-12-19, por su cuenta, en el comentario de la 3.1 de `aclaraciones-bajas-y-basal-cj`,
-    CJ dice que un ingreso no debe cortar el acceso de la familia; y en la 3.2 pide poder publicar antes de la hora si no se consigue hablar con ella.** Decide Orlando
-    (`pendientes-enfermeria.md`, «Respuestas de CJ del 2026-12-19»).
+    CJ dice que un ingreso no debe cortar el acceso de la familia; y en la 3.2 pide poder publicar antes de la hora si no se consigue hablar con ella.** Lo primero lo decidió
+    Orlando el 2026-12-19: la familia lee lo ya publicado durante el ingreso, con un tope de días (`docs/privacidad/acceso-familia-durante-ingreso-lectura-dpo.md`); sin construir.
+    Lo segundo, sin decidir (`pendientes-enfermeria.md`, «Respuestas de CJ del 2026-12-19»).
 - **Vulnerabilidad alta de .NET, denegación de servicio (CVE-2026-128145, GHSA-jhxf-6qff-p2jg, publicada el 2026-12-10):** datos JSON o CBOR preparados, sin iniciar sesión,
   agotan el procesador; no permite leer ni cambiar datos. Afecta al motor de .NET hasta la 10.0.15 y se corrige en la 10.0.16. El paquete `Microsoft.Bcl.Cryptography` se fijó
   en 10.0.16 (quita el `NU1903`), **pero eso no corrige el motor**: la web se publica sin .NET dentro y usa el que tenga Azure. **Pendiente:** comprobar la versión en Azure dev
