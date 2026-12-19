@@ -253,7 +253,8 @@ public class DictadoCambioTests
     {
         public List<string> Calls { get; } = [];
 
-        public string Transcript { get; set; } = "";
+        // No vacío: una transcripción vacía es un silencio y no llega a estructurarse.
+        public string Transcript { get; set; } = "texto dictado";
 
         public VoiceModelOutput? Output { get; set; } = new([]);
 

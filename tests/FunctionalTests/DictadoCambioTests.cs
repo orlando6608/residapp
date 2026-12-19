@@ -417,6 +417,27 @@ public class DictadoCambioTests(WebAppFactory factory) : IClassFixture<WebAppFac
         Assert.DoesNotContain("Mistral", body, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task ConUnSilencio_DevuelveUnaSugerenciaVacia_SinLaSegundaLlamada_YQuedaAuditado()
+    {
+        var seed = await SeedAsync();
+        var voice = new FakeVoice { Transcript = "" };
+        using var app = AppWith(voice);
+        var auxiliar = await LoginAsync(app, seed.Auxiliar);
+        var token = await TokenAsync(auxiliar, $"/Auxiliar/RegistrarCambio?residenteId={seed.Resident}");
+
+        var response = await DictarAsync(auxiliar, seed.Resident, token);
+
+        // 200 con la sugerencia vacía: la pantalla dice «No se ha entendido nada que se pueda anotar…», no «no está disponible».
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
+        Assert.Equal(string.Empty, json["transcripcion"]!.GetValue<string>());
+        Assert.Empty(json["areas"]!.AsArray());
+        Assert.Null(json["temperatura"]);
+        Assert.Equal(["transcribir"], voice.Calls);
+        Assert.Equal(1, await AuditRowsAsync(seed.AuxiliarAccount));
+    }
+
     [Theory]
     [InlineData("text/plain", true)]
     [InlineData("audio/webm", false)]

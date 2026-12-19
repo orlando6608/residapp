@@ -1,10 +1,9 @@
 <!doctype html>
 <!--
-  Hoja de acceso para CJ. Es una PLANTILLA EN BLANCO: la rellena Orlando en su navegador (panel de arriba) y la guarda como PDF con
-  «Imprimir». Los datos solo existen en esa ventana: no se guardan ni se envían a ningún sitio. NUNCA escribas aquí la contraseña, la clave
-  del móvil ni un enlace de invitación, y no guardes en el repositorio el PDF ya relleno.
-  Aplicación de autenticación: Microsoft Authenticator (decisión de Orlando, 2026-11-03). Textos de pantalla: Views/Acceso/Entrar.cshtml y
-  Views/Acceso/SegundoFactor.cshtml. Bloqueo: AccesoOptions (5 intentos, 15 minutos). Las cuentas de cada guía: su tabla «Cuentas de prueba».
+  Guía para que Orlando pruebe el dictado por voz en Azure dev con su móvil. NUNCA escribas aquí la contraseña ni la clave del móvil.
+  Textos de pantalla: Views/Auxiliar/RegistrarCambio.cshtml y wwwroot/js/dictado.js; módulo: Views/Plataforma/_ModulosCentro.cshtml.
+  Recorrida en Azure dev el 2026-12-19 con voz sintética y micrófono falso de Chrome (pasos 1 a 3, frase 1, frase no clínica y 45 grados). El
+  silencio daba entonces el 503 «no está disponible»; el aviso que describe la guía llega con la rama fix/dictado-silencio, que la despliega a la vez.
 -->
 <html lang="es">
 <head>
@@ -123,8 +122,8 @@
     <p><strong>Qué necesitas.</strong></p>
     <ul class="pasos">
       <li>Tu <strong>móvil o tablet con micrófono</strong>. En Android, con Chrome; en iPhone, con Safari. Si falla en uno, prueba el otro y anótalo.</li>
-      <li>Una zona sin mucho ruido. Si el ruido es mucho, la prueba 5 de abajo lo demuestra.</li>
-      <li>Tu cuenta <span class="dato">almendros-orlando-auxiliar</span>, su contraseña y la clave del móvil (el código de 6 cifras que sale en tu aplicación de autenticación). Están en tu fichero de credenciales, <strong>fuera del repositorio</strong>. Nunca las pegues en un chat.</li>
+      <li>Una zona sin mucho ruido. Si el ruido es mucho, el paso 5 de abajo lo comprueba.</li>
+      <li>Tu cuenta <span class="dato">almendros-orlando-auxiliar</span>, su contraseña y la clave del móvil (el código de 6 cifras que sale en tu aplicación de autenticación). La contraseña está en tu fichero de credenciales de Azure dev, <code>.residapp\credenciales-app-residapp-dev.azurewebsites.net.json</code> dentro de tu carpeta de usuario, <strong>fuera del repositorio</strong>. Nunca las pegues en un chat.</li>
     </ul>
     <p class="nota"><strong>Dos reglas.</strong> (1) Solo datos <strong>inventados</strong>: los residentes de Los Almendros son ficticios y tú vas a decir frases inventadas. (2) <strong>No digas nombres de personas</strong>: la propia pantalla te lo recuerda. El audio sale hacia Mistral, el proveedor de inteligencia artificial que lo convierte en texto, así que ni voces ni datos de personas reales.</p>
   </section>
@@ -154,13 +153,15 @@
       <li>Un bloque <strong>«Lo que se ha entendido»</strong> con lo que la aplicación ha oído, en cursiva. Compáralo con lo que dijiste.</li>
       <li>Un bloque <strong>«Revisa cada sugerencia»</strong>, con una fila por cada cosa propuesta. Cada fila lleva la etiqueta <strong>«Sugerido por voz»</strong> y dos botones: <strong>Está bien</strong> y <strong>Quitar</strong>.</li>
       <li>En el formulario de abajo, las opciones y la temperatura sugeridas ya marcadas.</li>
+      <li>A veces, también una <strong>nota</strong> escrita en el área, con la etiqueta «Sugerido por voz» junto al nombre del área. La nota no hay que confirmarla: basta con leerla y, si hace falta, corregirla.</li>
+      <li>Abajo, junto a <strong>Continuar</strong>, la frase «Revisa lo sugerido por voz para poder continuar.».</li>
     </ul>
   </section>
 
   <section class="paso" aria-labelledby="p3">
     <h2 id="p3"><span class="num" aria-hidden="true">3</span> Revisa una a una y continúa</h2>
     <ol class="pasos">
-      <li>Pulsa <strong>Continuar</strong> sin haber revisado nada: <strong>no debe avanzar</strong>. Mientras haya alguna sugerencia sin revisar, la aplicación te lo impide.</li>
+      <li>Pulsa <strong>Continuar</strong> sin haber revisado nada: <strong>no debe avanzar</strong>. Mientras haya alguna sugerencia sin revisar, la aplicación te lo impide y dice, por ejemplo, «Revisa las 3 sugerencias por voz (Está bien o Quitar) antes de continuar.».</li>
       <li>En cada fila de «Revisa cada sugerencia», pulsa <strong>Está bien</strong> si es correcta o <strong>Quitar</strong> si no lo es. Quitar la desmarca del formulario.</li>
       <li>Cuando no quede ninguna, pulsa <strong>Continuar</strong>. Sale la pantalla de confirmación.</li>
       <li>Si quieres revisar algo, pulsa <strong>Volver a editar</strong>; si no, pulsa <strong>Confirmar y enviar</strong>.</li>
@@ -174,11 +175,11 @@
     <table>
       <thead><tr><th>#</th><th>Qué dices</th><th>Qué debería proponer, más o menos</th></tr></thead>
       <tbody>
-        <tr><td>1</td><td>«Ha comido muy poco hoy y ha rechazado el agua. Tiene treinta y siete con ocho de temperatura.»</td><td>Alimentación e hidratación: baja la ingesta de líquidos. Temperatura 37,8 °C.</td></tr>
-        <tr><td>2</td><td>«Se queja de dolor en la pierna izquierda y por la noche no ha dormido nada.»</td><td>Dolor o malestar: en la pierna. Sueño: insomnio.</td></tr>
-        <tr><td>3</td><td>«Ha amanecido con el pañal absorbente empapado, orina muy oscura, y treinta y siete con ocho de temperatura.»</td><td>Algo de eliminación (orina) y temperatura 37,8 °C.</td></tr>
-        <tr><td>4</td><td>«Se ha atragantado con el puré en la comida, tosía mucho, ya se le ha pasado.»</td><td>Algo de alimentación o deglución. Si no marca nada, debe dejar la frase como nota.</td></tr>
-        <tr><td>5</td><td>«Tres días sin hacer deposición, está estreñida, le hemos puesto el supositorio.»</td><td>Algo de eliminación (intestino).</td></tr>
+        <tr><td>1</td><td>«Ha comido muy poco hoy y ha rechazado el agua. Tiene treinta y siete con ocho de temperatura.»</td><td>Alimentación / hidratación: algo como «Rechaza ingesta», «Come menos de lo habitual» o «Disminución de ingesta de líquidos». Temperatura 37,8 °C.</td></tr>
+        <tr><td>2</td><td>«Se queja de dolor en la pierna izquierda y por la noche no ha dormido nada.»</td><td>Dolor / malestar: «Dolor MMII» (miembros inferiores, las piernas). Sueño: «Insomnio».</td></tr>
+        <tr><td>3</td><td>«Ha amanecido con el pañal absorbente empapado, orina muy oscura, y treinta y siete con ocho de temperatura.»</td><td>Heces / diuresis: algo de la orina, como «Cambios de coloración de la orina». Temperatura 37,8 °C.</td></tr>
+        <tr><td>4</td><td>«Se ha atragantado con el puré en la comida, tosía mucho, ya se le ha pasado.»</td><td>Alimentación / hidratación: «Atragantamiento». Si no marca nada, debe dejar la frase como nota.</td></tr>
+        <tr><td>5</td><td>«Tres días sin hacer deposición, está estreñida, le hemos puesto el supositorio.»</td><td>Heces / diuresis: «Estreñimiento».</td></tr>
       </tbody>
     </table>
     <p class="aviso">Estas frases salen de los casos con los que se midió la precisión del dictado (<code>tools/PruebaDictado/casos</code>), así que se puede comparar tu resultado con el de la prueba.</p>
@@ -190,12 +191,12 @@
     <table>
       <thead><tr><th>Qué haces</th><th>Qué debe pasar</th></tr></thead>
       <tbody>
-        <tr><td>Grabas y paras sin decir nada.</td><td>«No se ha grabado nada. Vuelve a intentarlo.» o, si se entiende poco, «No se ha entendido nada que se pueda anotar. Puedes volver a grabar o rellenar el formulario a mano.»</td></tr>
+        <tr><td>Grabas y paras sin decir nada.</td><td>«No se ha entendido nada que se pueda anotar. Puedes volver a grabar o rellenar el formulario a mano.» No debe marcar nada ni decir que el dictado no está disponible. Si hay ruido alrededor, puede «entender» alguna palabra suelta: apúntala; lo importante es que no marque nada.</td></tr>
         <tr><td>Dices algo que no es clínico («hoy hace buen día y he ido al mercado»).</td><td>El mismo aviso de «No se ha entendido nada que se pueda anotar…». No debe marcar nada.</td></tr>
         <tr><td>Dices una temperatura rara («cuarenta y cinco grados»).</td><td>No debe proponer una temperatura fuera de 34,0 a 42,0 °C.</td></tr>
         <tr><td>Grabas con ruido de fondo (la tele alta).</td><td>Puede entender mal; lo importante es que no marque cosas que no dijiste.</td></tr>
         <tr><td>Rechazas el permiso del micrófono.</td><td>«No hay permiso para usar el micrófono. Puedes rellenarlo a mano o dar el permiso en el navegador.»</td></tr>
-        <tr><td>Grabas sin parar durante 2 minutos.</td><td>Se para sola y avisa «Se ha parado solo a los 2 minutos.».</td></tr>
+        <tr><td>Grabas sin parar durante 2 minutos.</td><td>Se para sola. Mientras procesa pone «Se ha parado solo a los 2 minutos. Procesando el dictado…»; después ese aviso lo sustituye el resultado.</td></tr>
         <tr><td>Dictas muchas veces seguidas (más de 6 en un minuto).</td><td>«Has usado el dictado muchas veces seguidas. Espera un minuto o rellena el formulario a mano.»</td></tr>
         <tr><td>Activas el modo avión antes de pulsar Parar.</td><td>«No se ha podido enviar el dictado. Comprueba la conexión o rellena el formulario a mano.»</td></tr>
       </tbody>
@@ -206,8 +207,8 @@
   <section class="paso" aria-labelledby="p6">
     <h2 id="p6">Si no aparece el recuadro «Dictar el cambio»</h2>
     <ul class="pasos">
-      <li><strong>Sin micrófono o sin permiso:</strong> el recuadro se oculta. Mira los ajustes del navegador del móvil.</li>
-      <li><strong>Sin la clave de Mistral:</strong> en Azure dev, el ajuste <code>IA__Mistral__ApiKey</code> de la Web App <code>app-residapp-dev</code> tiene que estar puesto (Azure → Variables de entorno). Sin él, no hay dictado en ningún centro. Está puesto desde el 17/11/2026.</li>
+      <li><strong>Navegador que no sabe grabar</strong> (muy antiguo, o la página abierta sin el candado de https): el recuadro no aparece. Usa Chrome en Android o Safari en iPhone, actualizados. Sin micrófono o sin permiso el recuadro <strong>sí</strong> aparece, y al pulsar Grabar avisa: «No se encuentra ningún micrófono. Puedes rellenar el formulario a mano.» o el aviso del permiso de la tabla de arriba.</li>
+      <li><strong>Sin la clave de Mistral:</strong> en Azure dev, el ajuste <code>IA__Mistral__ApiKey</code> de la Web App <code>app-residapp-dev</code> tiene que estar puesto (Azure → Variables de entorno). Sin él, no hay dictado en ningún centro. Está puesto desde el 17/11/2026 y se comprobó que funciona el 19/12/2026.</li>
       <li><strong>Otro centro u otra cuenta:</strong> usa la de Los Almendros. En desarrollo, todos los módulos están activos en todos los centros de prueba (ajuste <code>Modulos__ActivarTodos</code>, que cada despliegue vuelve a poner).</li>
       <li><strong>Reinicio reciente:</strong> espera 40 segundos y recarga.</li>
     </ul>
@@ -218,10 +219,10 @@
     <p>Con <code>Modulos__ActivarTodos</code> puesto, el módulo está encendido en todos los centros de prueba y <strong>apagarlo desde Plataforma no tiene efecto visible</strong>. Para probar el flujo real hay que quitar ese ajuste a propósito:</p>
     <ol class="pasos">
       <li>En Azure → <code>app-residapp-dev</code> → Variables de entorno, <strong>elimina</strong> <code>Modulos__ActivarTodos</code> y aplica. La app se reinicia y tarda unos 40 segundos. El siguiente despliegue lo vuelve a poner solo.</li>
-      <li>Entra con <span class="dato">plataforma-orlando</span> (con passkey). Abre <strong>Centros</strong>, el centro y <strong>Administraciones y unidades</strong>, y baja a <strong>Módulos opcionales</strong>.</li>
+      <li>Entra con <span class="dato">plataforma-orlando</span> (con passkey). En <strong>Centros</strong>, pulsa el botón <strong>Administraciones y unidades</strong> de Los Almendros y baja a <strong>Módulos opcionales</strong>.</li>
       <li>Antes de activar, comprueba con la cuenta de Auxiliar que <strong>no</strong> aparece «Dictar el cambio».</li>
-      <li>Abre <strong>Activar</strong>. Rellena la vigencia, la referencia y versión del anexo (inventadas), marca las cuatro condiciones, indica cuándo llegó la petición y el canal, y pulsa <strong>Activar el módulo</strong>. Sale «Módulo activado (referencia …)». Ahora el recuadro <strong>sí</strong> aparece.</li>
-      <li>Abre <strong>Apagar</strong>, elige un motivo y pulsa <strong>Apagar el módulo ahora</strong>. Sale «Módulo apagado (referencia …)». El recuadro <strong>desaparece</strong> en cuanto recargas.</li>
+      <li>Abre <strong>Activar</strong> (si el módulo ya se activó alguna vez en ese centro, se llama <strong>Activar de nuevo o renovar</strong>). Rellena la vigencia, la referencia y versión del anexo (inventadas), marca las cuatro condiciones, indica cuándo llegó la petición y el canal, y pulsa <strong>Activar el módulo</strong> (o <strong>Registrar la activación o renovación</strong>). Sale «Módulo activado (referencia …)». Ahora el recuadro <strong>sí</strong> aparece.</li>
+      <li>Abre <strong>Apagar</strong>, elige un motivo, rellena «Recibida el (hora de Madrid)» y el «Canal» (inventados) y pulsa <strong>Apagar el módulo ahora</strong>. Sale «Módulo apagado (referencia …)». El recuadro <strong>desaparece</strong> en cuanto recargas.</li>
       <li>Para ver la caducidad, activa con «Vigente hasta» igual a hoy y comprueba al día siguiente que ha dejado de aparecer sin que nadie lo apague. Más detalle en la guía de Plataforma (<code>/Guia</code>, fichas PLA-09 y PLA-10).</li>
       <li>Al terminar, <strong>vuelve a poner</strong> <code>Modulos__ActivarTodos</code> con valor <code>true</code>, o lanza un despliegue.</li>
     </ol>

@@ -82,6 +82,12 @@ public sealed class SuggestDailyChangeFromVoice(
                 new VoiceDictationAuditInput(scope.AccountId, command.CentroId, assigned.UnitId, command.ResidenteId, command.OperacionId), ct);
 
             var transcript = await transcriber.TranscribeAsync(command.Audio, baseType, Language, ct);
+            // Un silencio: no se ha entendido nada y no hay nada que estructurar, así que no se hace la segunda llamada.
+            if (string.IsNullOrWhiteSpace(transcript))
+            {
+                return new VoiceSuggestion(string.Empty, []);
+            }
+
             var output = await generator.GenerateAsync<VoiceModelOutput>(PromptName, transcript, DailyChangeDictationSchema.Build(), ct)
                 ?? throw new InvalidOperationException("VOICE_DICTATION_UNAVAILABLE");
 
