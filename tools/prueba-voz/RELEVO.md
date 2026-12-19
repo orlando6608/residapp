@@ -76,7 +76,8 @@ del apartado siguiente:
    **0,6 s después de cerrar** el micro llegó a trozos o bajo. Al revés de la hipótesis: lo que se come el pitido es la vuelta del auricular
    a sonido normal al cerrar el micro. El pitido de final debe sonar **antes** de cerrar el micro.
 4. **Aviso de «no se oyó nada»: funciona.** En silencio (pico 4 %, 0 s de voz) avisó; hablando, oyó la voz. Es la detección de volumen en el
-   móvil que quedó aparcada al arreglar el dictado en silencio (PR #678), pendiente de esta prueba.
+   móvil que quedó aparcada al arreglar el dictado en silencio (PR #678), pendiente de esta prueba. Orlando (2026-12-19): queda como
+   propuesta sin decidir; antes de construirla, `dpo-residapp` y su visto bueno.
 5. **Salidas de sonido:** la página solo ve «Predeterminado», con y sin auricular: no puede saber adónde sale el sonido. La lista de
    micrófonos sí cambia (desaparece «Bluetooth headset»).
 6. **Quitar el auricular a media frase:** salta `devicechange` (a los 4,4 s) y la página se entera, pero el resto de la frase **sale por el
