@@ -1,9 +1,9 @@
 # Pruebas del micrófono y el auricular: relevo
 
-Estado al 2026-12-02. Las pruebas del 2026-11-28 quedan aplazadas para otro día. Orlando pidió **una página de prueba nueva con lo que no
-quedó claro, más interactiva con la grabación**. **La página guiada está hecha** ([index.html](index.html); la anterior pasó a
-[vieja.html](vieja.html), en `/vieja`) **y comprobada solo en el ordenador, con micrófono falso: falta probarla en el móvil con el auricular.**
-La carpeta está en el repositorio para no perder el trabajo; la prueba sigue siendo desechable y no hay nada construido en la aplicación.
+Estado al 2026-12-19. **La página guiada ([index.html](index.html)) se probó en el móvil con el auricular Bluetooth** el 2026-12-19: resultados en
+[«Prueba guiada del 2026-12-19»](#prueba-guiada-del-2026-12-19) e [informe completo](informes/informe-2026-12-19-chrome.txt). La anterior está en
+[vieja.html](vieja.html), en `/vieja`. La carpeta está en el repositorio para no perder el trabajo; la prueba sigue siendo desechable y no hay
+nada construido en la aplicación.
 
 ## De dónde viene (leer antes de construir nada)
 
@@ -59,6 +59,33 @@ Detalles:
 - Grabación de las 20:34 en Edge casi muda (nivel máximo 2 %): no se sabe si hablaba.
 - Modo bolsillo: batería 100 → 100 % (no mide consumo) y 0 toques registrados (no demuestra que se ignoren).
 - Tiempo en abrir el micro, ya con permiso: casi siempre entre 0,3 y 0,6 s.
+
+## Prueba guiada del 2026-12-19
+
+Samsung Galaxy A53, Chrome 159, auricular Bluetooth J500 Plus, una sola pasada (sin auricular de cable). Orlando siguió la página en su
+casa; el servidor se arrancó desde la carpeta principal del repositorio (con la copia de trabajo, Windows lo trata como programa nuevo y
+pregunta por el cortafuegos). Informe: [informe-2026-12-19-chrome.txt](informes/informe-2026-12-19-chrome.txt). Respuestas a las dudas
+del apartado siguiente:
+
+1. **Botón con el micro encendido: no llega** (0 de 5). Con el micro apagado, 3 de 5, y llegan acciones distintas (`previoustrack`,
+   `pause`). Confirma la hipótesis del «modo llamada»: el botón del auricular no sirve para terminar de hablar y es poco fiable incluso para
+   empezar. En la prueba de terminar con el botón hubo que tocar la pantalla a los 11,7 s.
+2. **Terminar de hablar:** tocar la pantalla y la parada automática al callar funcionaron (también con ruido: umbral 22 %, paró bien).
+   **Orlando prefiere tocar la pantalla.**
+3. **Pitidos:** los dos de inicio (al abrir el micro y 0,6 s después) y el de final antes de cerrar el micro se oyeron enteros; el de final
+   **0,6 s después de cerrar** el micro llegó a trozos o bajo. Al revés de la hipótesis: lo que se come el pitido es la vuelta del auricular
+   a sonido normal al cerrar el micro. El pitido de final debe sonar **antes** de cerrar el micro.
+4. **Aviso de «no se oyó nada»: funciona.** En silencio (pico 4 %, 0 s de voz) avisó; hablando, oyó la voz. Es la detección de volumen en el
+   móvil que quedó aparcada al arreglar el dictado en silencio (PR #678), pendiente de esta prueba.
+5. **Salidas de sonido:** la página solo ve «Predeterminado», con y sin auricular: no puede saber adónde sale el sonido. La lista de
+   micrófonos sí cambia (desaparece «Bluetooth headset»).
+6. **Quitar el auricular a media frase:** salta `devicechange` (a los 4,4 s) y la página se entera, pero el resto de la frase **sale por el
+   altavoz del móvil**. La página podría cortar la voz al recibir ese aviso; esta prueba solo observa y no lo hace.
+7. Bluetooth frente a cable: **sin probar con cable.**
+8. **Voz de lectura del aparato:** sí, «español España (es_ES)» en el aparato.
+
+Tiempo en abrir el micro: entre 0,38 y 0,6 s, como en noviembre. Sin probar todavía: auricular con cable, pantalla bloqueada y modo bolsillo
+en Chrome, tablet, la comprobación 9 (precisión con transcripción real) y la 10 (`visibilitychange`, que no está en la página).
 
 ## Lo que no quedó claro (objetivo de la página nueva)
 

@@ -1,0 +1,97 @@
+INFORME DE LA PRUEBA DE VOZ GUIADA
+Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36
+Auricular de esta pasada: Bluetooth
+Conexión segura (HTTPS): sí
+Micrófono: sí
+Grabación: sí
+Voz del sistema: sí
+Botones multimedia: sí
+Voces: 92 voces, 2 en español, 2 en español del aparato
+
+RESULTADOS
+✔ Voz de lectura del aparato: español España (es_ES), en el aparato
+✔ Escucha del botón multimedia: activada
+✔ Pitido corto de inicio, justo al abrir el micrófono: se oyó entero en el auricular
+✔ Pitido largo de inicio, 0,6 s después de abrir el micrófono: se oyó entero en el auricular
+✔ Pitido de final, justo antes de cerrar el micrófono: se oyó entero en el auricular
+≈ Pitido de final, 0,6 s después de cerrar el micrófono: solo un trozo o muy bajo
+≈ Botón del auricular con el micrófono apagado: llegaron 3 de 5 (una pulsación: 2 de 3; doble: 1 de 2); acciones recibidas: previoustrack, pause
+✘ Botón del auricular con el micrófono encendido: llegaron 0 de 5 (una pulsación: 0 de 3; doble: 0 de 2)
+✔ Terminar de hablar: tocar la pantalla: 5.2 s, paró por tocar la pantalla, voz 2.6 s, pico 100 %, umbral 1.9 %; fue: bien; grabación: se entiende
+✘ Terminar de hablar: botón del auricular: 11.7 s, paró por tocar la pantalla (no era lo esperado), voz 3.0 s, pico 100 %, umbral 1.9 %; fue: bien; grabación: se entiende
+✔ Terminar de hablar: parada automática al callar: 6.2 s, paró por el silencio, voz 2.7 s, pico 100 %, umbral 1.9 %; fue: bien; grabación: se entiende
+✔ Terminar de hablar: parada automática, con ruido alrededor: 6.7 s, paró por el silencio, voz 1.7 s, pico 100 %, umbral 22.1 %; fue: bien; grabación: se entiende
+? Forma de terminar de hablar que prefieres: tocar la pantalla
+✔ Aviso cuando no se oye nada: en silencio: avisó de que no oía nada; hablando: oyó la voz
+✔ Frase neutra con el auricular puesto: se oyó por el auricular
+✘ Auricular que se quita a media frase: el resto salió por el altavoz del móvil; la página notó el cambio durante la frase
+✔ Cambio de aparatos al quitar el auricular: lista distinta; avisos de cambio durante la frase: 1
+✔ Frase neutra con el auricular quitado: se oyó por el altavoz del móvil: la persona se da cuenta
+
+Notas:
+
+REGISTRO
+21:06:00  — Prueba nueva — auricular: Bluetooth; micrófono elegido: El que elija el sistema
+21:06:00  Micrófonos: Predeterminado | Speakerphone | Headset earpiece | Bluetooth headset
+21:06:00  Salidas de sonido: Predeterminado
+21:06:00  Escucha del botón activada
+21:06:00  RESULTADO ✔ Voz de lectura del aparato: español España (es_ES), en el aparato
+21:06:00  RESULTADO ✔ Escucha del botón multimedia: activada
+21:06:24  Micro abierto en 470 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:06:39  Micro abierto en 538 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:06:46  Micro abierto en 529 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:06:52  RESULTADO ✔ Pitido corto de inicio, justo al abrir el micrófono: se oyó entero en el auricular
+21:07:00  Micro abierto en 478 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:07:03  RESULTADO ✔ Pitido largo de inicio, 0,6 s después de abrir el micrófono: se oyó entero en el auricular
+21:07:10  Micro abierto en 475 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:07:14  RESULTADO ✔ Pitido de final, justo antes de cerrar el micrófono: se oyó entero en el auricular
+21:07:19  Micro abierto en 538 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:07:37  Micro abierto en 379 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:07:53  RESULTADO ≈ Pitido de final, 0,6 s después de cerrar el micrófono: solo un trozo o muy bajo
+21:08:43  Botón, micrófono apagado, una pulsación: no llegó nada
+21:08:48  Botón recibido: previoustrack
+21:08:50  Botón, micrófono apagado, una pulsación: previoustrack
+21:08:55  Botón recibido: pause
+21:08:56  Botón, micrófono apagado, una pulsación: pause
+21:09:02  Botón recibido: pause
+21:09:04  Botón, micrófono apagado, doble pulsación: pause
+21:09:15  Botón, micrófono apagado, doble pulsación: no llegó nada
+21:09:22  Micro abierto en 488 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:09:33  Botón, micrófono encendido, una pulsación: no llegó nada
+21:09:44  Botón, micrófono encendido, una pulsación: no llegó nada
+21:09:55  Botón, micrófono encendido, una pulsación: no llegó nada
+21:10:06  Botón, micrófono encendido, doble pulsación: no llegó nada
+21:10:17  Botón, micrófono encendido, doble pulsación: no llegó nada
+21:10:18  RESULTADO ≈ Botón del auricular con el micrófono apagado: llegaron 3 de 5 (una pulsación: 2 de 3; doble: 1 de 2); acciones recibidas: previoustrack, pause
+21:10:18  RESULTADO ✘ Botón del auricular con el micrófono encendido: llegaron 0 de 5 (una pulsación: 0 de 3; doble: 0 de 2)
+21:10:40  Micro abierto en 518 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:10:43  Ruido de fondo medido: 0.6 %
+21:10:57  Micro abierto en 516 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:11:16  RESULTADO ✔ Terminar de hablar: tocar la pantalla: 5.2 s, paró por tocar la pantalla, voz 2.6 s, pico 100 %, umbral 1.9 %; fue: bien; grabación: se entiende
+21:11:25  Micro abierto en 604 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:11:55  RESULTADO ✘ Terminar de hablar: botón del auricular: 11.7 s, paró por tocar la pantalla (no era lo esperado), voz 3.0 s, pico 100 %, umbral 1.9 %; fue: bien; grabación: se entiende
+21:12:06  Micro abierto en 509 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:12:25  RESULTADO ✔ Terminar de hablar: parada automática al callar: 6.2 s, paró por el silencio, voz 2.7 s, pico 100 %, umbral 1.9 %; fue: bien; grabación: se entiende
+21:14:03  Micro abierto en 498 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:14:06  Ruido de fondo medido: 7.4 %
+21:14:12  Micro abierto en 445 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:14:34  RESULTADO ✔ Terminar de hablar: parada automática, con ruido alrededor: 6.7 s, paró por el silencio, voz 1.7 s, pico 100 %, umbral 22.1 %; fue: bien; grabación: se entiende
+21:14:43  RESULTADO ? Forma de terminar de hablar que prefieres: tocar la pantalla
+21:14:52  Micro abierto en 408 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:14:57  Aviso de silencio (silencio): no oyó nada, voz 0.0 s, pico 4 %
+21:15:18  Micro abierto en 497 ms: Predeterminado (48000 Hz; eco true, ruido true, ganancia true)
+21:15:23  Aviso de silencio (voz): oyó voz, voz 1.1 s, pico 100 %
+21:15:29  RESULTADO ✔ Aviso cuando no se oye nada: en silencio: avisó de que no oía nada; hablando: oyó la voz
+21:15:42  Aparatos con auricular: entradas Predeterminado | Speakerphone | Headset earpiece | Bluetooth headset; salidas Predeterminado
+21:15:53  Voz «Prueba de auricular…»: completa (2524 ms)
+21:15:56  RESULTADO ✔ Frase neutra con el auricular puesto: se oyó por el auricular
+21:16:19  Cambio de aparatos de sonido: {"entradas":["Predeterminado","Speakerphone","Headset earpiece"],"salidas":["Predeterminado"]}
+21:16:19  El sistema pausó el silencio de fondo
+21:16:33  Voz «Esta es una frase larga …»: completa (17719 ms)
+21:16:33  Frase larga: terminó completa a los 17.7 s; cambios de aparatos a los 4.4 s
+21:16:42  RESULTADO ✘ Auricular que se quita a media frase: el resto salió por el altavoz del móvil; la página notó el cambio durante la frase
+21:16:52  Aparatos sin auricular: entradas Predeterminado | Speakerphone | Headset earpiece; salidas Predeterminado
+21:16:52  RESULTADO ✔ Cambio de aparatos al quitar el auricular: lista distinta; avisos de cambio durante la frase: 1
+21:17:11  Voz «Prueba de auricular…»: completa (1406 ms)
+21:17:15  RESULTADO ✔ Frase neutra con el auricular quitado: se oyó por el altavoz del móvil: la persona se da cuenta
+21:17:30  Cambio de aparatos de sonido: {"entradas":["Predeterminado","Speakerphone","Headset earpiece","Bluetooth headset"],"salidas":["Predeterminado"]}
