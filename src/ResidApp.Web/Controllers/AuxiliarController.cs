@@ -99,7 +99,10 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
 
         if (!ModelState.IsValid)
         {
-            TempData["Error"] = "Indica un motivo para marcar el día como no valorable.";
+            // Con motivo, lo que falla es la longitud (la caja corta en 500, pero cada salto de línea llega como dos caracteres).
+            TempData["Error"] = string.IsNullOrWhiteSpace(form.Motivo)
+                ? "Indica un motivo para marcar el día como no valorable."
+                : "No se ha registrado: el motivo puede tener como mucho 500 caracteres. Acórtalo y vuelve a intentarlo.";
             return RedirectToAction(nameof(Registro), new { residenteId = form.ResidenteId });
         }
 
