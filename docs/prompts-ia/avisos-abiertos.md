@@ -5,6 +5,8 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **La Guía del Auxiliar dice que «Cerrado hoy» cuenta el día UTC, y ya no es así (2026-12-19):** `src/ResidApp.Web/Guia/auxiliar.json:49` («El «hoy» lo cuenta la aplicación por el día en hora universal (UTC)…») y el último punto de `pendientes-centro-de-dia.md`, apartado 7, lo dan por bueno, pero `SqlAssignedResidentDirectory.cs:21-24` cuenta el día del centro. Corregir la guía es texto visible: antes, `doc-usuario-residapp`. Si el cierre pasa a ser por turno (respuesta de CJ del 2026-12-19, `confirmaciones-rapidas-cj`, 1.4), esa respuesta de la guía cambia otra vez.
+
 - **`AllowedHosts` de producción tumbaría `/healthz` (2026-12-14):** el ADR 0014 (líneas 76 y 321) prevé `AllowedHosts=app.residapp.es`, pero el health check de App Service
   llama al dominio por defecto (`*.azurewebsites.net`, [documentación](https://learn.microsoft.com/en-us/azure/app-service/monitor-instances-health-check)): respondería 400 y,
   tras una hora seguida, App Service sustituiría la web. Al retomar el ADR 0014 (consultando antes a `dpo-residapp`), añadir el dominio por defecto de `app-residapp-prod`
@@ -140,7 +142,9 @@ usuario cuando encajen:
     sigue sin poder firmar el informe, anotar la llamada ni cerrar hasta que se reanude. Queda que la actualización relevante de la derivación
     (`docs/flujos-clinicos/derivacion-urgencias.md`) preparada antes de suspender queda oculta hasta reanudar, y la llamada basta con intentarla (deducido del código).
     CJ contestó el 2026-12-17 que la familia pueda leerla durante una semana; sin construir, faltan detalles (`docs/pendientes-cj/aclaraciones-bajas-y-basal-cj.html`, tema 3). CJ ya había decidido que al suspender se corta el acceso y que la derivación se avisa por
-    teléfono (preguntas 1.3 y 2.1 del portal): no volver a preguntarlo.
+    teléfono (preguntas 1.3 y 2.1 del portal): no volver a preguntarlo. **Pero el 2026-12-19, por su cuenta, en el comentario de la 3.1 de `aclaraciones-bajas-y-basal-cj`,
+    CJ dice que un ingreso no debe cortar el acceso de la familia; y en la 3.2 pide poder publicar antes de la hora si no se consigue hablar con ella.** Decide Orlando
+    (`pendientes-enfermeria.md`, «Respuestas de CJ del 2026-12-19»).
 - **Vulnerabilidad alta de .NET, denegación de servicio (CVE-2026-128145, GHSA-jhxf-6qff-p2jg, publicada el 2026-12-10):** datos JSON o CBOR preparados, sin iniciar sesión,
   agotan el procesador; no permite leer ni cambiar datos. Afecta al motor de .NET hasta la 10.0.15 y se corrige en la 10.0.16. El paquete `Microsoft.Bcl.Cryptography` se fijó
   en 10.0.16 (quita el `NU1903`), **pero eso no corrige el motor**: la web se publica sin .NET dentro y usa el que tenga Azure. **Pendiente:** comprobar la versión en Azure dev
