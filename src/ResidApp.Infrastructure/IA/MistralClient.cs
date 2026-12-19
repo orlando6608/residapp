@@ -45,8 +45,9 @@ public sealed class MistralClient(HttpClient http, IOptions<IaOptions> options, 
             };
         }, cancellationToken);
 
-        var text = JsonNode.Parse(body)?["text"]?.GetValue<string>();
-        return string.IsNullOrWhiteSpace(text) ? throw new InvalidOperationException(UnavailableCode) : text.Trim();
+        // Sin el campo, la respuesta no es la esperada: no disponible. Con el campo vacío (un silencio), no se ha entendido nada: no es un fallo.
+        var text = JsonNode.Parse(body)?["text"]?.GetValue<string>() ?? throw new InvalidOperationException(UnavailableCode);
+        return text.Trim();
     }
 
     public async Task<T?> GenerateAsync<T>(string promptName, string input, JsonObject schema, CancellationToken cancellationToken) where T : class

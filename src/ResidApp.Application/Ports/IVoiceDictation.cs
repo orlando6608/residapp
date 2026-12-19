@@ -4,7 +4,7 @@ using ResidApp.Shared;
 namespace ResidApp.Application.Ports;
 
 /// <summary>Pasa un audio a texto (ADR 0011). Un puerto es una interfaz que dice qué se necesita sin decir quién lo hace: el único adaptador hoy
-/// es el de Mistral, en Infrastructure/IA. No guarda el audio ni el texto.</summary>
+/// es el de Mistral, en Infrastructure/IA. No guarda el audio ni el texto. Si no se entiende nada (un silencio), devuelve el texto vacío.</summary>
 public interface ISpeechTranscriber
 {
     Task<string> TranscribeAsync(Stream audio, string contentType, string language, CancellationToken cancellationToken);

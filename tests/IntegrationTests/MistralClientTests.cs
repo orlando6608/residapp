@@ -111,11 +111,21 @@ public class MistralClientTests
     }
 
     [Fact]
-    public async Task Transcribir_SinTexto_NoEstaDisponible()
+    public async Task Transcribir_SinTexto_DevuelveVacio()
     {
+        // Un silencio: Mistral contesta bien pero no ha entendido nada. No es un fallo del servicio (Orlando, 2026-12-19).
         var (client, _, _) = Build(_ => Json(HttpStatusCode.OK, """{"text":"   "}"""));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => client.TranscribeAsync(new MemoryStream([1]), "audio/webm", "es", default));
+        Assert.Equal(string.Empty, await client.TranscribeAsync(new MemoryStream([1]), "audio/webm", "es", default));
+    }
+
+    [Fact]
+    public async Task Transcribir_SinElCampoDeTexto_NoEstaDisponible()
+    {
+        var (client, _, _) = Build(_ => Json(HttpStatusCode.OK, "{}"));
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => client.TranscribeAsync(new MemoryStream([1]), "audio/webm", "es", default));
+        Assert.Equal(MistralClient.UnavailableCode, error.Message);
     }
 
     [Fact]
