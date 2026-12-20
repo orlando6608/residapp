@@ -79,7 +79,7 @@ public sealed partial class AdministracionController
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), form.SolicitudId, form.Inicio, form.Profesional), ct);
         if (result.Ok)
         {
-            TempData["Mensaje"] = "Propuesta enviada. El hueco queda reservado hasta que la familia responda; la cita solo se confirma si la acepta.";
+            TempData["Mensaje"] = "Propuesta enviada. El hueco queda reservado hasta que la familia responda o la propuesta caduque; la cita solo se confirma si la acepta.";
             return RedirectToAction(nameof(SolicitudesCitas));
         }
 

@@ -1444,7 +1444,7 @@
       ],
       "rutas": ["Administracion/Citas", "Administracion/SolicitudesCitas", "Administracion/ProponerCita", "Administracion/CerrarSolicitudCita"],
       "mensajes": [
-        "Propuesta enviada. El hueco queda reservado hasta que la familia responda; la cita solo se confirma si la acepta.",
+        "Propuesta enviada. El hueco queda reservado hasta que la familia responda o la propuesta caduque; la cita solo se confirma si la acepta.",
         "Solicitud cerrada. La familia verá que el centro la ha cerrado, sin el motivo. Queda en la auditoría.",
         "Ese hueco ya no está libre o la solicitud ya no está pendiente.",
         "La solicitud ya no está abierta. Vuelve a la bandeja para ver su estado.",
