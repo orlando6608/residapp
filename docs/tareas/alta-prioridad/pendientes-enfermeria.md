@@ -295,7 +295,7 @@ De `aclaraciones-bajas-y-basal-cj` (7 de 7; retirado el 2026-12-20, ver el READM
 
 ### Aviso de baja y cierre por baja (2.1 B y 2.2 B, 2026-12-20) — hecho
 
-Script `0139`. CJ lo pidió el 2026-12-17 (`bajas-ingresos-y-basal-cj`); Orlando decidió el diseño el 2026-12-20, tras la lectura de `dpo-residapp` (`docs/privacidad/cierre-por-baja-lectura-dpo.md` y `antes-de-datos-reales.md`, apartado 25). Recorrido en local, en Chrome, en claro, en oscuro y a 375 px; sin probar aún en Azure dev.
+Script `0139`. CJ lo pidió el 2026-12-17 (`bajas-ingresos-y-basal-cj`); Orlando decidió el diseño el 2026-12-20, tras la lectura de `dpo-residapp` (`docs/privacidad/cierre-por-baja-lectura-dpo.md` y `antes-de-datos-reales.md`, apartado 25). Recorrido en local, en Chrome, en claro, en oscuro y a 375 px, y en Azure dev el 2026-12-20 con las cuentas `-orlando`, sin fallos (Inicio de cada perfil, «Bajas que esperan», cierre por baja sin comunicar, detalle del episodio cerrado y baja con «Otro motivo» del residente ficticio «Prueba Manual Baja»).
 
 1. **El aviso:** en «Dar de baja», si quedan episodios abiertos, Administración pulsa «Avisar a Enfermería y Medicina». Guarda quién y cuándo, sin el motivo de la baja (la tabla no tiene ninguna
    columna de texto). Se puede retirar; caduca a los 30 días («Volver a avisar»); termina con la baja. No se da si el residente está suspendido ni hace falta por fallecimiento.
