@@ -13,6 +13,7 @@
 <h1 class="h3">Inicio de Enfermería</h1>
 <partial name="_AvisoError" />
 
+<partial name="_AvisosDerivacion" model='new DerivacionesSinCerrarModel(Model.DerivacionesSinCerrar, "Enfermeria")' />
 <partial name="_AvisosHitos" model='new MilestoneWarningsModel(Model.Avisos, "Enfermeria")' />
 
 @* Fichas con contador (guia-diseno-sistema-visual.md, 2.B y 2.D): cifra grande con plural real y color según el

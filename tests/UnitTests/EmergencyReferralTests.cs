@@ -108,4 +108,15 @@ public class EmergencyReferralTests
             Assert.Equal("FAMILY_CALL_ATTEMPT_INVALID", Assert.Throws<DomainValidationException>(build).Message);
         }
     }
+
+    [Fact]
+    public void DerivacionSinCerrar_SoloAvisaPasadas24HorasDesdeLaFirma_YSinDerivacionNunca()
+    {
+        // CJ, 2026-12-19; Orlando, 2026-12-20: «más de 24 horas sin cerrar».
+        Assert.False(UnclosedReferral.IsOverdue(Now.AddHours(-23), Now));
+        Assert.False(UnclosedReferral.IsOverdue(Now.AddHours(-24), Now));
+        Assert.True(UnclosedReferral.IsOverdue(Now.AddHours(-24).AddMinutes(-1), Now));
+        Assert.True(UnclosedReferral.IsOverdue(Now.AddDays(-3), Now));
+        Assert.False(UnclosedReferral.IsOverdue(null, Now));
+    }
 }

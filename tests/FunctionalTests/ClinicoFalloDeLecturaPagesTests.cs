@@ -58,6 +58,18 @@ public class ClinicoFalloDeLecturaPagesTests(ResidentsFlowTests.WebAppFactory fa
         Assert.Contains(noWarnings, failed);
     }
 
+    [Theory]
+    [InlineData("ENFERMERIA", "/Enfermeria")]
+    [InlineData("MEDICINA", "/Medicina")]
+    public async Task UnInicio_SiNoPuedeLeerLosProtocolos_NoCallaLasDerivacionesSinCerrar(string profile, string url)
+    {
+        // El aviso de las derivaciones de más de 24 horas sin cerrar sale de la lista de protocolos urgentes: sin leerla, no puede desaparecer como si no hubiera ninguna.
+        const string unread = "No se ha podido comprobar si hay derivaciones de más de 24 horas sin cerrar. Vuelve a intentarlo.";
+
+        Assert.DoesNotContain(unread, await PageAsync(factory, profile, url));
+        Assert.Contains(unread, await PageAsync(Failing(), profile, url));
+    }
+
     private WebApplicationFactory<Program> Failing() => factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
     {
         services.AddScoped(_ => DispatchProxy.Create<IChangeInboxDirectory, FailingPort>());

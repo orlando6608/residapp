@@ -147,10 +147,12 @@ public sealed record UrgentProtocolDetail(
     IReadOnlyList<UrgentProtocolEntrySummary> Entries);
 
 /// <summary>ENF-11/MED-13: una fila de la bandeja de protocolos urgentes activos. Status dice de qué perfil
-/// es el protocolo; cada caso de uso filtra el suyo.</summary>
+/// es el protocolo; cada caso de uso filtra el suyo. ReferralSignedAt, cuándo se firmó el informe de derivación (null sin derivar), para el
+/// aviso de la derivación sin cerrar (UnclosedReferral).</summary>
 public sealed record UrgentProtocolSummary(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, string? UnitName, ClinicalEventStatus Status,
-    DateTimeOffset ActivatedAt, UrgentProtocolEntryType? LastEntryType, DateTimeOffset? LastEntryAt, CenterServiceType? UnitService = null);
+    DateTimeOffset ActivatedAt, UrgentProtocolEntryType? LastEntryType, DateTimeOffset? LastEntryAt, CenterServiceType? UnitService = null,
+    DateTimeOffset? ReferralSignedAt = null);
 
 /// <summary>DER-06: un intento de llamada al contacto familiar, con su autoría (solo si fue la cuenta del
 /// ámbito que consulta).</summary>
