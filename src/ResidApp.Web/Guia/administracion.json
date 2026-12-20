@@ -26,7 +26,7 @@
     "Añadirte unidades a tu ámbito ni marcar a otra cuenta como principal, si no eres la Administración principal del centro."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-12-12",
+  "revisado": "2026-12-20",
   "fichas": [
     {
       "codigo": "ADM-01",
@@ -1276,7 +1276,7 @@
         { "p": "«Otra persona ha cambiado el horario desde que abriste la pantalla. Recarga para ver el vigente; lo que has escrito sigue aquí.»", "r": "Recarga y vuelve a guardar si sigue siendo lo que quieres." },
         { "p": "«Revisa la hora, el margen (de 0 a 1440 minutos) y la frecuencia del resumen.»", "r": "Falta la hora, el margen se pasa del rango o no has elegido la frecuencia. Normalmente el navegador lo avisa antes de enviar el formulario." },
         { "p": "«Este centro sigue con el horario sugerido.»", "r": "Aún no se ha cambiado nunca; abajo aparece el historial de cambios cuando los haya." },
-        { "p": "«Nadie ha cambiado el horario de este centro.»", "r": "El centro conserva un horario de partida distinto del sugerido de hoy: por ejemplo, un Centro de Día creado cuando se partía de las 18:00. Para pasar al sugerido, pulsa **Ver el horario sugerido** y **Guardar**. También sale si no se ha podido comprobar el tipo del centro (arriba aparece «No se ha podido cargar el horario sugerido…»): vuelve a abrir la pantalla." },
+        { "p": "«Nadie ha cambiado el horario de este centro.»", "r": "El centro conserva un horario de partida distinto del sugerido de hoy: por ejemplo, un Centro de Día creado cuando se partía de las 18:00, o de las 17:30 con 30 minutos de margen. Para pasar al sugerido, pulsa **Ver el horario sugerido** y **Guardar**. También sale si no se ha podido comprobar el tipo del centro (arriba aparece «No se ha podido cargar el horario sugerido…»): vuelve a abrir la pantalla." },
         { "p": "«Otra persona ha cambiado el horario o los servicios del centro desde que abriste la pantalla. Recarga para ver lo vigente; lo que has escrito sigue aquí.»", "r": "Recarga y vuelve a guardar si sigue siendo lo que quieres." },
         { "p": "«Revisa la hora y el margen (de 0 a 1440 minutos) de cada servicio y la frecuencia del resumen.»", "r": "Falta una hora, un margen se pasa del rango o no has elegido la frecuencia." },
         { "p": "«Este centro sigue con el horario sugerido de cada servicio.»", "r": "No se ha cambiado nunca; abajo aparecerá el historial cuando haya cambios." },

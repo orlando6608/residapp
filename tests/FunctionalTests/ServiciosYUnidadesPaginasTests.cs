@@ -458,7 +458,7 @@ public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : ICl
         Assert.DoesNotContain("data-formulario-tipo-unidad", unknown);
     }
 
-    private static List<KeyValuePair<string, string>> ScheduleFields(int version, string residenceHour, string residenceMargin, string dayHour = "17:30", string dayMargin = "30", string frequency = "Semanal") =>
+    private static List<KeyValuePair<string, string>> ScheduleFields(int version, string residenceHour, string residenceMargin, string dayHour = "17:30", string dayMargin = "60", string frequency = "Semanal") =>
     [
         new("Form.Version", version.ToString()), new("Form.ResumenFrecuencia", frequency),
         new("Form.Servicios[0].Servicio", "Residencia"), new("Form.Servicios[0].HoraPublicacion", residenceHour), new("Form.Servicios[0].MargenMinutos", residenceMargin),
@@ -481,7 +481,7 @@ public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : ICl
         Assert.DoesNotContain("data-horario-por-servicio", single);
         Assert.Contains("data-horario-por-servicio", page);
         Assert.Matches(new Regex("data-servicio-horario=\"Residencia\".*?name=\"Form.Servicios\\[0\\].HoraPublicacion\"[^>]*value=\"19:00\".*?name=\"Form.Servicios\\[0\\].MargenMinutos\"[^>]*value=\"60\"", RegexOptions.Singleline), page);
-        Assert.Matches(new Regex("data-servicio-horario=\"CentroDeDia\".*?name=\"Form.Servicios\\[1\\].HoraPublicacion\"[^>]*value=\"17:30\".*?name=\"Form.Servicios\\[1\\].MargenMinutos\"[^>]*value=\"30\"", RegexOptions.Singleline), page);
+        Assert.Matches(new Regex("data-servicio-horario=\"CentroDeDia\".*?name=\"Form.Servicios\\[1\\].HoraPublicacion\"[^>]*value=\"17:30\".*?name=\"Form.Servicios\\[1\\].MargenMinutos\"[^>]*value=\"60\"", RegexOptions.Singleline), page);
         Assert.Contains("la misma para todo el centro", page);
         Assert.Contains("Este centro sigue con el horario sugerido de cada servicio.", page);
         Assert.Contains("Aquí tienes el horario sugerido de cada servicio", suggested);
@@ -548,7 +548,7 @@ public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : ICl
         foreach (var page in new[] { single, both })
         {
             Assert.Contains("El horario sugerido", page);
-            Assert.Contains("17:30 y 30 minutos", page);
+            Assert.Contains("17:30 y 60 minutos", page);
             Assert.Contains("value=\"18:00\"", page);
             Assert.Contains("Nadie ha cambiado el horario de este centro.", page);
             Assert.DoesNotContain("sigue con el horario sugerido", page);

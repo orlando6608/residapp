@@ -26,8 +26,9 @@ public sealed record FamilyCommunicationScheduleSettings(
 
     public static FamilyCommunicationScheduleSettings Default { get; } = new(new TimeOnly(19, 0), TimeSpan.FromHours(1));
 
-    /// <summary>El horario con el que nace un Centro de Día: 17:30 (Orlando, 2026-12-09, a propuesta de CJ) y 30 minutos (el margen, sin validar por CJ). Lo fija el script 0128; este valor es el sugerido de la pantalla Horario.</summary>
-    public static FamilyCommunicationScheduleSettings DayCenterDefault { get; } = new(new TimeOnly(17, 30), TimeSpan.FromMinutes(30));
+    /// <summary>El horario con el que nace un Centro de Día: 17:30 (Orlando, 2026-12-09, a propuesta de CJ) y 1 hora de margen (CJ, 2026-12-19; Orlando, 2026-12-20). Lo fija el script 0140
+    /// (antes, el 0128 con 30 minutos: los centros ya creados conservan el suyo); este valor es el sugerido de la pantalla Horario.</summary>
+    public static FamilyCommunicationScheduleSettings DayCenterDefault { get; } = new(new TimeOnly(17, 30), TimeSpan.FromHours(1));
 
     /// <summary>El horario con el que nace un centro de este tipo y el que ofrece «Restablecer lo sugerido». Sin tipo conocido, el de una Residencia (el de CJ).</summary>
     public static FamilyCommunicationScheduleSettings SuggestedFor(ResidApp.Domain.Platform.CenterServiceType? type) =>
