@@ -20,7 +20,10 @@ public class AtajosDeLecturaTests
     // su prueba funcional con la lectura fallando; y las unidades de día al inactivar una unidad, que sin leerse pide confirmar igual.
     // 2026-12-18: +3 (el permiso del basal que toca, en la ficha de Enfermería y en la pantalla del borrador, y el borrador empezado por otra persona); las vistas dicen
     // «No se ha podido comprobar…», no ofrecen crear el borrador y cada lectura fallando tiene su prueba funcional.
-    private const int NullShortcuts = 92;
+    // 2026-12-20: +6 (cierre por baja, script 0139): las bajas que esperan en el Inicio, la baja que espera y el aviso al volver a enseñar el cierre, en Enfermería y en
+    // Medicina; las vistas dicen «No se ha podido cargar…» o «No se ha podido comprobar…», la baja que espera sin leer no ofrece cerrar y cada lectura fallando tiene su prueba
+    // funcional (CierrePorBajaPagesTests).
+    private const int NullShortcuts = 98;
 
     private static readonly Regex EmptyList = new(@"\.Value\s*\?\?\s*(\[\]|new\b|Array\.Empty|Enumerable\.Empty)", RegexOptions.Compiled);
     private static readonly Regex NullOnFailure = new(@"\bOk\s*\?\s*[\w.!?]+\.Value[\w.!]*\s*:\s*null\b", RegexOptions.Compiled);

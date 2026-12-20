@@ -19,7 +19,7 @@ public sealed class PermisosAplicacionTests
 
     // Tablas que la aplicación actualiza (algunas, solo en unas columnas: ver SoloColumnas).
     private static readonly HashSet<string> Update = Names("""
-        ambitos_perfil ambitos_perfil_residente ambitos_perfil_unidad bajas_residente basales_borrador basales_borrador_barthel basales_borrador_barthel_items basales_vigentes_residente cargos centros citas citas_bloqueos
+        ambitos_perfil ambitos_perfil_residente ambitos_perfil_unidad avisos_baja bajas_residente basales_borrador basales_borrador_barthel basales_borrador_barthel_items basales_vigentes_residente cargos centros citas citas_bloqueos
         citas_configuracion_centro citas_externas citas_franjas citas_solicitudes codigos_acceso_correo credenciales cuentas declaraciones_acceso_clinico declaraciones_historial_traslado edificios envios_correo
         episodios_residente_centro equipos equipos_miembros eventos_asistenciales familiares fotos_residente habitaciones indicaciones_medicas intervalos_ubicacion_residente
         invitaciones_acceso logos_centro operaciones_idempotencia passkeys permisos_perfil planificacion_turnos plantas plantillas_intercambio plazas portal_familiar_visitas
@@ -33,13 +33,14 @@ public sealed class PermisosAplicacionTests
         fotos_residente fotos_residente_negativas logos_centro passkeys plazos_hitos_centro rangos_referencia_constantes
         """);
 
-    // Su UPDATE es solo de estas columnas, concedidas una a una, y las demás están denegadas: cerrar una declaración (script 0091) y corregir el Barthel de un borrador de basal (script 0136).
+    // Su UPDATE es solo de estas columnas, concedidas una a una, y las demás están denegadas: cerrar una declaración (script 0091), corregir el Barthel de un borrador de basal (script 0136) y retirar o terminar un aviso de baja (script 0139).
     private static readonly Dictionary<string, HashSet<string>> SoloColumnas = new(StringComparer.OrdinalIgnoreCase)
     {
         ["declaraciones_acceso_clinico"] = Names("terminada_en"),
         ["declaraciones_historial_traslado"] = Names("terminada_en"),
         ["basales_borrador_barthel"] = Names("fecha_valoracion puntuacion_total registrado_por_cuenta_id registrado_por_perfil registrado_en"),
         ["basales_borrador_barthel_items"] = Names("opcion_seleccionada_codigo puntuacion_otorgada"),
+        ["avisos_baja"] = Names("retirado_por_cuenta_id retirado_en terminado_por_baja_id"),
     };
 
     // UPDATE de la tabla concedido, pero con DENY de esta columna (script 0126: el tipo de una unidad solo lo cambia el procedimiento corregir_servicio_centro; la columna del centro, de 0113,

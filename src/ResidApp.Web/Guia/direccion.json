@@ -98,7 +98,7 @@
       "palabras": ["cierre excepcional", "cerrar episodio", "indicaciones sin cumplir", "motivo del cierre"],
       "permisos": [],
       "antes": [
-        "Que el episodio tenga indicaciones médicas abiertas (sin leer o sin resolver) que nadie va a cumplir, de modo que Enfermería y Medicina no puedan cerrarlo.",
+        "Que el episodio tenga indicaciones médicas abiertas (sin leer o sin resolver) que nadie va a cumplir, de modo que Enfermería y Medicina no puedan cerrarlo. Si Administración ha avisado de que va a dar de baja al residente, ellos sí pueden cerrarlo por baja.",
         "Que **no venga de una derivación a Urgencias**: allí la comunicación relevante a la familia es obligatoria y lo cierran Enfermería o Medicina.",
         "Que el residente **no esté suspendido** por un ingreso hospitalario: mientras dure la suspensión no se puede cerrar.",
         "Saber que es una decisión con responsabilidad clínica y que **no se puede deshacer**."
@@ -334,7 +334,8 @@
       ],
       "despues": [
         { "para": "Dirección / Coordinación Clínica", "texto": "La declaración vale **una hora** para todas las pantallas clínicas de ese residente y termina antes si cambias de residente, de perfil o de ámbito, o cierras sesión. Mientras vale, la pantalla te lo dice y no vuelve a pedirte la finalidad. Todo es de solo lectura." },
-        { "para": "Dirección / Coordinación Clínica", "texto": "En la trazabilidad clínica, «Borrador de basal de otra persona cancelado» quiere decir que alguien canceló un borrador de basal que otra persona había dejado abierto y ya no podía firmar. Sale quién lo hizo (persona, perfil, unidad y hora), no el motivo." }
+        { "para": "Dirección / Coordinación Clínica", "texto": "En la trazabilidad clínica, «Borrador de basal de otra persona cancelado» quiere decir que alguien canceló un borrador de basal que otra persona había dejado abierto y ya no podía firmar. Sale quién lo hizo (persona, perfil, unidad y hora), no el motivo." },
+        { "para": "Dirección / Coordinación Clínica", "texto": "También salen «Aviso de Administración: la baja espera a que se cierren los episodios», «Aviso de baja retirado por Administración» y, por cada episodio que Enfermería o Medicina cerraron así, «Evento cerrado por baja, sin valoración», con quién lo hizo y sin el motivo." }
       ],
       "dudas": [
         { "p": "«Elige la finalidad del acceso.» / «Escribe una justificación breve del acceso.»", "r": "Falta la finalidad o la justificación: son obligatorias (salvo que ya hayas declarado la finalidad para ese residente en la última hora)." },

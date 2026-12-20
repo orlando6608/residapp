@@ -50,6 +50,7 @@
       "pasos": [
         { "texto": "Pulsa **Mi panel** (arriba): se abre el **Inicio de Enfermería**.", "botones": ["Mi panel"], "campos": ["Inicio de Enfermería"] },
         { "texto": "Si algún hito de tu perfil está a punto de vencer o ya ha pasado de plazo, arriba, antes de las tarjetas, ves un aviso **Hitos fuera de plazo o a punto de vencer** (o «Hitos a punto de vencer»): cada línea trae el residente, el hito y la unidad, con «Vence a las…» o «Plazo pasado desde las…». Pulsa el residente y el hito, que son un solo enlace, para abrir la pantalla donde se hace esa tarea." },
+        { "texto": "Si Administración ha avisado de que va a dar de baja a un residente al que te quedan episodios abiertos, arriba sale también el aviso «Bajas que esperan a que cierres episodios» (ver ENF-31)." },
         { "texto": "Lee las tarjetas, de lo más urgente a lo menos: **Bandeja prioritaria**, **Protocolos urgentes**, **Seguimientos**, **Indicaciones** (con las «sin leer»), **Para cerrar**, **Cambios ordinarios**, **Escalados a Medicina**, **Comunicaciones** (por publicar), **Residentes** y **Citas externas**.", "campos": ["Bandeja prioritaria", "Protocolos urgentes", "Seguimientos", "Indicaciones", "Para cerrar", "Cambios ordinarios", "Escalados a Medicina", "Comunicaciones", "Residentes", "Citas externas"] },
         { "texto": "Pulsa una tarjeta para abrir su bandeja." }
       ],
@@ -224,7 +225,8 @@
       "permisos": [],
       "antes": [
         "Tener la valoración guardada (ver ENF-05).",
-        "Si Medicina te dio indicaciones, que estén cumplidas: no se puede cerrar antes (ver ENF-11)."
+        "Si Medicina te dio indicaciones, que estén cumplidas: no se puede cerrar antes (ver ENF-11).",
+        "Si Administración va a dar de baja al residente y te ha avisado, puedes cerrarlo sin valoración (ver ENF-31)."
       ],
       "pasos": [
         { "texto": "En la decisión asistencial, pulsa **Cerrar el evento**.", "botones": ["Cerrar el evento"] },
@@ -1192,6 +1194,45 @@
         "No se ha podido cargar el nombre del residente. La lista sigue filtrada por esa persona. Vuelve a intentarlo."
       ],
       "manual": {"id": "citas-externas", "titulo": "Citas externas de los residentes"}
+    },
+    {
+      "codigo": "ENF-31",
+      "pregunta": "¿Cómo cierro por baja los episodios de un residente al que Administración va a dar de baja?",
+      "palabras": ["baja", "cerrar por baja", "baja que espera", "aviso de baja", "sin valoración", "motivo del cierre"],
+      "permisos": [],
+      "antes": [
+        "Que Administración haya avisado de la baja desde «Dar de baja». El aviso dura 30 días; si caduca o Administración lo retira, ya no se puede cerrar por baja.",
+        "Que te quede algún episodio abierto de ese residente que puedas cerrar: los que ya cerrarías y los cambios pendientes de valorar. Los escalados a Medicina los cierra Medicina.",
+        "Saber que el cierre **no se puede deshacer** y que el episodio queda sin valorar, aunque la baja no llegue a producirse."
+      ],
+      "pasos": [
+        { "texto": "En el Inicio, en el aviso «Bajas que esperan a que cierres episodios», pulsa el nombre del residente. Cada línea dice la unidad, cuántos episodios abiertos te quedan y cuándo avisó Administración, sin el motivo de la baja.", "campos": ["Bajas que esperan a que cierres episodios"] },
+        { "texto": "En **Baja que espera** salen tus episodios abiertos de ese residente. **Ver el episodio** abre su detalle; **Cerrar por baja**, el cierre sin valoración.", "botones": ["Ver el episodio", "Cerrar por baja"] },
+        { "texto": "Revisa el cambio registrado y escribe el «Motivo del cierre por baja» (obligatorio, hasta 300 caracteres): solo por qué lo cierras sin valoración y qué queda pendiente, sin el motivo de la baja, nombres de personas ni diagnósticos que no estén ya en el episodio.", "campos": ["Motivo del cierre por baja"] },
+        { "texto": "Decide si se comunica a la familia, como en cualquier cierre (ver ENF-07); si la preparas, no anticipes la baja: la comunica Administración. Pulsa **Cerrar por baja**.", "botones": ["Cerrar por baja"] }
+      ],
+      "despues": [
+        { "para": "Tú", "texto": "Vuelves a **Baja que espera** con «Episodio cerrado por baja.». Cuando no te queda ninguno, dice «No te queda ningún episodio abierto de este residente.» y el aviso sale de tu Inicio. En el detalle, el cierre dice «Cerrado por baja», que se cerró sin valoración y el motivo. Una valoración guardada se queda como estaba, sin terminar, y las indicaciones sin cumplir salen de las listas y se quedan dentro del episodio." },
+        { "para": "Administración", "texto": "Cuando no queda ningún episodio abierto, lo ve en su Inicio y da la baja (ver ADM-24). Ni Administración ni la familia ven quién cerró los episodios ni el motivo." }
+      ],
+      "dudas": [
+        { "p": "«No se han podido cargar las bajas que esperan a que cierres sus episodios. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no haya ninguna. Vuelve a abrir el Inicio." },
+        { "p": "«Ya no hay un aviso de baja vigente para ese residente…»", "r": "Administración retiró el aviso, caducó o ya dio la baja. Si el episodio sigue abierto, ciérralo con su valoración (ver ENF-07)." },
+        { "p": "Un episodio no tiene **Cerrar por baja**.", "r": "Si dice «Tiene una derivación a Urgencias…», se cierra con su cierre normal, con su llamada y su actualización a la familia. Si arriba dice «Está suspendido…», no se puede cerrar ninguno hasta que Administración reanude su atención." },
+        { "p": "«Escribe el motivo del cierre por baja.»", "r": "El motivo es obligatorio. Escríbelo y vuelve a pulsar **Cerrar por baja**." },
+        { "p": "Medicina no ve la baja que espera.", "r": "Medicina solo la ve si le quedan episodios suyos: los que observó o los escalados. Si el único que queda es tuyo, lo cierras tú." }
+      ],
+      "rutas": ["Enfermeria/Index", "Enfermeria/BajaEsperando", "Enfermeria/CerrarPorBaja"],
+      "mensajes": [
+        "No se han podido cargar las bajas que esperan a que cierres sus episodios. Vuelve a intentarlo.",
+        "Episodio cerrado por baja.",
+        "No te queda ningún episodio abierto de este residente.",
+        "Ya no hay un aviso de baja vigente para ese residente",
+        "Escribe el motivo del cierre por baja.",
+        "Tiene una derivación a Urgencias: se cierra con su cierre normal",
+        "Está suspendido: no se puede cerrar ningún episodio hasta que se reanude su atención."
+      ],
+      "manual": { "id": "bandejas-enfermeria", "titulo": "Bandejas, valoración y cierre de eventos" }
     }
   ]
 }

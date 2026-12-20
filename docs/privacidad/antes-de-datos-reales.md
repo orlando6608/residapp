@@ -406,6 +406,28 @@ motivo y sale en la trazabilidad de Dirección Clínica con quien la hizo. Quien
 5. Una línea en el registro de actividades («cancelación de un borrador de basal por otra persona» y su fila de auditoría) y el plazo de conservación de esa fila, sin decidir, como el de las del apartado 23
    (art. 5.1.e del RGPD).
 
+## 25. Aviso de baja y cierre «por baja» de un episodio (script `0139`; decisiones de Orlando del 2026-12-20 y lectura de `dpo-residapp` del mismo día en `cierre-por-baja-lectura-dpo.md`, borrador)
+
+Administración puede avisar a Enfermería y Medicina de que una baja espera a que se cierren los episodios abiertos del residente. El aviso guarda quién avisó y cuándo, sin el motivo de la baja, y caduca a
+los 30 días. Mientras haya aviso, cada perfil cierra «por baja» los episodios que lleva, con un motivo de texto libre de 300 caracteres como mucho y sin valoración. El cierre queda en una tabla que no se
+puede cambiar y el episodio queda cerrado con un código propio. La auditoría registra aviso, retirada y cierre sin el texto del motivo; Dirección Clínica ve en su trazabilidad que se cerró por baja y
+quién lo hizo, sin el motivo. **Con datos de prueba sí; con datos reales no hasta cerrar estos puntos:**
+
+1. Que una persona experta valide que el cierre «por baja» y su motivo son historia clínica, con el plazo de 15 años desde la última baja, y quién es la «dirección médica» que decide su conservación
+   (Llei 21/2000, art. 12.8). Lo mismo para la pregunta de si una residencia cuenta como centro sanitario a efectos del art. 12.
+2. El motivo en texto libre no se puede retirar una vez escrito, aunque la ayuda pide no escribir el motivo de la baja, nombres ni diagnósticos nuevos. Es el mismo asunto que
+   `historial-tras-traslado-05-conservacion-motivo-y-purga.md`. Que una persona experta valide que la ayuda y el límite bastan, o si hace falta una lista cerrada de motivos con texto opcional corto (las
+   opciones las fija CJ), y que haya una vía escrita y ensayada para retirar solo el texto de un motivo.
+3. Que una persona experta valide que cerrar sin valoración, a petición de Administración y con el residente sin baja todavía, es compatible con la documentación clínica (Ley 41/2002 art. 15.4 y
+   Llei 21/2000 art. 9.3). La pantalla de cierre dice cuándo avisó Administración, sin el nombre de quien avisó (decisión de Orlando, 2026-12-20), y que el cierre no se deshace.
+4. El plazo del aviso retirado o terminado sin cierre que dependa de él (art. 5.1.e del RGPD), sin decidir, y el plazo de las filas de auditoría de aviso, retirada y cierre, como las del apartado 23. Que la
+   residencia confirme o cambie la caducidad de 30 días. Que ambas tablas entren en el catálogo del expurgo (`expurgo-y-supresion.md`, apartado 1.5) y en el del procedimiento de derechos.
+5. Que la información al personal lo mencione. Por ejemplo: «Si avisas de una baja, el personal de Enfermería y Medicina de la unidad verá el nombre del residente y que una baja espera; queda registrado
+   quién avisó y cuándo» y «Si cierras un episodio por baja, queda registrado con tu nombre, tu perfil, la fecha y el motivo que escribas, como parte de la historia clínica del residente».
+6. Una línea en el registro de actividades para cada tabla («aviso de baja» y «cierre de un episodio por baja») y la mención en la evaluación de impacto: integridad (un cierre sin valoración que no se puede
+   deshacer) y finalidad cerrada (no se usa para medir con qué rapidez cierra cada persona ni para indicadores de personal).
+7. Que la persona experta valide, junto con las condiciones de `0075` (apartado 3), que Dirección Clínica vea en la trazabilidad el cierre «por baja» con quien lo hizo.
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)

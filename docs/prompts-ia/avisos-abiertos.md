@@ -5,6 +5,15 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **La comunicación familiar de un cierre dice «aprobada» en el formulario y «Pendiente de aprobación» en el detalle (2026-12-20):** la ayuda de `_ComunicacionFamiliarFormulario.cshtml`
+  dice «Se guarda aprobada y se publica a la hora que tenga fijada tu centro», y `_CierreEvento.cshtml` enseña «Pendiente de aprobación · se mostrará como…» (la base solo admite
+  `PENDIENTE_APROBACION`, `CK_cf_estado`). Pasa en cualquier cierre, no solo en el cierre por baja; se vio al recorrerlo en el navegador. Decidir cuál de los dos textos manda.
+- **Tras un error del servidor en «Cerrar» o «Cerrar por baja», el foco se queda en la página (2026-12-20):** si el navegador no detecta el fallo (por ejemplo, preparar la
+  comunicación sin elegir el tipo), la pantalla vuelve con el resumen «Revisa los datos…» arriba, sin el foco en él ni un error junto al campo que falta. Pasa igual en el cierre
+  normal de Enfermería y de Medicina. WCAG 2.2 AA pide que el error se anuncie: llevar el foco al resumen, como en los avisos con `data-foco-aviso`.
+- **El detalle de un episodio cerrado sin valoración dice «Sin borrador guardado todavía» (2026-12-20):** en Enfermería y en Medicina, si se empezó la valoración y no se guardó nada,
+  la tarjeta de la valoración sigue diciendo «todavía» (`DetalleCambio.cshtml` y `Escalado.cshtml`) con el episodio ya cerrado (por baja o por fallecimiento). El cierre por baja ya explica que la valoración «se quedó tal como
+  estaba, sin terminar»; quitar «todavía» cuando el episodio está cerrado.
 - **La Guía del Auxiliar dice que «Cerrado hoy» cuenta el día UTC, y ya no es así (2026-12-19):** `src/ResidApp.Web/Guia/auxiliar.json:49` («El «hoy» lo cuenta la aplicación por el día en hora universal (UTC)…») y el último punto de `pendientes-centro-de-dia.md`, apartado 7, lo dan por bueno, pero `SqlAssignedResidentDirectory.cs:21-24` cuenta el día del centro. Corregir la guía es texto visible: antes, `doc-usuario-residapp`. Si el cierre pasa a ser por turno (respuesta de CJ del 2026-12-19, `confirmaciones-rapidas-cj`, 1.4; Orlando decidió el 2026-12-20 esperar a la entrevista-turno), esa respuesta de la guía cambia otra vez.
 
 - **`AllowedHosts` de producción tumbaría `/healthz` (2026-12-14):** el ADR 0014 (líneas 76 y 321) prevé `AllowedHosts=app.residapp.es`, pero el health check de App Service
@@ -126,12 +135,6 @@ usuario cuando encajen:
 
 - **Rediseño visual, lo que queda (2026-10-04, tras el cierre):** párrafos introductorios largos en muchas pantallas (Planificación, Estructura, Usuarios…):
   el usuario decidió no acortarlos mientras la app siga en desarrollo.
-- **Baja con episodios abiertos y color de «Basal pendiente» (CJ, 2026-12-08, `docs/pendientes-cj/bajas-firma-basal-y-colores-cj.html`): construidos el 2026-12-10, sin scripts SQL.**
-  Salvo por fallecimiento, la baja se rechaza mientras haya episodios abiertos y la pantalla dice cuántos (1.1); «Basal pendiente» va en ámbar (3.1); «Vencido» se queda como está (3.2).
-  **Queda:** no hay un cierre propio «por baja» ni un campo de motivo (CJ cuenta con que Enfermería lo explique; hoy va en la valoración normal): CJ lo pidió el 2026-12-17 y está sin construir (`pendientes-enfermeria.md`, «Respuestas de CJ del 2026-12-17»).
-  Enfermería no recibe aviso de que hay una baja esperando (CJ también lo pidió ese día): Administración tiene que decírselo. Con indicaciones médicas sin cumplir, el episodio solo lo cierra Dirección Clínica.
-  La aportación al basal (2.1) quedó resuelta con la reevaluación con copia (2026-12-17) y la aportación a un borrador ajeno (2026-12-18): `pendientes-enfermeria.md`, historia 9.
-
 - **Zonas lejanas: lo que queda como está (2026-11-22).** Con zonas a 4–6 h de UTC siguen usando el día UTC, a propósito o por ser el lado seguro: `RetainUntil` de una baja (día UTC de la baja + 15 años, script `0086`: sale un día más largo, nunca más corto), el tope de año de las fichas de antecedentes (`0096`, `0097`) y la vigencia de los contratos de módulos, que es hora de Madrid por decisión de Orlando (2026-11-16): con UTC-5 un contrato «hasta el día 30» vence a las 18:00 locales del 29. Ver `docs/producto/zonas-horarias-por-centro-estudio.md`, apartado 3.8.
 - **Comunicados que la familia no ve, de personas de baja o suspendidas (2026-12-10, revisado leyendo el código):** que la familia no vea a esas personas está pedido así
   (`docs/historias-usuarios/portal-familiar.md`). Queda:

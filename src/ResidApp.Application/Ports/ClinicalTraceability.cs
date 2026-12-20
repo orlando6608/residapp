@@ -17,13 +17,15 @@ public sealed record ClinicalTraceabilityPage(IReadOnlyList<ClinicalTraceability
 }
 
 /// <summary>Las acciones de auditoría que son hitos clínicos de un residente: solo estas se leen en DIR-14. Las administrativas (altas,
-/// familiares, permisos) tienen su propia auditoría (ADM-28) y no entran. Toda acción nueva de aquí necesita su etiqueta en español
+/// familiares, permisos) tienen su propia auditoría (ADM-28) y no entran, salvo el aviso de baja y su retirada, que abren y cierran el cierre por baja de
+/// los episodios (script 0139; dpo-residapp, 2026-12-20: el aviso retirado solo se ve aquí y en la auditoría). Toda acción nueva de aquí necesita su etiqueta en español
 /// (ClinicalTraceabilityDisplay; lo comprueba un test).</summary>
 public static class ClinicalTraceability
 {
     public static readonly IReadOnlyList<string> ActionCodes =
     [
         "CLINICAL_EVENT_REGISTER", "CLINICAL_EVENT_ESCALATE", "CLINICAL_EVENT_CLOSE", "CLINICAL_EVENT_CLOSE_EXCEPTIONAL", "TRANSFER_HISTORY_READ",
+        "CLINICAL_EVENT_CLOSE_DISCHARGE", "DISCHARGE_NOTICE", "DISCHARGE_NOTICE_WITHDRAW",
         "DAILY_CLOSURE_CHANGE_REPORTED", "DAILY_CLOSURE_NO_CHANGE", "DAILY_CLOSURE_NOT_ASSESSABLE", "VOICE_DICTATION_USED",
         "NURSING_ASSESSMENT_START", "NURSING_ASSESSMENT_SAVE", "NURSING_ASSESSMENT_CORRECT",
         "MEDICAL_ASSESSMENT_START", "MEDICAL_ASSESSMENT_SAVE", "MEDICAL_ASSESSMENT_CORRECT", "ASSESSMENT_RECTIFY",

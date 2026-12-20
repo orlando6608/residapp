@@ -424,7 +424,9 @@
     <p>
         Lo primero que ves en el inicio de Administración es el bloque <strong>Requiere atención</strong>, con cifras y un
         enlace a la pantalla donde se resuelve cada una, por orden de importancia: primero los <strong>residentes sin contacto urgente ni
-        motivo indicado</strong> (en una urgencia hay que saber a quién llamar); después las solicitudes de cita por gestionar, las propuestas
+        motivo indicado</strong> (en una urgencia hay que saber a quién llamar); después los residentes con el <strong>aviso de baja y ya sin
+        episodios abiertos</strong> (ya puedes darles la baja) y los <strong>avisos de baja caducados con episodios aún abiertos</strong> (vuelve a avisar
+        o retíralos), que llevan a la lista de residentes filtrada (ver «Dar de baja»); después las solicitudes de cita por gestionar, las propuestas
         que esperan la respuesta de la familia y las citas pasadas sin cerrar; las autorizaciones de familiares pendientes de activar,
         caducadas o que caducan en 30 días; los residentes con la <strong>ubicación pendiente</strong> (sin habitación, o sin cama en una
         unidad de Residencia que tiene camas; las personas de una unidad de Centro de Día no se cuentan); las <strong>fotos de más de 12 meses</strong>, que conviene renovar; las <strong>cuentas
@@ -504,10 +506,20 @@
         ubicaciones, muestra los mismos avisos que la de traslado y solo ofrece <strong>Cancelar</strong>, que te devuelve a la lista de bajas. Si la baja es por fallecimiento, los episodios
         que tuviera abiertos se cierran solos, con la anotación «cerrado por el sistema al dar de baja al residente por fallecimiento».
         <strong>Con cualquier otro motivo no se puede dar de baja a un residente que tenga episodios abiertos</strong> (cambios por valorar, escalados o
-        seguimientos): antes los tienen que cerrar Enfermería o Medicina (Dirección Clínica, si quedan indicaciones médicas sin cumplir). La pantalla de la
-        baja dice en un aviso amarillo cuántos son y, si aun así envías la baja, no se hace y sale <strong>No se puede dar la baja: tiene episodios abiertos.
-        Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina (o Dirección Clínica, si quedan indicaciones médicas sin cumplir). Si está
-        suspendido, reanuda antes su atención en la ficha.</strong> ResidApp no avisa a Enfermería ni a Medicina de que hay una baja esperando: díselo tú.
+        seguimientos): antes los tienen que cerrar Enfermería o Medicina. La pantalla de la baja dice en un aviso amarillo cuántos son y ofrece
+        <strong>Avisar a Enfermería y Medicina</strong> (salvo si está suspendido: entonces hay que reanudar antes su atención en la ficha). Con el aviso, Enfermería
+        y Medicina ven en su inicio el nombre del residente, que la baja espera y cuántos episodios suyos quedan, y pueden cerrarlos <strong>por baja</strong>, con
+        un motivo corto y sin la valoración entera (ver «Bajas que esperan» en Enfermería y en Medicina). No ven el motivo de la baja: el aviso no lo guarda. Si
+        la baja es por fallecimiento, no hace falta avisar. Con el aviso puesto, la pantalla dice cuándo se avisó y cuándo caduca (a los 30 días) y ofrece
+        <strong>Retirar el aviso</strong>, por si la baja no se va a dar: los episodios que ya se hayan cerrado por baja siguen cerrados. Si el aviso caducó, ya
+        no lo ven ni pueden cerrar por baja, y la pantalla ofrece <strong>Volver a avisar</strong> y <strong>Retirar el aviso</strong>. Cuando ya no quedan
+        episodios abiertos, la pantalla dice <strong>Ya no le quedan episodios abiertos: puedes darle la baja. El aviso a Enfermería y Medicina termina con
+        ella.</strong>, sigue ofreciendo <strong>Retirar el aviso</strong> (mientras dure, también se podrían cerrar por baja los episodios que se registren) y el
+        inicio de Administración lo cuenta en «Requiere atención». Con el residente suspendido, la pantalla enseña el aviso y solo ofrece
+        <strong>Retirar el aviso</strong>. Ni Administración ni la familia ven quién cerró los episodios ni con qué
+        motivo. Si aun así envías la baja con episodios abiertos, no se hace y sale <strong>No se puede dar la baja: tiene episodios abiertos. Salvo por
+        fallecimiento, antes tienen que cerrarlos Enfermería o Medicina: avísales con «Avisar a Enfermería y Medicina», en esta misma pantalla. Si está
+        suspendido, reanuda antes su atención en la ficha.</strong>
         La baja también <strong>cancela solas las citas futuras</strong> del residente y <strong>cierra sus solicitudes de cita
         abiertas</strong> (las de ese residente, no las de la misma familia con otros residentes): quedan en el historial como «sistema, a causa de la baja
         del residente», con la cuenta de Administración que dio la baja, y el hueco de una propuesta cerrada queda libre. Antes de confirmar, la pantalla dice
@@ -1241,7 +1253,7 @@
     </h2>
     <p>
         <strong>Auditoría</strong> lista, del más reciente al más antiguo, lo que se ha hecho en tu ámbito con cuentas, perfiles y
-        permisos, estructura (centro, unidades, edificios, plantas, habitaciones y plazas, y en un Centro de Día también cuándo se activó o se desactivó la asistencia o el regreso a casa, incluido el apagado al inactivar la última unidad), restricciones de entrega (quién las abrió, anotó, retiró o borró un nombre, sin ningún nombre de terceros), residentes (alta, corrección de identidad, foto puesta o quitada, traslado, baja, reactivación, suspensión y reanudación),
+        permisos, estructura (centro, unidades, edificios, plantas, habitaciones y plazas, y en un Centro de Día también cuándo se activó o se desactivó la asistencia o el regreso a casa, incluido el apagado al inactivar la última unidad), restricciones de entrega (quién las abrió, anotó, retiró o borró un nombre, sin ningún nombre de terceros), residentes (alta, corrección de identidad, foto puesta o quitada, traslado, aviso de baja a Enfermería y Medicina y su retirada, baja, reactivación, suspensión y reanudación),
         familias (familiares, autorizaciones, contactos urgentes, anonimización de un familiar —sin ningún dato de la persona— y comunicados publicados antes de su hora), citas, consultas de Dirección Clínica, turnos y equipos (turnos, equipos y sus miembros, y planificación), importación y exportación de datos (cada importación, exportación y plantilla guardada, sin sus datos) y organigrama y cargos (quién cambió qué cargo y cuándo, sin los nombres de las personas). Cada fila dice cuándo, qué acción, quién la hizo y con qué perfil (lo que hizo el equipo de ResidApp sale como <strong>Plataforma</strong>, sin el nombre de la persona), y cuando consta, la cuenta afectada, la
         unidad y el residente. Lo que Plataforma hace a petición del centro (añadir o dar de baja un servicio, crear una unidad) sale además con el servicio y con la <strong>Petición</strong>, su referencia (por ejemplo «RESIDENCIA-0001»), con las acciones «Servicio añadido por petición del centro», «Servicio dado de baja por petición del centro» y, al corregir el tipo de una unidad, «Tipo de servicio de una unidad corregido». Los eventos de una unidad solo salen si la unidad está concedida a tu ámbito.
     </p>
@@ -1664,7 +1676,9 @@
         versión original, cada corrección y rectificación con su motivo, quién la hizo (nombre de la cuenta y perfil) y su fecha, y los basales firmados como versiones vinculadas
         (un basal firmado no se edita: cada cambio es una versión nueva), o «Trazabilidad clínica», que muestra quién hizo qué sobre el residente según la auditoría: la persona, su
         perfil, la unidad, la acción, el recurso y la hora, y la finalidad en las lecturas de Dirección (incluida la tuya, que sale la primera). No muestra texto clínico ni las
-        acciones administrativas, que tienen su propia auditoría. También «Informes de derivación firmados»: la lista de los informes del residente con quién los firmó y cuándo, y un botón
+        acciones administrativas, que tienen su propia auditoría, salvo el aviso de baja, que abre el cierre por baja de los episodios: salen <strong>Aviso de
+        Administración: la baja espera a que se cierren los episodios</strong>, <strong>Aviso de baja retirado por Administración</strong> y, por cada episodio,
+        <strong>Evento cerrado por baja, sin valoración</strong>, sin el motivo del cierre. También «Informes de derivación firmados»: la lista de los informes del residente con quién los firmó y cuándo, y un botón
         «Abrir PDF» para cada uno; cada PDF que abres queda registrado aparte en la auditoría, con tu finalidad y justificación (si la declaración caducó, la pantalla te pide declararla de nuevo). Si un PDF no se puede abrir, vuelves a la consulta de ese residente con el aviso en rojo <strong>No se ha podido abrir el informe. Si la declaración de acceso de este residente ha caducado, indica de nuevo la finalidad y la justificación.</strong> El aviso no dice el motivo exacto. Si la pantalla te pide otra vez la finalidad y la justificación, la declaración había terminado: escríbelas, elige de nuevo «Informes de derivación firmados», pulsa «Consultar» y abre el PDF otra vez. Si no te las pide, vuelve a pulsar «Consultar» con ese recurso y «Abrir PDF»; si sigue sin abrirse, avisa a quien da soporte a ResidApp.
         Dirección no genera ni firma informes. Son pantallas de lectura: no llevan enlaces a las pantallas de Enfermería ni de Medicina.
     </p>
@@ -1719,7 +1733,7 @@
     </p>
     <p>
         <strong>Cerrar un episodio con indicaciones sin cumplir.</strong> Es lo único que Dirección Clínica puede hacer sobre un episodio. Si un episodio tiene
-        indicaciones médicas abiertas (sin leer o sin resolver) que nadie va a cumplir, Enfermería y Medicina no pueden cerrarlo y se quedaría abierto para siempre. En el detalle operativo
+        indicaciones médicas abiertas (sin leer o sin resolver) que nadie va a cumplir, Enfermería y Medicina no pueden cerrarlo y se quedaría abierto para siempre (salvo por baja, si Administración ha avisado de que va a dar de baja al residente: ver «Bajas que esperan» en «Bandejas, valoración y cierre de eventos»). En el detalle operativo
         aparece <strong>Cerrar el episodio con indicaciones sin cumplir</strong>: escribes el <strong>motivo</strong> (hasta 300 caracteres), marcas que entiendes que las indicaciones se quedan
         sin resolver y pulsas «Cerrar el episodio». El episodio pasa a cerrado, sin comunicado a la familia; las indicaciones <strong>no se tocan</strong> (siguen sin resolver y se cuentan así en
         los indicadores) y no se puede deshacer. Queda en la auditoría con tu nombre y tu motivo, y los ves en la trazabilidad clínica del residente. El formulario solo sale si hay indicaciones abiertas y <strong>el episodio no viene de una derivación a Urgencias</strong>: ahí la comunicación
@@ -2157,6 +2171,23 @@
         encuentras en la tarjeta <strong>Para cerrar</strong> del inicio. El cierre muestra el resumen de la valoración médica y las indicaciones cumplidas, y pide la misma
         decisión sobre la comunicación familiar. En el detalle verás quién cerró el episodio (Enfermería o Medicina).
     </p>
+    <p>
+        <strong>Bajas que esperan (también en Medicina).</strong> Si Administración va a dar de baja a un residente que aún tiene episodios abiertos, puede
+        avisaros desde «Dar de baja». Entonces tu inicio muestra arriba el bloque <strong>Bajas que esperan a que cierres episodios</strong>, solo si te quedan
+        episodios abiertos de ese residente que puedas cerrar: el nombre, la unidad, cuántos episodios y cuándo avisó Administración. No sale el motivo de la baja,
+        que el aviso no guarda. El aviso dura 30 días; si caduca o Administración lo retira, el bloque desaparece y ya no se puede cerrar por baja. Si no se pueden
+        leer, dice <strong>No se han podido cargar las bajas que esperan a que cierres sus episodios. Vuelve a intentarlo.</strong> El nombre lleva a
+        <strong>Baja que espera</strong>, con tus episodios abiertos de ese residente: en Enfermería, los que ya cerrarías más los cambios pendientes de valorar; en Medicina, los
+        tuyos más los escalados que aún no has cogido. En cada uno, <strong>Ver el episodio</strong> y <strong>Cerrar por baja</strong>. El cierre por baja no pide
+        valoración: enseña el cambio registrado y pide un <strong>Motivo del cierre por baja</strong>, obligatorio y de 300 caracteres como mucho (solo por qué lo
+        cierras sin valoración y qué queda pendiente; sin el motivo de la baja, nombres ni diagnósticos nuevos), y la misma decisión sobre la comunicación a la
+        familia que cualquier cierre (si la preparas, no anticipes la baja: la comunica Administración). Antes de pulsar <strong>Cerrar por baja</strong>, la pantalla
+        avisa de que el cierre no se puede deshacer y de que el episodio queda sin valorar, aunque la baja no llegue a producirse. Una valoración guardada se queda
+        como estaba, sin terminar, y las indicaciones médicas sin cumplir dejan de salir en las listas y se quedan dentro del episodio. No se puede cerrar por baja
+        un episodio con informe de derivación a Urgencias (se cierra con su llamada y su actualización a la familia) ni con el residente suspendido. En el detalle,
+        el cierre dice <strong>Cerrado por baja</strong>, quién lo hizo, que se cerró sin valoración y el motivo. El motivo lo veis solo Enfermería y Medicina,
+        dentro del episodio: ni Administración ni la familia lo ven. Cuando no queda ningún episodio, Administración lo ve en su inicio y da la baja.
+    </p>
     <p class="mb-0">
         <strong>Si el episodio ya no está entre los tuyos al guardar (también en Medicina).</strong> Al guardar una valoración o su corrección o
         rectificación, el protocolo urgente, la derivación o una llamada, un seguimiento, un escalado, una indicación o el cierre, si ya no se encuentra
@@ -2312,7 +2343,9 @@
         protocolo urgente: tras derivar a Urgencias puedes cerrar con indicaciones sin cumplir, que siguen en la bandeja de Enfermería. Decides de forma obligatoria si se comunica a la familia, igual que en el cierre de
         Enfermería (la comunicación queda aprobada y programada para su publicación, firmada como "Equipo asistencial del
         centro"). El evento queda "Cerrado" y, si lo cerraste tú, Enfermería no tiene que cerrarlo otra vez: en su detalle verá
-        "Cerrado por Medicina". Si pulsas dos veces o repites el envío, el evento se cierra una sola vez.
+        "Cerrado por Medicina". Si pulsas dos veces o repites el envío, el evento se cierra una sola vez. Si Administración ha avisado de que va a dar de baja al
+        residente, tu inicio muestra <strong>Bajas que esperan a que cierres episodios</strong> y puedes <strong>Cerrar por baja</strong> tus episodios y los escalados
+        que aún no has cogido, sin valoración y con un motivo corto (ver «Bajas que esperan» en «Bandejas, valoración y cierre de eventos»).
     </p>
     <p>
         <strong>Comunicaciones.</strong> La tarjeta <strong>Comunicaciones</strong> del inicio de Medicina lista las comunicaciones familiares de los eventos de tu ámbito (los que

@@ -50,6 +50,14 @@
                 {
                     <li class="list-group-item"><a asp-action="Residentes" asp-route-atencion="SinContactoUrgente">@Plural(attention.ResidentsWithoutEmergencyContact, "residente sin contacto urgente ni motivo indicado", "residentes sin contacto urgente ni motivo indicado")</a></li>
                 }
+                @if (attention.DischargesReady > 0)
+                {
+                    <li class="list-group-item"><a asp-action="Residentes" asp-route-atencion="BajaPreparada">@Plural(attention.DischargesReady, "residente con el aviso de baja y ya sin episodios abiertos: puedes darle la baja", "residentes con el aviso de baja y ya sin episodios abiertos: puedes darles la baja")</a></li>
+                }
+                @if (attention.DischargeNoticesExpired > 0)
+                {
+                    <li class="list-group-item"><a asp-action="Residentes" asp-route-atencion="AvisoBajaCaducado">@Plural(attention.DischargeNoticesExpired, "aviso de baja caducado con episodios aún abiertos: vuelve a avisar o retíralo", "avisos de baja caducados con episodios aún abiertos: vuelve a avisar o retíralos")</a></li>
+                }
                 @if (attention.AppointmentRequestsPending > 0)
                 {
                     <li class="list-group-item"><a asp-action="SolicitudesCitas">@Plural(attention.AppointmentRequestsPending, "solicitud de cita por gestionar", "solicitudes de cita por gestionar")</a></li>

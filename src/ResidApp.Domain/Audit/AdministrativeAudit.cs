@@ -95,6 +95,8 @@ public static class AdministrativeAudit
         ("RESIDENT_PHOTO_REFUSAL_CLEAR", AuditCategory.ResidentesYFamilias),
         ("RESIDENT_TRANSFER", AuditCategory.ResidentesYFamilias),
         ("RESIDENT_DISCHARGE", AuditCategory.ResidentesYFamilias),
+        ("DISCHARGE_NOTICE", AuditCategory.ResidentesYFamilias),
+        ("DISCHARGE_NOTICE_WITHDRAW", AuditCategory.ResidentesYFamilias),
         ("RESIDENT_REACTIVATE", AuditCategory.ResidentesYFamilias),
         ("RESIDENT_SUSPEND", AuditCategory.ResidentesYFamilias),
         ("RESIDENT_RESUME", AuditCategory.ResidentesYFamilias),

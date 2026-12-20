@@ -19,11 +19,11 @@ namespace ResidApp.Web.Controllers;
 /// familiar) y MED-18 a MED-20 (evento propio, lista y ficha de residentes). Traduce a
 /// MedicinaApplicationService; la autorización y las reglas de negocio no viven aquí.
 /// </summary>
-public sealed class MedicinaController(
+public sealed partial class MedicinaController(
     MedicinaApplicationService service, ResidentBaselineApplicationService baselineService, FindEmergencyContact findEmergencyContact,
     ListMilestoneWarnings milestoneWarnings, ListPendingFamilyCommunications listFamilyCommunications,
     CorrectFamilyCommunication correctFamilyCommunication, TransferHistoryAccess transferHistory, HealthBackgroundApplicationService healthBackground,
-    ReadDraftCancelledNotice draftCancelledNotice, ListActiveScopeUnits listUnits) : Controller
+    ReadDraftCancelledNotice draftCancelledNotice, ListActiveScopeUnits listUnits, DischargeClosures dischargeClosures) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -40,6 +40,7 @@ public sealed class MedicinaController(
         var protocolos = await service.ListUrgentProtocolsAsync(new ListUrgentProtocolsCommand(activeScope.ProfileScopeId, centroId), ct);
         var avisos = await milestoneWarnings.ExecuteAsync(new ListMilestoneWarningsCommand(activeScope.ProfileScopeId, centroId), ct);
         var comunicaciones = await listFamilyCommunications.ExecuteAsync(new ListPendingFamilyCommunicationsCommand(activeScope.ProfileScopeId, centroId), ct);
+        var bajas = await dischargeClosures.ListAsync(activeScope.ProfileScopeId, centroId, ct);
         if (!escalados.Ok)
         {
             ModelState.AddModelError(string.Empty, escalados.Error!.Message);
@@ -52,7 +53,8 @@ public sealed class MedicinaController(
             seguimientos.Ok ? seguimientos.Value!.Count : null,
             seguimientos.Ok ? seguimientos.Value!.Count(s => FollowUpDisplay.IsOverdue(s.DueDate, s.DueTime)) : 0,
             protocolos.Ok ? protocolos.Value!.Count : null, avisos.Ok ? avisos.Value : null,
-            comunicaciones.Ok ? comunicaciones.Value!.Count(c => !FamilyCommunicationSchedule.IsPublished(c.ScheduledAt, c.PublishedEarlyAt, DateTimeOffset.UtcNow)) : null));
+            comunicaciones.Ok ? comunicaciones.Value!.Count(c => !FamilyCommunicationSchedule.IsPublished(c.ScheduledAt, c.PublishedEarlyAt, DateTimeOffset.UtcNow)) : null,
+            bajas.Ok ? bajas.Value : null));
     }
 
     /// <summary>Comunicaciones familiares de los eventos del ámbito de Medicina (los que le escalaron o ella observó), con la hora a la que se

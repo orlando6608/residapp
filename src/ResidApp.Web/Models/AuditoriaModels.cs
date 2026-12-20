@@ -107,6 +107,8 @@ public static class AuditActionDisplay
         ["RESIDENT_PHOTO_REFUSAL_CLEAR"] = "Quitada la marca «No quiere foto»",
         ["RESIDENT_TRANSFER"] = "Residente trasladado",
         ["RESIDENT_DISCHARGE"] = "Residente dado de baja",
+        ["DISCHARGE_NOTICE"] = "Aviso a Enfermería y Medicina de una baja que espera",
+        ["DISCHARGE_NOTICE_WITHDRAW"] = "Aviso de baja retirado",
         ["RESIDENT_REACTIVATE"] = "Residente reactivado",
         ["RESIDENT_SUSPEND"] = "Residente suspendido por ingreso hospitalario",
         ["RESIDENT_RESUME"] = "Suspensión del residente terminada",

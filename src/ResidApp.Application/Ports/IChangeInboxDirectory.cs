@@ -46,7 +46,12 @@ public sealed record PreparedFamilyCommunication(FamilyCommunicationType Type, s
 /// el nombre de otros profesionales no se expone) y la decisión de comunicación familiar.</summary>
 public sealed record ClinicalEventClosure(
     bool ClosedByCurrentAccount, DateTimeOffset ClosedAt, FamilyCommunicationDecision Decision,
-    PreparedFamilyCommunication? Communication, bool ClosedBySystemForDeath = false, SystemProfile? ClosedByProfile = null);
+    PreparedFamilyCommunication? Communication, bool ClosedBySystemForDeath = false, SystemProfile? ClosedByProfile = null,
+    string? DischargeReason = null)
+{
+    /// <summary>Cerrado por baja (script 0139): sin valoración, con el motivo de quien cerró. Una valoración que hubiera a medias se quedó sin terminar.</summary>
+    public bool ClosedForDischarge => DischargeReason is not null;
+}
 
 /// <summary>Una comunicación familiar de los últimos 30 días en el ámbito (tarjeta "Comunicaciones" de
 /// ENF-01), con el evento del que procede. Aprobada al guardarla; Version es el número de correcciones (0 es el original) y PublishedEarlyAt cuando Administración la publicó antes de su hora.</summary>

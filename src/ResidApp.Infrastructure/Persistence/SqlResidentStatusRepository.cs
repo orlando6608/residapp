@@ -76,6 +76,10 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
                     (id, residente_id, centro_id, episodio_id, unidad_id, motivo_codigo, motivo_texto, conservar_hasta, dada_por_cuenta_id, dada_en)
                 VALUES (@DischargeId, @ResidentId, @CenterId, @EpisodeId, @UnitId, @ReasonCode, @ReasonText, @RetainUntil, @AccountId, @OccurredAt);
 
+                -- El aviso de baja, si lo había (también caducado), termina con la baja (script 0139: TR_avb_guard lo admite solo con esta baja en la misma transacción).
+                UPDATE dbo.avisos_baja SET terminado_por_baja_id = @DischargeId
+                 WHERE residente_id = @ResidentId AND centro_id = @CenterId AND retirado_en IS NULL AND terminado_por_baja_id IS NULL;
+
                 {InsertAudit}
                 """, new
             {
@@ -340,6 +344,101 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
         transaction.Commit();
     }
 
+    public async Task NotifyDischargeAsync(AdministrativeResidentTarget target, Guid operationId, CancellationToken ct = default)
+    {
+        using var connection = await connections.OpenAsync(ct);
+        using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
+        try
+        {
+            var p = new { ResidentId = target.ResidentId.Value, CenterId = target.CenterId.Value, NoticeId = operationId };
+            if (await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                    "SELECT COUNT(*) FROM dbo.avisos_baja WHERE id = @NoticeId AND residente_id = @ResidentId AND centro_id = @CenterId",
+                    p, transaction, cancellationToken: ct)) > 0)
+            {
+                return;
+            }
+
+            await LockResidentAsync(connection, transaction, p.ResidentId, p.CenterId, "ACTIVE", ct);
+            var state = await connection.QuerySingleAsync<NoticePreconditionRow>(new CommandDefinition("""
+                SELECT (SELECT COUNT(*) FROM dbo.eventos_asistenciales WITH (FORCESEEK)
+                         WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO') AS OpenEvents,
+                       CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.suspensiones_residente WITH (FORCESEEK)
+                                               WHERE residente_id = @ResidentId AND centro_id = @CenterId AND finalizada_en IS NULL)
+                            THEN 1 ELSE 0 END AS BIT) AS Suspended
+                """, p, transaction, cancellationToken: ct));
+            if (state.OpenEvents == 0 || state.Suspended)
+            {
+                throw new DomainValidationException(DischargeNotice.NoticeNotApplicableCode);
+            }
+
+            var occurredAt = DateTimeOffset.UtcNow;
+            var live = await connection.QuerySingleOrDefaultAsync<LiveNoticeRow>(new CommandDefinition("""
+                SELECT id AS Id, avisado_en AS NotifiedAt FROM dbo.avisos_baja WITH (UPDLOCK, FORCESEEK)
+                 WHERE residente_id = @ResidentId AND centro_id = @CenterId AND retirado_en IS NULL AND terminado_por_baja_id IS NULL
+                """, p, transaction, cancellationToken: ct));
+            if (live is not null && !DischargeNotice.IsExpired(Utc(live.NotifiedAt), occurredAt))
+            {
+                transaction.Commit();
+                return;
+            }
+
+            await connection.ExecuteAsync(new CommandDefinition($"""
+                IF @LiveId IS NOT NULL
+                BEGIN
+                    UPDATE dbo.avisos_baja SET retirado_por_cuenta_id = @AccountId, retirado_en = @OccurredAt WHERE id = @LiveId;
+                    {InsertAudit.Replace("@Action", "'DISCHARGE_NOTICE_WITHDRAW'", StringComparison.Ordinal)}
+                END;
+
+                INSERT INTO dbo.avisos_baja (id, centro_id, residente_id, avisado_por_cuenta_id, avisado_en)
+                VALUES (@NoticeId, @CenterId, @ResidentId, @AccountId, @OccurredAt);
+
+                {InsertAudit.Replace("@Action", "'DISCHARGE_NOTICE'", StringComparison.Ordinal)}
+                """, new
+            {
+                LiveId = live?.Id, p.NoticeId, p.ResidentId, p.CenterId, UnitId = target.UnitId.Value, AccountId = target.AccountId.Value, OccurredAt = occurredAt,
+            }, transaction, cancellationToken: ct));
+            transaction.Commit();
+        }
+        catch (SqlException error) when (error.Number is 2601 or 2627)
+        {
+            // UX_avb_vivo: otra pestaña o persona acaba de avisar.
+            transaction.Rollback();
+            throw new DomainValidationException("RESIDENT_STATUS_CONFLICT");
+        }
+    }
+
+    public async Task WithdrawDischargeNoticeAsync(AdministrativeResidentTarget target, Guid noticeId, CancellationToken ct = default)
+    {
+        using var connection = await connections.OpenAsync(ct);
+        using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
+        // La tabla tiene un disparador INSTEAD OF (TR_avb_guard): se comprueba antes, con bloqueo, que el aviso sigue vivo, en vez de fiarse de las filas afectadas.
+        // Si el indicado ya no está vivo pero hay otro (otra pestaña volvió a avisar), es un conflicto: decir «retirado» sería falso.
+        var otherLive = await connection.ExecuteScalarAsync<bool>(new CommandDefinition($"""
+            IF EXISTS (SELECT 1 FROM dbo.avisos_baja WITH (UPDLOCK, ROWLOCK)
+                        WHERE id = @NoticeId AND residente_id = @ResidentId AND centro_id = @CenterId AND retirado_en IS NULL AND terminado_por_baja_id IS NULL)
+            BEGIN
+                UPDATE dbo.avisos_baja SET retirado_por_cuenta_id = @AccountId, retirado_en = @OccurredAt WHERE id = @NoticeId;
+                {InsertAudit.Replace("@Action", "'DISCHARGE_NOTICE_WITHDRAW'", StringComparison.Ordinal)}
+                SELECT CAST(0 AS BIT);
+            END
+            ELSE
+                SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.avisos_baja WITH (FORCESEEK)
+                                               WHERE residente_id = @ResidentId AND centro_id = @CenterId AND retirado_en IS NULL AND terminado_por_baja_id IS NULL)
+                            THEN 1 ELSE 0 END AS BIT);
+            """, new
+        {
+            NoticeId = noticeId, ResidentId = target.ResidentId.Value, CenterId = target.CenterId.Value, UnitId = target.UnitId.Value,
+            AccountId = target.AccountId.Value, OccurredAt = DateTimeOffset.UtcNow,
+        }, transaction, cancellationToken: ct));
+        transaction.Commit();
+        if (otherLive)
+        {
+            throw new DomainValidationException("RESIDENT_STATUS_CONFLICT");
+        }
+    }
+
+    private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
+
     /// <summary>Bloquea al residente y exige el estado esperado; si no, RESIDENT_STATUS_CONFLICT.</summary>
     private static async Task LockResidentAsync(
         SqlConnection connection, SqlTransaction transaction, Guid residentId, Guid centerId, string expectedState, CancellationToken ct)
@@ -364,6 +463,10 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
     private sealed record CurrentLocationRow(Guid IntervalId, Guid EpisodeId, Guid UnitId, DateTime Since);
 
     private sealed record AppointmentCascadeRow(int Cancelled, int Closed);
+
+    private sealed record NoticePreconditionRow(int OpenEvents, bool Suspended);
+
+    private sealed record LiveNoticeRow(Guid Id, DateTime NotifiedAt);
 
     private sealed record OpenDischargeRow(Guid DischargeId, DateTime DischargedAt, string? InternalReference);
 }

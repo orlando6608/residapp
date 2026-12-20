@@ -20,10 +20,10 @@ namespace ResidApp.Infrastructure.Persistence;
 public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connections) : IChangeInboxDirectory
 {
     /// <summary>El perfil que cerró el evento, tal como consta en la auditoría del cierre (CJ, 4.2: un evento escalado puede cerrarlo
-    /// Medicina o Enfermería). Null en un cierre del sistema (fallecimiento), que no pasa por el cierre normal. Usa el alias <c>ea</c>.</summary>
+    /// Medicina o Enfermería), también por baja (script 0139). Null en un cierre del sistema (fallecimiento), que no pasa por el cierre normal. Usa el alias <c>ea</c>.</summary>
     internal const string ClosedByProfileSql = """
         (SELECT TOP (1) cierre_auditoria.perfil_activo FROM dbo.eventos_auditoria cierre_auditoria
-          WHERE cierre_auditoria.recurso_id = ea.id AND cierre_auditoria.accion_codigo = 'CLINICAL_EVENT_CLOSE')
+          WHERE cierre_auditoria.recurso_id = ea.id AND cierre_auditoria.accion_codigo IN ('CLINICAL_EVENT_CLOSE', 'CLINICAL_EVENT_CLOSE_DISCHARGE'))
         """;
 
     /// <summary>Si el residente está ahora suspendido por un ingreso hospitalario. Usa el alias <c>ea</c>.</summary>
@@ -238,7 +238,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                        AS MedicalStartedByCurrentAccount,
                    ea.valoracion_medica_iniciada_en AS MedicalStartedAt,
                    {ResidentSuspendedSql} AS ResidentSuspended,
-                   CAST(CASE WHEN {ResidentDeceasedCondition} THEN 1 ELSE 0 END AS BIT) AS ResidentDeceased
+                   CAST(CASE WHEN {ResidentDeceasedCondition} THEN 1 ELSE 0 END AS BIT) AS ResidentDeceased,
+                   (SELECT discharge_closure.motivo FROM dbo.cierres_por_baja discharge_closure WHERE discharge_closure.evento_id = ea.id) AS DischargeClosureReason
             {scopedEventsFrom}
                AND ea.id = @EventId
             """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value, EventId = eventId, DeclarationId = transferDeclarationId }, cancellationToken: ct));
@@ -346,7 +347,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                     EnumCode.ParseCode<FamilyCommunicationType>(row.FamilyCommunicationTypeCode), row.FamilyCommunicationText!,
                     new DateTimeOffset(row.FamilyCommunicationPreparedAt!.Value, TimeSpan.Zero)),
                 row.SystemClosureCode == "FALLECIMIENTO",
-                row.ClosedByProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(row.ClosedByProfileCode)),
+                row.ClosedByProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(row.ClosedByProfileCode),
+                row.DischargeClosureReason),
             followUp is null ? null : new FollowUpDetail(
                 followUp.DueDate is null ? null : DateOnly.FromDateTime(followUp.DueDate.Value), followUp.Criterion,
                 followUp.ContinuityNotes, followUp.StartedByCurrentAccount, new DateTimeOffset(followUp.StartedAt, TimeSpan.Zero),
@@ -701,7 +703,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
     }
 
     /// <summary>ENF-10/MED-08: indicaciones de los eventos visibles para el ámbito (mismo predicado que las
-    /// bandejas), de la más antigua a la más reciente. Las de un fallecido no salen: quedan solo dentro del episodio (CJ, 2026-12-17).</summary>
+    /// bandejas), de la más antigua a la más reciente. Las de un fallecido no salen: quedan solo dentro del episodio (CJ, 2026-12-17); tampoco las de un episodio
+    /// cerrado por baja (Orlando, 2026-12-20; script 0139).</summary>
     public async Task<IReadOnlyList<MedicalIndicationListItem>> ListIndicationsAsync(
         Guid profileScopeId, CenterId centerId, CancellationToken ct = default)
     {
@@ -715,6 +718,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             {ScopedEventsFrom}
                AND EXISTS (SELECT 1 FROM dbo.indicaciones_medicas i WHERE i.evento_id = ea.id)
                AND NOT {ResidentDeceasedCondition}
+               AND ISNULL(ea.cierre_sistema_codigo, '') <> 'POR_BAJA'
             """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value }, cancellationToken: ct))).ToDictionary(e => e.EventId);
         if (scoped.Count == 0)
         {
@@ -1011,7 +1015,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         DateTime? AssessmentStartedAt, bool ClosedByCurrentAccount, DateTime? ClosedAt, string? SystemClosureCode, string? FamilyCommunicationDecisionCode,
         string? ClosedByProfileCode, string? FamilyCommunicationTypeCode, string? FamilyCommunicationText, DateTime? FamilyCommunicationPreparedAt,
         string? EscalationReason, bool EscalatedByCurrentAccount, DateTime? EscalatedAt, bool? MedicalStartedByCurrentAccount,
-        DateTime? MedicalStartedAt, bool ResidentSuspended, bool ResidentDeceased);
+        DateTime? MedicalStartedAt, bool ResidentSuspended, bool ResidentDeceased, string? DischargeClosureReason);
 
     private sealed record AssessmentRow(
         string? Findings, string? Assessment, string? Actions, string? Communications, string? Outcome,

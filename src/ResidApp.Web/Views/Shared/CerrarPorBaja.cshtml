@@ -1,0 +1,128 @@
+@using ResidApp.Domain.Auxiliar
+@using ResidApp.Domain.Enfermeria
+@using ResidApp.Domain.Medicina
+@using ResidApp.Web.Models
+@model CerrarPorBajaViewModel
+@* Cierre por baja de un episodio (CJ, 2026-12-17, 2.1 B; Orlando, 2026-12-20; script 0139), común a Enfermería y Medicina: sin valoración, con un motivo corto
+   (ayuda y aviso de dpo-residapp) y la decisión de comunicación a la familia de cualquier cierre. Las rutas relativas son las del controlador en curso. *@
+@{
+    ViewData["Title"] = "Cerrar por baja";
+    var evento = Model.Event;
+    var perfil = ViewContext.RouteData.Values["controller"] as string == "Medicina" ? "Medicina" : "Enfermería";
+    var esPropio = evento.Origin != ClinicalEventOrigin.CambioAuxiliar;
+    var sinCumplir = evento.Medical.Indications.Count(i => i.Status is MedicalIndicationStatus.PendienteLectura or MedicalIndicationStatus.Leida);
+    var hayValoracion = evento.Assessment is not null || evento.Medical.Assessment is not null;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">@perfil</a></li>
+        <li class="breadcrumb-item"><a asp-action="BajaEsperando" asp-route-residenteId="@evento.ResidentId.Value">Baja que espera</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Cerrar por baja</li>
+    </ol>
+</nav>
+
+<h1 class="h3">Cerrar por baja — @evento.ResidentDisplayName</h1>
+<div asp-validation-summary="All" class="text-danger"></div>
+
+@if (Model.Waiting is { } baja)
+{
+    <div class="alert alert-info">
+        Administración avisó el @CenterTime.Local(baja.NotifiedAt).ToString("g") de que la baja de este residente espera a que se cierren sus episodios abiertos.
+        Puedes cerrar este sin valoración, con un motivo corto.
+    </div>
+}
+else if (Model.WaitingUnread)
+{
+    <div class="alert alert-warning" data-aviso-baja-sin-leer>No se ha podido comprobar ahora el aviso de baja. Al cerrar se vuelve a comprobar que siga vigente.</div>
+}
+else
+{
+    <div class="alert alert-danger">@DischargeClosureDisplay.NoticeGoneMessage</div>
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h5 card-title">El episodio</h2>
+        <p class="text-muted">
+            @EnumDisplay.Label(evento.Origin) · @(esPropio ? "observado" : "registrado") por @SystemProfileDisplay.Label(evento.AuthorProfile)
+            el @CenterTime.Local(evento.OccurredAt).ToString("g") · @EnumDisplay.Label(evento.Status)@(evento.Classification == DailyChangeClassification.Prioritario ? " · Prioritario" : "")
+        </p>
+        @if (esPropio)
+        {
+            <p class="mb-2" style="white-space: pre-line">@evento.Observation</p>
+        }
+        else
+        {
+            @if (evento.TemperatureCelsius is not null)
+            {
+                <p class="mb-2">Temperatura: <strong>@evento.TemperatureCelsius.Value.ToString("0.0")°C</strong></p>
+            }
+            @foreach (var area in evento.Areas)
+            {
+                <p class="mb-2">
+                    <span class="fw-semibold">@DailyChangeAreaDisplay.Label(area.AreaCode)</span>@(area.Options.Count > 0 ? ": " + string.Join(", ", area.Options.Select(DailyChangeAreaOptionDisplay.Label)) : "")
+                    @if (!string.IsNullOrWhiteSpace(area.FreeText))
+                    {
+                        <span class="d-block">@area.FreeText</span>
+                    }
+                </p>
+            }
+        }
+        <p class="mb-0"><a asp-action="@Model.DetailAction" asp-route-eventoId="@evento.EventId">Ver el episodio completo</a></p>
+    </div>
+</div>
+
+@if (hayValoracion || sinCumplir > 0)
+{
+    <div class="alert alert-warning">
+        <ul class="mb-0">
+            @if (hayValoracion)
+            {
+                <li>La valoración guardada se queda tal como está dentro del episodio, sin terminar.</li>
+            }
+            @if (sinCumplir > 0)
+            {
+                <li>
+                    @(sinCumplir == 1 ? "Tiene 1 indicación de Medicina sin cumplir: dejará" : $"Tiene {sinCumplir} indicaciones de Medicina sin cumplir: dejarán")
+                    de salir en las listas de Enfermería y Medicina y se @(sinCumplir == 1 ? "quedará" : "quedarán") dentro del episodio.
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+<form asp-action="CerrarPorBaja" method="post">
+    <input type="hidden" asp-for="Form.EventoId" />
+    <input type="hidden" asp-for="Form.Revision" />
+    <input type="hidden" asp-for="Form.OperacionId" />
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <label asp-for="Form.Motivo" class="form-label h5"></label>
+            <textarea asp-for="Form.Motivo" class="form-control" rows="3" aria-describedby="motivo-ayuda"></textarea>
+            <div id="motivo-ayuda" class="form-text">Obligatorio, hasta 300 caracteres. @DischargeClosureDisplay.ReasonHelp</div>
+            <span asp-validation-for="Form.Motivo" class="text-danger"></span>
+        </div>
+    </div>
+
+    <p class="alert alert-info">Si preparas una comunicación para la familia, no anticipes la baja: la comunica Administración.</p>
+    <partial name="_ComunicacionFamiliarFormulario" for="Form" />
+
+    @if (Model.Waiting is not null || Model.WaitingUnread)
+    {
+        <div class="alert alert-warning">@DischargeClosureDisplay.IrreversibleWarning</div>
+    }
+    <div class="d-grid d-md-flex justify-content-md-end gap-2">
+        <a asp-action="BajaEsperando" asp-route-residenteId="@evento.ResidentId.Value" class="btn btn-outline-secondary btn-lg">Volver sin cerrar</a>
+        @if (Model.Waiting is not null || Model.WaitingUnread)
+        {
+            <button type="submit" class="btn btn-primary btn-lg">Cerrar por baja</button>
+        }
+    </div>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

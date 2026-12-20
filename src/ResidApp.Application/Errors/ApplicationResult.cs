@@ -306,8 +306,21 @@ public static class ApplicationResultRunner
 
     /// <summary>Una baja que no es por fallecimiento con episodios abiertos (CJ, 2026-12-08): la pantalla lo reconoce por este texto.</summary>
     public const string DischargeOpenEventsMessage =
-        "No se puede dar la baja: tiene episodios abiertos. Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina " +
-        "(o Dirección Clínica, si quedan indicaciones médicas sin cumplir). Si está suspendido, reanuda antes su atención en la ficha.";
+        "No se puede dar la baja: tiene episodios abiertos. Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina: " +
+        "avísales con «Avisar a Enfermería y Medicina», en esta misma pantalla. Si está suspendido, reanuda antes su atención en la ficha.";
+
+    /// <summary>Avisar de una baja sin episodios abiertos o con el residente suspendido (script 0139).</summary>
+    public const string DischargeNoticeNotApplicableMessage =
+        "No se ha avisado: ya no tiene episodios abiertos (puedes darle la baja) o está suspendido (reanuda antes su atención en la ficha).";
+
+    public const string DischargeClosureInvalidMessage =
+        "No se ha cerrado: escribe el motivo del cierre por baja, de 300 caracteres como mucho.";
+
+    public const string DischargeClosureNotApplicableMessage =
+        "No se ha cerrado por baja: este episodio ya no está abierto, no lo llevas tú o tiene una derivación a Urgencias, que se cierra con su llamada y su actualización a la familia.";
+
+    public const string DischargeNoticeGoneMessage =
+        "No se ha cerrado: ya no hay un aviso de baja vigente para este residente (se ha retirado, ha caducado o ya se ha dado la baja). Si el episodio sigue abierto, ciérralo con su valoración.";
 
     /// <summary>Suspender con un episodio en protocolo urgente, que es donde se deriva a Urgencias (CJ, 2026-12-17): la pantalla lo reconoce por este texto.</summary>
     public const string SuspendUnfinishedReferralMessage =
@@ -369,6 +382,26 @@ public static class ApplicationResultRunner
         if (message == "RESIDENT_SUSPEND_UNFINISHED_REFERRAL")
         {
             return new ApplicationFailure(ApplicationFailureCode.Conflict, SuspendUnfinishedReferralMessage);
+        }
+
+        if (message == ResidApp.Domain.Residents.DischargeNotice.NoticeNotApplicableCode)
+        {
+            return new ApplicationFailure(ApplicationFailureCode.Conflict, DischargeNoticeNotApplicableMessage);
+        }
+
+        if (message == ResidApp.Domain.Residents.DischargeNotice.ClosureInvalidCode)
+        {
+            return new ApplicationFailure(ApplicationFailureCode.InvalidInput, DischargeClosureInvalidMessage);
+        }
+
+        if (message == ResidApp.Domain.Residents.DischargeNotice.ClosureNotApplicableCode)
+        {
+            return new ApplicationFailure(ApplicationFailureCode.Conflict, DischargeClosureNotApplicableMessage);
+        }
+
+        if (message == ResidApp.Domain.Residents.DischargeNotice.NoticeGoneCode)
+        {
+            return new ApplicationFailure(ApplicationFailureCode.Conflict, DischargeNoticeGoneMessage);
         }
 
         if (message == "RESIDENT_CHANGED_WHILE_REGISTERING")

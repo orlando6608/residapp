@@ -37,7 +37,7 @@
         "Entrar con tu cuenta y, si tienes varios ámbitos, elegir el de Administración (ver TOD-04)."
       ],
       "pasos": [
-        { "texto": "Entras al **Inicio de Administración**. Arriba está **Requiere atención**: cada línea es un enlace a la pantalla donde se resuelve, por orden de importancia: residentes sin contacto urgente ni motivo indicado, solicitudes y propuestas de cita, citas pasadas sin cerrar, autorizaciones de familiares pendientes, caducadas o por caducar, residentes con la ubicación pendiente (solo en una unidad de Residencia), fotos de más de 12 meses, cuentas profesionales suspendidas o sin ámbito, cuentas con la invitación de acceso sin usar que puedas renovar y bajas con el plazo de conservación vencido o que vence en 12 meses o menos.", "campos": ["Inicio de Administración", "Requiere atención"] },
+        { "texto": "Entras al **Inicio de Administración**. Arriba está **Requiere atención**: cada línea es un enlace a la pantalla donde se resuelve, por orden de importancia: residentes sin contacto urgente ni motivo indicado, residentes con el aviso de baja y ya sin episodios abiertos (puedes darles la baja) y avisos de baja caducados con episodios aún abiertos, solicitudes y propuestas de cita, citas pasadas sin cerrar, autorizaciones de familiares pendientes, caducadas o por caducar, residentes con la ubicación pendiente (solo en una unidad de Residencia), fotos de más de 12 meses, cuentas profesionales suspendidas o sin ámbito, cuentas con la invitación de acceso sin usar que puedas renovar y bajas con el plazo de conservación vencido o que vence en 12 meses o menos.", "campos": ["Inicio de Administración", "Requiere atención"] },
         { "texto": "Si no hay nada que atender, no quedan citas externas sin cubrir ni por cerrar y se ha podido leer todo, también los avisos «Citas externas con algo sin cubrir» y «Citas externas por cerrar», dice «No hay nada pendiente.». Si lo único que queda son esas citas, dice «Lo único pendiente son las citas externas de más abajo.». Solo son cifras: no salen nombres ni texto clínico." },
         { "texto": "Debajo, las citas confirmadas de hoy y de los próximos 7 días y los comunicados a la familia programados y publicados en los últimos 7 días." },
         { "texto": "Las tarjetas abren cada tarea: **Residentes**, **Alta de residente**, **Residentes dados de baja**, **Usuarios**, **Unidades del centro**, **Comunicados a la familia**, **Citas con la familia**, **Citas externas**, **Datos del centro**, **Estructura del centro**, **Turnos**, **Equipos**, **Organigrama y cargos**, **Planificación de turnos**, **Importar datos**, **Exportar datos** y **Auditoría**. En un Centro de Día hay además la tarjeta **Asistencia** (ver ADM-51). Aparte de «Requiere atención», el aviso **Citas externas con algo sin cubrir** (ver ADM-58) lista las citas de los próximos 7 días a las que falta transporte o acompañante.", "botones": ["Usuarios", "Unidades del centro", "Datos del centro", "Estructura del centro", "Importar datos", "Exportar datos", "Auditoría"] }
@@ -610,7 +610,7 @@
         { "texto": "Cada evento dice qué ocurrió, cuándo, quién lo hizo y con qué perfil (lo que hizo el equipo de ResidApp sale como **Plataforma**, sin el nombre de la persona), y, según el caso, la cuenta, el cargo, la unidad o el residente afectados. Lo que Plataforma hace **a petición del centro** (añadir o dar de baja un servicio, crear una unidad) lleva además la **Petición** (su referencia, por ejemplo «RESIDENCIA-0001») y el servicio; y la corrección del tipo de una unidad sale como «Tipo de servicio de una unidad corregido»." }
       ],
       "despues": [
-        { "para": "Administración", "texto": "Ves cuentas, perfiles, permisos, estructura, servicios del centro («Servicio añadido por petición del centro», «Servicio dado de baja por petición del centro»), residentes y familias de tu ámbito. El registro no se puede modificar ni borrar, y las acciones clínicas no aparecen." }
+        { "para": "Administración", "texto": "Ves cuentas, perfiles, permisos, estructura, servicios del centro («Servicio añadido por petición del centro», «Servicio dado de baja por petición del centro»), residentes (también el aviso de baja a Enfermería y Medicina y su retirada) y familias de tu ámbito. El registro no se puede modificar ni borrar, y las acciones clínicas no aparecen." }
       ],
       "dudas": [
         { "p": "«Ningún evento coincide con la búsqueda.»", "r": "Amplía el periodo o quita el tipo de acción." },
@@ -813,25 +813,29 @@
       "permisos": [],
       "antes": [
         "El **motivo** de la baja: Fallecimiento, Alta voluntaria, Traslado a otro centro u Otro motivo (con este, hay que escribir cuál).",
-        "Salvo por fallecimiento, que **no le queden episodios abiertos** (cambios por valorar, escalados o seguimientos): antes los cierran Enfermería o Medicina (Dirección Clínica, si quedan indicaciones médicas sin cumplir). ResidApp no les avisa de que hay una baja esperando: díselo tú.",
+        "Salvo por fallecimiento, que **no le queden episodios abiertos** (cambios por valorar, escalados o seguimientos): antes los cierran Enfermería o Medicina. Si los tiene, avísales desde la misma pantalla con **Avisar a Enfermería y Medicina**: lo verán en su Inicio y cerrarán lo suyo por baja, sin valoración. Si la baja es por fallecimiento, no hace falta avisar.",
         "Una forma de **avisar tú a la familia**: ResidApp no le manda ningún aviso."
       ],
       "pasos": [
         { "texto": "En la ficha del residente, pulsa **Dar de baja**. La pantalla dice cuántas citas futuras, citas externas y solicitudes de cita abiertas se cancelarán o cerrarán solas y, si tiene episodios abiertos, cuántos son, en un aviso amarillo.", "botones": ["Dar de baja"] },
+        { "texto": "Si tiene episodios abiertos, no es por fallecimiento y no está suspendido, pulsa **Avisar a Enfermería y Medicina**. La pantalla dice cuándo avisaste y cuándo caduca el aviso (a los 30 días); no lleva el motivo de la baja. Vuelve cuando diga «Ya no le quedan episodios abiertos: puedes darle la baja.»: tu Inicio también te lo dice en «Requiere atención». Si la baja no se va a dar, pulsa **Retirar el aviso** (los episodios ya cerrados por baja siguen cerrados); si caducó, **Volver a avisar** o **Retirar el aviso**.", "botones": ["Avisar a Enfermería y Medicina", "Retirar el aviso", "Volver a avisar"] },
         { "texto": "Elige el «Motivo de la baja» y, si es «Otro motivo», escribe el «Detalle del motivo (obligatorio con «Otro motivo»)».", "campos": ["Motivo de la baja", "Detalle del motivo (obligatorio con «Otro motivo»)"] },
         { "texto": "Pulsa **Dar de baja**. Vuelves a «Residentes dados de baja», con el aviso «… se ha dado de baja. Sus datos se conservan 15 años.» (y, si había citas, «Se canceló 1 cita futura.» o «Se canceló 1 cita externa.», y «La familia no recibe aviso: avísala tú.»).", "botones": ["Dar de baja"] }
       ],
       "despues": [
         { "para": "Familia", "texto": "**No recibe ningún aviso: avísala tú** (por teléfono o por el canal habitual del centro). Sus citas futuras se cancelan y sus solicitudes abiertas se cierran, y quedan en el historial como «Sistema, a causa de la baja»; lo mismo ocurre con sus citas externas abiertas de hoy en adelante; si reactivas al residente, no se restauran." },
+        { "para": "Enfermería", "texto": "Si avisaste, ve en su Inicio «Bajas que esperan a que cierres episodios» y cierra cada episodio suyo con «Cerrar por baja» (ver ENF-31). Medicina, lo mismo con sus episodios (ver MED-20). Con la baja, el aviso termina." },
         { "para": "Administración", "texto": "Los datos **no se borran**: se conservan 15 años desde la baja, en solo lectura, en «Residentes dados de baja» (ver ADM-25). Si solo está ingresado en un hospital un tiempo, no es una baja: usa Suspender (ver ADM-23)." }
       ],
       "dudas": [
         { "p": "«Si el motivo es «Otro motivo», escribe cuál (hasta 500 caracteres).»", "r": "Rellena el detalle del motivo." },
         { "p": "«El estado del residente ha cambiado mientras preparabas la baja. Revisa su ficha.»", "r": "Otra persona cambió su estado antes: abre la ficha y vuelve a empezar si sigue siendo lo que quieres." },
-        { "p": "«No se puede dar la baja: tiene episodios abiertos. Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina…»", "r": "No se ha dado la baja ni se ha cambiado nada. Pide a Enfermería o Medicina que cierren los episodios (a Dirección Clínica, si quedan indicaciones médicas sin cumplir) y vuelve a «Dar de baja». Si está suspendido, reanuda antes su atención en la ficha (ver ADM-23)." },
+        { "p": "«No se puede dar la baja: tiene episodios abiertos. Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina…»", "r": "No se ha dado la baja ni se ha cambiado nada. Avisa a Enfermería y Medicina con **Avisar a Enfermería y Medicina** y vuelve a «Dar de baja» cuando la pantalla diga «Ya no le quedan episodios abiertos: puedes darle la baja.». Si está suspendido, reanuda antes su atención en la ficha (ver ADM-23)." },
+        { "p": "«No se ha avisado: ya no tiene episodios abiertos (puedes darle la baja) o está suspendido (reanuda antes su atención en la ficha).»", "r": "Otra persona cerró los episodios mientras tanto, así que ya puedes dar la baja; o el residente está suspendido, y hay que reanudar antes su atención (ver ADM-23)." },
+        { "p": "En «Requiere atención» sale un aviso de baja caducado.", "r": "Pasaron 30 días y aún quedan episodios abiertos: Enfermería y Medicina ya no lo ven. Abre la lista, entra en «Dar de baja» y pulsa **Volver a avisar**, o **Retirar el aviso** si la baja no se va a dar." },
         { "p": "En la pantalla de la baja sale «No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo. Tampoco se ha podido comprobar si tiene episodios abiertos.» y no está el botón «Dar de baja».", "r": "No se ha podido leer, así que la pantalla no dice si hay citas, solicitudes o episodios abiertos y no deja confirmar, porque lo cancelado no se restaura. Pulsa «Cancelar» para volver a la ficha y abre de nuevo «Dar de baja»." }
       ],
-      "rutas": ["Administracion/Residente", "Administracion/DarDeBaja"],
+      "rutas": ["Administracion/Residente", "Administracion/DarDeBaja", "Administracion/AvisarBaja", "Administracion/RetirarAvisoBaja"],
       "mensajes": [
         "se ha dado de baja. Sus datos se conservan",
         "Al dar de baja se cancelarán solas las citas externas abiertas",
@@ -839,7 +843,11 @@
         "El estado del residente ha cambiado mientras preparabas la baja. Revisa su ficha.",
         "No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo.",
         "Tampoco se ha podido comprobar si tiene episodios abiertos.",
-        "No se puede dar la baja: tiene episodios abiertos."
+        "No se puede dar la baja: tiene episodios abiertos.",
+        "Aviso enviado: Enfermería y Medicina verán en su Inicio",
+        "Aviso retirado: Enfermería y Medicina ya no lo ven.",
+        "Ya no le quedan episodios abiertos: puedes darle la baja.",
+        "No se ha avisado: ya no tiene episodios abiertos"
       ],
       "manual": { "id": "residentes-administracion", "titulo": "Residentes y ficha administrativa" },
       "flujo": { "id": "estancia", "titulo": "La estancia cambia: traslado, ingreso y baja" }

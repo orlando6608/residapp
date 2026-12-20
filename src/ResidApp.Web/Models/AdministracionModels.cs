@@ -284,6 +284,8 @@ public static class AdministrativeResidentDisplay
         ResidentAttentionKind.AutorizacionPendiente => "Con una autorización de familiar pendiente de activar",
         ResidentAttentionKind.AutorizacionCaducada => "Con una autorización de familiar caducada",
         ResidentAttentionKind.AutorizacionPorCaducar => $"Con una autorización de familiar que caduca en {AdministrationOverviewRules.ExpiringSoonDays} días o menos",
+        ResidentAttentionKind.BajaPreparada => "Con el aviso de baja y ya sin episodios abiertos: se le puede dar la baja",
+        ResidentAttentionKind.AvisoBajaCaducado => "Con el aviso de baja caducado y episodios aún abiertos",
         _ => kind.ToString(),
     };
 
