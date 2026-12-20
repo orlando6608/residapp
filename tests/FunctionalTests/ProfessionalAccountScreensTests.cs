@@ -844,6 +844,42 @@ public class ProfessionalAccountScreensTests : IClassFixture<ResidentsFlowTests.
         Assert.Contains("La fecha «desde» no puede ser posterior a la fecha «hasta».", invalid);
     }
 
+    /// <summary>directrices-pwa-movil.md, sección 2: en pantallas estrechas, Calidad de proceso enseña tarjetas (una por hito y una por
+    /// unidad) en lugar de tablas que solo se desplazan de lado; desde las medianas, las tablas de siempre.</summary>
+    [Fact]
+    public async Task Calidad_EnPantallasEstrechas_EnseñaTarjetasEnLugarDeLasTablas_ConLaAppEntera()
+    {
+        var page = WebUtility.HtmlDecode(await PageAsync("DIRECCION_CLINICA", "QUALITY_REVIEW", "/Direccion/Calidad"));
+
+        // Ninguna tabla se queda sola con el desplazamiento lateral: las dos se ocultan en pantallas estrechas.
+        Assert.DoesNotContain("<div class=\"table-responsive mb-4\">", page);
+        Assert.Equal(2, Regex.Matches(page, "<div class=\"table-responsive mb-4 d-none d-md-block\">").Count);
+        // En su lugar, una tarjeta por hito, con lo que mide, sus dos plazos y sus dos cifras...
+        var ambit = Between(page, "<h2 class=\"h5\">Plazos y cumplimiento del ámbito</h2>", "<h2 class=\"h5\">Por unidad</h2>");
+        var ambitCards = Between(ambit, "<div class=\"d-md-none mb-4\">", "<div class=\"table-responsive");
+        Assert.Equal(ResidApp.Domain.Supervision.ProcessMilestoneRules.All.Count, Regex.Matches(ambitCards, "<div class=\"card mb-2\">").Count);
+        foreach (var text in new[] { "Valoración de Enfermería", "Realización de la indicación médica", "Desde el escalado hasta que Medicina empieza su valoración.",
+                     ">Plazo<", ">Plazo si es prioritario<", ">Fuera de plazo<", ">A punto de vencer<", "8 h", "0 de 0" })
+        {
+            Assert.Contains(text, ambitCards);
+        }
+        // ...y una por unidad, con el fuera de plazo de cada hito.
+        var unitCards = Between(page[page.IndexOf("<h2 class=\"h5\">Por unidad</h2>", StringComparison.Ordinal)..],
+            "<div class=\"d-md-none mb-4\">", "<div class=\"table-responsive");
+        Assert.Single(Regex.Matches(unitCards, "<div class=\"card mb-2\">"));
+        Assert.Contains("Lectura de la indicación médica</dt>", unitCards);
+        Assert.Contains("0 de 0", unitCards);
+
+        static string Between(string text, string start, string end)
+        {
+            var from = text.IndexOf(start, StringComparison.Ordinal);
+            Assert.True(from >= 0, $"No está «{start}».");
+            var to = text.IndexOf(end, from + start.Length, StringComparison.Ordinal);
+            Assert.True(to >= 0, $"No está «{end}» después de «{start}».");
+            return text[from..to];
+        }
+    }
+
     [Fact]
     public async Task PeticionesDeHistorial_DeDireccion_CarganConLaAppEntera_SinPermisoAparte_YDejanConstanciaDeLaApertura()
     {

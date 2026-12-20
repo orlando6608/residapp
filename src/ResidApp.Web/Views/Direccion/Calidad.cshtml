@@ -76,7 +76,31 @@ else if (Model.PermissionsUnread)
         «Fuera de plazo» son los hitos hechos tarde y los que siguen sin hacer con el plazo ya pasado, de los medidos; cada uno se mide con el
         plazo que valía cuando empezó, y las columnas de plazo enseñan los plazos de hoy. Un hito sin hacer de un episodio ya cerrado no se mide.
     </p>
-    <div class="table-responsive mb-4">
+    @* En pantallas estrechas, una tarjeta por hito en lugar de la tabla (directrices-pwa-movil.md, sección 2). *@
+    <div class="d-md-none mb-4">
+        @foreach (var milestone in ProcessMilestoneRules.All)
+        {
+            var deadline = report.Deadlines[milestone];
+            var count = report.Total[milestone];
+            <div class="card mb-2">
+                <div class="card-body py-3">
+                    <h3 class="h6 card-title mb-1">@ProcessMilestoneDisplay.Label(milestone)</h3>
+                    <p class="small text-body-secondary mb-2">@ProcessMilestoneDisplay.Range(milestone)</p>
+                    <dl class="row mb-0">
+                        <dt class="col-8 fw-normal text-body-secondary">Plazo</dt>
+                        <dd class="col-4 text-end mb-1">@ProcessMilestoneDisplay.Term(deadline.Normal)</dd>
+                        <dt class="col-8 fw-normal text-body-secondary">Plazo si es prioritario</dt>
+                        <dd class="col-4 text-end mb-1">@ProcessMilestoneDisplay.Term(deadline.Priority)</dd>
+                        <dt class="col-8 fw-normal text-body-secondary">Fuera de plazo</dt>
+                        <dd class="col-4 text-end text-nowrap mb-1">@count.OutOfTerm de @count.Measured</dd>
+                        <dt class="col-8 fw-normal text-body-secondary">A punto de vencer</dt>
+                        <dd class="col-4 text-end mb-0">@count.DueSoon</dd>
+                    </dl>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="table-responsive mb-4 d-none d-md-block">
         <table class="table align-middle">
             <caption class="visually-hidden">Hitos del proceso: plazo normal y prioritario, fuera de plazo sobre medidos y a punto de vencer en el ámbito</caption>
             <thead>
@@ -115,7 +139,27 @@ else if (Model.PermissionsUnread)
     }
     else
     {
-        <div class="table-responsive mb-4">
+        @* En pantallas estrechas, una tarjeta por unidad en lugar de la tabla de ocho columnas (directrices-pwa-movil.md, sección 2). *@
+        <div class="d-md-none mb-4">
+            @foreach (var unit in report.Units)
+            {
+                <div class="card mb-2">
+                    <div class="card-body py-3">
+                        <h3 class="h6 card-title mb-2">@unit.UnitName</h3>
+                        <p class="visually-hidden">Hitos fuera de plazo sobre los medidos</p>
+                        <dl class="row mb-0">
+                            @foreach (var milestone in ProcessMilestoneRules.All)
+                            {
+                                var count = unit.Counts[milestone];
+                                <dt class="col-8 fw-normal text-body-secondary">@ProcessMilestoneDisplay.Label(milestone)</dt>
+                                <dd class="col-4 text-end text-nowrap mb-1">@count.OutOfTerm de @count.Measured</dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="table-responsive mb-4 d-none d-md-block">
             <table class="table align-middle">
                 <caption class="visually-hidden">Hitos fuera de plazo sobre los medidos, por unidad</caption>
                 <thead>
