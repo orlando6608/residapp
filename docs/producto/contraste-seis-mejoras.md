@@ -109,6 +109,6 @@ De más a menos útil para el trabajo diario:
 
 | Decisión | Quién |
 |---|---|
-| Si el cierre del Auxiliar es por turno o por día (preguntado en `confirmaciones-rapidas-cj`, 1.4) | CJ |
+| Si el cierre del Auxiliar es por turno o por día (`confirmaciones-rapidas-cj`, 1.4): CJ lo quiere por turno, con el nombre del turno y sin hora (2026-12-19); Orlando decidió el 2026-12-20 esperar a la entrevista-turno | Orlando |
 | Si el atajo de las indicaciones le basta, y qué quiere en enfermedades y en el motivo de la derivación (ya preguntado en las notas) | CJ |
 | Retomar el panel de turno tras la entrevista | Orlando y CJ |

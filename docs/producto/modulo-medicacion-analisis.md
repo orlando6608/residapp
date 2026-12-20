@@ -4,7 +4,7 @@
 
 **Respuesta de CJ (2026-12-08; solo escribió la 3.1, los otros 10 recuadros siguen en blanco):** recuerda que el módulo inicial era controlar la **medicación de base** del residente: transcribir la receta completa para que Enfermería tenga constancia de qué se administró y qué no. Le parece bien usar CIMA para ayudar a los profesionales, y no comparar alternativas. **Pide además avisos de dosis elevada o de riesgo de transcripción** (ejemplo suyo: un 10 convertido en 100 por un cero de más en unas gotas), apoyándose en la dosis máxima autorizada que figure en CIMA. Eso es la pieza 2 (alertas y comprobaciones), que este análisis deja fuera de la primera versión por la calificación regulatoria; vale lo anotado más abajo: si CJ insiste, lo primero que se estudia es comprarlas a un vademécum comercial. Sin comprobar: si CIMA da una dosis máxima en un campo estructurado o solo en texto de ficha técnica. Sin decidir nada.
 
-**Respuestas de CJ a la primera ronda (`docs/pendientes-cj/medicacion-primera-ronda-cj.html`, 7 de 7, 2026-12-19). No se ha construido ni decidido nada.**
+**Respuestas de CJ a la primera ronda (`medicacion-primera-ronda-cj`, 7 de 7, 2026-12-19; documento retirado el 2026-12-20, ver el README de `docs/pendientes-cj`). No se ha construido ni decidido nada.**
 
 - **Qué haría ResidApp (1.1):** transcribir la receta y anotar lo administrado y, además, que Medicina prescriba en ResidApp. Pide hacerlo **por módulos**: hay centros que solo transcriben la receta para controlar lo que se da y otros con stock propio de medicación; el stock, al final, sin prioridad. Por aclarar: si «prescribir» es la orden de tratamiento interna del centro o una receta para dispensar en la farmacia, que sería otra cosa (sin comprobar en `normativa-local/`).
 - **Hoja oficial (1.2):** la de ResidApp, que sustituiría a la de papel o a la de otro programa. Como contingencia sin conexión propone guardar en papel la última receta electrónica. Ojo: si Medicina prescribe o cambia pautas en ResidApp, esa receta no refleja la hoja de ResidApp; la copia de contingencia tendría que salir de la propia hoja. Con esto queda contestado el punto 2 de «Antes de escribir código»; siguen pendientes quién responde de la hoja, cómo se firma y cuánto se conserva.
@@ -14,7 +14,7 @@
 - **Comprobar lo transcrito o avisar de dosis (3.1):** comprobar lo transcrito basta para empezar; el aviso de dosis sería importante más adelante. Coincide con la pieza 1 y deja la 2 para después de la calificación regulatoria.
 - **Centro de Día (4.1):** se da alguna toma con la medicación que trae la familia, y algunos centros dan toda la medicación: depende del centro.
 
-Lo siguiente, según el plan del 2026-12-14: una segunda ronda de preguntas con lo que queda de D01 a D15 (`contraste-medicacion.md`) y lo que abren estas respuestas.
+Lo siguiente, según el plan del 2026-12-14: una segunda ronda de preguntas con lo que queda de D01 a D15 (`contraste-medicacion.md`) y lo que abren estas respuestas. **Orlando decidió el 2026-12-20 esperar:** no se prepara hasta que CJ conteste lo que tiene abierto o se decida reabrir el alcance (la medicación sigue fuera, `alcance.md`).
 
 ## De dónde sale
 
