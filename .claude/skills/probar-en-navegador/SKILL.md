@@ -1,6 +1,6 @@
 ---
 name: probar-en-navegador
-description: Arranca ResidApp.Web en local contra la BD local (ACER-ORLANDO/ResidApp) y recorre sus pantallas en un Chrome real sin interfaz (Playwright), entrando como una persona de verdad (invitación, contraseña y código del móvil) con una cuenta de prueba recién sembrada de cualquier perfil profesional o con las cuentas de los centros de prueba; hace capturas en claro, oscuro y 375 px y comprueba desplazamiento lateral y errores de consola. También da de alta un juego de cuentas de prueba y prepara la Residencia Los Almendros para las guías de CJ, en local o en Azure dev. Úsala para ver un cambio funcionando en la app de verdad, sobre todo si la pantalla usa JavaScript, que las pruebas funcionales por HTTP no ejecutan.
+description: Arranca ResidApp.Web en local contra la BD local (ACER-ORLANDO/ResidApp) y recorre sus pantallas en un Chrome real sin interfaz (Playwright), entrando como una persona de verdad (invitación, contraseña y código del móvil) con una cuenta de prueba recién sembrada de cualquier perfil profesional o con las cuentas de los centros de prueba; hace capturas en claro, oscuro y 375 px y comprueba desplazamiento lateral y errores de consola; también mide el contraste de los textos de todas las pantallas. También da de alta un juego de cuentas de prueba y prepara la Residencia Los Almendros para las guías de CJ, en local o en Azure dev. Úsala para ver un cambio funcionando en la app de verdad, sobre todo si la pantalla usa JavaScript, que las pruebas funcionales por HTTP no ejecutan.
 ---
 
 # Probar ResidApp en un navegador real
@@ -152,6 +152,23 @@ Lecciones de los recorridos anteriores:
 - Sin sesión, toda pantalla salvo las públicas redirige al login, y la sesión caduca a los 30 minutos sin uso: un recorrido largo con
   pausas tiene que volver a entrar.
 - Comprueba el foco tras cada paso (`document.activeElement?.id`): la accesibilidad (WCAG 2.2 AA) lo exige.
+
+## Medir el contraste de todas las pantallas
+
+`auditoria-contraste.js` entra con cada cuenta, recorre las pantallas enlazadas desde su Inicio (solo abre enlaces: no pulsa botones ni envía
+formularios) y mide cada texto visible contra el fondo que tiene detrás. Apunta lo que no llega a 4,5:1, o a 3:1 si el texto es grande
+(WCAG 1.4.3), con su color, su fondo, si está dentro de un aviso o una tarjeta y en qué pantallas sale. Sale con código 1 si hay alguno.
+Pásalo en los dos temas tras tocar `residapp-theme.css` o los colores de una pantalla:
+
+```bash
+CUENTAS="cuenta-adm,cuenta-enf,cuenta-med" TEMA=claro node .claude/skills/probar-en-navegador/auditoria-contraste.js
+CUENTAS="cuenta-adm,cuenta-enf,cuenta-med" TEMA=oscuro node .claude/skills/probar-en-navegador/auditoria-contraste.js
+```
+
+Las cuentas tienen que estar ya dadas de alta (credenciales en `~/.residapp`). `MAX` (40 por defecto) limita las pantallas por cuenta,
+y cada ruta se abre como mucho dos veces. No ve lo que solo aparece al enviar un formulario (los mensajes de error) ni las pantallas a las que
+no llegan los datos de esas cuentas: para un botón concreto, mételo en una pantalla con `page.evaluate` y mídelo igual. El 2026-12-20 recorrió
+132 pantallas con Administración, Enfermería y Medicina, sin ningún fallo en claro ni en oscuro.
 
 ## Lo que queda en la BD
 

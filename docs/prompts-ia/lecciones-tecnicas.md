@@ -50,6 +50,9 @@ Repite estos pasos antes de dar un bloque por cerrado:
 
 ## Lecciones técnicas que conviene no redescubrir
 
+- **Los colores de serie de Bootstrap no llegan a 4,5:1 sobre el fondo de la página en claro (2026-12-20).** Sobre blanco dan 4,5:1 justos, pero la página es `#F5F7FA` y dentro de un aviso
+  bajan hasta 3,4:1; el tema pasa a tonos más oscuros los botones de contorno, `text-danger`, `text-success` y el código (guía de diseño, «Contrastes medidos»). Un color de texto o de contorno
+  que el tema no cubra se mide antes de darlo por bueno con `auditoria-contraste.js` (skill `probar-en-navegador`), en claro y en oscuro.
 - **Un `IN @lista` de Dapper rompe con más de 2.100 elementos (2026-12-11).** Dapper pone un parámetro por elemento y SQL Server admite 2.100 por consulta (error 8003): los comunicados, el historial de
   solicitudes de cita y otras listas que crecen con el uso dejaban de cargar. Partir en tandas de 2.000 no basta: SQL Server tarda segundos en preparar cada una (3,3 s medidos con 2.000, frente a 0,1 s
   con un solo parámetro). Una lista que crece con los datos va en JSON (`SqlIdList.Json`) con `IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@Lista))`; `IN @lista` queda para las acotadas.
