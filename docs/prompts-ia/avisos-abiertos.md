@@ -5,6 +5,14 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **Un evento escalado se queda atascado si después se retira la única cuenta de Medicina que tenía al residente (2026-12-20):** desde el PR #697 no se ofrece escalar sin ninguna
+  cuenta activa de Medicina que tenga al residente, pero lo ya escalado no se mira: solo Medicina saca un evento de «Escalado a Medicina» (`TR_ea_transition_guard`), así que si se
+  suspende esa cuenta, se revoca su perfil o se le quita la unidad o el residente, el evento queda abierto y vencido. Propuesta, sin decidir: avisar a quien retira la cuenta, el
+  perfil o el ámbito si deja eventos escalados sin nadie que los recoja (Orlando, 2026-12-20: apuntarlo, sin construir).
+- **Dos pruebas de concurrencia fallan de vez en cuando (2026-12-20):** `ListasGrandesTests.CuentasConVariosCentros_ConMasDe2100_SeLeenTodasConSusPerfiles` falló en local 4 de
+  15 veces al pasar seguido el grupo `Categoria=Concurrencia` sobre la misma base. No se capturó el error: al repetirlo guardando un TRX, pasó las cinco veces.
+  `TipoServicioCentroTests.Con_la_correccion_parada_antes_de_cambiar_la_lista_un_alta_de_residente_no_se_cuela` falló una vez en la CI (el alta terminó antes de 1,5 s) y pasó al
+  relanzarla, y en local pasó las 15 veces. Ninguna toca lo cambiado en el PR #697. Si vuelven a salir, relanzar y guardar el mensaje de error antes de proponer un arreglo.
 - **La comunicación familiar de un cierre dice «aprobada» en el formulario y «Pendiente de aprobación» en el detalle (2026-12-20):** la ayuda de `_ComunicacionFamiliarFormulario.cshtml`
   dice «Se guarda aprobada y se publica a la hora que tenga fijada tu centro», y `_CierreEvento.cshtml` enseña «Pendiente de aprobación · se mostrará como…» (la base solo admite
   `PENDIENTE_APROBACION`, `CK_cf_estado`). Pasa en cualquier cierre, no solo en el cierre por baja; se vio al recorrerlo en el navegador. Decidir cuál de los dos textos manda.
