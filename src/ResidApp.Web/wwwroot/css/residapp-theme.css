@@ -30,6 +30,13 @@
   --color-alert-warning: #FFC107;
   --color-alert-info: #0DCAF0;
 
+  /* Texto de color en claro: el tono 600 de Bootstrap, que da 4,8:1 o más sobre cualquier fondo de la app (guía, «Contrastes medidos»).
+     El azul es --color-primary-dark. */
+  --color-text-secondary-strong: #565E64;
+  --color-text-success: #146C43;
+  --color-text-danger: #B02A37;
+  --color-text-code: #AB296A;
+
   /* Bootstrap: la superficie es el fondo de los componentes (tarjetas, campos, desplegables); el fondo de página va
      en body. */
   --bs-body-bg: var(--color-bg-card);
@@ -235,6 +242,47 @@ a.card:focus-visible,
   color: #000000;
 }
 
+/* Modo claro: los botones de contorno, los textos rojos y verdes y el código de serie se quedan en 4,2-4,4:1 sobre el fondo de la página
+   (#F5F7FA) y en menos dentro de un aviso; pasan al tono 600 (guía, «Contrastes medidos»). Al pasar el ratón siguen rellenos del color de
+   serie con texto blanco, que ya da 4,5:1. */
+:root:not([data-bs-theme=dark]) {
+  --bs-code-color: var(--color-text-code);
+}
+
+:root:not([data-bs-theme=dark]) .text-danger {
+  color: var(--color-text-danger) !important;
+}
+
+:root:not([data-bs-theme=dark]) .text-success {
+  color: var(--color-text-success) !important;
+}
+
+:root:not([data-bs-theme=dark]) .btn-outline-primary {
+  --bs-btn-color: var(--color-primary-dark);
+  --bs-btn-border-color: var(--color-primary-dark);
+}
+
+:root:not([data-bs-theme=dark]) .btn-outline-secondary {
+  --bs-btn-color: var(--color-text-secondary-strong);
+  --bs-btn-border-color: var(--color-text-secondary-strong);
+}
+
+:root:not([data-bs-theme=dark]) .btn-outline-success {
+  --bs-btn-color: var(--color-text-success);
+  --bs-btn-border-color: var(--color-text-success);
+}
+
+:root:not([data-bs-theme=dark]) .btn-outline-danger {
+  --bs-btn-color: var(--color-text-danger);
+  --bs-btn-border-color: var(--color-text-danger);
+}
+
+/* El contorno amarillo de serie da 1,6:1 sobre blanco: en claro, texto y borde en el tono oscuro del amarillo. */
+:root:not([data-bs-theme=dark]) .btn-outline-warning {
+  --bs-btn-color: var(--bs-warning-text-emphasis);
+  --bs-btn-border-color: var(--bs-warning-text-emphasis);
+}
+
 /* Modo oscuro: los textos y los botones de contorno de color de serie se quedan en 3,7:1 sobre la superficie oscura;
    pasan a los tonos -text-emphasis (guía, «Modo oscuro»). */
 [data-bs-theme=dark] .text-danger {
@@ -263,6 +311,12 @@ a.card:focus-visible,
 [data-bs-theme=dark] .btn-outline-danger {
   --bs-btn-color: var(--bs-danger-text-emphasis);
   --bs-btn-border-color: var(--bs-danger-text-emphasis);
+}
+
+/* El contorno negro de serie no cambia con el tema y en oscuro se queda en 1,1:1: texto y borde en el color del texto. */
+[data-bs-theme=dark] .btn-outline-dark {
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-border-color: var(--bs-body-color);
 }
 
 /* Contraste de bordes de controles (guía, sección 3.4, WCAG 1.4.11). */
