@@ -372,7 +372,7 @@ Cómo vuelve cada persona (cuatro opciones) y el nombre de quien no puede llevá
 3. Plazos de conservación decididos (cada tabla el suyo; el nombre, el más corto) y la purga automática construida antes de que venza el primero.
 4. Registro de actividades (una línea), evaluación de impacto (cinco riesgos) y cláusula de encargo con las categorías nuevas (el tercero como interesado).
 5. Que la persona experta valide las bases jurídicas (con titularidad pública el art. 6.1.f no vale), quién puede pedir una restricción y el límite del centro para negar una entrega a un adulto con capacidad, y si el nombre es proporcionado frente a una simple marca.
-6. Que CJ confirme los valores de partida del ADR 0021 (quién anota y quién ve, 5 entradas por persona) y conteste sus preguntas.
+6. Que CJ conteste sus preguntas (`centro-de-dia-pendiente-cj`, temas 1 y 2) y diga si la baja solo de Administración encaja en la práctica del centro (es una condición del DPO, no un valor que CJ elija; cambiarla pasa por la persona experta). Quién anota y quién ve y las 5 entradas por persona los confirmó el 2026-12-19 (`confirmaciones-rapidas-cj`, 3.6 y 3.7).
 7. Leer el dictamen WP260 del CEPD sobre transparencia, que no se pudo abrir, y añadirlo a `normativa-local/`.
 
 ## 23. Aportar a un borrador de basal ajeno (sin script; decisiones de Orlando del 2026-12-18 y lectura de `dpo-residapp` del mismo día, borrador)
