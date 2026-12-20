@@ -40,8 +40,10 @@ Contrastes medidos (WCAG 2.2 AA: 4,5:1 para texto y 3:1 para bordes de controles
 | Texto secundario `#5B6676` sobre el fondo `#F5F7FA` | 5,4:1 |
 | Enlace `#0A58CA` sobre el fondo `#F5F7FA` | 6,0:1 |
 | Borde de controles `#7C8796` sobre blanco | 3,6:1 |
+| Botón de contorno azul `#0A58CA` sobre el fondo `#F5F7FA` | 6,0:1 |
+| Botones de contorno y textos gris, verde y rojo (`#565E64`, `#146C43`, `#B02A37`) y código (`#AB296A`) sobre el fondo `#F5F7FA` | 6,0 a 6,2:1 (4,8:1 o más dentro de cualquier aviso) |
 
-Los valores anteriores, `#6C757D` (texto secundario) y `#0D6EFD` (enlaces) sobre `#F8F9FA`, daban 4,45:1 y 4,27:1, por debajo del AA. Por eso los enlaces usan el azul oscuro y los botones conservan el azul de marca, que sobre blanco y con texto blanco da 4,5:1.
+Los valores anteriores, `#6C757D` (texto secundario) y `#0D6EFD` (enlaces) sobre `#F8F9FA`, daban 4,45:1 y 4,27:1, por debajo del AA. Por eso los enlaces usan el azul oscuro y los botones conservan el azul de marca, que sobre blanco y con texto blanco da 4,5:1. Los botones de contorno (`btn-outline-*`), los textos `text-danger` y `text-success` y el código, en cambio, ponen su color como texto sobre el fondo de la página, y los de serie se quedaban en 4,2-4,4:1 (y por debajo de 4,1:1 dentro de un aviso): en claro, `residapp-theme.css` les da el tono 600 de Bootstrap (medido en 132 pantallas el 2026-12-20). El contorno amarillo (`btn-outline-warning`), que daba 1,6:1, usa el tono oscuro del amarillo (`--bs-warning-text-emphasis`). Al pasar el ratón, los botones de contorno siguen rellenos del color de serie (texto blanco; negro sobre el amarillo).
 
 ### Modo oscuro
 
@@ -60,7 +62,7 @@ La app sigue por defecto el ajuste claro u oscuro del dispositivo. En la cabecer
 }
 ```
 
-En oscuro, los textos y los botones de contorno de color (`text-danger`, `btn-outline-primary`…) usan los tonos `--bs-*-text-emphasis` de Bootstrap, porque los de serie se quedan en 3,7:1. **Al imprimir o guardar como PDF, la página sale siempre en claro.**
+En oscuro, los textos y los botones de contorno de color (`text-danger`, `btn-outline-primary`…) usan los tonos `--bs-*-text-emphasis` de Bootstrap, porque los de serie se quedan en 3,7:1; el contorno negro (`btn-outline-dark`), que no cambia con el tema, usa el color del texto. **Al imprimir o guardar como PDF, la página sale siempre en claro.**
 
 ---
 

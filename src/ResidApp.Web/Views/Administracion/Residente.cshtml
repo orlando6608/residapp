@@ -40,7 +40,7 @@ else if (Model.Suspension is { } suspension)
         <p class="fw-semibold mb-1">Suspendido por ingreso hospitalario desde el @CenterTime.Local(suspension.Since).ToString("dd/MM/yyyy")</p>
         <p class="mb-2">No se puede actuar sobre este residente (cambios, eventos, constantes, basales ni comunicados a familias) hasta que se reanude.@(suspension.Note is null ? "" : " Nota: " + suspension.Note)</p>
         <form asp-action="Reanudar" asp-route-residenteId="@resident.ResidentId.Value" method="post">
-            <button type="submit" class="btn btn-outline-dark">Reanudar atención</button>
+            <button type="submit" class="btn btn-outline-dark btn-lg">Reanudar atención</button>
         </form>
     </div>
 }
