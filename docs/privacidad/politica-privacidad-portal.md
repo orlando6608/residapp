@@ -142,7 +142,7 @@ ResidApp puede enviar avisos genéricos por correo a las familias cuya direcció
 - «Tienes un aviso sobre una cita en ResidApp»: solo si el centro ha activado los avisos de citas fuera del centro; siete días antes y el día antes de una cita de la persona residente, entre las 10:00 y las 19:00 (a quien de la familia se haya encargado de ella y, si nadie lo ha hecho, a los familiares con acceso).
 - «Una cita en ResidApp todavía necesita ayuda»: con la misma condición, dos días antes y solo si sigue sin cubrirse algo que le toca a la familia (no se envía a quien ya se ha encargado ni a quien ha dicho que no puede).
 
-Estos avisos **no dicen** el nombre de la persona residente, ni el centro, ni la hora, ni el motivo, ni nada de salud. Solo te piden que entres en ResidApp; el recordatorio dice, además, que tienes una cita mañana. El remitente es «ResidApp» y no se puede responder al correo: si necesitas algo, llama al centro.
+Estos avisos **no dicen** el nombre de la persona residente, ni el centro, ni la hora, ni el motivo, ni nada de salud. Solo te piden que entres en ResidApp; el recordatorio dice, además, que tienes una cita mañana y te pide que avises cuanto antes si no vas a poder acudir. El remitente es «ResidApp» y no se puede responder al correo: si necesitas algo, llama al centro.
 
 - Los avisos sobre citas solo se envían a una dirección que el centro **ha confirmado contigo** y mientras tengas acceso al Portal Familiar.
 - Es **voluntario**. Para dejar de recibirlos, díselo a tu centro: no tienes que explicar por qué ni hace falta borrar tu dirección. La baja vale para ese centro y quedan anotados desde cuándo y qué persona de Administración la apuntó. Verás las novedades igualmente al entrar en ResidApp.
