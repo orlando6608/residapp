@@ -81,5 +81,5 @@ Fuera de protección de datos: en un centro que cierre a las 19:00, las 17:30 sa
 
 - **Decidido** (Orlando, 2026-12-10): se adopta la condición 1.1 (servicio de la unidad de la fila).
 - **[Persona experta]** Puntos 2 y 3, y la vía manual de acceso y rectificación.
-- **[CJ]** Margen de partida del Centro de Día.
+- **Resuelto:** margen de partida del Centro de Día. CJ lo fijó en 1 hora el 2026-12-19 (`confirmaciones-rapidas-cj`, 3.4) y Orlando decidió construirlo el 2026-12-20: script `0140`, con las mismas condiciones del apartado 4 y el 60 en lugar del 30 (lectura de `dpo-residapp` del 2026-12-20: amplía el tiempo de corrección, sin riesgo nuevo).
 - **Sin comprobar:** el cuerpo completo de `fijar_horario_inicial_centro` y sus pruebas; las pruebas citadas no se han ejecutado; las demás pantallas del portal y la política del portal frente al punto 2; la consulta de ausencias y seguimiento en solo consulta.

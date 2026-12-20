@@ -1,5 +1,4 @@
 -- Copia de lectura generada por tests/IntegrationTests/EsquemaVigenteTests.cs: no se edita a mano. La fuente de verdad son los scripts de database/scripts/.
-
 /* El horario inicial de un servicio: sin @servicio_codigo, el del único servicio del centro (como hasta ahora). No pisa una fila que ya exista; la frecuencia es la del centro si ya tiene alguna. */
 CREATE   PROCEDURE dbo.fijar_horario_inicial_centro
     @centro_id       UNIQUEIDENTIFIER,
@@ -42,7 +41,7 @@ BEGIN
         INSERT INTO dbo.comunicados_horario_centro (centro_id, servicio_codigo, hora_publicacion, margen_minutos, resumen_frecuencia_codigo)
         VALUES (@centro_id, @tipo,
                 CASE WHEN @tipo = N'CENTRO_DE_DIA' THEN CAST('17:30' AS TIME(0)) ELSE CAST('19:00' AS TIME(0)) END,
-                CASE WHEN @tipo = N'CENTRO_DE_DIA' THEN 30 ELSE 60 END,
+                60, -- 1 hora en los dos servicios (0140; antes, 30 minutos en un Centro de Día).
                 @frecuencia);
     ELSE
         -- La fila conservada de un servicio que vuelve: su hora y su margen se quedan; la frecuencia, la del centro.

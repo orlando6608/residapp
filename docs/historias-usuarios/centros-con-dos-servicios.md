@@ -132,7 +132,7 @@ Criterios de aceptación:
 - Cada comunicado toma el horario del servicio de la unidad en la que está **la persona** al guardarse; si está de baja, el de la unidad del episodio.
 - Lo ya guardado conserva su hora aunque después cambie el horario o se traslade a la persona.
 - Si no se puede saber qué horario corresponde, no se guarda nada y se dice; nunca se usa uno por defecto.
-- La hora de partida de un Centro de Día es **17:30 con 30 minutos de margen** (Orlando, 2026-12-09, a propuesta de CJ en el parte diario, 6.1): lo guardado después de las 17:00 sale al día siguiente. Solo vale para los centros y servicios nuevos; los que ya existen conservan la suya. «Ver el horario sugerido» propone las 17:30 también a quien conserva las 18:00, y la pantalla no dice que siga con el sugerido. **[Pendiente CJ: el margen]**
+- La hora de partida de un Centro de Día es **17:30 con 1 hora de margen** (la hora, Orlando, 2026-12-09, a propuesta de CJ en el parte diario, 6.1; el margen, CJ, 2026-12-19, script `0140`; antes, 30 minutos): lo guardado después de las 16:30 sale al día siguiente. Solo vale para los centros y servicios nuevos; los que ya existen conservan la suya (las 18:00 o las 17:30, con 30 minutos). «Ver el horario sugerido» propone las 17:30 y 1 hora también a quien conserva otro horario, y la pantalla no dice que siga con el sugerido.
 
 Códigos de origen: ADR 0020 (punto 18 y «Decidido antes del script `0127`», 6), ADR 0017.
 
