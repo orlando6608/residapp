@@ -199,7 +199,9 @@ public sealed record MedicalIndicationListItem(
 /// centro (vacío si no hay ninguno configurado), para el aviso visual de ENF-05. Assessment es el borrador
 /// o, si el evento está cerrado, la valoración ya cerrada; Closure solo existe si el evento está cerrado.
 /// Context es la instantánea de HIS-03 (null si el evento no la tiene). ResidentSuspended es la suspensión de ahora, no la del evento.
-/// ResidentDeceased: consta la baja por fallecimiento, sin reactivar; sus indicaciones ya no salen en las listas.</summary>
+/// ResidentDeceased: consta la baja por fallecimiento, sin reactivar; sus indicaciones ya no salen en las listas.
+/// MedicineCanReceiveEscalation: alguna cuenta activa de Medicina vería este evento si se escalara (su unidad y, si su ámbito los restringe, el residente).
+/// Si no, Enfermería no puede escalarlo: nadie lo recogería y solo Medicina lo saca de «Escalado a Medicina» (CJ, 1.2 del Centro de Día; Orlando, 2026-12-20).</summary>
 public sealed record PendingChangeDetail(
     Guid EventId, ClinicalEventOrigin Origin, ResidentId ResidentId, string ResidentDisplayName, UnitId UnitId, string? UnitName,
     DailyChangeClassification Classification, IReadOnlyList<PendingChangeAreaSummary> Areas, decimal? TemperatureCelsius,
@@ -209,7 +211,7 @@ public sealed record PendingChangeDetail(
     NursingAssessmentDraft? Assessment, IReadOnlyList<VitalSignRange> ReferenceRanges, ClinicalEventClosure? Closure,
     FollowUpDetail? FollowUp, ClinicalEventEscalation? Escalation, MedicalDetail Medical, UrgentProtocolDetail? UrgentProtocol,
     ReferralDetail? Referral, ClinicalEventContext? Context = null, bool FromPreviousUnit = false, bool ResidentSuspended = false,
-    bool ResidentDeceased = false);
+    bool ResidentDeceased = false, bool MedicineCanReceiveEscalation = true);
 
 /// <summary>HIS-03: basal y ubicación vigentes cuando se creó el evento (dbo.eventos_contexto). La versión del
 /// basal es null si el residente no tenía basal firmado; la unidad, si no tenía ubicación registrada.</summary>

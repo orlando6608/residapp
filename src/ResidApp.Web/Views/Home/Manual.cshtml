@@ -2154,7 +2154,9 @@
         con las cuatro salidas posibles: cerrar el evento, iniciar seguimiento, escalar a Medicina o activar
         el protocolo urgente. Están disponibles las cuatro: <strong>cerrar</strong>, <strong>iniciar
         seguimiento</strong>, <strong>escalar a Medicina</strong> y <strong>activar protocolo urgente</strong>
-        (ver "Protocolo urgente"). Al cerrar revisas el resumen de la valoración y decides de forma
+        (ver "Protocolo urgente"). Si ninguna cuenta de Medicina de la aplicación tiene al residente,
+        <strong>Escalar a Medicina</strong> sale apagada y la tarjeta explica qué hacer (ver "Escalar a Medicina y
+        escalados recibidos"). Al cerrar revisas el resumen de la valoración y decides de forma
         explícita si se comunica a la familia: <strong>No comunicar</strong> o <strong>Preparar
         comunicación</strong>. Si la preparas, eliges si es ordinaria o relevante (la relevancia la decides
         tú) y escribes un texto comprensible, sin datos internos ni escalas. Al pulsar <strong>Cerrar
@@ -2261,6 +2263,16 @@
         Si alguna indicación está por leer o por realizar, <strong>Ir a Indicaciones</strong> te lleva a la bandeja
         donde se confirma y se registra. Si el residente ha fallecido, en lugar del botón se lee
         <strong>El residente ha fallecido: lo que quedó sin cumplir ya no sale en Indicaciones.</strong>
+    </p>
+    <p>
+        Solo se puede escalar si alguna cuenta activa de Medicina de la aplicación tiene al residente (su unidad y,
+        si el acceso de esa cuenta está limitado a algunos residentes, también a él): un evento escalado solo lo saca de
+        ahí Medicina, y sin nadie que lo recoja se quedaría abierto. Si no la hay, por ejemplo en un centro sin médico
+        propio, la tarjeta dice <strong>No se puede: ninguna cuenta de Medicina de la aplicación tiene a este residente.
+        Si te da indicaciones un médico de fuera, como el de atención primaria, anótalas en el seguimiento del evento.
+        Si no se puede esperar, activa el protocolo urgente.</strong> Si eso cambia mientras escribes el motivo, sale
+        <strong>No se ha escalado: ahora ninguna cuenta de Medicina de la aplicación tiene a este residente. Vuelve a la
+        decisión asistencial para seguir el evento o activar el protocolo urgente.</strong> y no se escala nada.
     </p>
     <p>
         Para no perder de vista lo que se ha escalado, la tarjeta <strong>Escalados a Medicina</strong> del inicio de

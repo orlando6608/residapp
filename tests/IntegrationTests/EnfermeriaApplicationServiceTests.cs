@@ -815,6 +815,57 @@ public class EnfermeriaApplicationServiceTests
         Assert.Equal(ClinicalEventStatus.EscaladoMedicina, (await DetailAsync(enfermera, eventId)).Status);
     }
 
+    /// <summary>Escalar solo se ofrece si alguna cuenta activa de Medicina recogería el escalado, con la misma regla de ámbito que su bandeja: la unidad del evento y,
+    /// si su ámbito restringe residentes, este entre ellos (CJ, 1.2 del Centro de Día; Orlando, 2026-12-20). Se lee con la sesión de Enfermería.</summary>
+    [Fact]
+    public async Task Escalar_SoloSeOfrece_SiAlgunaCuentaActivaDeMedicinaTieneAlResidente()
+    {
+        var (enfermera, _, eventId) = await SeedOwnEventAsync();
+        async Task<bool> OfferedAsync() => (await DetailAsync(enfermera, eventId)).MedicineCanReceiveEscalation;
+        var residentId = (await DetailAsync(enfermera, eventId)).ResidentId.Value;
+        var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, enfermera.CenterId, enfermera.UnitId);
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        const string grantResident = """
+            INSERT INTO dbo.ambitos_perfil_residente (id, ambito_perfil_id, centro_id, residente_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @ScopeId, @CenterId, @ResidentId, SYSUTCDATETIME(), @AccountId)
+            """;
+
+        Assert.False(await OfferedAsync());
+
+        // Medicina solo en otra unidad del centro.
+        var otherUnitId = Guid.NewGuid();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
+            VALUES (@Id, @CenterId, @Code, @Code, 'ACTIVE', SYSUTCDATETIME(), (SELECT servicio_codigo FROM dbo.servicios_centro WHERE centro_id = @CenterId))
+            """, new { Id = otherUnitId, CenterId = enfermera.CenterId.Value, Code = $"OTRA-{Guid.NewGuid():N}"[..20] });
+        await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, enfermera.CenterId, UnitId.From(otherUnitId));
+        Assert.False(await OfferedAsync());
+
+        // En la unidad, con el ámbito restringido a otro residente; después, también a este.
+        var other = await new SqlResidentRepository(TestDatabase.ConnectionFactory).CreateWithInitialLocationAsync(new CreateResidentInput(
+            admin.AccountId, SystemProfile.Administracion, admin.CenterId, admin.UnitId,
+            "Residente De Otra Medica", new DateOnly(1941, 1, 1), DocumentedSexCode.Mujer, null, null, null, null, null, Guid.NewGuid()));
+        var restricted = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, enfermera.CenterId, enfermera.UnitId);
+        await connection.ExecuteAsync(grantResident,
+            new { ScopeId = restricted.ProfileScopeId, CenterId = enfermera.CenterId.Value, ResidentId = other.ResidentId.Value, AccountId = admin.AccountId.Value });
+        Assert.False(await OfferedAsync());
+        await connection.ExecuteAsync(grantResident,
+            new { ScopeId = restricted.ProfileScopeId, CenterId = enfermera.CenterId.Value, ResidentId = residentId, AccountId = admin.AccountId.Value });
+        Assert.True(await OfferedAsync());
+
+        // Con su cuenta suspendida, no.
+        await connection.ExecuteAsync("UPDATE dbo.cuentas SET estado = 'SUSPENDED' WHERE id = @Id", new { Id = restricted.AccountId.Value });
+        Assert.False(await OfferedAsync());
+
+        // Otra en la unidad, sin restringir: sí; con su ámbito revocado, no.
+        var medica = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, enfermera.CenterId, enfermera.UnitId);
+        Assert.True(await OfferedAsync());
+        await connection.ExecuteAsync(
+            "UPDATE dbo.ambitos_perfil SET estado = 'REVOKED', revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @AccountId WHERE id = @Id",
+            new { Id = medica.ProfileScopeId, AccountId = admin.AccountId.Value });
+        Assert.False(await OfferedAsync());
+    }
+
     [Fact]
     public async Task Escalate_SinMotivoOSinValoracion_EsInvalido_YRevisionAntigua_EsConflicto_YFueraDeAmbito_Denegado()
     {
