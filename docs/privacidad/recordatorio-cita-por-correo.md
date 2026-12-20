@@ -41,7 +41,7 @@ Se puede construir **ya con datos de prueba y apagado por defecto**. Antes de la
 - **No se añade la hora.** CJ dijo «sin decir con quién ni para qué» y la hora es un dato de la cita que la familia ve al entrar. Si CJ la quisiera después, es una decisión nueva (repetir esta lectura): la hora en la vista previa permite deducir rutinas.
 - **Claramente distinto de los otros dos:** el asunto del recordatorio contiene «cita mañana»; el del cambio, «un cambio en una cita»; el de la propuesta, «propuesta de cita». Las tres primeras líneas (lo que enseña la vista previa) son distintas entre sí. El código de plantilla (`RECORDATORIO_CITA`) también.
 
-**Texto propuesto, castellano (plantilla `RECORDATORIO_CITA`, versión 1, idioma `es`):**
+**Texto propuesto, castellano (plantilla `RECORDATORIO_CITA`, versión 2, idioma `es`; la 2 añade el cuarto párrafo, nota 5):**
 
 ```
 Asunto: Tienes una cita mañana en ResidApp
@@ -51,6 +51,8 @@ Tienes una cita mañana en ResidApp.
 Para ver los detalles, entra en ResidApp: https://app.residapp.es
 
 Aquí no ponemos los detalles, para proteger tu privacidad: los verás al entrar.
+
+Si no vas a poder acudir, avísalo cuanto antes.
 
 No respondas a este correo: nadie lo lee. Si necesitas algo, llama al centro.
 
@@ -72,6 +74,8 @@ De moment, la pantalla a la qual porta l'enllaç és en castellà.
 
 Aquí no posem els detalls, per protegir la teva privadesa: els veuràs en entrar.
 
+Si no hi podràs anar, avisa-ho com més aviat millor.
+
 No responguis a aquest correu: no el llegeix ningú. Si necessites alguna cosa, truca al centre.
 
 Si no esperaves aquest avís, ignora'l. ResidApp mai no et demanarà la contrasenya per correu, per telèfon ni per missatge.
@@ -86,7 +90,7 @@ Notas:
 2. **«Centro» solo en la frase «llama al centro»**, nunca en el asunto ni en la primera línea (regla A7 del borrador del icono; N6 del cambio).
 3. **La plantilla recibe solo idioma y URL.** No recibe fecha, hora, equipo, modalidad, residente ni nada de la cita. El «mañana» es texto fijo: **por eso el código que envía debe garantizar que es verdad** (apartado 2, regla de la fecha).
 4. **Sin plural y sin recuento.** Si la misma persona tiene dos citas mañana, recibe **dos correos idénticos** (uno por cita, clave del ADR). Es feo pero no filtra nada y coincide con lo ya decidido para las propuestas (`aviso-cita-por-correo.md`, 2.3). Alternativa más agradable, no recomendada ahora: un solo correo por familiar y día (la clave sería el familiar y la fecha, y «la cita sigue confirmada» pasaría a «alguna sigue confirmada»); toca el ADR y complica las comprobaciones. [Decidir Orlando, solo si el volumen molesta en el piloto.]
-5. **Frase opcional** que ayuda a lograr lo que CJ quiere (menos citas perdidas), sin decir nada nuevo: «Si no vas a poder acudir, avísalo cuanto antes.» Sin la palabra «centro». [Decidir CJ.] No la incluyo en el texto propuesto para no ampliar lo aprobado.
+5. **Frase opcional** que ayuda a lograr lo que CJ quiere (menos citas perdidas), sin decir nada nuevo: «Si no vas a poder acudir, avísalo cuanto antes.» Sin la palabra «centro». **CJ pidió añadirla el 2026-12-19 (`confirmaciones-rapidas-cj`, 2.6) y está en la versión 2 de la plantilla**, en su propio párrafo antes de «No respondas…», para que nadie avise respondiendo al correo; la primera línea (la de la vista previa) no cambia. El catalán («Si no hi podràs anar, avisa-ho com més aviat millor.») es una propuesta: lo revisa quien sepa catalán, como el resto. La nota 6 sigue valiendo: «acudir» encaja peor con una cita por teléfono o por vídeo, pero es la frase que eligió CJ.
 6. **«Cita» no dice «presencial»:** las citas telefónicas y por videoconferencia existen (`0054`, línea 43); por eso no se habla de «acudir» en el texto base.
 
 ## 2. Hora de envío y tope de antigüedad (pregunta 2)
@@ -199,6 +203,8 @@ Matices:
 
 **i) Evaluación de impacto:** sin cambios (no hay categoría de dato ni destinatario nuevos). Una línea en la del Portal Familiar basta: «avisos programados». [Decidir DPO.]
 
+**Versión 2 de la plantilla (2026-12-20):** los textos que se ven hoy dicen además que el recordatorio pide avisar cuanto antes si no se va a poder acudir: la página de Privacidad y el borrador de la política (línea de «Estos avisos no dicen…»), la ficha del familiar (`Familiar.cshtml`), el guion de `direccion-confirmada-familia.md` (apartado 5), el Manual, la Guía de Administración y la de Familia, y «Flujo de trabajo». Lectura de `dpo-residapp` del 2026-12-20: no cambia ninguna categoría de dato, destinatario, finalidad ni conservación, así que el registro de actividades (6.g) y la evaluación de impacto no cambian. Las propuestas a) a d) de arriba son las de noviembre y se dejan como estaban.
+
 ## 7. Esquema SQL, quién reserva y permisos del rol (pregunta 7)
 
 **Cambios de esquema necesarios (un script nuevo, el siguiente número libre; hoy el último es `0091`):**
@@ -271,7 +277,7 @@ Se suman a las 16 de la propuesta, a las N1 a N14 del cambio y a las D1 a D10 de
    - Conservación: el registro de envíos pasa a guardar el **día de la cita** en la clave; confirmar que los 12 meses de tope (propuesta de ingeniería, **no plazo legal**) siguen valiendo.
    - La franja 10:00 a 19:00 como criterio de proporcionalidad, y si el riesgo residual del recordatorio llegando a una familia ya afectada (apartado 3) obliga a algo más que el procedimiento de la residencia.
    - Hallazgo de `cuentas.estado` (apartado 3): si una cuenta de familia suspendida debe seguir recibiendo avisos.
-2. **CJ:** confirmar que «solo un recordatorio» significa uno por cita y fecha (apartado 5); decidir la frase opcional «Si no vas a poder acudir, avísalo cuanto antes» (apartado 1, nota 5); que el recordatorio se omita cuando la cita se reservó o se movió ese mismo día (apartado 4); revisión del catalán (traductor externo).
+2. **CJ:** confirmar que «solo un recordatorio» significa uno por cita y fecha (apartado 5); ~~decidir la frase opcional «Si no vas a poder acudir, avísalo cuanto antes»~~ (decidida el 2026-12-19: sí; está en la versión 2, apartado 1, nota 5); que el recordatorio se omita cuando la cita se reservó o se movió ese mismo día (apartado 4); revisión del catalán (traductor externo).
 3. **Orlando:** la franja horaria; encender «Siempre activo» en el despliegue; aprobar la reserva por procedimiento (apartado 7) y no por `INSERT`; si se prefiere un correo por familiar y día en lugar de uno por cita; no añadir casilla «no avisar» (como en el cambio); el nuevo script (el siguiente libre, aplicado en dev con la ventana habitual; en producción, la política del procedimiento no obliga a ventana de mantenimiento porque no toca la función de seguridad por filas).
 4. **Residencia:** registrar bajas y suspensiones a primera hora; cómo avisa a la familia cuando el correo no llega; que Administración sabe que reciben dos correos si cambia la cita tras el recordatorio.
 
