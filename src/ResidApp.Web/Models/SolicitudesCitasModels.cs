@@ -51,11 +51,11 @@ public static class AppointmentRequestDisplay
     public static string Label(AppointmentRequestAction action) => action switch
     {
         AppointmentRequestAction.Creada => "Solicitada",
-        AppointmentRequestAction.Propuesta => "Horario propuesto por el centro",
+        AppointmentRequestAction.Propuesta => "Horario propuesto",
         AppointmentRequestAction.OtroHorario => "Otro horario pedido",
         AppointmentRequestAction.Aceptada => "Propuesta aceptada",
         AppointmentRequestAction.Cancelada => "Cancelada",
-        AppointmentRequestAction.Cerrada => "Cerrada por el centro",
+        AppointmentRequestAction.Cerrada => "Cerrada",
         _ => action.ToString(),
     };
 

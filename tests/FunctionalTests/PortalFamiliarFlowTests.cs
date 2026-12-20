@@ -970,10 +970,16 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
         Assert.Contains("Martes · por la tarde", inbox);
         Assert.Contains("Elige el hueco que propones.", proposedWithoutSlot);
         Assert.Contains("Propuesta enviada.", proposed);
+        // La ayuda y el aviso dicen que el hueco deja de estar reservado cuando la propuesta caduca, no cuando empieza la hora.
+        Assert.Contains("hasta que la familia responda o la propuesta caduque: a las 48 horas de hacerla o 24 horas antes de la cita", proposePage);
+        Assert.Contains("hasta que la familia responda o la propuesta caduque; la cita solo se confirma si la acepta.", proposed);
         Assert.Contains("profesional (interno): Dra. Ficticia Interna", inboxProposed);
         Assert.Contains("El centro te propone", proposalPage);
         Assert.Contains("Aceptar y confirmar la cita", proposalPage);
         Assert.Contains("Pedir otro horario", proposalPage);
+        // El historial dice una sola vez quién lo hizo: «por el centro» lo pone la línea, no la etiqueta.
+        Assert.Matches(@"Horario propuesto el \d{2}/\d{2}/\d{4} \d{2}:\d{2} por el centro", proposalPage);
+        Assert.Contains("Horario propuesto el ", inboxProposed);
         Assert.DoesNotContain("Dra. Ficticia Interna", proposalPage);
         Assert.Contains("No escribas datos clínicos detallados; el equipo te llamará.", form);
         Assert.Contains("Responde antes del", proposalPage);
@@ -993,6 +999,7 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
         Assert.Contains("Solicitud cerrada.", closed);
         Assert.Contains("Cerrada por el centro", closedFamily);
         Assert.Contains("El centro ha cerrado esta solicitud", closedFamily);
+        Assert.Matches(@"Cerrada el \d{2}/\d{2}/\d{4} \d{2}:\d{2} por el centro", closedFamily);
         Assert.DoesNotContain("Motivo interno del cierre.", closedFamily);
         Assert.Contains("El centro te propone", secondProposal);
         Assert.Contains("Cita confirmada.", accepted);

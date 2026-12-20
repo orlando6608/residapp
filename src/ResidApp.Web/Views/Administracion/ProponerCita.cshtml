@@ -1,3 +1,4 @@
+@using ResidApp.Domain.Appointments
 @using ResidApp.Web.Models
 @model ProponerCitaViewModel
 @{
@@ -71,7 +72,7 @@ else
                 <label asp-for="Form.Profesional" class="form-label"></label>
                 <input asp-for="Form.Profesional" class="form-control" maxlength="100" />
                 <span asp-validation-for="Form.Profesional" class="text-danger"></span>
-                <div class="form-text">Es solo para el centro: la familia no lo ve nunca. El hueco queda reservado hasta que la familia responda o la hora empiece.</div>
+                <div class="form-text">Es solo para el centro: la familia no lo ve nunca. El hueco queda reservado hasta que la familia responda o la propuesta caduque: a las @AppointmentRequestRules.ProposalLifetimeHours horas de hacerla o @AppointmentRequestRules.ProposalCutoffHoursBeforeStart horas antes de la cita, lo que llegue antes.</div>
             </div>
         }
         @if (Model.Slots is not null)
