@@ -1,0 +1,28 @@
+@using ResidApp.Web.Models
+@model AvisosBajaModel
+@* Bajas que esperan (CJ, 2026-12-17, 2.2 B; script 0139): Administración tiene que dar de baja al residente y antes hay que cerrar sus episodios abiertos.
+   Solo los residentes con algún episodio abierto que lleva este perfil; sin el motivo de la baja, que no se guarda. Un aviso caducado no sale. *@
+@if (Model.Items is null)
+{
+    <p class="alert alert-warning mt-3" data-avisos-baja-sin-leer>No se han podido cargar las bajas que esperan a que cierres sus episodios. Vuelve a intentarlo.</p>
+}
+else if (Model.Items is { Count: > 0 } items)
+{
+    <section class="alert alert-warning mt-3" aria-labelledby="avisos-baja-titulo">
+        <h2 class="h6" id="avisos-baja-titulo">Bajas que esperan a que cierres episodios</h2>
+        <p class="mb-2">Administración tiene que dar de baja a @(items.Count == 1 ? "este residente" : "estos residentes") y antes hay que cerrar sus episodios abiertos. Puedes cerrar los tuyos por baja, sin valoración.</p>
+        <ul class="list-unstyled mb-0">
+            @foreach (var item in items)
+            {
+                <li class="py-1">
+                    <a href="@Url.Action("BajaEsperando", Model.Controller, new { residenteId = item.ResidentId.Value })">@item.ResidentDisplayName</a>
+                    · @item.UnitName · @DischargeClosureDisplay.OpenEpisodes(item.OpenEvents) · avisó Administración el @CenterTime.Local(item.NotifiedAt).ToString("g")
+                    @if (item.ResidentSuspended)
+                    {
+                        <strong>· Suspendido: no se puede cerrar hasta que se reanude su atención</strong>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}

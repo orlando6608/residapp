@@ -30,7 +30,7 @@ CREATE TABLE dbo.eventos_asistenciales (
     CONSTRAINT FK_ea_resident FOREIGN KEY (centro_id, residente_id) REFERENCES dbo.residentes (centro_id, id),
     CONSTRAINT FK_ea_unit FOREIGN KEY (centro_id, unidad_id) REFERENCES dbo.unidades (centro_id, id),
     CONSTRAINT CK_ea_cierre CHECK ([estado_codigo]='CERRADO' AND [cerrado_por_cuenta_id] IS NOT NULL AND [cerrado_en] IS NOT NULL AND [comunicacion_familiar_codigo] IS NOT NULL OR [estado_codigo]<>'CERRADO' AND [cerrado_por_cuenta_id] IS NULL AND [cerrado_en] IS NULL AND [comunicacion_familiar_codigo] IS NULL),
-    CONSTRAINT CK_ea_cierre_sistema CHECK ([cierre_sistema_codigo] IS NULL OR ([cierre_sistema_codigo]='DIRECCION_EXCEPCIONAL' OR [cierre_sistema_codigo]='FALLECIMIENTO') AND [estado_codigo]='CERRADO'),
+    CONSTRAINT CK_ea_cierre_sistema CHECK ([cierre_sistema_codigo] IS NULL OR ([cierre_sistema_codigo]='POR_BAJA' OR [cierre_sistema_codigo]='DIRECCION_EXCEPCIONAL' OR [cierre_sistema_codigo]='FALLECIMIENTO') AND [estado_codigo]='CERRADO'),
     CONSTRAINT CK_ea_clasificacion CHECK ([clasificacion_codigo]='PRIORITARIO' OR [clasificacion_codigo]='ORDINARIO'),
     CONSTRAINT CK_ea_comunicacion CHECK ([comunicacion_familiar_codigo] IS NULL OR ([comunicacion_familiar_codigo]='PREPARAR' OR [comunicacion_familiar_codigo]='NO_COMUNICAR')),
     CONSTRAINT CK_ea_estado CHECK ([estado_codigo]='CERRADO' OR [estado_codigo]='PROTOCOLO_URGENTE_MEDICO' OR [estado_codigo]='PROTOCOLO_URGENTE' OR [estado_codigo]='EN_SEGUIMIENTO_MEDICO' OR [estado_codigo]='CON_INDICACION_PENDIENTE' OR [estado_codigo]='EN_VALORACION_MEDICA' OR [estado_codigo]='ESCALADO_MEDICINA' OR [estado_codigo]='EN_SEGUIMIENTO' OR [estado_codigo]='EN_VALORACION' OR [estado_codigo]='PENDIENTE'),
@@ -64,7 +64,7 @@ BEGIN
 END;
 GO
 
-/* Mismas reglas que en 0075, más: el cierre excepcional no vale con protocolo urgente ni informe de derivación. */
+-- Mismas reglas que en 0079, más el cierre por baja.
 CREATE TRIGGER dbo.TR_ea_transition_guard ON dbo.eventos_asistenciales AFTER UPDATE AS
 BEGIN
     SET NOCOUNT ON;
@@ -81,6 +81,14 @@ BEGIN
                                                AND EXISTS (SELECT 1 FROM dbo.indicaciones_medicas im WITH (FORCESEEK)
                                                             WHERE im.evento_id = i.id AND im.estado_codigo IN ('PENDIENTE_LECTURA', 'LEIDA'))
                                                AND NOT EXISTS (SELECT 1 FROM dbo.protocolos_urgentes pu WITH (FORCESEEK) WHERE pu.evento_id = i.id)
+                                               AND NOT EXISTS (SELECT 1 FROM dbo.informes_derivacion rd WITH (FORCESEEK) WHERE rd.evento_id = i.id))
+                                           OR (i.cierre_sistema_codigo = 'POR_BAJA'
+                                               AND EXISTS (SELECT 1 FROM dbo.cierres_por_baja c WITH (FORCESEEK)
+                                                             JOIN dbo.avisos_baja a ON a.id = c.aviso_baja_id
+                                                            WHERE c.evento_id = i.id AND c.transaccion_id = CURRENT_TRANSACTION_ID()
+                                                              AND c.cerrado_por_cuenta_id = i.cerrado_por_cuenta_id
+                                                              AND a.retirado_en IS NULL AND a.terminado_por_baja_id IS NULL
+                                                              AND a.avisado_en > DATEADD(DAY, -30, SYSUTCDATETIME()))
                                                AND NOT EXISTS (SELECT 1 FROM dbo.informes_derivacion rd WITH (FORCESEEK) WHERE rd.evento_id = i.id)))
                                  THEN 1 ELSE 0 END AS SystemClosure) sc
         WHERE i.residente_id <> d.residente_id OR i.centro_id <> d.centro_id

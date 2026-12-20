@@ -146,31 +146,7 @@ internal static class ClinicalEventCloser
 
             if (communication.Decision == FamilyCommunicationDecision.Preparar)
             {
-                var communicationId = Guid.NewGuid();
-                var episodeResidentId = await connection.ExecuteScalarAsync<Guid>(new CommandDefinition(
-                    "SELECT residente_id FROM dbo.eventos_asistenciales WHERE id = @EventId", new { input.EventId }, transaction, cancellationToken: ct));
-                // La hora de publicación se fija ahora con el horario del servicio de la persona (script 0051; ADR 0020, punto 18): cambiarlo después no mueve este comunicado.
-                var scheduledAt = FamilyCommunicationSchedule.ScheduledAt(
-                    occurredAt, await SqlFamilyCommunicationScheduleRepository.ReadForResidentAsync(connection, transaction, input.CenterId, episodeResidentId, input.EventId, ct),
-                    await SqlCenterTimeZones.ReadEffectiveAsync(connection, transaction, input.CenterId, ct));
-                await connection.ExecuteAsync(new CommandDefinition("""
-                    INSERT INTO dbo.comunicaciones_familiares
-                        (id, evento_id, residente_id, centro_id, tipo_codigo, texto, preparado_por_cuenta_id, preparado_en, publicacion_programada_en)
-                    SELECT @Id, ea.id, ea.residente_id, ea.centro_id, @TypeCode, @Text, @AccountId, @OccurredAt, @ScheduledAt
-                      FROM dbo.eventos_asistenciales ea
-                     WHERE ea.id = @EventId;
-
-                    INSERT INTO dbo.eventos_auditoria
-                        (id, cuenta_id, perfil_activo, centro_id, unidad_id, residente_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en)
-                    SELECT @AuditId, @AccountId, @ProfileCode, ea.centro_id, ea.unidad_id, ea.residente_id, 'FAMILY_COMMUNICATION', @Id,
-                           'FAMILY_COMMUNICATION_PREPARE', @OccurredAt
-                      FROM dbo.eventos_asistenciales ea
-                     WHERE ea.id = @EventId;
-                    """, new
-                {
-                    Id = communicationId, AuditId = Guid.NewGuid(), TypeCode = communication.Type!.Value.ToCode(), communication.Text,
-                    AccountId = input.AccountId.Value, rule.ProfileCode, OccurredAt = occurredAt, input.EventId, ScheduledAt = scheduledAt.UtcDateTime,
-                }, transaction, cancellationToken: ct));
+                await PrepareFamilyCommunicationAsync(connection, transaction, input.AccountId, rule.ProfileCode, input.CenterId, input.EventId, communication, occurredAt, ct);
             }
 
             var resultJson = JsonSerializer.Serialize(new CloseResult(revision), ResidAppJson.Options);
@@ -198,6 +174,39 @@ internal static class ClinicalEventCloser
             }
             throw;
         }
+    }
+
+    /// <summary>Prepara la comunicación a la familia de un episodio que se cierra (y su fila de auditoría), con la hora de publicación del horario del servicio de
+    /// la persona. También la usa el cierre por baja (SqlDischargeClosureRepository).</summary>
+    internal static async Task PrepareFamilyCommunicationAsync(
+        SqlConnection connection, SqlTransaction transaction, AccountId accountId, string profileCode, CenterId centerId, Guid eventId,
+        FamilyCommunicationChoice communication, DateTimeOffset occurredAt, CancellationToken ct)
+    {
+        var communicationId = Guid.NewGuid();
+        var episodeResidentId = await connection.ExecuteScalarAsync<Guid>(new CommandDefinition(
+            "SELECT residente_id FROM dbo.eventos_asistenciales WHERE id = @EventId", new { EventId = eventId }, transaction, cancellationToken: ct));
+        // La hora de publicación se fija ahora con el horario del servicio de la persona (script 0051; ADR 0020, punto 18): cambiarlo después no mueve este comunicado.
+        var scheduledAt = FamilyCommunicationSchedule.ScheduledAt(
+            occurredAt, await SqlFamilyCommunicationScheduleRepository.ReadForResidentAsync(connection, transaction, centerId, episodeResidentId, eventId, ct),
+            await SqlCenterTimeZones.ReadEffectiveAsync(connection, transaction, centerId, ct));
+        await connection.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO dbo.comunicaciones_familiares
+                (id, evento_id, residente_id, centro_id, tipo_codigo, texto, preparado_por_cuenta_id, preparado_en, publicacion_programada_en)
+            SELECT @Id, ea.id, ea.residente_id, ea.centro_id, @TypeCode, @Text, @AccountId, @OccurredAt, @ScheduledAt
+              FROM dbo.eventos_asistenciales ea
+             WHERE ea.id = @EventId;
+
+            INSERT INTO dbo.eventos_auditoria
+                (id, cuenta_id, perfil_activo, centro_id, unidad_id, residente_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en)
+            SELECT @AuditId, @AccountId, @ProfileCode, ea.centro_id, ea.unidad_id, ea.residente_id, 'FAMILY_COMMUNICATION', @Id,
+                   'FAMILY_COMMUNICATION_PREPARE', @OccurredAt
+              FROM dbo.eventos_asistenciales ea
+             WHERE ea.id = @EventId;
+            """, new
+        {
+            Id = communicationId, AuditId = Guid.NewGuid(), TypeCode = communication.Type!.Value.ToCode(), communication.Text,
+            AccountId = accountId.Value, ProfileCode = profileCode, OccurredAt = occurredAt, EventId = eventId, ScheduledAt = scheduledAt.UtcDateTime,
+        }, transaction, cancellationToken: ct));
     }
 
     private static Task<CloseResult?> FindCloseIdempotencyAsync(

@@ -12,7 +12,7 @@ namespace ResidApp.Web.Models;
 /// han podido leer).</summary>
 public sealed record MedicinaInicioViewModel(
     int? Escalados, int? Indicaciones, int IndicacionesSinLeer, int IndicacionesConIncidencia, int? Seguimientos, int SeguimientosVencidos,
-    int? Protocolos, IReadOnlyList<MilestoneEntry>? Avisos = null, int? Comunicaciones = 0,
+    int? Protocolos, IReadOnlyList<MilestoneEntry>? Avisos = null, int? Comunicaciones = 0, IReadOnlyList<DischargeNoticeItem>? Bajas = null,
     IReadOnlyList<UrgentProtocolSummary>? DerivacionesSinCerrar = null);
 
 /// <summary>MED-03: detalle del escalado con su información reunida (solo lectura), el basal vigente del

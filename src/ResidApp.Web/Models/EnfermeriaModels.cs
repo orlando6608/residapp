@@ -134,7 +134,8 @@ public sealed record EnfermeriaResidentDetailViewModel(
 public sealed record EnfermeriaInicioViewModel(
     int? Ordinarios, int? Prioritarios, int? Seguimientos, int SeguimientosVencidos, int? Comunicaciones,
     int? Indicaciones, int IndicacionesSinLeer, int? Protocolos, int? Escalados, IReadOnlyList<MilestoneEntry>? Avisos = null,
-    int? ParaCerrar = 0, IReadOnlyList<UrgentProtocolSummary>? DerivacionesSinCerrar = null);
+    int? ParaCerrar = 0, IReadOnlyList<DischargeNoticeItem>? Bajas = null,
+    IReadOnlyList<UrgentProtocolSummary>? DerivacionesSinCerrar = null);
 
 /// <summary>La cifra de una ficha de los inicios clínicos, con su texto en singular y en plural. Value a null es que no se ha podido leer;
 /// Urgent la pinta en rojo cuando pasa de cero.</summary>
@@ -495,7 +496,7 @@ public static class FamilyCommunicationDisplay
 /// decisión preseleccionada: debe ser explícita. El tipo y el texto solo se envían si se prepara la
 /// comunicación; el dominio (FamilyCommunicationChoice) es quien decide si la combinación es válida.
 /// Revision es la del evento al abrir la pantalla y OperacionId hace el cierre idempotente.</summary>
-public sealed class CerrarFormModel
+public class CerrarFormModel
 {
     [Required]
     public Guid EventoId { get; set; }

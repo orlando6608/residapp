@@ -28,7 +28,7 @@ public sealed partial class EnfermeriaController(
     HealthBackgroundApplicationService healthBackground,
     TransferHistoryAccess transferHistory, ResidentTransferApplicationService transfers, ListActiveScopeUnits listUnits,
     ListActiveScopeLocations listLocations, ListActiveScopePermissions listPermissions, ReadDraftCancelledNotice draftCancelledNotice, ReturnHomeApplicationService returnHome,
-    ResidentBaselineApplicationService baselineService, TimeProvider clock) : Controller
+    ResidentBaselineApplicationService baselineService, DischargeClosures dischargeClosures, TimeProvider clock) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -51,6 +51,7 @@ public sealed partial class EnfermeriaController(
         var escalados = await service.ListOpenEscalationsAsync(new ListOpenEscalationsCommand(activeScope.ProfileScopeId, centroId), ct);
         var avisos = await milestoneWarnings.ExecuteAsync(new ListMilestoneWarningsCommand(activeScope.ProfileScopeId, centroId), ct);
         var paraCerrar = await readyToClose.ExecuteAsync(new ListEventsReadyToCloseCommand(activeScope.ProfileScopeId, centroId), ct);
+        var bajas = await dischargeClosures.ListAsync(activeScope.ProfileScopeId, centroId, ct);
         return View(new EnfermeriaInicioViewModel(
             ordinarios.Ok ? ordinarios.Value!.Count : null, prioritarios.Ok ? prioritarios.Value!.Count : null,
             seguimientos.Ok ? seguimientos.Value!.Count : null,
@@ -60,6 +61,7 @@ public sealed partial class EnfermeriaController(
             indicaciones.Ok ? indicaciones.Value!.Count(i => i.Indication.Status == MedicalIndicationStatus.PendienteLectura) : 0,
             protocolos.Ok ? protocolos.Value!.Count : null,
             escalados.Ok ? escalados.Value!.Count : null, avisos.Ok ? avisos.Value : null, paraCerrar.Ok ? paraCerrar.Value!.Count : null,
+            bajas.Ok ? bajas.Value : null,
             protocolos.Ok ? DerivacionesSinCerrarModel.Overdue(protocolos.Value!, clock.GetUtcNow()) : null));
     }
 

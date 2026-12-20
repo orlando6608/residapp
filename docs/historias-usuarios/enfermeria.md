@@ -43,6 +43,7 @@ Criterios de aceptación:
 - Al cerrar, debo decidir explícitamente entre no comunicar o preparar una comunicación familiar.
 - Si preparo una comunicación, esta requiere aprobación humana y se muestra siempre como "Equipo asistencial del centro". Puedo corregirla (también Medicina, en su ámbito) hasta que se publique, a la hora que fije el centro.
 - Cuando Medicina me indica algo, no puede cerrar el episodio hasta que lo cumpla: al cumplir todas las indicaciones (realizadas, o no realizadas con incidencia) cierro yo el episodio, con la misma decisión sobre la comunicación familiar (CJ, 2026-10-10).
+- Si Administración me avisa de que va a dar de baja a un residente, lo veo en mi inicio con cuántos episodios suyos me quedan, y los cierro «por baja»: sin valoración, con un motivo corto y la misma decisión sobre la comunicación familiar, también los pendientes de valorar y aunque queden indicaciones sin cumplir. No vale con una derivación a Urgencias ni con el residente suspendido, y no se deshace (CJ, 2026-12-17; Orlando, 2026-12-20).
 
 Códigos de origen: `ENF-06`, `ENF-12`.
 

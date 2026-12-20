@@ -18,10 +18,18 @@
     <div class="card-body">
         <h2 class="h5 card-title">Cierre</h2>
         <p class="mb-2">
-            Cerrado @autor
+            Cerrado @(cierre.ClosedForDischarge ? "por baja " : "")@autor
             el @CenterTime.Local(cierre.ClosedAt).ToString("g"). Comunicación familiar:
             <strong>@FamilyCommunicationDisplay.Label(cierre.Decision)</strong>.
         </p>
+        @* Cierre por baja (script 0139): sin valoración; la que hubiera guardada se quedó sin terminar. *@
+        @if (cierre.DischargeReason is { } motivo)
+        {
+            <p class="mb-2">
+                Se cerró sin valoración porque Administración tenía que dar de baja al residente. Si había una valoración guardada, se quedó tal como estaba, sin terminar.
+            </p>
+            <p class="mb-2"><strong>Motivo del cierre por baja:</strong> <span style="white-space: pre-line">@motivo</span></p>
+        }
         @if (cierre.Communication is { } comunicacion)
         {
             <p class="mb-1">
