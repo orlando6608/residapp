@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Medicación: primera ronda de preguntas · ResidApp</title>
+<title>Tus respuestas de diciembre: lo que haremos, y cinco preguntas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:wght@500;600&display=swap">
@@ -260,7 +260,7 @@
   .nota-ing p { margin: 0; white-space: pre-line; }
 </style>
 </head>
-<body data-doc="medicacion-primera-ronda-cj" data-version="2026-12-14">
+<body data-doc="tus-respuestas-diciembre-cj" data-version="2026-12-20">
 
 <div class="page">
   <header>
@@ -268,90 +268,150 @@
       <a href="index.html">← Documentos para CJ</a>
       <a href="/">Volver a ResidApp</a>
     </nav>
-    <p class="eyebrow">ResidApp · Producto · Pendiente de tu criterio</p>
-    <h1>Medicación: primera ronda de preguntas</h1>
-    <p class="meta">Estado a 14/12/2026 · Para CJ, responsable de producto</p>
+    <p class="eyebrow">ResidApp · Producto · Pendiente de tu respuesta</p>
+    <h1>Tus respuestas de diciembre: lo que haremos, y cinco preguntas</h1>
+    <p class="meta">Estado a 20/12/2026 · Para CJ, responsable de producto</p>
     <p class="lead prose">
-      Antes de diseñar nada de la medicación necesitamos unas pocas decisiones que cambian todo lo demás. Son 7 preguntas en 4 temas, casi todas de pulsar una opción. Con lo que contestes prepararemos una segunda ronda, más concreta.
-    </p>
-    <p class="prose context">
-      El documento <a href="medicacion-modulo-propuesta-cj.html">«La medicación en ResidApp: cómo podría ser un módulo»</a> sigue ahí por si quieres leer cómo lo haríamos, pieza a pieza. No hace falta contestarlo para responder a este. Lo que nos escribiste sobre el catálogo oficial y los avisos de dosis lo tenemos en cuenta: es el tema 3. Mientras no decidas, ResidApp sigue sin prescribir y sin registrar la administración de medicación.
+      Gracias por contestar enteros tres documentos: el de bajas, ingresos y basal, las confirmaciones rápidas y la primera ronda de medicación.
+      Ya no están en tu lista y tus respuestas siguen guardadas. Aquí te contamos qué haremos con ellas y te contestamos a lo que nos
+      preguntaste. Al final hay cinco preguntas: una cifra sobre la familia, tres sobre la pregunta al año de firmar un basal y una sobre el regreso a casa del Centro de Día.
     </p>
   </header>
+
+  <div class="keyfacts" role="list">
+    <div role="listitem"><span class="k">Qué hay que hacer</span><span>Leer el primer apartado y contestar las preguntas de los tres temas del final.</span></div>
+    <div role="listitem"><span class="k">Mientras tanto</span><span>Nada de esto está construido todavía: la aplicación sigue funcionando como hasta ahora.</span></div>
+    <div role="listitem"><span class="k">Preguntas</span><span>5 preguntas en 3 temas. Unos 12 minutos en total.</span></div>
+  </div>
 
   <section class="howto" aria-labelledby="como">
     <h2 id="como">Cómo responder</h2>
     <ol class="steps">
       <li><span class="step-n">1</span><strong>Responde aquí</strong>
-        <span>Pulsa la opción que elijas o escribe con tus palabras. Lo que marcas se guarda solo en el servidor: puedes cerrar y seguir otro día, también desde otro ordenador.</span></li>
+        <span>Escribe la cifra o pulsa la opción que elijas en cada pregunta. Si quieres matizar, escribe en el comentario. Se guarda solo en el servidor: puedes cerrar y seguir otro día, también desde otro ordenador.</span></li>
       <li><span class="step-n">2</span><strong>No hay que enviar nada</strong>
-        <span>No hay botón de guardar ni fichero que mandar: abajo verás «Guardado en el servidor» con la hora. Ingeniería recibe un aviso cuando dejas de responder un rato. No hace falta haberlo respondido todo.</span></li>
+        <span>No hay botón de guardar ni fichero que mandar: abajo verás «Guardado en el servidor» con la hora. Ingeniería recibe un aviso cuando dejas de responder un rato.</span></li>
     </ol>
     <p class="prose meta">
-      No escribas datos personales reales (ni de personas atendidas ni de familiares ni de trabajadores) en los comentarios.
+      ¿Desde otro ordenador? Abre este documento y verás lo que ya has contestado. No escribas datos personales reales (ni de personas atendidas ni de familiares ni de trabajadores) en los comentarios.
     </p>
+  </section>
+
+  <section aria-labelledby="hecho">
+    <h2 id="hecho">Lo que haremos con tus respuestas</h2>
+    <div class="stack prose">
+      <h3>Una derivación a Urgencias</h3>
+      <p>Nos pediste nuestra opinión. Lo que propones es casi lo que ya hace la aplicación: el episodio de la derivación sigue abierto hasta que
+        Enfermería o Medicina lo cierran. Si el residente vuelve, el episodio sigue con lo que indique el informe de Urgencias y se cierra cuando
+        toque. Si se queda ingresado, se cierra, y al cerrarlo se prepara la actualización para la familia y se anota el intento de llamada.</p>
+      <p>Lo que añadiremos es un aviso en el inicio de Enfermería y de Medicina cuando una derivación lleve más de 24 horas sin cerrar. No
+        proponemos que se cierre sola: un cierre automático no prepararía la actualización para la familia ni anotaría el intento de llamada.</p>
+
+      <h3>Los demás episodios abiertos al ingresar</h3>
+      <p>De las opciones que te dimos, nos quedamos con la C. Al suspender a un residente por un ingreso, sus demás episodios abiertos se cierran
+        solos, con la anotación de que fue por el ingreso, sin valoración y sin actualización para la familia, como ya pasa en un fallecimiento.
+        Sus indicaciones sin cumplir salen de las listas y quedan dentro del episodio, como contestaste. Seguimos tu criterio: el residente sale
+        del servicio del centro y, al volver, traerá indicaciones nuevas. Si no te parece bien, díselo a Orlando.</p>
+
+      <h3>Si no se consigue hablar con la familia</h3>
+      <p>Forzar el envío ya se puede: Administración y Dirección Clínica pueden publicar un comunicado antes de su hora con el botón «Publicar
+        ahora». Ten en cuenta dos cosas. La actualización de una derivación se prepara al cerrar el episodio, así que antes no hay nada que
+        publicar. Y publicar no manda ningún correo: la familia lo ve cuando entra en el Portal Familiar. Por eso lo urgente sigue yendo por
+        teléfono, como decidiste para el portal.</p>
+      <p>Lo que añadiremos: si ninguna de las llamadas anotadas consiguió hablar con la familia, el formulario recordará a quien escribe la
+        actualización que diga que el centro ha intentado hablar con ella y le pida que llame. Sin un número fijo de llamadas, como dijiste.</p>
+
+      <h3>El cierre del Auxiliar: de cuál hablábamos</h3>
+      <p>Del «Registro cotidiano». Al pasar por cada residente, el Auxiliar marca «Sin cambios», «No valorable» (con el motivo) o «Registrar
+        cambio» (lo que ha visto, la temperatura y si es prioritario). No es un cuestionario con preguntas fijas, y hoy se hace una vez al día.</p>
+      <p>Hemos apuntado lo que prefieres: por turno, con el nombre del turno y sin hora, y quizá con preguntas distintas en la mañana, la tarde y
+        la noche. Lo retomaremos cuando diseñemos el trabajo por turnos. Hasta entonces no cambia.</p>
+
+      <h3>La pregunta al año de firmar un basal</h3>
+      <p>Como dijiste: solo al año, nunca justo al volver del hospital. Si Enfermería contesta que el residente sigue igual, no se anota nada en
+        su ficha. Lo estamos diseñando y nos faltan tres detalles: están en el tema 2.</p>
+
+      <h3>El margen del Centro de Día</h3>
+      <p>Pondremos 1 hora, como pediste, en los Centros de Día nuevos; los que ya existen se quedan como están. Con la publicación a las 17:30, lo
+        que se guarde después de las 16:30 saldrá al día siguiente. Cada centro puede cambiar la hora y el margen.</p>
+
+      <h3>El recordatorio de las citas</h3>
+      <p>Añadiremos la frase «Si no vas a poder acudir, avísalo cuanto antes» al correo que recibe la familia la víspera de una cita.</p>
+
+      <h3>Lo que ya funcionaba así</h3>
+      <p>Las 15 confirmaciones en las que estuviste de acuerdo se quedan como están. Y la indicación que Enfermería anota con la lista abierta
+        desde antes de un fallecimiento ya se guardaba, como pediste.</p>
+
+      <h3>La medicación</h3>
+      <p>Gracias por la primera ronda. La segunda irá más adelante, cuando hayas podido contestar lo que tienes abierto.</p>
+    </div>
   </section>
 
   <nav class="toc" id="indice" aria-label="Temas del documento"></nav>
 
   <section class="tema" id="tema-1">
-    <h2>Tema 1 · Para qué sería</h2>
+    <h2>Tema 1 · Lo que lee la familia durante un ingreso en el hospital</h2>
+    <div class="stack prose">
+      <p><strong>Lo que haremos.</strong> Como pediste, un ingreso ya no cortará el acceso de la familia: podrá seguir leyendo en el Portal
+        Familiar las novedades ya publicadas. Solo leer: mientras dure el ingreso no verá citas ni recibirá correos. El portal no dirá que el
+        residente está ingresado, porque es un dato de salud y lo verían todos los familiares autorizados. Un fallecimiento o una baja cortan
+        el acceso en cuanto se registran, como ahora.</p>
+      <p><strong>Por qué hace falta un tope.</strong> Si el centro no se entera a tiempo de un fallecimiento en el hospital, o nadie registra una
+        baja, el acceso seguiría abierto. La lectura de protección de datos pide un límite: pasados unos días desde que Administración registra
+        el ingreso, el acceso se corta y Administración recibe un aviso para comprobar si el residente sigue ingresado. Cuando vuelve, todo
+        sigue como siempre. El límite será el mismo en todos los centros, y antes de usarlo con familias reales lo valida la persona experta en
+        protección de datos.</p>
+    </div>
     <div class="qs">
       <article class="q" data-q="1.1">
-        <div class="q-head"><span class="n">1.1</span><h3 class="q-title" id="t-1-1">¿Qué tendría que hacer ResidApp con la medicación?</h3><span class="chip">Pendiente</span></div>
-        <p class="why">Lo que nos contaste apunta a la primera opción. Lo preguntamos igualmente porque cambia todo: transcribir una receta, prescribir o recibir los datos de otro programa son tres módulos distintos, con responsables y riesgos distintos.</p>
-        <fieldset class="choices" aria-labelledby="t-1-1">
-          <label class="choice"><input type="radio" name="r-1-1" value="A"><span class="letter">A</span><span class="txt">Pasar a ResidApp la receta que el médico hace en otro sitio y que Enfermería anote en ResidApp lo que se da y lo que no.</span></label>
-          <label class="choice"><input type="radio" name="r-1-1" value="B"><span class="letter">B</span><span class="txt">Lo mismo, y además que Medicina prescriba directamente en ResidApp.</span></label>
-          <label class="choice"><input type="radio" name="r-1-1" value="C"><span class="letter">C</span><span class="txt">Recibir la medicación del programa que ya usa el centro (farmacia, receta electrónica) y anotar solo la administración en ResidApp.</span></label>
-          <label class="choice"><input type="radio" name="r-1-1" value="D"><span class="letter">D</span><span class="txt">Otra cosa (cuéntalo en el comentario).</span></label>
-        </fieldset>
-        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
-      </article>
-      <article class="q" data-q="1.2">
-        <div class="q-head"><span class="n">1.2</span><h3 class="q-title" id="t-1-2">¿Qué hoja de tratamiento sería la oficial del centro?</h3><span class="chip">Pendiente</span></div>
-        <p class="why">La hoja oficial es la que vale si hay una inspección o una duda: la que se firma y se conserva. Si conviven dos hojas que se pueden modificar (la de ResidApp y otra en papel o en otro programa), tarde o temprano dicen cosas distintas y nadie sabe cuál es la buena. Si la oficial es la de ResidApp, antes de usarla en un centro habrá que fijar quién responde de ella, cómo se firma, cuánto se guarda y qué se hace si no hay conexión.</p>
-        <fieldset class="choices" aria-labelledby="t-1-2">
-          <label class="choice"><input type="radio" name="r-1-2" value="A"><span class="letter">A</span><span class="txt">La de ResidApp: sustituiría a la de papel o a la del otro programa.</span></label>
-          <label class="choice"><input type="radio" name="r-1-2" value="B"><span class="letter">B</span><span class="txt">La oficial seguiría siendo otra; ResidApp sería una ayuda para el trabajo diario.</span></label>
-          <label class="choice"><input type="radio" name="r-1-2" value="C"><span class="letter">C</span><span class="txt">Depende del centro (cuéntalo en el comentario).</span></label>
-        </fieldset>
-        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+        <div class="q-head"><span class="n">1.1</span><h3 class="q-title" id="t-1-1">¿Cuántos días como máximo puede seguir leyendo la familia, contando desde el día en que se registra el ingreso?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Depende de cuánto suele durar un ingreso y de a partir de cuándo conviene que Administración lo compruebe. Es tu criterio: no la ponemos nosotros.</p>
+        <label class="field">Número de días<input type="text" inputmode="numeric" data-field="dias" aria-describedby="t-1-1"></label>
+        <label class="field">Comentario (opcional; por ejemplo, si crees que depende del caso)<textarea data-field="texto" rows="2"></textarea></label>
       </article>
     </div>
   </section>
 
   <section class="tema" id="tema-2">
-    <h2>Tema 2 · Quién hace cada cosa</h2>
+    <h2>Tema 2 · La pregunta al año de firmar un basal</h2>
+    <div class="stack prose">
+      <p><strong>Lo que haremos.</strong> Cuando el basal de un residente cumpla un año firmado, Enfermería verá en su inicio la pregunta
+        «¿sigue igual?». No obliga a nada. Si contesta que ha cambiado, empieza la reevaluación de siempre. Si contesta que sigue igual, no se
+        anota nada en la ficha ni en la cronología, y la pregunta vuelve al año siguiente. Mientras haya un borrador de basal abierto, la pregunta
+        no sale.</p>
+      <p><strong>Lo que pide la protección de datos.</strong> «Sigue igual» es una afirmación clínica de quien contesta, así que la aplicación
+        guarda quién lo dijo y cuándo, como parte de la historia. Dirección Clínica podrá verlo en «Trazabilidad clínica», que es otra pantalla:
+        en la ficha y en la cronología no sale, como pediste. Solo podrá contestar quien tenga permiso para reevaluar el basal.</p>
+    </div>
     <div class="qs">
       <article class="q" data-q="2.1">
-        <div class="q-head"><span class="n">2.1</span><h3 class="q-title" id="t-2-1">¿Quién pasaría la receta a ResidApp y quién la daría por buena?</h3><span class="chip">Pendiente</span></div>
-        <p class="why">Dar por buena una pauta (validarla) es confirmar que lo escrito en ResidApp coincide con lo que se ha prescrito. Quien la valida responde de esa coincidencia.</p>
+        <div class="q-head"><span class="n">2.1</span><h3 class="q-title" id="t-2-1">Si el año se cumple mientras el residente está ingresado en el hospital, o poco después de volver, ¿qué debe pasar?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Nos dijiste que al volver suele haber un deterioro que se recupera en unos meses, así que preguntar justo al volver no sería prudente.</p>
         <fieldset class="choices" aria-labelledby="t-2-1">
-          <label class="choice"><input type="radio" name="r-2-1" value="A"><span class="letter">A</span><span class="txt">La pasa Enfermería y la valida Medicina.</span></label>
-          <label class="choice"><input type="radio" name="r-2-1" value="B"><span class="letter">B</span><span class="txt">La pasa y la valida Medicina.</span></label>
-          <label class="choice"><input type="radio" name="r-2-1" value="C"><span class="letter">C</span><span class="txt">La pasa una enfermera y la comprueba otra.</span></label>
-          <label class="choice"><input type="radio" name="r-2-1" value="D"><span class="letter">D</span><span class="txt">Otra forma (cuéntalo en el comentario).</span></label>
+          <label class="choice"><input type="radio" name="r-2-1" value="A"><span class="letter">A</span><span class="txt">Esperar un tiempo desde que vuelve antes de preguntar (di cuánto en el comentario).</span></label>
+          <label class="choice"><input type="radio" name="r-2-1" value="B"><span class="letter">B</span><span class="txt">Volver a contar el año desde que vuelve.</span></label>
+          <label class="choice"><input type="radio" name="r-2-1" value="C"><span class="letter">C</span><span class="txt">Preguntar igualmente: Enfermería ya tiene en cuenta que acaba de volver.</span></label>
+          <label class="choice"><input type="radio" name="r-2-1" value="D"><span class="letter">D</span><span class="txt">Otra cosa (explícala en el comentario).</span></label>
         </fieldset>
         <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
       </article>
       <article class="q" data-q="2.2">
-        <div class="q-head"><span class="n">2.2</span><h3 class="q-title" id="t-2-2">Una pauta ya pasada a ResidApp pero todavía sin validar, ¿se puede dar?</h3><span class="chip">Pendiente</span></div>
-        <p class="why">Pasa, por ejemplo, cuando llega una receta nueva por la tarde y quien la valida no está hasta el día siguiente.</p>
+        <div class="q-head"><span class="n">2.2</span><h3 class="q-title" id="t-2-2">¿Qué debe decir el botón con el que Enfermería contesta que el residente sigue igual?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Quien lo pulsa afirma algo y queda a su nombre. Un texto claro evita que se pulse solo para quitar el aviso.</p>
         <fieldset class="choices" aria-labelledby="t-2-2">
-          <label class="choice"><input type="radio" name="r-2-2" value="A"><span class="letter">A</span><span class="txt">No: hasta que se valida no aparece entre las tomas.</span></label>
-          <label class="choice"><input type="radio" name="r-2-2" value="B"><span class="letter">B</span><span class="txt">Sí, pero marcada «sin validar» hasta que se valide.</span></label>
-          <label class="choice"><input type="radio" name="r-2-2" value="C"><span class="letter">C</span><span class="txt">Depende del medicamento o de la urgencia (cuéntalo en el comentario).</span></label>
+          <label class="choice"><input type="radio" name="r-2-2" value="A"><span class="letter">A</span><span class="txt">«El basal vigente sigue reflejando su estado funcional habitual».</span></label>
+          <label class="choice"><input type="radio" name="r-2-2" value="B"><span class="letter">B</span><span class="txt">«Sigue igual».</span></label>
+          <label class="choice"><input type="radio" name="r-2-2" value="C"><span class="letter">C</span><span class="txt">Otro texto (escríbelo en el comentario).</span></label>
         </fieldset>
         <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
       </article>
       <article class="q" data-q="2.3">
-        <div class="q-head"><span class="n">2.3</span><h3 class="q-title" id="t-2-3">En los centros que conoces, ¿quién da la medicación y deja constancia de cada toma?</h3><span class="chip">Pendiente</span></div>
-        <p class="why">De esto depende quién podría anotar las tomas en ResidApp. Si cambia según la toma o el lugar (habitación, comedor), cuéntalo en el comentario.</p>
+        <div class="q-head"><span class="n">2.3</span><h3 class="q-title" id="t-2-3">¿Debe verse en el historial del basal que alguien lo confirmó?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Sin nada, quien abra el basal verá una firma de hace más de un año y puede pensar que nadie lo ha revisado. Sería una sola línea dentro del historial del basal, sin nombre; nunca en la ficha ni en la cronología.</p>
         <fieldset class="choices" aria-labelledby="t-2-3">
-          <label class="choice"><input type="radio" name="r-2-3" value="A"><span class="letter">A</span><span class="txt">Solo Enfermería.</span></label>
-          <label class="choice"><input type="radio" name="r-2-3" value="B"><span class="letter">B</span><span class="txt">Enfermería, y en algunas tomas también Auxiliar.</span></label>
-          <label class="choice"><input type="radio" name="r-2-3" value="C"><span class="letter">C</span><span class="txt">Depende del centro (cuéntalo en el comentario).</span></label>
+          <label class="choice"><input type="radio" name="r-2-3" value="A"><span class="letter">A</span><span class="txt">Sí: una línea «Confirmado por Enfermería el» y la fecha, en el historial del basal.</span></label>
+          <label class="choice"><input type="radio" name="r-2-3" value="B"><span class="letter">B</span><span class="txt">No: que no se vea nada, como dije.</span></label>
+          <label class="choice"><input type="radio" name="r-2-3" value="C"><span class="letter">C</span><span class="txt">Otra cosa (explícala en el comentario).</span></label>
         </fieldset>
         <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
       </article>
@@ -359,46 +419,26 @@
   </section>
 
   <section class="tema" id="tema-3">
-    <h2>Tema 3 · El error al pasar la receta</h2>
+    <h2>Tema 3 · Quién puede quitar un nombre de «quién no puede llevársela»</h2>
+    <div class="stack prose">
+      <p>Confirmaste que la lista de quien no puede llevarse a una persona del Centro de Día admite hasta 5 nombres y que la anotan Administración y Enfermería. Hay algo que no te preguntamos: quitar un nombre de la lista solo puede hacerlo Administración.</p>
+      <p><strong>Por qué.</strong> Anotar una restricción protege a la persona, así que debe ser fácil. Quitarla es lo delicado: debe hacerlo quien tiene los documentos que la justifican (la petición de la persona, de su representante legal o una resolución). Es una condición de protección de datos, no un valor que fijemos contigo: si hubiera que cambiarla, antes la revisaría la persona experta en protección de datos. Tu respuesta nos dice si en la práctica funciona; no cambia la condición por sí sola. Si contestas que daría problemas, lo llevamos a la persona experta y te contamos qué se decide.</p>
+    </div>
     <div class="qs">
       <article class="q" data-q="3.1">
-        <div class="q-head"><span class="n">3.1</span><h3 class="q-title" id="t-3-1">Para evitar errores como el de tu ejemplo (10 gotas que se escriben 100), ¿te basta con que ResidApp ayude a comprobar lo transcrito?</h3><span class="chip">Pendiente</span></div>
-        <div class="why stack">
-          <p>Tu ejemplo mezcla dos cosas distintas:</p>
-          <ul>
-            <li><strong>Comprobar la transcripción.</strong> Antes de validar, ResidApp enseña lo que se ha escrito, con la dosis y la frecuencia bien destacadas, junto a la receta, y si el centro quiere pide que otra persona lo lea. Es comparar dos textos: no juzga si la dosis es buena. Esto sí se puede hacer.</li>
-            <li><strong>Avisar de una dosis demasiado alta.</strong> Que ResidApp decida que una dosis es excesiva es ayudar a una decisión terapéutica. Eso convierte la aplicación en un producto sanitario, que necesita una certificación que hoy no tiene. Además, en el catálogo oficial de medicamentos (CIMA) no hemos encontrado una dosis máxima que se pueda leer de forma fiable. Por eso no entra en una primera versión.</li>
-          </ul>
-        </div>
+        <div class="q-head"><span class="n">3.1</span><h3 class="q-title" id="t-3-1">En la práctica del centro, ¿funciona que solo Administración pueda quitar un nombre de la lista?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Piensa en si habría días u horas en que hiciera falta quitarlo y no hubiera nadie de Administración.</p>
         <fieldset class="choices" aria-labelledby="t-3-1">
-          <label class="choice"><input type="radio" name="r-3-1" value="A"><span class="letter">A</span><span class="txt">Sí, me basta con comprobar la transcripción.</span></label>
-          <label class="choice"><input type="radio" name="r-3-1" value="B"><span class="letter">B</span><span class="txt">Me basta para empezar, pero el aviso de dosis sería importante más adelante.</span></label>
-          <label class="choice"><input type="radio" name="r-3-1" value="C"><span class="letter">C</span><span class="txt">No: sin aviso de dosis el módulo no me sirve.</span></label>
+          <label class="choice"><input type="radio" name="r-3-1" value="A"><span class="letter">A</span><span class="txt">Sí, funciona así.</span></label>
+          <label class="choice"><input type="radio" name="r-3-1" value="B"><span class="letter">B</span><span class="txt">Daría problemas (cuéntanos la situación, sin nombres de personas).</span></label>
         </fieldset>
         <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
       </article>
     </div>
   </section>
-
-  <section class="tema" id="tema-4">
-    <h2>Tema 4 · Centro de Día</h2>
-    <div class="qs">
-      <article class="q" data-q="4.1">
-        <div class="q-head"><span class="n">4.1</span><h3 class="q-title" id="t-4-1">En un Centro de Día, ¿se da medicación?</h3><span class="chip">Pendiente</span></div>
-        <p class="why">ResidApp ya atiende centros de día. Si allí se da alguna toma, el módulo tendría que contemplarlo.</p>
-        <fieldset class="choices" aria-labelledby="t-4-1">
-          <label class="choice"><input type="radio" name="r-4-1" value="A"><span class="letter">A</span><span class="txt">No: la medicación se da en casa.</span></label>
-          <label class="choice"><input type="radio" name="r-4-1" value="B"><span class="letter">B</span><span class="txt">Sí, alguna toma (por ejemplo, la del mediodía), con la medicación que trae la familia.</span></label>
-          <label class="choice"><input type="radio" name="r-4-1" value="C"><span class="letter">C</span><span class="txt">Sí, como en una residencia.</span></label>
-          <label class="choice"><input type="radio" name="r-4-1" value="D"><span class="letter">D</span><span class="txt">Depende del centro (cuéntalo en el comentario).</span></label>
-        </fieldset>
-        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
-      </article>
-    </div>
-  </section>
-
   <footer>
     ResidApp · Documento de trabajo para producto. Tus respuestas se guardan en el servidor de desarrollo, detrás de la clave de estos documentos.
+    Cuando lo que pides esté construido, la pregunta se quitará del documento.
   </footer>
 </div>
 

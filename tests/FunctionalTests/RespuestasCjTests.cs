@@ -147,11 +147,9 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [Theory]
     [InlineData("app-catalan-castellano-cj")]
     [InlineData("avisos-direccion-clinica-cj")]
-    [InlineData("aclaraciones-bajas-y-basal-cj")]
     [InlineData("centro-de-dia-pendiente-cj")]
-    [InlineData("confirmaciones-rapidas-cj")]
     [InlineData("medicacion-modulo-propuesta-cj")]
-    [InlineData("medicacion-primera-ronda-cj")]
+    [InlineData("tus-respuestas-diciembre-cj")]
     [InlineData("portal-familiar-dos-idiomas-cj")]
     [InlineData("pruebas-1-auxiliar-enfermeria")]
     [InlineData("pruebas-2-medicina-indicaciones")]
@@ -183,8 +181,7 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [InlineData("pruebas-2-medicina-indicaciones")]
     [InlineData("pruebas-8-aislamiento")]
     [InlineData("centro-de-dia-pendiente-cj")]
-    [InlineData("aclaraciones-bajas-y-basal-cj")]
-    [InlineData("confirmaciones-rapidas-cj")]
+    [InlineData("tus-respuestas-diciembre-cj")]
     public async Task LasPaginasDeCj_YaNoMandanGuardarNiEnviarUnFichero(string page)
     {
         var html = await (await LoggedInAsync()).GetStringAsync($"/pendientes-cj/{page}.html");
