@@ -37,7 +37,7 @@
     "Cambiar los rangos de referencia de las constantes: los fija Dirección Clínica. Tú los ves en la valoración, como aviso."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-12-12",
+  "revisado": "2026-12-20",
   "fichas": [
     {
       "codigo": "ENF-01",
@@ -49,6 +49,7 @@
       ],
       "pasos": [
         { "texto": "Pulsa **Mi panel** (arriba): se abre el **Inicio de Enfermería**.", "botones": ["Mi panel"], "campos": ["Inicio de Enfermería"] },
+        { "texto": "Si el episodio de una derivación a Urgencias lleva más de 24 horas sin cerrar desde que se firmó el informe, arriba, antes del aviso de hitos, ves **Una derivación lleva más de 24 horas sin cerrar** (o «N derivaciones llevan más de 24 horas sin cerrar»). Salen los protocolos urgentes de Enfermería, los mismos de tu tarjeta «Protocolos urgentes»; cada línea trae el residente, la unidad y «Derivación firmada el…», la más antigua primero. Pulsa el nombre del residente para abrir su protocolo y ciérralo cuando corresponda: mientras siga abierto, Administración no puede registrar el ingreso en el hospital. Nada se cierra solo." },
         { "texto": "Si algún hito de tu perfil está a punto de vencer o ya ha pasado de plazo, arriba, antes de las tarjetas, ves un aviso **Hitos fuera de plazo o a punto de vencer** (o «Hitos a punto de vencer»): cada línea trae el residente, el hito y la unidad, con «Vence a las…» o «Plazo pasado desde las…». Pulsa el residente y el hito, que son un solo enlace, para abrir la pantalla donde se hace esa tarea." },
         { "texto": "Lee las tarjetas, de lo más urgente a lo menos: **Bandeja prioritaria**, **Protocolos urgentes**, **Seguimientos**, **Indicaciones** (con las «sin leer»), **Para cerrar**, **Cambios ordinarios**, **Escalados a Medicina**, **Comunicaciones** (por publicar), **Residentes** y **Citas externas**.", "campos": ["Bandeja prioritaria", "Protocolos urgentes", "Seguimientos", "Indicaciones", "Para cerrar", "Cambios ordinarios", "Escalados a Medicina", "Comunicaciones", "Residentes", "Citas externas"] },
         { "texto": "Pulsa una tarjeta para abrir su bandeja." }
@@ -60,10 +61,11 @@
         { "p": "No veo la tarjeta «Alta de residente».", "r": "Está en la pantalla de **Inicio** (la de las migas de pan) y solo sale si Administración te ha concedido ese permiso: ver ENF-17." },
         { "p": "No veo un evento que debería ver.", "r": "Solo ves lo de las unidades de tu ámbito. Si crees que falta una unidad, pídeselo a Administración." },
         { "p": "«Ahora mismo no se puede mostrar la cifra.»", "r": "No se ha podido leer lo de esa tarjeta: no significa que esté a cero. Mientras tanto la tarjeta no se resalta en color aunque haya algo pendiente. Vuelve a abrir el Inicio." },
-        { "p": "«Ahora mismo no se pueden mostrar los avisos de hitos fuera de plazo o a punto de vencer.»", "r": "No se han podido leer los avisos, así que puede haber hitos que no estás viendo. Vuelve a abrir el Inicio." }
+        { "p": "«Ahora mismo no se pueden mostrar los avisos de hitos fuera de plazo o a punto de vencer.»", "r": "No se han podido leer los avisos, así que puede haber hitos que no estás viendo. Vuelve a abrir el Inicio." },
+        { "p": "«No se ha podido comprobar si hay derivaciones de más de 24 horas sin cerrar. Vuelve a intentarlo.»", "r": "No se han podido leer los protocolos urgentes, así que puede haber derivaciones sin cerrar que no estás viendo. Vuelve a abrir el Inicio." }
       ],
       "rutas": ["Enfermeria/Index"],
-      "mensajes": ["Hitos fuera de plazo o a punto de vencer", "Hitos a punto de vencer", "Ahora mismo no se puede mostrar la cifra.", "Ahora mismo no se pueden mostrar los avisos de hitos fuera de plazo o a punto de vencer."],
+      "mensajes": ["Hitos fuera de plazo o a punto de vencer", "Hitos a punto de vencer", "Ahora mismo no se puede mostrar la cifra.", "Ahora mismo no se pueden mostrar los avisos de hitos fuera de plazo o a punto de vencer.", "Una derivación lleva más de 24 horas sin cerrar", "derivaciones llevan más de 24 horas sin cerrar", "No se ha podido comprobar si hay derivaciones de más de 24 horas sin cerrar. Vuelve a intentarlo."],
       "manual": { "id": "bandejas-enfermeria", "titulo": "Bandejas, valoración y cierre de eventos" },
       "flujo": { "id": "episodio", "titulo": "Cuando algo cambia: el episodio" }
     },
@@ -445,7 +447,7 @@
         { "texto": "Registra la llamada a la familia: en «Registrar un intento de llamada a la familia» escribe «A quién se llama», elige la «Hora de la llamada» y el «Resultado» (Contactado, No contesta o Número erróneo), y pulsa **Registrar la llamada**.", "botones": ["Registrar la llamada"], "campos": ["Registrar un intento de llamada a la familia", "A quién se llama", "Hora de la llamada", "Resultado", "No contesta", "Número erróneo"] }
       ],
       "despues": [
-        { "para": "Enfermería", "texto": "El PDF firmado no se puede modificar. El evento sigue en el protocolo. Para cerrarlo hace falta al menos un intento de llamada (salvo que Administración haya anotado que el residente no tiene contacto urgente) y preparar la comunicación a la familia (ver ENF-07)." },
+        { "para": "Enfermería", "texto": "El PDF firmado no se puede modificar. El evento sigue en el protocolo. Para cerrarlo hace falta al menos un intento de llamada (salvo que Administración haya anotado que el residente no tiene contacto urgente) y preparar la comunicación a la familia (ver ENF-07). Si pasan más de 24 horas desde la firma y el evento sigue abierto, tu Inicio te lo avisa." },
         { "para": "Medicina", "texto": "Ve el informe y puede descargar el PDF desde el protocolo o el detalle del evento." }
       ],
       "dudas": [

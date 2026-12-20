@@ -13,6 +13,7 @@
 <h1 class="h3">Inicio de Medicina</h1>
 <partial name="_AvisoError" />
 
+<partial name="_AvisosDerivacion" model='new DerivacionesSinCerrarModel(Model.DerivacionesSinCerrar, "Medicina")' />
 <partial name="_AvisosHitos" model='new MilestoneWarningsModel(Model.Avisos, "Medicina")' />
 <div asp-validation-summary="All" class="text-danger"></div>
 

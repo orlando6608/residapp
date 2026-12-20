@@ -28,7 +28,7 @@ public sealed partial class EnfermeriaController(
     HealthBackgroundApplicationService healthBackground,
     TransferHistoryAccess transferHistory, ResidentTransferApplicationService transfers, ListActiveScopeUnits listUnits,
     ListActiveScopeLocations listLocations, ListActiveScopePermissions listPermissions, ReadDraftCancelledNotice draftCancelledNotice, ReturnHomeApplicationService returnHome,
-    ResidentBaselineApplicationService baselineService) : Controller
+    ResidentBaselineApplicationService baselineService, TimeProvider clock) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -59,7 +59,8 @@ public sealed partial class EnfermeriaController(
             indicaciones.Ok ? indicaciones.Value!.Count : null,
             indicaciones.Ok ? indicaciones.Value!.Count(i => i.Indication.Status == MedicalIndicationStatus.PendienteLectura) : 0,
             protocolos.Ok ? protocolos.Value!.Count : null,
-            escalados.Ok ? escalados.Value!.Count : null, avisos.Ok ? avisos.Value : null, paraCerrar.Ok ? paraCerrar.Value!.Count : null));
+            escalados.Ok ? escalados.Value!.Count : null, avisos.Ok ? avisos.Value : null, paraCerrar.Ok ? paraCerrar.Value!.Count : null,
+            protocolos.Ok ? DerivacionesSinCerrarModel.Overdue(protocolos.Value!, clock.GetUtcNow()) : null));
     }
 
     /// <summary>CJ, 4.2: episodios con las indicaciones de Medicina ya cumplidas, que cierra Enfermería.</summary>

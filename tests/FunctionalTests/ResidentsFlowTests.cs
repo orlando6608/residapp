@@ -6750,6 +6750,121 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Theory]
+    [InlineData("Enfermeria")]
+    [InlineData("Medicina")]
+    public async Task DerivacionFirmada_SinCerrarMasDe24Horas_ElInicioDeQuienLlevaElProtocoloLoAvisa_ConLaAppEntera(string area)
+    {
+        // CJ, 2026-12-19; Orlando, 2026-12-20: firmar el informe no cierra el episodio. Pasadas 24 horas sin cerrarlo, el Inicio de quien lleva el protocolo
+        // lo recuerda; nada se cierra solo. El reloj de la app se adelanta 25 horas, porque el informe firmado no se puede retocar en la base.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentName = $"Residente Derivacion Sin Cerrar {area}";
+        var residentId = await CreateResidentAsync(admin, seed, residentName);
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        var subject = area == "Medicina" ? await GrantMedicineAsync(seed) : nurseSubject;
+        var professional = area == "Medicina" ? await LoginAsync(subject) : nurse;
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var registerPage = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
+        var nurseDetail = await PostFormPageAsync(nurse, "/Enfermeria/RegistrarEvento", registerPage, new()
+        {
+            ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Disnea progresiva (prueba funcional).", ["Clasificacion"] = "Ordinario",
+        });
+        var eventId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+        async Task<string> RevisionAsync() => (await EventRevisionAsync(connection, eventId)).ToString();
+        async Task FormAsync(string action, Dictionary<string, string> fields)
+        {
+            var page = await professional.GetStringAsync($"/{area}/{action}?eventoId={eventId}");
+            fields["Form.EventoId"] = eventId.ToString();
+            fields["Form.Revision"] = await RevisionAsync();
+            await PostFormPageAsync(professional, $"/{area}/{action}", page, fields);
+        }
+        // El de Medicina es un escalado de Enfermería, como en ActuarSobreUnEpisodio_ConElResidenteSuspendido_….
+        if (area == "Medicina")
+        {
+            await PostFormPageAsync(nurse, "/Enfermeria/EmpezarValoracion", nurseDetail, new() { ["eventoId"] = eventId.ToString(), ["revision"] = await RevisionAsync() });
+            await PostFormPageAsync(nurse, "/Enfermeria/Valoracion", nurseDetail, new()
+            {
+                ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync(), ["Form.Hallazgos"] = "Disnea de esfuerzo.",
+            });
+            await PostFormPageAsync(nurse, "/Enfermeria/Escalar", nurseDetail, new()
+            {
+                ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync(), ["Form.Motivo"] = "Disnea pese al oxígeno.",
+            });
+        }
+        var detail = await professional.GetStringAsync($"/{area}/{(area == "Medicina" ? "Escalado" : "DetalleCambio")}?eventoId={eventId}");
+        await PostFormPageAsync(professional, $"/{area}/EmpezarValoracion", detail, new() { ["eventoId"] = eventId.ToString(), ["revision"] = await RevisionAsync() });
+        await FormAsync("Valoracion", new() { ["Form.Valoracion"] = "Crepitantes en la base derecha." });
+        await FormAsync("ActivarProtocolo", new() { ["Form.Nota"] = "Saturación en descenso." });
+        const string warning = "Una derivación lleva más de 24 horas sin cerrar";
+        var later = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddSingleton<TimeProvider>(new ShiftedClock(TimeSpan.FromHours(25)))));
+        async Task<string> HomeLaterAsync(string who, string profile)
+        {
+            var client = later.CreateClient();
+            (await SesionTests.PostLoginAsync(client, who)).EnsureSuccessStatusCode();
+            var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/{profile}"));
+            Assert.Contains($"Inicio de {(profile == "Medicina" ? "Medicina" : "Enfermería")}", page);
+            Assert.Contains("Protocolos urgentes", page);
+            return page;
+        }
+
+        // Un protocolo sin derivación no avisa, aunque pasen las 24 horas: cuentan desde la firma del informe.
+        Assert.DoesNotContain(warning, await HomeLaterAsync(subject, area));
+
+        var referralPage = await professional.GetStringAsync($"/{area}/Derivar?eventoId={eventId}");
+        var preview = await PostFormPageAsync(professional, $"/{area}/Derivar", referralPage, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync(),
+            ["Form.OperacionId"] = ExtractValue(referralPage, "Form.OperacionId"), ["Form.Motivo"] = "Desaturación que no remonta.", ["Form.Accion"] = "VistaPrevia",
+        });
+        await PostFormPageAsync(professional, $"/{area}/Derivar", preview, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = ExtractValue(preview, "Form.Revision"),
+            ["Form.OperacionId"] = ExtractValue(preview, "Form.OperacionId"), ["Form.Motivo"] = ExtractValue(preview, "Form.Motivo"),
+            ["Form.Huella"] = ExtractValue(preview, "Form.Huella"), ["Form.Accion"] = "Firmar",
+        });
+        var signedAt = new DateTimeOffset(
+            await connection.ExecuteScalarAsync<DateTime>("SELECT firmado_en FROM dbo.informes_derivacion WHERE evento_id = @eventId", new { eventId }), TimeSpan.Zero);
+
+        // Recién firmada, todavía no.
+        Assert.DoesNotContain(warning, WebUtility.HtmlDecode(await professional.GetStringAsync($"/{area}")));
+
+        var home = await HomeLaterAsync(subject, area);
+
+        Assert.Contains(warning, home);
+        Assert.Matches($"<a href=\"/{area}/Protocolo\\?eventoId={eventId}\">{residentName}</a>", home);
+        Assert.Contains($"Derivación firmada el {CenterTime.Local(signedAt).ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)}", home);
+        Assert.Equal("PROTOCOLO_URGENTE" + (area == "Medicina" ? "_MEDICO" : ""),
+            await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId }));
+        // Lo ve solo el perfil que lleva el protocolo.
+        var other = area == "Medicina" ? ("Enfermeria", nurseSubject) : ("Medicina", await GrantMedicineAsync(seed));
+        Assert.DoesNotContain(warning, await HomeLaterAsync(other.Item2, other.Item1));
+
+        // Al cerrar el episodio, el aviso se va.
+        var protocolPage = await professional.GetStringAsync($"/{area}/Protocolo?eventoId={eventId}");
+        await PostFormPageAsync(professional, $"/{area}/IntentoLlamada", protocolPage, new()
+        {
+            ["Call.EventoId"] = eventId.ToString(), ["Call.Revision"] = await RevisionAsync(), ["Call.Contacto"] = "Su hija",
+            ["Call.LlamadoEn"] = ExtractValue(protocolPage, "Call.LlamadoEn"), ["Call.Resultado"] = "NoContesta", ["Call.Nota"] = "Volver a llamar por la tarde.",
+        });
+        await FormAsync("Cerrar", new()
+        {
+            ["Form.OperacionId"] = Guid.NewGuid().ToString(), ["Form.Comunicacion"] = "Preparar", ["Form.TipoComunicacion"] = "Relevante",
+            ["Form.TextoComunicacion"] = "Ha ido a Urgencias para que la valoren.",
+        });
+        Assert.Equal("CERRADO", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId }));
+        Assert.DoesNotContain(warning, await HomeLaterAsync(subject, area));
+    }
+
+    /// <summary>El reloj de la app adelantado un tiempo fijo, para ver lo que sale pasado un plazo sin tocar las filas que no se pueden cambiar.</summary>
+    private sealed class ShiftedClock(TimeSpan shift) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => TimeProvider.System.GetUtcNow() + shift;
+    }
+
+    [Theory]
     [InlineData("Enfermeria", "DetalleCambio")]
     [InlineData("Medicina", "Escalado")]
     public async Task DetalleDelEvento_ConElResidenteSuspendido_LoMarca_YAlReanudarSeQuita(string area, string detalle)
