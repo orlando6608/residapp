@@ -526,7 +526,7 @@ public partial class SegundoServicioTests
         var save = await Assert.ThrowsAsync<DomainValidationException>(() => new SqlFamilyCommunicationScheduleRepository(TestDatabase.ConnectionFactory)
             .SaveAsync(AccessOf(admin), 0, new FamilyCommunicationScheduleSettings(new TimeOnly(20, 0), TimeSpan.FromMinutes(45))));
         Assert.Equal("FAMILY_COMMUNICATION_SCHEDULE_SEVERAL_SERVICES", save.Code);
-        Assert.Equal("CENTRO_DE_DIA|17:30:00|30;RESIDENCIA|19:00:00|60", await ScalarAsync<string>("""
+        Assert.Equal("CENTRO_DE_DIA|17:30:00|60;RESIDENCIA|19:00:00|60", await ScalarAsync<string>("""
             SELECT STRING_AGG(CONCAT(servicio_codigo, '|', hora_publicacion, '|', margen_minutos), ';') WITHIN GROUP (ORDER BY servicio_codigo)
               FROM dbo.comunicados_horario_centro WHERE centro_id = @CenterId
             """, new { mixed.Center.CenterId }));
@@ -535,7 +535,7 @@ public partial class SegundoServicioTests
     [Fact]
     public async Task El_Centro_de_Dia_anadido_nace_a_las_17_30_y_el_que_ya_tenia_las_18_00_las_conserva_al_darse_de_baja_y_volver()
     {
-        // Script 0128: la hora nueva es solo para lo que nace; una fila que ya existe no se toca.
+        // Scripts 0128 y 0140: la hora y el margen nuevos son solo para lo que nace; una fila que ya existe no se toca.
         var center = await DayCenterFixture.CreateAsync(CenterServiceType.Residencia);
         var op = await CreateOperatorAsync();
         Task<string> DayRowAsync() => ScalarAsync<string>("""
@@ -543,18 +543,22 @@ public partial class SegundoServicioTests
             """, new { center.CenterId });
 
         await AddServiceAsync(op, center.CenterId, "CENTRO_DE_DIA");
-        Assert.Equal("17:30:00|30", await DayRowAsync());
+        Assert.Equal("17:30:00|60", await DayRowAsync());
 
-        // Como quedó un centro anterior al script.
-        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        // Como quedó un centro creado entre el 0128 y el 0140 (17:30 y 30 minutos) y, después, uno anterior al 0128 (18:00 y 30 minutos).
+        foreach (var (time, expected) in new[] { ("17:30", "17:30:00|30"), ("18:00", "18:00:00|30") })
         {
-            await connection.ExecuteAsync(
-                "UPDATE dbo.comunicados_horario_centro SET hora_publicacion = '18:00' WHERE centro_id = @CenterId AND servicio_codigo = N'CENTRO_DE_DIA'", new { center.CenterId });
-        }
+            using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+            {
+                await connection.ExecuteAsync(
+                    "UPDATE dbo.comunicados_horario_centro SET hora_publicacion = @time, margen_minutos = 30 WHERE centro_id = @CenterId AND servicio_codigo = N'CENTRO_DE_DIA'",
+                    new { center.CenterId, time });
+            }
 
-        await RemoveServiceAsync(op, center.CenterId, "CENTRO_DE_DIA");
-        await AddServiceAsync(op, center.CenterId, "CENTRO_DE_DIA");
-        Assert.Equal("18:00:00|30", await DayRowAsync());
+            await RemoveServiceAsync(op, center.CenterId, "CENTRO_DE_DIA");
+            await AddServiceAsync(op, center.CenterId, "CENTRO_DE_DIA");
+            Assert.Equal(expected, await DayRowAsync());
+        }
     }
 
     private static FamilyCommunicationScheduleApplicationService Schedules(SeededProfile admin) => new(
@@ -580,13 +584,13 @@ public partial class SegundoServicioTests
         Assert.Equal(0, initial.Version);
 
         // Solo cambia un servicio: una fila de historial, con su servicio, y el otro horario queda como estaba.
-        var first = await schedules.SaveByServiceAsync(SaveSchedules(admin, 0, [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.CentroDeDia, 17.5, 30)]));
+        var first = await schedules.SaveByServiceAsync(SaveSchedules(admin, 0, [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.CentroDeDia, 17.5, 60)]));
         Assert.Equal(1, first.Value);
         // Sin cambios no se anota nada ni sube la versión.
-        var unchanged = await schedules.SaveByServiceAsync(SaveSchedules(admin, 1, [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.CentroDeDia, 17.5, 30)]));
+        var unchanged = await schedules.SaveByServiceAsync(SaveSchedules(admin, 1, [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.CentroDeDia, 17.5, 60)]));
         Assert.Equal(1, unchanged.Value);
         // La frecuencia es una por centro: cambiarla escribe una fila de historial por servicio.
-        var second = await schedules.SaveByServiceAsync(SaveSchedules(admin, 1, [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.CentroDeDia, 17.5, 30)], FamilyCommunicationSummaryFrequency.Diaria));
+        var second = await schedules.SaveByServiceAsync(SaveSchedules(admin, 1, [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.CentroDeDia, 17.5, 60)], FamilyCommunicationSummaryFrequency.Diaria));
         Assert.Equal(3, second.Value);
 
         var view = (await schedules.ReadByServiceAsync(admin.ProfileScopeId, admin.CenterId)).Value!;
@@ -607,10 +611,10 @@ public partial class SegundoServicioTests
         var admin = await StaffAsync(SystemProfile.Administracion, mixed.Center.CenterId, mixed.Center.AccountId, mixed.Center.UnitId, mixed.ResidenceUnitId);
         var nurse = await StaffAsync(SystemProfile.Enfermeria, mixed.Center.CenterId, mixed.Center.AccountId, mixed.Center.UnitId, mixed.ResidenceUnitId);
         var schedules = Schedules(admin);
-        (CenterServiceType, double, int)[] both = [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.CentroDeDia, 17.5, 30)];
+        (CenterServiceType, double, int)[] both = [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.CentroDeDia, 17.5, 60)];
 
         Assert.Equal(1, (await schedules.SaveByServiceAsync(SaveSchedules(admin, 0, both))).Value);
-        var stale = await schedules.SaveByServiceAsync(SaveSchedules(admin, 0, [(CenterServiceType.Residencia, 21, 90), (CenterServiceType.CentroDeDia, 17.5, 30)]));
+        var stale = await schedules.SaveByServiceAsync(SaveSchedules(admin, 0, [(CenterServiceType.Residencia, 21, 90), (CenterServiceType.CentroDeDia, 17.5, 60)]));
         Assert.Equal(ApplicationFailureCode.Conflict, stale.Error!.Code);
 
         foreach (var invalid in new (CenterServiceType, double, int)[][] { [(CenterServiceType.Residencia, 20, 90)], [(CenterServiceType.Residencia, 20, 90), (CenterServiceType.Residencia, 21, 90)], [] })
@@ -789,7 +793,7 @@ public partial class SegundoServicioTests
         // Con la fila repuesta, el mismo cierre sale: lo que fallaba era la fila. Además, la base compartida no se queda con el hueco.
         await connection.ExecuteAsync("""
             INSERT INTO dbo.comunicados_horario_centro (centro_id, servicio_codigo, hora_publicacion, margen_minutos, resumen_frecuencia_codigo)
-            VALUES (@CenterId, N'CENTRO_DE_DIA', '17:30', 30, N'SEMANAL')
+            VALUES (@CenterId, N'CENTRO_DE_DIA', '17:30', 60, N'SEMANAL')
             """, new { mixed.Center.CenterId });
         var again = await CloseAsync();
         Assert.True(again.Ok, again.Error?.Message);

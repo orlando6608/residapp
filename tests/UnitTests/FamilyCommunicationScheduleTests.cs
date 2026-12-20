@@ -169,11 +169,11 @@ public class FamilyCommunicationScheduleTests
         Assert.Equal(FamilyCommunicationScheduleSettings.Default, FamilyCommunicationScheduleSettings.SuggestedFor(null));
         Assert.Equal(FamilyCommunicationScheduleSettings.Default, FamilyCommunicationScheduleSettings.SuggestedFor(ResidApp.Domain.Platform.CenterServiceType.Residencia));
         var day = FamilyCommunicationScheduleSettings.SuggestedFor(ResidApp.Domain.Platform.CenterServiceType.CentroDeDia);
-        Assert.Equal((new TimeOnly(17, 30), 30), (day.PublicationTime, day.MarginMinutes));
+        Assert.Equal((new TimeOnly(17, 30), 60), (day.PublicationTime, day.MarginMinutes));
 
-        // Guardado a las 17:00, sale a las 17:30 del mismo día; un minuto después ya no queda el margen de 30 minutos y pasa al día siguiente.
+        // Guardado a las 16:30, sale a las 17:30 del mismo día; un minuto después ya no queda el margen de 1 hora y pasa al día siguiente (CJ, 2026-12-19).
         var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
-        var prepared = new DateTimeOffset(2026, 11, 24, 17, 0, 0, TimeSpan.FromHours(1));
+        var prepared = new DateTimeOffset(2026, 11, 24, 16, 30, 0, TimeSpan.FromHours(1));
         Assert.Equal(new DateTimeOffset(2026, 11, 24, 17, 30, 0, TimeSpan.FromHours(1)), FamilyCommunicationSchedule.ScheduledAt(prepared, day, zone));
         Assert.Equal(new DateTimeOffset(2026, 11, 25, 17, 30, 0, TimeSpan.FromHours(1)), FamilyCommunicationSchedule.ScheduledAt(prepared.AddMinutes(1), day, zone));
     }
