@@ -213,10 +213,14 @@
         { "para": "Medicina", "texto": "Solo si escalas: recibe el evento en su bandeja «Escalados y eventos propios»." }
       ],
       "dudas": [
-        { "p": "«Iniciar seguimiento» sale apagado: «El evento ya está en seguimiento.»", "r": "Un evento solo puede tener un seguimiento abierto; trabájalo desde la bandeja «Seguimientos» (ENF-09)." }
+        { "p": "«Iniciar seguimiento» sale apagado: «El evento ya está en seguimiento.»", "r": "Un evento solo puede tener un seguimiento abierto; trabájalo desde la bandeja «Seguimientos» (ENF-09)." },
+        { "p": "«Escalar a Medicina» sale apagado: «No se puede: ninguna cuenta de Medicina de la aplicación tiene a este residente.»", "r": "Nadie de Medicina recogería el evento, y un evento escalado solo lo saca de ahí Medicina. Pasa, por ejemplo, en un centro sin médico propio. Si te da indicaciones un médico de fuera, como el de atención primaria, anótalas en el seguimiento del evento (ENF-09). Si no se puede esperar, activa el protocolo urgente (ENF-12)." }
       ],
       "rutas": ["Enfermeria/DetalleCambio", "Enfermeria/Decision"],
-      "mensajes": ["El evento ya está en seguimiento."],
+      "mensajes": [
+        "El evento ya está en seguimiento.",
+        "No se puede: ninguna cuenta de Medicina de la aplicación tiene a este residente. Si te da indicaciones un médico de fuera, como el de atención primaria, anótalas en el seguimiento del evento. Si no se puede esperar, activa el protocolo urgente."
+      ],
       "manual": { "id": "bandejas-enfermeria", "titulo": "Bandejas, valoración y cierre de eventos" },
       "flujo": { "id": "episodio", "titulo": "Cuando algo cambia: el episodio" }
     },
@@ -261,7 +265,8 @@
       "palabras": ["escalar", "escalado", "medicina", "motivo del escalado"],
       "permisos": [],
       "antes": [
-        "Tener la valoración guardada (ver ENF-05) y haber entrado en la decisión asistencial (ver ENF-06)."
+        "Tener la valoración guardada (ver ENF-05) y haber entrado en la decisión asistencial (ver ENF-06).",
+        "Que alguna cuenta de Medicina de la aplicación tenga al residente; si no, la tarjeta sale apagada y explica qué hacer (ver ENF-06)."
       ],
       "pasos": [
         { "texto": "En la decisión asistencial, pulsa **Escalar a Medicina**. La pantalla muestra toda la información que se enviará: la observación original, el basal vigente, la valoración con sus constantes y el seguimiento si lo hubo.", "botones": ["Escalar a Medicina"] },
@@ -275,13 +280,15 @@
       "dudas": [
         { "p": "«Revisa los datos: el motivo del escalado es obligatorio. Para escalar hace falta una valoración guardada.»", "r": "Escribe el motivo, o guarda antes la valoración (ENF-05)." },
         { "p": "¿Cuándo lo cierro?", "r": "El desenlace corresponde a Medicina. Si te da indicaciones, las cumples (ENF-11); cuando las cumplas todas, el episodio lo puedes cerrar tú o Medicina." },
-        { "p": "En la pantalla de escalar, «Basal vigente» dice «No se ha podido cargar el estado basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que el residente no tenga basal. Puedes escalar igualmente. Si quieres reintentarlo, vuelve a abrir la pantalla antes de escribir el motivo." }
+        { "p": "En la pantalla de escalar, «Basal vigente» dice «No se ha podido cargar el estado basal. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que el residente no tenga basal. Puedes escalar igualmente. Si quieres reintentarlo, vuelve a abrir la pantalla antes de escribir el motivo." },
+        { "p": "«No se ha escalado: ahora ninguna cuenta de Medicina de la aplicación tiene a este residente. Vuelve a la decisión asistencial para seguir el evento o activar el protocolo urgente.»", "r": "Ha dejado de haberla entre que abriste la pantalla y enviaste el motivo. No se ha escalado nada y lo que escribiste sigue ahí: vuelve a la decisión asistencial (ENF-06)." }
       ],
       "rutas": ["Enfermeria/Decision", "Enfermeria/Escalar", "Enfermeria/Escalados"],
       "mensajes": [
         "Evento escalado a Medicina.",
         "Revisa los datos: el motivo del escalado es obligatorio. Para escalar hace falta una valoración guardada.",
-        "No se ha podido cargar el estado basal. Vuelve a intentarlo."
+        "No se ha podido cargar el estado basal. Vuelve a intentarlo.",
+        "No se ha escalado: ahora ninguna cuenta de Medicina de la aplicación tiene a este residente. Vuelve a la decisión asistencial para seguir el evento o activar el protocolo urgente."
       ],
       "manual": { "id": "escalado-medicina", "titulo": "Escalar a Medicina y escalados recibidos" },
       "flujo": { "id": "episodio", "titulo": "Cuando algo cambia: el episodio" }

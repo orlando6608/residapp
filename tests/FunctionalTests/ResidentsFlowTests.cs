@@ -2296,6 +2296,67 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("Evento escalado a Medicina.", escalated);
     }
 
+    /// <summary>Sin ninguna cuenta de Medicina que lo recoja, la decisión asistencial no ofrece escalar y dice qué hacer, la página de escalar vuelve a la decisión
+    /// y un formulario enviado igualmente no escala: solo Medicina saca un evento de «Escalado a Medicina» (CJ, 1.2 del Centro de Día; Orlando, 2026-12-20).
+    /// Con Medicina en la unidad, sí se ofrece y se escala.</summary>
+    [Fact]
+    public async Task Decision_SinMedicinaQueLoRecoja_NoOfreceEscalar_YElServidorNoEscala_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Sin Medicina");
+        var nurse = await LoginAsync(await GrantNursingAsync(seed));
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        async Task<string> PostAsync(string url, string page, Dictionary<string, string> fields)
+        {
+            fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+            return WebUtility.HtmlDecode(await (await nurse.PostAsync(url, new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        }
+        async Task<string> GetAsync(string url) => WebUtility.HtmlDecode(await nurse.GetStringAsync(url));
+
+        var registerPage = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
+        var detailPage = await PostAsync("/Enfermeria/RegistrarEvento", registerPage, new()
+        {
+            ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Febrícula (prueba funcional).", ["Clasificacion"] = "Ordinario",
+        });
+        var eventId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+        Task<int> RevisionAsync() => connection.ExecuteScalarAsync<int>("SELECT revision FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId });
+        await PostAsync("/Enfermeria/EmpezarValoracion", detailPage, new() { ["eventoId"] = eventId.ToString(), ["revision"] = (await RevisionAsync()).ToString() });
+        await PostAsync("/Enfermeria/Valoracion", await nurse.GetStringAsync($"/Enfermeria/Valoracion?eventoId={eventId}"), new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = (await RevisionAsync()).ToString(), ["Form.Hallazgos"] = "37,6 ºC.",
+        });
+        var decisionUrl = $"/Enfermeria/Decision?eventoId={eventId}";
+        var escalateLink = $"href=\"/Enfermeria/Escalar?eventoId={eventId}\"";
+        Dictionary<string, string> EscalateFields(int revision) => new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = revision.ToString(), ["Form.Motivo"] = "Febrícula persistente.",
+        };
+
+        var withoutMedicine = await GetAsync(decisionUrl);
+        var escalatePageWithoutMedicine = await GetAsync($"/Enfermeria/Escalar?eventoId={eventId}");
+        var rejected = await PostAsync("/Enfermeria/Escalar", withoutMedicine, EscalateFields(await RevisionAsync()));
+
+        Assert.Contains("data-escalar-sin-medicina", withoutMedicine);
+        Assert.Contains("ninguna cuenta de Medicina de la aplicación tiene a este residente", withoutMedicine);
+        Assert.DoesNotContain(escalateLink, withoutMedicine);
+        Assert.Contains("data-escalar-sin-medicina", escalatePageWithoutMedicine);
+        Assert.DoesNotContain("Form.Motivo", escalatePageWithoutMedicine);
+        Assert.Contains("No se ha escalado: ahora ninguna cuenta de Medicina de la aplicación tiene a este residente.", rejected);
+        Assert.Contains("Febrícula persistente.", rejected);
+        Assert.Equal("EN_VALORACION", await connection.ExecuteScalarAsync<string>(
+            "SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId }));
+
+        await GrantMedicineAsync(seed);
+        var withMedicine = await GetAsync(decisionUrl);
+        var escalated = await PostAsync("/Enfermeria/Escalar", await nurse.GetStringAsync($"/Enfermeria/Escalar?eventoId={eventId}"), EscalateFields(await RevisionAsync()));
+
+        Assert.DoesNotContain("data-escalar-sin-medicina", withMedicine);
+        Assert.Contains(escalateLink, withMedicine);
+        Assert.Contains("Evento escalado a Medicina.", escalated);
+    }
+
     [Fact]
     public async Task Auxiliar_SiElBasalNoSePuedeLeer_RegistroYBasalLoDicen_YSePuedeCerrarElTurno_ConLaAppEntera()
     {
@@ -6582,6 +6643,11 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         var nurseSubject = await GrantNursingAsync(seed);
         var nurse = await LoginAsync(nurseSubject);
         var subject = area == "Medicina" ? await GrantMedicineAsync(seed) : nurseSubject;
+        if (area == "Enfermeria")
+        {
+            // Escalar exige que alguna cuenta de Medicina tenga al residente (Orlando, 2026-12-20).
+            await GrantMedicineAsync(seed);
+        }
         var professional = area == "Medicina" ? await LoginAsync(subject) : nurse;
         // Sin plazo de corrección, la valoración se rectifica en vez de corregirse.
         var sinPlazo = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>

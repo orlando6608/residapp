@@ -41,6 +41,21 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                    AND discharge.motivo_codigo = 'FALLECIMIENTO' AND discharge.reactivada_en IS NULL)
         """;
 
+    /// <summary>Si alguna cuenta activa de Medicina vería el evento escalado en su bandeja: la misma regla de ámbito que <see cref="ScopedEventsFrom"/> (la unidad del
+    /// evento concedida y, si el ámbito restringe residentes, este entre ellos). Usa el alias <c>ea</c>.</summary>
+    private const string MedicineCanReceiveEscalationCondition = """
+        EXISTS (SELECT 1 FROM dbo.ambitos_perfil medicine
+                  JOIN dbo.cuentas medicine_account ON medicine_account.id = medicine.cuenta_id AND medicine_account.estado = 'ACTIVE'
+                  JOIN dbo.ambitos_perfil_unidad medicine_unit ON medicine_unit.ambito_perfil_id = medicine.id AND medicine_unit.centro_id = medicine.centro_id
+                       AND medicine_unit.unidad_id = ea.unidad_id AND medicine_unit.revocado_en IS NULL
+                 WHERE medicine.centro_id = ea.centro_id AND medicine.perfil_codigo = 'MEDICINA' AND medicine.estado = 'ACTIVE' AND medicine.revocado_en IS NULL
+                   AND (EXISTS (SELECT 1 FROM dbo.ambitos_perfil_residente medicine_resident
+                                 WHERE medicine_resident.ambito_perfil_id = medicine.id AND medicine_resident.centro_id = medicine.centro_id
+                                   AND medicine_resident.residente_id = ea.residente_id AND medicine_resident.revocado_en IS NULL)
+                        OR NOT EXISTS (SELECT 1 FROM dbo.ambitos_perfil_residente medicine_restriction
+                                        WHERE medicine_restriction.ambito_perfil_id = medicine.id AND medicine_restriction.centro_id = medicine.centro_id)))
+        """;
+
     internal const string ScopedEventsFrom = """
           FROM dbo.eventos_asistenciales ea
           JOIN dbo.ambitos_perfil profile ON profile.id = @ProfileScopeId AND profile.centro_id = @CenterId
@@ -239,7 +254,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                    ea.valoracion_medica_iniciada_en AS MedicalStartedAt,
                    {ResidentSuspendedSql} AS ResidentSuspended,
                    CAST(CASE WHEN {ResidentDeceasedCondition} THEN 1 ELSE 0 END AS BIT) AS ResidentDeceased,
-                   (SELECT discharge_closure.motivo FROM dbo.cierres_por_baja discharge_closure WHERE discharge_closure.evento_id = ea.id) AS DischargeClosureReason
+                   (SELECT discharge_closure.motivo FROM dbo.cierres_por_baja discharge_closure WHERE discharge_closure.evento_id = ea.id) AS DischargeClosureReason,
+                   CAST(CASE WHEN {MedicineCanReceiveEscalationCondition} THEN 1 ELSE 0 END AS BIT) AS MedicineCanReceiveEscalation
             {scopedEventsFrom}
                AND ea.id = @EventId
             """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value, EventId = eventId, DeclarationId = transferDeclarationId }, cancellationToken: ct));
@@ -364,7 +380,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                 await FindMedicalFollowUpAsync(connection, profileScopeId, eventId, ct)),
             await FindUrgentProtocolAsync(connection, profileScopeId, eventId, ct),
             await FindReferralAsync(connection, profileScopeId, centerId.Value, row.ResidentId, eventId, ct),
-            (await FindContextsAsync(connection, [eventId], ct)).GetValueOrDefault(eventId), fromPreviousUnit, row.ResidentSuspended, row.ResidentDeceased);
+            (await FindContextsAsync(connection, [eventId], ct)).GetValueOrDefault(eventId), fromPreviousUnit, row.ResidentSuspended, row.ResidentDeceased,
+            row.MedicineCanReceiveEscalation);
     }
 
     public Task<IReadOnlyList<ClosedEventSummary>> ListClosedEventsAsync(
@@ -1019,7 +1036,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         DateTime? AssessmentStartedAt, bool ClosedByCurrentAccount, DateTime? ClosedAt, string? SystemClosureCode, string? FamilyCommunicationDecisionCode,
         string? ClosedByProfileCode, string? FamilyCommunicationTypeCode, string? FamilyCommunicationText, DateTime? FamilyCommunicationPreparedAt,
         string? EscalationReason, bool EscalatedByCurrentAccount, DateTime? EscalatedAt, bool? MedicalStartedByCurrentAccount,
-        DateTime? MedicalStartedAt, bool ResidentSuspended, bool ResidentDeceased, string? DischargeClosureReason);
+        DateTime? MedicalStartedAt, bool ResidentSuspended, bool ResidentDeceased, string? DischargeClosureReason, bool MedicineCanReceiveEscalation);
 
     private sealed record AssessmentRow(
         string? Findings, string? Assessment, string? Actions, string? Communications, string? Outcome,

@@ -947,9 +947,18 @@ public sealed partial class EnfermeriaController(
         {
             return RedirectToAction(nameof(DetalleCambio), new { eventoId });
         }
+        if (!detail.MedicineCanReceiveEscalation)
+        {
+            // La decisión asistencial explica por qué no se puede escalar y qué hacer.
+            return RedirectToAction(nameof(Decision), new { eventoId });
+        }
 
         return View(await EscalarViewAsync(detail, new EscalarFormModel { EventoId = detail.EventId, Revision = detail.Revision }, ct));
     }
+
+    /// <summary>Escalar sin ninguna cuenta de Medicina que lo vaya a recoger dejaría el evento abierto para siempre: solo Medicina lo saca de «Escalado a Medicina».</summary>
+    private const string NoMedicineToEscalateMessage =
+        "No se ha escalado: ahora ninguna cuenta de Medicina de la aplicación tiene a este residente. Vuelve a la decisión asistencial para seguir el evento o activar el protocolo urgente.";
 
     /// <summary>ENF-09 "escalar a Medicina": la valoración se cierra y el evento pasa a la bandeja de
     /// escalados de Medicina. Ante un conflicto se conserva lo escrito y se pide recargar.</summary>
@@ -964,6 +973,11 @@ public sealed partial class EnfermeriaController(
         }
         if (!ModelState.IsValid)
         {
+            return View(await EscalarViewAsync(detail, form, ct));
+        }
+        if (!detail.MedicineCanReceiveEscalation)
+        {
+            ModelState.AddModelError(string.Empty, NoMedicineToEscalateMessage);
             return View(await EscalarViewAsync(detail, form, ct));
         }
 

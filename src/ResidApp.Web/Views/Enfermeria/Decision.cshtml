@@ -55,12 +55,25 @@
         }
     </div>
     <div class="col-12 col-md-6">
-        <a asp-action="Escalar" asp-route-eventoId="@Model.EventId" class="card text-decoration-none h-100">
-            <div class="card-body">
-                <h2 class="h5 card-title d-flex align-items-center gap-2"><partial name="_Icono" model='"escalados"' />Escalar a Medicina</h2>
-                <p class="card-text text-muted mb-0">Se envía toda la información reunida con tu motivo, sin resumen automático.</p>
+        @if (Model.MedicineCanReceiveEscalation)
+        {
+            <a asp-action="Escalar" asp-route-eventoId="@Model.EventId" class="card text-decoration-none h-100">
+                <div class="card-body">
+                    <h2 class="h5 card-title d-flex align-items-center gap-2"><partial name="_Icono" model='"escalados"' />Escalar a Medicina</h2>
+                    <p class="card-text text-muted mb-0">Se envía toda la información reunida con tu motivo, sin resumen automático.</p>
+                </div>
+            </a>
+        }
+        else
+        {
+            @* Nadie lo recogería, y solo Medicina saca un evento de «Escalado a Medicina» (CJ, 1.2 del Centro de Día; Orlando, 2026-12-20). *@
+            <div class="card h-100 text-muted" data-escalar-sin-medicina>
+                <div class="card-body">
+                    <h2 class="h5 card-title d-flex align-items-center gap-2"><partial name="_Icono" model='"escalados"' />Escalar a Medicina</h2>
+                    <p class="card-text mb-0">No se puede: ninguna cuenta de Medicina de la aplicación tiene a este residente. Si te da indicaciones un médico de fuera, como el de atención primaria, anótalas en el seguimiento del evento. Si no se puede esperar, activa el protocolo urgente.</p>
+                </div>
             </div>
-        </a>
+        }
     </div>
     <div class="col-12 col-md-6">
         <a asp-action="ActivarProtocolo" asp-route-eventoId="@Model.EventId" class="card text-decoration-none h-100 border-danger">
