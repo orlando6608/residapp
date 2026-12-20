@@ -1,0 +1,29 @@
+@using ResidApp.Web.Models
+@model DerivacionesSinCerrarModel
+@* Derivación sin cerrar (CJ, 2026-12-19; decidido por Orlando el 2026-12-20): episodios con el informe de derivación firmado hace más de
+   24 horas y todavía abiertos. Nada se cierra solo: se avisa a quien lleva el protocolo, con un enlace al episodio. Sin contenido clínico. *@
+@if (Model.Items is null)
+{
+    <p class="alert alert-warning mt-3">No se ha podido comprobar si hay derivaciones de más de 24 horas sin cerrar. Vuelve a intentarlo.</p>
+}
+else if (Model.Items is { Count: > 0 } items)
+{
+    <section class="alert alert-warning mt-3" aria-labelledby="avisos-derivacion-titulo">
+        <h2 class="h6" id="avisos-derivacion-titulo">
+            @(items.Count == 1 ? "Una derivación lleva más de 24 horas sin cerrar" : $"{items.Count} derivaciones llevan más de 24 horas sin cerrar")
+        </h2>
+        <p class="mb-2">
+            Firmar la derivación no cierra el episodio. Mira si el residente ha vuelto o se ha quedado ingresado y ciérralo cuando corresponda:
+            mientras siga abierto, Administración no puede registrar el ingreso en el hospital.
+        </p>
+        <ul class="list-unstyled mb-0">
+            @foreach (var item in items)
+            {
+                <li class="py-1">
+                    <a href="@Url.Action("Protocolo", Model.Controller, new { eventoId = item.EventId })">@item.ResidentDisplayName</a>@(item.UnitName is null ? "" : $" · {item.UnitName}")
+                    · <strong>Derivación firmada el @CenterTime.Local(item.ReferralSignedAt!.Value).ToString("g")</strong>
+                </li>
+            }
+        </ul>
+    </section>
+}

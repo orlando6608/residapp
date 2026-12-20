@@ -13,6 +13,7 @@
 <h1 class="h3">Inicio de Enfermería</h1>
 <partial name="_AvisoError" />
 
+<partial name="_AvisosDerivacion" model='new DerivacionesSinCerrarModel(Model.DerivacionesSinCerrar, "Enfermeria")' />
 <partial name="_AvisosHitos" model='new MilestoneWarningsModel(Model.Avisos, "Enfermeria")' />
 <partial name="_AvisosBaja" model='new AvisosBajaModel(Model.Bajas, "Enfermeria")' />
 

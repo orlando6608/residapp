@@ -23,7 +23,7 @@ public sealed partial class MedicinaController(
     MedicinaApplicationService service, ResidentBaselineApplicationService baselineService, FindEmergencyContact findEmergencyContact,
     ListMilestoneWarnings milestoneWarnings, ListPendingFamilyCommunications listFamilyCommunications,
     CorrectFamilyCommunication correctFamilyCommunication, TransferHistoryAccess transferHistory, HealthBackgroundApplicationService healthBackground,
-    ReadDraftCancelledNotice draftCancelledNotice, ListActiveScopeUnits listUnits, DischargeClosures dischargeClosures) : Controller
+    ReadDraftCancelledNotice draftCancelledNotice, ListActiveScopeUnits listUnits, DischargeClosures dischargeClosures, TimeProvider clock) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -54,7 +54,8 @@ public sealed partial class MedicinaController(
             seguimientos.Ok ? seguimientos.Value!.Count(s => FollowUpDisplay.IsOverdue(s.DueDate, s.DueTime)) : 0,
             protocolos.Ok ? protocolos.Value!.Count : null, avisos.Ok ? avisos.Value : null,
             comunicaciones.Ok ? comunicaciones.Value!.Count(c => !FamilyCommunicationSchedule.IsPublished(c.ScheduledAt, c.PublishedEarlyAt, DateTimeOffset.UtcNow)) : null,
-            bajas.Ok ? bajas.Value : null));
+            bajas.Ok ? bajas.Value : null,
+            protocolos.Ok ? DerivacionesSinCerrarModel.Overdue(protocolos.Value!, clock.GetUtcNow()) : null));
     }
 
     /// <summary>Comunicaciones familiares de los eventos del ámbito de Medicina (los que le escalaron o ella observó), con la hora a la que se

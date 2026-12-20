@@ -131,3 +131,15 @@ public sealed record FamilyCallAttempt
         return new FamilyCallAttempt(contact, at, value, note);
     }
 }
+
+/// <summary>
+/// Derivación sin cerrar (CJ, 2026-12-19; decidido por Orlando el 2026-12-20): firmar el informe no cierra el episodio, que sigue en protocolo
+/// urgente hasta que lo cierra Enfermería o Medicina. Si pasan más de 24 horas desde la firma sin cerrarlo, el Inicio de quien lleva el protocolo
+/// lo avisa. Nada se cierra solo: el cierre exige preparar la actualización relevante para la familia y documentar el intento de llamada.
+/// </summary>
+public static class UnclosedReferral
+{
+    public static readonly TimeSpan Limit = TimeSpan.FromHours(24);
+
+    public static bool IsOverdue(DateTimeOffset? signedAt, DateTimeOffset now) => signedAt is { } signed && now - signed > Limit;
+}

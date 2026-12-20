@@ -1835,7 +1835,7 @@
         No se mide un hito sin
         hacer de un episodio ya cerrado, ni la recepción de transferencias de Medicina (allí es opcional). Abrir esta pantalla queda en la auditoría (quién y cuándo, sin ningún residente); cambiar el periodo no añade otra anotación.
     </p>
-    <p class="mb-0">
+    <p>
         <strong>Aviso al equipo responsable.</strong> En el Inicio de Enfermería y de Medicina, arriba, aparece una lista de los hitos de su perfil que
         están a punto de pasar de plazo o ya lo han pasado sin hacerse, con el residente, el hito, la unidad y la hora de
         vencimiento; lo vencido sale primero y en rojo. Al pulsar el residente y el hito se abre la pantalla donde se hace esa tarea: el evento por
@@ -1843,6 +1843,16 @@
         transferencia, y la lectura y realización de las indicaciones; a Medicina, la valoración médica; el informe de derivación y la llamada a la
         familia, al perfil que activó el protocolo urgente. El aviso mira los últimos 30 días, usa siempre los plazos de hoy y desaparece al cumplir el hito.
         Si los avisos no se pueden leer, en su lugar pone «Ahora mismo no se pueden mostrar los avisos de hitos fuera de plazo o a punto de vencer.».
+    </p>
+    <p class="mb-0">
+        <strong>Aviso de derivación sin cerrar.</strong> En el Inicio de Enfermería y de Medicina, encima del aviso de hitos, sale un aviso cuando el episodio de una
+        derivación a Urgencias lleva más de 24 horas sin cerrar desde que se firmó el informe:
+        <strong>Una derivación lleva más de 24 horas sin cerrar</strong> (o «N derivaciones llevan más de 24 horas sin cerrar»). Recuerda que firmar la derivación no
+        cierra el episodio: hay que mirar si el residente ha vuelto o se ha quedado ingresado y cerrarlo cuando corresponda, porque mientras siga abierto Administración
+        no puede registrar el ingreso en el hospital. Cada línea trae el residente (al pulsarlo se abre su protocolo), la unidad y «Derivación firmada el…» con la fecha
+        y la hora, la más antigua primero. Cada perfil ve solo sus propios protocolos urgentes, los de su tarjeta «Protocolos urgentes». Nada se cierra solo. Si no se
+        pueden leer los protocolos, en su lugar pone
+        «No se ha podido comprobar si hay derivaciones de más de 24 horas sin cerrar. Vuelve a intentarlo.»: no significa que no haya ninguna.
     </p>
 </section>
 
@@ -2508,7 +2518,8 @@
         Para <strong>cerrar</strong> un evento derivado hace falta al menos un intento de llamada (salvo que el residente no tenga contacto urgente: entonces no hay a quién llamar), y la
         comunicación a la familia es obligatoria: no hay nada que elegir, la pantalla ya indica "Sí: Preparar comunicación" y es de tipo relevante, con
         el texto que escribas para la familia (no se copia el texto clínico). Se aprueba y se publica, con su margen y su hora, como
-        las demás.
+        las demás. Si pasan más de 24 horas desde la firma del informe y el evento sigue abierto, tu Inicio te lo avisa (ver
+        <a href="#calidad-direccion">«Aviso de derivación sin cerrar»</a>).
     </p>
 </section>
 

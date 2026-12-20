@@ -596,7 +596,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
     }
 
     /// <summary>ENF-11/MED-13: protocolos urgentes activos del ámbito, del más antiguo al más reciente, con su
-    /// último registro. Con un ámbito de Medicina, solo los de eventos escalados (ScopedEventsFrom).</summary>
+    /// último registro y, si se derivó, cuándo se firmó el informe (uno por evento, UX_id_evento). Con un ámbito de Medicina, solo los de eventos
+    /// escalados (ScopedEventsFrom).</summary>
     public async Task<IReadOnlyList<UrgentProtocolSummary>> ListUrgentProtocolsAsync(
         Guid profileScopeId, CenterId centerId, CancellationToken ct = default)
     {
@@ -604,12 +605,14 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
 
         var rows = await connection.QueryAsync<UrgentProtocolSummaryRow>(new CommandDefinition($"""
             SELECT scoped.EventId, scoped.ResidentId, scoped.ResidentDisplayName, scoped.UnitName, scoped.UnitServiceCode, scoped.StatusCode,
-                   p.activado_en AS ActivatedAt, last_entry.tipo_codigo AS LastEntryTypeCode, last_entry.registrado_en AS LastEntryAt
+                   p.activado_en AS ActivatedAt, last_entry.tipo_codigo AS LastEntryTypeCode, last_entry.registrado_en AS LastEntryAt,
+                   referral.firmado_en AS ReferralSignedAt
               FROM (SELECT ea.id AS EventId, ea.residente_id AS ResidentId, resident.nombre_visible AS ResidentDisplayName,
                            unit.nombre_visible AS UnitName, unit.tipo_de_servicio AS UnitServiceCode, ea.estado_codigo AS StatusCode
                     {ScopedEventsFrom}
                        AND ea.estado_codigo IN ('PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO')) scoped
               JOIN dbo.protocolos_urgentes p ON p.evento_id = scoped.EventId
+              LEFT JOIN dbo.informes_derivacion referral ON referral.evento_id = scoped.EventId
               OUTER APPLY (SELECT TOP 1 r.tipo_codigo, r.registrado_en FROM dbo.protocolo_urgente_registros r
                             WHERE r.protocolo_id = p.id ORDER BY r.registrado_en DESC) last_entry
              ORDER BY p.activado_en ASC
@@ -619,7 +622,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             r.EventId, ResidentId.From(r.ResidentId), r.ResidentDisplayName, r.UnitName, EnumCode.ParseCode<ClinicalEventStatus>(r.StatusCode),
             new DateTimeOffset(r.ActivatedAt, TimeSpan.Zero),
             r.LastEntryTypeCode is null ? null : EnumCode.ParseCode<UrgentProtocolEntryType>(r.LastEntryTypeCode),
-            r.LastEntryAt is null ? null : new DateTimeOffset(r.LastEntryAt.Value, TimeSpan.Zero), ServiceOf(r.UnitServiceCode))).ToList();
+            r.LastEntryAt is null ? null : new DateTimeOffset(r.LastEntryAt.Value, TimeSpan.Zero), ServiceOf(r.UnitServiceCode),
+            r.ReferralSignedAt is null ? null : new DateTimeOffset(r.ReferralSignedAt.Value, TimeSpan.Zero))).ToList();
     }
 
     private sealed record UrgentProtocolRow(Guid Id, string ProfileCode, string? ActivationNote, bool ActivatedByCurrentAccount, DateTime ActivatedAt);
@@ -629,7 +633,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
 
     private sealed record UrgentProtocolSummaryRow(
         Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string? UnitServiceCode, string StatusCode, DateTime ActivatedAt,
-        string? LastEntryTypeCode, DateTime? LastEntryAt);
+        string? LastEntryTypeCode, DateTime? LastEntryAt, DateTime? ReferralSignedAt);
 
     /// <summary>MED-10 a MED-12: el seguimiento médico del evento con todas sus acciones, igual que el de
     /// Enfermería pero con su objetivo y sin indicaciones de continuidad.</summary>
