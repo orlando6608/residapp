@@ -110,14 +110,16 @@ public enum ResidentAttentionKind
     AutorizacionPorCaducar,
     SinContactoUrgente,
     FotoAntigua,
+    BajaPreparada,
+    AvisoBajaCaducado,
 }
 
 /// <summary>Los motivos de atención de un residente: ubicación pendiente (sin habitación, o sin cama en una unidad con camas), algún familiar con la
 /// autorización pendiente, caducada o que caduca en <see cref="AdministrationOverviewRules.ExpiringSoonDays"/> días, sin contacto urgente ni motivo, o
-/// una foto de más de 12 meses.</summary>
+/// una foto de más de 12 meses; con el aviso de baja (script 0139), ya sin episodios abiertos o caducado.</summary>
 public sealed record ResidentAttention(
     ResidentId ResidentId, bool LocationPending, bool AuthorizationPending, bool AuthorizationExpired, bool AuthorizationExpiringSoon,
-    bool WithoutEmergencyContact = false, bool PhotoToRenew = false)
+    bool WithoutEmergencyContact = false, bool PhotoToRenew = false, bool DischargeReady = false, bool DischargeNoticeExpired = false)
 {
     public bool Matches(ResidentAttentionKind kind) => kind switch
     {
@@ -127,6 +129,8 @@ public sealed record ResidentAttention(
         ResidentAttentionKind.AutorizacionPendiente => AuthorizationPending,
         ResidentAttentionKind.AutorizacionCaducada => AuthorizationExpired,
         ResidentAttentionKind.AutorizacionPorCaducar => AuthorizationExpiringSoon,
+        ResidentAttentionKind.BajaPreparada => DischargeReady,
+        ResidentAttentionKind.AvisoBajaCaducado => DischargeNoticeExpired,
         _ => false,
     };
 }

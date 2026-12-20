@@ -16,8 +16,14 @@ public sealed record ResidentSuspension(Guid Id, DateTimeOffset Since, string? N
 public sealed record DischargeOutcome(int EventsClosed, int AppointmentsCancelled, int AppointmentRequestsClosed, int ExternalAppointmentsCancelled = 0);
 
 /// <summary>Las citas futuras, las solicitudes de cita abiertas y las citas externas abiertas de hoy en adelante del residente: lo que una baja cancelaría y cerraría ahora mismo.
-/// OpenEvents, sus episodios sin cerrar: salvo por fallecimiento, impiden la baja.</summary>
-public sealed record ResidentAppointmentLoad(int FutureAppointments, int OpenRequests, int ExternalAppointments = 0, int OpenEvents = 0);
+/// OpenEvents, sus episodios sin cerrar: salvo por fallecimiento, impiden la baja. Notice, el aviso de baja vivo (script 0139), si lo hay; Suspended, si está suspendido
+/// por un ingreso hospitalario (entonces no se avisa: sus episodios no se pueden cerrar hasta que se reanude su atención).</summary>
+public sealed record ResidentAppointmentLoad(
+    int FutureAppointments, int OpenRequests, int ExternalAppointments = 0, int OpenEvents = 0, DischargeNoticeState? Notice = null, bool Suspended = false);
+
+/// <summary>El aviso de baja vivo de un residente (ni retirado ni terminado por la baja; script 0139) y cuándo se avisó. Puede estar caducado
+/// (<see cref="DischargeNotice.IsExpired"/>): sigue vivo hasta que Administración vuelve a avisar o lo retira, pero ya no permite cerrar por baja.</summary>
+public sealed record DischargeNoticeState(Guid Id, DateTimeOffset NotifiedAt);
 
 public sealed record DischargeResidentInput(
     AdministrativeResidentTarget Target, Guid OperationId, ResidentDischargeReason Reason, string? ReasonText);
@@ -45,6 +51,15 @@ public interface IResidentStatusRepository
     Task ReactivateAsync(ReactivateResidentInput input, CancellationToken ct = default);
 
     Task SuspendAsync(SuspendResidentInput input, CancellationToken ct = default);
+
+    /// <summary>Avisa a Enfermería y Medicina de que la baja del residente espera a que se cierren sus episodios (script 0139). Exige un residente activo, no
+    /// suspendido y con algún episodio abierto (si no, DISCHARGE_NOTICE_NOT_APPLICABLE). Con un aviso vivo sin caducar no hace nada; con uno caducado, lo retira y
+    /// avisa de nuevo. OperationId es el identificador del aviso nuevo: un reenvío no avisa dos veces.</summary>
+    Task NotifyDischargeAsync(AdministrativeResidentTarget target, Guid operationId, CancellationToken ct = default);
+
+    /// <summary>Retira el aviso de baja vivo indicado. Si ya no está vivo (retirado o terminado por la baja), no hace nada, salvo que el residente tenga otro aviso
+    /// vivo (otra pestaña volvió a avisar): entonces, RESIDENT_STATUS_CONFLICT. Los cierres por baja ya hechos no se deshacen.</summary>
+    Task WithdrawDischargeNoticeAsync(AdministrativeResidentTarget target, Guid noticeId, CancellationToken ct = default);
 
     Task ResumeAsync(AdministrativeResidentTarget target, CancellationToken ct = default);
 }

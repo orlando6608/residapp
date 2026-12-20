@@ -69,6 +69,24 @@ public sealed class ResidentStatusApplicationService(
             return await statuses.DischargeAsync(new DischargeResidentInput(target, command.OperacionId, command.Motivo, text), ct);
         });
 
+    /// <summary>Avisa a Enfermería y Medicina de que la baja espera a que se cierren los episodios abiertos (script 0139).</summary>
+    public Task<ApplicationResult<bool>> NotifyDischargeAsync(
+        Guid profileScopeId, CenterId centerId, ResidentId residentId, Guid operationId, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+        {
+            await statuses.NotifyDischargeAsync(await ResolveActiveResidentAsync(profileScopeId, centerId, residentId, ct), operationId, ct);
+            return true;
+        });
+
+    /// <summary>Retira el aviso de baja. Los episodios ya cerrados por baja siguen cerrados.</summary>
+    public Task<ApplicationResult<bool>> WithdrawDischargeNoticeAsync(
+        Guid profileScopeId, CenterId centerId, ResidentId residentId, Guid noticeId, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+        {
+            await statuses.WithdrawDischargeNoticeAsync(await ResolveActiveResidentAsync(profileScopeId, centerId, residentId, ct), noticeId, ct);
+            return true;
+        });
+
     public Task<ApplicationResult<bool>> ReactivateAsync(ReactivateResidentCommand command, CancellationToken ct = default) =>
         ApplicationResultRunner.RunAsync(async () =>
         {

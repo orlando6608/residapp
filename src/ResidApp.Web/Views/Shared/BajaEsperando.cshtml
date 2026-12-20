@@ -1,0 +1,83 @@
+@using ResidApp.Domain.Auxiliar
+@using ResidApp.Domain.Residents
+@using ResidApp.Web.Models
+@model BajaEsperandoViewModel
+@* La baja que espera de un residente (script 0139), común a Enfermería y Medicina: sus episodios abiertos que lleva este perfil, cada uno con su cierre por
+   baja. Las rutas relativas (asp-action) son las del controlador en curso. *@
+@{
+    ViewData["Title"] = "Baja que espera";
+    var perfil = ViewContext.RouteData.Values["controller"] as string == "Medicina" ? "Medicina" : "Enfermería";
+    var baja = Model.Waiting;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">@perfil</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Baja que espera</li>
+    </ol>
+</nav>
+
+<h1 class="h3">Baja que espera@(baja is null ? "" : " — " + baja.ResidentDisplayName)</h1>
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <div class="alert alert-success" role="status" tabindex="-1" data-foco-aviso>@mensaje</div>
+}
+<partial name="_AvisoError" />
+
+@if (baja is null)
+{
+    <div class="alert alert-danger" data-baja-sin-leer>No se ha podido cargar la baja que espera. Vuelve a intentarlo.</div>
+}
+else
+{
+    <p>
+        Administración avisó el @CenterTime.Local(baja.NotifiedAt).ToString("g") de que tiene que dar de baja a este residente y de que antes hay que cerrar
+        sus episodios abiertos. Cada episodio se cierra por separado, sin valoración y con un motivo corto. La baja la sigue dando Administración.
+        El aviso caduca el @CenterTime.Local(DischargeNotice.ExpiresAt(baja.NotifiedAt)).ToString("g").
+    </p>
+    @if (baja.ResidentSuspended)
+    {
+        <div class="alert alert-warning">Está suspendido: no se puede cerrar ningún episodio hasta que se reanude su atención.</div>
+    }
+    @if (baja.Episodes.Count == 0)
+    {
+        <div class="alert alert-success">No te queda ningún episodio abierto de este residente. Administración verá en su Inicio cuándo puede darle la baja.</div>
+    }
+    else
+    {
+        <ul class="list-group mb-3">
+            @foreach (var episodio in baja.Episodes)
+            {
+                var prioritario = episodio.Classification == DailyChangeClassification.Prioritario;
+                var cuando = CenterTime.Local(episodio.ReceivedAt).ToString("g");
+                <li class="list-group-item">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <div>
+                            <p class="mb-1">
+                                <span class="badge @ClinicalEventStatusDisplay.BadgeClass(episodio.Status, prioritario)">@EnumDisplay.Label(episodio.Status)</span>
+                                @if (prioritario)
+                                {
+                                    <span class="badge text-bg-danger">Prioritario</span>
+                                }
+                            </p>
+                            <p class="mb-1">@EnumDisplay.Label(episodio.Origin)</p>
+                            <p class="text-muted small mb-0">@cuando</p>
+                            @if (episodio.HasReferral)
+                            {
+                                <p class="small mb-0 mt-1">Tiene una derivación a Urgencias: se cierra con su cierre normal, con su llamada y su actualización a la familia.</p>
+                            }
+                        </div>
+                        <div class="d-grid d-md-flex gap-2">
+                            <a asp-action="@Model.DetailAction" asp-route-eventoId="@episodio.EventId" class="btn btn-outline-primary btn-lg">Ver el episodio<span class="visually-hidden"> del @cuando</span></a>
+                            @if (!episodio.HasReferral && !baja.ResidentSuspended)
+                            {
+                                <a asp-action="CerrarPorBaja" asp-route-eventoId="@episodio.EventId" class="btn btn-primary btn-lg">Cerrar por baja<span class="visually-hidden"> el episodio del @cuando</span></a>
+                            }
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+}

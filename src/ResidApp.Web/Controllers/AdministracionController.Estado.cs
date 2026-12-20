@@ -99,6 +99,66 @@ public sealed partial class AdministracionController
         return View(new DischargeResidentViewModel(found, form, await AppointmentLoadAsync(activeScope, form.ResidenteId, ct)));
     }
 
+    /// <summary>Avisa a Enfermería y Medicina de que la baja espera a que cierren los episodios abiertos (CJ, 2026-12-17, 2.2 B; script 0139). Con un aviso
+    /// caducado, avisa de nuevo. Vuelve a «Dar de baja», que enseña el aviso.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AvisarBaja(Guid residenteId, Guid operacionId, CancellationToken ct)
+    {
+        var activeScope = ActiveProfileScopeCookie.Read(Request);
+        if (activeScope is null)
+        {
+            return RedirectToAction("Select", "ProfileScope");
+        }
+
+        var result = await statuses.NotifyDischargeAsync(
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), operacionId, ct);
+        if (result.Ok)
+        {
+            TempData["Mensaje"] = "Aviso enviado: Enfermería y Medicina verán en su Inicio que la baja espera a que cierren los episodios. "
+                + "Cuando no quede ninguno, tu Inicio te lo dirá.";
+        }
+        else
+        {
+            TempData["Error"] = StatusChangeError(result.Error!, "No se ha podido avisar. Vuelve a intentarlo.");
+        }
+
+        return RedirectToAction(nameof(DarDeBaja), new { residenteId });
+    }
+
+    /// <summary>Retira el aviso de baja (script 0139). Los episodios que ya se cerraron por baja siguen cerrados.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RetirarAvisoBaja(Guid residenteId, Guid avisoId, CancellationToken ct)
+    {
+        var activeScope = ActiveProfileScopeCookie.Read(Request);
+        if (activeScope is null)
+        {
+            return RedirectToAction("Select", "ProfileScope");
+        }
+
+        var result = await statuses.WithdrawDischargeNoticeAsync(
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), avisoId, ct);
+        if (result.Ok)
+        {
+            TempData["Mensaje"] = "Aviso retirado: Enfermería y Medicina ya no lo ven. Los episodios que ya se cerraron por baja siguen cerrados.";
+        }
+        else
+        {
+            TempData["Error"] = StatusChangeError(result.Error!, "No se ha podido retirar el aviso. Vuelve a intentarlo.");
+        }
+
+        return RedirectToAction(nameof(DarDeBaja), new { residenteId });
+    }
+
+    private static string StatusChangeError(ApplicationFailure error, string unavailable) => error switch
+    {
+        { Message: ApplicationResultRunner.DischargeNoticeNotApplicableMessage } => error.Message,
+        { Code: ApplicationFailureCode.Conflict } => "El estado del residente ha cambiado mientras lo hacías. Revisa su ficha.",
+        { Code: ApplicationFailureCode.AccessDenied } => "No puedes hacerlo con este residente desde tu perfil.",
+        _ => unavailable,
+    };
+
     public async Task<IActionResult> Reactivar(Guid residenteId, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);

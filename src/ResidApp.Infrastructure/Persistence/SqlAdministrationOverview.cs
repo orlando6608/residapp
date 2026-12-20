@@ -1,5 +1,6 @@
 using Dapper;
 using ResidApp.Application.Ports;
+using ResidApp.Domain.Residents;
 
 namespace ResidApp.Infrastructure.Persistence;
 
@@ -70,6 +71,25 @@ public sealed class SqlAdministrationOverview(SqlConnectionFactory connections) 
                    AND photo.actualizada_en <= DATEADD(MONTH, -12, SYSUTCDATETIME()))
         """;
 
+    /// <summary>Un aviso de baja vivo (script 0139) y ya sin episodios abiertos: Administración puede dar la baja. Alias scoped.</summary>
+    internal const string DischargeReady = """
+        EXISTS (SELECT 1 FROM dbo.avisos_baja notice
+                 WHERE notice.residente_id = scoped.ResidentId AND notice.centro_id = @CenterId
+                   AND notice.retirado_en IS NULL AND notice.terminado_por_baja_id IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM dbo.eventos_asistenciales open_event WITH (FORCESEEK)
+                         WHERE open_event.residente_id = scoped.ResidentId AND open_event.centro_id = @CenterId AND open_event.estado_codigo <> 'CERRADO')
+        """;
+
+    /// <summary>Un aviso de baja vivo que ya ha caducado (DischargeNotice.ExpiryDays) con episodios todavía abiertos: hay que volver a avisar o retirarlo. Alias scoped.</summary>
+    internal static readonly string DischargeNoticeExpired = $"""
+        EXISTS (SELECT 1 FROM dbo.avisos_baja notice
+                 WHERE notice.residente_id = scoped.ResidentId AND notice.centro_id = @CenterId
+                   AND notice.retirado_en IS NULL AND notice.terminado_por_baja_id IS NULL
+                   AND notice.avisado_en <= DATEADD(DAY, -{DischargeNotice.ExpiryDays}, SYSUTCDATETIME()))
+        AND EXISTS (SELECT 1 FROM dbo.eventos_asistenciales open_event WITH (FORCESEEK)
+                     WHERE open_event.residente_id = scoped.ResidentId AND open_event.centro_id = @CenterId AND open_event.estado_codigo <> 'CERRADO')
+        """;
+
     public async Task<AdministrationOverview> ReadAsync(
         AccountAdministrationAccess access, AdministrationOverviewPeriod period, CancellationToken ct = default)
     {
@@ -94,7 +114,9 @@ public sealed class SqlAdministrationOverview(SqlConnectionFactory connections) 
                     AND inicio_en >= @TomorrowStart AND inicio_en < @ComingEnd) AS AppointmentsComing,
                 (SELECT COUNT(*) FROM dbo.citas WHERE centro_id = @CenterId AND estado_codigo = 'CONFIRMADA'
                     AND inicio_en <= @Now) AS AppointmentsPastUnclosed,
-                (SELECT COUNT(*) FROM @scoped scoped WHERE {PhotoToRenew}) AS PhotosToRenew
+                (SELECT COUNT(*) FROM @scoped scoped WHERE {PhotoToRenew}) AS PhotosToRenew,
+                (SELECT COUNT(*) FROM @scoped scoped WHERE {DischargeReady}) AS DischargesReady,
+                (SELECT COUNT(*) FROM @scoped scoped WHERE {DischargeNoticeExpired}) AS DischargeNoticesExpired
             """,
             new
             {

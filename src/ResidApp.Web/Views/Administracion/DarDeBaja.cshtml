@@ -17,6 +17,14 @@
 </nav>
 
 <h1 class="h3">Dar de baja</h1>
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <div class="alert alert-success" role="status" tabindex="-1" data-foco-aviso>@mensaje</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert" tabindex="-1" data-foco-aviso>@error</div>
+}
 <p class="text-muted">
     Cierra la estancia de @resident.DisplayName en el centro. Los datos no se borran: se conservan @ResidentDischarge.RetentionYears años desde la baja,
     en solo lectura (los ve Administración en «Residentes dados de baja»), y Administración puede reactivar al residente. Si solo está ingresado
@@ -32,10 +40,77 @@ else
     if (load.OpenEvents > 0)
     {
         <div class="alert alert-warning" role="status" id="aviso-episodios">
-            <strong>@resident.DisplayName tiene @load.OpenEvents @(load.OpenEvents == 1 ? "episodio abierto" : "episodios abiertos")</strong>
-            (cambios por valorar, escalados o seguimientos). Salvo por fallecimiento, que los cierra solos, no se puede dar la baja hasta que
-            se cierren: lo hacen Enfermería o Medicina (Dirección Clínica, si quedan indicaciones médicas sin cumplir). Si está suspendido,
-            reanuda antes su atención desde la ficha.
+            <p class="@(load.Suspended && load.Notice is null ? "mb-0" : "mb-2")">
+                <strong>@resident.DisplayName tiene @load.OpenEvents @(load.OpenEvents == 1 ? "episodio abierto" : "episodios abiertos")</strong>
+                (cambios por valorar, escalados o seguimientos). Salvo por fallecimiento, que los cierra solos, no se puede dar la baja hasta que
+                se cierren: lo hacen Enfermería o Medicina.
+                @if (load.Suspended)
+                {
+                    <text>Está suspendido: reanuda antes su atención desde la ficha, porque mientras tanto no se pueden cerrar.</text>
+                }
+            </p>
+            @if (!load.Suspended && load.Notice is null)
+            {
+                <p class="mb-2">
+                    Si avisas, Enfermería y Medicina verán en su Inicio el nombre del residente, que la baja espera y cuántos episodios faltan, y podrán
+                    cerrarlos con un motivo corto, sin la valoración entera. No verán el motivo de la baja. El aviso dura @DischargeNotice.ExpiryDays días.
+                    Si la baja es por fallecimiento, no avises: dala con ese motivo y los episodios se cierran solos.
+                </p>
+                <form asp-action="AvisarBaja" method="post">
+                    <input type="hidden" name="residenteId" value="@resident.ResidentId.Value" />
+                    <input type="hidden" name="operacionId" value="@Guid.NewGuid()" />
+                    <button type="submit" class="btn btn-primary btn-lg">Avisar a Enfermería y Medicina</button>
+                </form>
+            }
+            else if (load.Notice is { } aviso)
+            {
+                <p class="mb-0" id="aviso-baja-estado">
+                    @if (DischargeNotice.IsExpired(aviso.NotifiedAt, DateTimeOffset.UtcNow))
+                    {
+                        <strong>El aviso a Enfermería y Medicina caducó el @CenterTime.Local(DischargeNotice.ExpiresAt(aviso.NotifiedAt)).ToString("g"):</strong>
+                        <text> ya no lo ven ni pueden cerrar por baja. @(load.Suspended ? "Retíralo; podrás volver a avisar cuando se reanude su atención." : "Vuelve a avisar o retíralo.")</text>
+                    }
+                    else
+                    {
+                        <strong>Se avisó a Enfermería y Medicina el @CenterTime.Local(aviso.NotifiedAt).ToString("g").</strong>
+                        <text> El aviso caduca el @CenterTime.Local(DischargeNotice.ExpiresAt(aviso.NotifiedAt)).ToString("g"). Si la baja no se va a dar,
+                        retíralo: los episodios que ya se hayan cerrado por baja seguirán cerrados.</text>
+                    }
+                </p>
+            }
+        </div>
+    }
+    else if (load.Notice is { } aviso)
+    {
+        <div class="alert alert-success" role="status" id="aviso-episodios">
+            Ya no le quedan episodios abiertos: puedes darle la baja. El aviso a Enfermería y Medicina termina con ella.
+            @if (DischargeNotice.IsExpired(aviso.NotifiedAt, DateTimeOffset.UtcNow))
+            {
+                <text>Caducó el @CenterTime.Local(DischargeNotice.ExpiresAt(aviso.NotifiedAt)).ToString("g"); si al final no la das, retíralo.</text>
+            }
+            else
+            {
+                <text>Si al final no la das, retíralo: mientras dure, también se podrían cerrar por baja los episodios que se registren.</text>
+            }
+        </div>
+    }
+    @* Los botones del aviso van fuera del recuadro de color: el rojo de «Retirar el aviso» no llega a 4,5:1 sobre el amarillo ni el verde claros (WCAG 1.4.3). *@
+    if (load.Notice is { } avisoActual)
+    {
+        <div class="d-grid d-md-flex gap-2 mb-3">
+            @if (load.OpenEvents > 0 && !load.Suspended && DischargeNotice.IsExpired(avisoActual.NotifiedAt, DateTimeOffset.UtcNow))
+            {
+                <form asp-action="AvisarBaja" method="post">
+                    <input type="hidden" name="residenteId" value="@resident.ResidentId.Value" />
+                    <input type="hidden" name="operacionId" value="@Guid.NewGuid()" />
+                    <button type="submit" class="btn btn-primary btn-lg w-100">Volver a avisar</button>
+                </form>
+            }
+            <form asp-action="RetirarAvisoBaja" method="post">
+                <input type="hidden" name="residenteId" value="@resident.ResidentId.Value" />
+                <input type="hidden" name="avisoId" value="@avisoActual.Id" />
+                <button type="submit" class="btn btn-outline-danger btn-lg w-100">Retirar el aviso</button>
+            </form>
         </div>
     }
     if (load.ExternalAppointments > 0)

@@ -14,7 +14,7 @@ CREATE TABLE dbo.operaciones_idempotencia (
     CONSTRAINT PK_idem PRIMARY KEY CLUSTERED (id),
     CONSTRAINT FK_idem_account FOREIGN KEY (cuenta_id) REFERENCES dbo.cuentas (id),
     CONSTRAINT FK_idem_centro FOREIGN KEY (centro_id) REFERENCES dbo.centros (id),
-    CONSTRAINT CK_idem_action CHECK ([accion_codigo]='REFERRAL_REPORT_SIGN' OR [accion_codigo]='CLINICAL_EVENT_CLOSE' OR [accion_codigo]='CLINICAL_EVENT_REGISTER' OR [accion_codigo]='BASELINE_DRAFT_CREATE' OR [accion_codigo]='DAILY_CLOSURE_CHANGE_REPORTED' OR [accion_codigo]='DAILY_CLOSURE_NOT_ASSESSABLE' OR [accion_codigo]='DAILY_CLOSURE_NO_CHANGE' OR [accion_codigo]='CLINICAL_DETAIL_READ' OR [accion_codigo]='BASELINE_SIGN' OR [accion_codigo]='RESIDENT_CREATE'),
+    CONSTRAINT CK_idem_action CHECK ([accion_codigo]='CLINICAL_EVENT_CLOSE_DISCHARGE' OR [accion_codigo]='REFERRAL_REPORT_SIGN' OR [accion_codigo]='CLINICAL_EVENT_CLOSE' OR [accion_codigo]='CLINICAL_EVENT_REGISTER' OR [accion_codigo]='BASELINE_DRAFT_CREATE' OR [accion_codigo]='DAILY_CLOSURE_CHANGE_REPORTED' OR [accion_codigo]='DAILY_CLOSURE_NOT_ASSESSABLE' OR [accion_codigo]='DAILY_CLOSURE_NO_CHANGE' OR [accion_codigo]='CLINICAL_DETAIL_READ' OR [accion_codigo]='BASELINE_SIGN' OR [accion_codigo]='RESIDENT_CREATE'),
     CONSTRAINT CK_idem_result CHECK ([estado]='IN_PROGRESS' AND [recurso_resultado_id] IS NULL AND [resultado_json] IS NULL AND [completado_en] IS NULL OR [estado]='SUCCEEDED' AND [recurso_resultado_id] IS NOT NULL AND [resultado_json] IS NOT NULL AND isjson([resultado_json])=(1) AND [completado_en] IS NOT NULL),
     CONSTRAINT CK_idem_status CHECK ([estado]='SUCCEEDED' OR [estado]='IN_PROGRESS')
 );

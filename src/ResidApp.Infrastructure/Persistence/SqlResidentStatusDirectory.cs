@@ -66,7 +66,7 @@ public sealed class SqlResidentStatusDirectory(SqlConnectionFactory connections)
     public async Task<ResidentAppointmentLoad> CountAppointmentLoadAsync(CenterId centerId, ResidentId residentId, DateTimeOffset now, CancellationToken ct = default)
     {
         using var connection = await connections.OpenAsync(ct);
-        return await connection.QuerySingleAsync<ResidentAppointmentLoad>(new CommandDefinition("""
+        var row = await connection.QuerySingleAsync<AppointmentLoadRow>(new CommandDefinition("""
             SELECT (SELECT COUNT(*) FROM dbo.citas WITH (FORCESEEK)
                      WHERE centro_id = @CenterId AND residente_id = @ResidentId AND estado_codigo = 'CONFIRMADA' AND inicio_en > @Now) AS FutureAppointments,
                    (SELECT COUNT(*) FROM dbo.citas_solicitudes WITH (FORCESEEK)
@@ -74,9 +74,23 @@ public sealed class SqlResidentStatusDirectory(SqlConnectionFactory connections)
                    (SELECT COUNT(*) FROM dbo.citas_externas WITH (FORCESEEK)
                      WHERE centro_id = @CenterId AND residente_id = @ResidentId AND estado_codigo IN ('PROGRAMADA', 'CONFIRMADA_HOSPITAL') AND fecha >= @Today) AS ExternalAppointments,
                    (SELECT COUNT(*) FROM dbo.eventos_asistenciales WITH (FORCESEEK)
-                     WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO') AS OpenEvents
+                     WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO') AS OpenEvents,
+                   notice.id AS NoticeId, notice.avisado_en AS NotifiedAt,
+                   CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.suspensiones_residente WITH (FORCESEEK)
+                                           WHERE residente_id = @ResidentId AND centro_id = @CenterId AND finalizada_en IS NULL)
+                        THEN 1 ELSE 0 END AS BIT) AS Suspended
+              FROM (SELECT 1 AS one) base
+              LEFT JOIN dbo.avisos_baja notice
+                ON notice.centro_id = @CenterId AND notice.residente_id = @ResidentId AND notice.retirado_en IS NULL AND notice.terminado_por_baja_id IS NULL
             """, new { CenterId = centerId.Value, ResidentId = residentId.Value, Now = now.UtcDateTime, Today = CenterTime.TodayAt(now) }, cancellationToken: ct));
+        return new ResidentAppointmentLoad(
+            row.FutureAppointments, row.OpenRequests, row.ExternalAppointments, row.OpenEvents,
+            row.NoticeId is { } noticeId ? new DischargeNoticeState(noticeId, new DateTimeOffset(DateTime.SpecifyKind(row.NotifiedAt!.Value, DateTimeKind.Utc))) : null,
+            row.Suspended);
     }
+
+    private sealed record AppointmentLoadRow(
+        int FutureAppointments, int OpenRequests, int ExternalAppointments, int OpenEvents, Guid? NoticeId, DateTime? NotifiedAt, bool Suspended);
 
     private static DischargedResident ToDischarged(DischargedRow r) => new(
         ResidentId.From(r.ResidentId), r.DisplayName, DateOnly.FromDateTime(r.BirthDate), EnumCode.ParseCode<DocumentedSexCode>(r.SexCode),

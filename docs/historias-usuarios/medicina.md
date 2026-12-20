@@ -52,6 +52,7 @@ Criterios de aceptación:
 - No puedo cerrar un evento con indicaciones sin cumplir (sin leer o sin resolver), salvo en protocolo urgente; cuando Enfermería las cumple, el episodio lo cierra Enfermería (o yo) (CJ, 2026-10-10, sustituye a la decisión de 2026-09-28).
 - El cierre es idempotente: repetirlo no genera dos cierres.
 - Al cerrar como punto final del caso, decido y apruebo la comunicación familiar, con el mismo mecanismo de aprobación humana que en Enfermería.
+- Si Administración avisa de que va a dar de baja a un residente, cierro «por baja» mis episodios y los escalados que aún no he cogido, sin valoración y con un motivo corto, como Enfermería (CJ, 2026-12-17; Orlando, 2026-12-20).
 
 Códigos de origen: `MED-05`, `MED-10`, `MED-12`.
 
