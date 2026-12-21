@@ -370,6 +370,19 @@ a.card:focus-visible,
     margin: 0;
   }
 
+  /* Con explicación o mensaje de error dentro, van debajo de la etiqueta y no como una tercera columna. */
+  .form-check:has(> .form-text, > .text-danger) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: center;
+    row-gap: 0;
+  }
+
+  .form-check > .form-text,
+  .form-check > .text-danger {
+    grid-column: 2;
+  }
+
   .navbar-residapp .nav-link,
   .dropdown-item,
   details > summary {
