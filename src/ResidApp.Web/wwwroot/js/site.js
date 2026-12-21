@@ -274,3 +274,12 @@ document.addEventListener("click", (evento) => {
 
 // Un aviso de resultado que llega tras enviar un formulario largo queda lejos del botón: se lleva el foco (y la vista) hasta él.
 document.querySelector("[data-foco-aviso]")?.focus();
+
+// Aviso de que falta elegir una unidad (_UnidadesPerfil): lo pone el servidor en el resumen de errores, que la validación del navegador no
+// vuelve a mirar hasta el siguiente envío. Al marcar una unidad ya no es cierto, así que se quita.
+document.querySelector("[data-aviso-unidades]")?.addEventListener("change", (evento) => {
+  if (evento.target.checked) {
+    const aviso = evento.currentTarget.dataset.avisoUnidades;
+    [...document.querySelectorAll(".validation-summary-errors li")].find((linea) => linea.textContent === aviso)?.remove();
+  }
+});

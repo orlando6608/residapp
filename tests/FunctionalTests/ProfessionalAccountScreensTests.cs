@@ -66,6 +66,10 @@ public class ProfessionalAccountScreensTests : IClassFixture<ResidentsFlowTests.
         Assert.Contains("Escribe el nombre.", empty);
         Assert.Contains("Elige el perfil.", empty);
         Assert.Contains("Elige al menos una unidad.", empty);
+        // site.js quita del resumen la línea que coincide con este atributo en cuanto se marca una unidad.
+        Assert.Contains("data-aviso-unidades=\"\"", newPage);
+        Assert.Contains("data-aviso-unidades=\"Elige al menos una unidad.\"", empty);
+        Assert.Contains("<li>Elige al menos una unidad.</li>", empty);
         Assert.DoesNotContain("The ", empty);
         Assert.Contains("Usuario dado de alta.", created);
         Assert.Contains(subject, created);
