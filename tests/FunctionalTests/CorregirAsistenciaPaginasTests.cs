@@ -237,7 +237,7 @@ public class CorregirAsistenciaPaginasTests(WebAppFactory factory) : IClassFixtu
 
         // La auditoría del centro dice quién y por qué, sin lo que había.
         var audit = Text(await admin.GetStringAsync("/Administracion/Auditoria"));
-        Assert.Contains("<div class=\"fw-semibold\">Pantalla «Corregir la asistencia» de una persona abierta</div>", audit);
+        Assert.Contains("<div class=\"fw-semibold\">Consulta de la pantalla «Corregir la asistencia»</div>", audit);
         Assert.Contains("<div class=\"fw-semibold\">Día de asistencia corregido por Administración</div>", audit);
         Assert.Contains("<div class=\"fw-semibold\">Ausencia programada acortada al corregir la asistencia</div>", audit);
         Assert.Contains("<div class=\"small\">Por qué: Lo pide la persona o su representante</div>", audit);
