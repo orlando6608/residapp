@@ -111,7 +111,7 @@ Cada historia sigue el formato «Como…, quiero…, para…», con criterios de
 - Si la persona sigue activa, sus días se corrigen en «Asistencia» (historia 3); aquí solo salen las ausencias de una etapa anterior y, si ya no está en una unidad de Centro de Día, las restricciones.
 - Si la situación de la persona cambia con la pantalla abierta, o dos personas corrigen lo mismo a la vez, no se guarda y se avisa.
 
-Decidido por Orlando el 2026-12-21 (ADR 0019, punto 12). **Sin validar:** CJ no lo ha visto; la persona experta, antes de datos reales.
+Decidido por Orlando el 2026-12-21 (ADR 0019, punto 12). **Sin validar:** CJ, preguntado en `tus-respuestas-diciembre-cj` (4.1), sin contestar; la persona experta, antes de datos reales.
 
 ## Lo que queda abierto
 
