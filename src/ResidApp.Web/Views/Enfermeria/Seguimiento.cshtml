@@ -148,7 +148,7 @@
             <p class="text-muted">El plan nuevo sustituye al vigente. Indica una fecha, un criterio o ambos, y justifica el cambio.</p>
             <div class="mb-3">
                 <label for="reprogramar-fecha" class="form-label">Nueva fecha prevista</label>
-                <input id="reprogramar-fecha" name="Form.FechaPrevista" type="date" class="form-control form-control-lg" style="max-width: 260px;"
+                <input id="reprogramar-fecha" name="Form.FechaPrevista" type="date" data-corrige-aviso-de="Form.HoraPrevista" class="form-control form-control-lg" style="max-width: 260px;"
                        value="@reprogramacion.FechaPrevista?.ToString("yyyy-MM-dd")" />
             </div>
             <div class="mb-3">

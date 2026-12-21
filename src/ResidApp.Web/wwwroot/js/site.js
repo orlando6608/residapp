@@ -275,11 +275,29 @@ document.addEventListener("click", (evento) => {
 // Un aviso de resultado que llega tras enviar un formulario largo queda lejos del botón: se lleva el foco (y la vista) hasta él.
 document.querySelector("[data-foco-aviso]")?.focus();
 
-// Aviso de que falta elegir una unidad (_UnidadesPerfil): lo pone el servidor en el resumen de errores, que la validación del navegador no
-// vuelve a mirar hasta el siguiente envío. Al marcar una unidad ya no es cierto, así que se quita.
-document.querySelector("[data-aviso-unidades]")?.addEventListener("change", (evento) => {
-  if (evento.target.checked) {
-    const aviso = evento.currentTarget.dataset.avisoUnidades;
-    [...document.querySelectorAll(".validation-summary-errors li")].find((linea) => linea.textContent === aviso)?.remove();
-  }
+// Resumen de errores que devuelve el servidor: habla de lo que se envió. Cada aviso que corresponde a un campo (ValidationSummaryFieldsTagHelper) se
+// oculta mientras ese campo tenga otro valor y el navegador lo dé por bueno; si se deja como estaba, vuelve. El servidor lo comprueba otra vez al enviar.
+// Los avisos sin campo (conflictos, permisos, datos que no se han podido leer) se quedan, y también los de un campo que está en varios formularios de
+// la página, porque no se sabe cuál se envió. Con data-corrige-aviso-de, otro campo también cuenta: a una hora sin fecha se le puede añadir la fecha.
+document.querySelectorAll("[data-campos-con-error]").forEach((resumen) => {
+  const valor = (elementos) => elementos.map((e) => (e.matches("[type=checkbox], [type=radio]") ? e.checked : e.value)).join("\n");
+  const lineas = [...resumen.querySelectorAll("li")];
+  const avisos = JSON.parse(resumen.dataset.camposConError).map(({ campo, aviso }) => {
+    const elementos = [...document.querySelectorAll(`[name="${campo}"], [data-corrige-aviso-de="${campo}"]`)];
+    const posicion = lineas.findIndex((linea) => linea.textContent === aviso);
+    const linea = posicion < 0 ? null : lineas.splice(posicion, 1)[0];
+    return { aviso, linea, elementos, enviado: valor(elementos), alLado: document.querySelector(`[data-valmsg-for="${campo}"]`) };
+  }).filter(({ linea, elementos }) => linea && new Set(elementos.map((e) => e.form)).size === 1);
+
+  const revisar = () => avisos.forEach(({ aviso, linea, elementos, enviado, alLado }) => {
+    const corregido = valor(elementos) !== enviado && elementos.every((e) => e.validity.valid);
+    if (linea.hidden !== corregido) {
+      linea.hidden = corregido;
+      if (alLado?.textContent === (corregido ? aviso : "")) {
+        alLado.textContent = corregido ? "" : aviso;
+      }
+    }
+  });
+  document.addEventListener("input", revisar);
+  document.addEventListener("change", revisar);
 });

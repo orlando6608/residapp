@@ -1,8 +1,7 @@
 @using ResidApp.Web.Models
 @model ProfileUnitsFieldModel
 
-@* site.js quita este aviso del resumen de errores en cuanto se marca una unidad. *@
-<fieldset class="mb-3" data-aviso-unidades="@ViewData.ModelState["Form.Unidades"]?.Errors.FirstOrDefault()?.ErrorMessage">
+<fieldset class="mb-3">
     <legend class="form-label fs-6">Unidades</legend>
     <div class="form-text mb-2">El perfil solo vale en las unidades que marques. Solo puedes conceder las de tu ámbito.</div>
     @foreach (var unit in Model.Units)
