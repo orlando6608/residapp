@@ -92,7 +92,7 @@ else if (Model.Overdue.Count > 0)
         <label class="form-label" for="hasta">Hasta</label>
         <input class="form-control" type="date" id="hasta" name="hasta" value="@Model.To.ToString("yyyy-MM-dd")" />
     </div>
-    <div class="col-12 col-md-auto">
+    <div class="col-12 col-md-auto d-grid d-md-flex gap-2">
         <button type="submit" class="btn btn-outline-primary">Ver esas fechas</button>
         @if (Model.ResidentId is not null)
         {

@@ -76,7 +76,7 @@ public static class AuditActionDisplay
         ["DELIVERY_RESTRICTION_REMOVE"] = "Restricción de entrega retirada",
         ["DELIVERY_RESTRICTION_OPEN"] = "Restricciones de entrega de una persona consultadas",
         ["DELIVERY_RESTRICTION_ERASE"] = "Nombre de una restricción de entrega borrado",
-        ["ATTENDANCE_RECTIFY_OPEN"] = "Pantalla «Corregir la asistencia» de una persona abierta",
+        ["ATTENDANCE_RECTIFY_OPEN"] = "Consulta de la pantalla «Corregir la asistencia»",
         ["ATTENDANCE_RECTIFY"] = "Día de asistencia corregido por Administración",
         ["ABSENCE_RECTIFY_ANNUL"] = "Ausencia programada anulada al corregir la asistencia",
         ["ABSENCE_RECTIFY_SHORTEN"] = "Ausencia programada acortada al corregir la asistencia",

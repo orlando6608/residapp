@@ -100,14 +100,16 @@ else
                         </li>
                     }
                 </ul>
-                @if (request.Status == AppointmentRequestStatus.Pendiente || request.ProposalExpired)
-                {
-                    <a asp-action="ProponerCita" asp-route-solicitudId="@request.Id" class="btn btn-primary">Proponer un horario</a>
-                }
-                @if (request.Status is AppointmentRequestStatus.Pendiente or AppointmentRequestStatus.Propuesta)
-                {
-                    <a asp-action="CerrarSolicitudCita" asp-route-solicitudId="@request.Id" class="btn btn-outline-danger">Cerrar la solicitud</a>
-                }
+                <div class="d-grid d-md-flex gap-2">
+                    @if (request.Status == AppointmentRequestStatus.Pendiente || request.ProposalExpired)
+                    {
+                        <a asp-action="ProponerCita" asp-route-solicitudId="@request.Id" class="btn btn-primary">Proponer un horario</a>
+                    }
+                    @if (request.Status is AppointmentRequestStatus.Pendiente or AppointmentRequestStatus.Propuesta)
+                    {
+                        <a asp-action="CerrarSolicitudCita" asp-route-solicitudId="@request.Id" class="btn btn-outline-danger">Cerrar la solicitud</a>
+                    }
+                </div>
             </div>
         </div>
     }

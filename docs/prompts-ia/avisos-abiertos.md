@@ -8,6 +8,8 @@ usuario cuando encajen:
 - **El Manual se sale por la derecha en el móvil (2026-12-21):** a 375 px, 132 px. Lo causan dos etiquetas largas que no parten línea, «Perfil: Administración (o Enfermería con permiso…)» y
   «Perfil: Administración, Enfermería y Medicina (y una vista reducida del Auxiliar)» (`Views/Home/Manual.cshtml`, secciones `residentes-administracion` y `citas-externas`). Propuesta: dejar que
   partan línea (`text-wrap`).
+- **«Citas con la familia» se sale 34 px por la derecha en un móvil de 320 px (2026-12-21; importancia baja):** a 375 px cabe. Lo causa el rótulo oculto «Acciones» (`visually-hidden`) de la tabla de
+  franjas: al ir en posición absoluta, se escapa del desplazamiento propio de la tabla. Propuesta: `position: relative` en `.table-responsive`, que lo evita en todas las tablas.
 - **El Manual dice que CJ confirmará valores que ya confirmó (2026-12-21):** los dos párrafos «Valores sin validar» (Asistencia y Regreso a casa) son anteriores a sus respuestas del 2026-12-19. De la
   asistencia solo falta la cifra de 80 letras de la nota (ADR 0019, «Valores propuestos y su confirmación por CJ»). Propuesta: reescribirlos, quizá sin nombrar a CJ.
 - **«Regreso a casa» borra un nombre sin avisar de las copias de seguridad (2026-12-21):** «Corregir asistencia» ya dice que el nombre sigue en ellas hasta que caducan; `Views/Regreso/Persona.cshtml`,

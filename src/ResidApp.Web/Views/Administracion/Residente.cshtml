@@ -65,17 +65,19 @@ else if (Model.Suspension is { } suspension)
                 <dd class="col-sm-8">@admissionDate.ToString("dd/MM/yyyy")</dd>
             }
         </dl>
-        <a asp-action="CorregirIdentidad" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Corregir identidad</a>
-        <a asp-action="Trasladar" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Trasladar</a>
-        @if (Model.OffersRectification)
-        {
-            <a asp-action="CorregirAsistencia" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Corregir asistencia</a>
-        }
-        @if (Model.Suspension is null && !Model.SuspensionUnread)
-        {
-            <a asp-action="Suspender" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Suspender (ingreso hospitalario)</a>
-        }
-        <a asp-action="DarDeBaja" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-danger btn-lg">Dar de baja</a>
+        <div class="d-grid d-sm-flex flex-wrap gap-2">
+            <a asp-action="CorregirIdentidad" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Corregir identidad</a>
+            <a asp-action="Trasladar" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Trasladar</a>
+            @if (Model.OffersRectification)
+            {
+                <a asp-action="CorregirAsistencia" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Corregir asistencia</a>
+            }
+            @if (Model.Suspension is null && !Model.SuspensionUnread)
+            {
+                <a asp-action="Suspender" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Suspender (ingreso hospitalario)</a>
+            }
+            <a asp-action="DarDeBaja" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-danger btn-lg">Dar de baja</a>
+        </div>
     </div>
 </section>
 

@@ -23,10 +23,10 @@
     en las que se atiende y los bloqueos puntuales. Los huecos salen de las franjas en el momento de
     consultarlos; no se elige nunca un profesional concreto. Las citas no son un canal urgente. Las horas son las del centro.
 </p>
-<p>
+<div class="d-grid d-md-flex gap-2 mb-3">
     <a asp-action="AgendaCitas" class="btn btn-outline-primary">Ver la agenda de citas</a>
     <a asp-action="SolicitudesCitas" class="btn btn-outline-primary">Ver las solicitudes de cita</a>
-</p>
+</div>
 
 @if (TempData["Mensaje"] is string mensaje)
 {

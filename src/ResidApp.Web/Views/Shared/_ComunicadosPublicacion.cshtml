@@ -75,18 +75,20 @@ else
                         <button type="submit" class="btn btn-outline-primary">Publicar ahora</button>
                     </form>
                 }
-                @if (item.CanCorrect)
-                {
-                    <a class="btn btn-outline-secondary" asp-action="PublicarCorreccion" asp-route-comunicadoId="@communication.Id">Publicar una corrección</a>
-                }
-                else if (item.CanAmend)
+                @if (item.CanAmend && !item.CanCorrect)
                 {
                     <p class="text-muted small mb-2">La familia ya no lo ve: una corrección no le llegaría.</p>
                 }
-                @if (item.CanAmend)
-                {
-                    <a class="btn btn-outline-danger" asp-action="RetirarComunicado" asp-route-comunicadoId="@communication.Id">Retirar</a>
-                }
+                <div class="d-grid d-md-flex gap-2">
+                    @if (item.CanCorrect)
+                    {
+                        <a class="btn btn-outline-secondary" asp-action="PublicarCorreccion" asp-route-comunicadoId="@communication.Id">Publicar una corrección</a>
+                    }
+                    @if (item.CanAmend)
+                    {
+                        <a class="btn btn-outline-danger" asp-action="RetirarComunicado" asp-route-comunicadoId="@communication.Id">Retirar</a>
+                    }
+                </div>
             </div>
         </div>
     }

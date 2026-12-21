@@ -5,7 +5,7 @@
 
 <h1 class="h3">@Model.Titulo</h1>
 <div class="alert alert-secondary" role="status">@Model.Mensaje</div>
-<p>
+<div class="d-grid d-md-flex gap-2 mb-3">
     @if (Model.OtroPerfil)
     {
         <a class="btn btn-primary" asp-controller="ProfileScope" asp-action="Select">Cambiar de ámbito</a>
@@ -19,5 +19,5 @@
         }
         <a class="btn btn-outline-secondary" asp-action="Index" asp-route-elegir="true">Volver a mis residentes</a>
     }
-</p>
+</div>
 <p class="small text-body-secondary">Este portal no es un canal urgente. Si necesitas información urgente, llama por teléfono al centro.</p>

@@ -102,6 +102,8 @@
         </select>
     </div>
 
-    <button type="submit" class="btn btn-primary btn-lg">Enviar la solicitud</button>
-    <a class="btn btn-outline-secondary btn-lg" asp-action="Citas" asp-route-linkId="@resident.LinkId">Volver a las citas</a>
+    <div class="d-grid d-md-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-lg">Enviar la solicitud</button>
+        <a class="btn btn-outline-secondary btn-lg" asp-action="Citas" asp-route-linkId="@resident.LinkId">Volver a las citas</a>
+    </div>
 </form>
