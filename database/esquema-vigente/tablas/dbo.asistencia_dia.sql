@@ -18,7 +18,7 @@ CREATE TABLE dbo.asistencia_dia (
     CONSTRAINT CK_asd_estado CHECK ([estado_codigo]='NO_ASISTIO' OR [estado_codigo]='ASISTIO'),
     CONSTRAINT CK_asd_nota CHECK ([nota] IS NULL OR [causa_codigo]='OTRO' AND len(ltrim(rtrim([nota])))>(0) AND charindex(char((10)),[nota])=(0) AND charindex(char((13)),[nota])=(0)),
     CONSTRAINT CK_asd_numero CHECK ([numero]>=(1)),
-    CONSTRAINT CK_asd_perfil CHECK ([anotado_por_perfil]='MEDICINA' OR [anotado_por_perfil]='ENFERMERIA' OR [anotado_por_perfil]='AUXILIAR')
+    CONSTRAINT CK_asd_perfil CHECK ([anotado_por_perfil]='MEDICINA' OR [anotado_por_perfil]='ENFERMERIA' OR [anotado_por_perfil]='AUXILIAR' OR [anotado_por_perfil]='ADMINISTRACION' AND [numero]>(1) AND [nota] IS NULL)
 );
 GO
 CREATE NONCLUSTERED INDEX IX_asd_fecha ON dbo.asistencia_dia (centro_id, fecha) INCLUDE (residente_id, numero, estado_codigo);
@@ -39,13 +39,22 @@ BEGIN
     IF EXISTS (
         SELECT 1 FROM inserted i JOIN dbo.centros c ON c.id = i.centro_id
          WHERE c.codigo = N'PLATAFORMA'
-            OR NOT EXISTS (SELECT 1 FROM dbo.servicios_centro s WITH (FORCESEEK) WHERE s.centro_id = i.centro_id AND s.servicio_codigo = N'CENTRO_DE_DIA'))
+            OR (i.anotado_por_perfil <> N'ADMINISTRACION'
+                AND NOT EXISTS (SELECT 1 FROM dbo.servicios_centro s WITH (FORCESEEK) WHERE s.centro_id = i.centro_id AND s.servicio_codigo = N'CENTRO_DE_DIA')))
         THROW 51150, 'ASSISTANCE_CENTER_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i JOIN dbo.residentes r ON r.centro_id = i.centro_id AND r.id = i.residente_id
-         WHERE r.estado <> N'ACTIVE'
-            OR EXISTS (SELECT 1 FROM dbo.suspensiones_residente s WHERE s.residente_id = i.residente_id AND s.finalizada_en IS NULL))
+         WHERE i.anotado_por_perfil <> N'ADMINISTRACION'
+           AND (r.estado <> N'ACTIVE'
+                OR EXISTS (SELECT 1 FROM dbo.suspensiones_residente s WHERE s.residente_id = i.residente_id AND s.finalizada_en IS NULL)))
         THROW 51153, 'ASSISTANCE_RESIDENT_INVALID', 1;
+    -- Administración solo corrige donde nadie más puede: con la persona activa, sin suspender y en un centro con el servicio, la marca la corrigen Auxiliar, Enfermería o Medicina, como siempre.
+    IF EXISTS (
+        SELECT 1 FROM inserted i JOIN dbo.residentes r ON r.centro_id = i.centro_id AND r.id = i.residente_id
+         WHERE i.anotado_por_perfil = N'ADMINISTRACION' AND r.estado = N'ACTIVE'
+           AND NOT EXISTS (SELECT 1 FROM dbo.suspensiones_residente s WHERE s.residente_id = i.residente_id AND s.finalizada_en IS NULL)
+           AND EXISTS (SELECT 1 FROM dbo.servicios_centro s WITH (FORCESEEK) WHERE s.centro_id = i.centro_id AND s.servicio_codigo = N'CENTRO_DE_DIA'))
+        THROW 51232, 'ASSISTANCE_RECTIFICATION_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i
           JOIN dbo.zonas_vigentes_centros z ON z.centro_id = i.centro_id

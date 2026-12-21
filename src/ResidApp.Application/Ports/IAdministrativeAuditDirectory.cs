@@ -1,3 +1,4 @@
+using ResidApp.Domain.Attendance;
 using ResidApp.Domain.Platform;
 using ResidApp.Shared;
 
@@ -12,11 +13,12 @@ public sealed record AdministrativeAuditQuery(DateTime FromUtc, DateTime ToExclu
 /// ningún campo de texto libre ni contadores (AUD-02). ActorName es el nombre visible de la cuenta (o su identificador de acceso);
 /// AffectedName, la cuenta afectada si la hay; UnitName y ResidentName, cuando constan. PositionName es el nombre del cargo
 /// en los eventos del organigrama (un cargo no se borra, así que sigue resolviéndose). RequestReference y Service, solo en lo que Plataforma hace a petición del centro (ADR 0020, punto 3): la referencia
-/// que asignó ResidApp y el servicio afectado; ninguna cuenta ni texto libre.
+/// que asignó ResidApp y el servicio afectado; ninguna cuenta ni texto libre. Rectification, solo en las correcciones de asistencia del script 0141: por qué se corrigió, de una lista cerrada.
 /// </summary>
 public sealed record AuditEntry(
     DateTimeOffset OccurredAt, string ActorName, SystemProfile ActorProfile, string Action, string? AffectedName, string? UnitName,
-    string? ResidentName, string? PositionName = null, string? RequestReference = null, CenterServiceType? Service = null);
+    string? ResidentName, string? PositionName = null, string? RequestReference = null, CenterServiceType? Service = null,
+    RectificationReason? Rectification = null);
 
 /// <summary>Los eventos más recientes primero. Truncated dice que había más de MaxEntries y se han quitado los más antiguos.</summary>
 public sealed record AuditPage(IReadOnlyList<AuditEntry> Entries, bool Truncated)

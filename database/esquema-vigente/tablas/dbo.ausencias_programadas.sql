@@ -34,19 +34,22 @@ CREATE TRIGGER dbo.TR_aup_immutable ON dbo.ausencias_programadas INSTEAD OF UPDA
 GO
 
 -- Una ausencia nueva exige que la persona esté AHORA en una unidad de Centro de Día y no empieza antes de su etapa de día actual; anularla o acortarla, no (ADR 0020, punto 14: rectificar sigue
--- siendo posible tras el traslado). Como la pauta, la de una etapa anterior no vale en la actual (Orlando, 2026-12-05): no choca con una nueva. El resto, como en 0118.
+-- siendo posible tras el traslado). Como la pauta, la de una etapa anterior no vale en la actual (Orlando, 2026-12-05): no choca con una nueva. Desde el 0141, Administración puede anularla o
+-- acortarla también con la persona de baja o suspendida, o sin el servicio.
 CREATE   TRIGGER dbo.TR_aup_reglas ON dbo.ausencias_programadas AFTER INSERT AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
         SELECT 1 FROM inserted i JOIN dbo.centros c ON c.id = i.centro_id
          WHERE c.codigo = N'PLATAFORMA'
-            OR NOT EXISTS (SELECT 1 FROM dbo.servicios_centro s WITH (FORCESEEK) WHERE s.centro_id = i.centro_id AND s.servicio_codigo = N'CENTRO_DE_DIA'))
+            OR (NOT (i.registrado_por_perfil = N'ADMINISTRACION' AND i.tipo_codigo IN (N'ANULADA', N'ACORTADA'))
+                AND NOT EXISTS (SELECT 1 FROM dbo.servicios_centro s WITH (FORCESEEK) WHERE s.centro_id = i.centro_id AND s.servicio_codigo = N'CENTRO_DE_DIA')))
         THROW 51150, 'ASSISTANCE_CENTER_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i JOIN dbo.residentes r ON r.centro_id = i.centro_id AND r.id = i.residente_id
-         WHERE r.estado <> N'ACTIVE'
-            OR EXISTS (SELECT 1 FROM dbo.suspensiones_residente s WHERE s.residente_id = i.residente_id AND s.finalizada_en IS NULL))
+         WHERE NOT (i.registrado_por_perfil = N'ADMINISTRACION' AND i.tipo_codigo IN (N'ANULADA', N'ACORTADA'))
+           AND (r.estado <> N'ACTIVE'
+                OR EXISTS (SELECT 1 FROM dbo.suspensiones_residente s WHERE s.residente_id = i.residente_id AND s.finalizada_en IS NULL)))
         THROW 51153, 'ASSISTANCE_RESIDENT_INVALID', 1;
     IF EXISTS (
         SELECT 1 FROM inserted i

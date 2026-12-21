@@ -149,6 +149,10 @@ public static class ApplicationResultRunner
         ["ATTENDANCE_ABSENCE_OVERLAP"] = (ApplicationFailureCode.Conflict, "Esa persona ya tiene una ausencia programada que coincide con esas fechas."),
         ["ATTENDANCE_ABSENCE_BEFORE_STAGE"] = (ApplicationFailureCode.InvalidInput,
             "La ausencia no puede empezar antes del día en que la persona entró en su unidad de Centro de Día."),
+        ["ATTENDANCE_RECTIFICATION_NOT_ALLOWED"] = (ApplicationFailureCode.Conflict,
+            "No se ha guardado: la situación de la persona ha cambiado y esto se corrige ahora en «Asistencia», como lo de las demás personas."),
+        ["ATTENDANCE_RECTIFICATION_INCOMPLETE"] = (ApplicationFailureCode.InvalidInput, "No se ha guardado: elige cómo debe quedar y por qué se corrige."),
+        ["ATTENDANCE_RECTIFICATION_NOTHING"] = (ApplicationFailureCode.InvalidInput, "No se ha guardado: ese día no tiene nada anotado, y aquí solo se corrige lo que ya está."),
         ["ATTENDANCE_NOT_IN_DAY_UNIT"] = (ApplicationFailureCode.InvalidInput,
             "La asistencia solo se anota de quien está en una unidad de Centro de Día: esa persona no lo estaba ese día o, para una pauta o una ausencia nueva, no lo está ahora."),
     };
