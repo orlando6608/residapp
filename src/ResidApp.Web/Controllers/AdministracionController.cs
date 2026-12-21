@@ -34,7 +34,7 @@ public sealed partial class AdministracionController(
     AdministracionCentroApplicationService centro, ResidentPhotoApplicationService photos,
     AdministracionOrganigramaApplicationService organigrama, Microsoft.Extensions.Options.IOptions<PrivacidadOptions> privacidad,
     ExternalAppointmentsApplicationService externalAppointments, ExternalAppointmentFamilySettingsApplicationService externalFamily,
-    AttendanceApplicationService attendance, ReturnHomeApplicationService returnHome) : Controller
+    AttendanceApplicationService attendance, ReturnHomeApplicationService returnHome, AttendanceRectificationApplicationService rectification) : Controller
 {
     /// <summary>Quien no tiene activo el perfil de Administración no ve estas pantallas: se le lleva a su inicio, en vez de enseñarle una pantalla
     /// vacía con un aviso. Solo orienta (la cookie del ámbito no está firmada): cada caso de uso vuelve a autorizar. Los envíos (POST) pasan,
@@ -196,7 +196,7 @@ public sealed partial class AdministracionController(
 
         var suspension = await statuses.FindSuspensionAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), ct);
         var photo = await photos.ReadEditorAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), ct);
-        return View(new AdministrativeResidentViewModel(result.Value!, CenterTime.Today, suspension.Value, photo.Value, SuspensionUnread: !suspension.Ok));
+        return View(new AdministrativeResidentViewModel(result.Value!, CenterTime.Today, suspension.Value, photo.Value, SuspensionUnread: !suspension.Ok, OffersRectification: await OffersRectificationAsync(activeScope, ct)));
     }
 
     public async Task<IActionResult> CorregirIdentidad(Guid residenteId, CancellationToken ct)

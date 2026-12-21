@@ -1,5 +1,6 @@
 using Dapper;
 using ResidApp.Application.Ports;
+using ResidApp.Domain.Attendance;
 using ResidApp.Domain.Audit;
 using ResidApp.Domain.Modules;
 using ResidApp.Domain.Platform;
@@ -36,7 +37,8 @@ public sealed class SqlAdministrativeAuditDirectory(SqlConnectionFactory connect
                    cargo.nombre AS PositionName,
                    module.modulo_codigo AS ModuleCode,
                    COALESCE(service_line.referencia_solicitud, created_line.referencia_solicitud) AS RequestReference,
-                   COALESCE(service_line.servicio_codigo, unit_line.tipo_codigo, created_line.tipo_codigo) AS ServiceCode
+                   COALESCE(service_line.servicio_codigo, unit_line.tipo_codigo, created_line.tipo_codigo) AS ServiceCode,
+                   CASE WHEN ev.tipo_recurso IN ('ATTENDANCE', 'DELIVERY_RESTRICTION') THEN ev.proposito_codigo END AS RectificationCode
               FROM dbo.eventos_auditoria ev
               JOIN dbo.cuentas actor ON actor.id = ev.cuenta_id
               LEFT JOIN dbo.ambitos_perfil profile_scope ON ev.tipo_recurso = 'PROFILE_SCOPE' AND profile_scope.id = ev.recurso_id
@@ -76,11 +78,12 @@ public sealed class SqlAdministrativeAuditDirectory(SqlConnectionFactory connect
                 new DateTimeOffset(DateTime.SpecifyKind(row.OccurredAt, DateTimeKind.Utc)), row.ActorName,
                 EnumCode.ParseCode<SystemProfile>(row.ActorProfileCode), row.Action, row.AffectedName ?? CenterModules.Find(row.ModuleCode)?.Name, row.UnitName,
                 row.ResidentName, row.PositionName, row.RequestReference,
-                row.ServiceCode is null ? null : EnumCode.ParseCode<CenterServiceType>(row.ServiceCode))).ToList(),
+                row.ServiceCode is null ? null : EnumCode.ParseCode<CenterServiceType>(row.ServiceCode),
+                row.RectificationCode is null ? null : EnumCode.ParseCode<RectificationReason>(row.RectificationCode))).ToList(),
             truncated);
     }
 
     private sealed record AuditRow(
         DateTime OccurredAt, string ActorName, string ActorProfileCode, string Action, string? AffectedName, string? UnitName,
-        string? ResidentName, string? PositionName, string? ModuleCode, string? RequestReference, string? ServiceCode);
+        string? ResidentName, string? PositionName, string? ModuleCode, string? RequestReference, string? ServiceCode, string? RectificationCode);
 }

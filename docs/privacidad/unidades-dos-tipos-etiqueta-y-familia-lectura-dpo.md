@@ -60,7 +60,7 @@ Condiciones:
 
 1. La frase «en el peor caso se abre una consulta vacía» **no es exacta**: la lista de un día parte de quién estuvo en una unidad de día, no de lo anotado (`SqlAttendanceRepository.cs:169-193`). En una fecha pasada puede listar personas «Sin anotar» sin que se anotara nunca nada. No es un acceso nuevo; corregir la frase del ADR.
 2. Ajustar el texto de Plataforma «mientras haya algo anotado» (`_ServiciosYUnidadesCentro.cshtml:50`).
-3. En solo consulta no se puede rectificar (art. 16): la vía manual de la decisión 10 debe cubrir expresamente el centro que dio de baja el servicio. **Esa vía sigue sin escribir** (antes de datos reales).
+3. En solo consulta no se puede rectificar (art. 16): la vía manual de la decisión 10 debe cubrir expresamente el centro que dio de baja el servicio. **Resuelto el 2026-12-21:** corrige la Administración del centro en «Corregir asistencia» (`correccion-asistencia-baja-suspension-lectura-dpo.md`).
 
 ## 4. Hora de partida 17:30
 

@@ -67,6 +67,10 @@ else if (Model.Suspension is { } suspension)
         </dl>
         <a asp-action="CorregirIdentidad" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Corregir identidad</a>
         <a asp-action="Trasladar" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Trasladar</a>
+        @if (Model.OffersRectification)
+        {
+            <a asp-action="CorregirAsistencia" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Corregir asistencia</a>
+        }
         @if (Model.Suspension is null && !Model.SuspensionUnread)
         {
             <a asp-action="Suspender" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">Suspender (ingreso hospitalario)</a>

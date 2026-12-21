@@ -1,0 +1,6 @@
+@model string
+@* Quién hizo la petición del centro (Orlando, 2026-12-21): obligatoria al añadir un servicio, darlo de baja y crear una unidad. El modelo es un sufijo para que los ids no se repitan en la página. *@
+<div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" name="ConfirmoSolicitante" id="solicitante-@Model" value="true" required />
+    <label class="form-check-label" for="solicitante-@Model">Confirmo que la petición viene de la dirección o de la Administración principal del centro.</label>
+</div>

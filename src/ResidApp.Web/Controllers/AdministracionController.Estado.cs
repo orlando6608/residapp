@@ -27,7 +27,7 @@ public sealed partial class AdministracionController
             ModelState.AddModelError(string.Empty, ReadFailure(result.Error!, "No se han podido cargar los residentes dados de baja. Vuelve a intentarlo."));
         }
 
-        return View(new DischargedResidentsViewModel(result.Value ?? [], CenterTime.Today));
+        return View(new DischargedResidentsViewModel(result.Value ?? [], CenterTime.Today, await OffersRectificationAsync(activeScope, ct)));
     }
 
     public async Task<IActionResult> DarDeBaja(Guid residenteId, CancellationToken ct)

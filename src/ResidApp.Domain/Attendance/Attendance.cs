@@ -28,6 +28,13 @@ public enum AbsenceReason
     [Code("OTRO")] [Display(Name = "Otro motivo")] Otro,
 }
 
+/// <summary>Por qué Administración corrige lo ya anotado de quien está de baja, suspendido o sin el servicio (script 0141; Orlando, 2026-12-21). Va en la auditoría, sin texto libre.</summary>
+public enum RectificationReason
+{
+    [Code("PETICION_PERSONA")] [Display(Name = "Lo pide la persona o su representante")] PeticionDeLaPersona,
+    [Code("ERROR_CENTRO")] [Display(Name = "El centro ha detectado un error")] ErrorDelCentro,
+}
+
 /// <summary>Lo que se sabe de una persona un día concreto. «Sin anotar» no es «no vino»: es que nadie lo ha anotado.</summary>
 public enum AttendanceDayStatus
 {
@@ -57,6 +64,9 @@ public static class AttendanceRules
     public const string PatternDateInvalidCode = "ATTENDANCE_PATTERN_DATE_INVALID";
     public const string PatternReplacesScheduledCode = "ATTENDANCE_PATTERN_REPLACES_SCHEDULED";
     public const string NotInDayUnitCode = "ATTENDANCE_NOT_IN_DAY_UNIT";
+    public const string RectificationNotAllowedCode = "ATTENDANCE_RECTIFICATION_NOT_ALLOWED";
+    public const string RectificationIncompleteCode = "ATTENDANCE_RECTIFICATION_INCOMPLETE";
+    public const string RectificationNothingCode = "ATTENDANCE_RECTIFICATION_NOTHING";
 
     /// <summary>Tope de la nota de «otro motivo»: propuesto, sin validar por CJ (ADR 0019). Igual que en la base de datos.</summary>
     public const int MaxNoteLength = 80;
@@ -70,7 +80,7 @@ public static class AttendanceRules
     /// <summary>Días seguidos sin venir desde los que una persona sale en la lista de seguimiento: propuesto, sin validar por CJ (ADR 0019).</summary>
     public const int FollowUpDays = 3;
 
-    /// <summary>Quién anota y corrige la asistencia. Administración no (decisión de Orlando, 2026-11-24).</summary>
+    /// <summary>Quién anota y corrige la asistencia. Administración no (decisión de Orlando, 2026-11-24), salvo donde no puede nadie más (<see cref="RectificationReason"/>).</summary>
     public static bool CanRecord(SystemProfile profile) => profile is SystemProfile.Auxiliar or SystemProfile.Enfermeria or SystemProfile.Medicina;
 
     /// <summary>Quién lee la asistencia: quien anota y Administración (para su lista de seguimiento). Dirección no.</summary>

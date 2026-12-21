@@ -1,0 +1,14 @@
+@using ResidApp.Domain.Attendance
+@using ResidApp.Web.Models
+@model string
+@* Por qué se corrige (script 0141): obligatorio, sin texto libre; va en la auditoría. El modelo es un sufijo para que los ids no se repitan en la página. *@
+<fieldset class="mb-3">
+    <legend class="form-label fs-6">¿Por qué se corrige?</legend>
+    @foreach (var reason in Enum.GetValues<RectificationReason>())
+    {
+        <div class="form-check">
+            <input class="form-check-input" type="radio" id="motivo-@reason-@Model" name="motivo" value="@reason" required />
+            <label class="form-check-label" for="motivo-@reason-@Model">@EnumDisplay.Label(reason)</label>
+        </div>
+    }
+</fieldset>

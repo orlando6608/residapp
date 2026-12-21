@@ -66,6 +66,11 @@ public static class AdministrativeAudit
         ("DELIVERY_RESTRICTION_ADD", AuditCategory.ResidentesYFamilias),
         ("DELIVERY_RESTRICTION_REMOVE", AuditCategory.ResidentesYFamilias),
         ("DELIVERY_RESTRICTION_ERASE", AuditCategory.ResidentesYFamilias),
+        ("ATTENDANCE_RECTIFY_OPEN", AuditCategory.ResidentesYFamilias), // Script 0141 (Orlando, 2026-12-21): quién abre y corrige lo de quien está de baja, suspendido o sin el servicio, y por qué
+        ("ATTENDANCE_RECTIFY", AuditCategory.ResidentesYFamilias),
+        ("ABSENCE_RECTIFY_ANNUL", AuditCategory.ResidentesYFamilias),
+        ("ABSENCE_RECTIFY_SHORTEN", AuditCategory.ResidentesYFamilias),
+        ("DELIVERY_RESTRICTION_RECTIFY", AuditCategory.ResidentesYFamilias),
         ("UNIT_CREATE", AuditCategory.Estructura),
         ("UNIT_RENAME", AuditCategory.Estructura),
         ("UNIT_ACTIVATE", AuditCategory.Estructura),

@@ -26,11 +26,11 @@ El resto lo fija el ADR 0020, cuyas decisiones son de Orlando salvo las que el p
 Criterios de aceptación:
 - Solo Plataforma lo hace; la Administración y la Dirección del centro no tienen ningún botón para ello.
 - Los servicios son una lista cerrada (hoy Residencia y Centro de Día). Un centro nace con uno y el segundo se añade después.
-- Cada alta o baja exige la petición del centro (cuándo se recibió, no en el futuro ni de hace más de un año, y por qué canal) y una casilla que la confirma. La referencia la asigna ResidApp al guardar.
+- Cada alta o baja exige la petición del centro (cuándo se recibió, no en el futuro ni de hace más de un año, y por qué canal) y dos casillas: que el centro lo ha pedido y que la petición viene de su dirección o de su Administración principal. La referencia la asigna ResidApp al guardar.
 - Antes de añadir el segundo, la pantalla avisa de que desde entonces solo Plataforma crea las unidades, y recuerda que el centro tiene que revisar su evaluación de impacto (EIPD), su registro de actividades, la información que da y su contrato.
 - Al añadir un servicio se crea su horario de comunicados inicial, sin pisar el que tuviera de antes. Si es el Centro de Día, su asistencia empieza apagada.
 - No se puede dar de baja el único servicio ni uno con una unidad activa: la pantalla dice cuál de las dos cosas lo impide.
-- La baja no borra nada de lo anotado y conserva el horario de ese servicio por si vuelve.
+- La baja no borra nada de lo anotado y conserva el horario de ese servicio por si vuelve. Antes de guardarla, la pantalla recuerda lo que tiene que revisar el centro y, si es el Centro de Día, que lo anotado se conserva y que su Administración puede corregirlo.
 - La constancia solo se añade: no se edita ni se borra. No lleva texto libre ni datos de personas.
 - Un centro con un solo servicio y sin personas se corrige entero si se eligió mal al darlo de alta (ADR 0017). Con dos servicios, se corrige unidad a unidad.
 
@@ -41,7 +41,7 @@ Códigos de origen: ADR 0020 (puntos 3, 18 y 24), ADR 0017, ADR 0006.
 **Como** Plataforma, **quiero** crear cada unidad con su servicio, a petición del centro, y poder corregir un error de alta, **para** que cada unidad sea de lo que el centro ha pedido.
 
 Criterios de aceptación:
-- Con dos servicios, solo Plataforma crea unidades: elige nombre y servicio (el código sale del nombre) y registra la petición del centro. Con uno solo, Plataforma no las crea.
+- Con dos servicios, solo Plataforma crea unidades: elige nombre y servicio (el código sale del nombre) y registra la petición del centro, con las mismas dos casillas. Con uno solo, Plataforma no las crea.
 - Enviar dos veces el mismo formulario no crea dos unidades.
 - La unidad nueva no se concede a nadie. Si el centro no tiene Administración principal, la pantalla lo avisa antes de crearla.
 - El tipo de una unidad **no cambia nunca si ha tenido alguna persona**, aunque hoy esté vacía: para reconvertir una planta se crea otra unidad, se traslada a cada persona y se desactiva la antigua.
@@ -104,7 +104,7 @@ Criterios de aceptación:
 - No se puede anotar un día en que la persona no estaba en una unidad de día, ni anterior a su ficha: la pantalla dice por qué.
 - La pauta y la ausencia nuevas exigen que la persona esté ahora en una unidad de día; la ausencia no puede empezar antes de que entrara.
 - Lo anotado un día se puede rectificar también después del traslado, con las reglas del ADR 0019.
-- La pauta y las ausencias, también las terminadas, solo se muestran de quien está ahora en una unidad de día. Las de quien ya no lo está se conservan, y su acceso o rectificación va por una vía manual escrita, **que está sin escribir** (antes de datos reales).
+- La pauta y las ausencias, también las terminadas, solo se muestran de quien está ahora en una unidad de día. Las de quien ya no lo está se conservan: las ausencias las corrige Administración en «Corregir asistencia» (`centro-de-dia-asistencia.md`, historia 10); ver todo lo guardado va por una vía manual, ya escrita y **sin validar** (antes de datos reales).
 - **Al volver al Centro de Día, los días se acuerdan de nuevo:** la pauta y las ausencias de antes no cuentan y sale «Sin pauta». **[CJ 1.3]** Se puede guardar con los mismos días que antes.
 - **La cuenta de días seguidos sin venir empieza de cero al volver.** **[CJ 2.3]** La corta cualquier día completo fuera de una unidad de día (también una baja con reactivación posterior), no un traslado entre dos unidades de día.
 - Si sirviera ver en la residencia cómo asistía la persona antes. **[Pendiente CJ: sin preguntar todavía]**
@@ -119,7 +119,7 @@ Criterios de aceptación:
 - Si la asistencia llegó a encenderse alguna vez, los Inicios muestran «Asistencia (solo consulta)», aunque no se llegara a anotar nada (Orlando, 2026-12-09).
 - En solo consulta no se anota, no se cambian pautas ni ausencias y no se entra en Ajustes, tampoco por una dirección directa.
 - Si no se puede saber si hay algo que consultar, se dice; no se abre ni se oculta como si no hubiera nada.
-- Rectificar lo anotado en un centro que dio de baja el servicio va por la vía manual escrita, que sigue sin escribir (antes de datos reales).
+- Lo anotado lo corrige Administración en «Corregir asistencia», desde la persona (`centro-de-dia-asistencia.md`, historia 10); la pantalla de solo consulta lo dice.
 
 Códigos de origen: ADR 0020 («Decidido antes del script `0127`», 8), ADR 0019 (punto 8).
 

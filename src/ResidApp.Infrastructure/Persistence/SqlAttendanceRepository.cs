@@ -546,7 +546,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
 
     // ---- Comprobaciones y ayudantes ----
 
-    private static DynamicParameters Params(AttendanceActor actor, object? extra = null)
+    internal static DynamicParameters Params(AttendanceActor actor, object? extra = null)
     {
         var parameters = new DynamicParameters(extra ?? new { });
         parameters.Add("AccountId", actor.AccountId.Value);
@@ -556,7 +556,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
         return parameters;
     }
 
-    private static async Task RequireScopeAsync(SqlConnection connection, SqlTransaction? transaction, AttendanceActor actor, CancellationToken ct)
+    internal static async Task RequireScopeAsync(SqlConnection connection, SqlTransaction? transaction, AttendanceActor actor, CancellationToken ct)
     {
         if (await connection.QuerySingleOrDefaultAsync<int?>(new CommandDefinition(ActorScopeSql, Params(actor), transaction, cancellationToken: ct)) is null)
         {
@@ -633,7 +633,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
             """, Params(actor, new { ResidentId = residentId.Value }), transaction, cancellationToken: ct))).ToList();
 
     /// <summary>Inserta una fila. Una versión repetida (índice único) o una secuencia que la base rechaza es un conflicto de versión; las demás reglas de la base se traducen a su código de aplicación.</summary>
-    private static async Task InsertAsync(SqlConnection connection, SqlTransaction transaction, string sql, DynamicParameters parameters, CancellationToken ct)
+    internal static async Task InsertAsync(SqlConnection connection, SqlTransaction transaction, string sql, DynamicParameters parameters, CancellationToken ct)
     {
         try
         {
@@ -643,7 +643,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
         {
             throw new DomainValidationException(AttendanceRules.ConflictCode);
         }
-        catch (SqlException error) when (error.Number is (>= 51150 and <= 51158) or 51215)
+        catch (SqlException error) when (error.Number is (>= 51150 and <= 51158) or 51215 or 51232)
         {
             throw new DomainValidationException(error.Number switch
             {
@@ -655,6 +655,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
                 51157 => AttendanceRules.PatternDateInvalidCode,
                 51158 => AttendanceRules.NotInDayUnitCode,
                 51215 => AttendanceRules.AbsenceBeforeStageCode,
+                51232 => AttendanceRules.RectificationNotAllowedCode,
                 _ => AttendanceRules.AbsenceInvalidCode,
             });
         }
