@@ -28,8 +28,13 @@ public sealed record PatternVersionEntry(int Number, DateOnly From, int DaysMask
 /// <summary>La pauta de una persona. <paramref name="Number"/> es el de la última versión (el que ve quien cambia); <paramref name="DaysMask"/> es la que se espera hoy (lunes = 1 … domingo = 64; 0 si nunca se fijó). <paramref name="Versions"/>: las versiones, la más reciente primero (el Auxiliar solo ve la que está en vigor y las futuras).</summary>
 public sealed record AttendancePatternState(ResidentId ResidentId, string ResidentName, int Number, int DaysMask, IReadOnlyList<PatternVersionEntry> Versions);
 
-/// <summary>Una ausencia programada no anulada. El motivo es nulo para quien no puede leerlo.</summary>
-public sealed record ScheduledAbsence(Guid Id, ResidentId ResidentId, string ResidentName, DateOnly From, DateOnly To, AbsenceReason? Reason);
+/// <summary>El día, en el centro, y el perfil con que se registró o se acortó una ausencia. Sin nombre de cuenta, como en la pauta.</summary>
+public sealed record AbsenceEntry(DateOnly On, SystemProfile By);
+
+/// <summary>Una ausencia programada no anulada. El motivo es nulo para quien no puede leerlo. <paramref name="Registered"/> y <paramref name="Shortened"/> (el último acortamiento, si lo hay) son nulos para quien no
+/// gestiona las ausencias.</summary>
+public sealed record ScheduledAbsence(
+    Guid Id, ResidentId ResidentId, string ResidentName, DateOnly From, DateOnly To, AbsenceReason? Reason, AbsenceEntry? Registered, AbsenceEntry? Shortened);
 
 /// <summary>Una persona con faltas seguidas. <paramref name="Days"/> son los días esperados seguidos anotados como «no vino» hasta ayer; <paramref name="Capped"/> si hay más de los que se miran. Sin nota ni motivo de ausencia.</summary>
 public sealed record FollowUpAbsence(ResidentId ResidentId, string ResidentName, string? UnitName, int Days, bool Capped, DateOnly? LastCame, IReadOnlyList<AttendanceCause> Causes);

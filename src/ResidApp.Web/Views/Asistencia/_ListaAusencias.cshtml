@@ -15,6 +15,15 @@
                     {
                         <span class="d-block small text-body-secondary">Motivo: @EnumDisplay.Label(reason)</span>
                     }
+                    @* Solo llegan a quien gestiona las ausencias (ADR 0019; Orlando, 2026-12-21): el perfil, nunca el nombre de la cuenta. *@
+                    @if (absence.Registered is { } registered)
+                    {
+                        <span class="d-block small text-body-secondary">Registrada el @AsistenciaDisplay.Date(registered.On) por @SystemProfileDisplay.Label(registered.By).</span>
+                    }
+                    @if (absence.Shortened is { } shortened)
+                    {
+                        <span class="d-block small text-body-secondary">Acortada el @AsistenciaDisplay.Date(shortened.On) por @SystemProfileDisplay.Label(shortened.By).</span>
+                    }
                 </div>
                 @if (Model.CanManage)
                 {

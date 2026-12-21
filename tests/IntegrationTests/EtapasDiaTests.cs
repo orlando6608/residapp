@@ -448,6 +448,69 @@ public class EtapasDiaTests
     }
 
     [Fact]
+    public async Task Entre_dos_unidades_de_dia_cada_una_ve_los_dias_que_la_persona_estuvo_en_ella_y_la_pauta_y_las_ausencias_van_con_la_persona()
+    {
+        // ADR 0019 (cambio de unidad dentro del Centro de Día) y ADR 0020, puntos 15 y 16: el traslado entre dos unidades de día no corta la etapa.
+        var center = await CreateCenterAsync("Europe/Madrid");
+        var (oldUnit, newUnit) = (center.Day.UnitId, center.SecondDayUnit);
+        using var centerZone = CenterTime.Use(center.Zone);
+        var today = LocalToday(center);
+        var id = ResidentId.From(await PersonAsync(center, oldUnit, new Stay(oldUnit, At(center, 20, 12))));
+        var (admin, nurses) = await StaffAsync(center, oldUnit, newUnit);
+        var (oldNurse, newNurse) = (nurses[0], nurses[1]);
+        await GrantUnitAsync(center, admin, newUnit);
+
+        // Lo anota Enfermería de la primera unidad: un día con nota, la pauta y una ausencia ya terminada.
+        var marked = await Attendance(oldNurse).RecordAsync(new RecordAttendanceCommand(
+            oldNurse.ProfileScopeId, oldNurse.CenterId, id, today.AddDays(-7), AttendanceState.NoAsistio, AttendanceCause.Otro, "Cambio de domicilio"));
+        Assert.True(marked.Ok, marked.Error?.Message);
+        var pattern = await Attendance(oldNurse).SetPatternAsync(new SetAttendancePatternCommand(oldNurse.ProfileScopeId, oldNurse.CenterId, id, 0, AttendanceRules.Mask(DayOfWeek.Monday)));
+        Assert.True(pattern.Ok, pattern.Error?.Message);
+        var absence = await Attendance(oldNurse).RegisterAbsenceAsync(new RegisterAbsenceCommand(
+            oldNurse.ProfileScopeId, oldNurse.CenterId, id, today.AddDays(-12), today.AddDays(-10), AbsenceReason.Vacaciones));
+        Assert.True(absence.Ok, absence.Error?.Message);
+        var next = await Attendance(oldNurse).RegisterAbsenceAsync(new RegisterAbsenceCommand(
+            oldNurse.ProfileScopeId, oldNurse.CenterId, id, today.AddDays(3), today.AddDays(5), AbsenceReason.Otro));
+        Assert.True(next.Ok, next.Error?.Message);
+        await TransferAsync(admin, id, oldUnit, newUnit);
+
+        // Otra persona, trasladada hace 5 días, para mirar los días de después.
+        var earlier = ResidentId.From(await PersonAsync(center, newUnit, new Stay(oldUnit, At(center, 20, 12), At(center, 5, 12)), new Stay(newUnit, At(center, 5, 12))));
+
+        async Task<AttendanceDayEntry?> OnDayAsync(SeededProfile actor, ResidentId resident, int daysAgo)
+        {
+            var list = await Attendance(actor).ListDayAsync(actor.ProfileScopeId, actor.CenterId, today.AddDays(-daysAgo));
+            Assert.True(list.Ok, list.Error?.Message);
+            return list.Value!.SingleOrDefault(entry => entry.ResidentId == resident);
+        }
+
+        async Task<ScheduledAbsence?> EndedAsync(SeededProfile actor)
+        {
+            var list = await Attendance(actor).ListEndedAbsencesAsync(actor.ProfileScopeId, actor.CenterId, null);
+            Assert.True(list.Ok, list.Error?.Message);
+            return list.Value!.SingleOrDefault(a => a.Id == absence.Value);
+        }
+
+        // Cada día, quien tenía a la persona: la nota de antes del traslado no pasa a la unidad nueva. El día del traslado cuenta para las dos.
+        Assert.Equal("Cambio de domicilio", (await OnDayAsync(oldNurse, id, 7))!.Mark!.Note);
+        Assert.Null(await OnDayAsync(newNurse, id, 7));
+        Assert.NotNull(await OnDayAsync(oldNurse, id, 0));
+        Assert.NotNull(await OnDayAsync(newNurse, id, 0));
+        Assert.NotNull(await OnDayAsync(oldNurse, earlier, 5));
+        Assert.NotNull(await OnDayAsync(newNurse, earlier, 5));
+        Assert.Null(await OnDayAsync(oldNurse, earlier, 3));
+        Assert.NotNull(await OnDayAsync(newNurse, earlier, 3));
+
+        // La pauta y las ausencias, también las terminadas, van con la persona: las ve su unidad de ahora y dejan de verlas en la anterior.
+        Assert.True((await Attendance(newNurse).ReadPatternAsync(newNurse.ProfileScopeId, newNurse.CenterId, id)).Ok);
+        Assert.Equal(ApplicationFailureCode.AccessDenied, (await Attendance(oldNurse).ReadPatternAsync(oldNurse.ProfileScopeId, oldNurse.CenterId, id)).Error!.Code);
+        Assert.Equal(AbsenceReason.Vacaciones, (await EndedAsync(newNurse))!.Reason);
+        Assert.Null(await EndedAsync(oldNurse));
+        Assert.Equal(next.Value, Assert.Single((await Attendance(newNurse).ListAbsencesAsync(newNurse.ProfileScopeId, newNurse.CenterId, id)).Value!).Id);
+        Assert.Empty((await Attendance(oldNurse).ListAbsencesAsync(oldNurse.ProfileScopeId, oldNurse.CenterId, id)).Value!);
+    }
+
+    [Fact]
     public async Task Con_el_traslado_real_ir_a_la_residencia_deja_de_contar_la_asistencia_y_volver_el_mismo_dia_conserva_la_pauta_el_basal_y_la_familia()
     {
         // ADR 0020, puntos 4, 16 y 17. Sin un día completo fuera, la etapa de día no se corta: es también como se deshace un traslado equivocado.

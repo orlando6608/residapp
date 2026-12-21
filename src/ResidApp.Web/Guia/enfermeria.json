@@ -1057,7 +1057,7 @@
         { "texto": "En el Inicio, abre la tarjeta **Asistencia** (solo sale en un Centro de Día)." },
         { "texto": "Para cada persona que vino, pulsa **Vino**.", "botones": ["Vino"] },
         { "texto": "Para cada persona que no vino, elige **Por qué no vino** (avisó la familia, no avisó u otro motivo) y pulsa **No vino**.", "botones": ["No vino"], "campos": ["Por qué no vino"] },
-        { "texto": "Si eliges «Otro motivo», puedes escribir una **Nota** de una línea y 80 caracteres como máximo: solo el motivo, nunca enfermedades, diagnósticos, ingresos ni nombres de otras personas.", "campos": ["Nota (solo con «Otro motivo»)"] },
+        { "texto": "Si eliges «Otro motivo», puedes escribir una **Nota** de una línea y 80 caracteres como máximo: solo el motivo, nunca enfermedades, diagnósticos, ingresos, nombres de otras personas ni lo que haya contado la familia sobre la salud.", "campos": ["Nota (solo con «Otro motivo»)"] },
         { "texto": "Para otro día, usa **Día anterior** o elige la fecha y pulsa **Ver**.", "botones": ["Día anterior", "Ver"] }
       ],
       "despues": [
@@ -1100,7 +1100,7 @@
         { "texto": "Si la ausencia ya ha terminado, en **Ausencias programadas** abre **Terminadas** para **Acortar** o **Anular**. Los días que no tengan nada anotado pasan a «sin anotar», y una ausencia anulada no se recupera: hay que registrarla otra vez, con su motivo.", "botones": ["Terminadas", "Acortar", "Anular"] }
       ],
       "despues": [
-        { "para": "Tú", "texto": "Verás «Pauta guardada.» o «Ausencia registrada. Esos días no saldrán como «sin anotar».». Tú sí ves el motivo de cada ausencia, también en **Terminadas**; Medicina ve el de las vigentes y próximas, pero no tiene ese apartado." },
+        { "para": "Tú", "texto": "Verás «Pauta guardada.» o «Ausencia registrada. Esos días no saldrán como «sin anotar».». Tú sí ves el motivo de cada ausencia, también en **Terminadas**; Medicina ve el de las vigentes y próximas, pero no tiene ese apartado. Bajo cada ausencia verás «Registrada el [fecha] por [perfil].» y, si se acortó, «Acortada el [fecha] por [perfil].»: el perfil, nunca el nombre. Medicina no lo ve." },
         { "para": "Auxiliar", "texto": "Esos días ve «Ausencia programada» y las fechas, sin el motivo. Los días que no tocan según la pauta salen marcados, y aun así puede anotarlos." }
       ],
       "dudas": [

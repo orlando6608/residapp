@@ -441,9 +441,14 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
         var rows = await connection.QueryAsync<AbsenceRow>(new CommandDefinition($"""
             SELECT absence.id AS Id, absence.residente_id AS ResidentId, resident.nombre_visible AS ResidentName, absence.desde AS FromDate,
                    (SELECT MIN(x.hasta) FROM dbo.ausencias_programadas x WHERE x.ausencia_id = absence.id AND x.tipo_codigo IN (N'REGISTRADA', N'ACORTADA')) AS ToDate,
-                   CASE WHEN @ReadReason = 1 THEN absence.motivo_codigo END AS Reason
+                   CASE WHEN @ReadReason = 1 THEN absence.motivo_codigo END AS Reason,
+                   CASE WHEN @ReadEntries = 1 THEN absence.registrado_en END AS RegisteredAt,
+                   CASE WHEN @ReadEntries = 1 THEN absence.registrado_por_perfil END AS RegisteredBy,
+                   shortened.registrado_en AS ShortenedAt, shortened.registrado_por_perfil AS ShortenedBy
               FROM dbo.ausencias_programadas absence
               JOIN dbo.residentes resident ON resident.id = absence.residente_id AND resident.centro_id = absence.centro_id
+              OUTER APPLY (SELECT TOP (1) s.registrado_en, s.registrado_por_perfil FROM dbo.ausencias_programadas s
+                            WHERE @ReadEntries = 1 AND s.ausencia_id = absence.id AND s.tipo_codigo = N'ACORTADA' ORDER BY s.hasta) shortened
               {ZoneJoinSql}
               CROSS APPLY ({StageStartSql.Replace("{R}", "resident.id")}) stage
              WHERE absence.centro_id = @CenterId AND absence.tipo_codigo = N'REGISTRADA' AND resident.estado = 'ACTIVE'
@@ -458,10 +463,15 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
             """, Params(actor, new
         {
             ResidentId = residentId?.Value, Today = todayAtCenter.ToDateTime(TimeOnly.MinValue), ReadReason = AttendanceRules.CanReadAbsenceReason(actor.Profile),
+            ReadEntries = AttendanceRules.CanManageAbsences(actor.Profile),
         }), cancellationToken: ct));
         return rows.Select(row => new ScheduledAbsence(
             row.Id, ResidentId.From(row.ResidentId), row.ResidentName, DateOnly.FromDateTime(row.FromDate), DateOnly.FromDateTime(row.ToDate),
-            row.Reason is null ? null : EnumCode.ParseCode<AbsenceReason>(row.Reason))).ToList();
+            row.Reason is null ? null : EnumCode.ParseCode<AbsenceReason>(row.Reason),
+            Entry(row.RegisteredAt, row.RegisteredBy), Entry(row.ShortenedAt, row.ShortenedBy))).ToList();
+
+        static AbsenceEntry? Entry(DateTime? at, string? by) =>
+            at is { } moment && by is not null ? new AbsenceEntry(DateOnly.FromDateTime(CenterTime.Local(moment)), EnumCode.ParseCode<SystemProfile>(by)) : null;
     }
 
     public async Task<Guid> RegisterAbsenceAsync(AttendanceActor actor, ResidentId residentId, DateOnly from, DateOnly to, AbsenceReason reason, CancellationToken ct = default)
@@ -679,5 +689,6 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
     private sealed record DayRow(
         Guid ResidentId, string ResidentName, Guid? UnitId, string? UnitName, byte? PatternMask, int? MarkNumber, string? MarkState, string? MarkCause, string? MarkNote, bool ScheduledAbsence, DateTime CreatedAt);
 
-    private sealed record AbsenceRow(Guid Id, Guid ResidentId, string ResidentName, DateTime FromDate, DateTime ToDate, string? Reason);
+    private sealed record AbsenceRow(
+        Guid Id, Guid ResidentId, string ResidentName, DateTime FromDate, DateTime ToDate, string? Reason, DateTime? RegisteredAt, string? RegisteredBy, DateTime? ShortenedAt, string? ShortenedBy);
 }
