@@ -150,6 +150,7 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [InlineData("centro-de-dia-pendiente-cj")]
     [InlineData("medicacion-modulo-propuesta-cj")]
     [InlineData("tus-respuestas-diciembre-cj")]
+    [InlineData("vuelta-de-urgencias-cj")]
     [InlineData("portal-familiar-dos-idiomas-cj")]
     [InlineData("pruebas-1-auxiliar-enfermeria")]
     [InlineData("pruebas-2-medicina-indicaciones")]
@@ -182,6 +183,7 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [InlineData("pruebas-8-aislamiento")]
     [InlineData("centro-de-dia-pendiente-cj")]
     [InlineData("tus-respuestas-diciembre-cj")]
+    [InlineData("vuelta-de-urgencias-cj")]
     public async Task LasPaginasDeCj_YaNoMandanGuardarNiEnviarUnFichero(string page)
     {
         var html = await (await LoggedInAsync()).GetStringAsync($"/pendientes-cj/{page}.html");
