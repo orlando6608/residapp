@@ -305,7 +305,7 @@ Script `0139`. CJ lo pidió el 2026-12-17 (`bajas-ingresos-y-basal-cj`); Orlando
 3. **El cierre por baja:** «Baja que espera» y «Cerrar por baja», sin valoración, con un motivo obligatorio de 300 caracteres como mucho (ayuda de `dpo-residapp`) y la decisión de comunicación a la
    familia de cualquier cierre. Enfermería cierra lo que ya cerraría más los pendientes de valorar; Medicina, lo suyo más los escalados sin coger; también los registrados después del aviso, aunque
    sean Prioritarios, porque lo decide quien cierra viendo el cambio (Orlando, 2026-12-20, tras la revisión de calidad). Cierra aunque queden indicaciones sin cumplir, que
-   salen de las listas y se quedan dentro del episodio. No vale con un informe de derivación a Urgencias ni con el residente suspendido. No se puede deshacer.
+   salen de las listas y se quedan dentro del episodio (desde el 2026-12-21 lo dice el detalle, en vez de ofrecer «Ir a Indicaciones»). No vale con un informe de derivación a Urgencias ni con el residente suspendido. No se puede deshacer.
 4. **Qué queda:** la fila inmutable en `cierres_por_baja`, el episodio cerrado con `cierre_sistema_codigo = 'POR_BAJA'` y una fila de auditoría sin el motivo (`CLINICAL_EVENT_CLOSE_DISCHARGE`; el
    aviso, `DISCHARGE_NOTICE` y `DISCHARGE_NOTICE_WITHDRAW`). El motivo solo lo ven Enfermería y Medicina dentro del episodio; Dirección Clínica ve en su trazabilidad que se cerró por baja y quién.
 5. **La base:** `TR_ea_transition_guard` solo admite el cierre con su fila en la misma transacción, de la misma cuenta, con un aviso vivo de menos de 30 días y sin informe de derivación.

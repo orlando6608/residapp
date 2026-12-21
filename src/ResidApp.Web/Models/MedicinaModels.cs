@@ -182,4 +182,11 @@ public static class MedicalIndicationDisplay
     public static bool IsOverdue(MedicalIndicationSummary indication) =>
         indication.Status is MedicalIndicationStatus.PendienteLectura or MedicalIndicationStatus.Leida
         && FollowUpDisplay.IsOverdue(indication.DueDate, indication.DueTime);
+
+    /// <summary>Por qué lo que quedó sin cumplir ya no sale en Indicaciones (lo mismo que deja fuera ListIndicationsAsync); null si sigue saliendo.</summary>
+    public static string? OutOfListsReason(PendingChangeDetail detail) =>
+        detail.ResidentDeceased ? "El residente ha fallecido"
+        : detail.Closure is { ClosedForDischarge: true } ? "El evento se cerró por baja"
+        : detail.ClosedAfterReferral ? "El evento se cerró tras derivar a Urgencias"
+        : null;
 }

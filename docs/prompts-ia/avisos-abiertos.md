@@ -12,9 +12,6 @@ usuario cuando encajen:
   asistencia solo falta la cifra de 80 letras de la nota (ADR 0019, «Valores propuestos y su confirmación por CJ»). Propuesta: reescribirlos, quizá sin nombrar a CJ.
 - **«Regreso a casa» borra un nombre sin avisar de las copias de seguridad (2026-12-21):** «Corregir asistencia» ya dice que el nombre sigue en ellas hasta que caducan; `Views/Regreso/Persona.cshtml`,
   que también borra nombres, no. Propuesta: la misma frase en las dos.
-- **El detalle de un episodio cerrado por baja ofrece «Ir a Indicaciones», y allí ya no están (2026-12-21, reproducido):** si quedó alguna sin cumplir, Enfermería ve el botón y «Allí se
-  confirma la lectura y se registra si se realizó» (`_ParteMedicaResumen.cshtml`), pero desde el script `0139` salen de la lista; en Medicina (`Escalado.cshtml`, por lectura) no sale el botón, pero tampoco se explica.
-  Propuesta, sin decidir: la misma frase que tras un fallecimiento o una derivación, con una condición más (`Closure.ClosedForDischarge`) en las dos pantallas.
 - **Un evento escalado se queda atascado si después se retira la única cuenta de Medicina que tenía al residente (2026-12-20):** desde el PR #697 no se ofrece escalar sin ninguna
   cuenta activa de Medicina que tenga al residente, pero lo ya escalado no se mira: solo Medicina saca un evento de «Escalado a Medicina» (`TR_ea_transition_guard`), así que si se
   suspende esa cuenta, se revoca su perfil o se le quita la unidad o el residente, el evento queda abierto y vencido. Propuesta, sin decidir: avisar a quien retira la cuenta, el

@@ -354,6 +354,56 @@ public class CierrePorBajaPagesTests(WebAppFactory factory) : IClassFixture<WebA
         Assert.DoesNotContain(Reason, traceability);
     }
 
+    /// <summary>Con una indicación sin cumplir, el detalle de un evento cerrado por baja dice que ya no sale en Indicaciones y no ofrece ir allí (Orlando, 2026-12-21).
+    /// Con el evento abierto sigue en las listas y el botón está.</summary>
+    [Theory]
+    [InlineData("/Enfermeria")]
+    [InlineData("/Medicina")]
+    public async Task ConUnaIndicacionSinCumplir_ElDetalleDelCierrePorBaja_DiceQueYaNoSaleEnIndicaciones(string closedFrom)
+    {
+        const string name = "Residente Baja Con Indicacion";
+        const string indication = "Control de SpO2 cada 4 horas.";
+        const string notice = "El evento se cerró por baja: lo que quedó sin cumplir ya no sale en Indicaciones.";
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(factory, seed.Admin);
+        var doctor = await LoginAsync(factory, seed.Doctor);
+        var nurse = await LoginAsync(factory, seed.Nurse);
+        var residentId = await CreateResidentAsync(admin, seed, name);
+        var eventId = await RegisterEventAsync(doctor, residentId, "/Medicina");
+        async Task MedicalFormAsync(string action, string field, string text)
+        {
+            var url = $"/Medicina/{action}?eventoId={eventId}";
+            await PostAsync(doctor, $"/Medicina/{action}", url, new()
+            {
+                ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = ExtractValue(await doctor.GetStringAsync(url), "Form.Revision"), [field] = text,
+                ["Form.Criterio"] = "Si baja de 90 %, avisar.",
+            });
+        }
+        await MedicalFormAsync("Valoracion", "Form.HallazgosExploracion", "Crepitantes bibasales.");
+        await MedicalFormAsync("Indicacion", "Form.Texto", indication);
+        var (nurseDetail, doctorDetail) = ($"/Enfermeria/DetalleCambio?eventoId={eventId}", $"/Medicina/Escalado?eventoId={eventId}");
+        await NotifyAsync(admin, residentId);
+
+        var open = await BodyAsync(await nurse.GetAsync(nurseDetail));
+        Assert.Contains(indication, open);
+        Assert.Contains("Ir a Indicaciones", open);
+        Assert.DoesNotContain(notice, open);
+        Assert.DoesNotContain(notice, await BodyAsync(await doctor.GetAsync(doctorDetail)));
+        Assert.Contains(name, await BodyAsync(await nurse.GetAsync("/Enfermeria/Indicaciones")));
+
+        Assert.Contains("Episodio cerrado por baja.", await CloseForDischargeAsync(closedFrom == "/Medicina" ? doctor : nurse, eventId, Reason, area: closedFrom));
+
+        Assert.DoesNotContain(name, await BodyAsync(await nurse.GetAsync("/Enfermeria/Indicaciones")));
+        Assert.DoesNotContain(name, await BodyAsync(await doctor.GetAsync("/Medicina/Indicaciones")));
+        var closed = await BodyAsync(await nurse.GetAsync(nurseDetail));
+        Assert.Contains(indication, closed);
+        Assert.Contains(notice, closed);
+        Assert.DoesNotContain("Ir a Indicaciones", closed);
+        var medical = await BodyAsync(await doctor.GetAsync(doctorDetail));
+        Assert.Contains(indication, medical);
+        Assert.Contains(notice, medical);
+    }
+
     /// <summary>Un aviso caducado con episodios aún abiertos sale en «Requiere atención» de Administración, con su lista, y desaparece al volver a avisar.</summary>
     [Fact]
     public async Task UnAvisoCaducado_SaleEnElInicioDeAdministracion_YVolverAAvisarLoQuita()
