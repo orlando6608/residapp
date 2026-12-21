@@ -47,4 +47,12 @@ public class CierrePorBajaDocumentacionTests
         Assert.Contains("Motivo del cierre por baja", text);
         Assert.Contains("no se puede deshacer", text);
     }
+
+    /// <summary>El Manual cita la frase del detalle por cada motivo por el que lo que quedó sin cumplir deja de salir en Indicaciones (MedicalIndicationDisplay.OutOfListsReason).</summary>
+    [Theory]
+    [InlineData("El residente ha fallecido")]
+    [InlineData("El evento se cerró por baja")]
+    [InlineData("El evento se cerró tras derivar a Urgencias")]
+    public void ElManual_CitaLaFraseDeCadaMotivo_PorElQueUnaIndicacionDejaDeSalir(string reason) =>
+        Assert.Contains($"{reason}: lo que quedó sin cumplir ya no sale en Indicaciones.", Read("Views", "Home", "Manual.cshtml"));
 }

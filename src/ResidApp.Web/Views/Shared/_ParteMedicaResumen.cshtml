@@ -78,11 +78,9 @@
                     </li>
                 }
             </ul>
-            @if (pendientes && (Model.ResidentDeceased || Model.ClosedAfterReferral))
+            @if (pendientes && MedicalIndicationDisplay.OutOfListsReason(Model) is { } motivo)
             {
-                <p class="small text-muted mb-0">
-                    @(Model.ResidentDeceased ? "El residente ha fallecido" : "El evento se cerró tras derivar a Urgencias"): lo que quedó sin cumplir ya no sale en Indicaciones.
-                </p>
+                <p class="small text-muted mb-0">@motivo: lo que quedó sin cumplir ya no sale en Indicaciones.</p>
             }
             else if (pendientes)
             {

@@ -168,12 +168,10 @@
                     </li>
                 }
             </ul>
-            @if ((evento.ResidentDeceased || evento.ClosedAfterReferral)
+            @if (MedicalIndicationDisplay.OutOfListsReason(evento) is { } motivo
                 && medico.Indications.Any(i => i.Status is MedicalIndicationStatus.PendienteLectura or MedicalIndicationStatus.Leida))
             {
-                <p class="small text-muted mb-0">
-                    @(evento.ResidentDeceased ? "El residente ha fallecido" : "El evento se cerró tras derivar a Urgencias"): lo que quedó sin cumplir ya no sale en Indicaciones.
-                </p>
+                <p class="small text-muted mb-0">@motivo: lo que quedó sin cumplir ya no sale en Indicaciones.</p>
             }
         </div>
     </div>
