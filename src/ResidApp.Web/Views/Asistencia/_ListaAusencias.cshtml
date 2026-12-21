@@ -1,14 +1,15 @@
 @using ResidApp.Domain.Attendance
 @using ResidApp.Web.Models
 @model AsistenciaListaAusenciasViewModel
-@* Rejilla y no tabla: lleva campos de formulario, que en el móvil no se duplican (guía de diseño). Las fechas describen los botones: una persona puede tener varias ausencias. *@
+@* Rejilla y no tabla: lleva campos de formulario, que en el móvil no se duplican (guía de diseño). Las fechas describen los botones: una persona puede tener varias ausencias.
+   El nombre no va en los aria-label (condición del DPO, ADR 0019): se toma del encabezado visible. *@
 <ul class="list-group mb-3" aria-labelledby="@Model.HeadingId">
     @foreach (var absence in Model.Absences)
     {
         <li class="list-group-item">
             <div class="row g-2 align-items-center">
                 <div class="col-12 @(Model.CanManage ? "col-md-5" : null)">
-                    <h3 class="h6 mb-0">@absence.ResidentName</h3>
+                    <h3 class="h6 mb-0" id="persona-@absence.Id">@absence.ResidentName</h3>
                     <span class="d-block" id="fechas-@absence.Id">Del @AsistenciaDisplay.Date(absence.From) al @AsistenciaDisplay.Date(absence.To)</span>
                     @if (Model.CanSeeReason && absence.Reason is { } reason)
                     {
@@ -22,7 +23,7 @@
                             @* El nuevo último día es anterior al actual: una ausencia de un solo día no se acorta, se anula. *@
                             @if (absence.From < absence.To)
                             {
-                                <form method="post" asp-action="AcortarAusencia" class="d-flex flex-wrap align-items-end gap-2" aria-label="Acortar la ausencia de @absence.ResidentName">
+                                <form method="post" asp-action="AcortarAusencia" class="d-flex flex-wrap align-items-end gap-2" id="acortar-@absence.Id" aria-label="Acortar la ausencia de" aria-labelledby="acortar-@absence.Id persona-@absence.Id">
                                     <input type="hidden" name="ausenciaId" value="@absence.Id" />
                                     <div>
                                         <label class="form-label mb-1 small" for="nuevo-@absence.Id">Nuevo último día</label>
@@ -31,7 +32,7 @@
                                     <button type="submit" class="btn btn-outline-primary btn-lg" aria-describedby="fechas-@absence.Id">Acortar</button>
                                 </form>
                             }
-                            <form method="post" asp-action="AnularAusencia" aria-label="Anular la ausencia de @absence.ResidentName">
+                            <form method="post" asp-action="AnularAusencia" id="anular-@absence.Id" aria-label="Anular la ausencia de" aria-labelledby="anular-@absence.Id persona-@absence.Id">
                                 <input type="hidden" name="ausenciaId" value="@absence.Id" />
                                 <button type="submit" class="btn btn-outline-danger btn-lg" aria-describedby="fechas-@absence.Id">Anular</button>
                             </form>

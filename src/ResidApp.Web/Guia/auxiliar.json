@@ -318,7 +318,7 @@
         { "texto": "Para saber qué días se espera a una persona, pulsa **Ver su pauta** junto a su nombre: ves la pauta en vigor y los próximos cambios. Solo es de consulta.", "botones": ["Ver su pauta"] }
       ],
       "despues": [
-        { "para": "Tú", "texto": "Verás «Anotado.» y el estado de la persona cambia a «Vino» o «No vino». Para corregir, vuelve a pulsar: queda la última y las anteriores se conservan. «Sin anotar» no es «no vino»: es que nadie lo ha anotado todavía." },
+        { "para": "Tú", "texto": "Verás «Anotado.» y el estado de la persona cambia a «Vino» o «No vino». Para corregir, vuelve a pulsar: queda la última y las anteriores se conservan. «Sin anotar» no es «no vino»: es que nadie lo ha anotado todavía. Queda registrado quién anota cada día." },
         { "para": "Administración", "texto": "Ve lo anotado y la causa, pero no la nota de «Otro motivo»." }
       ],
       "dudas": [

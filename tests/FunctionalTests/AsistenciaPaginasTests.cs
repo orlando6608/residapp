@@ -386,6 +386,84 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         }
     }
 
+    // Decisiones de Orlando del 2026-12-21 (ADR 0019): el nombre no va en los aria-label, pero el lector de pantalla lo sigue diciendo; se avisa al elegir una fecha pasada (o futura, en la pauta) y a quien
+    // anota se le dice que queda registrado. Enseñar el aviso que toca lo hace aviso-fecha.js: aquí se comprueba lo que recibe.
+    [Fact]
+    public async Task Las_etiquetas_toman_el_nombre_del_encabezado_las_fechas_llevan_su_aviso_y_a_quien_anota_se_le_dice_que_queda_registrado()
+    {
+        const string Name = "Persona de las etiquetas (ficticia)";
+        const string Recorded = "Queda registrado quién anota cada día.";
+        var nurse = await LoginOfNewCenterAsync("CentroDeDia", "ENFERMERIA");
+        var (resident, adminAccount, unit) = await AddResidentAsync(Name);
+        string adminSubject;
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), id, centro_id, @unit, SYSUTCDATETIME(), @adminAccount FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = 'ENFERMERIA';
+                INSERT INTO dbo.asistencia_centro (id, centro_id, numero, activa, confirma_informada, confirma_eipd, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                VALUES (NEWID(), @centerId, 1, 1, 1, 1, @adminAccount, 'ADMINISTRACION', SYSUTCDATETIME())
+                """, new { centerId = _centerId, unit, adminAccount });
+            adminSubject = (await connection.ExecuteScalarAsync<string>("SELECT sujeto_externo FROM dbo.cuentas WHERE id = @adminAccount", new { adminAccount }))!;
+        }
+
+        var today = CenterTime.TodayAt(DateTimeOffset.UtcNow);
+        async Task<string> ReadAsync(string url) => WebUtility.HtmlDecode(await nurse.GetStringAsync(url));
+        async Task PostAsync(string from, string url, params (string Key, string Value)[] fields)
+        {
+            var token = ExtractValue(await nurse.GetStringAsync(from), Token);
+            var response = await nurse.PostAsync(url, new FormUrlEncodedContent(fields.Select(f => new KeyValuePair<string, string>(f.Key, f.Value)).Prepend(new(Token, token))));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        }
+
+        // Lo que diría el lector de pantalla: el aria-label del propio formulario seguido del texto del encabezado al que apunta.
+        static string Spoken(string page, string action)
+        {
+            var form = Regex.Match(page, $"<form[^>]*action=\"/Asistencia/{action}\"[^>]*>").Value;
+            string Attribute(string name) => Regex.Match(form, $" {name}=\"([^\"]*)\"").Groups[1].Value;
+            return string.Join(' ', Attribute("aria-labelledby").Split(' ').Select(id =>
+                id == Attribute("id") ? Attribute("aria-label") : Assert.Single(Regex.Matches(page, $"<h[23][^>]* id=\"{Regex.Escape(id)}\">([^<]*)</h[23]>")).Groups[1].Value));
+        }
+
+        var list = await ReadAsync("/Asistencia");
+        Assert.Equal($"Anotar la asistencia de {Name}", Spoken(list, "Anotar"));
+        Assert.Contains(Recorded, list);
+        var admin = await LoginAsync(adminSubject);
+        var adminList = WebUtility.HtmlDecode(await admin.GetStringAsync("/Asistencia"));
+        Assert.Contains("Aquí solo ves lo que han anotado", adminList);
+        Assert.DoesNotContain(Recorded, adminList); // Administración no anota
+
+        await PostAsync("/Asistencia/Ausencias", "/Asistencia/RegistrarAusencia",
+            ("residenteId", resident.ToString()), ("desde", today.ToString("yyyy-MM-dd")), ("hasta", today.AddDays(2).ToString("yyyy-MM-dd")), ("motivo", "Vacaciones"));
+        var absences = await ReadAsync("/Asistencia/Ausencias");
+        Assert.Equal($"Acortar la ausencia de {Name}", Spoken(absences, "AcortarAusencia"));
+        Assert.Equal($"Anular la ausencia de {Name}", Spoken(absences, "AnularAusencia"));
+
+        // La primera pauta vale desde siempre y no pide fecha; al cambiarla, sí.
+        var patternUrl = $"/Asistencia/Pauta?residenteId={resident}";
+        Assert.DoesNotContain("data-aviso-fecha", await ReadAsync(patternUrl));
+        await PostAsync(patternUrl, "/Asistencia/Pauta", ("residenteId", resident.ToString()), ("version", "0"), ("dias", "Monday"));
+        var pattern = await ReadAsync(patternUrl);
+
+        foreach (var (page, field, kind, text) in new[]
+                 {
+                     (absences, "desde", "pasada", "Has elegido un primer día que ya ha pasado."),
+                     (pattern, "valeDesde", "pasada", "Has elegido una fecha pasada."),
+                     (pattern, "valeDesde", "futura", "Esta pauta empezará a contar ese día."),
+                 })
+        {
+            Assert.Contains($"id=\"{field}\"", page);
+            Assert.Contains($"role=\"status\" data-avisos-fecha=\"{field}\" data-hoy=\"{today:yyyy-MM-dd}\"", page);
+            Assert.Matches($"data-aviso-fecha=\"{kind}\" hidden[^>]*>\\s*{Regex.Escape(text)}", page);
+            Assert.Contains("/js/aviso-fecha.js", page);
+        }
+
+        foreach (var page in new[] { list, absences, pattern })
+        {
+            Assert.DoesNotMatch($"aria-label=\"[^\"]*{Regex.Escape(Name)}", page);
+        }
+    }
+
     [Fact]
     public async Task Una_ausencia_ya_terminada_sale_plegada_en_Terminadas_y_se_puede_anular()
     {
