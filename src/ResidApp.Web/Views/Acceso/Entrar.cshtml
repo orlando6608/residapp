@@ -45,8 +45,9 @@
                     <div class="d-grid">
                         <button type="button" id="entrar-passkey" class="btn btn-outline-primary btn-lg"
                                 data-url-opciones="@Url.Action("OpcionesEntrada", "Passkey")" data-url-entrar="@Url.Action("Entrar", "Passkey")"
-                                data-return-url="@Model.ReturnUrl">Entrar con passkey</button>
+                                data-return-url="@Model.ReturnUrl" aria-describedby="entrar-passkey-ayuda">Entrar con passkey</button>
                     </div>
+                    <div id="entrar-passkey-ayuda" class="form-text text-center">No hace falta escribir el usuario ni la contraseña.</div>
                 }
 
                 <p class="text-center small mt-3 mb-0">
