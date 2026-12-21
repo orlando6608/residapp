@@ -82,6 +82,15 @@ public partial class AccesoTests
     }
 
     [Fact]
+    public async Task Entrar_JuntoAlBotonDeLaPasskey_DiceQueNoHaceFaltaEscribirNada()
+    {
+        var page = await TextAsync(await Client().GetAsync("/Acceso/Entrar"));
+
+        Assert.Contains("aria-describedby=\"entrar-passkey-ayuda\">Entrar con passkey</button>", page);
+        Assert.Contains("id=\"entrar-passkey-ayuda\" class=\"form-text text-center\">No hace falta escribir el usuario ni la contraseña.</div>", page);
+    }
+
+    [Fact]
     public async Task Alta_ConLaContrasenaOElCodigoMalos_NoDaOpciones_YCuentaParaElBloqueo()
     {
         var (subject, accountId, _) = await SeedWithTwoFactorAsync();

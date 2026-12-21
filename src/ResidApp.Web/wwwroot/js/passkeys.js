@@ -31,6 +31,7 @@
     const caja = document.getElementById("passkey-entrada-error");
     if (!soportado()) {
       botonEntrar.hidden = true;
+      document.getElementById("entrar-passkey-ayuda").hidden = true;
     }
 
     botonEntrar.addEventListener("click", async () => {
