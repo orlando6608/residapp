@@ -37,7 +37,7 @@
             <p class="text-muted">Indica una fecha prevista, un criterio de revisión o ambos. Si vence, sigue abierto y visible.</p>
             <div class="mb-3">
                 <label asp-for="Form.FechaPrevista" class="form-label"></label>
-                <input asp-for="Form.FechaPrevista" type="date" class="form-control form-control-lg" style="max-width: 260px;" />
+                <input asp-for="Form.FechaPrevista" type="date" data-corrige-aviso-de="Form.HoraPrevista" class="form-control form-control-lg" style="max-width: 260px;" />
                 <span asp-validation-for="Form.FechaPrevista" class="text-danger"></span>
             </div>
             <div class="mb-3">
