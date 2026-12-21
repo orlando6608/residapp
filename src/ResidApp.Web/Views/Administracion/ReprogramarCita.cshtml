@@ -67,10 +67,12 @@ else
                 <span asp-validation-for="Form.Motivo" class="text-danger"></span>
             </div>
         }
-        @if (Model.Slots is not null)
-        {
-            <button type="submit" class="btn btn-primary btn-lg">Reprogramar la cita</button>
-        }
-        <a asp-action="AgendaCitas" class="btn btn-outline-secondary btn-lg">Volver a la agenda</a>
+        <div class="d-grid d-md-flex gap-2">
+            @if (Model.Slots is not null)
+            {
+                <button type="submit" class="btn btn-primary btn-lg">Reprogramar la cita</button>
+            }
+            <a asp-action="AgendaCitas" class="btn btn-outline-secondary btn-lg">Volver a la agenda</a>
+        </div>
     </form>
 }

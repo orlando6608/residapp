@@ -109,8 +109,10 @@
     }
 </ul>
 
-@if (request.CanCancel)
-{
-    <a class="btn btn-outline-danger" asp-action="ConfirmarCancelarSolicitud" asp-route-linkId="@resident.LinkId" asp-route-solicitudId="@request.Id">Cancelar la solicitud</a>
-}
-<a class="btn btn-outline-secondary" asp-action="Citas" asp-route-linkId="@resident.LinkId">Volver a mis citas</a>
+<div class="d-grid d-md-flex gap-2">
+    @if (request.CanCancel)
+    {
+        <a class="btn btn-outline-danger" asp-action="ConfirmarCancelarSolicitud" asp-route-linkId="@resident.LinkId" asp-route-solicitudId="@request.Id">Cancelar la solicitud</a>
+    }
+    <a class="btn btn-outline-secondary" asp-action="Citas" asp-route-linkId="@resident.LinkId">Volver a mis citas</a>
+</div>

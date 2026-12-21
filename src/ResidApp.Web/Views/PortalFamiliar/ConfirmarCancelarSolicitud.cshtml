@@ -19,7 +19,7 @@
     @AppointmentDisplay.Label(request.Team) · @AppointmentDisplay.Label(request.Modality) · @AppointmentRequestDisplay.Label(request.Reason).
     Si el centro te había propuesto un horario, ese hueco quedará libre para otras familias. Si luego quieres una cita, tendrás que enviar una solicitud nueva.
 </p>
-<form asp-action="CancelarSolicitud" asp-route-linkId="@resident.LinkId" asp-route-solicitudId="@request.Id" method="post">
+<form asp-action="CancelarSolicitud" asp-route-linkId="@resident.LinkId" asp-route-solicitudId="@request.Id" method="post" class="d-grid d-md-flex gap-2">
     <button type="submit" class="btn btn-danger btn-lg">Sí, cancelar la solicitud</button>
     <a class="btn btn-outline-secondary btn-lg" asp-action="Solicitud" asp-route-linkId="@resident.LinkId" asp-route-solicitudId="@request.Id">No, mantenerla</a>
 </form>

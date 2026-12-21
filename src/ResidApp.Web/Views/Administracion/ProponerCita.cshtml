@@ -75,10 +75,12 @@ else
                 <div class="form-text">Es solo para el centro: la familia no lo ve nunca. El hueco queda reservado hasta que la familia responda o la propuesta caduque: a las @AppointmentRequestRules.ProposalLifetimeHours horas de hacerla o @AppointmentRequestRules.ProposalCutoffHoursBeforeStart horas antes de la cita, lo que llegue antes.</div>
             </div>
         }
-        @if (Model.Slots is not null)
-        {
-            <button type="submit" class="btn btn-primary btn-lg">Enviar la propuesta</button>
-        }
-        <a asp-action="SolicitudesCitas" class="btn btn-outline-secondary btn-lg">Volver a las solicitudes</a>
+        <div class="d-grid d-md-flex gap-2">
+            @if (Model.Slots is not null)
+            {
+                <button type="submit" class="btn btn-primary btn-lg">Enviar la propuesta</button>
+            }
+            <a asp-action="SolicitudesCitas" class="btn btn-outline-secondary btn-lg">Volver a las solicitudes</a>
+        </div>
     </form>
 }

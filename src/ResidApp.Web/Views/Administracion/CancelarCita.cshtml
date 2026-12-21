@@ -29,6 +29,8 @@
         <textarea asp-for="Form.Motivo" class="form-control" rows="3"></textarea>
         <span asp-validation-for="Form.Motivo" class="text-danger"></span>
     </div>
-    <button type="submit" class="btn btn-danger btn-lg">Cancelar la cita</button>
-    <a asp-action="AgendaCitas" class="btn btn-outline-secondary btn-lg">Volver a la agenda</a>
+    <div class="d-grid d-md-flex gap-2">
+        <button type="submit" class="btn btn-danger btn-lg">Cancelar la cita</button>
+        <a asp-action="AgendaCitas" class="btn btn-outline-secondary btn-lg">Volver a la agenda</a>
+    </div>
 </form>

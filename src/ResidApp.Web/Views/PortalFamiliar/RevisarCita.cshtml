@@ -42,7 +42,9 @@
     {
         <input type="hidden" name="reprogramar" value="@moving.Id" />
     }
-    <button type="submit" class="btn btn-primary btn-lg">@(moving is null ? "Confirmar la reserva" : "Confirmar el cambio")</button>
-    <a class="btn btn-outline-secondary btn-lg" asp-action="NuevaCita" asp-route-linkId="@resident.LinkId" asp-route-equipo="@Model.Team"
-       asp-route-modalidad="@Model.Modality" asp-route-reprogramar="@moving?.Id">Elegir otro hueco</a>
+    <div class="d-grid d-md-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-lg">@(moving is null ? "Confirmar la reserva" : "Confirmar el cambio")</button>
+        <a class="btn btn-outline-secondary btn-lg" asp-action="NuevaCita" asp-route-linkId="@resident.LinkId" asp-route-equipo="@Model.Team"
+           asp-route-modalidad="@Model.Modality" asp-route-reprogramar="@moving?.Id">Elegir otro hueco</a>
+    </div>
 </form>
