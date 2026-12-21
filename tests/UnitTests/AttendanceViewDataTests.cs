@@ -19,7 +19,7 @@ public class AttendanceViewDataTests
         { typeof(ScheduledAbsence), ["Id", "ResidentId", "ResidentName", "From", "To", "Reason", "Registered", "Shortened"] },
         { typeof(AbsenceEntry), ["On", "By"] },
         { typeof(AttendanceFollowUp), ["Absences", "Unmarked", "WithoutPattern"] },
-        { typeof(FollowUpAbsence), ["ResidentId", "ResidentName", "UnitName", "Days", "Capped", "LastCame", "Causes"] },
+        { typeof(FollowUpAbsence), ["ResidentId", "ResidentName", "UnitName", "Days", "Capped", "LastCame", "Since", "Causes"] },
         { typeof(FollowUpUnmarked), ["ResidentId", "ResidentName", "UnitName", "Days"] },
         { typeof(FollowUpWithoutPattern), ["ResidentId", "ResidentName", "UnitName"] },
     };

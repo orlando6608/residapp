@@ -173,6 +173,58 @@ public class AttendanceRulesTests
         Assert.Null(outcome.LastCame);
     }
 
+    // Orlando, 2026-12-21: la pantalla decía «No consta» de quien sí había venido si antes de las faltas había un día sin anotar o una ausencia programada.
+    [Fact]
+    public void El_ultimo_dia_que_vino_se_busca_aunque_antes_de_las_faltas_haya_dias_sin_anotar_o_una_ausencia_programada()
+    {
+        var marks = Enumerable.Range(1, 3).ToDictionary(days => Thursday.AddDays(-days), _ => AttendanceState.NoAsistio);
+        marks[Thursday.AddDays(-16)] = AttendanceState.Asistio;
+        marks[Thursday.AddDays(-20)] = AttendanceState.Asistio;
+
+        var unmarkedBefore = Follow(Thursday, null, marks);
+        var absenceBefore = Follow(Thursday, null, marks, (Thursday.AddDays(-15), Thursday.AddDays(-4)));
+
+        Assert.Equal((3, Thursday.AddDays(-16)), (unmarkedBefore.AbsentDays, unmarkedBefore.LastCame));
+        Assert.Equal((3, Thursday.AddDays(-16)), (absenceBefore.AbsentDays, absenceBefore.LastCame));
+    }
+
+    [Fact]
+    public void Si_hoy_o_un_dia_que_no_tocaba_vino_sale_como_ultimo_dia_y_la_cuenta_no_cambia()
+    {
+        var friday = new DateOnly(2026, 11, 27);
+        var mondayWednesdayFriday = AttendanceRules.Mask(DayOfWeek.Monday) | AttendanceRules.Mask(DayOfWeek.Wednesday) | AttendanceRules.Mask(DayOfWeek.Friday);
+        var marks = new Dictionary<DateOnly, AttendanceState>
+        {
+            [new DateOnly(2026, 11, 25)] = AttendanceState.NoAsistio, [new DateOnly(2026, 11, 23)] = AttendanceState.NoAsistio, [new DateOnly(2026, 11, 20)] = AttendanceState.NoAsistio,
+            [new DateOnly(2026, 11, 24)] = AttendanceState.Asistio, // un martes, que no toca
+        };
+
+        var extraDay = Follow(friday, mondayWednesdayFriday, marks);
+        marks[friday] = AttendanceState.Asistio;
+        var today = Follow(friday, mondayWednesdayFriday, marks);
+
+        Assert.Equal((3, new DateOnly(2026, 11, 24)), (extraDay.AbsentDays, extraDay.LastCame));
+        Assert.Equal((3, friday), (today.AbsentDays, today.LastCame));
+    }
+
+    [Fact]
+    public void El_ultimo_dia_que_vino_no_se_busca_antes_del_primer_dia_que_se_mira_y_la_lista_dice_cual_es()
+    {
+        FollowUpOutcome From(DateOnly firstDay, int cameDaysAgo) => AttendanceRules.FollowUp(
+            Thursday, firstDay, _ => null,
+            day => day >= Thursday.AddDays(-3) ? AttendanceDayStatus.NoVino : day == Thursday.AddDays(-cameDaysAgo) ? AttendanceDayStatus.Vino : AttendanceDayStatus.SinAnotar,
+            _ => null);
+        var window = Thursday.AddDays(-AttendanceRules.FollowUpWindowDays);
+
+        var atTheEdge = From(new DateOnly(2026, 1, 1), AttendanceRules.FollowUpWindowDays);
+        var tooOld = From(new DateOnly(2026, 1, 1), AttendanceRules.FollowUpWindowDays + 1);
+        var beforeTheFirstDay = From(Thursday.AddDays(-10), 11);
+
+        Assert.Equal((window, window), (atTheEdge.LastCame, atTheEdge.Since));
+        Assert.Equal((null, window), ((DateOnly?)tooOld.LastCame, tooOld.Since));
+        Assert.Equal((null, Thursday.AddDays(-10)), ((DateOnly?)beforeTheFirstDay.LastCame, beforeTheFirstDay.Since));
+    }
+
     [Fact]
     public void La_lista_no_mira_antes_del_alta_y_avisa_si_hay_mas_dias_de_los_que_mira()
     {

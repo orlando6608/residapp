@@ -61,7 +61,7 @@
                                 }
                             </th>
                             <td>@(entry.Capped ? $"Más de {entry.Days - 1}" : entry.Days.ToString())</td>
-                            <td>@(entry.LastCame is { } day ? AsistenciaDisplay.Date(day) : "No consta en los últimos " + AttendanceRules.FollowUpWindowDays + " días")</td>
+                            <td>@(entry.LastCame is { } day ? AsistenciaDisplay.Date(day) : "No consta desde el " + AsistenciaDisplay.Date(entry.Since))</td>
                             <td>@string.Join(", ", entry.Causes.Select(c => EnumDisplay.Label(c)))</td>
                         </tr>
                     }

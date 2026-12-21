@@ -759,6 +759,31 @@ public class AsistenciaCasosDeUsoTests
         Assert.All(opened, o => Assert.Null(o.ResidentId));
     }
 
+    // Orlando, 2026-12-21: con un día sin anotar justo antes de las faltas, la lista decía «No consta» de quien había venido 16 días antes.
+    [Fact]
+    public async Task El_ultimo_dia_que_vino_sale_aunque_despues_haya_dias_sin_anotar_y_es_hoy_si_hoy_ya_ha_venido()
+    {
+        var (day, staff) = await CreateAsync();
+        await BackdateAsync(day, 20);
+        var nurse = Service(staff.Enfermeria);
+        foreach (var back in new[] { 3, 2, 1 })
+        {
+            Assert.True((await nurse.RecordAsync(Mark(staff.Enfermeria, day, AttendanceState.NoAsistio, AttendanceCause.SinAviso, date: Today.AddDays(-back)))).Ok);
+        }
+
+        var never = Assert.Single((await FollowUpAsync(staff.Administracion)).Absences);
+        Assert.Equal((3, null, Today.AddDays(-20)), (never.Days, never.LastCame, never.Since));
+
+        Assert.True((await nurse.RecordAsync(Mark(staff.Enfermeria, day, AttendanceState.Asistio, date: Today.AddDays(-16)))).Ok);
+        var earlier = Assert.Single((await FollowUpAsync(staff.Administracion)).Absences);
+        Assert.Equal((3, Today.AddDays(-16)), (earlier.Days, earlier.LastCame));
+
+        // Hoy ha venido: sigue en la lista, porque la cuenta llega hasta ayer, pero se ve que ya está en el centro.
+        Assert.True((await nurse.RecordAsync(Mark(staff.Enfermeria, day, AttendanceState.Asistio))).Ok);
+        var today = Assert.Single((await FollowUpAsync(staff.Administracion)).Absences);
+        Assert.Equal((3, Today), (today.Days, today.LastCame));
+    }
+
     [Fact]
     public async Task Un_dia_que_vino_o_una_ausencia_programada_sacan_a_la_persona_de_la_lista_y_un_dia_sin_anotar_va_aparte()
     {

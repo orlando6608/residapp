@@ -301,13 +301,15 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
             }
         }
 
+        static List<string> Cells(string page) => Regex.Matches(
+                Regex.Match(page, "aria-labelledby=\"faltas-titulo\".*?</table>", RegexOptions.Singleline).Value, "<t[hd][^>]*>(.*?)</t[hd]>", RegexOptions.Singleline)
+            .Select(cell => Regex.Replace(Regex.Replace(cell.Groups[1].Value, "<[^>]+>", " "), @"\s+", " ").Trim()).Skip(4).ToList();
         var page = WebUtility.HtmlDecode(await admin.GetStringAsync("/Asistencia/Seguimiento"));
 
-        var table = Regex.Match(page, "aria-labelledby=\"faltas-titulo\".*?</table>", RegexOptions.Singleline).Value;
-        var cells = Regex.Matches(table, "<t[hd][^>]*>(.*?)</t[hd]>", RegexOptions.Singleline)
-            .Select(cell => Regex.Replace(Regex.Replace(cell.Groups[1].Value, "<[^>]+>", " "), @"\s+", " ").Trim()).Skip(4).ToList();
+        var cells = Cells(page);
         Assert.Equal(4, cells.Count);
-        Assert.Equal(["Persona en seguimiento (ficticia) Sala 1", "3", "No consta en los últimos 60 días"], cells.Take(3));
+        // No ha venido nunca: dice desde qué día se ha mirado, aquí el de la ficha.
+        Assert.Equal(["Persona en seguimiento (ficticia) Sala 1", "3", $"No consta desde el {AsistenciaDisplay.Date(today.AddDays(-3))}"], cells.Take(3));
         foreach (var cause in new[] { AttendanceCause.AvisoFamilia, AttendanceCause.SinAviso, AttendanceCause.Otro })
         {
             Assert.Contains(EnumDisplay.Label(cause), cells[3]);
@@ -315,6 +317,17 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
 
         Assert.Contains("No hay personas con días recientes sin anotar.", page);
         Assert.DoesNotContain("nota que no sale", page);
+
+        // Si hoy ya está anotado que ha venido, la cuenta (hasta ayer) no cambia y la fila lo dice.
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.asistencia_dia (id, centro_id, residente_id, fecha, numero, estado_codigo, causa_codigo, nota, anotado_por_cuenta_id, anotado_por_perfil, anotado_en)
+                VALUES (NEWID(), @centerId, @resident, @date, 1, 'ASISTIO', NULL, NULL, @accountId, 'ENFERMERIA', SYSUTCDATETIME())
+                """, new { centerId = _centerId, resident, date = today.ToDateTime(TimeOnly.MinValue), accountId });
+        }
+
+        Assert.Equal(["3", AsistenciaDisplay.Date(today)], Cells(WebUtility.HtmlDecode(await admin.GetStringAsync("/Asistencia/Seguimiento"))).Skip(1).Take(2));
     }
 
     /// <summary>Un residente activo en el último centro creado, con la cuenta de Administración y la unidad usadas.</summary>

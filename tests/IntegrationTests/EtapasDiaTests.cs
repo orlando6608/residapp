@@ -658,4 +658,31 @@ public class EtapasDiaTests
         Assert.DoesNotContain(followUp.Value.Unmarked, u => u.ResidentId.Value == resident);
         Assert.Contains(followUp.Value.WithoutPattern, w => w.ResidentId.Value == resident);
     }
+
+    [Fact]
+    public async Task El_ultimo_dia_que_vino_no_salta_a_una_etapa_anterior_y_la_lista_dice_desde_cuando_ha_mirado()
+    {
+        // ADR 0020, punto 16. Vino el día 10, pasó tres días enteros en la residencia y desde que volvió, el día 4, no ha venido.
+        var center = await CreateCenterAsync("Europe/Madrid");
+        var dayUnit = center.Day.UnitId;
+        var resident = await PersonAsync(center, dayUnit,
+            new Stay(dayUnit, At(center, 20, 12), At(center, 8, 12)), new Stay(center.ResidenceUnit, At(center, 8, 12), At(center, 4, 12)), new Stay(dayUnit, At(center, 4, 12)));
+        using var centerZone = CenterTime.Use(center.Zone);
+        var (admin, nurses) = await StaffAsync(center, dayUnit);
+        var today = LocalToday(center);
+        var came = await Attendance(nurses[0]).RecordAsync(new RecordAttendanceCommand(
+            nurses[0].ProfileScopeId, nurses[0].CenterId, ResidentId.From(resident), today.AddDays(-10), AttendanceState.Asistio, null, null));
+        Assert.True(came.Ok, came.Error?.Message);
+        foreach (var days in new[] { 3, 2, 1 })
+        {
+            var mark = await Attendance(nurses[0]).RecordAsync(Absent(nurses[0], resident, today.AddDays(-days)));
+            Assert.True(mark.Ok, mark.Error?.Message);
+        }
+
+        var followUp = await Attendance(admin).ListFollowUpAsync(admin.ProfileScopeId, admin.CenterId);
+
+        Assert.True(followUp.Ok, followUp.Error?.Message);
+        var entry = Assert.Single(followUp.Value!.Absences, a => a.ResidentId.Value == resident);
+        Assert.Equal((3, null, today.AddDays(-4)), (entry.Days, entry.LastCame, entry.Since));
+    }
 }

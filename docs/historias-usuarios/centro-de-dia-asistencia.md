@@ -77,7 +77,7 @@ Cada historia sigue el formato «Como…, quiero…, para…», con criterios de
 
 **Como** Administración, **quiero** una lista de quien lleva varios días sin venir, **para** decidir a quién llamar.
 
-- Solo Administración. Sale quien lleva 3 o más días seguidos en que se le esperaba y está anotado como «No vino», hasta ayer, con la causa y, si la cuenta empieza justo después de un día que vino, ese día; nunca la nota ni el motivo de una ausencia.
+- Solo Administración. Sale quien lleva 3 o más días seguidos en que se le esperaba y está anotado como «No vino», hasta ayer, con la causa y el último día que vino, hoy incluido; si no consta ninguno, dice desde qué día se ha mirado. Nunca la nota ni el motivo de una ausencia.
 - Un día que vino, una ausencia programada o un día sin anotar cortan la cuenta. Si lo que está sin anotar son los últimos días en que se la esperaba, la persona sale aparte y no como falta. Quien no tiene pauta sale, además, en su propio apartado.
 - La cuenta empieza de cero tras un día completo fuera de una unidad de Centro de Día.
 - Se calcula al abrirla y dice lo que no es: ni un aviso de seguridad ni un sustituto del contacto con la familia. No se imprime, no avisa a nadie y no tiene contador en el Inicio.

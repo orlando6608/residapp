@@ -367,12 +367,12 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
               CROSS APPLY ({StageStartSql.Replace("{R}", "p.residente_id")}) stage
              WHERE p.centro_id = @CenterId AND {LocalDateSql.Replace("{T}", "p.cambiado_en")} >= stage.inicio
             """, parameters, cancellationToken: ct))).ToLookup(row => row.ResidentId);
-        // Solo la última versión de cada día.
+        // Solo la última versión de cada día. Hoy también: no cuenta como falta, pero sí para el último día que vino.
         var marks = (await connection.QueryAsync<FollowUpMarkRow>(new CommandDefinition("""
             SELECT residente_id AS ResidentId, fecha AS Day, estado_codigo AS State, causa_codigo AS Cause
               FROM (SELECT a.residente_id, a.fecha, a.estado_codigo, a.causa_codigo,
                            ROW_NUMBER() OVER (PARTITION BY a.residente_id, a.fecha ORDER BY a.numero DESC) AS rank
-                      FROM dbo.asistencia_dia a WHERE a.centro_id = @CenterId AND a.fecha >= @From AND a.fecha < @Today) latest
+                      FROM dbo.asistencia_dia a WHERE a.centro_id = @CenterId AND a.fecha >= @From AND a.fecha <= @Today) latest
              WHERE rank = 1
             """, parameters, cancellationToken: ct))).ToLookup(row => row.ResidentId);
         var absences = (await connection.QueryAsync<FollowUpAbsenceRow>(new CommandDefinition($"""
@@ -416,7 +416,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
             else if (outcome.AbsentDays >= AttendanceRules.FollowUpDays)
             {
                 absent.Add(new FollowUpAbsence(
-                    ResidentId.From(resident.ResidentId), resident.ResidentName, resident.UnitName, outcome.AbsentDays, outcome.Capped, outcome.LastCame, outcome.Causes));
+                    ResidentId.From(resident.ResidentId), resident.ResidentName, resident.UnitName, outcome.AbsentDays, outcome.Capped, outcome.LastCame, outcome.Since, outcome.Causes));
             }
         }
 
