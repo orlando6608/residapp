@@ -745,6 +745,7 @@
       "despues": [
         { "para": "Enfermería", "texto": "Los episodios abiertos del residente **pasan a la unidad de destino** y la unidad de origen deja de verlos. Los episodios cerrados no cambian de unidad. Si tenía un borrador de basal a medias, el borrador se cancela y el basal se rehace en la unidad de destino. Quien lo creó ve un aviso con la fecha de la cancelación, si sigue viendo al residente." },
         { "para": "Medicina", "texto": "Si tenía un borrador de basal a medias, el borrador se cancela y el basal se rehace en la unidad de destino. Quien lo creó ve un aviso con la fecha de la cancelación, si sigue viendo al residente." },
+        { "para": "Auxiliar", "texto": "El traslado no cambia sus asignaciones. Si cambia de unidad, el aviso lo recuerda: «Los auxiliares de la unidad de destino solo lo verán en «Mis residentes» si lo tienen asignado: lo asigna Administración.» Asígnalo a los de la unidad nueva (ver ADM-15)." },
         { "para": "Administración", "texto": "Verás un aviso con cuántos episodios abiertos pasaron. El cambio queda en el historial de ubicación de la ficha y en la auditoría; reenviar el formulario no lo repite. Enfermería también puede trasladar si le concedes el permiso (ver ADM-14 y ENF-26): su traslado queda igual en la auditoría, con el perfil Enfermería." }
       ],
       "dudas": [
@@ -760,6 +761,7 @@
       "rutas": ["Administracion/Residente", "Administracion/Trasladar"],
       "mensajes": [
         "Residente trasladado.",
+        "Los auxiliares de la unidad de destino solo lo verán en «Mis residentes» si lo tienen asignado: lo asigna Administración.",
         "Revisa el destino: tiene que ser una unidad activa de tu ámbito",
         "El residente ya no está donde lo veías, esa plaza está ocupada o el traslado ya se hizo.",
         "Tu ámbito activo no tiene ninguna unidad a la que trasladar.",

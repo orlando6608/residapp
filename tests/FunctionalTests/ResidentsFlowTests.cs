@@ -4022,6 +4022,94 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             "SELECT COUNT(*) FROM dbo.eventos_auditoria WITH (NOLOCK) WHERE residente_id = @residentId AND accion_codigo = 'RESIDENT_TRANSFER'", new { residentId }));
     }
 
+    [Theory]
+    [InlineData("Administracion")]
+    [InlineData("Enfermeria")]
+    public async Task Traslado_AOtraUnidad_RecuerdaLasAsignacionesDeAuxiliar_YDentroDeLaUnidadNo_ConLaAppEntera(string area)
+    {
+        // El traslado no cambia las asignaciones de Auxiliar: en la unidad nueva nadie lo ve en «Mis residentes» hasta que se lo asignan (Orlando, 2026-12-21).
+        const string notice = "Los auxiliares de la unidad de destino solo lo verán en «Mis residentes» si lo tienen asignado: lo asigna Administración.";
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Aviso De Asignaciones");
+        var destinationId = await GrantUnitAsync(seed, "Planta aviso de asignaciones");
+        var roomId = Guid.NewGuid();
+        var nurseSubject = await GrantNursingAsync(seed);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            DECLARE @account UNIQUEIDENTIFIER = (SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject);
+            DECLARE @scope UNIQUEIDENTIFIER = (SELECT id FROM dbo.ambitos_perfil WHERE cuenta_id = @account);
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @scope, @centerId, @destinationId, SYSUTCDATETIME(), @account);
+            INSERT INTO dbo.permisos_perfil (id, ambito_perfil_id, centro_id, permiso_codigo, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @scope, @centerId, 'RESIDENT_TRANSFER', SYSUTCDATETIME(), @account);
+            INSERT INTO dbo.habitaciones (id, centro_id, unidad_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+            VALUES (@roomId, @centerId, @unitId, N'Habitación del aviso', 'ACTIVE', SYSUTCDATETIME(), @account);
+            """, new { nurseSubject, centerId = seed.CenterId, unitId = seed.UnitId, destinationId, roomId });
+        var client = area == "Enfermeria" ? await LoginAsync(nurseSubject) : admin;
+        async Task<string> TransferAsync(Guid unit, string location)
+        {
+            var page = await client.GetStringAsync($"/{area}/Trasladar?residenteId={residentId}");
+            return await PostFormPageAsync(client, $"/{area}/Trasladar", page, new()
+            {
+                ["Form.ResidenteId"] = residentId, ["Form.UnidadOrigenId"] = ExtractValue(page, "Form.UnidadOrigenId"),
+                ["Form.OperacionId"] = ExtractValue(page, "Form.OperacionId"), ["Form.UnidadDestinoId"] = unit.ToString(), ["Form.Ubicacion"] = location,
+            });
+        }
+
+        var sameUnit = await TransferAsync(seed.UnitId, $"r:{roomId}");
+        var otherUnit = await TransferAsync(destinationId, "");
+
+        Assert.Contains("Residente trasladado.", sameUnit);
+        Assert.DoesNotContain("si lo tienen asignado", sameUnit);
+        Assert.Contains("Residente trasladado.", otherUnit);
+        Assert.Contains(notice, otherUnit);
+    }
+
+    [Fact]
+    public async Task AltaYFirmaDelBasal_NoEnsenanTextosInternos_ConLaAppEntera()
+    {
+        // «Vertical Residente/Basal.» y los identificadores no le dicen nada a quien trabaja. El del residente sigue en la página, oculto, para las demás pruebas.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Sin Textos Internos");
+        var createPage = WebUtility.HtmlDecode(await admin.GetStringAsync("/Residents/Create"));
+        var confirmation = WebUtility.HtmlDecode(await PostFormPageAsync(admin, "/Residents/Create", await admin.GetStringAsync("/Residents/Create"), new()
+        {
+            ["OperacionId"] = ExtractValue(createPage, "OperacionId"), ["AmbitoPerfilId"] = seed.ProfileScopeId.ToString(), ["CentroId"] = seed.CenterId.ToString(),
+            ["UnidadId"] = seed.UnitId.ToString(), ["NombreVisible"] = "Residente Con Codigo Oculto", ["FechaNacimiento"] = "1938-02-20", ["SexoDocumentadoCodigo"] = "Hombre",
+            ["Familiares[0].NombreVisible"] = "Familiar Prueba", ["Familiares[0].Relacion"] = "Hija", ["Familiares[0].Telefono"] = "600123456", ["Familiares[0].ContactoPrioritario"] = "true",
+        }));
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        await PostFormPageAsync(nurse, "/EnfermeriaBasal/CrearBorrador", await nurse.GetStringAsync($"/EnfermeriaBasal/Draft?residenteId={residentId}"), new()
+        {
+            ["ResidenteId"] = residentId, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = "Alta",
+            ["FuenteInformacionComun"] = "ValoracionDirecta", ["FechaInformacionComun"] = "2026-03-02",
+        });
+        var connections = new SqlConnectionFactory(WebAppFactory.TestConnectionString);
+        using var connection = await connections.OpenAsync();
+        var nurseAccount = AccountId.From(await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject", new { nurseSubject }));
+        var owner = new OwnedActiveDraftInput(nurseAccount, SystemProfile.Enfermeria, CenterId.From(seed.CenterId), ResidentId.From(Guid.Parse(residentId)));
+        var repository = new SqlBaselineRepository(connections);
+        foreach (var (baselineArea, answer) in ResidApp.IntegrationTests.TestSupport.BaselineTestData.NineAreas())
+        {
+            await repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(owner, baselineArea, answer, null));
+        }
+        await repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 3, 2), ResidApp.IntegrationTests.TestSupport.BaselineTestData.FullBarthelItems()));
+        var confirm = await nurse.GetStringAsync($"/EnfermeriaBasal/Confirmar?residenteId={residentId}");
+        var signed = await PostFormPageAsync(nurse, "/Baseline/Sign", confirm,
+            new[] { "AmbitoPerfilId", "CentroId", "ResidenteId", "BorradorId", "RevisionBorradorEsperada", "OperacionId" }.ToDictionary(name => name, name => ExtractValue(confirm, name)));
+
+        Assert.Contains("La unidad se elige entre las de tu ámbito activo", createPage);
+        Assert.DoesNotContain("Vertical", createPage);
+        Assert.Contains("Residente dado de alta", confirmation);
+        Assert.Matches("<p hidden>Id del residente: <code>[0-9a-f-]{36}</code></p>", confirmation);
+        Assert.Contains("Basal firmado", signed);
+        Assert.Contains("Versión número:", signed);
+        Assert.DoesNotContain("Id de versión", signed);
+    }
+
     [Fact]
     public async Task UnidadDeDestino_PideLosEpisodiosCerradosDeLaAnterior_ConMotivo_ConLaAppEntera()
     {

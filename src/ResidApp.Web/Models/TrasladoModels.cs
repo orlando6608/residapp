@@ -80,12 +80,14 @@ public static class TransferTexts
         _ => throw new ArgumentOutOfRangeException(nameof(to), to, null),
     };
 
-    public static string Success(TransferResidentResult result) =>
+    /// <summary>Con cambio de unidad recuerda las asignaciones de Auxiliar, que el traslado no toca: quien no lo tenga asignado no lo ve (Orlando, 2026-12-21).</summary>
+    public static string Success(TransferResidentResult result, bool unitChanged) =>
         "Residente trasladado."
         + (result.OpenEventsMoved > 0
             ? $" {result.OpenEventsMoved} {(result.OpenEventsMoved == 1 ? "episodio abierto pasa" : "episodios abiertos pasan")} a la unidad de destino."
             : string.Empty)
-        + (result.BaselineDraftCancelled ? " Se canceló el borrador de basal: se rehace en la unidad de destino." : string.Empty);
+        + (result.BaselineDraftCancelled ? " Se canceló el borrador de basal: se rehace en la unidad de destino." : string.Empty)
+        + (unitChanged ? " Los auxiliares de la unidad de destino solo lo verán en «Mis residentes» si lo tienen asignado: lo asigna Administración." : string.Empty);
 
     public static string Failure(ApplicationFailure error) => error.Code switch
     {
