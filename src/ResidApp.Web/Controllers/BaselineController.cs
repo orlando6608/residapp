@@ -45,7 +45,6 @@ public sealed class BaselineController(
         }
 
         ViewBag.VersionNumber = result.Value!.VersionNumber;
-        ViewBag.BaselineVersionId = result.Value.BaselineVersionId.Value;
         ViewBag.ResidenteId = form.ResidenteId;
         return View("Signed");
     }

@@ -1014,6 +1014,7 @@
       "despues": [
         { "para": "Tú", "texto": "Verás «Residente trasladado.» y cuántos episodios abiertos pasaron a la unidad de destino. El cambio queda en el historial de ubicación de la ficha; reenviar el formulario no lo repite." },
         { "para": "Enfermería", "texto": "La Enfermería de la unidad de origen deja de ver los episodios abiertos del residente, que pasan a la unidad de destino. Los episodios cerrados no cambian de unidad." },
+        { "para": "Auxiliar", "texto": "El traslado no cambia sus asignaciones. Si cambia de unidad, el aviso lo recuerda: «Los auxiliares de la unidad de destino solo lo verán en «Mis residentes» si lo tienen asignado: lo asigna Administración.» Avisa a Administración para que lo asigne." },
         { "para": "Medicina", "texto": "Un borrador de basal a medias se cancela, aunque lo hubiera creado otra persona. Quien lo creó ve en la ficha un aviso con la fecha, si el residente sigue en su ámbito. El basal se rehace en la unidad de destino." },
         { "para": "Administración", "texto": "El traslado queda en la auditoría con el perfil Enfermería y la cuenta que lo hizo." }
       ],
@@ -1029,6 +1030,7 @@
       "rutas": ["Enfermeria/Residente", "Enfermeria/Trasladar"],
       "mensajes": [
         "Residente trasladado.",
+        "Los auxiliares de la unidad de destino solo lo verán en «Mis residentes» si lo tienen asignado: lo asigna Administración.",
         "No tienes permiso para trasladar residentes. Pídeselo a Administración.",
         "Revisa el destino: tiene que ser una unidad activa de tu ámbito",
         "El residente ya no está donde lo veías, esa plaza está ocupada o el traslado ya se hizo.",

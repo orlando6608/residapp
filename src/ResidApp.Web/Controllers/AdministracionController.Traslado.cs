@@ -69,7 +69,7 @@ public sealed partial class AdministracionController
                 UnitId.From(form.UnidadDestinoId!.Value), location!.Value.RoomId, location.Value.PlaceId, form.OperacionId), ct);
             if (result.Ok)
             {
-                TempData["Mensaje"] = TransferTexts.Success(result.Value!);
+                TempData["Mensaje"] = TransferTexts.Success(result.Value!, form.UnidadDestinoId != form.UnidadOrigenId);
                 return RedirectToAction(nameof(Residente), new { residenteId = form.ResidenteId });
             }
 
