@@ -225,6 +225,8 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
         return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
     }
 
+    private const string RequesterUnconfirmedMessage = "Marca la casilla para confirmar que la petición viene de la dirección o de la Administración principal del centro.";
+
     /// <summary>ADR 0020, B2: añade un servicio al centro a petición suya. Solo Plataforma; la petición (canal y hora) y la casilla de confirmación son obligatorias, y la base lo comprueba todo otra vez.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -239,6 +241,12 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
         if (!form.Confirmo)
         {
             TempData["Error"] = "Marca la casilla para confirmar que el centro ha pedido añadir el servicio.";
+            return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
+        }
+
+        if (!form.ConfirmoSolicitante)
+        {
+            TempData["Error"] = RequesterUnconfirmedMessage;
             return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
         }
 
@@ -272,6 +280,12 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
             return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
         }
 
+        if (!form.ConfirmoSolicitante)
+        {
+            TempData["Error"] = RequesterUnconfirmedMessage;
+            return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
+        }
+
         var result = await service.RemoveCenterServiceAsync(new ChangeCenterServiceCommand(
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), CenterId.From(form.CentroId), form.Servicio, MadridInstant(form.SolicitudRecibidaEn), form.Canal), ct);
         TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
@@ -302,6 +316,12 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
         if (!form.Confirmo)
         {
             TempData["Error"] = "Marca la casilla para confirmar que el centro ha pedido la unidad.";
+            return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
+        }
+
+        if (!form.ConfirmoSolicitante)
+        {
+            TempData["Error"] = RequesterUnconfirmedMessage;
             return RedirectToAction(nameof(Centro), new { centroId = form.CentroId });
         }
 

@@ -5,6 +5,13 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **El Manual se sale por la derecha en el móvil (2026-12-21):** a 375 px, 132 px. Lo causan dos etiquetas largas que no parten línea, «Perfil: Administración (o Enfermería con permiso…)» y
+  «Perfil: Administración, Enfermería y Medicina (y una vista reducida del Auxiliar)» (`Views/Home/Manual.cshtml`, secciones `residentes-administracion` y `citas-externas`). Propuesta: dejar que
+  partan línea (`text-wrap`).
+- **El Manual dice que CJ confirmará valores que ya confirmó (2026-12-21):** los dos párrafos «Valores sin validar» (Asistencia y Regreso a casa) son anteriores a sus respuestas del 2026-12-19. De la
+  asistencia solo falta la cifra de 80 letras de la nota (ADR 0019, «Valores propuestos y su confirmación por CJ»). Propuesta: reescribirlos, quizá sin nombrar a CJ.
+- **«Regreso a casa» borra un nombre sin avisar de las copias de seguridad (2026-12-21):** «Corregir asistencia» ya dice que el nombre sigue en ellas hasta que caducan; `Views/Regreso/Persona.cshtml`,
+  que también borra nombres, no. Propuesta: la misma frase en las dos.
 - **El detalle de un episodio cerrado por baja ofrece «Ir a Indicaciones», y allí ya no están (2026-12-21, reproducido):** si quedó alguna sin cumplir, Enfermería ve el botón y «Allí se
   confirma la lectura y se registra si se realizó» (`_ParteMedicaResumen.cshtml`), pero desde el script `0139` salen de la lista; en Medicina (`Escalado.cshtml`, por lectura) no sale el botón, pero tampoco se explica.
   Propuesta, sin decidir: la misma frase que tras un fallecimiento o una derivación, con una condición más (`Closure.ClosedForDischarge`) en las dos pantallas.

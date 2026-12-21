@@ -918,7 +918,7 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         var response = await platform.PostAsync($"/Plataforma/{action}", new FormUrlEncodedContent(
         [
             new(Token, ExtractValue(page, Token)), new("CentroId", _centerId.ToString()), new("Servicio", service),
-            new("SolicitudRecibidaEn", CenterTime.Local(DateTimeOffset.UtcNow.AddHours(-1)).DateTime.ToString("yyyy-MM-ddTHH:mm")), new("Canal", "Correo"), new("Confirmo", "true"),
+            new("SolicitudRecibidaEn", CenterTime.Local(DateTimeOffset.UtcNow.AddHours(-1)).DateTime.ToString("yyyy-MM-ddTHH:mm")), new("Canal", "Correo"), new("Confirmo", "true"), new("ConfirmoSolicitante", "true"),
         ]));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Contains(action == "AnadirServicio" ? "Servicio añadido" : "Servicio dado de baja", WebUtility.HtmlDecode(await platform.GetStringAsync(response.Headers.Location!)));
@@ -1103,7 +1103,7 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         var residenceUnit = Guid.NewGuid();
         var created = await SendAsync(platform, $"/Plataforma/Centro?centroId={_centerId}", "/Plataforma/CrearUnidad",
             ("CentroId", _centerId.ToString()), ("OperacionId", residenceUnit.ToString()), ("Nombre", "Planta Alta (ficticia)"), ("Servicio", "Residencia"),
-            ("SolicitudRecibidaEn", CenterTime.Local(DateTimeOffset.UtcNow.AddHours(-1)).DateTime.ToString("yyyy-MM-ddTHH:mm")), ("Canal", "Telefono"), ("Confirmo", "true"));
+            ("SolicitudRecibidaEn", CenterTime.Local(DateTimeOffset.UtcNow.AddHours(-1)).DateTime.ToString("yyyy-MM-ddTHH:mm")), ("Canal", "Telefono"), ("Confirmo", "true"), ("ConfirmoSolicitante", "true"));
         Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
         using (var connection = await Db.OpenAsync())
         {

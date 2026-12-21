@@ -258,7 +258,7 @@ Resumen de `modulos-opcionales-lectura-dpo.md`, apartado 7, y ADR 0015:141-143. 
 
 **5.2 Quién ejecuta.** Plataforma ejecuta la activación. Activar un módulo **no concede permisos a ningún perfil**.
 
-**5.3 Quién puede pedir cambios.** Solo la **persona autorizada** del apartado 2 (o su suplente), por `[CANAL ACORDADO]` y dejando constancia escrita. `[¿Debe el cambio ir firmado por quien firmó el anexo?]` **[Decidir]**. ResidApp no atiende peticiones de cambio de módulos de otras personas del centro (Administración, Dirección, personal asistencial) salvo que la persona autorizada lo haya delegado por escrito.
+**5.3 Quién puede pedir cambios.** Solo la **persona autorizada** del apartado 2 (o su suplente), por `[CANAL ACORDADO]` y dejando constancia escrita. `[¿Debe el cambio ir firmado por quien firmó el anexo?]` **[Decidir]**. ResidApp no atiende peticiones de cambio de módulos de otras personas del centro (Administración, Dirección, personal asistencial) salvo que la persona autorizada lo haya delegado por escrito. La prueba de cada petición se guarda como dice `operacion-plataforma-prueba-peticiones-centro.md`.
 
 **5.4 Qué registra ResidApp en cada activación y desactivación** [Propuesta, ADR 0015 punto 2 y 4, y `modulos-opcionales-lectura-dpo.md`, apartado 1]. Todo **sin datos de residentes**:
 

@@ -82,7 +82,7 @@ public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : ICl
 
     private static string CenterUrl(Guid centerId) => $"/Plataforma/Centro?centroId={centerId}";
 
-    private static List<KeyValuePair<string, string>> ServiceFields(Guid centerId, string service, string? channel = "Correo", bool confirm = true)
+    private static List<KeyValuePair<string, string>> ServiceFields(Guid centerId, string service, string? channel = "Correo", bool confirm = true, bool requester = true)
     {
         var fields = new List<KeyValuePair<string, string>> { new("CentroId", centerId.ToString()), new("Servicio", service), new("SolicitudRecibidaEn", Recibida()) };
         if (channel is not null)
@@ -95,10 +95,15 @@ public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : ICl
             fields.Add(new("Confirmo", "true"));
         }
 
+        if (requester)
+        {
+            fields.Add(new("ConfirmoSolicitante", "true"));
+        }
+
         return fields;
     }
 
-    private static List<KeyValuePair<string, string>> UnitFields(Guid centerId, Guid operationId, string name, string service, bool confirm = true)
+    private static List<KeyValuePair<string, string>> UnitFields(Guid centerId, Guid operationId, string name, string service, bool confirm = true, bool requester = true)
     {
         var fields = new List<KeyValuePair<string, string>>
         {
@@ -108,6 +113,11 @@ public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : ICl
         if (confirm)
         {
             fields.Add(new("Confirmo", "true"));
+        }
+
+        if (requester)
+        {
+            fields.Add(new("ConfirmoSolicitante", "true"));
         }
 
         return fields;
@@ -211,6 +221,59 @@ public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : ICl
         Assert.Contains("Petición <code>RESIDENCIA-0001</code>", added);
         Assert.Contains("Alta del centro", added);
         Assert.Contains("El centro ya ofrece ese servicio", again);
+    }
+
+    /// <summary>Los tres cambios que se hacen a petición del centro piden confirmar también quién la hizo (Orlando, 2026-12-21): sin esa casilla no se guarda nada, aunque lo demás esté completo.</summary>
+    [Fact]
+    public async Task Los_cambios_a_peticion_del_centro_piden_confirmar_quien_lo_pide_y_sin_esa_casilla_no_se_guardan()
+    {
+        const string Missing = "Marca la casilla para confirmar que la petición viene de la dirección o de la Administración principal del centro.";
+        var platform = await LoginPlatformAsync();
+        var (centerId, _) = await CreateCenterAsync(platform, "CentroDeDia");
+        Task<int> ServicesAsync() => CountAsync("SELECT COUNT(*) FROM dbo.servicios_centro WHERE centro_id = @centerId", new { centerId });
+        Task<int> UnitsAsync() => CountAsync("SELECT COUNT(*) FROM dbo.unidades WHERE centro_id = @centerId", new { centerId });
+        // Un formulario, desde que se abre hasta que se cierra: su casilla es suya, no la de otro de la misma página.
+        static string FormOf(string page, string marker) => Regex.Match(page, $"<form[^>]*{marker}.*?</form>", RegexOptions.Singleline).Value;
+
+        var addForm = FormOf(await GetAsync(platform, CenterUrl(centerId)), "data-formulario-anadir-servicio");
+        var notAdded = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia", requester: false));
+        var servicesAfterAdd = await ServicesAsync();
+        await PostAsync(platform, CenterUrl(centerId), "/Plataforma/AnadirServicio", ServiceFields(centerId, "Residencia"));
+        var mixed = await GetAsync(platform, CenterUrl(centerId));
+        var notCreated = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/CrearUnidad", UnitFields(centerId, Guid.NewGuid(), "Planta Alta (ficticia)", "Residencia", requester: false));
+        var unitsAfterCreate = await UnitsAsync();
+        var notRemoved = await PostAsync(platform, CenterUrl(centerId), "/Plataforma/QuitarServicio", ServiceFields(centerId, "Residencia", requester: false));
+        var servicesAfterRemove = await ServicesAsync();
+
+        foreach (var form in new[] { addForm, FormOf(mixed, "data-formulario-crear-unidad"), FormOf(mixed, "data-formulario-quitar-servicio") })
+        {
+            Assert.Matches(new Regex("<input[^>]*type=\"checkbox\"[^>]*name=\"ConfirmoSolicitante\"[^>]*required"), form);
+            Assert.Contains("Confirmo que la petición viene de la dirección o de la Administración principal del centro.", form);
+        }
+
+        // Cada casilla tiene su propio id: la etiqueta marca la suya.
+        var ids = Regex.Matches(mixed, "name=\"ConfirmoSolicitante\" id=\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToList();
+        Assert.Equal(2, ids.Count);
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+        Assert.All(ids, id => Assert.Contains($"for=\"{id}\"", mixed));
+        Assert.Contains(Missing, notAdded);
+        Assert.Equal(1, servicesAfterAdd);
+        Assert.Contains(Missing, notCreated);
+        Assert.Equal(1, unitsAfterCreate);
+        Assert.Contains(Missing, notRemoved);
+        Assert.Equal(2, servicesAfterRemove);
+
+        // Al dar de baja un servicio se recuerda lo que tiene que revisar el centro; lo de corregir la asistencia, solo si es el Centro de Día.
+        const string Reminder = "el centro (no Plataforma) tiene que revisar su registro de actividades, su EIPD";
+        const string Correction = "su Administración puede corregirlo con «Corregir asistencia»";
+        var removeResidence = FormOf(mixed, "data-formulario-quitar-servicio");
+        Assert.Contains(Reminder, removeResidence);
+        Assert.DoesNotContain(Correction, removeResidence);
+        await CountAsync("UPDATE dbo.unidades SET estado = 'INACTIVE' WHERE centro_id = @centerId; SELECT COUNT(*) FROM dbo.unidades WHERE centro_id = @centerId", new { centerId });
+        var removeDayCenter = Regex.Matches(await GetAsync(platform, CenterUrl(centerId)), "<form[^>]*data-formulario-quitar-servicio.*?</form>", RegexOptions.Singleline)
+            .Select(match => match.Value).Single(form => form.Contains("value=\"CentroDeDia\"", StringComparison.Ordinal));
+        Assert.Contains(Reminder, removeDayCenter);
+        Assert.Contains(Correction, removeDayCenter);
     }
 
     [Fact]

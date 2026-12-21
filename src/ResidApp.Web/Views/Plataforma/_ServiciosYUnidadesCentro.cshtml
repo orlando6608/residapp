@@ -50,10 +50,19 @@
                                         El centro dejará de ofrecer @CenterServiceTypeDisplay.Label(entry.Type). Si es el Centro de Día y su asistencia llegó a encenderse, queda en solo consulta. Queda en la auditoría del centro
                                         con la referencia de la petición.
                                     </div>
+                                    <div class="alert alert-info" role="status" data-recordatorio-baja-servicio>
+                                        Al dar de baja un servicio, el centro (no Plataforma) tiene que revisar su registro de actividades, su EIPD (el análisis de riesgos que hace antes de tratar datos de salud) y la
+                                        información que da a las personas atendidas, a sus representantes, a sus familias y a su personal. En tu respuesta al centro, recuérdaselo y anota la referencia de esta petición.
+                                        @if (entry.Type == CenterServiceType.CentroDeDia)
+                                        {
+                                            <text>Dile también que lo ya anotado de la asistencia se conserva y que, si hay un error, su Administración puede corregirlo con «Corregir asistencia».</text>
+                                        }
+                                    </div>
                                     <div class="form-check mb-3">
                                         <input class="form-check-input" type="checkbox" name="Confirmo" id="confirmo-@removeId" value="true" required />
                                         <label class="form-check-label" for="confirmo-@removeId">Confirmo que el centro ha pedido dar de baja el servicio de @CenterServiceTypeDisplay.Label(entry.Type).</label>
                                     </div>
+                                    <partial name="_ConfirmoSolicitante" model="removeId" />
                                     <button type="submit" class="btn btn-outline-danger btn-lg">Dar de baja @CenterServiceTypeDisplay.Label(entry.Type)</button>
                                 </form>
                             </details>
@@ -91,6 +100,7 @@
                             <input class="form-check-input" type="checkbox" name="Confirmo" id="confirmo-servicio-alta" value="true" required />
                             <label class="form-check-label" for="confirmo-servicio-alta">Confirmo que el centro ha pedido añadir este servicio.</label>
                         </div>
+                        <partial name="_ConfirmoSolicitante" model="@("servicio-alta")" />
                         <button type="submit" class="btn btn-primary btn-lg">Añadir el servicio</button>
                     </form>
                 </details>
@@ -186,6 +196,7 @@
                             <input class="form-check-input" type="checkbox" name="Confirmo" id="confirmo-unidad-nueva" value="true" required />
                             <label class="form-check-label" for="confirmo-unidad-nueva">Confirmo que el centro ha pedido esta unidad.</label>
                         </div>
+                        <partial name="_ConfirmoSolicitante" model="@("unidad-nueva")" />
                         <button type="submit" class="btn btn-primary btn-lg">Crear la unidad</button>
                     </form>
                 </details>

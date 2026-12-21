@@ -342,10 +342,10 @@ public class RegresoPaginasTests(WebAppFactory factory) : IClassFixture<WebAppFa
         var received = CenterTime.Local(DateTimeOffset.UtcNow.AddHours(-1)).DateTime.ToString("yyyy-MM-ddTHH:mm");
         var page = $"/Plataforma/Centro?centroId={_centerId}";
         await SendAsync(platform, page, "/Plataforma/AnadirServicio",
-            ("CentroId", _centerId.ToString()), ("Servicio", "Residencia"), ("SolicitudRecibidaEn", received), ("Canal", "Correo"), ("Confirmo", "true"));
+            ("CentroId", _centerId.ToString()), ("Servicio", "Residencia"), ("SolicitudRecibidaEn", received), ("Canal", "Correo"), ("Confirmo", "true"), ("ConfirmoSolicitante", "true"));
         var created = await SendAsync(platform, page, "/Plataforma/CrearUnidad",
             ("CentroId", _centerId.ToString()), ("OperacionId", residenceUnit.ToString()), ("Nombre", "Planta (ficticia)"), ("Servicio", "Residencia"),
-            ("SolicitudRecibidaEn", received), ("Canal", "Telefono"), ("Confirmo", "true"));
+            ("SolicitudRecibidaEn", received), ("Canal", "Telefono"), ("Confirmo", "true"), ("ConfirmoSolicitante", "true"));
         Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
         using (var connection = await Db.OpenAsync())
         {

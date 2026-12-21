@@ -189,6 +189,7 @@ Solo cuando el centro lo pide, **por escrito** (RGPD art. 28.3.a: «instruccione
 | El centro pide | Qué se puede hacer hoy | Ojo |
 |---|---|---|
 | Una copia de lo que consta de una persona | **Que el propio centro lo consulte** desde sus pantallas (2.1). ResidApp **no extrae** historias clínicas: Plataforma **no ve residentes ni lo clínico** (`antes-de-datos-reales.md`, 136-138) y **no lee** la auditoría de otros centros (`0088_rls_eventos_auditoria.sql`, 5-6) | **No existe una exportación de la historia.** Si hace falta antes de tener la función, lo decide la persona experta; no se «arregla» dándole a Plataforma acceso clínico |
+| Corregir o copiar la asistencia y el regreso a casa de quien ya no asiste al Centro de Día | Corregir: Administración del centro, en «Corregir asistencia». Copiar: por la vía manual | [Anexo A](procedimiento-derechos-anexo-asistencia-via-manual.md) |
 | Corregir un dato de contacto o de identidad | Administración del centro, desde las pantallas (2.1) | El cambio vale para **todos los residentes** vinculados a ese familiar (`Manual.cshtml`, 488) |
 | Borrar a un familiar | **Hoy no** (2.3) | Condición escrita |
 | Cerrar una cuenta del personal | Suspensión y revocación: el centro. Borrado de passkeys y credenciales: ResidApp, con instrucción, dos personas y script revisado (`expurgo-y-supresion.md`, 4.3) | Nada de SQL a mano ni pegar claves en el chat |
@@ -361,7 +362,7 @@ Guárdalo **fuera del repositorio** (es público), con acceso solo a Orlando y C
 2. **Cláusula del contrato de encargado** sobre derechos: comunicar o atender, forma y plazos, canal de entrega, ayuda técnica, instrucciones por escrito. El contrato **no existe** ni hay sociedad.
 3. **Decisión escrita sobre bloquear o borrar** (art. 32 LOPDGDD), para familiares y para cada rectificación.
 4. **Plazos de `eventos_acceso`, `sesiones` y auditoría** y su vía de borrado.
-5. **Vía de consulta y copia del historial** de un residente (acceso, representación y fin de contrato): no existe (`expurgo-y-supresion.md`, línea 442, fila 18).
+5. **Vía de consulta y copia del historial** de un residente (acceso, representación y fin de contrato): no existe (`expurgo-y-supresion.md`, línea 442, fila 18). Para la asistencia y el regreso a casa, el [anexo A](procedimiento-derechos-anexo-asistencia-via-manual.md) escribe una vía manual, sin ensayar.
 6. **Una forma de marcar un dato como limitado** o decidir por escrito cómo se atiende (LOPDGDD art. 16.2).
 7. **Procedimiento para el acceso del personal a sus registros**, con límite a datos de terceros.
 8. **Canal seguro de entrega** al centro.
