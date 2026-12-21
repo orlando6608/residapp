@@ -50,6 +50,10 @@ Repite estos pasos antes de dar un bloque por cerrado:
 
 ## Lecciones técnicas que conviene no redescubrir
 
+- **La hora de la auditoría no ordena dos líneas seguidas (2026-12-21).** `eventos_auditoria.ocurrido_en` guarda milésimas; la aplicación las manda redondeadas a 0, 3 o 7 (el tipo `datetime` con que
+  viaja un `DateTime`) y los procedimientos ponen la hora exacta del servidor. Así, dos líneas de la misma operación pueden empatar o salir al revés, y la primera línea tras un «desde ahora» puede quedarse
+  fuera por redondeo. En el equipo de Orlando no se ve (van separadas 5 ms o más); en GitHub, sí. Una prueba compara las líneas por código, no por hora, y deja unos milisegundos de margen antes de «desde
+  ahora» (`CorregirAsistenciaTests`). Otras pruebas ordenan por `ocurrido_en`: si una falla a ratos por el orden, empieza por aquí.
 - **Los colores de serie de Bootstrap no llegan a 4,5:1 sobre el fondo de la página en claro (2026-12-20).** Sobre blanco dan 4,5:1 justos, pero la página es `#F5F7FA` y dentro de un aviso
   bajan hasta 3,4:1; el tema pasa a tonos más oscuros los botones de contorno, `text-danger`, `text-success` y el código (guía de diseño, «Contrastes medidos»). Un color de texto o de contorno
   que el tema no cubra se mide antes de darlo por bueno con `auditoria-contraste.js` (skill `probar-en-navegador`), en claro y en oscuro.

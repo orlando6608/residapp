@@ -208,12 +208,13 @@ public class CorregirAsistenciaTests
         Assert.Equal((1, 1, 1), (await MarksAsync(c), await AbsenceRowsAsync(c), await RestrictionRowsAsync(c)));
 
     /// <summary>La acción y el porqué de cada línea de auditoría de Administración sobre la persona desde <paramref name="since"/>, en orden.</summary>
+    /// <summary>Por código y no por hora: dos líneas de la misma operación (retirar y borrar el nombre) pueden caer en la misma milésima, y su orden no lo garantiza nadie.</summary>
     private static async Task<IReadOnlyList<(string Action, string? Reason)>> AuditAsync(Case c, DateTime since)
     {
         using var db = await TestDatabase.ConnectionFactory.OpenAsync();
         return (await db.QueryAsync<(string, string?)>("""
             SELECT accion_codigo, proposito_codigo FROM dbo.eventos_auditoria WITH (NOLOCK)
-             WHERE residente_id = @ResidentId AND cuenta_id = @Account AND ocurrido_en >= @since ORDER BY ocurrido_en, accion_codigo
+             WHERE residente_id = @ResidentId AND cuenta_id = @Account AND ocurrido_en >= @since ORDER BY accion_codigo, proposito_codigo
             """, new { c.Day.ResidentId, Account = c.Admin.AccountId.Value, since })).ToList();
     }
 
@@ -231,7 +232,9 @@ public class CorregirAsistenciaTests
         Assert.False((await Attendance(c.Admin).AnnulAbsenceAsync(new AbsenceChangeCommand(c.Admin.ProfileScopeId, c.Admin.CenterId, c.Absence))).Ok);
         await AssertUntouchedAsync(c);
 
-        var since = DateTime.UtcNow.AddMilliseconds(-1);
+        // La hora se guarda redondeada (0, 3 o 7 milésimas): margen a los dos lados, para no perder la primera línea ni contar las de preparar el caso.
+        await Task.Delay(20);
+        var since = DateTime.UtcNow.AddMilliseconds(-10);
         var open = await OpenAsync(c);
 
         Assert.Equal(situation, open.Situation);
@@ -281,9 +284,9 @@ public class CorregirAsistenciaTests
         // Quién abre, quién ve los nombres y por qué se corrige; nunca lo que había ni lo que queda (8, 11 y 12).
         Assert.Equal(
             [
-                ("ATTENDANCE_RECTIFY_OPEN", null), ("ATTENDANCE_RECTIFY", "ERROR_CENTRO"), ("ABSENCE_RECTIFY_SHORTEN", "PETICION_PERSONA"), ("ATTENDANCE_RECTIFY_OPEN", null),
-                ("ABSENCE_RECTIFY_ANNUL", "PETICION_PERSONA"), ("ATTENDANCE_RECTIFY_OPEN", null), ("DELIVERY_RESTRICTION_OPEN", null), ("DELIVERY_RESTRICTION_RECTIFY", "PETICION_PERSONA"),
-                ("DELIVERY_RESTRICTION_ERASE", null), ("ATTENDANCE_RECTIFY_OPEN", null),
+                ("ABSENCE_RECTIFY_ANNUL", "PETICION_PERSONA"), ("ABSENCE_RECTIFY_SHORTEN", "PETICION_PERSONA"), ("ATTENDANCE_RECTIFY", "ERROR_CENTRO"),
+                ("ATTENDANCE_RECTIFY_OPEN", null), ("ATTENDANCE_RECTIFY_OPEN", null), ("ATTENDANCE_RECTIFY_OPEN", null), ("ATTENDANCE_RECTIFY_OPEN", null),
+                ("DELIVERY_RESTRICTION_ERASE", null), ("DELIVERY_RESTRICTION_OPEN", null), ("DELIVERY_RESTRICTION_RECTIFY", "PETICION_PERSONA"),
             ],
             await AuditAsync(c, since));
         Assert.Equal(0, await CountAsync(
@@ -761,7 +764,7 @@ public class CorregirAsistenciaTests
             var lines = (await db.QueryAsync<(string Action, string Resource, Guid Row)>("""
                 SELECT accion_codigo, tipo_recurso, recurso_id FROM dbo.eventos_auditoria WITH (NOLOCK)
                  WHERE residente_id = @ResidentId AND accion_codigo LIKE N'%[_]RECTIFY' AND cuenta_id = @Account AND perfil_activo = 'ADMINISTRACION' AND centro_id = @CenterId AND unidad_id = @UnitId
-                 ORDER BY ocurrido_en
+                 ORDER BY accion_codigo
                 """, new { c.Day.ResidentId, Account = c.Admin.AccountId.Value, c.Day.CenterId, c.Day.UnitId })).ToList();
             Assert.Equal([("ATTENDANCE_RECTIFY", "ATTENDANCE"), ("DELIVERY_RESTRICTION_RECTIFY", "DELIVERY_RESTRICTION")], lines.Select(line => (line.Action, line.Resource)));
             Assert.Equal(1, await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.asistencia_dia WHERE id = @Row AND numero = 2", new { lines[0].Row }));
