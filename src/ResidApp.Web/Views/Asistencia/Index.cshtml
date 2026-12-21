@@ -101,7 +101,7 @@ else if (!Model.Active)
     <p class="text-body-secondary">
         @if (Model.CanRecord)
         {
-            <text>Pulsa «Vino», o elige por qué no vino y pulsa «No vino». Hay personas que llegan con horas de retraso: si aún no sabes si vendrá, espera a que termine el horario del centro para marcar «No vino». «Sin anotar» no es «no vino»: es que nadie lo ha anotado todavía.</text>
+            <text>Pulsa «Vino», o elige por qué no vino y pulsa «No vino». Hay personas que llegan con horas de retraso: si aún no sabes si vendrá, espera a que termine el horario del centro para marcar «No vino». «Sin anotar» no es «no vino»: es que nadie lo ha anotado todavía. Queda registrado quién anota cada día.</text>
         }
         else
         {
@@ -140,7 +140,7 @@ else
                 }
                 <div class="row g-2 align-items-center">
                     <div class="col-12 @anchoDato">
-                        <h2 class="h6 mb-0">@entry.ResidentName</h2>
+                        <h2 class="h6 mb-0" id="persona-@rowId">@entry.ResidentName</h2>
                         @if (entry.UnitName is { } unit)
                         {
                             <span class="d-block small text-body-secondary">@unit</span>
@@ -189,7 +189,8 @@ else
                     @if (Model.CanRecord && !entry.BeforeRecord)
                     {
                         <div class="col-12 col-md-6">
-                            <form method="post" asp-action="Anotar" class="row g-2 align-items-end" aria-label="Anotar la asistencia de @entry.ResidentName">
+                            @* El nombre no va en el aria-label (condición del DPO, ADR 0019): se toma del encabezado visible de la fila y el lector de pantalla dice lo mismo. *@
+                            <form method="post" asp-action="Anotar" class="row g-2 align-items-end" id="anotar-@rowId" aria-label="Anotar la asistencia de" aria-labelledby="anotar-@rowId persona-@rowId">
                                 <input type="hidden" name="residenteId" value="@entry.ResidentId.Value" />
                                 <input type="hidden" name="fecha" value="@Model.Day.ToString("yyyy-MM-dd")" />
                                 <div class="col-12 col-sm-auto">
