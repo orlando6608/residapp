@@ -74,9 +74,14 @@
         {
             <p>
                 <strong>@sinResolver.Count @(sinResolver.Count == 1 ? "indicación sin cumplir" : "indicaciones sin cumplir").</strong>
-                @if (!bloqueado)
+                @if (!bloqueado && evento.Referral is not null)
                 {
-                    <text>En protocolo urgente puedes cerrar igualmente (por ejemplo, tras derivar a Urgencias). Siguen en la bandeja
+                    <text>Puedes cerrar igualmente porque se ha derivado a Urgencias. Al cerrar, lo que quede sin cumplir deja de salir
+                    en Indicaciones y se queda solo dentro del evento.</text>
+                }
+                else if (!bloqueado)
+                {
+                    <text>En protocolo urgente puedes cerrar igualmente. Siguen en la bandeja
                     de indicaciones de Enfermería hasta que registre si se realizaron.</text>
                 }
             </p>

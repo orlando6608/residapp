@@ -9,7 +9,8 @@ public sealed record ListPendingIndicationsCommand(Guid AmbitoPerfilId, CenterId
 
 /// <summary>ENF-10: indicaciones de Medicina pendientes para la Enfermería del ámbito (compartidas por
 /// unidad): las que faltan por leer y las leídas que faltan por realizar. Nunca caducan: siguen aquí hasta
-/// registrarse como realizadas o no realizadas, salvo que el residente fallezca (CJ, 2026-12-17).</summary>
+/// registrarse como realizadas o no realizadas, salvo que el residente fallezca (CJ, 2026-12-17) o que el
+/// evento se cierre tras derivar a Urgencias (CJ, 2026-12-19).</summary>
 public sealed class ListPendingIndications(
     IProfileScopeDirectoryProvider scopes, IChangeInboxDirectory directory, ISessionIdentityProvider session)
 {

@@ -26,7 +26,7 @@
   "nunca": [
     "Modificar la observación de origen ni la valoración de Enfermería.",
     "Ver eventos que no te escalaron ni son tuyos: en el historial, Medicina solo ve los que se le escalaron y los suyos propios.",
-    "Cerrar un evento con indicaciones sin cumplir, salvo en protocolo urgente tras derivar a Urgencias.",
+    "Cerrar un evento con indicaciones sin cumplir, salvo en protocolo urgente.",
     "Corregir lo que no sea tu valoración médica: ni la observación original, ni el basal, las indicaciones, el protocolo o el informe de derivación firmado.",
     "Dar de alta residentes: es un permiso aparte, que Medicina no tiene."
   ],
@@ -179,7 +179,7 @@
         { "texto": "Elige **Registrar indicaciones a Enfermería** (si ya hay alguna, será «Registrar otra indicación»).", "botones": ["Registrar indicaciones a Enfermería", "Registrar otra indicación"] },
         { "texto": "Escribe la «Indicación», una «Fecha prevista» (y, si quieres, una «Hora prevista (opcional)», orientativa), un «Criterio» o ambos, y, si hace falta, «Información adicional».", "campos": ["Indicación", "Fecha prevista", "Hora prevista (opcional)", "Criterio", "Información adicional"] },
         { "texto": "Pulsa **Registrar indicación** para guardarla e ir al detalle del evento, o **Registrar y añadir otra** para guardarla y seguir con otra indicación en un formulario en blanco.", "botones": ["Registrar indicación", "Registrar y añadir otra"] },
-        { "texto": "Para ver cómo van, abre la tarjeta **Indicaciones**: cada una está «Pendiente de lectura», «Leída, pendiente de realizar», «Realizada» o «No realizada (con incidencia)», y marca «Vencida» si pasó su hora prevista (o el día de su fecha, si no tiene hora) sin realizarse. Si el residente se da de baja por fallecimiento, sus indicaciones salen de esa lista y quedan solo dentro del episodio; si está suspendido por un ingreso hospitalario, llevan la marca «Residente suspendido», y Enfermería no puede registrarla hasta que se reanude su atención.", "botones": ["Indicaciones"], "campos": ["Pendiente de lectura", "Leída, pendiente de realizar", "Realizada", "No realizada (con incidencia)", "Vencida"] }
+        { "texto": "Para ver cómo van, abre la tarjeta **Indicaciones**: cada una está «Pendiente de lectura», «Leída, pendiente de realizar», «Realizada» o «No realizada (con incidencia)», y marca «Vencida» si pasó su hora prevista (o el día de su fecha, si no tiene hora) sin realizarse. Si el residente se da de baja por fallecimiento, o el evento se cierra tras derivar a Urgencias, sus indicaciones salen de esa lista y quedan solo dentro del episodio; si está suspendido por un ingreso hospitalario, llevan la marca «Residente suspendido», y Enfermería no puede registrarla hasta que se reanude su atención.", "botones": ["Indicaciones"], "campos": ["Pendiente de lectura", "Leída, pendiente de realizar", "Realizada", "No realizada (con incidencia)", "Vencida"] }
       ],
       "despues": [
         { "para": "Enfermería", "texto": "La ve en su bandeja de indicaciones: primero confirma la lectura y después registra si la realizó o describe la incidencia." },
@@ -323,7 +323,7 @@
       "permisos": [],
       "antes": [
         "Tener guardada la valoración médica.",
-        "Que las indicaciones estén cumplidas: **no se puede cerrar** con indicaciones sin leer o sin resolver. Si las hay, la pantalla de cierre lo explica en una alerta amarilla bajo el título y el botón «Cerrar evento» sale desactivado. La única excepción es el protocolo urgente, tras derivar a Urgencias.",
+        "Que las indicaciones estén cumplidas: **no se puede cerrar** con indicaciones sin leer o sin resolver. Si las hay, la pantalla de cierre lo explica en una alerta amarilla bajo el título y el botón «Cerrar evento» sale desactivado. La única excepción es el protocolo urgente: al cerrar, si se ha derivado a Urgencias, lo que quede sin cumplir sale de las listas y se queda solo dentro del episodio; si no, sigue en la bandeja de Enfermería.",
         "Si derivaste a Urgencias: al menos un intento de llamada a la familia (salvo que Administración haya anotado que el residente no tiene contacto urgente).",
         "Si Administración va a dar de baja al residente y te ha avisado, puedes cerrarlo sin valoración (ver MED-20)."
       ],

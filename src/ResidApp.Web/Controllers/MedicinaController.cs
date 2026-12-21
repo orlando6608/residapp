@@ -932,7 +932,7 @@ public sealed partial class MedicinaController(
     }
 
     /// <summary>Cierre médico idempotente por OperacionId, sin segundo cierre de Enfermería. Las indicaciones
-    /// pendientes siguen en la bandeja de Enfermería.</summary>
+    /// pendientes siguen en la bandeja de Enfermería, salvo si se derivó a Urgencias.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cerrar([Bind(Prefix = "Form")] CerrarFormModel form, CancellationToken ct)
