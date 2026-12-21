@@ -36,8 +36,10 @@ public sealed record AbsenceEntry(DateOnly On, SystemProfile By);
 public sealed record ScheduledAbsence(
     Guid Id, ResidentId ResidentId, string ResidentName, DateOnly From, DateOnly To, AbsenceReason? Reason, AbsenceEntry? Registered, AbsenceEntry? Shortened);
 
-/// <summary>Una persona con faltas seguidas. <paramref name="Days"/> son los días esperados seguidos anotados como «no vino» hasta ayer; <paramref name="Capped"/> si hay más de los que se miran. Sin nota ni motivo de ausencia.</summary>
-public sealed record FollowUpAbsence(ResidentId ResidentId, string ResidentName, string? UnitName, int Days, bool Capped, DateOnly? LastCame, IReadOnlyList<AttendanceCause> Causes);
+/// <summary>Una persona con faltas seguidas. <paramref name="Days"/> son los días esperados seguidos anotados como «no vino» hasta ayer; <paramref name="Capped"/> si hay más de los que se miran.
+/// <paramref name="LastCame"/> es el último día que vino, hoy incluido, desde <paramref name="Since"/>, el primer día que se mira. Sin nota ni motivo de ausencia.</summary>
+public sealed record FollowUpAbsence(
+    ResidentId ResidentId, string ResidentName, string? UnitName, int Days, bool Capped, DateOnly? LastCame, DateOnly Since, IReadOnlyList<AttendanceCause> Causes);
 
 /// <summary>Una persona con días recientes sin anotar: no se cuentan como faltas.</summary>
 public sealed record FollowUpUnmarked(ResidentId ResidentId, string ResidentName, string? UnitName, int Days);

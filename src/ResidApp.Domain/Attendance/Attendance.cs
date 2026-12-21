@@ -44,11 +44,12 @@ public enum AttendanceDayStatus
     AusenciaProgramada,
 }
 
-/// <summary>Lo que dice la lista de seguimiento de una persona: días esperados seguidos anotados como «no vino» (con sus causas y el último día que vino) o días sin anotar.</summary>
 /// <summary>Una versión de la pauta de una persona: su número, desde qué día cuenta y los días en que se espera a la persona.</summary>
 public sealed record PatternVersion(int Number, DateOnly From, int DaysMask);
 
-public sealed record FollowUpOutcome(int AbsentDays, bool Capped, DateOnly? LastCame, IReadOnlyList<AttendanceCause> Causes, int UnmarkedDays);
+/// <summary>Lo que dice la lista de seguimiento de una persona: días esperados seguidos anotados como «no vino» (con sus causas y el último día que vino, si consta alguno desde <paramref name="Since"/>, el
+/// primer día que se mira) o días sin anotar.</summary>
+public sealed record FollowUpOutcome(int AbsentDays, bool Capped, DateOnly? LastCame, DateOnly Since, IReadOnlyList<AttendanceCause> Causes, int UnmarkedDays);
 
 public static class AttendanceRules
 {
@@ -232,7 +233,8 @@ public static class AttendanceRules
     /// <summary>
     /// Las faltas seguidas de una persona hasta ayer (hoy no está cerrado). Solo cuentan los días en que se la espera según su pauta; los otros ni suman ni rompen. Cuenta <c>NO_ASISTIO</c> anotado:
     /// un día que vino o que cubre una ausencia programada termina la cuenta, y un día sin anotar la rompe y se cuenta aparte (<see cref="FollowUpOutcome.UnmarkedDays"/>): no vale como falta.
-    /// <paramref name="firstDay"/> es el primer día que se mira (el alta, si es posterior a la ventana).
+    /// <paramref name="firstDay"/> es el primer día que se mira (el alta, si es posterior a la ventana). El último día que vino va aparte de la cuenta: se busca en todos esos días, haya lo que haya en
+    /// medio, y también hoy, para no llamar a la familia de quien ya está en el centro (Orlando, 2026-12-21).
     /// </summary>
     public static FollowUpOutcome FollowUp(
         DateOnly todayAtCenter, DateOnly firstDay, Func<DateOnly, int?> patternFor, Func<DateOnly, AttendanceDayStatus> statusOf, Func<DateOnly, AttendanceCause?> causeOf)
@@ -242,7 +244,6 @@ public static class AttendanceRules
         var absent = 0;
         var unmarked = 0;
         var causes = new List<AttendanceCause>();
-        DateOnly? lastCame = null;
         var stopped = false;
         for (var day = todayAtCenter.AddDays(-1); day >= start; day = day.AddDays(-1))
         {
@@ -260,11 +261,6 @@ public static class AttendanceRules
 
             if (unmarked > 0 || status != AttendanceDayStatus.NoVino)
             {
-                if (status == AttendanceDayStatus.Vino)
-                {
-                    lastCame = day;
-                }
-
                 stopped = true;
                 break;
             }
@@ -279,9 +275,15 @@ public static class AttendanceRules
         // Con días sin anotar al principio la cadena está rota: no hay faltas que seguir, solo días que anotar.
         if (unmarked > 0)
         {
-            return new FollowUpOutcome(0, false, null, [], unmarked);
+            return new FollowUpOutcome(0, false, null, start, [], unmarked);
         }
 
-        return new FollowUpOutcome(absent, !stopped && start == bound && absent > 0, lastCame, causes, 0);
+        DateOnly? lastCame = null;
+        for (var day = todayAtCenter; day >= start && lastCame is null; day = day.AddDays(-1))
+        {
+            lastCame = statusOf(day) == AttendanceDayStatus.Vino ? day : null;
+        }
+
+        return new FollowUpOutcome(absent, !stopped && start == bound && absent > 0, lastCame, start, causes, 0);
     }
 }
