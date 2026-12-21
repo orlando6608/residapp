@@ -276,7 +276,7 @@
   .nota-ing p { margin: 0; white-space: pre-line; }
 </style>
 </head>
-<body data-doc="pruebas-2-medicina-indicaciones" data-version="2026-11-20">
+<body data-doc="pruebas-2-medicina-indicaciones" data-version="2026-12-21">
 
 <div class="page">
   <header>
@@ -494,9 +494,9 @@
         <ol class="pasos">
           <li>Como Medicina, justo después de la prueba 5 (con las indicaciones aún sin leer por Enfermería), abre «Cerrar el evento» de ese evento.</li>
           <li>Comprueba el aviso y el botón. Después, en la prueba 8, cuando Enfermería haya registrado todas las indicaciones y antes de que cierre el episodio, vuelve como Medicina a «Cerrar el evento» (no hace falta cerrarlo). Marca esta prueba al terminar la 8.</li>
-          <li>Prueba también el protocolo urgente, pero con otro escalado distinto del de las pruebas 5 a 8 (escala otro evento como en la prueba 1 y valóralo como en la prueba 4), porque si cierras el de esas pruebas ya no podrás hacer la 7 ni la 8: con una indicación sin cumplir, activa el protocolo urgente, firma la derivación y registra la llamada, y cierra.</li>
+          <li>Prueba también el protocolo urgente, pero con otro escalado distinto del de las pruebas 5 a 8 (escala otro evento como en la prueba 1 y valóralo como en la prueba 4), porque si cierras el de esas pruebas ya no podrás hacer la 7 ni la 8: con una indicación sin cumplir, activa el protocolo urgente, firma la derivación y registra la llamada, y cierra. Antes de pulsar «Cerrar evento», lee lo que dice «Pendientes»; después, como Enfermería, comprueba que esa indicación ya no sale en «Indicaciones».</li>
         </ol>
-        <div class="esperado"><strong>Qué debería ocurrir</strong>Con una indicación sin leer o sin resolver, el botón «Cerrar evento» está desactivado y un aviso explica que Enfermería debe leerla y registrar si se realizó. Cumplidas todas, puedes cerrar tú o puede cerrar Enfermería. La excepción es el protocolo urgente: tras derivar a Urgencias puedes cerrar con indicaciones sin cumplir, que siguen en la bandeja de Enfermería.</div>
+        <div class="esperado"><strong>Qué debería ocurrir</strong>Con una indicación sin leer o sin resolver, el botón «Cerrar evento» está desactivado y un aviso explica que Enfermería debe leerla y registrar si se realizó. Cumplidas todas, puedes cerrar tú o puede cerrar Enfermería. La excepción es el protocolo urgente: tras derivar a Urgencias puedes cerrar con indicaciones sin cumplir. Al cerrar, dejan de salir en «Indicaciones», para Enfermería y para Medicina, y se quedan solo dentro del evento, como en un fallecimiento.</div>
         <fieldset class="choices" aria-labelledby="t-6">
           <label class="choice"><input type="radio" name="r-6" value="A"><span class="letter">A</span><span class="txt">Funciona como esperaba.</span></label>
           <label class="choice"><input type="radio" name="r-6" value="B"><span class="letter">B</span><span class="txt">Funciona, pero con un problema o algo que no me convence (descríbelo en el comentario).</span></label>
@@ -513,7 +513,7 @@
           <li>Como Enfermería, abre la tarjeta «Indicaciones»: están las tres de la prueba 5.</li>
           <li>Pulsa «Confirmar lectura». Luego prueba «Registrar como realizada» en una y, en otra, escribe la incidencia y pulsa «Registrar como no realizada».</li>
         </ol>
-        <div class="esperado"><strong>Qué debería ocurrir</strong>Confirmar la lectura nunca la marca como realizada. Para «no realizada» hace falta describir la incidencia. Ninguna indicación caduca: sigue en la lista hasta que se registre su resultado, aunque Medicina ya haya cerrado el evento.</div>
+        <div class="esperado"><strong>Qué debería ocurrir</strong>Confirmar la lectura nunca la marca como realizada. Para «no realizada» hace falta describir la incidencia. Ninguna indicación caduca: sigue en la lista hasta que se registre su resultado. La excepción es un evento cerrado tras derivar a Urgencias: sus indicaciones salen de la lista (prueba 6).</div>
         <fieldset class="choices" aria-labelledby="t-7">
           <label class="choice"><input type="radio" name="r-7" value="A"><span class="letter">A</span><span class="txt">Funciona como esperaba.</span></label>
           <label class="choice"><input type="radio" name="r-7" value="B"><span class="letter">B</span><span class="txt">Funciona, pero con un problema o algo que no me convence (descríbelo en el comentario).</span></label>

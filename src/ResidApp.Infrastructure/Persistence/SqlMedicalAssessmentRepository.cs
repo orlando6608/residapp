@@ -269,7 +269,7 @@ public sealed class SqlMedicalAssessmentRepository(SqlConnectionFactory connecti
 
     /// <summary>MED-15: desde EN_VALORACION_MEDICA, CON_INDICACION_PENDIENTE o EN_SEGUIMIENTO_MEDICO, cerrando la valoración médica.
     /// No se cierra con indicaciones sin cumplir (MEDICAL_INDICATIONS_PENDING, CJ 4.2) salvo desde el protocolo urgente médico, donde
-    /// siguen en la bandeja de Enfermería hasta resolverse.</summary>
+    /// siguen en la bandeja de Enfermería hasta resolverse; si se derivó a Urgencias, quedan solo dentro del evento (CJ, 2026-12-19).</summary>
     public Task<int> CloseAsync(CloseClinicalEventInput input, CancellationToken ct = default) =>
         ClinicalEventCloser.CloseAsync(connections, ClinicalEventCloseRule.Medicina, input, ct);
 

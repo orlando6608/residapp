@@ -736,7 +736,8 @@ public class MedicinaApplicationServiceTests
     }
 
     /// <summary>CJ, 4.2 exceptúa el protocolo urgente médico: una derivación a Urgencias puede dejar indicaciones que ya no se cumplirán,
-    /// y el episodio se cierra igualmente (con la actualización relevante a la familia y el intento de llamada que ya se exigían).</summary>
+    /// y el episodio se cierra igualmente (con la actualización relevante a la familia y el intento de llamada que ya se exigían). Al cerrarlo, salen de
+    /// las listas de Enfermería y Medicina y quedan solo dentro del episodio, sin cumplir (CJ, 2026-12-19).</summary>
     [Fact]
     public async Task ProtocoloUrgenteMedico_ConIndicacionesSinCumplir_SeCierraConLaDerivacion()
     {
@@ -746,15 +747,92 @@ public class MedicinaApplicationServiceTests
         var activated = (await service.ActivateUrgentProtocolAsync(Activate(medica, eventId, indicated, "Broncoespasmo."))).Value;
         var signed = (await service.SignReferralReportAsync(SignCommand(medica, eventId, activated, Guid.NewGuid()))).Value;
         var called = (await service.RecordFamilyCallAttemptAsync(CallCommand(medica, eventId, signed, result: FamilyCallResult.NumeroErroneo))).Value;
+        // Derivar no las quita: mientras el episodio sigue abierto, siguen en las listas.
+        Assert.Single(await NursingListAsync(enfermera));
+        Assert.Single(await MedicineListAsync(medica));
 
         var closed = await service.CloseMedicalEventAsync(Close(medica, eventId, called, null,
             FamilyCommunicationDecision.Preparar, FamilyCommunicationType.Relevante, "Ha sido trasladado a Urgencias."));
 
         Assert.True(closed.Ok, closed.Error?.Message);
+        var detail = (await FindAsync(medica, eventId))!;
+        Assert.Equal(ClinicalEventStatus.Cerrado, detail.Status);
+        Assert.Empty(await NursingListAsync(enfermera));
+        Assert.Empty(await MedicineListAsync(medica));
+        Assert.Equal(MedicalIndicationStatus.PendienteLectura, Assert.Single(detail.Medical.Indications).Status);
+    }
+
+    /// <summary>Un protocolo urgente que se cierra sin derivar no quita las indicaciones de las listas: el residente sigue en el centro.</summary>
+    [Fact]
+    public async Task ProtocoloUrgenteMedico_CerradoSinDerivar_DejaLasIndicacionesEnLasListas()
+    {
+        var (enfermera, _, medica, eventId) = await SeedEscalatedAsync();
+        var service = BuildMedicina(medica.ExternalSubject);
+        var indicated = (await service.RegisterMedicalIndicationAsync(Indication(medica, eventId, await StartAndSaveMedicalAsync(medica, eventId)))).Value;
+        var activated = (await service.ActivateUrgentProtocolAsync(Activate(medica, eventId, indicated, "Broncoespasmo."))).Value;
+
+        var closed = await service.CloseMedicalEventAsync(Close(medica, eventId, activated));
+
+        Assert.True(closed.Ok, closed.Error?.Message);
         Assert.Equal(ClinicalEventStatus.Cerrado, (await FindAsync(medica, eventId))!.Status);
-        // La indicación sigue visible para Enfermería hasta que registre si se realizó.
-        Assert.Single((await BuildService(enfermera.ExternalSubject).ListPendingIndicationsAsync(
-            new ListPendingIndicationsCommand(enfermera.ProfileScopeId, enfermera.CenterId))).Value!);
+        Assert.Single(await NursingListAsync(enfermera));
+        Assert.Single(await MedicineListAsync(medica));
+    }
+
+    /// <summary>La regla es de ese evento y de todas sus indicaciones: también salen las ya leídas, y registrar una después, desde una lista abierta de antes,
+    /// no la devuelve a la de Medicina. Las de otro evento del mismo residente siguen en las dos.</summary>
+    [Fact]
+    public async Task ProtocoloUrgenteMedico_CerradoTrasDerivar_QuitaTambienLasLeidas_YNoLasDeOtroEventoDelResidente()
+    {
+        var (enfermera, _, medica, eventId) = await SeedEscalatedAsync();
+        var service = BuildMedicina(medica.ExternalSubject);
+        var nursing = BuildService(enfermera.ExternalSubject);
+        async Task RecordAsync(bool? done, string? incident)
+        {
+            var indication = Assert.Single((await FindAsync(medica, eventId))!.Medical.Indications);
+            var recorded = await nursing.RecordIndicationProgressAsync(new RecordIndicationProgressCommand(
+                enfermera.ProfileScopeId, enfermera.CenterId, eventId, indication.Id, indication.Revision, done, incident));
+            Assert.True(recorded.Ok, recorded.Error?.Message);
+        }
+        Assert.True((await service.RegisterMedicalIndicationAsync(Indication(medica, eventId, await StartAndSaveMedicalAsync(medica, eventId)))).Ok);
+        await RecordAsync(null, null);
+        var detail = (await FindAsync(medica, eventId))!;
+        var otherEvent = (await nursing.RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
+            enfermera.ProfileScopeId, enfermera.CenterId, detail.ResidentId, "Tos desde la mañana.",
+            Domain.Auxiliar.DailyChangeClassification.Ordinario, null, Guid.NewGuid()))).Value!.EventId;
+        Assert.True((await nursing.EscalateClinicalEventAsync(EscalateCommand(enfermera, otherEvent, await StartAndSaveAsync(enfermera, otherEvent)))).Ok);
+        Assert.True((await service.RegisterMedicalIndicationAsync(Indication(medica, otherEvent, await StartAndSaveMedicalAsync(medica, otherEvent)))).Ok);
+        Assert.Equal(2, (await NursingListAsync(enfermera)).Count);
+        Assert.Equal(2, (await MedicineListAsync(medica)).Count);
+
+        var activated = (await service.ActivateUrgentProtocolAsync(Activate(medica, eventId, detail.Revision, "Broncoespasmo."))).Value;
+        var signed = (await service.SignReferralReportAsync(SignCommand(medica, eventId, activated, Guid.NewGuid()))).Value;
+        var called = (await service.RecordFamilyCallAttemptAsync(CallCommand(medica, eventId, signed))).Value;
+        var closed = await service.CloseMedicalEventAsync(Close(medica, eventId, called, null,
+            FamilyCommunicationDecision.Preparar, FamilyCommunicationType.Relevante, "Ha sido trasladado a Urgencias."));
+
+        Assert.True(closed.Ok, closed.Error?.Message);
+        Assert.Equal(otherEvent, Assert.Single(await NursingListAsync(enfermera)).EventId);
+        Assert.Equal(otherEvent, Assert.Single(await MedicineListAsync(medica)).EventId);
+
+        await RecordAsync(false, "Se la han hecho en Urgencias.");
+
+        Assert.Equal(MedicalIndicationStatus.NoRealizada, Assert.Single((await FindAsync(medica, eventId))!.Medical.Indications).Status);
+        Assert.Equal(otherEvent, Assert.Single(await MedicineListAsync(medica)).EventId);
+    }
+
+    private static async Task<IReadOnlyList<MedicalIndicationListItem>> NursingListAsync(SeededProfile enfermera)
+    {
+        var listed = await BuildService(enfermera.ExternalSubject).ListPendingIndicationsAsync(new ListPendingIndicationsCommand(enfermera.ProfileScopeId, enfermera.CenterId));
+        Assert.True(listed.Ok, listed.Error?.Message);
+        return listed.Value!;
+    }
+
+    private static async Task<IReadOnlyList<MedicalIndicationListItem>> MedicineListAsync(SeededProfile medica)
+    {
+        var listed = await BuildMedicina(medica.ExternalSubject).ListMedicalIndicationsAsync(new ListMedicalIndicationsCommand(medica.ProfileScopeId, medica.CenterId));
+        Assert.True(listed.Ok, listed.Error?.Message);
+        return listed.Value!;
     }
 
     [Fact]

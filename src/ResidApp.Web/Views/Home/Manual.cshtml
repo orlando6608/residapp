@@ -2276,6 +2276,8 @@
         Si alguna indicación está por leer o por realizar, <strong>Ir a Indicaciones</strong> te lleva a la bandeja
         donde se confirma y se registra. Si el residente ha fallecido, en lugar del botón se lee
         <strong>El residente ha fallecido: lo que quedó sin cumplir ya no sale en Indicaciones.</strong>
+        Si el evento se cerró tras derivar a Urgencias, la frase es
+        <strong>El evento se cerró tras derivar a Urgencias: lo que quedó sin cumplir ya no sale en Indicaciones.</strong>
     </p>
     <p>
         Solo se puede escalar si alguna cuenta activa de Medicina de la aplicación tiene al residente (su unidad y,
@@ -2375,7 +2377,8 @@
         indicaciones que Enfermería aún no ha leído o realizado y las no realizadas con su incidencia. <strong>No puedes cerrar
         mientras quede una indicación sin cumplir</strong> (sin leer o sin resolver): el botón está desactivado hasta que Enfermería la
         lea y registre si se realizó. Cumplidas todas, el episodio lo puede cerrar Enfermería (lo verás en tus indicaciones emitidas, con las incidencias) o tú. La única excepción es el
-        protocolo urgente: tras derivar a Urgencias puedes cerrar con indicaciones sin cumplir, que siguen en la bandeja de Enfermería. Decides de forma obligatoria si se comunica a la familia, igual que en el cierre de
+        protocolo urgente, en el que puedes cerrar con indicaciones sin cumplir. Si se ha derivado a Urgencias, al cerrar salen de las listas de Indicaciones y se quedan solo dentro
+        del evento; si no, siguen en la bandeja de Enfermería. La pantalla de cierre te dice cuál de las dos cosas va a pasar. Decides de forma obligatoria si se comunica a la familia, igual que en el cierre de
         Enfermería (la comunicación queda aprobada y programada para su publicación, firmada como "Equipo asistencial del
         centro"). El evento queda "Cerrado" y, si lo cerraste tú, Enfermería no tiene que cerrarlo otra vez: en su detalle verá
         "Cerrado por Medicina". Si pulsas dos veces o repites el envío, el evento se cierra una sola vez. Si Administración ha avisado de que va a dar de baja al
@@ -2394,7 +2397,8 @@
         sin realizar). De los eventos que ya cerraste, marcados como "Evento cerrado", siguen las que
         Enfermería aún no ha resuelto y las que registró como no realizadas después del cierre. Si el residente se
         da de baja por fallecimiento, sus indicaciones salen de la lista y de la cifra del inicio y quedan solo dentro del
-        episodio; si se reactiva, vuelven. Si está suspendido por un ingreso hospitalario, la indicación lleva la marca
+        episodio; si se reactiva, vuelven. También salen, y no vuelven, si el evento se cierra por baja o tras derivar a Urgencias.
+        Si el residente está suspendido por un ingreso hospitalario, la indicación lleva la marca
         <strong>Residente suspendido</strong>, y Enfermería no puede registrarla hasta que Administración reanude su atención.
     </p>
     <p class="mb-0">
@@ -2403,8 +2407,9 @@
         después, <strong>Registrar como realizada</strong> o, si no ha podido hacerse, describes la incidencia y
         pulsas <strong>Registrar como no realizada</strong>. Confirmar la lectura nunca la marca como realizada,
         y ninguna indicación caduca: sigue en la lista hasta registrar su resultado, aunque Medicina ya haya
-        cerrado el evento. La única excepción es el fallecimiento: si el residente se da de baja por ese motivo, sus
-        indicaciones salen de la lista y quedan solo dentro del episodio (si se reactiva, vuelven). Si el residente cambia de unidad justo mientras pulsas uno de
+        cerrado el evento. Hay tres excepciones, en las que salen de la lista y quedan solo dentro del episodio: si el
+        residente se da de baja por fallecimiento (si se reactiva, vuelven), si el evento se cierra por baja y si se
+        cierra tras derivar a Urgencias. Si el residente cambia de unidad justo mientras pulsas uno de
         esos botones, no se guarda nada y vuelves a la lista con este aviso: <strong>No se ha guardado: mientras lo
         registrabas, el residente se ha dado de baja o ha cambiado de unidad. Comprueba su situación antes de volver
         a registrarlo.</strong> Si ya lo habían trasladado a una unidad que no es de las tuyas y tenías la lista abierta

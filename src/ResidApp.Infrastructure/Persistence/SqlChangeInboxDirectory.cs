@@ -725,7 +725,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
 
     /// <summary>ENF-10/MED-08: indicaciones de los eventos visibles para el ámbito (mismo predicado que las
     /// bandejas), de la más antigua a la más reciente. Las de un fallecido no salen: quedan solo dentro del episodio (CJ, 2026-12-17); tampoco las de un episodio
-    /// cerrado por baja (Orlando, 2026-12-20; script 0139).</summary>
+    /// cerrado por baja (Orlando, 2026-12-20; script 0139) ni las de uno cerrado tras derivar a Urgencias (CJ, 2026-12-19).</summary>
     public async Task<IReadOnlyList<MedicalIndicationListItem>> ListIndicationsAsync(
         Guid profileScopeId, CenterId centerId, CancellationToken ct = default)
     {
@@ -740,6 +740,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                AND EXISTS (SELECT 1 FROM dbo.indicaciones_medicas i WHERE i.evento_id = ea.id)
                AND NOT {ResidentDeceasedCondition}
                AND ISNULL(ea.cierre_sistema_codigo, '') <> 'POR_BAJA'
+               AND NOT (ea.estado_codigo = 'CERRADO' AND EXISTS (SELECT 1 FROM dbo.informes_derivacion d WHERE d.evento_id = ea.id))
             """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value }, cancellationToken: ct))).ToDictionary(e => e.EventId);
         if (scoped.Count == 0)
         {
