@@ -55,7 +55,7 @@ Cada historia sigue el formato «Como…, quiero…, para…», con criterios de
 
 **Como** Administración, **quiero** retirar una restricción y, si procede, borrar el nombre, **para** no conservar datos de un tercero que no hacen falta.
 
-- Solo Administración retira o borra, también con la función apagada.
+- Solo Administración retira o borra, también con la función apagada. Si la persona ya no está en una unidad de Centro de Día, está de baja o suspendida, o el centro ya no ofrece el servicio, lo hace en «Corregir asistencia» (`centro-de-dia-asistencia.md`, historia 10).
 - Al retirar elige si además borra el nombre; una restricción vigente puede quedarse sin nombre.
 - Borrar pide confirmar que se anotó por error o que lo ha decidido la Dirección o el delegado de protección de datos. No se puede deshacer.
 

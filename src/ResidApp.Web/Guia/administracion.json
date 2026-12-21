@@ -2145,7 +2145,7 @@
       "palabras": ["corregir asistencia", "rectificar", "asistencia", "baja", "suspendido", "solo consulta", "ausencia programada", "acortar", "anular", "restricción de entrega", "retirar", "borrar nombre", "error"],
       "permisos": [],
       "antes": [
-        "Que tu centro ofrezca u ofreciera **Centro de Día**: si no, el botón **Corregir asistencia** no sale.",
+        "Que tu centro ofrezca **Centro de Día** o lo haya ofrecido antes. Si no, el botón **Corregir asistencia** no sale.",
         "Que la persona esté de **baja** o **suspendida** por un ingreso hospitalario, o que tu centro ya no ofrezca Centro de Día. Si no es así, sus días los corrigen Auxiliar, Enfermería o Medicina en **Asistencia**, y aquí solo te salen las ausencias y las restricciones de entrega de antes, que las demás pantallas ya no enseñan.",
         "Que tengas en tu ámbito alguna de las unidades de Centro de Día en las que estuvo.",
         "Saber que solo se corrige lo que **ya está anotado**: no se añaden días, ausencias ni restricciones. Lo anterior se conserva, y en la auditoría queda quién abre la pantalla, quién corrige y por qué."

@@ -8,7 +8,7 @@ Cada historia sigue el formato «Como…, quiero…, para…», con criterios de
 
 **Criterio común (fallos de lectura):** si un dato no se ha podido leer, la pantalla no lo muestra como si no existiera: dice que no se ha podido cargar y no ofrece anotar ni cambiar. La regla completa está en `CLAUDE.md`, «Fallos de lectura».
 
-**Criterio común (quién ve a quién):** Auxiliar, Enfermería y Medicina ven a las personas de sus unidades de Centro de Día y, si tienen personas asignadas, solo a esas. Administración, a las de todo el centro. Una persona suspendida o de baja no sale, y sobre ella no se anota nada.
+**Criterio común (quién ve a quién):** Auxiliar, Enfermería y Medicina ven a las personas de sus unidades de Centro de Día y, si tienen personas asignadas, solo a esas. Administración, a las de todo el centro. Una persona suspendida o de baja no sale, y sobre ella no se anota nada: lo que ya tenía anotado lo corrige Administración (historia 10).
 
 **Validado por CJ el 2026-12-19** (`confirmaciones-rapidas-cj`, 3.1 a 3.3): quién anota, los 7 días del Auxiliar, quién lleva la pauta y las ausencias, los 90 días de una ausencia y de un cambio de pauta, la nota de una línea, que Enfermería vea el motivo y los 3 días de la lista de seguimiento. **Sin validar:** los 80 caracteres de la nota y los 60 días que mira la lista de seguimiento.
 
@@ -33,7 +33,7 @@ Cada historia sigue el formato «Como…, quiero…, para…», con criterios de
 - «Sin anotar» no es «no vino», y la pantalla lo dice. También dice que se espere al final del horario antes de marcar «No vino», y que queda registrado quién anota.
 - El resultado sale en la fila de esa persona.
 - Nunca se anota un día futuro, anterior al alta de la ficha ni en el que la persona no estaba en una unidad de Centro de Día.
-- Administración lee la lista, pero no anota ni ve la nota.
+- Administración lee la lista, pero no anota ni ve la nota. Solo corrige lo que no puede corregir nadie más (historia 10).
 
 ### 3. Corregir un día
 
@@ -95,6 +95,23 @@ Cada historia sigue el formato «Como…, quiero…, para…», con criterios de
 
 - Cada línea de auditoría lleva quién, cuándo, la persona y su unidad. Nunca si vino, la causa, la nota, el motivo, las fechas ni la pauta.
 - Abrir la lista de seguimiento se registra sin decir quién aparecía en ella.
+
+### 10. Corregir lo de quien ya no asiste
+
+**Como** Administración, **quiero** corregir lo ya anotado de una persona que está de baja o suspendida, o cuando mi centro ya no ofrece Centro de Día, **para** atender a quien pide que se corrija un dato suyo o arreglar un error del centro.
+
+- Se entra desde la persona, con «Corregir asistencia»: en su ficha o en «Residentes dados de baja». El botón sale para cualquier persona si el centro tiene o tuvo Centro de Día: no dice quién asistió.
+- Solo Administración, con alguna de las unidades de Centro de Día en las que estuvo la persona. A quien no la tiene se le dice lo mismo haya asistido o no.
+- Se cambia un día **ya anotado** (vino, o no vino con su causa), se anula o se acorta una ausencia y se retira una restricción de entrega, con o sin borrar el nombre. No se añade nada: ni un día sin anotar, ni una pauta, ni una ausencia, ni una restricción.
+- Funciona también con la asistencia o la restricción de entrega desactivadas.
+- No se ven la nota de «Otro motivo» ni el motivo de una ausencia, ni se sabe si un día tenía nota. Un día corregido queda sin ella.
+- Los nombres de las restricciones solo salen al pedirlos, y queda registrado. Al borrar uno, la pantalla dice que sigue en las copias de seguridad hasta que caducan.
+- Cada corrección pide por qué: «Lo pide la persona o su representante» o «El centro ha detectado un error». Lo anterior se conserva.
+- La auditoría registra quién abre la pantalla y cada corrección, con el porqué, y nunca lo que había ni lo que queda. Si no se puede registrar, ni se enseña ni se guarda nada.
+- Si la persona sigue activa, sus días se corrigen en «Asistencia» (historia 3); aquí solo salen las ausencias de una etapa anterior y, si ya no está en una unidad de Centro de Día, las restricciones.
+- Si la situación de la persona cambia con la pantalla abierta, o dos personas corrigen lo mismo a la vez, no se guarda y se avisa.
+
+Decidido por Orlando el 2026-12-21 (ADR 0019, punto 12). **Sin validar:** CJ no lo ha visto; la persona experta, antes de datos reales.
 
 ## Lo que queda abierto
 

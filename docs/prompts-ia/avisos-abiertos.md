@@ -5,6 +5,13 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **El Manual se sale por la derecha en el móvil (2026-12-21):** a 375 px, 132 px. Lo causan dos etiquetas largas que no parten línea, «Perfil: Administración (o Enfermería con permiso…)» y
+  «Perfil: Administración, Enfermería y Medicina (y una vista reducida del Auxiliar)» (`Views/Home/Manual.cshtml`, secciones `residentes-administracion` y `citas-externas`). Propuesta: dejar que
+  partan línea (`text-wrap`).
+- **El Manual dice que CJ confirmará valores que ya confirmó (2026-12-21):** los dos párrafos «Valores sin validar» (Asistencia y Regreso a casa) son anteriores a sus respuestas del 2026-12-19. De la
+  asistencia solo falta la cifra de 80 letras de la nota (ADR 0019, «Valores propuestos y su confirmación por CJ»). Propuesta: reescribirlos, quizá sin nombrar a CJ.
+- **«Regreso a casa» borra un nombre sin avisar de las copias de seguridad (2026-12-21):** «Corregir asistencia» ya dice que el nombre sigue en ellas hasta que caducan; `Views/Regreso/Persona.cshtml`,
+  que también borra nombres, no. Propuesta: la misma frase en las dos.
 - **Un evento escalado se queda atascado si después se retira la única cuenta de Medicina que tenía al residente (2026-12-20):** desde el PR #697 no se ofrece escalar sin ninguna
   cuenta activa de Medicina que tenga al residente, pero lo ya escalado no se mira: solo Medicina saca un evento de «Escalado a Medicina» (`TR_ea_transition_guard`), así que si se
   suspende esa cuenta, se revoca su perfil o se le quita la unidad o el residente, el evento queda abierto y vencido. Propuesta, sin decidir: avisar a quien retira la cuenta, el
