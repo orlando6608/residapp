@@ -1625,6 +1625,86 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task Indicaciones_TrasDerivarAUrgenciasYCerrar_SalenDeLasListas_YElEventoLoDice()
+    {
+        const string name = "Residente Indicacion Derivado Funcional";
+        var (doctor, eventId, connection) = await EventInMedicalValuationAsync(name);
+        using var _ = connection;
+        async Task<string> PageAsync(HttpClient client, string url) => WebUtility.HtmlDecode(await client.GetStringAsync(url));
+        async Task<string> FormAsync(string action, Dictionary<string, string> fields, string? page = null)
+        {
+            page ??= await doctor.GetStringAsync($"/Medicina/{action}?eventoId={eventId}");
+            fields["Form.EventoId"] = eventId.ToString();
+            fields["Form.Revision"] = (await EventRevisionAsync(connection, eventId)).ToString();
+            return await PostFormPageAsync(doctor, $"/Medicina/{action}", page, fields);
+        }
+        var nurse = await LoginAsync(await connection.QuerySingleAsync<string>("""
+            SELECT TOP (1) account.sujeto_externo FROM dbo.cuentas account
+              JOIN dbo.ambitos_perfil scope ON scope.cuenta_id = account.id AND scope.perfil_codigo = 'ENFERMERIA'
+              JOIN dbo.eventos_asistenciales e ON e.centro_id = scope.centro_id AND e.id = @eventId
+            """, new { eventId }));
+        const string indication = "Control de SpO2 cada 4 horas.";
+        const string notice = "El evento se cerró tras derivar a Urgencias: lo que quedó sin cumplir ya no sale en Indicaciones.";
+        const string stays = "Siguen en la bandeja";
+        const string leaves = "Puedes cerrar igualmente porque se ha derivado a Urgencias. Al cerrar, lo que quede sin cumplir deja de salir";
+        var nurseDetail = $"/Enfermeria/DetalleCambio?eventoId={eventId}";
+        var doctorDetail = $"/Medicina/Escalado?eventoId={eventId}";
+        var closeUrl = $"/Medicina/Cerrar?eventoId={eventId}";
+        static string Figure(int value, string text) => $@">{value}</span>\s*<span class=""text-body-secondary"">{text}<";
+
+        await FormAsync("Valoracion", new() { ["Form.HallazgosExploracion"] = "Crepitantes bibasales." });
+        await FormAsync("Indicacion", new() { ["Form.Texto"] = indication, ["Form.Criterio"] = "Si baja de 90 %, avisar." });
+        await FormAsync("ActivarProtocolo", new() { ["Form.Nota"] = "Saturación en descenso." });
+        var beforeReferral = await PageAsync(doctor, closeUrl);
+        Assert.Contains(stays, beforeReferral);
+        Assert.DoesNotContain(leaves, beforeReferral);
+
+        var preview = await FormAsync("Derivar", new() { ["Form.OperacionId"] = Guid.NewGuid().ToString(), ["Form.Motivo"] = "Desaturación que no remonta.", ["Form.Accion"] = "VistaPrevia" });
+        Assert.Contains("Informe de derivación firmado.", await FormAsync("Derivar", new()
+        {
+            ["Form.OperacionId"] = ExtractValue(preview, "Form.OperacionId"), ["Form.Motivo"] = ExtractValue(preview, "Form.Motivo"), ["Form.InformacionAdicional"] = "",
+            ["Form.Comunicaciones"] = "", ["Form.Huella"] = ExtractValue(preview, "Form.Huella"), ["Form.Accion"] = "Firmar",
+        }, preview));
+
+        // Con el evento abierto siguen en las listas y en la cifra del Inicio, y la pantalla de cierre avisa de que saldrán.
+        Assert.Contains(name, await PageAsync(nurse, "/Enfermeria/Indicaciones"));
+        Assert.Contains(name, await PageAsync(doctor, "/Medicina/Indicaciones"));
+        Assert.Matches(Figure(1, "indicación de Medicina pendiente"), await PageAsync(nurse, "/Enfermeria"));
+        Assert.Matches(Figure(1, "indicación emitida"), await PageAsync(doctor, "/Medicina"));
+        var openDetail = await PageAsync(nurse, nurseDetail);
+        Assert.Contains("Ir a Indicaciones", openDetail);
+        Assert.DoesNotContain(notice, openDetail);
+        Assert.DoesNotContain(notice, await PageAsync(doctor, doctorDetail));
+        var afterReferral = await PageAsync(doctor, closeUrl);
+        Assert.Contains(leaves, afterReferral);
+        Assert.DoesNotContain(stays, afterReferral);
+
+        var protocolPage = await doctor.GetStringAsync($"/Medicina/Protocolo?eventoId={eventId}");
+        await PostFormPageAsync(doctor, "/Medicina/IntentoLlamada", protocolPage, new()
+        {
+            ["Call.EventoId"] = eventId.ToString(), ["Call.Revision"] = (await EventRevisionAsync(connection, eventId)).ToString(), ["Call.Contacto"] = "Su hija",
+            ["Call.LlamadoEn"] = ExtractValue(protocolPage, "Call.LlamadoEn"), ["Call.Resultado"] = "NoContesta", ["Call.Nota"] = "Volver a llamar por la tarde.",
+        });
+        Assert.Contains("Evento cerrado.", await FormAsync("Cerrar", new()
+        {
+            ["Form.OperacionId"] = Guid.NewGuid().ToString(), ["Form.Comunicacion"] = "Preparar", ["Form.TipoComunicacion"] = "Relevante",
+            ["Form.TextoComunicacion"] = "Ha ido a Urgencias para que la valoren.",
+        }));
+
+        Assert.DoesNotContain(name, await PageAsync(nurse, "/Enfermeria/Indicaciones"));
+        Assert.DoesNotContain(name, await PageAsync(doctor, "/Medicina/Indicaciones"));
+        Assert.Matches(Figure(0, "indicaciones de Medicina pendientes"), await PageAsync(nurse, "/Enfermeria"));
+        Assert.Matches(Figure(0, "indicaciones emitidas"), await PageAsync(doctor, "/Medicina"));
+        var closedDetail = await PageAsync(nurse, nurseDetail);
+        Assert.Contains(indication, closedDetail);
+        Assert.Contains(notice, closedDetail);
+        Assert.DoesNotContain("Ir a Indicaciones", closedDetail);
+        var medical = await PageAsync(doctor, doctorDetail);
+        Assert.Contains(indication, medical);
+        Assert.Contains(notice, medical);
+    }
+
+    [Fact]
     public async Task Indicaciones_DeUnSuspendidoSeVenMarcadas_YDeUnTrasladadoElAvisoDiceQueYaNoEstaEnLaLista()
     {
         const string name = "Residente Indicacion Suspendido Trasladado Funcional";

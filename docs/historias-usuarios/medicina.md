@@ -38,7 +38,7 @@ Códigos de origen: `MED-04`.
 
 Criterios de aceptación:
 - La indicación incluye texto, fecha prevista o criterio, e información adicional, sin selector automático de prioridad.
-- Lectura y realización de la indicación son hitos distintos y ambos quedan visibles hasta su resolución. Si el residente fallece, salen de la lista y quedan solo dentro del episodio (CJ, 2026-12-17).
+- Lectura y realización de la indicación son hitos distintos y ambos quedan visibles hasta su resolución. Si el residente fallece (CJ, 2026-12-17) o el episodio se cierra tras derivar a Urgencias (CJ, 2026-12-19), salen de la lista y quedan solo dentro del episodio.
 - Una indicación no realizada exige registrar una incidencia; nunca desaparece silenciosamente.
 
 Códigos de origen: `MED-05`, `MED-06`, `MED-08`.

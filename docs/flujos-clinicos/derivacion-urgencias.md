@@ -32,6 +32,7 @@ El informe de derivación reúne: identificación del residente y del centro, la
 - Toda derivación genera una actualización relevante para la familia y exige documentar el intento de llamada al contacto familiar designado, sin que esa documentación retrase la atención al residente.
 - Mientras la derivación está sin terminar no se puede suspender al residente por ingreso hospitalario: primero se cierra el episodio (CJ, 2026-12-17). Se aplica a todo episodio abierto con protocolo urgente activo, de Enfermería o de Medicina, aunque todavía no tenga informe. La pantalla del protocolo se lo recuerda a quien tiene que cerrarlo.
 - Firmar el informe no cierra el episodio: sigue en protocolo urgente hasta que lo cierra el perfil que lo lleva. Si pasan más de 24 horas desde la firma sin cerrarlo, su Inicio (de Enfermería o de Medicina) lo avisa, con un enlace al protocolo. Nada se cierra solo, porque el cierre exige preparar la actualización relevante y documentar el intento de llamada (CJ, 2026-12-19; decidido por Orlando el 2026-12-20).
+- Al cerrar el episodio, las indicaciones de Medicina que quedaron sin cumplir salen de las listas de Enfermería y Medicina y quedan solo dentro del episodio, como en un fallecimiento (CJ, 2026-12-19). Mientras sigue abierto, siguen en las listas.
 
 ## Trazabilidad
 

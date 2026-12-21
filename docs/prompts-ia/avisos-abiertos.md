@@ -5,6 +5,9 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **El detalle de un episodio cerrado por baja ofrece «Ir a Indicaciones», y allí ya no están (2026-12-21, reproducido):** si quedó alguna sin cumplir, Enfermería ve el botón y «Allí se
+  confirma la lectura y se registra si se realizó» (`_ParteMedicaResumen.cshtml`), pero desde el script `0139` salen de la lista; en Medicina (`Escalado.cshtml`, por lectura) no sale el botón, pero tampoco se explica.
+  Propuesta, sin decidir: la misma frase que tras un fallecimiento o una derivación, con una condición más (`Closure.ClosedForDischarge`) en las dos pantallas.
 - **Un evento escalado se queda atascado si después se retira la única cuenta de Medicina que tenía al residente (2026-12-20):** desde el PR #697 no se ofrece escalar sin ninguna
   cuenta activa de Medicina que tenga al residente, pero lo ya escalado no se mira: solo Medicina saca un evento de «Escalado a Medicina» (`TR_ea_transition_guard`), así que si se
   suspende esa cuenta, se revoca su perfil o se le quita la unidad o el residente, el evento queda abierto y vencido. Propuesta, sin decidir: avisar a quien retira la cuenta, el
@@ -15,7 +18,8 @@ usuario cuando encajen:
   decidir: si la persona está ahora en una unidad de Centro de Día, exigir esa.
 - **Dos pruebas de concurrencia fallan de vez en cuando (2026-12-20):** `ListasGrandesTests.CuentasConVariosCentros_ConMasDe2100_SeLeenTodasConSusPerfiles` falló en local 4 de
   15 veces al pasar seguido el grupo `Categoria=Concurrencia` sobre la misma base. No se capturó el error: al repetirlo guardando un TRX, pasó las cinco veces. **2026-12-21:** falló otra vez con el grupo completo (1 de 2) y pasó las 6 veces
-  que se ejecutó sola; sigue sin capturarse el error.
+  que se ejecutó sola. **Ese mismo día se capturó el error,** en una pasada completa sin separar el grupo y con otra sesión pasando la suya a la vez: se agotan los 30 s
+  al sembrar las 2.150 cuentas de una en una (línea 224), antes de llegar a la consulta que se prueba; el grupo aparte pasó.
   `TipoServicioCentroTests.Con_la_correccion_parada_antes_de_cambiar_la_lista_un_alta_de_residente_no_se_cuela` falló una vez en la CI (el alta terminó antes de 1,5 s) y pasó al
   relanzarla, y en local pasó las 15 veces. Ninguna toca lo cambiado en el PR #697. Si vuelven a salir, relanzar y guardar el mensaje de error antes de proponer un arreglo.
 - **La comunicación familiar de un cierre dice «aprobada» en el formulario y «Pendiente de aprobación» en el detalle (2026-12-20):** la ayuda de `_ComunicacionFamiliarFormulario.cshtml`
@@ -40,7 +44,8 @@ usuario cuando encajen:
   estaba protegida por la revisión del episodio (reproducido).
   - Corregir o rectificar tras un traslado o un alta se admite (Orlando, 2026-12-12: se deja así; falta que CJ lo confirme).
   - Tras un fallecimiento, las indicaciones salen de las listas de Enfermería y Medicina desde el 2026-12-17 (CJ, pregunta 4.1) y quedan en el episodio con el estado que
-    tenían. Una lista abierta desde antes de la baja todavía deja confirmar la lectura o registrar el resultado: falta saber si CJ quiere que se impida.
+    tenían. Una lista abierta desde antes de la baja todavía deja confirmar la lectura o registrar el resultado, y se guarda:
+    CJ lo quiere así (2026-12-19). Igual, desde el 2026-12-21, con una lista abierta desde antes de cerrar tras derivar a Urgencias.
   - «Residente suspendido» sale en el detalle del episodio y en la lista de indicaciones, pero no en las demás listas de Enfermería y Medicina ni en las pantallas de
     seguimiento, de protocolo y de cada formulario: ahí se sabe al intentar guardar (2026-12-15, por lectura).
   - Ninguna escritura clínica vuelve a comprobar la unidad concedida al profesional, la asignación del Auxiliar ni sus permisos.
@@ -99,7 +104,7 @@ usuario cuando encajen:
 - **Prueba intermitente del cambio de correo de un familiar (2026-12-17):** `CambioCorreoFamiliaTests.SinCambioDeAcceso_NiCierraNiAvisa` (caso `perfil-revocado`) falló una vez en local con un interbloqueo (error 1205) en un `UPDATE` de
   la propia prueba sobre `ambitos_perfil`. No se ha repetido en las pasadas completas posteriores. No se examinó la causa.
 - **Indicaciones de un fallecido, detalle del episodio (2026-12-17, `qa-revisor-residapp`, por lectura):** la frase que explica que ya no salen en las listas solo aparece si quedó algo sin cumplir; si todo está «No realizada», la incidencia
-  sale de la lista de Medicina sin esa frase. Y las sin cumplir siguen con la marca «Vencida» dentro del episodio. Se deja así salvo que CJ diga otra cosa.
+  sale de la lista de Medicina sin esa frase. Y las sin cumplir siguen con la marca «Vencida» dentro del episodio. Se deja así salvo que CJ diga otra cosa. Desde el 2026-12-21 pasa lo mismo en un episodio cerrado tras derivar a Urgencias.
 - **Borrador del basal sin el permiso que toca (2026-12-18, por lectura):** sin el permiso que toca, con un borrador propio ya empezado, la pantalla dice «Para crear (o
   reevaluar) el basal hace falta el permiso…» aunque el borrador siga abierto y bloquee a los demás (`qa-revisor-residapp`; coherente con lo decidido). Lo demás de «Motivo y permiso del basal» está hecho
   (`pendientes-enfermeria.md`). Lo de crear el borrador con la pantalla abierta de antes se corrigió con «Aportar a un borrador ajeno» (2026-12-18). Desde el script `0138` (D1-P05),

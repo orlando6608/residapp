@@ -211,7 +211,11 @@ public sealed record PendingChangeDetail(
     NursingAssessmentDraft? Assessment, IReadOnlyList<VitalSignRange> ReferenceRanges, ClinicalEventClosure? Closure,
     FollowUpDetail? FollowUp, ClinicalEventEscalation? Escalation, MedicalDetail Medical, UrgentProtocolDetail? UrgentProtocol,
     ReferralDetail? Referral, ClinicalEventContext? Context = null, bool FromPreviousUnit = false, bool ResidentSuspended = false,
-    bool ResidentDeceased = false, bool MedicineCanReceiveEscalation = true);
+    bool ResidentDeceased = false, bool MedicineCanReceiveEscalation = true)
+{
+    /// <summary>Cerrado tras derivar a Urgencias: las indicaciones que quedaron sin cumplir ya no salen en las listas (CJ, 2026-12-19).</summary>
+    public bool ClosedAfterReferral => Status == ClinicalEventStatus.Cerrado && Referral is not null;
+}
 
 /// <summary>HIS-03: basal y ubicación vigentes cuando se creó el evento (dbo.eventos_contexto). La versión del
 /// basal es null si el residente no tenía basal firmado; la unidad, si no tenía ubicación registrada.</summary>

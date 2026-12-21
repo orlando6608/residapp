@@ -14,7 +14,7 @@ public sealed record ListMedicalIndicationsCommand(Guid AmbitoPerfilId, CenterId
 /// ya cerrado por Medicina siguen las que Enfermería aún no ha resuelto y las no realizadas después del
 /// cierre (una incidencia que Medicina todavía no ha visto nunca desaparece en silencio). Si lo cerró Enfermería
 /// (CJ, 4.2: cumplidas las indicaciones), Medicina no ha visto al cerrar ninguna incidencia: siguen todas las no realizadas. Las de un
-/// fallecido no salen (CJ, 2026-12-17).</summary>
+/// fallecido no salen (CJ, 2026-12-17), ni las de un evento cerrado tras derivar a Urgencias (CJ, 2026-12-19).</summary>
 public sealed class ListMedicalIndications(
     IProfileScopeDirectoryProvider scopes, IChangeInboxDirectory directory, ISessionIdentityProvider session)
 {
