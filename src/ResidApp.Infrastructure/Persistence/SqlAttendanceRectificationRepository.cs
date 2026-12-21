@@ -13,7 +13,7 @@ namespace ResidApp.Infrastructure.Persistence;
 /// <summary>
 /// Corregir lo ya anotado del Centro de Día donde ninguna otra pantalla puede (script 0141). Cada escritura va en una transacción que bloquea la fila de la persona (como la baja, la reactivación y la
 /// suspensión: van una detrás de otra) y vuelve a leer su situación; la base lo comprueba otra vez. La auditoría lleva solo identificadores y por qué se corrige (<c>proposito_codigo</c>), nunca lo que
-/// había ni lo que queda. La nota de una marca no se lee: solo si la hay, para no repetir una fila igual.
+/// había ni lo que queda. La nota de una marca no se lee, ni si la hay.
 /// </summary>
 public sealed class SqlAttendanceRectificationRepository(SqlConnectionFactory connections) : IAttendanceRectificationStore
 {
@@ -21,15 +21,14 @@ public sealed class SqlAttendanceRectificationRepository(SqlConnectionFactory co
 
     private const string RestrictionResource = "DELIVERY_RESTRICTION";
 
-    /// <summary>Las unidades de día donde ha estado la persona y que tiene el ámbito de quien actúa (con esa persona, si el ámbito limita residentes). Más estricto que la asistencia de cada día, donde
-    /// Administración ve todo el centro: son datos de quien ya no se atiende (lectura del DPO, condición 1).</summary>
-    private static readonly string ScopedDayUnitsSql = $"""
+    /// <summary>Las unidades que tiene el ámbito de quien actúa (con esa persona, si el ámbito limita residentes). Más estricto que la asistencia de cada día, donde Administración ve todo el centro:
+    /// son datos de quien ya no se atiende (lectura del DPO, condición 1).</summary>
+    private const string ScopedUnitsSql = """
         SELECT scope_unit.unidad_id
           FROM dbo.ambitos_perfil scope_profile
           JOIN dbo.ambitos_perfil_unidad scope_unit ON scope_unit.ambito_perfil_id = scope_profile.id AND scope_unit.centro_id = scope_profile.centro_id AND scope_unit.revocado_en IS NULL
          WHERE scope_profile.id = @ProfileScopeId AND scope_profile.centro_id = @CenterId AND scope_profile.cuenta_id = @AccountId
            AND scope_profile.perfil_codigo = 'ADMINISTRACION' AND scope_profile.estado = 'ACTIVE' AND scope_profile.revocado_en IS NULL
-           AND scope_unit.unidad_id IN ({SqlAttendanceRepository.DayUnitsEverSql.Replace("{R}", "resident.id")})
            AND (EXISTS (
                     SELECT 1 FROM dbo.ambitos_perfil_residente scope_resident
                      WHERE scope_resident.ambito_perfil_id = scope_profile.id AND scope_resident.centro_id = scope_profile.centro_id
@@ -146,7 +145,7 @@ public sealed class SqlAttendanceRectificationRepository(SqlConnectionFactory co
         }
 
         var latest = await connection.QuerySingleOrDefaultAsync<LatestRow?>(new CommandDefinition("""
-            SELECT TOP (1) numero AS Number, estado_codigo AS State, causa_codigo AS Cause, CAST(CASE WHEN nota IS NULL THEN 0 ELSE 1 END AS BIT) AS HasNote
+            SELECT TOP (1) numero AS Number, estado_codigo AS State, causa_codigo AS Cause, anotado_por_perfil AS Profile
               FROM dbo.asistencia_dia WITH (FORCESEEK (UX_asd_numero (centro_id, residente_id, fecha)))
              WHERE centro_id = @CenterId AND residente_id = @ResidentId AND fecha = CAST(@Date AS DATE) ORDER BY numero DESC
             """, Params(actor, person, new { Date = date.ToDateTime(TimeOnly.MinValue) }), transaction, cancellationToken: ct))
@@ -156,7 +155,8 @@ public sealed class SqlAttendanceRectificationRepository(SqlConnectionFactory co
             throw new DomainValidationException(AttendanceRules.ConflictCode);
         }
 
-        if (latest.State == state.ToCode() && latest.Cause == cause?.ToCode() && !latest.HasNote)
+        // Lo mismo no se repite, salvo «Otro motivo» de los demás perfiles, que pudo llevar nota: se anota siempre, o la pantalla y la auditoría dirían qué días la tenían (condición 5).
+        if (latest.State == state.ToCode() && latest.Cause == cause?.ToCode() && (cause != AttendanceCause.Otro || latest.Profile == SystemProfile.Administracion.ToCode()))
         {
             return;
         }
@@ -233,7 +233,8 @@ public sealed class SqlAttendanceRectificationRepository(SqlConnectionFactory co
         transaction.Commit();
     }
 
-    /// <summary>La persona, si quien actúa puede corregir lo suyo, con su situación leída de la base. Con transacción, bloquea su fila hasta confirmar.</summary>
+    /// <summary>La persona, si quien actúa puede corregir lo suyo, con su situación leída de la base y la última unidad de día donde estuvo de las de quien actúa, que es la que lleva la auditoría.
+    /// Con transacción, bloquea su fila hasta confirmar.</summary>
     private static async Task<PersonRow> PersonAsync(SqlConnection connection, SqlTransaction? transaction, AttendanceActor actor, ResidentId residentId, CancellationToken ct)
     {
         await SqlAttendanceRepository.RequireScopeAsync(connection, transaction, actor, ct);
@@ -255,7 +256,7 @@ public sealed class SqlAttendanceRectificationRepository(SqlConnectionFactory co
                    CAST(({SqlAttendanceRepository.OffersDayCenterSql}) AS BIT) AS OffersDayCenter,
                    ({SqlAttendanceRepository.StageStartSql.Replace("{R}", "resident.id")}) AS StageStart
               FROM dbo.residentes resident
-              CROSS APPLY (SELECT TOP (1) day_unit.unidad_id FROM ({ScopedDayUnitsSql}) day_unit ORDER BY day_unit.unidad_id) scoped
+              CROSS APPLY (SELECT TOP (1) stay.unidad_id FROM dbo.fn_intervalos_dia(@CenterId, resident.id) stay WHERE stay.unidad_id IN ({ScopedUnitsSql}) ORDER BY stay.vigente_desde DESC) scoped
              WHERE resident.id = @ResidentId AND resident.centro_id = @CenterId
             """, parameters, transaction, cancellationToken: ct)) ?? throw new AccessDeniedException();
     }
@@ -300,7 +301,7 @@ public sealed class SqlAttendanceRectificationRepository(SqlConnectionFactory co
 
     private sealed record MarkRow(DateTime Date, int Number, string State, string? Cause, DateTime At, string Profile);
 
-    private sealed record LatestRow(int Number, string State, string? Cause, bool HasNote);
+    private sealed record LatestRow(int Number, string State, string? Cause, string Profile);
 
     private sealed record AbsenceRow(Guid Id, DateTime FromDate, DateTime ToDate, DateTime RegisteredAt, string RegisteredBy, DateTime? ShortenedAt, string? ShortenedBy);
 

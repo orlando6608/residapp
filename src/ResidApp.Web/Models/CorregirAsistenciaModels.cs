@@ -25,6 +25,6 @@ public static class CorregirAsistenciaDisplay
         RectificationSituation.Suspendida => data.Since is { } since
             ? $"Con la atención suspendida por ingreso hospitalario desde el {AsistenciaDisplay.Date(since)}." : "Con la atención suspendida por ingreso hospitalario.",
         RectificationSituation.SinServicio => "El centro ya no ofrece Centro de Día.",
-        _ => "Los días se corrigen en «Asistencia», como los de las demás personas. Aquí solo salen las ausencias y las restricciones de entrega de antes que esas pantallas ya no enseñan.",
+        _ => "La persona no está de baja ni suspendida: sus días los corrigen Auxiliar, Enfermería o Medicina en «Asistencia». Aquí solo salen las ausencias y las restricciones de entrega de antes, que las demás pantallas ya no enseñan.",
     };
 }

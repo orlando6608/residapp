@@ -66,12 +66,14 @@ BEGIN
         SELECT 1 FROM inserted i
          WHERE NOT EXISTS (SELECT 1 FROM dbo.fn_etapas_dia(i.centro_id, i.residente_id) e WHERE e.inicio <= i.fecha AND (e.fin IS NULL OR e.fin >= i.fecha)))
         THROW 51158, 'ASSISTANCE_NOT_IN_DAY_UNIT', 1;
+    -- Una versión igual que la anterior no se admite, salvo el «Otro motivo» de Administración sobre el de otro perfil: rechazarla le diría que aquel no llevaba nota.
     IF EXISTS (
         SELECT 1 FROM inserted i
           LEFT JOIN dbo.asistencia_dia previous WITH (FORCESEEK (UX_asd_numero (centro_id, residente_id, fecha, numero)))
                  ON previous.centro_id = i.centro_id AND previous.residente_id = i.residente_id AND previous.fecha = i.fecha AND previous.numero = i.numero - 1
          WHERE i.numero > 1 AND (previous.id IS NULL
-            OR (previous.estado_codigo = i.estado_codigo AND ISNULL(previous.causa_codigo, N'') = ISNULL(i.causa_codigo, N'') AND ISNULL(previous.nota, N'') = ISNULL(i.nota, N''))))
+            OR (previous.estado_codigo = i.estado_codigo AND ISNULL(previous.causa_codigo, N'') = ISNULL(i.causa_codigo, N'') AND ISNULL(previous.nota, N'') = ISNULL(i.nota, N'')
+                AND NOT (i.anotado_por_perfil = N'ADMINISTRACION' AND previous.anotado_por_perfil <> N'ADMINISTRACION' AND ISNULL(i.causa_codigo, N'') = N'OTRO'))))
         THROW 51151, 'ASSISTANCE_SEQUENCE_INVALID', 1;
 END;
 GO

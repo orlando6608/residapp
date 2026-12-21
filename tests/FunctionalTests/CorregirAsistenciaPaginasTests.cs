@@ -202,6 +202,8 @@ public class CorregirAsistenciaPaginasTests(WebAppFactory factory) : IClassFixtu
         Assert.Contains($"El {LastMonth:dd/MM/yyyy} consta como «No vino · No avisó».", absent);
         Assert.Contains($"data-dia=\"{LastMonth:yyyy-MM-dd}\"", absent);
         Assert.Contains($"Anotado el {Today:dd/MM/yyyy} por Administración.", absent);
+        // Un mes sin nada anotado: se enseña el último que tiene algo, y se dice cuál.
+        Assert.Contains($"data-dia=\"{Today:yyyy-MM-dd}\"", Text(await admin.GetStringAsync($"{PageUrl}&mes=2001-01-01")));
 
         // Quitar la nota y repetirlo dicen lo mismo: no se sabe si había una.
         var same = $"El {Today:dd/MM/yyyy} consta como «No vino · Otro motivo», sin nota.";
@@ -221,12 +223,14 @@ public class CorregirAsistenciaPaginasTests(WebAppFactory factory) : IClassFixtu
         var named = Text(await admin.GetStringAsync($"{PageUrl}&restricciones=true"));
         Assert.Contains($"text-break\">{Third}</div>", named);
         Assert.Equal(1, Regex.Count(named, Regex.Escape(Third)));
+        Assert.Contains("sigue en sus copias de seguridad hasta que caducan", named);
         Assert.Contains("falta marcar la confirmación",
             await CorrectAsync(admin, "RetirarRestriccionAnotada", ("restriccionId", _restriction.ToString()), ("borrarNombre", "true"), ("motivo", "PeticionDeLaPersona")));
         Assert.Equal((1, 1), (await CountAsync("restriccion_entrega"), await CountAsync("restriccion_entrega_nombre")));
         var removed = await CorrectAsync(admin, "RetirarRestriccionAnotada",
-            ("restriccionId", _restriction.ToString()), ("borrarNombre", "true"), ("confirmaBorrar", "true"), ("motivo", "PeticionDeLaPersona"));
+            ("restriccionId", _restriction.ToString()), ("borrarNombre", "true"), ("confirmaBorrar", "true"), ("motivo", "PeticionDeLaPersona"), ("mes", ExtractValue(before, "mes")));
         Assert.Contains("Restricción retirada y nombre borrado.", removed);
+        Assert.Contains($"data-dia=\"{LastMonth:yyyy-MM-dd}\"", removed);
         Assert.DoesNotContain("Restricción de entrega</h2>", removed);
         Assert.Equal((2, 0), (await CountAsync("restriccion_entrega"), await CountAsync("restriccion_entrega_nombre")));
 
@@ -281,8 +285,9 @@ public class CorregirAsistenciaPaginasTests(WebAppFactory factory) : IClassFixtu
         Assert.Equal(HttpStatusCode.Redirect, refused.StatusCode);
         Assert.DoesNotContain("CorregirAsistencia", refused.Headers.Location!.OriginalString);
         // Los envíos de los demás perfiles los rechaza el caso de uso.
-        await SendAsync(nurse, "/Asistencia", "/Administracion/CorregirDiaAsistencia", ("residenteId", _resident.ToString()),
+        var sent = await SendAsync(nurse, "/Asistencia", "/Administracion/CorregirDiaAsistencia", ("residenteId", _resident.ToString()),
             ("fecha", $"{Today:yyyy-MM-dd}"), ("version", "1"), ("resultado", "Asistio"), ("motivo", "ErrorDelCentro"));
+        Assert.StartsWith("/Administracion/CorregirAsistencia", sent.Headers.Location!.OriginalString);
         Assert.Equal(2, await CountAsync("asistencia_dia"));
     }
 
@@ -308,6 +313,8 @@ public class CorregirAsistenciaPaginasTests(WebAppFactory factory) : IClassFixtu
         // Sin saber si el centro tuvo Centro de Día, el botón se ofrece igual: la pantalla lo comprueba y lo dice.
         var unknown = await LoginAsync(subject, Failing(nameof(IAttendanceRectificationStore.CenterHadDayUnitsAsync)));
         Assert.Contains($"href=\"{PageUrl}\"", Text(await unknown.GetStringAsync("/Administracion/Bajas")));
+        _resident = await AddResidentAsync("Persona activa (ficticia)");
+        Assert.Contains($"href=\"{PageUrl}\"", Text(await unknown.GetStringAsync($"/Administracion/Residente?residenteId={_resident}")));
     }
 
     [Theory]
@@ -325,8 +332,9 @@ public class CorregirAsistenciaPaginasTests(WebAppFactory factory) : IClassFixtu
         {
             // Activa y en su unidad de día: se le dice dónde se corrige, sin ofrecer corregir días aquí.
             var page = Text(await admin.GetStringAsync(PageUrl));
-            Assert.Contains("Los días se corrigen en «Asistencia», como los de las demás personas.", page);
+            Assert.Contains("sus días los corrigen Auxiliar, Enfermería o Medicina en «Asistencia»", page);
             Assert.DoesNotContain("Días anotados</h2>", page);
+            Assert.DoesNotContain("Un día corregido queda sin nota", page);
             Assert.Contains("Volver a su ficha", page);
         }
         else

@@ -57,7 +57,7 @@ public sealed class SqlAttendanceRepository(SqlConnectionFactory connections) : 
         "SELECT day_unit.unidad_id FROM dbo.fn_intervalos_dia(@CenterId, {R}) day_unit WHERE day_unit.primer_dia <= {D} AND (day_unit.ultimo_dia IS NULL OR day_unit.ultimo_dia >= {D})";
 
     /// <summary>Todas las unidades de Centro de Día en las que ha estado el residente {R}.</summary>
-    internal const string DayUnitsEverSql = "SELECT any_unit.unidad_id FROM dbo.fn_intervalos_dia(@CenterId, {R}) any_unit";
+    private const string DayUnitsEverSql = "SELECT any_unit.unidad_id FROM dbo.fn_intervalos_dia(@CenterId, {R}) any_unit";
 
     /// <summary>La unidad actual del residente {R}, sea del servicio que sea.</summary>
     private const string CurrentUnitSql = """

@@ -46,7 +46,7 @@ public sealed partial class AdministracionController
         AttendanceState? state = came ? AttendanceState.Asistio : cause is null ? null : AttendanceState.NoAsistio;
         var result = await rectification.RectifyMarkAsync(new RectifyMarkCommand(
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), fecha, version, state, cause, motivo), ct);
-        // El mismo texto se haya escrito o no una versión nueva: si no, se sabría si el día tenía nota (condición 5).
+        // El mismo texto tuviera o no nota el día, y se haya escrito o no una versión nueva (condición 5).
         return Rectified(result, residenteId, $"El {AsistenciaDisplay.Date(fecha)} consta como «{(state is { } value ? CorregirAsistenciaDisplay.Mark(value, cause) : null)}»{(cause == AttendanceCause.Otro ? ", sin nota" : "")}.", mes);
     }
 
@@ -71,7 +71,8 @@ public sealed partial class AdministracionController
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RetirarRestriccionAnotada(Guid residenteId, Guid restriccionId, bool borrarNombre, bool confirmaBorrar, RectificationReason? motivo, CancellationToken ct)
+    public async Task<IActionResult> RetirarRestriccionAnotada(
+        Guid residenteId, Guid restriccionId, bool borrarNombre, bool confirmaBorrar, RectificationReason? motivo, DateOnly? mes, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
         if (activeScope is null)
@@ -83,12 +84,12 @@ public sealed partial class AdministracionController
         {
             // Borrar un nombre no se deshace: sin la confirmación no se toca nada.
             TempData["Error"] = "No se ha borrado nada: falta marcar la confirmación.";
-            return RedirectToAction(nameof(CorregirAsistencia), new { residenteId });
+            return RedirectToAction(nameof(CorregirAsistencia), new { residenteId, mes = MonthRoute(mes) });
         }
 
         var result = await rectification.RemoveRestrictionAsync(new RectifyRestrictionCommand(
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), restriccionId, borrarNombre, motivo), ct);
-        return Rectified(result, residenteId, borrarNombre ? "Restricción retirada y nombre borrado." : "Restricción retirada.", null);
+        return Rectified(result, residenteId, borrarNombre ? "Restricción retirada y nombre borrado." : "Restricción retirada.", mes);
     }
 
     private async Task<IActionResult> RectifyAbsenceAsync(Guid residenteId, Guid ausenciaId, DateOnly? newTo, RectificationReason? motivo, string done, DateOnly? mes, CancellationToken ct)

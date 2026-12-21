@@ -123,36 +123,47 @@ public class CorregirAsistenciaTests
                inactivado_por_perfil = 'ADMINISTRACION' WHERE id = @ResidentId;
         """, new { c.Day.ResidentId, c.Day.CenterId, c.Day.AccountId });
 
-    private static Task MoveToResidenceAsync(Case c) => ExecuteAsync("""
+    private static Task MoveAsync(Case c, Guid unit) => ExecuteAsync("""
         SET XACT_ABORT ON;
         BEGIN TRANSACTION;
         DECLARE @now DATETIME2(3) = SYSUTCDATETIME(), @current UNIQUEIDENTIFIER =
             (SELECT id FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @ResidentId AND vigente_hasta IS NULL);
         UPDATE dbo.intervalos_ubicacion_residente SET vigente_hasta = @now WHERE id = @current;
         INSERT INTO dbo.intervalos_ubicacion_residente (id, residente_id, centro_id, episodio_id, unidad_id, vigente_desde, vigente_hasta, modificado_en, modificado_por_cuenta_id, modificado_por_perfil)
-        SELECT NEWID(), residente_id, centro_id, episodio_id, @ResidenceUnit, @now, NULL, @now, modificado_por_cuenta_id, modificado_por_perfil
+        SELECT NEWID(), residente_id, centro_id, episodio_id, @unit, @now, NULL, @now, modificado_por_cuenta_id, modificado_por_perfil
           FROM dbo.intervalos_ubicacion_residente WHERE id = @current;
         COMMIT TRANSACTION;
-        """, new { c.Day.ResidentId, c.ResidenceUnit });
+        """, new { c.Day.ResidentId, unit });
 
-    /// <summary>El centro deja el servicio como en la realidad: la persona pasa a la residencia, la unidad de día se desactiva y Plataforma da de baja el servicio.</summary>
-    private static async Task DropDayServiceAsync(Case c)
+    private static async Task<SeededProfile> PlatformAsync()
     {
-        await MoveToResidenceAsync(c);
-        // Al desactivar la última unidad de día, la aplicación apaga sola la asistencia y el regreso a casa.
-        Ok(await AdministracionResidentesTests.BuildEstructura(c.Admin.ExternalSubject).ChangeUnitStatusAsync(
-            new ChangeUnitStatusCommand(c.Admin.ProfileScopeId, c.Admin.CenterId, UnitId.From(c.Day.UnitId), false)));
         var (accountId, scopeId, subject) = (Guid.NewGuid(), Guid.NewGuid(), $"test-corr-{Guid.NewGuid():N}"[..28]);
         await ExecuteAsync("""
             INSERT INTO dbo.cuentas (id, sujeto_externo, nombre_visible, estado, creado_en) VALUES (@accountId, @subject, N'Operador de correcciones', 'ACTIVE', SYSUTCDATETIME());
             INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
             VALUES (@scopeId, @accountId, @platform, 'PLATAFORMA', 'ACTIVE', SYSUTCDATETIME(), @accountId)
             """, new { accountId, scopeId, subject, platform = PlatformCenter.Id });
-        using var asPlatform = await new SqlConnectionFactory(TestDatabase.ConnectionString, new FixedTenant(new TenantScope(subject, scopeId))).OpenAsync();
+        return new SeededProfile(subject, AccountId.From(accountId), CenterId.From(PlatformCenter.Id), UnitId.From(Guid.NewGuid()), scopeId);
+    }
+
+    private static Task GrantUnitAsync(Case c, SeededProfile who, Guid unit) => ExecuteAsync("""
+        INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+        VALUES (NEWID(), @ProfileScopeId, @CenterId, @unit, SYSUTCDATETIME(), @AccountId)
+        """, new { who.ProfileScopeId, c.Day.CenterId, unit, c.Day.AccountId });
+
+    /// <summary>El centro deja el servicio como en la realidad: la persona pasa a la residencia, la unidad de día se desactiva y Plataforma da de baja el servicio.</summary>
+    private static async Task DropDayServiceAsync(Case c)
+    {
+        await MoveAsync(c, c.ResidenceUnit);
+        // Al desactivar la última unidad de día, la aplicación apaga sola la asistencia y el regreso a casa.
+        Ok(await AdministracionResidentesTests.BuildEstructura(c.Admin.ExternalSubject).ChangeUnitStatusAsync(
+            new ChangeUnitStatusCommand(c.Admin.ProfileScopeId, c.Admin.CenterId, UnitId.From(c.Day.UnitId), false)));
+        var platform = await PlatformAsync();
+        using var asPlatform = await As(platform).OpenAsync();
         await asPlatform.ExecuteAsync("""
             DECLARE @referencia NVARCHAR(40), @ahora DATETIME2(3) = DATEADD(MINUTE, -5, SYSUTCDATETIME());
-            EXEC dbo.quitar_servicio_centro @CenterId, N'CENTRO_DE_DIA', N'CORREO', @ahora, @accountId, @referencia OUTPUT;
-            """, new { c.Day.CenterId, accountId });
+            EXEC dbo.quitar_servicio_centro @CenterId, N'CENTRO_DE_DIA', N'CORREO', @ahora, @account, @referencia OUTPUT;
+            """, new { c.Day.CenterId, account = platform.AccountId.Value });
     }
 
     private static async Task PutInAsync(Case c, RectificationSituation situation)
@@ -169,7 +180,7 @@ public class CorregirAsistenciaTests
                 await DropDayServiceAsync(c);
                 break;
             default:
-                await MoveToResidenceAsync(c);
+                await MoveAsync(c, c.ResidenceUnit);
                 break;
         }
     }
@@ -234,7 +245,11 @@ public class CorregirAsistenciaTests
         // Ni la nota, ni el motivo de la ausencia, ni el nombre de la restricción, ni quién anotó (9 y 10).
         Assert.True(open.HasRestrictions);
         Assert.Null(open.Restrictions);
-        var sent = JsonSerializer.Serialize(open, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        var sent = JsonSerializer.Serialize(open, new JsonSerializerOptions
+        {
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+        });
+        Assert.Contains(nameof(SystemProfile.Enfermeria), sent);
         Assert.DoesNotContain(Note, sent);
         Assert.DoesNotContain(ThirdParty, sent);
         Assert.DoesNotContain("IngresoHospitalario", sent);
@@ -364,7 +379,7 @@ public class CorregirAsistenciaTests
     public async Task Tras_pasar_a_la_residencia_se_corrigen_aqui_la_ausencia_y_la_restriccion_pero_no_las_marcas()
     {
         var c = await CreateAsync();
-        await MoveToResidenceAsync(c);
+        await MoveAsync(c, c.ResidenceUnit);
 
         var open = await OpenAsync(c, restrictions: true);
 
@@ -378,6 +393,96 @@ public class CorregirAsistenciaTests
         // Sin pedir que se borre, el nombre se conserva, sin verse.
         Assert.Equal(1, await CountAsync("SELECT COUNT(*) FROM dbo.restriccion_entrega_nombre WHERE residente_id = @ResidentId", new { c.Day.ResidentId }));
         Assert.Equal((1, 2, 2), (await MarksAsync(c), await AbsenceRowsAsync(c), await RestrictionRowsAsync(c)));
+    }
+
+    [Fact]
+    public async Task Una_ausencia_registrada_antes_de_su_etapa_actual_se_corrige_aqui_aunque_ya_este_en_su_unidad_de_dia()
+    {
+        // Volvió al Centro de Día hace cinco días; esta ausencia es de hace diez, y «Ausencias programadas» ya no la enseña.
+        var c = await CreateAsync();
+        var old = c with { Absence = Guid.NewGuid() };
+        await ExecuteAsync("""
+            INSERT INTO dbo.ausencias_programadas (id, centro_id, residente_id, tipo_codigo, ausencia_id, desde, hasta, motivo_codigo, registrado_por_cuenta_id, registrado_por_perfil, registrado_en)
+            VALUES (@Absence, @CenterId, @ResidentId, 'REGISTRADA', @Absence, DATEADD(DAY, 20, @today), DATEADD(DAY, 21, @today), 'VACACIONES', @AccountId, 'ADMINISTRACION', DATEADD(DAY, -10, SYSUTCDATETIME()))
+            """, new { old.Absence, c.Day.CenterId, c.Day.ResidentId, c.Day.AccountId, today = Today.ToDateTime(TimeOnly.MinValue) });
+
+        var open = await OpenAsync(c);
+
+        Assert.Equal(RectificationSituation.EtapaAnterior, open.Situation);
+        Assert.Equal(old.Absence, Assert.Single(open.Absences).Id);
+        Ok(await AbsenceAsync(c.Admin, old, null));
+        // La de su etapa actual, no: esa se corrige donde siempre.
+        Assert.Equal(ApplicationFailureCode.Conflict, (await AbsenceAsync(c.Admin, c, null)).Error!.Code);
+        Assert.Empty((await OpenAsync(c)).Absences);
+    }
+
+    [Fact]
+    public async Task Al_reactivarla_vuelve_a_las_pantallas_de_siempre_y_con_otra_baja_se_corrige_aqui_otra_vez()
+    {
+        // 14 y 15, con la baja y la reactivación de verdad.
+        var c = await CreateAsync();
+        var status = EstadoResidenteTests.Build(c.Admin.ExternalSubject);
+        async Task LeaveAsync() => Ok(await status.DischargeAsync(
+            new DischargeResidentCommand(c.Admin.ProfileScopeId, c.Admin.CenterId, c.Resident, Guid.NewGuid(), ResidentDischargeReason.AltaVoluntaria, null)));
+        await LeaveAsync();
+        Assert.Single((await OpenAsync(c)).Marks);
+
+        Ok(await status.ReactivateAsync(new ReactivateResidentCommand(c.Admin.ProfileScopeId, c.Admin.CenterId, c.Resident, Guid.NewGuid(), UnitId.From(c.Day.UnitId), null, null)));
+        Assert.Equal(RectificationSituation.EtapaAnterior, (await OpenAsync(c)).Situation);
+        Assert.Contains("se corrige ahora en «Asistencia»", (await MarkAsync(c.Admin, c, AttendanceState.Asistio)).Error!.Message);
+        await AssertUntouchedAsync(c);
+
+        await LeaveAsync();
+        var open = await OpenAsync(c);
+        Assert.Equal((RectificationSituation.DeBaja, Today, c.Marked), (open.Situation, open.Since, Assert.Single(open.Marks).Date));
+        Ok(await MarkAsync(c.Admin, c, AttendanceState.Asistio));
+    }
+
+    [Fact]
+    public async Task Con_la_asistencia_y_la_restriccion_de_entrega_desactivadas_se_corrige_igual()
+    {
+        var c = await CreateAsync();
+        await DischargeAsync(c);
+        Ok(await Attendance(c.Admin).SetCenterAsync(new SetAttendanceCenterCommand(c.Admin.ProfileScopeId, c.Admin.CenterId, 1, false, false, false)));
+        Ok(await ReturnHome(c.Admin).SetFunctionAsync(
+            new SetReturnHomeFunctionCommand(c.Admin.ProfileScopeId, c.Admin.CenterId, ReturnHomeFunction.RestriccionEntrega, 1, false, new(false, false, false, false))));
+
+        Ok(await MarkAsync(c.Admin, c, AttendanceState.Asistio));
+        Ok(await AbsenceAsync(c.Admin, c, null));
+        Ok(await RestrictionAsync(c.Admin, c));
+
+        Assert.Equal((2, 2, 2), (await MarksAsync(c), await AbsenceRowsAsync(c), await RestrictionRowsAsync(c)));
+    }
+
+    [Fact]
+    public async Task Quien_estuvo_en_dos_unidades_de_dia_la_corrige_quien_tenga_cualquiera_y_la_auditoria_lleva_la_ultima_de_las_suyas()
+    {
+        var c = await CreateAsync();
+        // Ordenado por identificador, sería siempre el último: así la prueba no acierta por casualidad.
+        var second = Guid.Parse($"{Guid.NewGuid().ToString()[..24]}ffffffffffff");
+        var platform = await PlatformAsync();
+        using (var asPlatform = await As(platform).OpenAsync())
+        {
+            await asPlatform.ExecuteAsync("""
+                DECLARE @referencia NVARCHAR(40), @ahora DATETIME2(3) = DATEADD(MINUTE, -5, SYSUTCDATETIME());
+                EXEC dbo.crear_unidad_plataforma @CenterId, @second, @code, N'Segunda unidad de día (ficticia)', N'CENTRO_DE_DIA', N'CORREO', @ahora, @account, @referencia OUTPUT;
+                """, new { c.Day.CenterId, second, code = $"dia2-{Guid.NewGuid():N}"[..20], account = platform.AccountId.Value });
+        }
+
+        await MoveAsync(c, second);
+        await DischargeAsync(c);
+        var onlySecond = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, c.Admin.CenterId, UnitId.From(second));
+        var both = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, c.Admin.CenterId, UnitId.From(c.Day.UnitId));
+        await GrantUnitAsync(c, both, second);
+
+        foreach (var (who, unit) in new[] { (c.Admin, c.Day.UnitId), (onlySecond, second), (both, second) })
+        {
+            var open = Ok(await Rectification(who).OpenAsync(who.ProfileScopeId, who.CenterId, c.Resident, null, false));
+            Assert.Equal(c.Marked, Assert.Single(open.Marks).Date);
+            Assert.Equal(1, await CountAsync(
+                "SELECT COUNT(*) FROM dbo.eventos_auditoria WITH (NOLOCK) WHERE cuenta_id = @Account AND accion_codigo = N'ATTENDANCE_RECTIFY_OPEN' AND unidad_id = @unit",
+                new { Account = who.AccountId.Value, unit }));
+        }
     }
 
     [Fact]
@@ -402,10 +507,25 @@ public class CorregirAsistenciaTests
             Assert.Single(results.Select(error => error!.Message).Distinct());
         }
 
-        // Los demás perfiles del mismo centro y la misma unidad (1).
-        foreach (var profile in new[] { SystemProfile.Auxiliar, SystemProfile.Enfermeria, SystemProfile.Medicina, SystemProfile.DireccionClinica })
+        // Los demás perfiles del mismo centro y la misma unidad, y Plataforma (1).
+        foreach (var profile in new[] { SystemProfile.Auxiliar, SystemProfile.Enfermeria, SystemProfile.Medicina, SystemProfile.DireccionClinica, SystemProfile.Familiar })
         {
             await DeniedAsync(await SeedFixture.AddProfileToCenterAsync(profile, center, unit), c.Resident);
+        }
+
+        await DeniedAsync(await PlatformAsync(), c.Resident);
+
+        // Administración con la unidad de día, pero ya sin el perfil, sin la unidad o con la cuenta suspendida.
+        foreach (var revoke in new[]
+                 {
+                     "UPDATE dbo.ambitos_perfil SET estado = 'REVOKED', revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @By WHERE id = @ProfileScopeId",
+                     "UPDATE dbo.ambitos_perfil_unidad SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @By WHERE ambito_perfil_id = @ProfileScopeId",
+                     "UPDATE dbo.cuentas SET estado = 'SUSPENDED' WHERE id = @Account",
+                 })
+        {
+            var former = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, center, unit);
+            await ExecuteAsync(revoke, new { By = c.Day.AccountId, former.ProfileScopeId, Account = former.AccountId.Value });
+            await DeniedAsync(former, c.Resident);
         }
 
         // Administración: sin la unidad de día, de otro centro, y con el ámbito limitado a otra persona.
@@ -420,10 +540,7 @@ public class CorregirAsistenciaTests
         await DeniedAsync(limited, c.Resident);
 
         // Quien no existe y quien nunca estuvo en una unidad de día, para la Administración que sí tiene las dos unidades: no se distingue si asistió.
-        await ExecuteAsync("""
-            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
-            VALUES (NEWID(), @ProfileScopeId, @CenterId, @ResidenceUnit, SYSUTCDATETIME(), @AccountId)
-            """, new { c.Admin.ProfileScopeId, c.Day.CenterId, c.ResidenceUnit, c.Day.AccountId });
+        await GrantUnitAsync(c, c.Admin, c.ResidenceUnit);
         await DeniedAsync(c.Admin, ResidentId.From(Guid.NewGuid()));
         await DeniedAsync(c.Admin, ResidentId.From(await DayCenterFixture.AddResidentAsync(c.Day.AccountId, c.Day.CenterId, c.ResidenceUnit, "Persona de la residencia (ficticia)")));
 
@@ -467,23 +584,49 @@ public class CorregirAsistenciaTests
         await AssertUntouchedAsync(c);
     }
 
-    [Fact]
-    public async Task Otro_motivo_quita_la_nota_y_repetirlo_responde_lo_mismo_sin_escribir_otra_fila()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Otro_motivo_queda_igual_tuviera_o_no_nota_y_repetirlo_no_escribe_otra_fila(bool withNote)
     {
+        // El día ya constaba como «Otro motivo». Si solo se anotara de nuevo cuando había nota, la pantalla diría qué días la tenían (5).
         var c = await CreateAsync();
+        var date = withNote ? c.Marked : c.Marked.AddDays(1);
+        if (!withNote)
+        {
+            Ok(await Attendance(c.Nurse).RecordAsync(new RecordAttendanceCommand(c.Nurse.ProfileScopeId, c.Nurse.CenterId, c.Resident, date, AttendanceState.NoAsistio, AttendanceCause.Otro, null)));
+        }
+
         await DischargeAsync(c);
 
-        // El día ya constaba como «Otro motivo»: lo que cambia es que deja de llevar la nota (5).
-        var removed = await MarkAsync(c.Admin, c, AttendanceState.NoAsistio, AttendanceCause.Otro);
-        var repeated = await MarkAsync(c.Admin, c, AttendanceState.NoAsistio, AttendanceCause.Otro, seen: 2);
+        Ok(await MarkAsync(c.Admin, c, AttendanceState.NoAsistio, AttendanceCause.Otro, date: date));
+        Ok(await MarkAsync(c.Admin, c, AttendanceState.NoAsistio, AttendanceCause.Otro, seen: 2, date: date));
 
-        Assert.True(removed.Ok && repeated.Ok);
-        Assert.Equal(2, await MarksAsync(c));
+        var shown = Assert.Single((await OpenAsync(c)).Marks, mark => mark.Date == date);
+        Assert.Equal((2, AttendanceState.NoAsistio, AttendanceCause.Otro, SystemProfile.Administracion), (shown.Number, shown.State, shown.Cause!.Value, shown.Entry.By));
         Assert.Equal(1, await CountAsync("SELECT COUNT(*) FROM dbo.asistencia_dia WHERE residente_id = @ResidentId AND numero = 2 AND nota IS NULL AND causa_codigo = 'OTRO'", new { c.Day.ResidentId }));
     }
 
     [Fact]
-    public async Task Con_una_version_vieja_o_un_ultimo_dia_que_no_acorta_no_se_guarda()
+    public async Task La_base_solo_admite_repetir_lo_anotado_si_es_otro_motivo_de_otro_perfil()
+    {
+        var c = await CreateAsync();
+        var came = c.Marked.AddDays(1);
+        Ok(await Attendance(c.Nurse).RecordAsync(new RecordAttendanceCommand(c.Nurse.ProfileScopeId, c.Nurse.CenterId, c.Resident, came, AttendanceState.Asistio, null, null)));
+        Ok(await Attendance(c.Nurse).RecordAsync(new RecordAttendanceCommand(c.Nurse.ProfileScopeId, c.Nurse.CenterId, c.Resident, Today, AttendanceState.NoAsistio, AttendanceCause.Otro, null)));
+        await DischargeAsync(c);
+        Task<string?> Repeat(DateOnly date, int number, string content) => TryAsync($"""
+            INSERT INTO dbo.asistencia_dia (id, centro_id, residente_id, fecha, numero, estado_codigo, causa_codigo, anotado_por_cuenta_id, anotado_por_perfil, anotado_en)
+            VALUES (NEWID(), @CenterId, @ResidentId, @day, @number, {content}, @AccountId, 'ADMINISTRACION', SYSUTCDATETIME())
+            """, new { c.Day.CenterId, c.Day.ResidentId, c.Day.AccountId, day = date.ToDateTime(TimeOnly.MinValue), number });
+
+        Assert.Contains("ASSISTANCE_SEQUENCE_INVALID", await Repeat(came, 2, "'ASISTIO', NULL") ?? "");
+        Assert.Null(await Repeat(Today, 2, "'NO_ASISTIO', 'OTRO'"));
+        Assert.Contains("ASSISTANCE_SEQUENCE_INVALID", await Repeat(Today, 3, "'NO_ASISTIO', 'OTRO'") ?? "");
+    }
+
+    [Fact]
+    public async Task Con_una_version_vieja_un_ultimo_dia_que_no_acorta_o_un_envio_repetido_no_se_guarda()
     {
         var c = await CreateAsync();
         await DischargeAsync(c);
@@ -499,10 +642,20 @@ public class CorregirAsistenciaTests
         }
 
         Assert.Equal(1, await AbsenceRowsAsync(c));
+        // Hasta su primer día, sí; con un solo día ya no se acorta: se anula.
+        Ok(await AbsenceAsync(c.Admin, c, Today.AddDays(2)));
+        Assert.Equal(ApplicationFailureCode.InvalidInput, (await AbsenceAsync(c.Admin, c, Today.AddDays(2))).Error!.Code);
         Ok(await AbsenceAsync(c.Admin, c, null));
+        Ok(await RestrictionAsync(c.Admin, c));
+
+        // Repetir el envío no escribe otra fila ni otra línea de auditoría.
+        var start = DateTime.UtcNow.AddDays(-1);
+        var lines = (await AuditAsync(c, start)).Count;
         Assert.Equal(ApplicationFailureCode.Conflict, (await AbsenceAsync(c.Admin, c, null)).Error!.Code);
         Assert.Equal(ApplicationFailureCode.Conflict, (await AbsenceAsync(c.Admin, c, Today.AddDays(3))).Error!.Code);
-        Assert.Equal(2, await AbsenceRowsAsync(c));
+        Assert.False((await RestrictionAsync(c.Admin, c, erase: true)).Ok);
+        Assert.Equal((2, 3, 2, lines), (await MarksAsync(c), await AbsenceRowsAsync(c), await RestrictionRowsAsync(c), (await AuditAsync(c, start)).Count));
+        Assert.Equal(1, await CountAsync("SELECT COUNT(*) FROM dbo.restriccion_entrega_nombre WHERE residente_id = @ResidentId", new { c.Day.ResidentId }));
     }
 
     [Fact]
@@ -559,6 +712,42 @@ public class CorregirAsistenciaTests
         Assert.Equal(2, await MarksAsync(c));
     }
 
+    /// <summary>10, 11 y 12: sin poder escribir en la auditoría no se enseña ni se corrige nada. Solo falla eso: otra transacción tiene su tabla, y todo lo demás se puede leer y escribir.</summary>
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Si_no_se_puede_anotar_en_la_auditoria_no_se_ensena_ni_se_corrige_nada()
+    {
+        var c = await CreateAsync();
+        await DischargeAsync(c);
+        Assert.Equal(ThirdParty, (await OpenAsync(c, restrictions: true)).Restrictions!.Single().Name);
+        var impatient = new SqlConnectionFactory(TestDatabase.ConnectionString + ";Command Timeout=1", new FixedTenant(new TenantScope(c.Admin.ExternalSubject, c.Admin.ProfileScopeId)));
+        var service = new AttendanceRectificationApplicationService(
+            new SqlProfileScopeDirectoryProvider(impatient), new FixedIdentity(c.Admin.ExternalSubject), new SqlAttendanceRectificationRepository(impatient));
+
+        using (var holder = await TestDatabase.ConnectionFactory.OpenAsync())
+        using (var holding = holder.BeginTransaction())
+        {
+            await holder.ExecuteAsync("SELECT TOP (1) id FROM dbo.eventos_auditoria WITH (TABLOCKX, HOLDLOCK)", transaction: holding);
+            var opened = await service.OpenAsync(c.Admin.ProfileScopeId, c.Admin.CenterId, c.Resident, null, true);
+            Assert.Null(opened.Value);
+            Assert.All(
+                [
+                    opened.Error,
+                    (await service.RectifyMarkAsync(new RectifyMarkCommand(c.Admin.ProfileScopeId, c.Admin.CenterId, c.Resident, c.Marked, 1, AttendanceState.Asistio, null, RectificationReason.ErrorDelCentro))).Error,
+                    (await service.RectifyAbsenceAsync(new RectifyAbsenceCommand(c.Admin.ProfileScopeId, c.Admin.CenterId, c.Resident, c.Absence, null, RectificationReason.ErrorDelCentro))).Error,
+                    (await service.RemoveRestrictionAsync(new RectifyRestrictionCommand(c.Admin.ProfileScopeId, c.Admin.CenterId, c.Resident, c.Restriction, true, RectificationReason.ErrorDelCentro))).Error,
+                ],
+                error => Assert.Equal(ApplicationFailureCode.Unavailable, error?.Code));
+        }
+
+        await AssertUntouchedAsync(c);
+        Assert.Equal(1, await CountAsync("SELECT COUNT(*) FROM dbo.restriccion_entrega_nombre WHERE residente_id = @ResidentId", new { c.Day.ResidentId }));
+        // Con la tabla libre, lo mismo se guarda.
+        Ok(await MarkAsync(c.Admin, c, AttendanceState.Asistio));
+        Ok(await AbsenceAsync(c.Admin, c, null));
+        Ok(await RestrictionAsync(c.Admin, c, erase: true));
+    }
+
     [Fact]
     public async Task La_auditoria_del_centro_dice_quien_corrigio_y_por_que_sin_lo_que_habia_ni_lo_que_queda()
     {
@@ -570,8 +759,10 @@ public class CorregirAsistenciaTests
         using (var db = await TestDatabase.ConnectionFactory.OpenAsync())
         {
             var lines = (await db.QueryAsync<(string Action, string Resource, Guid Row)>("""
-                SELECT accion_codigo, tipo_recurso, recurso_id FROM dbo.eventos_auditoria WITH (NOLOCK) WHERE residente_id = @ResidentId AND accion_codigo LIKE N'%[_]RECTIFY' ORDER BY ocurrido_en
-                """, new { c.Day.ResidentId })).ToList();
+                SELECT accion_codigo, tipo_recurso, recurso_id FROM dbo.eventos_auditoria WITH (NOLOCK)
+                 WHERE residente_id = @ResidentId AND accion_codigo LIKE N'%[_]RECTIFY' AND cuenta_id = @Account AND perfil_activo = 'ADMINISTRACION' AND centro_id = @CenterId AND unidad_id = @UnitId
+                 ORDER BY ocurrido_en
+                """, new { c.Day.ResidentId, Account = c.Admin.AccountId.Value, c.Day.CenterId, c.Day.UnitId })).ToList();
             Assert.Equal([("ATTENDANCE_RECTIFY", "ATTENDANCE"), ("DELIVERY_RESTRICTION_RECTIFY", "DELIVERY_RESTRICTION")], lines.Select(line => (line.Action, line.Resource)));
             Assert.Equal(1, await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.asistencia_dia WHERE id = @Row AND numero = 2", new { lines[0].Row }));
         }
