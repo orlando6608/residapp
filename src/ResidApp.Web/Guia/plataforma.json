@@ -36,7 +36,7 @@
     "Entregarte una invitación a ti ni suspender tu propia cuenta."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-12-20",
+  "revisado": "2026-12-21",
   "fichas": [
     {
       "codigo": "PLA-01",
@@ -516,14 +516,14 @@
       "palabras": ["añadir servicio", "segundo servicio", "residencia", "centro de día", "petición del centro", "referencia"],
       "permisos": [],
       "antes": [
-        "Que **el centro te lo haya pedido** (por correo, teléfono, etc.). Sin petición no se añade nada: la pantalla te la pide y queda en la auditoría del centro.",
+        "Que **el centro te lo haya pedido** (por correo, teléfono, etc.). Sin petición no se añade nada: la pantalla te la pide y queda en la auditoría del centro. Tiene que venir de su **dirección** o de su **Administración principal**, y la pantalla te pide que lo confirmes.",
         "Saber qué cambia: desde que el centro ofrece **dos servicios**, **solo Plataforma crea sus unidades** (la Administración del centro deja de poder crearlas) y el tipo de servicio se corrige **unidad a unidad**, no ya en el centro entero.",
         "Recordar que el **centro** (no Plataforma) debe revisar su EIPD, su registro de actividades, la información a las personas atendidas y a sus familias y su contrato con ResidApp antes de usar el servicio nuevo con datos reales. La pantalla te lo recuerda; tu respuesta escrita al centro, con la referencia, es la constancia de que se lo recordaste."
       ],
       "pasos": [
         { "texto": "Abre **Centros**, entra en el centro y baja a **Servicios y unidades**. En «Servicios del centro» abre **Añadir un servicio**.", "botones": ["Centros"], "campos": ["Servicios y unidades", "Servicios del centro"] },
         { "texto": "Elige el «Servicio que se añade» (solo sale el que el centro no tiene) y rellena la petición del centro: «Recibida el (hora de Madrid)» y «Canal».", "campos": ["Servicio que se añade", "Recibida el (hora de Madrid)", "Canal"] },
-        { "texto": "Lee el aviso amarillo («Desde este momento solo Plataforma crea las unidades de este centro…») y el azul («Al abrir un segundo servicio, el centro (no Plataforma) tiene que revisar…»), marca «Confirmo que el centro ha pedido añadir este servicio.» y pulsa **Añadir el servicio**.", "botones": ["Añadir el servicio"], "campos": ["Confirmo que el centro ha pedido añadir este servicio."] },
+        { "texto": "Lee el aviso amarillo («Desde este momento solo Plataforma crea las unidades de este centro…») y el azul («Al abrir un segundo servicio, el centro (no Plataforma) tiene que revisar…»), marca «Confirmo que el centro ha pedido añadir este servicio.» y «Confirmo que la petición viene de la dirección o de la Administración principal del centro.», y pulsa **Añadir el servicio**.", "botones": ["Añadir el servicio"], "campos": ["Confirmo que el centro ha pedido añadir este servicio.", "Confirmo que la petición viene de la dirección o de la Administración principal del centro."] },
         { "texto": "Sale un aviso verde con la **referencia** de la petición (por ejemplo «RESIDENCIA-0001»). En tu respuesta al centro, anota esa referencia (es el número con el que la petición queda en su auditoría y en «Constancia de lo que firma Plataforma») y recuérdale que debe revisar su EIPD, su registro de actividades, su información a las personas y su contrato con ResidApp." }
       ],
       "despues": [
@@ -534,13 +534,15 @@
         { "p": "No sale «Añadir un servicio».", "r": "El centro ya ofrece los dos servicios (Residencia y Centro de Día), o no se han podido cargar: mira si sale «No se han podido cargar los servicios del centro. Vuelve a intentarlo.»." },
         { "p": "«La petición del centro no es válida: elige el canal e indica una fecha de recepción que no sea futura ni de hace más de un año.»", "r": "Falta el canal, o la fecha de «Recibida el» es futura o de hace más de un año. Corrígelos y vuelve a pulsar." },
         { "p": "«El centro ya ofrece ese servicio, o alguien lo ha añadido mientras tanto: vuelve a cargar la pantalla.»", "r": "Recarga la ficha: verás los servicios que tiene ahora. No se ha añadido nada dos veces." },
-        { "p": "«Marca la casilla para confirmar que el centro ha pedido añadir el servicio.»", "r": "Falta la casilla de confirmación: márcala y vuelve a pulsar." }
+        { "p": "«Marca la casilla para confirmar que el centro ha pedido añadir el servicio.»", "r": "Falta la casilla de confirmación: márcala y vuelve a pulsar." },
+        { "p": "«Marca la casilla para confirmar que la petición viene de la dirección o de la Administración principal del centro.»", "r": "Falta la segunda casilla. No se ha añadido nada: comprueba quién lo pide, márcala y vuelve a pulsar." }
       ],
       "rutas": ["Plataforma/Centro", "Plataforma/AnadirServicio"],
       "mensajes": [
         "Servicio añadido (referencia",
         "Al abrir un segundo servicio, el centro (no Plataforma) tiene que revisar",
         "Marca la casilla para confirmar que el centro ha pedido añadir el servicio.",
+        "Marca la casilla para confirmar que la petición viene de la dirección o de la Administración principal del centro.",
         "El centro ya ofrece ese servicio",
         "La petición del centro no es válida",
         "No se han podido cargar los servicios del centro. Vuelve a intentarlo."
@@ -555,27 +557,30 @@
       "palabras": ["dar de baja", "quitar servicio", "baja del servicio", "petición del centro", "único servicio"],
       "permisos": [],
       "antes": [
-        "Que **el centro te lo haya pedido**.",
+        "Que **el centro te lo haya pedido**, y que la petición venga de su **dirección** o de su **Administración principal**: la pantalla te pide que lo confirmes.",
         "Que el servicio **no sea el único** del centro y **no tenga unidades activas**. Si las tiene, la Administración del centro tiene que desactivarlas antes. Si el único servicio se eligió mal al dar de alta el centro, no se da de baja: se usa «Corregir un error de alta» (PLA-13)."
       ],
       "pasos": [
         { "texto": "En la ficha del centro, **Servicios y unidades**, busca el servicio. Si se puede dar de baja, ábrelo con **Dar de baja el servicio de** Residencia (o Centro de Día). Si no, ves el motivo: «No se puede dar de baja: …».", "campos": ["Servicios del centro"] },
-        { "texto": "Rellena la petición del centro («Recibida el (hora de Madrid)» y «Canal»), lee el aviso amarillo, marca «Confirmo que el centro ha pedido dar de baja el servicio de …» y pulsa el botón **Dar de baja** con el nombre del servicio.", "botones": ["Dar de baja"], "campos": ["Recibida el (hora de Madrid)", "Canal"] },
-        { "texto": "Sale un aviso verde con la **referencia**. Anótala en tu respuesta al centro." }
+        { "texto": "Rellena la petición del centro («Recibida el (hora de Madrid)» y «Canal»), lee el aviso amarillo y el azul («Al dar de baja un servicio, el centro (no Plataforma) tiene que revisar…»), marca «Confirmo que el centro ha pedido dar de baja el servicio de …» y «Confirmo que la petición viene de la dirección o de la Administración principal del centro.», y pulsa el botón **Dar de baja** con el nombre del servicio.", "botones": ["Dar de baja"], "campos": ["Recibida el (hora de Madrid)", "Canal", "Confirmo que la petición viene de la dirección o de la Administración principal del centro."] },
+        { "texto": "Sale un aviso verde con la **referencia**. Anótala en tu respuesta al centro y recuérdale lo que decía el aviso azul: que revise su registro de actividades, su EIPD (el análisis de riesgos que hace antes de tratar datos de salud) y la información que da a las personas. Si era el Centro de Día, dile también que lo ya anotado de la asistencia se conserva y que su Administración puede corregir un error con «Corregir asistencia» (ver ADM-59)." }
       ],
       "despues": [
-        { "para": "Administración", "texto": "Ve en su Auditoría «Servicio dado de baja por petición del centro». Si queda con un solo servicio, vuelve a poder crear sus propias unidades. Si era el Centro de Día y su asistencia llegó a activarse, queda en solo consulta." },
+        { "para": "Administración", "texto": "Ve en su Auditoría «Servicio dado de baja por petición del centro». Si queda con un solo servicio, vuelve a poder crear sus propias unidades. Si era el Centro de Día y su asistencia llegó a activarse, queda en solo consulta; lo mal anotado lo corrige ella con «Corregir asistencia» (ver ADM-59)." },
         { "para": "Plataforma", "texto": "Con un solo servicio vuelve a salir «Corregir un error de alta» y desaparece «Crear una unidad»." }
       ],
       "dudas": [
         { "p": "«No se puede dar de baja: Es el único servicio del centro.»", "r": "Un centro siempre ofrece al menos un servicio. Para cambiar el único servicio por error de alta, usa «Corregir un error de alta» (PLA-13)." },
         { "p": "«No se puede dar de baja: Tiene unidades activas: su Administración tiene que desactivarlas antes.»", "r": "Pide a la Administración del centro que desactive las unidades de ese servicio y vuelve a la ficha." },
-        { "p": "«El centro no ofrece ese servicio, o alguien lo ha dado de baja mientras tanto: vuelve a cargar la pantalla.»", "r": "Recarga la ficha. No se ha cambiado nada." }
+        { "p": "«El centro no ofrece ese servicio, o alguien lo ha dado de baja mientras tanto: vuelve a cargar la pantalla.»", "r": "Recarga la ficha. No se ha cambiado nada." },
+        { "p": "«Marca la casilla para confirmar que la petición viene de la dirección o de la Administración principal del centro.»", "r": "Falta la segunda casilla. No se ha dado de baja nada: comprueba quién lo pide, márcala y vuelve a pulsar." }
       ],
       "rutas": ["Plataforma/Centro", "Plataforma/QuitarServicio"],
       "mensajes": [
         "Servicio dado de baja (referencia",
+        "Al dar de baja un servicio, el centro (no Plataforma) tiene que revisar",
         "Marca la casilla para confirmar que el centro ha pedido dar de baja el servicio.",
+        "Marca la casilla para confirmar que la petición viene de la dirección o de la Administración principal del centro.",
         "No se puede dar de baja:",
         "No se puede dar de baja el único servicio del centro."
       ],
@@ -590,13 +595,13 @@
       "permisos": [],
       "antes": [
         "Que el centro **ofrezca dos servicios**. Con uno solo, la Administración del centro crea sus propias unidades (la unidad toma ese tipo). Con dos, solo Plataforma las crea, porque hay que saber de qué servicio es.",
-        "Que **el centro te lo haya pedido**.",
+        "Que **el centro te lo haya pedido**, y que la petición venga de su **dirección** o de su **Administración principal**: la pantalla te pide que lo confirmes.",
         "Que el centro tenga una **Administración principal** (PLA-04): la unidad nueva **no se concede a nadie**, y es la Administración principal quien la añade a sus unidades y la reparte al personal."
       ],
       "pasos": [
         { "texto": "En la ficha del centro, **Servicios y unidades**, bajo «Unidades», abre **Crear una unidad**.", "botones": ["Crear una unidad"], "campos": ["Unidades"] },
         { "texto": "Escribe el «Nombre de la unidad». **No hay que escribir un código**: se deriva del nombre (si ya existe uno igual, se le añade -2, -3…). Elige el «Servicio de la unidad» y rellena la petición del centro («Recibida el (hora de Madrid)» y «Canal»).", "campos": ["Nombre de la unidad", "Servicio de la unidad", "Recibida el (hora de Madrid)", "Canal"] },
-        { "texto": "Marca «Confirmo que el centro ha pedido esta unidad.» y pulsa **Crear la unidad**. Si pulsas dos veces, no se crea una segunda unidad.", "botones": ["Crear la unidad"], "campos": ["Confirmo que el centro ha pedido esta unidad."] },
+        { "texto": "Marca «Confirmo que el centro ha pedido esta unidad.» y «Confirmo que la petición viene de la dirección o de la Administración principal del centro.», y pulsa **Crear la unidad**. Si pulsas dos veces, no se crea una segunda unidad.", "botones": ["Crear la unidad"], "campos": ["Confirmo que el centro ha pedido esta unidad.", "Confirmo que la petición viene de la dirección o de la Administración principal del centro."] },
         { "texto": "Sale un aviso verde con la **referencia** («UNIDAD-0001»…). Anótala en tu respuesta al centro y avisa a su Administración principal para que añada la unidad a las suyas." }
       ],
       "despues": [
@@ -606,6 +611,7 @@
       "dudas": [
         { "p": "No sale «Crear una unidad», solo «Con un solo servicio, la Administración del centro crea sus unidades…».", "r": "El centro ofrece un solo servicio. Añade antes el segundo (PLA-14)." },
         { "p": "Sale el aviso amarillo «El centro no tiene ninguna Administración principal…».", "r": "Marca una (PLA-04) antes de avisar al centro: sin ella nadie puede añadir la unidad a sus unidades." },
+        { "p": "«Marca la casilla para confirmar que la petición viene de la dirección o de la Administración principal del centro.»", "r": "Falta la segunda casilla. No se ha creado ninguna unidad: comprueba quién lo pide, márcala y vuelve a pulsar." },
         { "p": "«Ya existe una unidad con ese nombre en el centro.»", "r": "Elige otro nombre. Si fue un doble clic, la unidad ya está creada: míralo en «Unidades»." },
         { "p": "«El servicio del centro ha cambiado mientras tanto: vuelve a cargar la pantalla y crea la unidad otra vez.»", "r": "Alguien dio de baja el servicio entre que abriste la pantalla y pulsaste el botón. Recarga y empieza otra vez." },
         { "p": "En «Unidades» solo sale «No se han podido cargar las unidades del centro. Vuelve a intentarlo.».", "r": "No se han podido leer, así que no se ofrece crear ninguna: no significa que el centro no tenga unidades. Vuelve a abrir la ficha." }
@@ -614,6 +620,7 @@
       "mensajes": [
         "Unidad creada (referencia",
         "Marca la casilla para confirmar que el centro ha pedido la unidad.",
+        "Marca la casilla para confirmar que la petición viene de la dirección o de la Administración principal del centro.",
         "Ya existe una unidad con ese nombre en el centro.",
         "El centro no tiene ninguna Administración principal.",
         "No se han podido cargar las unidades del centro. Vuelve a intentarlo."

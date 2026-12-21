@@ -26,7 +26,7 @@
     "Añadirte unidades a tu ámbito ni marcar a otra cuenta como principal, si no eres la Administración principal del centro."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-12-20",
+  "revisado": "2026-12-21",
   "fichas": [
     {
       "codigo": "ADM-01",
@@ -607,10 +607,10 @@
       "pasos": [
         { "texto": "En el inicio, abre **Auditoría**.", "botones": ["Auditoría"] },
         { "texto": "Elige «Desde» y «Hasta», el «Tipo de acción» (o «Todas») y la «Cuenta afectada», y pulsa **Buscar**. **Limpiar** vuelve a empezar.", "botones": ["Buscar", "Limpiar"], "campos": ["Desde", "Hasta", "Tipo de acción", "Cuenta afectada"] },
-        { "texto": "Cada evento dice qué ocurrió, cuándo, quién lo hizo y con qué perfil (lo que hizo el equipo de ResidApp sale como **Plataforma**, sin el nombre de la persona), y, según el caso, la cuenta, el cargo, la unidad o el residente afectados. Lo que Plataforma hace **a petición del centro** (añadir o dar de baja un servicio, crear una unidad) lleva además la **Petición** (su referencia, por ejemplo «RESIDENCIA-0001») y el servicio; y la corrección del tipo de una unidad sale como «Tipo de servicio de una unidad corregido»." }
+        { "texto": "Cada evento dice qué ocurrió, cuándo, quién lo hizo y con qué perfil (lo que hizo el equipo de ResidApp sale como **Plataforma**, sin el nombre de la persona), y, según el caso, la cuenta, el cargo, la unidad o el residente afectados. Lo que Plataforma hace **a petición del centro** (añadir o dar de baja un servicio, crear una unidad) lleva además la **Petición** (su referencia, por ejemplo «RESIDENCIA-0001») y el servicio; y la corrección del tipo de una unidad sale como «Tipo de servicio de una unidad corregido». Las correcciones hechas en **Corregir asistencia** (ver ADM-59) llevan «Por qué»." }
       ],
       "despues": [
-        { "para": "Administración", "texto": "Ves cuentas, perfiles, permisos, estructura, servicios del centro («Servicio añadido por petición del centro», «Servicio dado de baja por petición del centro»), residentes (también el aviso de baja a Enfermería y Medicina y su retirada) y familias de tu ámbito. El registro no se puede modificar ni borrar, y las acciones clínicas no aparecen." }
+        { "para": "Administración", "texto": "Ves cuentas, perfiles, permisos, estructura, servicios del centro («Servicio añadido por petición del centro», «Servicio dado de baja por petición del centro»), residentes (también el aviso de baja a Enfermería y Medicina y su retirada), correcciones de la asistencia de quien ya no asiste (por ejemplo, «Día de asistencia corregido por Administración») y familias de tu ámbito. El registro no se puede modificar ni borrar, y las acciones clínicas no aparecen." }
       ],
       "dudas": [
         { "p": "«Ningún evento coincide con la búsqueda.»", "r": "Amplía el periodo o quita el tipo de acción." },
@@ -678,7 +678,7 @@
         { "texto": "En el inicio, abre la tarjeta **Residentes**. Ves los residentes activos de tu ámbito, por orden alfabético, con su edad, sexo documentado, ubicación y fecha de alta.", "botones": ["Residentes"] },
         { "texto": "Para buscar, escribe parte del «Nombre» (sin importar mayúsculas ni acentos) y, si tu ámbito tiene más de una unidad, elige la «Unidad». Si tu ámbito tiene unidades de más de un servicio (Residencia y Centro de Día), cada persona lleva una etiqueta con su servicio y sale también el filtro «Servicio» (Todos, Residencia, Centro de Día), aunque no haya nadie en uno de ellos. Si no se pueden comprobar los servicios del ámbito, la lista sale con un aviso y puede faltar el filtro. El filtro «Requiere atención» enseña solo a quienes tienen algo pendiente: sin contacto urgente, ubicación pendiente (solo en una unidad de Residencia), foto de más de 12 meses o una autorización de familiar pendiente, caducada o por caducar. Pulsa **Buscar**; **Limpiar** quita el filtro.", "botones": ["Buscar", "Limpiar"], "campos": ["Nombre", "Unidad", "Servicio", "Requiere atención"] },
         { "texto": "Pulsa el nombre del residente para abrir su ficha: identidad, ubicación actual, fechas de alta y de ingreso, familiares, contactos urgentes, historial de ubicación y correcciones de identidad." },
-        { "texto": "Desde la ficha haces el resto: **Corregir identidad** (ver ADM-21), **Trasladar** (ver ADM-22), **Suspender (ingreso hospitalario)** (ver ADM-23) y **Dar de baja** (ver ADM-24).", "botones": ["Corregir identidad", "Trasladar", "Suspender (ingreso hospitalario)", "Dar de baja"] }
+        { "texto": "Desde la ficha haces el resto: **Corregir identidad** (ver ADM-21), **Trasladar** (ver ADM-22), **Suspender (ingreso hospitalario)** (ver ADM-23) y **Dar de baja** (ver ADM-24). Si tu centro ofrece u ofrecía Centro de Día, sale también **Corregir asistencia** (ver ADM-59).", "botones": ["Corregir identidad", "Trasladar", "Suspender (ingreso hospitalario)", "Dar de baja", "Corregir asistencia"] }
       ],
       "despues": [
         { "para": "Administración", "texto": "Las líneas de «Requiere atención» del inicio te traen a esta lista ya filtrada por ese motivo (ver ADM-01)." }
@@ -863,7 +863,7 @@
         "Para reactivar: la **unidad** de tu ámbito en la que vuelve, y, si quieres, una habitación o plaza libres de esa unidad. Si le quedó un episodio abierto o un basal a medias, tiene que ser la unidad que tenía al darle de baja («última unidad»), y estar activa (ver ADM-03)."
       ],
       "pasos": [
-        { "texto": "En el inicio, abre **Residentes dados de baja**. Es una lista de solo lectura: cada residente con el motivo de la baja, su última unidad y hasta cuándo se conservan sus datos. El inicio avisa en **Requiere atención** de cuántas tienen el plazo vencido o a 12 meses o menos (ver ADM-01).", "botones": ["Residentes dados de baja"] },
+        { "texto": "En el inicio, abre **Residentes dados de baja**. Es una lista de solo lectura: cada residente con el motivo de la baja, su última unidad y hasta cuándo se conservan sus datos. El inicio avisa en **Requiere atención** de cuántas tienen el plazo vencido o a 12 meses o menos (ver ADM-01). Si tu centro ofrece u ofrecía Centro de Día, en cada fila sale también **Corregir asistencia** (ver ADM-59).", "botones": ["Residentes dados de baja", "Corregir asistencia"] },
         { "texto": "Si un residente vuelve al centro, pulsa **Reactivar** en su fila.", "botones": ["Reactivar"] },
         { "texto": "Elige la «Unidad» (hay que elegirla) y, si quieres, la «Habitación o plaza en la unidad (opcional)», y pulsa **Reactivar**. Si no eliges habitación ni plaza, el residente vuelve sin ellas.", "botones": ["Reactivar"], "campos": ["Unidad", "Habitación o plaza en la unidad (opcional)"] }
       ],
@@ -1835,7 +1835,7 @@
       "palabras": ["asistencia", "activar", "desactivar", "centro de día", "ajustes", "vino", "no vino", "confirmaciones"],
       "permisos": [],
       "antes": [
-        "Que tu centro ofrezca **Centro de Día**. En una Residencia no existe esta función, salvo para consultar lo anotado si el centro ofrecía antes Centro de Día y llegó a activar la asistencia (tarjeta **Asistencia (solo consulta)**).",
+        "Que tu centro ofrezca **Centro de Día**. En una Residencia no existe esta función, salvo para consultar lo anotado si el centro ofrecía antes Centro de Día y llegó a activar la asistencia (tarjeta **Asistencia (solo consulta)**; para corregir un error, ver ADM-59).",
         "Que el centro haya **informado** a las personas que acuden, a sus representantes y a sus familias de que se anotará su asistencia, y que haya revisado su evaluación de impacto en protección de datos y su registro de actividades de tratamiento, o dejado por escrito por qué no hacía falta."
       ],
       "pasos": [
@@ -1855,7 +1855,7 @@
         { "p": "No veo la nota de «Otro motivo» ni el motivo de una ausencia.", "r": "Es así a propósito: la nota y el motivo solo los ven quienes atienden a la persona (Enfermería y Medicina; la nota, también el Auxiliar que la anota)." },
         { "p": "¿Puede la familia ver la asistencia?", "r": "No: por ahora la familia no ve nada de esta función." },
         { "p": "«No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo.»", "r": "No se ha guardado nada y vuelves al Inicio. No significa que la asistencia esté desactivada: vuelve a intentarlo." },
-        { "p": "Veo la tarjeta «Asistencia (solo consulta)».", "r": "Tu centro ya no ofrece Centro de Día pero conserva lo anotado: puedes consultar lo anotado de cada día, pero no anotar, cambiar ni activar nada. Las pautas, la lista de ausencias programadas y la de seguimiento no se pueden consultar ahí, aunque las pautas y las ausencias no se han borrado." },
+        { "p": "Veo la tarjeta «Asistencia (solo consulta)».", "r": "Tu centro ya no ofrece Centro de Día pero conserva lo anotado: puedes consultar lo anotado de cada día, pero desde ahí no puedes anotar, cambiar ni activar nada. Las pautas, la lista de ausencias programadas y la de seguimiento no se pueden consultar ahí, aunque las pautas y las ausencias no se han borrado. Si algo está mal anotado, corrígelo con **Corregir asistencia**, en la ficha de la persona o en «Residentes dados de baja» (ver ADM-59)." },
         { "p": "«No se ha podido comprobar si el centro conserva asistencia anotada que consultar. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya nada anotado. Vuelve a abrir el Inicio." },
         { "p": "«No se ha podido cargar la asistencia de este día. Vuelve a intentarlo.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya nada anotado, que no haya personas ni que la asistencia esté desactivada. Tampoco salen **Día anterior** ni **Ajustes**. Vuelve a abrir la pantalla." },
         {"p": "Nunca activé la asistencia y al abrir **Asistencia** veo la lista en vez de los ajustes.", "r": "Tu centro usa el regreso a casa (ver ADM-56). Para activar la asistencia, pulsa **Ajustes** en esa pantalla."}
@@ -1896,7 +1896,7 @@
         { "p": "«No hay cambios: los días son los mismos que los de la última pauta anotada.»", "r": "No se ha guardado nada. Para cambiar la fecha de **Vale desde**, cambia también algún día." },
         { "p": "«No se ha guardado: hay un cambio programado y esta pauta lo sustituiría.»", "r": "Si quieres que el cambio programado deje de valer, marca **Sustituir el cambio programado**, vuelve a marcar tus días y guarda. Si quieres conservarlo, no guardes." },
         { "p": "«Esa persona ya tiene una ausencia programada que coincide con esas fechas.»", "r": "Acorta o anula la que ya tiene, o elige otras fechas. Si no sale en **Vigentes y próximas**, búscala en **Terminadas**." },
-        { "p": "«La ausencia no puede empezar antes del día en que la persona entró en su unidad de Centro de Día.»", "r": "Elige un primer día igual o posterior. Las ausencias de antes de esa entrada (por ejemplo, de antes de una temporada en la residencia o de una baja) ya no cuentan ni salen en la lista." },
+        { "p": "«La ausencia no puede empezar antes del día en que la persona entró en su unidad de Centro de Día.»", "r": "Elige un primer día igual o posterior. Las ausencias de antes de esa entrada (por ejemplo, de antes de una temporada en la residencia o de una baja) ya no cuentan ni salen en la lista; si hay que corregir una, ver ADM-59." },
         { "p": "La ausencia no se deja registrar.", "r": "El último día no puede ser anterior al primero y no puede pasar de 90 días." },
         { "p": "Sin pauta, ¿qué días se espera a la persona?", "r": "Todos. Fíjale la pauta para que los días que no tocan salgan marcados." },
         { "p": "Sale «No se ha podido cargar…» o «No se han podido cargar…» (la asistencia del día, la pauta, las personas o las ausencias).", "r": "No se ha podido leer: no significa que no haya personas, pauta ni ausencias. Mientras tanto no sale lo que depende de ese dato (la lista, los botones de la pauta, **Ausencias programadas** o el formulario de la ausencia), o vuelves a la lista de hoy. Vuelve a abrir la pantalla. Si venías de guardar, registrar, acortar o anular, comprueba primero si ha quedado hecho." }
@@ -2063,7 +2063,7 @@
       "palabras": ["regreso a casa", "cómo vuelve", "restricción de entrega", "no puede llevársela", "retirar", "borrar nombre", "se va solo"],
       "permisos": [],
       "antes": [
-        "Que la función esté activada (ver ADM-56) y que la persona esté **ahora** en una unidad de Centro de Día de tu ámbito.",
+        "Que la función esté activada (ver ADM-56) y que la persona esté **ahora** en una unidad de Centro de Día de tu ámbito. Si está de baja o suspendida, si ya no está en una unidad de Centro de Día o si tu centro ya no ofrece ese servicio, aquí no sale: una restricción que tuviera se retira en **Corregir asistencia** (ver ADM-59).",
         "Para una restricción: que conste por escrito que la pide la propia persona o su representante legal, o que lo diga una resolución."
       ],
       "pasos": [
@@ -2138,6 +2138,51 @@
         "No se ha podido cargar el nombre del residente. La lista sigue filtrada por esa persona. Vuelve a intentarlo."
       ],
       "manual": {"id": "citas-externas", "titulo": "Citas externas de los residentes"}
+    },
+    {
+      "codigo": "ADM-59",
+      "pregunta": "¿Cómo corrijo la asistencia ya anotada de quien está de baja o suspendido, o si mi centro ya no ofrece Centro de Día?",
+      "palabras": ["corregir asistencia", "rectificar", "asistencia", "baja", "suspendido", "solo consulta", "ausencia programada", "acortar", "anular", "restricción de entrega", "retirar", "borrar nombre", "error"],
+      "permisos": [],
+      "antes": [
+        "Que tu centro ofrezca u ofreciera **Centro de Día**: si no, el botón **Corregir asistencia** no sale.",
+        "Que la persona esté de **baja** o **suspendida** por un ingreso hospitalario, o que tu centro ya no ofrezca Centro de Día. Si no es así, sus días los corrigen Auxiliar, Enfermería o Medicina en **Asistencia**, y aquí solo te salen las ausencias y las restricciones de entrega de antes, que las demás pantallas ya no enseñan.",
+        "Que tengas en tu ámbito alguna de las unidades de Centro de Día en las que estuvo.",
+        "Saber que solo se corrige lo que **ya está anotado**: no se añaden días, ausencias ni restricciones. Lo anterior se conserva, y en la auditoría queda quién abre la pantalla, quién corrige y por qué."
+      ],
+      "pasos": [
+        { "texto": "Abre la ficha de la persona desde **Residentes** o, si está de baja, búscala en **Residentes dados de baja**, y pulsa **Corregir asistencia**. Arriba dice en qué situación está.", "botones": ["Residentes", "Residentes dados de baja", "Corregir asistencia"] },
+        { "texto": "**Para un día**, en «Días anotados»: si hay más de un mes, elige el «Mes» y pulsa **Ver**. En ese día pulsa **Corregir**, elige «Cómo debe quedar» (vino, o no vino y por qué) y «¿Por qué se corrige?», y pulsa **Guardar la corrección**. El día queda sin nota.", "botones": ["Ver", "Corregir", "Guardar la corrección"], "campos": ["Días anotados", "Mes", "Cómo debe quedar", "¿Por qué se corrige?"] },
+        { "texto": "**Para una ausencia**, en «Ausencias programadas»: pulsa **Acortar**, escribe el «Nuevo último día», elige «¿Por qué se corrige?» y pulsa **Acortar la ausencia**; o pulsa **Anular**, elige por qué y pulsa **Anular la ausencia**. Una ausencia de un solo día no se acorta: se anula.", "botones": ["Acortar", "Acortar la ausencia", "Anular", "Anular la ausencia"], "campos": ["Ausencias programadas", "Nuevo último día"] },
+        { "texto": "**Para una restricción de entrega**, pulsa **Ver y retirar**: los nombres no salen hasta entonces, y queda registrado quién los ve. Con **Retirar** y **Retirar la restricción**, el nombre queda guardado sin verse y desde aquí ya no podrás borrarlo. Con **Retirar y borrar el nombre**, la casilla marcada y **Retirar y borrar**, además se borra, y no se puede deshacer.", "botones": ["Ver y retirar", "Retirar", "Retirar la restricción", "Retirar y borrar el nombre", "Retirar y borrar"], "campos": ["Restricción de entrega"] }
+      ],
+      "despues": [
+        { "para": "Tú", "texto": "Verás «El … consta como «…».», «Ausencia acortada: termina el ….», «Ausencia anulada.», «Restricción retirada.» o «Restricción retirada y nombre borrado.». En **Auditoría** queda que abriste la pantalla y cada corrección, con «Por qué», sin lo que había antes ni lo que queda." }
+      ],
+      "dudas": [
+        { "p": "No sale el botón «Corregir asistencia».", "r": "Tu centro no ofrece Centro de Día ni lo ha ofrecido. Donde sí, sale para cualquier persona, haya asistido o no: que salga no quiere decir que fuera al Centro de Día." },
+        { "p": "«No puedes corregir los datos de esta persona con tus unidades actuales.»", "r": "Esa persona no ha estado en ninguna de tus unidades de Centro de Día, o te falta la unidad en la que estuvo. En ese caso, pide que te la añadan (ver ADM-07)." },
+        { "p": "«No se ha guardado: la situación de la persona ha cambiado y esto se corrige ahora en «Asistencia», como lo de las demás personas.»", "r": "Mientras tenías la pantalla abierta, alguien la ha reactivado o ha reanudado su atención, o tu centro vuelve a ofrecer Centro de Día. Sus días los corrigen Auxiliar, Enfermería o Medicina; sus ausencias, también tú (ver ADM-52)." },
+        { "p": "«No se ha podido cargar lo anotado de esta persona. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya nada anotado. Mientras salga ese aviso no se puede corregir nada. Vuelve a abrir la pantalla." },
+        { "p": "«No se ha podido guardar. Vuelve a cargar la pantalla y comprueba cómo ha quedado.»", "r": "Vuelve a abrir la pantalla y mira cómo está antes de repetirlo." },
+        { "p": "No veo la nota de «Otro motivo» ni el motivo de una ausencia.", "r": "Es así a propósito: esta pantalla no los enseña, ni dice si un día tenía nota." },
+        { "p": "Borro el nombre de una restricción. ¿Desaparece del todo?", "r": "Deja de estar en la aplicación, pero sigue en sus copias de seguridad hasta que caducan. Díselo a quien haya pedido que se borre." },
+        { "p": "La persona pide ver todo lo que hay anotado de ella, o corregir algo que aquí no sale (la pauta, cómo volvía a casa o un día sin anotar).", "r": "Desde la aplicación no se puede. Avisa a la Dirección o al delegado de protección de datos, que decide cómo se atiende." }
+      ],
+      "rutas": ["Administracion/Residente", "Administracion/Bajas", "Administracion/CorregirAsistencia", "Administracion/CorregirDiaAsistencia", "Administracion/AcortarAusenciaAnotada", "Administracion/AnularAusenciaAnotada", "Administracion/RetirarRestriccionAnotada"],
+      "mensajes": [
+        "Ausencia acortada: termina el",
+        "Ausencia anulada.",
+        "Restricción retirada.",
+        "Restricción retirada y nombre borrado.",
+        "No puedes corregir los datos de esta persona con tus unidades actuales.",
+        "No se ha guardado: la situación de la persona ha cambiado y esto se corrige ahora en «Asistencia», como lo de las demás personas.",
+        "No se ha podido cargar lo anotado de esta persona. Vuelve a intentarlo.",
+        "No se ha podido guardar. Vuelve a cargar la pantalla y comprueba cómo ha quedado.",
+        "pero sigue en sus copias de seguridad hasta que caducan"
+      ],
+      "manual": { "id": "asistencia", "titulo": "Asistencia (solo Centro de Día)" },
+      "flujo": { "id": "asistencia", "titulo": "Asistencia del Centro de Día" }
     }
   ]
 }

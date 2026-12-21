@@ -37,7 +37,7 @@
     "Cambiar los rangos de referencia de las constantes: los fija Dirección Clínica. Tú los ves en la valoración, como aviso."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-12-20",
+  "revisado": "2026-12-21",
   "fichas": [
     {
       "codigo": "ENF-01",
@@ -1049,7 +1049,7 @@
       "palabras": ["asistencia", "vino", "no vino", "ha venido", "centro de día", "falta", "sin anotar", "causa"],
       "permisos": [],
       "antes": [
-        "Que tu centro sea un **Centro de Día** y que Administración haya **activado la asistencia**. En una Residencia no existe esta pantalla, salvo, solo para consultar, si el centro ofrecía antes Centro de Día y llegó a activar la asistencia (tarjeta **Asistencia (solo consulta)**: se ve lo anotado y no se anota nada).",
+        "Que tu centro sea un **Centro de Día** y que Administración haya **activado la asistencia**. En una Residencia no existe esta pantalla, salvo, solo para consultar, si el centro ofrecía antes Centro de Día y llegó a activar la asistencia (tarjeta **Asistencia (solo consulta)**: se ve lo anotado y no se anota nada; lo que esté mal lo corrige Administración).",
         "Saber que Enfermería puede anotar y corregir días anteriores **sin tope** de antigüedad, pero nunca un día futuro ni uno anterior a aquel en que se creó la ficha de la persona en el centro.",
         "Saber que hay personas que llegan con horas de retraso: si aún no sabes si vendrá, espera a que termine el horario del centro para marcar **No vino**."
       ],
@@ -1145,7 +1145,7 @@
       "despues": [
         {"para": "Tú", "texto": "Verás «Guardado cómo vuelve a casa.» o «Restricción de entrega anotada.». No puedes retirarla: eso lo hace Administración."},
         {"para": "Auxiliar", "texto": "Ve cómo vuelve y la etiqueta «Restricción de entrega» en la lista del día, y los nombres al abrir a la persona."},
-        {"para": "Administración", "texto": "Puede retirar la anotación o borrar el nombre."}
+        {"para": "Administración", "texto": "Puede retirar la anotación o borrar el nombre; también cuando la persona ya no está en el Centro de Día."}
       ],
       "dudas": [
         {"p": "Anoté mal un nombre.", "r": "No se puede cambiar: anota el correcto y pide a Administración que retire el otro."},
