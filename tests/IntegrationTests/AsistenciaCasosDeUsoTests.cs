@@ -101,6 +101,91 @@ public class AsistenciaCasosDeUsoTests
         Assert.True((await Service(dayStaff.Auxiliar).ListDayAsync(dayStaff.Auxiliar.ProfileScopeId, dayStaff.Auxiliar.CenterId, null)).Ok);
     }
 
+    // ADR 0019, punto 3: quien tiene personas asignadas solo ve y anota a esas, aunque las demás sean de su misma unidad.
+    [Fact]
+    public async Task Con_personas_asignadas_solo_se_ve_y_se_anota_a_esas_en_la_lista_la_pauta_y_las_ausencias()
+    {
+        var (day, staff) = await CreateAsync();
+        var (mine, other) = (ResidentId.From(day.ResidentId), ResidentId.From(await DayCenterFixture.AddResidentAsync(day.AccountId, day.CenterId, day.UnitId, "Persona no asignada (ficticia)")));
+        foreach (var resident in new[] { mine, other })
+        {
+            var (admin, scope, center) = (Service(staff.Administracion), staff.Administracion.ProfileScopeId, staff.Administracion.CenterId);
+            Assert.True((await admin.SetPatternAsync(new SetAttendancePatternCommand(scope, center, resident, 0, AttendanceRules.AllDays))).Ok);
+            Assert.True((await admin.RegisterAbsenceAsync(new RegisterAbsenceCommand(scope, center, resident, Today.AddDays(1), Today.AddDays(2), AbsenceReason.Otro))).Ok);
+        }
+
+        foreach (var who in new[] { staff.Auxiliar, staff.Enfermeria })
+        {
+            var service = Service(who);
+            async Task<IEnumerable<ResidentId>> ListedAsync() => (await service.ListDayAsync(who.ProfileScopeId, who.CenterId, null)).Value!.Select(e => e.ResidentId);
+            Assert.Equal(2, (await ListedAsync()).Count()); // sin nadie asignado, toda la unidad
+
+            using (var db = await TestDatabase.ConnectionFactory.OpenAsync())
+            {
+                await db.ExecuteAsync("""
+                    INSERT INTO dbo.ambitos_perfil_residente (id, ambito_perfil_id, centro_id, residente_id, concedido_en, concedido_por_cuenta_id)
+                    VALUES (NEWID(), @ProfileScopeId, @CenterId, @ResidentId, SYSUTCDATETIME(), @AccountId)
+                    """, new { who.ProfileScopeId, day.CenterId, day.ResidentId, day.AccountId });
+            }
+
+            Assert.Equal([mine], await ListedAsync());
+            Assert.Equal([mine], (await service.ListAbsencesAsync(who.ProfileScopeId, who.CenterId, null)).Value!.Select(a => a.ResidentId));
+            Assert.True((await service.ReadPatternAsync(who.ProfileScopeId, who.CenterId, mine)).Ok);
+            Assert.Equal(ApplicationFailureCode.AccessDenied, (await service.ReadPatternAsync(who.ProfileScopeId, who.CenterId, other)).Error!.Code);
+            Assert.True((await service.RecordAsync(new RecordAttendanceCommand(who.ProfileScopeId, who.CenterId, mine, Today, AttendanceState.Asistio, null, null))).Ok);
+            Assert.Equal(ApplicationFailureCode.AccessDenied,
+                (await service.RecordAsync(new RecordAttendanceCommand(who.ProfileScopeId, who.CenterId, other, Today, AttendanceState.Asistio, null, null))).Error!.Code);
+        }
+    }
+
+    // Condición del DPO (ADR 0019): toda operación comprueba el servicio del centro y toda escritura, además, el interruptor. Se llama al almacén, que es donde se comprueba, con un perfil que sí puede
+    // hacer cada cosa. Una operación nueva hace fallar la prueba hasta que se añade aquí.
+    [Fact]
+    public async Task Cada_operacion_comprueba_que_el_centro_tiene_Centro_de_Dia_y_cada_escritura_que_la_asistencia_esta_encendida()
+    {
+        var store = new SqlAttendanceRepository(TestDatabase.ConnectionFactory);
+        var (resident, absence) = (ResidentId.From(Guid.NewGuid()), Guid.NewGuid());
+        var writes = new Dictionary<string, Func<AttendanceActor, Task>>
+        {
+            [nameof(IAttendanceStore.RecordAsync)] = actor => store.RecordAsync(actor, resident, Today, Today, AttendanceState.Asistio, null, null),
+            [nameof(IAttendanceStore.SetPatternAsync)] = actor => store.SetPatternAsync(actor, resident, 0, 1, null, Today),
+            [nameof(IAttendanceStore.RegisterAbsenceAsync)] = actor => store.RegisterAbsenceAsync(actor, resident, Today, Today, AbsenceReason.Otro),
+            [nameof(IAttendanceStore.AnnulAbsenceAsync)] = actor => store.AnnulAbsenceAsync(actor, absence),
+            [nameof(IAttendanceStore.ShortenAbsenceAsync)] = actor => store.ShortenAbsenceAsync(actor, absence, Today),
+        };
+        var reads = new Dictionary<string, Func<AttendanceActor, Task>>
+        {
+            [nameof(IAttendanceStore.ListDayAsync)] = actor => store.ListDayAsync(actor, Today),
+            [nameof(IAttendanceStore.ReadPatternAsync)] = actor => store.ReadPatternAsync(actor, resident, Today),
+            [nameof(IAttendanceStore.ListAbsencesAsync)] = actor => store.ListAbsencesAsync(actor, null, Today),
+            [nameof(IAttendanceStore.ListEndedAbsencesAsync)] = actor => store.ListEndedAbsencesAsync(actor, null, Today),
+            [nameof(IAttendanceStore.ListFollowUpAsync)] = actor => store.ListFollowUpAsync(actor, Today),
+        };
+        // El interruptor es lo que se comprueba: leerlo dice si el centro tiene el servicio, y cambiarlo lo cubre la prueba anterior.
+        Assert.Equal(typeof(IAttendanceStore).GetMethods().Select(m => m.Name).Order(),
+            writes.Keys.Concat(reads.Keys).Append(nameof(IAttendanceStore.ReadCenterAsync)).Append(nameof(IAttendanceStore.SetCenterAsync)).Order());
+
+        static AttendanceActor Actor(SeededProfile who, SystemProfile profile) => new(who.AccountId, who.ProfileScopeId, profile, who.CenterId);
+        static async Task RejectedAsync(string name, Func<AttendanceActor, Task> operation, Staff staff)
+        {
+            var actor = name == nameof(IAttendanceStore.ListFollowUpAsync) ? Actor(staff.Administracion, SystemProfile.Administracion) : Actor(staff.Enfermeria, SystemProfile.Enfermeria);
+            var error = await Record.ExceptionAsync(() => operation(actor));
+            Assert.True(error is DomainValidationException { Code: AttendanceRules.DisabledCode }, $"{name}: {error?.GetType().Name ?? "no se rechazó"} {error?.Message}");
+        }
+
+        var (_, residence) = await CreateAsync(CenterServiceType.Residencia, enable: false);
+        foreach (var (name, operation) in writes.Concat(reads))
+        {
+            await RejectedAsync(name, operation, residence);
+        }
+
+        var (_, switchedOff) = await CreateAsync(enable: false);
+        foreach (var (name, operation) in writes)
+        {
+            await RejectedAsync(name, operation, switchedOff);
+        }
+    }
+
     [Fact]
     public async Task Solo_Auxiliar_Enfermeria_y_Medicina_anotan_y_Direccion_no_lee()
     {
@@ -514,6 +599,47 @@ public class AsistenciaCasosDeUsoTests
         var actions = (await db.QueryAsync<string>(
             "SELECT accion_codigo FROM dbo.eventos_auditoria WITH (NOLOCK) WHERE cuenta_id = @a AND tipo_recurso = 'ATTENDANCE' ORDER BY ocurrido_en", new { a = staff.Administracion.AccountId.Value })).ToList();
         Assert.Equal(["ATTENDANCE_CENTER_ON", "ABSENCE_REGISTER", "ABSENCE_SHORTEN", "ABSENCE_ANNUL"], actions);
+    }
+
+    // Orlando, 2026-12-21, con consulta previa a dpo-residapp (ADR 0019): el día y el perfil, nunca la cuenta, y solo para quien gestiona las ausencias.
+    [Fact]
+    public async Task Quien_gestiona_las_ausencias_ve_que_dia_y_con_que_perfil_se_registro_cada_una_y_su_ultimo_acortamiento()
+    {
+        var (day, staff) = await CreateAsync();
+        await BackdateAsync(day, 30);
+        var resident = ResidentId.From(day.ResidentId);
+        async Task<Guid> RegisterAsync(SeededProfile who, int from, int to)
+        {
+            var result = await Service(who).RegisterAbsenceAsync(new RegisterAbsenceCommand(who.ProfileScopeId, who.CenterId, resident, Today.AddDays(from), Today.AddDays(to), AbsenceReason.Vacaciones));
+            Assert.True(result.Ok, result.Error?.Message);
+            return result.Value;
+        }
+
+        async Task ShortenAsync(SeededProfile who, Guid id, int to)
+        {
+            var result = await Service(who).ShortenAbsenceAsync(new ShortenAbsenceCommand(who.ProfileScopeId, who.CenterId, id, Today.AddDays(to)));
+            Assert.True(result.Ok, result.Error?.Message);
+        }
+
+        // La próxima se acorta dos veces: cuenta la última. La terminada no se acorta.
+        var next = await RegisterAsync(staff.Enfermeria, 1, 20);
+        await ShortenAsync(staff.Enfermeria, next, 15);
+        await ShortenAsync(staff.Administracion, next, 10);
+        await RegisterAsync(staff.Administracion, -10, -5);
+
+        foreach (var who in new[] { staff.Administracion, staff.Enfermeria })
+        {
+            var current = Assert.Single((await Service(who).ListAbsencesAsync(who.ProfileScopeId, who.CenterId, null)).Value!);
+            Assert.Equal((Today.AddDays(10), new AbsenceEntry(Today, SystemProfile.Enfermeria), new AbsenceEntry(Today, SystemProfile.Administracion)), (current.To, current.Registered, current.Shortened));
+            var ended = Assert.Single((await Service(who).ListEndedAbsencesAsync(who.ProfileScopeId, who.CenterId, null)).Value!);
+            Assert.Equal((new AbsenceEntry(Today, SystemProfile.Administracion), null), (ended.Registered, ended.Shortened));
+        }
+
+        foreach (var who in new[] { staff.Auxiliar, staff.Medicina })
+        {
+            var current = Assert.Single((await Service(who).ListAbsencesAsync(who.ProfileScopeId, who.CenterId, null)).Value!);
+            Assert.Equal((Today.AddDays(10), null, null), (current.To, current.Registered, current.Shortened));
+        }
     }
 
     [Fact]

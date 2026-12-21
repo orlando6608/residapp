@@ -33,6 +33,10 @@
     {
         <text>El motivo lo eliges al registrarla, pero después solo lo ven Enfermería y Medicina.</text>
     }
+    @if (Model.CanManage)
+    {
+        <text>Administración y Enfermería ven en cada ausencia qué día se registró o se acortó y con qué perfil, sin el nombre de quien lo hizo.</text>
+    }
 </p>
 
 @if (Model.CanManage && Model.Residents is null)

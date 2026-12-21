@@ -210,7 +210,7 @@ else
                                     <label class="form-label mb-1 small" for="nota-@rowId">Nota (solo con «Otro motivo»)</label>
                                     <input class="form-control form-control-lg" type="text" id="nota-@rowId" name="nota" maxlength="@AttendanceRules.MaxNoteLength"
                                            value="@(Model.CanSeeNote ? entry.Mark?.Note : null)" autocomplete="off" aria-describedby="ayuda-nota-@rowId" />
-                                    <div class="form-text" id="ayuda-nota-@rowId">Solo el motivo, en pocas palabras. No escribas enfermedades, diagnósticos, ingresos ni nombres de otras personas.</div>
+                                    <div class="form-text" id="ayuda-nota-@rowId">Solo el motivo, en pocas palabras. No escribas enfermedades, diagnósticos, ingresos, nombres de otras personas ni lo que haya contado la familia sobre la salud.</div>
                                 </div>
                                 <div class="col-12 col-sm-auto">
                                     <button type="submit" name="estado" value="@AttendanceState.NoAsistio" class="btn btn-outline-danger btn-lg w-100">No vino</button>

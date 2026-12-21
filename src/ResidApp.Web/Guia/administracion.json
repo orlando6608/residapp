@@ -1889,7 +1889,7 @@
         { "texto": "Si la ausencia ya ha terminado, en **Ausencias programadas** abre **Terminadas** para **Acortar** o **Anular**. Los días que no tengan nada anotado pasan a «sin anotar», y una ausencia anulada no se recupera: hay que registrarla otra vez, con su motivo. Aquí tampoco ves el motivo: si no lo sabes, pregúntalo a Enfermería antes de anular.", "botones": ["Terminadas", "Acortar", "Anular"] }
       ],
       "despues": [
-        { "para": "Tú", "texto": "Verás «Pauta guardada.» o «Ausencia registrada. Esos días no saldrán como «sin anotar».». El motivo lo eliges al registrar, pero no lo vuelves a ver: solo lo ven Enfermería y Medicina." },
+        { "para": "Tú", "texto": "Verás «Pauta guardada.» o «Ausencia registrada. Esos días no saldrán como «sin anotar».». El motivo lo eliges al registrar, pero no lo vuelves a ver: solo lo ven Enfermería y Medicina. Bajo cada ausencia verás «Registrada el [fecha] por [perfil].» y, si se acortó, «Acortada el [fecha] por [perfil].»: el perfil, nunca el nombre." },
         { "para": "Auxiliar", "texto": "Esos días ve «Ausencia programada» y las fechas, sin el motivo. Los días que no tocan según la pauta salen marcados, y aun así puede anotarlos." }
       ],
       "dudas": [

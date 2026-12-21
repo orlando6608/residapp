@@ -46,7 +46,7 @@
         { "p": "«No tienes residentes asignados.»", "r": "Los asigna Administración: pídeselo si deberías tenerlos." },
         { "p": "Un residente que debería salir no sale.", "r": "Solo salen los asignados a ti, activos y en tus unidades. Si no está asignado, o está fuera de tus unidades, no aparece: que lo revise Administración." },
         { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "Puedes ver al residente, pero no registrar nada sobre él (ni cierre ni cambio) hasta que Administración reanude su atención." },
-        { "p": "Trabajo de noche y «Cerrado hoy» vuelve a «Pendiente» a una hora rara.", "r": "El «hoy» lo cuenta la aplicación por el día en hora universal (UTC), que cambia a la 1:00 en invierno y a las 2:00 en verano en la península. Después de esa hora, el residente vuelve a salir como «Pendiente»." },
+        { "p": "Trabajo de noche y «Cerrado hoy» vuelve a «Pendiente» pasada la medianoche.", "r": "El «hoy» es el día del centro, de medianoche a medianoche en la hora del centro. Pasada la medianoche empieza otro día y el residente vuelve a salir como «Pendiente» hasta que lo cierres." },
         { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que no tengas residentes asignados. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." }
       ],
       "rutas": ["Auxiliar/Index"],
@@ -313,7 +313,7 @@
         { "texto": "En **Mis residentes**, pulsa **Asistencia de hoy** (solo sale en un Centro de Día)." },
         { "texto": "Para cada persona que vino, pulsa **Vino**.", "botones": ["Vino"] },
         { "texto": "Para cada persona que no vino, elige **Por qué no vino** (avisó la familia, no avisó u otro motivo) y pulsa **No vino**.", "botones": ["No vino"], "campos": ["Por qué no vino"] },
-        { "texto": "Si eliges «Otro motivo», puedes escribir una **Nota** de una línea y 80 caracteres como máximo: solo el motivo, nunca enfermedades, diagnósticos, ingresos ni nombres de otras personas.", "campos": ["Nota (solo con «Otro motivo»)"] },
+        { "texto": "Si eliges «Otro motivo», puedes escribir una **Nota** de una línea y 80 caracteres como máximo: solo el motivo, nunca enfermedades, diagnósticos, ingresos, nombres de otras personas ni lo que haya contado la familia sobre la salud.", "campos": ["Nota (solo con «Otro motivo»)"] },
         { "texto": "Para otro día, usa **Día anterior** o elige la fecha y pulsa **Ver**.", "botones": ["Día anterior", "Ver"] },
         { "texto": "Para saber qué días se espera a una persona, pulsa **Ver su pauta** junto a su nombre: ves la pauta en vigor y los próximos cambios. Solo es de consulta.", "botones": ["Ver su pauta"] }
       ],

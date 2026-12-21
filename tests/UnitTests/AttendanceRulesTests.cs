@@ -163,6 +163,17 @@ public class AttendanceRulesTests
     }
 
     [Fact]
+    public void Un_dia_sin_anotar_anterior_a_las_faltas_solo_corta_la_cuenta_y_no_saca_a_la_persona_aparte()
+    {
+        var marks = Enumerable.Range(1, 3).Concat([5]).ToDictionary(days => Thursday.AddDays(-days), _ => AttendanceState.NoAsistio);
+
+        var outcome = Follow(Thursday, null, marks);
+
+        Assert.Equal((3, 0), (outcome.AbsentDays, outcome.UnmarkedDays));
+        Assert.Null(outcome.LastCame);
+    }
+
+    [Fact]
     public void La_lista_no_mira_antes_del_alta_y_avisa_si_hay_mas_dias_de_los_que_mira()
     {
         // Alta hace dos días y nada anotado: solo dos días sin anotar, no sesenta.

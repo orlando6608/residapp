@@ -386,6 +386,67 @@ public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAp
         }
     }
 
+    // Decisión de Orlando del 2026-12-21 (ADR 0019): quien gestiona las ausencias ve qué día y con qué perfil se registró cada una y su último acortamiento, sin nombres. Y la ayuda de la nota dice lo que
+    // pidió el DPO (3.2, punto 3).
+    [Theory]
+    [InlineData("ADMINISTRACION", true)]
+    [InlineData("ENFERMERIA", true)]
+    [InlineData("AUXILIAR", false)]
+    [InlineData("MEDICINA", false)]
+    public async Task Cada_ausencia_dice_que_dia_y_con_que_perfil_se_registro_y_se_acorto_solo_a_quien_las_gestiona(string profile, bool shown)
+    {
+        var client = await LoginOfNewCenterAsync("CentroDeDia", profile);
+        var (resident, adminAccount, unit) = await AddResidentAsync("Persona con ausencia (ficticia)");
+        var today = CenterTime.TodayAt(DateTimeOffset.UtcNow);
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+                SELECT NEWID(), id, centro_id, @unit, SYSUTCDATETIME(), @adminAccount FROM dbo.ambitos_perfil WHERE centro_id = @centerId AND perfil_codigo = @profile AND @profile <> 'ADMINISTRACION';
+                UPDATE dbo.cuentas SET nombre_visible = N'Cuenta que registra (ficticia)' WHERE id = @adminAccount;
+                INSERT INTO dbo.asistencia_centro (id, centro_id, numero, activa, confirma_informada, confirma_eipd, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                VALUES (NEWID(), @centerId, 1, 1, 1, 1, @adminAccount, 'ADMINISTRACION', SYSUTCDATETIME());
+                DECLARE @absence UNIQUEIDENTIFIER = NEWID();
+                INSERT INTO dbo.ausencias_programadas (id, centro_id, residente_id, tipo_codigo, ausencia_id, desde, hasta, motivo_codigo, registrado_por_cuenta_id, registrado_por_perfil, registrado_en)
+                VALUES (@absence, @centerId, @resident, N'REGISTRADA', @absence, @from, @to, N'VACACIONES', @adminAccount, N'ADMINISTRACION', SYSUTCDATETIME());
+                INSERT INTO dbo.ausencias_programadas (id, centro_id, residente_id, tipo_codigo, ausencia_id, hasta, causa_codigo, registrado_por_cuenta_id, registrado_por_perfil, registrado_en)
+                VALUES (NEWID(), @centerId, @resident, N'ACORTADA', @absence, @shortened, N'REGRESO_ANTES', @adminAccount, N'ADMINISTRACION', SYSUTCDATETIME());
+                """, new
+            {
+                centerId = _centerId, unit, adminAccount, resident, profile,
+                from = today.ToDateTime(TimeOnly.MinValue), to = today.AddDays(9).ToDateTime(TimeOnly.MinValue), shortened = today.AddDays(4).ToDateTime(TimeOnly.MinValue),
+            });
+        }
+
+        var absences = WebUtility.HtmlDecode(await client.GetStringAsync("/Asistencia/Ausencias"));
+        Assert.Contains($"Del {today:dd/MM/yyyy} al {today.AddDays(4):dd/MM/yyyy}", absences);
+        foreach (var text in new[]
+                 {
+                     $"Registrada el {today:dd/MM/yyyy} por Administración.", $"Acortada el {today:dd/MM/yyyy} por Administración.",
+                     "ven en cada ausencia qué día se registró o se acortó y con qué perfil, sin el nombre de quien lo hizo.",
+                 })
+        {
+            Assert.Equal(shown, absences.Contains(text, StringComparison.Ordinal));
+        }
+
+        Assert.DoesNotContain("Cuenta que registra", Regex.Match(absences, "<main.*</main>", RegexOptions.Singleline).Value);
+
+        // Un día que no toca se dice en la lista y aun así se puede anotar (Administración solo lee).
+        using (var connection = await Db.OpenAsync())
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.asistencia_pauta (id, centro_id, residente_id, numero, dias_esperados, vigente_desde, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+                VALUES (NEWID(), @centerId, @resident, 1, @days, '0001-01-01', @adminAccount, 'ADMINISTRACION', SYSUTCDATETIME());
+                """, new { centerId = _centerId, resident, adminAccount, days = ResidApp.Domain.Attendance.AttendanceRules.Mask(today.AddDays(1).DayOfWeek) });
+        }
+
+        var list = WebUtility.HtmlDecode(await client.GetStringAsync("/Asistencia"));
+        Assert.Contains("No toca este día según su pauta", list);
+        Assert.Equal(profile != "ADMINISTRACION", list.Contains("name=\"estado\"", StringComparison.Ordinal));
+        Assert.Equal(profile != "ADMINISTRACION", list.Contains(
+            "No escribas enfermedades, diagnósticos, ingresos, nombres de otras personas ni lo que haya contado la familia sobre la salud.", StringComparison.Ordinal));
+    }
+
     // Decisiones de Orlando del 2026-12-21 (ADR 0019): el nombre no va en los aria-label, pero el lector de pantalla lo sigue diciendo; se avisa al elegir una fecha pasada (o futura, en la pauta) y a quien
     // anota se le dice que queda registrado. Enseñar el aviso que toca lo hace aviso-fecha.js: aquí se comprueba lo que recibe.
     [Fact]

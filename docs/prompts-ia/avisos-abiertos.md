@@ -9,8 +9,13 @@ usuario cuando encajen:
   cuenta activa de Medicina que tenga al residente, pero lo ya escalado no se mira: solo Medicina saca un evento de «Escalado a Medicina» (`TR_ea_transition_guard`), así que si se
   suspende esa cuenta, se revoca su perfil o se le quita la unidad o el residente, el evento queda abierto y vencido. Propuesta, sin decidir: avisar a quien retira la cuenta, el
   perfil o el ámbito si deja eventos escalados sin nadie que los recoja (Orlando, 2026-12-20: apuntarlo, sin construir).
+- **Tras pasar de una unidad de Centro de Día a otra, la anterior todavía puede anular o acortar una ausencia que ya no ve (2026-12-21; importancia baja):** ninguna pantalla se lo ofrece,
+  pero el servidor lo acepta con el identificador de la ausencia, y la auditoría anota la primera unidad en la que estuvo (`SqlAttendanceRepository.ChangeAbsenceAsync`, que admite
+  cualquier unidad de día por la que haya pasado la persona). El ADR 0020, punto 14, lo quiere así para quien pasa a la Residencia; entre dos unidades de día no dice nada. Propuesta, sin
+  decidir: si la persona está ahora en una unidad de Centro de Día, exigir esa.
 - **Dos pruebas de concurrencia fallan de vez en cuando (2026-12-20):** `ListasGrandesTests.CuentasConVariosCentros_ConMasDe2100_SeLeenTodasConSusPerfiles` falló en local 4 de
-  15 veces al pasar seguido el grupo `Categoria=Concurrencia` sobre la misma base. No se capturó el error: al repetirlo guardando un TRX, pasó las cinco veces.
+  15 veces al pasar seguido el grupo `Categoria=Concurrencia` sobre la misma base. No se capturó el error: al repetirlo guardando un TRX, pasó las cinco veces. **2026-12-21:** falló otra vez con el grupo completo (1 de 2) y pasó las 6 veces
+  que se ejecutó sola; sigue sin capturarse el error.
   `TipoServicioCentroTests.Con_la_correccion_parada_antes_de_cambiar_la_lista_un_alta_de_residente_no_se_cuela` falló una vez en la CI (el alta terminó antes de 1,5 s) y pasó al
   relanzarla, y en local pasó las 15 veces. Ninguna toca lo cambiado en el PR #697. Si vuelven a salir, relanzar y guardar el mensaje de error antes de proponer un arreglo.
 - **La comunicación familiar de un cierre dice «aprobada» en el formulario y «Pendiente de aprobación» en el detalle (2026-12-20):** la ayuda de `_ComunicacionFamiliarFormulario.cshtml`
@@ -22,7 +27,6 @@ usuario cuando encajen:
 - **El detalle de un episodio cerrado sin valoración dice «Sin borrador guardado todavía» (2026-12-20):** en Enfermería y en Medicina, si se empezó la valoración y no se guardó nada,
   la tarjeta de la valoración sigue diciendo «todavía» (`DetalleCambio.cshtml` y `Escalado.cshtml`) con el episodio ya cerrado (por baja o por fallecimiento). El cierre por baja ya explica que la valoración «se quedó tal como
   estaba, sin terminar»; quitar «todavía» cuando el episodio está cerrado.
-- **La Guía del Auxiliar dice que «Cerrado hoy» cuenta el día UTC, y ya no es así (2026-12-19):** `src/ResidApp.Web/Guia/auxiliar.json:49` («El «hoy» lo cuenta la aplicación por el día en hora universal (UTC)…») y el último punto de `pendientes-centro-de-dia.md`, apartado 7, lo dan por bueno, pero `SqlAssignedResidentDirectory.cs:21-24` cuenta el día del centro. Corregir la guía es texto visible: antes, `doc-usuario-residapp`. Si el cierre pasa a ser por turno (respuesta de CJ del 2026-12-19, `confirmaciones-rapidas-cj`, 1.4; Orlando decidió el 2026-12-20 esperar a la entrevista-turno), esa respuesta de la guía cambia otra vez.
 
 - **`AllowedHosts` de producción tumbaría `/healthz` (2026-12-14):** el ADR 0014 (líneas 76 y 321) prevé `AllowedHosts=app.residapp.es`, pero el health check de App Service
   llama al dominio por defecto (`*.azurewebsites.net`, [documentación](https://learn.microsoft.com/en-us/azure/app-service/monitor-instances-health-check)): respondería 400 y,

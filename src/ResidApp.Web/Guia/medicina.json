@@ -751,7 +751,7 @@
         { "texto": "En el Inicio, abre la tarjeta **Asistencia** (solo sale en un Centro de Día)." },
         { "texto": "Para cada persona que vino, pulsa **Vino**.", "botones": ["Vino"] },
         { "texto": "Para cada persona que no vino, elige **Por qué no vino** (avisó la familia, no avisó u otro motivo) y pulsa **No vino**.", "botones": ["No vino"], "campos": ["Por qué no vino"] },
-        { "texto": "Si eliges «Otro motivo», puedes escribir una **Nota** de una línea y 80 caracteres como máximo: solo el motivo, nunca enfermedades, diagnósticos, ingresos ni nombres de otras personas.", "campos": ["Nota (solo con «Otro motivo»)"] },
+        { "texto": "Si eliges «Otro motivo», puedes escribir una **Nota** de una línea y 80 caracteres como máximo: solo el motivo, nunca enfermedades, diagnósticos, ingresos, nombres de otras personas ni lo que haya contado la familia sobre la salud.", "campos": ["Nota (solo con «Otro motivo»)"] },
         { "texto": "Para otro día, usa **Día anterior** o elige la fecha y pulsa **Ver**.", "botones": ["Día anterior", "Ver"] },
         { "texto": "Para saber qué días se espera a una persona, pulsa **Ver su pauta** junto a su nombre: ves qué días se la espera ahora y las **Pautas anteriores**. Solo es de consulta.", "botones": ["Ver su pauta"] }
       ],
