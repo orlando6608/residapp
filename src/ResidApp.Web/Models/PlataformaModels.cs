@@ -173,6 +173,9 @@ public sealed class CenterServiceChangeFormModel
     public ResidApp.Domain.Modules.ModuleRequestChannel? Canal { get; set; }
 
     public bool Confirmo { get; set; }
+
+    /// <summary>La petición viene de la dirección o de la Administración principal del centro (Orlando, 2026-12-21).</summary>
+    public bool ConfirmoSolicitante { get; set; }
 }
 
 /// <summary>
@@ -194,6 +197,9 @@ public sealed class PlatformUnitFormModel
     public ResidApp.Domain.Modules.ModuleRequestChannel? Canal { get; set; }
 
     public bool Confirmo { get; set; }
+
+    /// <summary>La petición viene de la dirección o de la Administración principal del centro (Orlando, 2026-12-21).</summary>
+    public bool ConfirmoSolicitante { get; set; }
 }
 
 /// <summary>Corregir el tipo de una unidad que nunca ha tenido personas. Sin petición del centro: es un error de alta.</summary>
