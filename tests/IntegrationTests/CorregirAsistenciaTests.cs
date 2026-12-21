@@ -112,8 +112,9 @@ public class CorregirAsistenciaTests
         return new Case(day, admin, nurse, residence, marked, absence, restriction);
     }
 
-    /// <summary>La baja se da a mano, con el plazo de conservación ya vencido: no hay un plazo nuevo para corregir (14).</summary>
+    /// <summary>La baja se da a mano, con el plazo de conservación ya vencido: no hay un plazo nuevo para corregir (14). Espera como <see cref="MoveAsync"/>.</summary>
     private static Task DischargeAsync(Case c) => ExecuteAsync("""
+        WAITFOR DELAY '00:00:00.010';
         DECLARE @now DATETIME2(3) = SYSUTCDATETIME(), @episode UNIQUEIDENTIFIER, @unit UNIQUEIDENTIFIER;
         SELECT @episode = episodio_id, @unit = unidad_id FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @ResidentId AND vigente_hasta IS NULL;
         INSERT INTO dbo.bajas_residente (id, residente_id, centro_id, episodio_id, unidad_id, motivo_codigo, conservar_hasta, dada_por_cuenta_id, dada_en)
@@ -123,8 +124,10 @@ public class CorregirAsistenciaTests
                inactivado_por_perfil = 'ADMINISTRACION' WHERE id = @ResidentId;
         """, new { c.Day.ResidentId, c.Day.CenterId, c.Day.AccountId });
 
+    /// <summary>Espera un poco antes: en una máquina rápida, la etapa que cierra pudo abrirse en esta misma milésima, y la base no admite una sin duración (<c>CK_rli_time</c>).</summary>
     private static Task MoveAsync(Case c, Guid unit) => ExecuteAsync("""
         SET XACT_ABORT ON;
+        WAITFOR DELAY '00:00:00.010';
         BEGIN TRANSACTION;
         DECLARE @now DATETIME2(3) = SYSUTCDATETIME(), @current UNIQUEIDENTIFIER =
             (SELECT id FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @ResidentId AND vigente_hasta IS NULL);
@@ -683,6 +686,8 @@ public class CorregirAsistenciaTests
         // 15: la reactivación (aquí, el final de la suspensión) está a medias cuando se pulsa «Guardar la corrección».
         var c = await CreateAsync();
         await PutInAsync(c, RectificationSituation.Suspendida);
+        // La suspensión no puede acabar antes de empezar, y la hora se guarda redondeada.
+        await Task.Delay(20);
         using var holder = await TestDatabase.ConnectionFactory.OpenAsync();
         using var holding = holder.BeginTransaction();
         await holder.ExecuteAsync("SELECT id FROM dbo.residentes WITH (UPDLOCK, ROWLOCK) WHERE id = @ResidentId", new { c.Day.ResidentId }, holding);

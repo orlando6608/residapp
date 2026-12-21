@@ -138,6 +138,7 @@ public class CorregirAsistenciaPaginasTests(WebAppFactory factory) : IClassFixtu
             VALUES (@_restriction, @_centerId, @_resident, N'ALTA', @_restriction, @_adminAccount, 'ADMINISTRACION', SYSUTCDATETIME());
             INSERT INTO dbo.restriccion_entrega_nombre (restriccion_id, centro_id, residente_id, nombre) VALUES (@_restriction, @_centerId, @_resident, @Third);
 
+            WAITFOR DELAY '00:00:00.010'; -- la etapa que se cierra acaba de abrirse, y la base no admite una sin duración (CK_rli_time)
             DECLARE @now DATETIME2(3) = SYSUTCDATETIME(), @episode UNIQUEIDENTIFIER = (SELECT episodio_id FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @_resident AND vigente_hasta IS NULL);
             INSERT INTO dbo.bajas_residente (id, residente_id, centro_id, episodio_id, unidad_id, motivo_codigo, conservar_hasta, dada_por_cuenta_id, dada_en)
             VALUES (NEWID(), @_resident, @_centerId, @episode, @_unit, 'ALTA_VOLUNTARIA', DATEADD(YEAR, 15, CAST(@now AS DATE)), @_adminAccount, @now);
