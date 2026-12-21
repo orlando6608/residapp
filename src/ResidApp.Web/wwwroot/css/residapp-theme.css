@@ -326,6 +326,11 @@ a.card:focus-visible,
   border-color: var(--color-border-control);
 }
 
+/* Si el texto elegido no cabe en la lista cerrada, sigue en otra línea en vez de cortarse. */
+.form-select {
+  white-space: normal;
+}
+
 /* Accesibilidad WCAG 2.2 AA: altura táctil mínima de 48px (guía, sección 3.2). Los controles -lg ya miden 48px; con
    pantalla táctil, los de tamaño normal y pequeño crecen por relleno (sin cambiar su display) y casillas y radios se
    agrandan con una fila de 48px. */

@@ -225,7 +225,7 @@ else
         <form asp-action="CitasBloqueo" method="post" class="card card-body">
             <h3 class="h6">Añadir un bloqueo</h3>
             <div class="row g-3 mb-3">
-                <div class="col-12 col-md-3">
+                <div class="col-12 col-md-6 col-lg-3">
                     <label asp-for="Bloqueo.Equipo" class="form-label"></label>
                     <select asp-for="Bloqueo.Equipo" class="form-select">
                         <option value="">Elige el equipo</option>
@@ -235,7 +235,7 @@ else
                         }
                     </select>
                 </div>
-                <div class="col-12 col-md-3">
+                <div class="col-12 col-md-6 col-lg-3">
                     <label asp-for="Bloqueo.Modalidad" class="form-label"></label>
                     <select asp-for="Bloqueo.Modalidad" class="form-select">
                         <option value="">Todas las modalidades</option>
@@ -245,11 +245,11 @@ else
                         }
                     </select>
                 </div>
-                <div class="col-6 col-md-3">
+                <div class="col-12 col-sm-6 col-lg-3">
                     <label asp-for="Bloqueo.Desde" class="form-label"></label>
                     <input asp-for="Bloqueo.Desde" type="datetime-local" class="form-control" />
                 </div>
-                <div class="col-6 col-md-3">
+                <div class="col-12 col-sm-6 col-lg-3">
                     <label asp-for="Bloqueo.Hasta" class="form-label"></label>
                     <input asp-for="Bloqueo.Hasta" type="datetime-local" class="form-control" />
                 </div>

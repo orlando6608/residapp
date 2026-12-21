@@ -58,15 +58,15 @@ else if (Model.CanManage)
                     }
                 </select>
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-12 col-sm-6 col-md-4">
                 <label class="form-label" for="desde">Primer día</label>
                 <input class="form-control form-control-lg" type="date" id="desde" name="desde" value="@today" required />
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-12 col-sm-6 col-md-4">
                 <label class="form-label" for="hasta">Último día</label>
                 <input class="form-control form-control-lg" type="date" id="hasta" name="hasta" value="@today" required />
             </div>
-            <div class="col-12 col-md-2">
+            <div class="col-12 col-md-8">
                 <label class="form-label" for="motivo">Motivo</label>
                 <select class="form-select form-select-lg" id="motivo" name="motivo" required aria-describedby="@(Model.CanSeeReason ? null : "ayuda-motivo")">
                     <option value="">Elige…</option>
@@ -87,7 +87,7 @@ else if (Model.CanManage)
                     varios días sin venir. Lo ya anotado no cambia. Quedará guardado quién la registró y cuándo.
                 </div>
             </div>
-            <div class="col-12 col-md-2">
+            <div class="col-12 col-md-4">
                 <button type="submit" class="btn btn-primary btn-lg w-100">Registrar</button>
             </div>
         </form>
