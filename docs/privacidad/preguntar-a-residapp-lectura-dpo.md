@@ -1,6 +1,6 @@
 # «Pregunta a ResidApp» en Documentos de CJ: lectura de protección de datos
 
-**BORRADOR del agente `dpo-residapp`, 2026-12-22. Lo valida una persona (DPO real o abogado) antes de usarlo con datos reales.** Segunda lectura experta, no un dictamen. Objeto: `docs/producto/preguntas-a-residapp-cj-propuesta.md`, sin construir ni aprobar. No se ha tocado código ni otros documentos.
+**BORRADOR del agente `dpo-residapp`, 2026-12-22. Lo valida una persona (DPO real o abogado) antes de usarlo con datos reales.** Segunda lectura experta, no un dictamen. Objeto: `docs/producto/preguntar-a-residapp-propuesta.md` (antes `preguntas-a-residapp-cj-propuesta.md`), sin construir ni aprobar. Los apartados 1 a 9 leen su primera versión, solo con CJ y Documentos de CJ. No se ha tocado código ni otros documentos.
 
 Etiquetas: **[Hecho]** verificado en el repositorio o leído en el texto de la norma; **[Suposición]** mía; **[Decidir]** Orlando, CJ o un experto; **[A verificar]** no comprobado. Las normas salen de `normativa-local/` (índice del 2026-12-14): RGPD consolidado; Reglamento de IA consolidado (incluye la reforma de 2026); Llei 32/2010 (BOE, 2026-11-17, en castellano); directrices 02/2021 del CEPD. Un texto consolidado no es la versión oficial. Lo de Mistral que cito viene de mis lecturas anteriores (resúmenes de páginas, no contrato).
 
@@ -86,10 +86,10 @@ El laboratorio es admisible con condiciones, **en desarrollo, con datos inventad
 
 ## 7. Choques con lo ya escrito
 
-1. **Guía protegida con sesión frente a la clave de CJ.** [Hecho] La propuesta (apartado 3) reconoce que la clave es un «freno» (README:39: «no autenticación real»). La Guía se protegió **con sesión** el 2026-12-15 contra la competencia; este laboratorio la enseña con una clave compartida y manda trozos a Mistral. No es un asunto de datos personales, sino de confidencialidad. [Decidir] Orlando.
+1. **Guía protegida con sesión frente a la clave de CJ.** [Hecho] La propuesta (apartado 3.1) reconoce que la clave es un «freno» (README:39: «no autenticación real»). La Guía se protegió **con sesión** el 2026-12-15 contra la competencia; este laboratorio la enseña con una clave compartida y manda trozos a Mistral. No es un asunto de datos personales, sino de confidencialidad. [Decidir] Orlando.
 2. **El «no sale del móvil» de la fase 3.2 no es cierto en todos los navegadores.** [A verificar] Algunas voces del navegador (por ejemplo, las que Chrome marca como no locales) envían el texto a un servidor del fabricante. Condición: usar solo voces con `localService === true` y, si no hay, no ofrecer el botón.
 3. **El dictado del teclado (3.1) no es «sin terceros»**: el micrófono del teclado lo trata Google o Apple, según el móvil (a veces en sus servidores). No es tratamiento de ResidApp, pero CJ debe saberlo, y el mismo riesgo del caso real aplica. [A verificar] por sistema.
-4. **El buscador «para todo el personal»** (apartado 3, último párrafo) cambia el escenario: preguntas sobre residentes reales y Guía sin clave. Lectura aparte y revisión de `Privacy.cshtml:231` (Mistral «Interviene solo en los centros que tienen activo el módulo de dictado por voz»), que dejaría de ser cierta.
+4. **El buscador «para todo el personal»** (apartado 3.3) cambia el escenario: preguntas sobre residentes reales y Guía sin clave. Lectura aparte y revisión de `Privacy.cshtml:231` (Mistral «Interviene solo en los centros que tienen activo el módulo de dictado por voz»), que dejaría de ser cierta.
 5. **ADR 0011.** Compatible con reutilizar `IStructuredGenerator` (no hay `IChatProvider`). La IA «no lee datos de residentes»: aquí no los lee. Aun así, la puerta se abre con el visto bueno de CJ si toca decisiones clínicas; por prudencia, pedirlo.
 6. **Sin choque con** `0011:80-81` (caché): no se guarda la respuesta, solo la pregunta y la opinión.
 
@@ -132,3 +132,94 @@ El laboratorio es admisible con condiciones, **en desarrollo, con datos inventad
 - Art. 2.8 y 50.2 del Reglamento de IA aplicados a una herramienta interna.
 - Voces del navegador no locales y dictado del teclado: qué móvil usa CJ.
 - Copias de seguridad de Azure de la carpeta de preguntas.
+
+## 10. Ampliación del 2026-12-22: Orlando y Plataforma
+
+Lee la propuesta reescrita (`preguntar-a-residapp-propuesta.md`). **Equivalencias de nombres:** lo que arriba llamo «fase 1» es su etapa 1; mi «fase 2» (Mistral redacta) es su etapa 3; mi «3.3» (voz a Mistral) era su etapa 4 *[Actualización de la sesión, 2026-12-22: después de esta ampliación, Orlando decidió que se pregunte con el micrófono de la página y Voxtral desde la etapa 1 de Documentos de CJ; la etapa 4 desaparece y sus condiciones, las del apartado 8, pasan a esa etapa 1]*; la voz del aparato y el dictado del sistema ya están en las etapas 1 y 2. La etapa 2 (Plataforma dentro de la aplicación, con centros reales) es lo nuevo. No he leído código de la pantalla de voz, que no existe.
+
+### 10.1 Conclusión
+
+| Punto | Veredicto |
+|---|---|
+| (a) Orlando como usuario | **Admisible.** Sus preguntas son datos suyos; el único riesgo es la marca «Soy…», que no identifica a nadie |
+| (b) «¿Qué ha contestado CJ?» | **Admisible con condiciones.** Es un seguimiento de CJ, pero ya existe en el aviso a Orlando; hay que decírselo y limitarlo |
+| (c) Plataforma en producción | **Admisible con condiciones, y no antes de datos reales**: la cifra mínima y el plazo de `eventos_acceso` siguen abiertos |
+| (d) Mis conclusiones anteriores | Se mantienen; la voz del aparato pasa de consejo a condición |
+
+### 10.2 (a) Orlando como usuario
+
+- **[Hecho]** La clave es compartida (`docs/pendientes-cj/README.md:35-39`): «Soy CJ» o «Soy Orlando» es una **etiqueta que se elige**, no una identificación. Cualquiera de los dos puede marcar la otra.
+- Consecuencias:
+  1. No se usa para dar o quitar nada: ninguna respuesta ni permiso depende de la etiqueta. Solo sirve para ordenar el análisis, que puede estar equivocado.
+  2. Preguntas y opiniones **no son privadas entre ambos**: quien tenga la clave puede leer el fichero, como dice el apartado 3.6. Se dice en el aviso inicial a los dos.
+  3. Un fichero para los dos es admisible: las reglas de borrado, plazo, límite de longitud, comprobación de DNI y aviso valen igual. «Quitar» y «Quitar todas» actúan sobre lo propio según la etiqueta; lo contrario no se puede garantizar.
+- **Orlando es el responsable**, así que no necesita informarse a sí mismo. Pero a CJ **hay que decirle que el fichero lleva también preguntas de Orlando y que Orlando lee las suyas**.
+- **Riesgo de Orlando, no de datos personales:** que escriba asuntos confidenciales de la empresa (precios, clientes, plan). El fichero lo lee también la sesión de análisis (Claude). [Decidir] el aviso lo dice.
+- [Suposición] Si Orlando, como operador de Plataforma, pegara en la página algo de un centro real (una cuenta, un correo), vale la misma comprobación y el mismo procedimiento del apartado 4.
+
+### 10.3 (b) «¿Qué ha contestado CJ?»
+
+- **Es un seguimiento de la actividad de CJ**, aunque sea poco: en qué documentos ha respondido y cuántas preguntas lleva, sin contenido.
+- **[Hecho]** Ya lo hace el aviso por correo a Orlando: documentos cambiados y «N de M», «nunca las respuestas» (README:66-67). No es un dato nuevo, sino un segundo canal para consultarlo.
+- Base: el interés legítimo de coordinar el trabajo de revisión (art. 6.1.f, como en `aviso-cj-notas-lectura-dpo.md`). Es una colaboración, no una relación laboral.
+- **Condiciones:**
+  1. **Informar a CJ** antes (art. 13.1.c, d y e): qué ve Orlando (documentos y recuento), para qué (coordinar), y que no ve el contenido. **No consta** que CJ esté informado del aviso a Orlando [A verificar]: se aprovecha para decirlo.
+  2. **Limitar:** documentos, «N de M» y fecha de la última modificación. **No** hora, duración, frecuencia ni «última vez que entró»; **no** evolución por días.
+  3. **No usarlo para evaluar a CJ** ni para presionarle en los plazos. Es la misma regla que en el apartado 6 (alto riesgo) y la que pedí en `operacion-tecnica-plataforma-lectura-dpo.md` contra la vigilancia por la puerta de atrás.
+  4. Que **CJ pueda ver lo mismo** (la pregunta «¿Qué me queda por contestar?» ya lo hace). Con una etiqueta que cualquiera elige, tampoco se esconde nada.
+
+### 10.4 (c) Plataforma dentro de la aplicación, en producción
+
+**Qué datos personales aparecen en las dos respuestas**
+
+- **[Hecho]** «Requiere atención» son líneas fijas con **recuentos y nombre de centro** («1 invitación de Administración caducada sin usar», «Ninguna cuenta de Administración puede entrar…»: `PlataformaPanelModels.cs:9-12, 28-48`). El panel de servicio (PLA-19, `plataforma.json:707-737`) da bloqueadas ahora, entradas correctas e intentos fallidos de 7 días día a día, y cuentas con passkey, **sin nombres, cuentas ni IP** (`plataforma.json:723`).
+- **No hay nombres de personas.** Hay **datos que pueden señalar a una**: «1 cuenta bloqueada», «1 de 1 con passkey» o «ninguna Administración puede entrar» en un centro con **una sola** Administración, y «1 entrada correcta hoy» con pocos usuarios. Es la singularización del considerando 26 del RGPD. Ya lo marqué para la pantalla en `dashboards-lectura-dpo.md:51 y 147`. [Opinión] Son datos personales indirectos del personal de los centros.
+- **Papeles.** [Suposición] Cada centro es responsable de sus cuentas; ResidApp, encargada, las trata para «seguridad y disponibilidad del servicio» (condición de `dashboards-lectura-dpo.md:51`); Plataforma es personal de la encargada, obligado a confidencialidad (art. 28.3.b). La voz **no cambia la finalidad ni los datos**: es otro canal para lo que ya enseña la pantalla.
+
+**¿Basta «nombres de personas solo en pantalla»?** No del todo. Esa regla es correcta pero no cubre lo que realmente identifica aquí: un recuento de 1. Lo que propongo:
+
+1. **Paridad con la pantalla:** la voz dice **menos o igual**, nunca más. La misma consulta, los mismos permisos y la misma cifra mínima.
+2. **La voz da recuentos de todo el servicio y de 7 días cerrados** (sin «hoy») para accesos. Lo que apunte a una sola persona o a un centro pequeño se dice **«míralo en pantalla»**.
+3. **Nombre de centro en voz solo** en líneas que no hablan de cuentas. [Decidir] Orlando.
+4. **Leer en voz alta solo al pulsar «Escuchar»**, nunca solo al abrir ni al contestar. Plataforma puede estar con gente cerca y nadie lo sabe desde el aparato.
+5. **Si no se ha podido leer, la voz lo dice** («No se ha podido consultar…»), como en la propuesta. Ya es regla del proyecto.
+
+**El dictado del sistema con nombres de centros**
+
+- La pregunta del catálogo («¿Qué requiere atención?») **no lleva nombre de centro**. El dictado la manda a Google, Apple o Microsoft: no sale ningún dato de un centro. Condición: **el catálogo no admite parámetros con nombres** (ni «en la residencia X»). Si algún día los admite, se elige de una lista, no se dicta.
+- **[Hecho]** ADR 0009 (líneas 28-29) ya descarta el reconocimiento del navegador (`SpeechRecognition`) para datos de salud, porque manda el audio a terceros. Aquí no es de salud, pero la regla se mantiene: **la aplicación nunca recoge el micrófono en la etapa 2**. El dictado lo hace el sistema.
+- **No es un subencargado de ResidApp**, porque ResidApp no lo elige ni recibe nada de él. Esto cambia si algún día la aplicación manda audio o texto a un servicio de voz: entonces sí (art. 28.2) y el contrato con los centros lo nombra.
+
+**La voz que lee (el punto más delicado)**
+
+- **[A verificar]** Algunas voces del navegador mandan el texto al fabricante (las que el navegador marca `localService === false`; por ejemplo, las «en línea» de Edge o las de Google en Chrome). Aquí no sería una pregunta, sino **la respuesta con nombres de centros y estado de sus cuentas**. En producción eso sería un destinatario sin contrato. Pasa de consejo a **condición**: solo voces locales, comprobado en el código, y si no hay, no hay botón.
+- No guardar audio, ni pregunta, ni «me ha servido» en la etapa 2: lo que se aprenda de la voz se mide en Documentos de CJ. Guardar las preguntas de Plataforma en producción sería un **registro de qué mira el operador de cada centro**, y el propio panel dice «no se guarda nada» (`plataforma.json:723`).
+
+**Documentación**
+
+- **Política de privacidad.** `Privacy.cshtml:107` («Cifras del servicio») ya describe las cifras; falta añadir una frase, aunque la voz sea local: «también pueden leerse en voz alta en el aparato de quien las consulta, sin guardar el audio ni enviarlo». Cuando se quite el `@Pend` de esa línea, aprovechar. **No hace falta tocar** la línea 231 de Mistral: la etapa 2 no usa IA.
+- **Registro de actividades de ResidApp (art. 30.2).** [Suposición] Si ya consta el panel de servicio, basta anotar la medida: la voz es local y no se guarda. Si no consta, es el momento (`antes-de-datos-reales.md:159`).
+- **Contrato y anexo con los centros.** No cambian mientras la voz sea local y el dictado sea del sistema. Si falla cualquiera de las dos condiciones, el anexo de subencargados cambia.
+- **Guía y Manual:** ficha nueva en la de Plataforma y apartado en el Manual (agente `doc-usuario-residapp`), como dice la propuesta.
+
+### 10.5 (d) Qué cambia de mis conclusiones
+
+- **Se mantienen** los apartados 1 a 9 para Documentos de CJ, la IA (etapa 3) y la voz a Mistral (hoy, el micrófono de la etapa 1). **Ninguna etapa de IA entra en Plataforma sin lectura nueva:** la respuesta de datos nunca va a Mistral y la pregunta de Plataforma tampoco.
+- **Cambian tres cosas:**
+  1. La voz del aparato (7.2) pasa de consejo a **condición bloqueante** de la etapa 2.
+  2. Los dos bloqueos abiertos del panel (plazo de `eventos_acceso`, `antes-de-datos-reales.md:136 y 361`; y cifra mínima, línea 362) **ya bloquean la etapa 2 con datos reales**, y la voz los agrava: se dice sin pantalla que lo desmienta.
+  3. La **etapa 2 no necesita EIPD nueva** [Suposición]: mismos datos, misma finalidad. Se anota en la del servicio.
+- Un ADR propio para «Pregunta a ResidApp» (decisión 9 de la propuesta) lo recomiendo también desde aquí: es la primera interfaz de conversación en la aplicación y debe fijar el catálogo cerrado, la paridad con la pantalla y «solo voz local».
+
+### 10.6 Decisiones nuevas para Orlando (de una en una)
+
+1. ¿Se aplica a la voz la regla de paridad con la pantalla (menos o igual, y recuentos del servicio entero) en lugar de solo «nombres de personas solo en pantalla»?
+2. ¿Se lee en voz alta solo al pulsar «Escuchar»?
+3. ¿Los nombres de centros se dicen o solo se muestran? Mi propuesta: se dicen, salvo en líneas sobre cuentas.
+4. ¿La etapa 2 **no guarda** preguntas ni opiniones? (recomendado: lo que se aprenda sale de Documentos de CJ)
+5. ¿Solo voces locales, comprobado en el código, como condición para construir?
+6. ¿La etapa 2 espera a decidir cifra mínima y plazo de `eventos_acceso`, o se construye antes detrás de un ajuste y sin datos reales? (responde a la decisión 10)
+7. ¿Se informa a CJ del seguimiento («¿Qué ha contestado CJ?» y el aviso por correo) y se limita a documentos, «N de M» y fecha?
+8. ¿El aviso inicial dice que el fichero lleva preguntas de los dos y que no son privadas entre ambos?
+
+**A verificar (nuevo):** voces del navegador de cada sistema (Edge, Chrome, Safari) y si se pueden filtrar como locales; si la lectura del panel de servicio está auditada hoy (la paridad la hereda); si ya consta el panel en el registro de actividades de ResidApp; si CJ conoce el aviso por correo a Orlando.
