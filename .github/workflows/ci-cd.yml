@@ -5,12 +5,14 @@ on:
     branches: [main]
     # Tras fusionar no se prueba ni se despliega si el cambio es solo de documentación que la aplicación no publica (docs/, CLAUDE.md, README.md): no hay nada que
     # desplegar, y antes de fusionar el PR ya ha pasado todas las pruebas. Siguen desplegando el código, los scripts de base de datos, los workflows, .claude/ (una
-    # prueba lee su registro) y todo docs/pendientes-cj/ (la aplicación sirve esos .html y .json). La última regla que casa con un fichero decide; en un push basta
-    # que un fichero case para que se ejecute. Comprobado con un workflow desechable (docs sola no lanza nada; docs + código, sí). Los PR no llevan filtro: sus checks son obligatorios.
+    # prueba lee su registro), todo docs/pendientes-cj/ (la aplicación sirve esos .html y .json) y docs/entrevista-turno/ (sirve su página).
+    # La última regla que casa con un fichero decide; en un push basta que un fichero case para que se ejecute.
+    # Comprobado con un workflow desechable (docs sola no lanza nada; docs + código, sí). Los PR no llevan filtro: sus checks son obligatorios.
     paths:
       - "**"
       - "!docs/**"
       - "docs/pendientes-cj/**"
+      - "docs/entrevista-turno/**"
       - "!CLAUDE.md"
       - "!README.md"
   pull_request:

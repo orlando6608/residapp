@@ -127,7 +127,7 @@
   footer { color: var(--muted); font-size: 0.88rem; border-top: 1px solid var(--rule); padding-top: 16px; }
 </style>
 </head>
-<body data-doc="turno" data-version="2026-12-14" data-aviso="2026-12-14">
+<body data-doc="turno" data-version="2026-12-22" data-aviso="2026-12-14">
 
 <div class="page">
   <header class="stack">
@@ -244,7 +244,7 @@
       <div class="qs">
         <article class="q" data-q="S2">
           <div class="q-head"><span class="n">6</span><h3 class="q-title" id="t-S2">¿Te viene a la cabeza otra situación?</h3></div>
-          <p class="hint" id="h-S2">Por ejemplo, un relevo, una familia que pregunta o algo urgente.</p>
+          <p class="hint" id="h-S2">Por ejemplo, un relevo, una familia que pregunta, algo urgente o un residente que vuelve del hospital.</p>
           <label class="field">Lo que pasó<textarea data-field="relato" maxlength="1500" aria-describedby="h-S2"></textarea></label>
           <div class="row">
             <label class="field">Ese día trabajabas de…<select data-field="puesto"><option value=""></option><option>Auxiliar</option><option>Enfermería</option></select></label>
@@ -285,7 +285,7 @@
         </article>
 
         <article class="q" data-q="B3">
-          <div class="q-head"><span class="n">9</span><h3 class="q-title" id="t-B3">Cuando trabajas de enfermero y un auxiliar te avisa de un cambio, ¿qué necesitas saber para decidir qué hacer?</h3></div>
+          <div class="q-head"><span class="n">9</span><h3 class="q-title" id="t-B3">Cuando trabajas o trabajabas de enfermero y un auxiliar te avisa de un cambio, ¿qué necesitas saber para decidir qué hacer?</h3></div>
           <p class="hint" id="h-B3">¿Qué sueles tener que volver a preguntar? Si nunca has trabajado de enfermero, sáltala.</p>
           <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500" aria-describedby="h-B3"></textarea></label>
         </article>
@@ -296,8 +296,20 @@
           <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500" aria-describedby="h-B4"></textarea></label>
         </article>
 
+        <article class="q" data-q="B6">
+          <div class="q-head"><span class="n">11</span><h3 class="q-title" id="t-B6">Cuando trabajas o trabajabas de auxiliar, ¿lo que anotas de cada residente se da por terminado al acabar tu turno, o se va completando a lo largo del día?</h3></div>
+          <p class="hint" id="h-B6">Si nunca has trabajado de auxiliar, sáltala.</p>
+          <fieldset class="choices" aria-labelledby="t-B6" aria-describedby="h-B6">
+            <label class="choice"><input type="radio" name="r-B6" value="Cada turno cierra lo suyo"><span>Cada turno cierra lo suyo</span></label>
+            <label class="choice"><input type="radio" name="r-B6" value="Se completa a lo largo del día"><span>Se completa a lo largo del día</span></label>
+            <label class="choice"><input type="radio" name="r-B6" value="Depende"><span>Depende</span></label>
+            <label class="choice"><input type="radio" name="r-B6" value="No lo sé"><span>No lo sé</span></label>
+          </fieldset>
+          <label class="field">¿Quién lo revisa o lo da por bueno?<textarea data-field="texto" maxlength="1500"></textarea></label>
+        </article>
+
         <article class="q" data-q="B5">
-          <div class="q-head"><span class="n">11</span><h3 class="q-title" id="t-B5">¿Qué te interrumpe durante el turno que podría esperar? ¿Y qué no puede esperar nunca?</h3></div>
+          <div class="q-head"><span class="n">12</span><h3 class="q-title" id="t-B5">¿Qué te interrumpe durante el turno que podría esperar? ¿Y qué no puede esperar nunca?</h3></div>
           <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500"></textarea></label>
           <fieldset class="choices">
             <legend>Cuando dejas algo a medias, ¿cómo recuerdas dónde ibas? Puedes marcar varias.</legend>
@@ -316,7 +328,7 @@
       <h2 id="h-familias">Las familias</h2>
       <div class="qs">
         <article class="q" data-q="C1">
-          <div class="q-head"><span class="n">12</span><h3 class="q-title" id="t-C1">¿Te preguntan las familias durante el turno?</h3></div>
+          <div class="q-head"><span class="n">13</span><h3 class="q-title" id="t-C1">¿Te preguntan las familias durante el turno?</h3></div>
           <fieldset class="choices" aria-labelledby="t-C1">
             <label class="choice"><input type="radio" name="r-C1" value="Casi nunca"><span>Casi nunca</span></label>
             <label class="choice"><input type="radio" name="r-C1" value="Alguna vez por turno"><span>Alguna vez por turno</span></label>
@@ -332,7 +344,7 @@
       <h2 id="h-herramientas">Las herramientas</h2>
       <div class="qs">
         <article class="q" data-q="D2">
-          <div class="q-head"><span class="n">13</span><h3 class="q-title" id="t-D2">¿Con qué consultas o anotas durante el turno?</h3></div>
+          <div class="q-head"><span class="n">14</span><h3 class="q-title" id="t-D2">¿Con qué consultas o anotas durante el turno?</h3></div>
           <p class="hint">Puedes marcar varias. No hace falta que digas qué programa usáis.</p>
           <fieldset class="choices" aria-labelledby="t-D2">
             <label class="choice"><input type="checkbox" name="c-D2" value="Ordenador compartido"><span>Ordenador compartido</span></label>
@@ -348,7 +360,7 @@
         </article>
 
         <article class="q" data-q="D3">
-          <div class="q-head"><span class="n">14</span><h3 class="q-title" id="t-D3">¿Cuándo sueles anotar lo que acabas de hacer?</h3></div>
+          <div class="q-head"><span class="n">15</span><h3 class="q-title" id="t-D3">¿Cuándo sueles anotar lo que acabas de hacer?</h3></div>
           <fieldset class="choices" aria-labelledby="t-D3">
             <label class="choice"><input type="radio" name="r-D3" value="En el momento"><span>En el momento</span></label>
             <label class="choice"><input type="radio" name="r-D3" value="Cuando tengo un dispositivo libre"><span>Cuando tengo un dispositivo libre</span></label>
@@ -361,7 +373,7 @@
         </article>
 
         <article class="q" data-q="D4">
-          <div class="q-head"><span class="n">15</span><h3 class="q-title" id="t-D4">De estas situaciones, ¿cuáles te quitan más tiempo, si te pasa alguna?</h3></div>
+          <div class="q-head"><span class="n">16</span><h3 class="q-title" id="t-D4">De estas situaciones, ¿cuáles te quitan más tiempo, si te pasa alguna?</h3></div>
           <p class="hint">Elige hasta dos.</p>
           <fieldset class="choices" aria-labelledby="t-D4" data-max="2">
             <label class="choice"><input type="checkbox" name="c-D4" value="Esperar a que quede libre un dispositivo"><span>Esperar a que quede libre un dispositivo</span></label>
@@ -381,18 +393,19 @@
         </article>
 
         <article class="q" data-q="D5">
-          <div class="q-head"><span class="n">16</span><h3 class="q-title" id="t-D5">Si tuvierais que anotar algo en dos programas a la vez, ¿qué tendría que pasar para que mereciera la pena?</h3></div>
+          <div class="q-head"><span class="n">17</span><h3 class="q-title" id="t-D5">Si tuvierais que anotar algo en dos programas a la vez, ¿qué tendría que pasar para que mereciera la pena?</h3></div>
           <p class="hint" id="h-D5">Vale también «nada»: me interesa saberlo.</p>
           <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500" aria-describedby="h-D5"></textarea></label>
         </article>
 
         <article class="q" data-q="D6">
-          <div class="q-head"><span class="n">17</span><h3 class="q-title" id="t-D6">Cuando llega alguien nuevo o un suplente, ¿cómo aprende a usar el programa y cuánto tarda en ir solo?</h3></div>
+          <div class="q-head"><span class="n">18</span><h3 class="q-title" id="t-D6">Cuando llega alguien nuevo o un suplente, ¿cómo aprende a usar el programa y cuánto tarda en ir solo?</h3></div>
           <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500"></textarea></label>
+          <label class="field">¿Qué le ayuda más?<input type="text" data-field="ayuda" maxlength="200"></label>
         </article>
 
         <article class="q" data-q="D7">
-          <div class="q-head"><span class="n">18</span><h3 class="q-title" id="t-D7">¿Qué te molestaría perder de tu forma actual de trabajar si cambiarais de programa?</h3></div>
+          <div class="q-head"><span class="n">19</span><h3 class="q-title" id="t-D7">¿Qué te molestaría perder de tu forma actual de trabajar si cambiarais de programa?</h3></div>
           <p class="hint" id="h-D7">Puede ser algo que hacéis sin ordenador.</p>
           <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500" aria-describedby="h-D7"></textarea></label>
         </article>
@@ -403,7 +416,7 @@
       <h2 id="h-comparar">Si te apetece comparar los dos centros</h2>
       <div class="qs">
         <article class="q" data-q="E1">
-          <div class="q-head"><span class="n">19</span><h3 class="q-title" id="t-E1">En un turno típico, ¿a cuántos residentes atiendes tú?</h3></div>
+          <div class="q-head"><span class="n">20</span><h3 class="q-title" id="t-E1">En un turno típico, ¿a cuántos residentes atiendes tú?</h3></div>
           <div class="row">
             <label class="field">Turno<select data-field="turno"><option value=""></option><option>Mañana</option><option>Tarde</option><option>Noche</option></select></label>
             <label class="field">Residentes<select data-field="rango"><option value=""></option><option>Menos de 10</option><option>De 10 a 20</option><option>De 21 a 30</option><option>Más de 30</option><option>No lo sé</option></select></label>
@@ -411,7 +424,7 @@
         </article>
 
         <article class="q" data-q="E2">
-          <div class="q-head"><span class="n">20</span><h3 class="q-title" id="t-E2">¿Hay algo que en la otra residencia funcionara mejor o peor? ¿Por qué crees que era así?</h3></div>
+          <div class="q-head"><span class="n">21</span><h3 class="q-title" id="t-E2">¿Hay algo que en la otra residencia funcionara mejor o peor? ¿Por qué crees que era así?</h3></div>
           <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500"></textarea></label>
         </article>
       </div>
@@ -421,12 +434,12 @@
       <h2 id="h-final">Para acabar</h2>
       <div class="qs">
         <article class="q" data-q="F1">
-          <div class="q-head"><span class="n">21</span><h3 class="q-title" id="t-F1">¿Qué no te he preguntado y te gustaría que entendiéramos?</h3></div>
+          <div class="q-head"><span class="n">22</span><h3 class="q-title" id="t-F1">¿Qué no te he preguntado y te gustaría que entendiéramos?</h3></div>
           <label class="field">Tu respuesta<textarea data-field="texto" maxlength="1500"></textarea></label>
         </article>
 
         <article class="q" data-q="F2">
-          <div class="q-head"><span class="n">22</span><h3 class="q-title" id="t-F2">Cuando lo hayamos leído, ¿lo hablamos 20 minutos por teléfono?</h3></div>
+          <div class="q-head"><span class="n">23</span><h3 class="q-title" id="t-F2">Cuando lo hayamos leído, ¿lo hablamos 20 minutos por teléfono?</h3></div>
           <fieldset class="choices" aria-labelledby="t-F2">
             <label class="choice"><input type="radio" name="r-F2" value="Sí"><span>Sí</span></label>
             <label class="choice"><input type="radio" name="r-F2" value="Prefiero por escrito"><span>Prefiero por escrito</span></label>
