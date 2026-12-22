@@ -368,6 +368,11 @@ builder.Services.AddScoped(services => new ChangeNoticeService(
 // en local y en las pruebas es db_owner y ve todo.
 var tasksConnectionString = builder.Configuration.GetConnectionString("ResidAppTareas");
 builder.Services.AddSingleton(new ChangeNoticeTaskIdentity(tasksConnectionString is not null));
+// El latido de todas las tareas (Plataforma «Operación técnica», script 0143) lo escribe la conexión PRINCIPAL sin contexto de ámbito, no la de la tarea: así puede decir que la
+// conexión de la tarea no tiene su rol, y residapp_tareas no recibe ningún permiso nuevo. La hora de arranque es la de «Operación técnica».
+builder.Services.AddSingleton<ITaskHeartbeatWriter>(new SqlTaskHeartbeatWriter(new SqlConnectionFactory(connectionString)));
+builder.Services.AddSingleton<TaskHeartbeatRecorder>();
+builder.Services.AddSingleton(new ServiceStart(DateTimeOffset.UtcNow));
 builder.Services.AddKeyedScoped<IChangeNoticeStore>(
     ChangeNoticeWorker.ServiceKey, (_, _) => new SqlChangeNoticeStore(new SqlConnectionFactory(tasksConnectionString ?? connectionString)));
 builder.Services.AddKeyedScoped<ChangeNoticeService>(ChangeNoticeWorker.ServiceKey, (services, _) => new ChangeNoticeService(
@@ -517,6 +522,8 @@ builder.Services.AddScoped<OrganigramaApplicationService>();
 builder.Services.AddScoped<PlatformApplicationService>();
 builder.Services.AddScoped<IPlatformDashboardReader, SqlPlatformDashboard>();
 builder.Services.AddScoped<PlatformDashboardApplicationService>();
+builder.Services.AddScoped<IPlatformOperationsReader, SqlPlatformOperations>();
+builder.Services.AddScoped<PlatformOperationsApplicationService>();
 
 builder.Services.AddScoped<ReferenceRangesApplicationService>();
 

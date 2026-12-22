@@ -71,6 +71,9 @@ public static class CenterModuleRules
         var inForce = last.Enabled && last.ValidFrom <= today && today <= last.ValidUntil;
         return inForce ? ModuleState.Active : module.HasOwnData ? ModuleState.ReadOnly : ModuleState.NotAvailable;
     }
+
+    /// <summary><see cref="Resolve"/> en un instante, con el día de Madrid de ese instante (para quien no lleva el día, como «Operación técnica» de Plataforma).</summary>
+    public static ModuleState ResolveAt(CenterModule module, CenterModuleChange? last, DateTimeOffset now) => Resolve(module, last, TodayInMadrid(now));
 }
 
 /// <summary>Un cambio ya guardado (una fila de <c>modulos_centro</c>), con lo que hace falta para calcular el estado y mostrar vencimientos.</summary>

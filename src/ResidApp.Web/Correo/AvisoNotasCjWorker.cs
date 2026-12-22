@@ -11,7 +11,7 @@ namespace ResidApp.Web.Correo;
 /// </summary>
 public sealed class AvisoNotasCjWorker(
     RespuestasCjStore store, IServiceScopeFactory scopes, IOptions<CorreoOptions> options, IConfiguration configuration, ILogger<AvisoNotasCjWorker> logger,
-    TimeProvider clock, TimeSpan? interval = null, string? documentsFolder = null) : BackgroundService
+    TimeProvider clock, TimeSpan? interval = null, string? documentsFolder = null, TaskHeartbeatRecorder? heartbeat = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -19,6 +19,7 @@ public sealed class AvisoNotasCjWorker(
         var folder = documentsFolder ?? Path.Combine(AppContext.BaseDirectory, "pendientes-cj");
         var memory = new NotasAvisoMemoria();
         var notAllowedReported = false;
+        var beats = heartbeat ?? TaskHeartbeatRecorder.None;
         using var timer = new PeriodicTimer(interval ?? AvisoRespuestasCjWorker.Interval);
         try
         {
@@ -27,6 +28,7 @@ public sealed class AvisoNotasCjWorker(
                 var settings = options.Value.ToSettings();
                 if (!settings.Active || string.IsNullOrWhiteSpace(address))
                 {
+                    await beats.OffAsync(BackgroundTask.CjNotesNotice, stoppingToken);
                     continue;
                 }
 
@@ -38,18 +40,23 @@ public sealed class AvisoNotasCjWorker(
                         notAllowedReported = true;
                     }
 
+                    // Con la dirección fuera de las permitidas no envía nada: en el latido cuenta como apagada (el registro lo avisa una vez).
+                    await beats.OffAsync(BackgroundTask.CjNotesNotice, stoppingToken);
                     continue;
                 }
 
+                var started = beats.Start();
                 try
                 {
                     using var scope = scopes.CreateScope();
                     var notice = new AvisoNotasCj(store, folder, scope.ServiceProvider.GetRequiredService<IEmailSender>(), settings, address, memory, message => logger.LogWarning("{Mensaje}", message));
                     await notice.ProcessAsync(clock.GetUtcNow(), stoppingToken);
+                    await beats.SucceededAsync(BackgroundTask.CjNotesNotice, started, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning("Aviso de notas a CJ: la vuelta de la tarea falló ({Tipo})", ex.GetType().Name);
+                    await beats.FailedAsync(BackgroundTask.CjNotesNotice, started, ex, stoppingToken);
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

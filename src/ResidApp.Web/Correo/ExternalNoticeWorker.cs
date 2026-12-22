@@ -7,19 +7,21 @@ namespace ResidApp.Web.Correo;
 
 /// <summary>
 /// La tarea programada de los avisos de citas externas a la familia (PR 6; script 0105): cada minuto pide a la base de datos que reserve los avisos del día (solo dentro de la franja de las
-/// 10:00 a las 18:59, hora del centro) y manda los reservados. Con el correo apagado (<c>Correo:Activo</c> o <c>Correo:AvisoCitaExterna</c>) no toca la base; cada centro, además, tiene su propio
+/// 10:00 a las 18:59, hora del centro) y manda los reservados. Con el correo apagado (<c>Correo:Activo</c> o <c>Correo:AvisoCitaExterna</c>) no toca la base, salvo para anotar una vez en su latido que está apagada (<see cref="TaskHeartbeatRecorder"/>); cada centro, además, tiene su propio
 /// interruptor, que la base comprueba al reservar y al enviar. Un fallo de una vuelta no la detiene, y no registra la excepción entera. Necesita «Siempre activo» en la Web App. Usa la misma conexión
 /// propia que el resto de avisos (<see cref="ChangeNoticeTaskIdentity"/>, script 0083): antes de cada vuelta comprueba que su conexión es del rol de la tarea y, si no, lo registra COMO ERROR
 /// (una vez, hasta que se corrija) y no procesa nada.
 /// </summary>
 public sealed class ExternalNoticeWorker(
-    IServiceScopeFactory scopes, IOptions<CorreoOptions> options, ChangeNoticeTaskIdentity identity, ILogger<ExternalNoticeWorker> logger, TimeSpan? interval = null) : BackgroundService
+    IServiceScopeFactory scopes, IOptions<CorreoOptions> options, ChangeNoticeTaskIdentity identity, ILogger<ExternalNoticeWorker> logger, TimeSpan? interval = null,
+    TaskHeartbeatRecorder? heartbeat = null) : BackgroundService
 {
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var settings = options.Value.ToSettings();
+        var beats = heartbeat ?? TaskHeartbeatRecorder.None;
         var identityErrorLogged = false;
         using var timer = new PeriodicTimer(interval ?? Interval);
         try
@@ -28,9 +30,11 @@ public sealed class ExternalNoticeWorker(
             {
                 if (!(settings.Active && settings.ExternalNotice))
                 {
+                    await beats.OffAsync(BackgroundTask.ExternalNotice, stoppingToken);
                     continue;
                 }
 
+                var started = beats.Start();
                 try
                 {
                     using var scope = scopes.CreateScope();
@@ -44,6 +48,7 @@ public sealed class ExternalNoticeWorker(
                             identityErrorLogged = true;
                         }
 
+                        await beats.NoIdentityAsync(BackgroundTask.ExternalNotice, started, stoppingToken);
                         continue;
                     }
 
@@ -52,10 +57,12 @@ public sealed class ExternalNoticeWorker(
                     var now = DateTimeOffset.UtcNow;
                     await service.ReserveDueAsync(now, stoppingToken);
                     await service.ProcessDueAsync(now, stoppingToken);
+                    await beats.SucceededAsync(BackgroundTask.ExternalNotice, started, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning("Avisos de citas externas: la vuelta de la tarea falló ({Tipo})", ex.GetType().Name);
+                    await beats.FailedAsync(BackgroundTask.ExternalNotice, started, ex, stoppingToken);
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

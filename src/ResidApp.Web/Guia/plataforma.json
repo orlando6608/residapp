@@ -1,6 +1,6 @@
 {
   "perfil": "Plataforma",
-  "proposito": "Plataforma es el perfil de quien opera ResidApp, no del personal de un centro. Su trabajo es dar de alta los centros nuevos, entregar su primer acceso a la Administración de cada uno, dar soporte de accesos y activar o apagar los módulos opcionales de cada centro a petición suya, cambiar los servicios de un centro (Residencia, Centro de Día o los dos) y crear sus unidades cuando ofrece más de uno, ver lo que requiere atención y las cifras del servicio, y consultar los documentos de apoyo de la plataforma. Este perfil no ve residentes ni contenido clínico.",
+  "proposito": "Plataforma es el perfil de quien opera ResidApp, no del personal de un centro. Su trabajo es dar de alta los centros nuevos, entregar su primer acceso a la Administración de cada uno, dar soporte de accesos y activar o apagar los módulos opcionales de cada centro a petición suya, cambiar los servicios de un centro (Residencia, Centro de Día o los dos) y crear sus unidades cuando ofrece más de uno, ver lo que requiere atención, las cifras del servicio y el estado técnico de la aplicación (tareas automáticas, base de datos, correo y dictado), y consultar los documentos de apoyo de la plataforma. Este perfil no ve residentes ni contenido clínico.",
   "rutina": [
     "Cuando un centro se incorpora: das de alta el centro con su primera unidad y su primer administrador, y le entregas la invitación en mano.",
     "Cuando una Administración pierde el acceso y no tiene otra en su centro que se lo dé: creas tú su invitación de recuperación.",
@@ -8,13 +8,15 @@
     "Cuando un centro contrata (o deja de usar) un módulo opcional, como el dictado por voz: lo activas, lo renuevas o lo apagas tú, a petición del centro, y le avisas por escrito. Mira de vez en cuando el panel «Módulos que vencen».",
     "Cuando un centro pide ofrecer un segundo servicio, o dejar de ofrecer uno: lo añades o das de baja tú desde la ficha del centro, con la petición del centro, y le das la referencia.",
     "Cuando un centro se dio de alta con la zona horaria equivocada, o cambia de ubicación: la corriges tú desde el detalle del centro.",
-    "Entras siempre con tu passkey y llegas a tu inicio, con las tarjetas **Centros**, **Panel de servicio** y **Documentos**. En **Centros**, mira primero «Requiere atención»."
+    "Entras siempre con tu passkey y llegas a tu inicio, con las tarjetas **Centros**, **Panel de servicio** y **Documentos**. En **Centros**, mira primero «Requiere atención».",
+    "De vez en cuando, abre la pestaña **Operación técnica** del **Panel de servicio** para comprobar que las tareas automáticas siguen funcionando."
   ],
   "dependeDe": [],
   "entregaA": ["Administración"],
   "siempre": [
     "Ver la lista de centros.",
     "Ver lo que requiere atención en los centros y el panel de servicio, con cifras sin nombres de personas.",
+    "Ver el estado técnico de la aplicación en «Operación técnica»: recomendaciones, salud, tareas automáticas y versión, sin datos de personas.",
     "Crear un centro nuevo con su primera unidad y su primer administrador.",
     "Crear la invitación de acceso o de recuperación de una Administración.",
     "Marcar o quitar la marca de Administración principal, y añadir una unidad al ámbito de una Administración.",
@@ -36,7 +38,7 @@
     "Entregarte una invitación a ti ni suspender tu propia cuenta."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-12-21",
+  "revisado": "2026-12-22",
   "fichas": [
     {
       "codigo": "PLA-01",
@@ -712,11 +714,11 @@
         "Estar dentro con el perfil **Plataforma** (ver PLA-01)."
       ],
       "pasos": [
-        { "texto": "Pulsa **Inicio** (en las migas de pan, si vienes de otra pantalla) y abre la tarjeta **Panel de servicio**.", "botones": ["Inicio", "Panel de servicio"] },
+        { "texto": "Pulsa **Inicio** (en las migas de pan, si vienes de otra pantalla) y abre la tarjeta **Panel de servicio**. Se abre en la pestaña **Servicio**.", "botones": ["Inicio", "Panel de servicio", "Servicio"] },
         { "texto": "Mira las cifras, la tabla de centros y el gráfico «Cuentas de personal por centro». En pantallas anchas, **Ver en tabla** añade las cuentas por perfil.", "botones": ["Ver en tabla"] },
         { "texto": "Para ver cómo van los bloqueos y las passkeys del personal, mira las tarjetas **Cuentas bloqueadas ahora** y **Cuentas con passkey**, y la columna **Con passkey** de la tabla de centros («1 de 3»: una de las tres cuentas de personal del centro tiene alguna).", "campos": ["Cuentas bloqueadas ahora", "Cuentas con passkey", "Con passkey"] },
         { "texto": "Al final, en **Accesos**, tienes las **Entradas correctas** y los **Intentos fallidos** de todas las cuentas, también la tuya. Al abrir salen **7 días**, día a día; con **30 días** salen por semanas, de lunes a domingo.", "campos": ["Accesos", "Entradas correctas", "Intentos fallidos", "7 días", "30 días"] },
-        { "texto": "El nombre de un centro de la tabla abre su ficha. Lo que hay que atender está en «Centros» (ver PLA-18)." },
+        { "texto": "El nombre de un centro de la tabla abre su ficha. Lo que hay que atender está en «Centros» (ver PLA-18). El estado técnico de la aplicación está en la otra pestaña, **Operación técnica** (ver PLA-20)." },
         { "texto": "Si lo necesitas en papel, pulsa **Imprimir / guardar como PDF**.", "botones": ["Imprimir / guardar como PDF"] }
       ],
       "despues": [
@@ -735,6 +737,43 @@
         "No se han podido cargar las invitaciones de los centros. Vuelve a intentarlo.",
         "No se han podido cargar las cuentas por centro. Vuelve a intentarlo.",
         "No se han podido cargar los accesos. Vuelve a intentarlo."
+      ],
+      "manual": { "id": "plataforma-panel", "titulo": "Requiere atención y panel de servicio" }
+    },
+    {
+      "codigo": "PLA-20",
+      "pregunta": "¿Cómo compruebo que las tareas automáticas, la base de datos y el correo funcionan?",
+      "palabras": ["operación técnica", "tareas automáticas", "tareas en segundo plano", "salud", "base de datos", "correo", "dictado", "versión", "panel de Azure", "recomendaciones"],
+      "permisos": [],
+      "antes": [
+        "Estar dentro con el perfil **Plataforma** (ver PLA-01)."
+      ],
+      "pasos": [
+        { "texto": "Pulsa **Inicio** (en las migas de pan, si vienes de otra pantalla) y abre la tarjeta **Panel de servicio**.", "botones": ["Inicio", "Panel de servicio"] },
+        { "texto": "Pulsa la pestaña **Operación técnica**.", "botones": ["Operación técnica"] },
+        { "texto": "Mira primero **Recomendaciones**. Si dice «Ninguna: todo lo que se comprueba aquí está en orden.», no hay nada que hacer. Cada aviso lleva el código de su regla (de R1 a R6), dice qué pasa y qué mirar, y un enlace: **Ir a Centros** si se arregla apagando un módulo en un centro, o **Abrir el panel de Azure**.", "campos": ["Recomendaciones"], "botones": ["Ir a Centros", "Abrir el panel de Azure"] },
+        { "texto": "En **Salud** ves si la base de datos responde y cuánto tarda, si el correo está activo y si está la clave global del dictado. No enseña ningún valor de la configuración.", "campos": ["Salud"] },
+        { "texto": "En **Tareas en segundo plano** hay una fila por cada trabajo que la aplicación hace sola, como mandar los recordatorios de las citas: su estado, la **Última vuelta**, la **Última correcta**, lo que duró y, si falló, solo el **Tipo de error**.", "campos": ["Tareas en segundo plano", "Última vuelta", "Última correcta", "Tipo de error"] },
+        { "texto": "En **Versión y enlace** tienes la **Versión desplegada**, el **Arranque de la aplicación** y el enlace al panel de Azure.", "campos": ["Versión y enlace", "Versión desplegada", "Arranque de la aplicación"] }
+      ],
+      "despues": [
+        { "para": "Plataforma", "texto": "Se comprueba al abrir la pantalla y no enseña datos de personas. Los errores, los tiempos de respuesta y los costes con detalle se miran en el panel de Azure." }
+      ],
+      "dudas": [
+        { "p": "Una tarea dice «Apagada por configuración».", "r": "Su función está apagada en la configuración de la aplicación (por ejemplo, el correo). No es un fallo." },
+        { "p": "«No ha respondido a una consulta mínima.»", "r": "La base de datos no contesta: mira su estado en el panel de Azure." },
+        { "p": "«No se ha podido cargar el latido de las tareas. Vuelve a intentarlo.»", "r": "No significa que las tareas estén bien: las reglas de R1 a R4 quedan sin comprobar. Vuelve a abrir la pantalla." },
+        { "p": "En **Panel de Azure** dice «Sin configurar».", "r": "Falta el enlace en la configuración de la aplicación. Lo pone quien administra el servidor; sin él, la pantalla funciona igual." }
+      ],
+      "rutas": ["Plataforma/Operacion"],
+      "mensajes": [
+        "Ninguna: todo lo que se comprueba aquí está en orden.",
+        "No ha respondido a una consulta mínima.",
+        "No se ha podido cargar el latido de las tareas. Vuelve a intentarlo.",
+        "No se han podido comprobar las reglas R1 a R4 (tareas sin latido, sin vuelta en su franja, sin identidad propia o con error): no se ha podido cargar el latido de las tareas. Vuelve a intentarlo.",
+        "No se ha podido comprobar la regla R5 (dictado sin clave): no se han podido cargar los módulos de los centros. Vuelve a intentarlo.",
+        "No se ha podido cargar «Operación técnica». Vuelve a intentarlo.",
+        "Sin configurar: falta el ajuste «Plataforma__EnlaceAzure» de la Web App, con una dirección https del portal de Azure."
       ],
       "manual": { "id": "plataforma-panel", "titulo": "Requiere atención y panel de servicio" }
     }

@@ -9,7 +9,8 @@ namespace ResidApp.Web.Correo;
 /// borró, nunca datos de ninguna.
 /// </summary>
 public sealed class EmailLogPurgeWorker(
-    IServiceScopeFactory scopes, ChangeNoticeTaskIdentity identity, ILogger<EmailLogPurgeWorker> logger, TimeSpan? interval = null, TimeSpan? startDelay = null) : BackgroundService
+    IServiceScopeFactory scopes, ChangeNoticeTaskIdentity identity, ILogger<EmailLogPurgeWorker> logger, TimeSpan? interval = null, TimeSpan? startDelay = null,
+    TaskHeartbeatRecorder? heartbeat = null) : BackgroundService
 {
     public static readonly TimeSpan Interval = TimeSpan.FromHours(24);
 
@@ -22,9 +23,11 @@ public sealed class EmailLogPurgeWorker(
         {
             await Task.Delay(startDelay ?? StartDelay, stoppingToken);
             var identityWarningLogged = false;
+            var beats = heartbeat ?? TaskHeartbeatRecorder.None;
             using var timer = new PeriodicTimer(interval ?? Interval);
             do
             {
+                var started = beats.Start();
                 try
                 {
                     using var scope = scopes.CreateScope();
@@ -39,16 +42,19 @@ public sealed class EmailLogPurgeWorker(
                             identityWarningLogged = true;
                         }
 
+                        await beats.NoIdentityAsync(BackgroundTask.EmailLogPurge, started, stoppingToken);
                         continue;
                     }
 
                     identityWarningLogged = false;
                     var deleted = await purge.PurgeAsync(stoppingToken);
                     logger.LogInformation("Registro de envíos de correo: {Borradas} filas con más de 12 meses borradas", deleted);
+                    await beats.SucceededAsync(BackgroundTask.EmailLogPurge, started, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning("Registro de envíos de correo: la purga falló ({Tipo})", ex.GetType().Name);
+                    await beats.FailedAsync(BackgroundTask.EmailLogPurge, started, ex, stoppingToken);
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

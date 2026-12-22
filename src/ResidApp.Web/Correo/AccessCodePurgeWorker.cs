@@ -8,7 +8,7 @@ namespace ResidApp.Web.Correo;
 /// vez y no hace nada.
 /// </summary>
 public sealed class AccessCodePurgeWorker(
-    IServiceScopeFactory scopes, ILogger<AccessCodePurgeWorker> logger, TimeSpan? interval = null, TimeSpan? startDelay = null) : BackgroundService
+    IServiceScopeFactory scopes, ILogger<AccessCodePurgeWorker> logger, TimeSpan? interval = null, TimeSpan? startDelay = null, TaskHeartbeatRecorder? heartbeat = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -16,9 +16,11 @@ public sealed class AccessCodePurgeWorker(
         {
             await Task.Delay(startDelay ?? EmailLogPurgeWorker.StartDelay, stoppingToken);
             var identityWarningLogged = false;
+            var beats = heartbeat ?? TaskHeartbeatRecorder.None;
             using var timer = new PeriodicTimer(interval ?? EmailLogPurgeWorker.Interval);
             do
             {
+                var started = beats.Start();
                 try
                 {
                     using var scope = scopes.CreateScope();
@@ -31,15 +33,18 @@ public sealed class AccessCodePurgeWorker(
                             identityWarningLogged = true;
                         }
 
+                        await beats.NoIdentityAsync(BackgroundTask.AccessCodePurge, started, stoppingToken);
                         continue;
                     }
 
                     identityWarningLogged = false;
                     logger.LogInformation("Códigos de acceso: {Borradas} filas con más de 30 días borradas", await purge.PurgeAsync(stoppingToken));
+                    await beats.SucceededAsync(BackgroundTask.AccessCodePurge, started, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning("Códigos de acceso: la purga falló ({Tipo})", ex.GetType().Name);
+                    await beats.FailedAsync(BackgroundTask.AccessCodePurge, started, ex, stoppingToken);
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

@@ -1,6 +1,6 @@
 # Historias de usuario — Plataforma y módulos opcionales por centro
 
-La historia 6 (2026-12-10) no es de módulos: es del panel de Plataforma.
+Las historias 6 (2026-12-10) y 7 (2026-12-22) no son de módulos: son del panel de Plataforma.
 
 Plataforma es el perfil del proveedor (ResidApp): provisiona los centros y, desde el ADR 0015, **enciende y apaga los módulos opcionales de cada centro**, solo a petición del centro. Un módulo es una función que no tienen todos los centros; hoy solo existe **Dictado por voz** (`DICTADO_VOZ`). Todo lo demás es base. Estas historias cubren Plataforma y lo que ven los demás perfiles; el procedimiento de operación está en `docs/privacidad/procedimiento-corte-global-dictado.md` y la ficha de privacidad en `docs/privacidad/ficha-modulo-dictado-voz.md`.
 
@@ -93,6 +93,21 @@ Criterios de aceptación:
 
 Códigos de origen: (sin código del PRD; `docs\producto\Especificación de dashboards de ResidApp.md`), ADR 0006, ADR 0020.
 
+### 7. Saber si las tareas automáticas y la base funcionan
+
+**Como** Plataforma, **quiero** ver en una pestaña si las tareas automáticas de la aplicación dan sus vueltas, si la base responde y qué falta en la configuración, **para** enterarme de un fallo antes que los centros, sobre todo cuando se pierden recordatorios sin ningún error a la vista.
+
+Criterios de aceptación:
+- «Operación técnica» es la segunda pestaña del «Panel de servicio», junto a «Servicio». Solo la ve Plataforma: a cualquier otro perfil se le dice que no, sin ningún estado ni cifra.
+- «Tareas en segundo plano» enseña las ocho tareas en orden fijo, con su estado (correcta, error, apagada por configuración o sin identidad propia), la última vuelta, la última correcta, la duración y el tipo de error, nunca el mensaje. Una tarea que no se ejecuta en ese entorno lo dice («No se ejecuta en este entorno»), y una que aún no ha dado ninguna vuelta, también («Sin ninguna vuelta todavía»).
+- «Salud» dice si la base responde y en cuántos milisegundos, si el correo está encendido y tiene su cadena de conexión y si está la clave global del dictado. Solo mira la configuración: no enseña ningún valor ni llama a ningún proveedor.
+- «Recomendaciones» aplica las reglas R1 a R6 en orden fijo, cada una con un texto fijo que dice qué hacer y, si procede, un enlace a «Centros» o al panel de Azure. Sin hallazgos dice «Ninguna: todo lo que se comprueba aquí está en orden.», y solo si se ha podido leer todo.
+- Si no se puede leer el latido de las tareas, la base o los módulos de los centros, lo dice en su sitio, no da por cumplidas las reglas que dependen de ese dato y los demás bloques se ven. Si no se puede leer nada, solo dice que no se ha podido cargar.
+- «Versión y enlace» enseña la versión desplegada, la hora de arranque de la aplicación y el enlace al panel de Azure, que solo sale si es una dirección https del portal de Azure; sin el ajuste, dice que falta.
+- El latido guarda una fila por tarea, sobrescrita en cada vuelta, sin centro, persona ni mensaje. Si no se puede anotar, la tarea sigue funcionando.
+
+Códigos de origen: (sin código del PRD; `docs\producto\Especificación de dashboards de ResidApp.md`, «Operación técnica»), ADR 0006, ADR 0008.
+
 ## Tabla resumen de trazabilidad
 
 | Historia | Códigos de origen |
@@ -103,6 +118,7 @@ Códigos de origen: (sin código del PRD; `docs\producto\Especificación de dash
 | 4. Un módulo vencido o apagado deja de aparecer | ADR 0015, ADR 0009, ADR 0011 |
 | 5. Corte global del dictado | ADR 0015, `procedimiento-corte-global-dictado.md` |
 | 6. Requiere atención y cifras del servicio | (sin código del PRD; especificación de dashboards), ADR 0006, ADR 0020 |
+| 7. Tareas automáticas y base (Operación técnica) | (sin código del PRD; especificación de dashboards), ADR 0006, ADR 0008 |
 
 ## Nota de procedencia
 

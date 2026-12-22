@@ -11,7 +11,7 @@ namespace ResidApp.Web.Correo;
 /// </summary>
 public sealed class AvisoRespuestasCjWorker(
     RespuestasCjStore store, IServiceScopeFactory scopes, IOptions<CorreoOptions> options, IConfiguration configuration, ILogger<AvisoRespuestasCjWorker> logger,
-    TimeProvider clock, TimeSpan? interval = null) : BackgroundService
+    TimeProvider clock, TimeSpan? interval = null, TaskHeartbeatRecorder? heartbeat = null) : BackgroundService
 {
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
@@ -22,6 +22,7 @@ public sealed class AvisoRespuestasCjWorker(
         var address = configuration["PendientesCj:AvisarA"];
         var quietMinutes = int.TryParse(configuration["PendientesCj:SilencioAvisoMinutos"], out var minutes) && minutes >= 0 ? minutes : DefaultQuietMinutes;
         var notAllowedReported = false;
+        var beats = heartbeat ?? TaskHeartbeatRecorder.None;
         using var timer = new PeriodicTimer(interval ?? Interval);
         try
         {
@@ -30,6 +31,7 @@ public sealed class AvisoRespuestasCjWorker(
                 var settings = options.Value.ToSettings();
                 if (!settings.Active || string.IsNullOrWhiteSpace(address))
                 {
+                    await beats.OffAsync(BackgroundTask.CjAnswersNotice, stoppingToken);
                     continue;
                 }
 
@@ -41,9 +43,12 @@ public sealed class AvisoRespuestasCjWorker(
                         notAllowedReported = true;
                     }
 
+                    // Con la dirección fuera de las permitidas no envía nada: en el latido cuenta como apagada (el registro lo avisa una vez).
+                    await beats.OffAsync(BackgroundTask.CjAnswersNotice, stoppingToken);
                     continue;
                 }
 
+                var started = beats.Start();
                 try
                 {
                     using var scope = scopes.CreateScope();
@@ -51,10 +56,12 @@ public sealed class AvisoRespuestasCjWorker(
                         store, scope.ServiceProvider.GetRequiredService<IEmailSender>(), settings, address, TimeSpan.FromMinutes(quietMinutes),
                         message => logger.LogWarning("{Mensaje}", message));
                     await notice.ProcessAsync(clock.GetUtcNow(), stoppingToken);
+                    await beats.SucceededAsync(BackgroundTask.CjAnswersNotice, started, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning("Aviso de respuestas de CJ: la vuelta de la tarea falló ({Tipo})", ex.GetType().Name);
+                    await beats.FailedAsync(BackgroundTask.CjAnswersNotice, started, ex, stoppingToken);
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

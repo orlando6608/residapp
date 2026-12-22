@@ -10,14 +10,15 @@ public sealed record ChangeNoticeTaskIdentity(bool HasOwnConnection);
 
 /// <summary>
 /// La tarea programada de la aplicación (ADR 0012): cada minuto manda los avisos de cambio de cita que llevan reservados el tiempo de espera. Con el correo apagado
-/// (<c>Correo:Activo</c> o <c>Correo:AvisoCambioCita</c>) no toca la base. Un fallo de una vuelta no la detiene, y no registra la excepción entera. Necesita
+/// (<c>Correo:Activo</c> o <c>Correo:AvisoCambioCita</c>) no toca la base, salvo para anotar una vez en su latido que está apagada (<see cref="TaskHeartbeatRecorder"/>). Un fallo de una vuelta no la detiene, y no registra la excepción entera. Necesita
 /// «Siempre activo» en la Web App: una aplicación dormida no ejecuta nada. Con varias copias de la aplicación, el servicio reclama cada aviso antes de enviarlo.
 /// No hay nadie conectado, así que no tiene ámbito para la seguridad por filas: usa su propio usuario (<see cref="ChangeNoticeTaskIdentity"/>, script 0083). Con el usuario
 /// limitado de la aplicación vería cero filas sin ningún error, así que antes de cada vuelta comprueba que su conexión es del rol de la tarea y, si no, lo registra COMO ERROR
 /// (una vez, hasta que se corrija) y no procesa nada.
 /// </summary>
 public sealed class ChangeNoticeWorker(
-    IServiceScopeFactory scopes, IOptions<CorreoOptions> options, ChangeNoticeTaskIdentity identity, ILogger<ChangeNoticeWorker> logger, TimeSpan? interval = null) : BackgroundService
+    IServiceScopeFactory scopes, IOptions<CorreoOptions> options, ChangeNoticeTaskIdentity identity, ILogger<ChangeNoticeWorker> logger, TimeSpan? interval = null,
+    TaskHeartbeatRecorder? heartbeat = null) : BackgroundService
 {
     public const string ServiceKey = "tareas";
 
@@ -26,6 +27,7 @@ public sealed class ChangeNoticeWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var settings = options.Value.ToSettings();
+        var beats = heartbeat ?? TaskHeartbeatRecorder.None;
         var identityErrorLogged = false;
         using var timer = new PeriodicTimer(interval ?? Interval);
         try
@@ -34,9 +36,11 @@ public sealed class ChangeNoticeWorker(
             {
                 if (!(settings.Active && settings.ChangeNotice))
                 {
+                    await beats.OffAsync(BackgroundTask.ChangeNotice, stoppingToken);
                     continue;
                 }
 
+                var started = beats.Start();
                 try
                 {
                     using var scope = scopes.CreateScope();
@@ -50,15 +54,18 @@ public sealed class ChangeNoticeWorker(
                             identityErrorLogged = true;
                         }
 
+                        await beats.NoIdentityAsync(BackgroundTask.ChangeNotice, started, stoppingToken);
                         continue;
                     }
 
                     identityErrorLogged = false;
                     await scope.ServiceProvider.GetRequiredKeyedService<ChangeNoticeService>(ServiceKey).ProcessDueAsync(DateTimeOffset.UtcNow, stoppingToken);
+                    await beats.SucceededAsync(BackgroundTask.ChangeNotice, started, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning("Aviso de cambio de cita: la vuelta de la tarea falló ({Tipo})", ex.GetType().Name);
+                    await beats.FailedAsync(BackgroundTask.ChangeNotice, started, ex, stoppingToken);
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));
