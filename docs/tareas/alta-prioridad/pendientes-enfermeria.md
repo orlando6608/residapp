@@ -316,6 +316,11 @@ Pruebas: `CierreAlSuspenderTests` (integración, 16, una de la categoría «Conc
 
 Arreglos durante el bloque: la suspensión y quien escribía a la vez en un episodio podían interbloquearse (ahora la suspensión bloquea los episodios por su clave, como cualquier escritura); guardar tras la suspensión decía que el episodio había cambiado; `TR_ea_suspension_guard` dejaba pasar un valor nulo; y con un protocolo urgente se pedía la casilla aunque no se podía suspender. Tras la revisión de calidad: el aviso contaba como «sin valorar» para Enfermería un escalado que ella sí había valorado, y el detalle de un episodio cerrado sin valorar decía «Valoración iniciada por otro profesional de Enfermería el .» (pasaba también tras un fallecimiento o un cierre por baja).
 
+Recorrido en Azure dev (2026-12-22, juego `-orlando` de Los Almendros, en claro, oscuro y móvil): un residente de prueba con un episodio escalado y otro sin valorar, suspendido y reanudado; todo
+salió como se describe arriba, también la trazabilidad de Dirección Clínica. Salió un fallo que venía de antes: en Medicina, un escalado ya cerrado que Medicina no había empezado decía «Todavía no se
+ha empezado. Al empezar se registra quién lo hace…»; ahora dice «No se llegó a empezar a valorar.», como Enfermería (prueba `UnEscaladoQueMedicinaNoEmpezo_CerradoAlSuspender_DiceQueNoSeLlegoAValorar`).
+Al terminar se dio de baja al residente de prueba.
+
 Sin prueba, de la revisión de calidad (no urgen): los límites del disparador (cerrar uno ya cerrado, la suspensión de otro residente en la misma transacción, `PROTOCOLO_URGENTE_MEDICO` directamente en la base), el aviso con un ámbito limitado a otros residentes o con otros perfiles, la suspensión mezclada muchas veces con otras escrituras reales, el borde exacto de los 7 días y la hora en Canarias.
 
 ### Aviso de baja y cierre por baja (2.1 B y 2.2 B, 2026-12-20) — hecho

@@ -93,7 +93,7 @@ La ocupación solo se calcula en unidades con habitaciones y plazas definidas; e
 
 ## Dashboard de Dirección / Coordinación Clínica
 
-Dirección ya ve contadores por unidad, indicadores y calidad de proceso, y todo eso es **base**. El ADR 0015 considera el «Dashboard de Dirección» (resúmenes gráficos) un posible **módulo opcional de pago**, todavía no contratable, y deja sin decidir qué se queda en la base y qué pasa al módulo. Por eso esta especificación se limita a lo que es seguro que es base.
+Dirección ya ve contadores por unidad, indicadores y calidad de proceso, y todo eso es **base**. El ADR 0015 considera el «Dashboard de Dirección» (resúmenes gráficos) un posible **módulo opcional de pago**, todavía no contratable. El reparto lo decidió Orlando el 2026-12-22 (puerta 1 del ADR 0015): lo que ya existe sigue siendo base, sin cambios, y el módulo solo añade gráficos nuevos. Esta especificación se limita a la base; el módulo se diseñará aparte.
 
 ### Lo que entra ahora (base)
 
@@ -118,15 +118,17 @@ Los bloques de indicadores y de calidad de proceso solo aparecen si la cuenta ti
 
 ### Lo que queda bloqueado (módulo)
 
-Barras apiladas por estado, línea de episodios nuevos y cerrados, medianas de tiempos, cumplimiento de plazos con tendencia, urgentes y derivaciones por mes e indicaciones por semana. No se construyen hasta que:
+Barras apiladas por estado, línea de episodios nuevos y cerrados, medianas de tiempos, cumplimiento de plazos con tendencia, urgentes y derivaciones por mes e indicaciones por semana. El reparto con la base ya está decidido (Orlando, 2026-12-22, puerta 1 del ADR 0015): Indicadores y Calidad, con su «Evolución mes a mes», siguen en base sin cambios, y estos gráficos serían el módulo. No se construyen hasta que:
 
-1. Orlando decida el reparto entre la base (Indicadores y Calidad) y el módulo (puerta 1 del ADR 0015).
-2. Exista su ficha de privacidad y el DPO fije la **cifra mínima** (por debajo de ese número de casos una celda se oculta o se agrupa, y también la celda que permitiría deducirla restando), con CJ.
-3. Se respeten las cautelas del DPO: sin enlace del gráfico a la persona, sin desglose por trabajador, pocas combinaciones de filtros, mínimos aplicados en el servidor también al exportar y sin copias derivadas.
+1. Exista su ficha de privacidad y el DPO fije la **cifra mínima** (por debajo de ese número de casos una celda se oculta o se agrupa, y también la celda que permitiría deducirla restando), con CJ.
+2. Se respeten las cautelas del DPO: sin enlace del gráfico a la persona, sin desglose por trabajador, pocas combinaciones de filtros, mínimos aplicados en el servidor también al exportar y sin copias derivadas.
+3. Los gráficos nuevos reutilicen el cálculo de la base (como en «Lo que entra ahora») y no añadan cruces de unidad × periodo que la base no tenga sin aplicarles antes la cifra mínima (lectura de `dpo-residapp`, 2026-12-22).
+
+Que lo actual siga en base no resuelve su cifra mínima: la de los indicadores de hoy (`ISupervisionDirectory`) sigue pendiente antes de datos reales, haya módulo o no.
 
 ## Dashboard de Plataforma
 
-Plataforma es quien opera ResidApp, no el personal de un centro, no ve residentes ni contenido clínico (ADR 0006) y no es un módulo (ADR 0015). Su dashboard mide el **funcionamiento del servicio**: cuentas, invitaciones y accesos, nada asistencial. Solo usa tablas que la aplicación ya lee para Plataforma o que no están bajo seguridad por filas (la regla que impide que un centro lea datos de otro, ADR 0008), de modo que **no hay que ampliar sus permisos** (en la sección «Servicio»; la fase 2 de «Operación técnica» añade una tabla con lectura por procedimiento).
+Plataforma es quien opera ResidApp, no el personal de un centro, no ve residentes ni contenido clínico (ADR 0006) y no es un módulo (ADR 0015). Su dashboard mide el **funcionamiento del servicio**: cuentas, invitaciones y accesos, nada asistencial. Solo usa tablas que la aplicación ya lee para Plataforma o que no están bajo seguridad por filas (la regla que impide que un centro lea datos de otro, ADR 0008), de modo que **no hay que ampliar sus permisos** (en la sección «Servicio»; la fase 2 de «Operación técnica», que añadía una tabla con lectura por procedimiento, se descartó el 2026-12-22).
 
 ### Primera entrega, construida el 2026-12-10
 
@@ -180,11 +182,13 @@ Accesos, cuentas bloqueadas, passkeys y las frases de privacidad. Sin SQL nuevo 
 
 La tabla de centros es la pieza principal: una fila por centro con su estado de arranque, sus cuentas y sus invitaciones pendientes. Va en **orden fijo** (por nombre o fecha de alta) y con una etiqueta de estado en texto; no se reordena según lo que requiera atención.
 
-**No se muestra**, en esta versión: residentes activos ni registros por día; nombres de cuenta ni direcciones IP; correos enviados, omitidos o fallidos; errores de la aplicación (los errores técnicos van en «Operación técnica», fase 2, más abajo). La apertura de este dashboard no se anota en la auditoría, porque solo enseña agregados sin datos personales; si el DPO lo pide, se haría con la protección contra envíos duplicados que exigen las directrices PWA (apartado 4).
+**No se muestra**, en esta versión: residentes activos ni registros por día; nombres de cuenta ni direcciones IP; correos enviados, omitidos o fallidos; errores de la aplicación (se vigilan con las alertas de Azure y el registro técnico, A4; la fase 2 de «Operación técnica», que los iba a contar, se descartó el 2026-12-22). La apertura de este dashboard no se anota en la auditoría, porque solo enseña agregados sin datos personales; si el DPO lo pide, se haría con la protección contra envíos duplicados que exigen las directrices PWA (apartado 4).
 
 ## Dashboard de Plataforma: Operación técnica
 
 Estado: **plan del 2026-11-19, con las decisiones de Orlando y la primera lectura del DPO (`docs\privacidad\operacion-tecnica-plataforma-lectura-dpo.md`, borrador sin validar por una persona experta); nada construido.** Lo ya descrito arriba pasa a llamarse **«Servicio»** (cuentas, invitaciones, accesos). Esta es la segunda sección, **«Operación técnica»**: dos pestañas bajo la misma ruta y la misma autorización de Plataforma. Plataforma es **solo en español** (el ADR 0013 solo obliga al Portal Familiar y a las pantallas de entrada).
+
+**Decidido por Orlando el 2026-12-22:** solo se construye la **fase 1** (latido de las tareas en segundo plano, `/healthz`, versión, enlace a Azure y reglas R1 a R6), antes de producción; `/healthz` ya está hecho (2026-12-14). La **fase 2** (tabla de errores con centro, reglas R7 a R9) **se descarta**: los errores se vigilan con las alertas de Azure y el registro técnico (A4), que solo anota centro en los accesos denegados y lo toma de la cookie del ámbito sin verificar: no es una atribución fiable. Con ella desaparece el único punto en que Orlando se apartaba del DPO (el cruce centro × firma × ruta). Lo escrito abajo sobre la fase 2 se conserva por si se reabre; entonces exigiría un ADR que cambie el 0008 y la validación expresa del DPO real. El aviso de una brecha al centro (art. 33.2 RGPD) no depende de este panel: lo abre un incidente confirmado, que se detecta con las alertas de Azure y el registro técnico (lectura de `dpo-residapp`, 2026-12-22).
 
 **Finalidad:** vigilar la disponibilidad y el buen funcionamiento del servicio. No mide a personas ni a centros con fines comerciales.
 
@@ -199,7 +203,7 @@ Estado: **plan del 2026-11-19, con las decisiones de Orlando y la primera lectur
 | --- | --- | --- |
 | Salud | Base de datos (ok o fallo y milisegundos de una consulta mínima); correo (activo o apagado, con o sin cadena de conexión); dictado (clave global puesta o no). Correo y dictado solo miran la configuración: **no llaman al proveedor** (gastaría cuota y enviaría tráfico a un tercero en cada refresco). No hay bloque de «almacenamiento de ficheros»: las fotos y los logos están en SQL. | Comprobación al abrir la pantalla. Además, un `/healthz` mínimo, sin detalles, para el health check de App Service |
 | Tareas en segundo plano | Las tareas (hoy **siete**: aviso de cambio, recordatorio de cita, avisos externos de citas, avisos sin resolver, purga de correos y los dos avisos de CJ): última vuelta, última vuelta correcta, duración y tipo de excepción, o el estado «apagada por configuración». **Sin «elementos tratados»**: con un solo centro piloto, un recuento de 1 equivale a un correo a una familia en un minuto concreto | Tabla nueva, **una fila por tarea** que se actualiza y sin histórico, sin centro ni datos personales ni mensajes (decisión 2) |
-| Errores (fase 2) | Hoy y últimos 7 días naturales (el contador es diario: no se pueden calcular 24 h) por firma, plantilla de ruta y centro (el centro solo en acceso denegado y fallo inesperado), con su contador | Tabla nueva de recuentos por día (decisión 3) |
+| Errores (fase 2, **descartada** el 2026-12-22) | Hoy y últimos 7 días naturales (el contador es diario: no se pueden calcular 24 h) por firma, plantilla de ruta y centro (el centro solo en acceso denegado y fallo inesperado), con su contador | Tabla nueva de recuentos por día (decisión 3) |
 | Versión | Versión desplegada y hora de arranque del proceso | Ya existe |
 | Enlace | Al panel de Azure | Un ajuste con la dirección |
 
@@ -215,19 +219,21 @@ Un catálogo de reglas en código, revisado por PR como los prompts. Cada regla 
 | R4. Última vuelta en error | Termina en excepción, con su tipo | Explicación fija por tipo de excepción | 1 |
 | R5. Dictado sin clave | Algún centro tiene activo el módulo de dictado y la clave global falta | Poner la clave o apagar el módulo en ese centro | 1 |
 | R6. Base lenta | Los milisegundos superan un umbral (se fija viendo antes el valor normal) | Mirar el panel de Azure | 1 |
-| R7. Firma de error nueva | Una firma que no estaba en los 7 días anteriores | Mirar el registro de Azure con esa firma | 2 |
-| R8. Errores concentrados en un centro | Un centro suma al menos **5 errores** (mínimo absoluto, provisional, en configuración) y más de un porcentaje de los errores de hoy. El denominador solo cuenta errores con centro (los de seguridad e inesperados) | Contactar con ese centro. El texto **no cita el art. 33 RGPD**: un pico de errores no es una brecha (CEPD 9/2022, párrafo 44) | 2 |
-| R9. Conflictos de concurrencia repetidos, **global y sin centro** | El mismo código `*_CONFLICT` varias veces en la misma ruta, en todo el servicio | Señal de diseño del producto (por ejemplo, avisar mejor a quien edita), no de cómo trabaja un centro | 2 |
+| R7. Firma de error nueva | Una firma que no estaba en los 7 días anteriores | Mirar el registro de Azure con esa firma | 2 (descartada) |
+| R8. Errores concentrados en un centro | Un centro suma al menos **5 errores** (mínimo absoluto, provisional, en configuración) y más de un porcentaje de los errores de hoy. El denominador solo cuenta errores con centro (los de seguridad e inesperados) | Contactar con ese centro. El texto **no cita el art. 33 RGPD**: un pico de errores no es una brecha (CEPD 9/2022, párrafo 44) | 2 (descartada) |
+| R9. Conflictos de concurrencia repetidos, **global y sin centro** | El mismo código `*_CONFLICT` varias veces en la misma ruta, en todo el servicio | Señal de diseño del producto (por ejemplo, avisar mejor a quien edita), no de cómo trabaja un centro | 2 (descartada) |
 
 **Sin IA, por ahora.** El botón «Análisis ejecutivo con IA» se descarta de momento: el único proveedor autorizado es Mistral (Claude exigiría contrato, EIPD y un ADR), el único caso de uso aprobado es el dictado (ADR 0011) y un resumen de cinco hallazgos aporta poco sobre los textos de las reglas. Si se reabre: con Mistral, solo en Plataforma (no lleva datos personales), solo sobre la salida de las reglas y nunca sobre la base, voluntario, auditado sin contenido y con un ADR nuevo. El DPO añade tres condiciones: que antes se cumpla la primera puerta del ADR 0011 («un caso que las reglas no resuelvan», que hoy falla); acotar el criterio de 2026-10-21 (el ADR 0011 dice que la IA «no… resume, prioriza»); y que los campos enviados vayan en una lista cerrada. No se reabre mientras no se cumpla la primera.
 
 ### Entregas
 
-- **Fase 1:** salud, latido de tareas, versión, enlace a Azure, `/healthz` y reglas R1 a R6. Necesita un script SQL nuevo (la tabla del latido; el último aplicado en `main` es el `0105` de las citas externas, así que será el `0106` o el primero libre al construirlo) y la consulta previa a `dpo-residapp`.
-- **Fase 2:** tabla de errores con centro y reglas R7 a R9. Necesita un **ADR nuevo** que cambie el ADR 0008 (una tabla con centro que lee Plataforma) y al DPO.
-- El PR 6 de las citas externas y el hito 0.5.0 ya están cerrados en `main`; falta que Orlando decida cuándo empezar.
+- **Fase 1:** salud, latido de tareas, versión, enlace a Azure, `/healthz` y reglas R1 a R6; se construye antes de producción (Orlando, 2026-12-22) y `/healthz` ya está hecho (2026-12-14). Necesita un script SQL nuevo (la tabla del latido; el primero libre al construirlo) y la consulta previa a `dpo-residapp`. No cambia el ADR 0008: la tabla solo necesita su permiso declarado en el script y en `PermisosAplicacionTests` (lectura del DPO, apartado 1, punto 7).
+- **Fase 2:** tabla de errores con centro y reglas R7 a R9. **Descartada el 2026-12-22 (Orlando).** Necesitaba un **ADR nuevo** que cambiara el ADR 0008 (una tabla con centro que lee Plataforma) y al DPO.
+- El PR 6 de las citas externas y el hito 0.5.0 ya están cerrados en `main`; falta que Orlando decida cuándo empezar la fase 1.
 
 ### Errores con centro: condiciones (decisión 3 y lectura del DPO)
+
+**Descartado con la fase 2 el 2026-12-22 (Orlando).** Se conserva por si se reabre: entonces valdrían estas condiciones, el ADR nuevo y la validación expresa del cruce por el DPO real.
 
 Condiciones que fijan la decisión de Orlando y la lectura del DPO:
 
@@ -256,7 +262,7 @@ No se construye en el repositorio: es un documento con los comandos y los umbral
 
 ### Lectura del DPO (2026-11-19) y lo que queda
 
-Las cinco preguntas están respondidas en `docs\privacidad\operacion-tecnica-plataforma-lectura-dpo.md` (borrador de una segunda lectura, no de un DPO designado):
+Las cinco preguntas están respondidas en `docs\privacidad\operacion-tecnica-plataforma-lectura-dpo.md` (borrador de una segunda lectura, no de un DPO designado). Desde el 2026-12-22, con la fase 2 descartada, valen los puntos 1 y 4 (este, sin lo que se refiere a contar errores); los puntos 2, 3 y 5 se conservan por si se reabre:
 
 1. **Latido:** admisible sin lectura nueva, con una fila por tarea y sin histórico.
 2. **Errores con centro:** admisible solo con las condiciones de arriba; la cifra mínima clásica choca con la finalidad (R7 quiere ver el error raro), así que la protección es el mínimo absoluto de 5 y que no haya cruce libre. Las decisiones de Orlando que se apartan de esto están señaladas arriba.
@@ -264,7 +270,7 @@ Las cinco preguntas están respondidas en `docs\privacidad\operacion-tecnica-pla
 4. **Frase de finalidad:** la actual **no basta**. Hay que añadir el diagnóstico de fallos, la atribución a un centro y una prohibición explícita de usar estos recuentos para medir personas, equipos o centros ni con fines comerciales (art. 28.3.a y 28.10 RGPD; art. 33.2 LOPDGDD). Tres redacciones propuestas (encargo del centro, registro de actividades y política para profesionales) están en el apartado 4 del borrador del DPO; y lo decidido coincide con ellas en que el centro solo va en fallos de seguridad e inesperados; se ajustaron el 2026-11-19 en lo único que difería («sin cruce de centro con pantalla»), porque Plataforma sí ve el cruce. Siguen siendo una propuesta que valida una persona experta.
 5. **Retención:** **30 días** (decidido por Orlando; lo valida el DPO real), nunca más que los 90 de A4, y sin relación con el plazo aún sin decidir de `eventos_acceso` (esta tabla no lleva IP).
 
-Quedan abiertos: la redacción final de la cláusula y quién la firma por la residencia; la validación del DPO real del cruce completo sin mínimo; y el mínimo de 5 de R8, que no sale de ninguna norma (con CJ, junto con la cifra mínima general).
+Quedan abiertos: la redacción final de la cláusula, ya sin la parte de los errores por centro, y quién la firma por la residencia. La validación del cruce completo sin mínimo y el mínimo de 5 de R8 decayeron con la fase 2 (2026-12-22).
 
 Quedan **fuera** de este apartado el reparto de costes y el margen por centro, el DAU/WAU por centro, los correos por centro, y leer el coste de Azure por su API: ver «Costes y consumo en Plataforma» en las decisiones abiertas.
 
@@ -274,7 +280,7 @@ Los contadores de un dashboard coinciden con las bandejas o listas filtradas a l
 
 ## Datos, histórico y rendimiento
 
-**No hay almacenamiento nuevo, salvo las dos tablas de «Operación técnica»** (latido de las tareas y recuentos de errores), sin datos personales directos. Todo lo demás se calcula al abrir la pantalla; las tendencias salen de datos que ya llevan fecha:
+**No hay almacenamiento nuevo, salvo la tabla del latido de las tareas de «Operación técnica»**, sin datos personales directos (la de recuentos de errores se descartó con la fase 2, el 2026-12-22). Todo lo demás se calcula al abrir la pantalla; las tendencias salen de datos que ya llevan fecha:
 
 - Altas y bajas, historial de ubicación (permite calcular la ocupación en cualquier día), episodios, hitos del proceso, citas y comunicados.
 - Autorizaciones de familiares: la vigente es el último cambio de cada vínculo, así que el historial de cambios da su evolución.
@@ -301,7 +307,7 @@ Los dashboards no amplían lo que cada perfil puede ver: solo lo resumen. Cada b
 
 | Perfil | Qué puede ver el dashboard | Qué no ve |
 | --- | --- | --- |
-| Plataforma | Cifras de servicio por centro: centros, cuentas, invitaciones y arranque; accesos del servicio entero; latido de las tareas; recuentos diarios de errores técnicos por firma y ruta, y por centro solo en acceso denegado y fallo inesperado (fase 2, con las condiciones de «Operación técnica») | Residentes, contenido clínico, cifras asistenciales, nombres de cuenta, IP, auditoría de otros centros |
+| Plataforma | Cifras de servicio por centro: centros, cuentas, invitaciones y arranque; accesos del servicio entero; latido de las tareas (los recuentos de errores de la fase 2 se descartaron el 2026-12-22) | Residentes, contenido clínico, cifras asistenciales, nombres de cuenta, IP, auditoría de otros centros |
 | Administración | Cifras administrativas de su centro y de las unidades de su ámbito | Contenido clínico; nombres en los cuadros de gestión |
 | Dirección / Coordinación Clínica | Estado operativo y fechas de hitos por unidad; indicadores y calidad de proceso solo con su permiso | Observaciones, valoraciones, indicaciones y fotos; la lectura clínica detallada sigue siendo la consulta auditada del basal |
 
@@ -320,8 +326,8 @@ Reglas de implementación:
 
 1. **Base común (sin SQL nuevo).** Estructura de tres capas, componentes de tarjeta, aviso y gráfico SVG con tabla accesible, y selector de periodo. Se da por terminada cuando se ve igual en claro, oscuro, móvil de 375 px e impresión.
 2. **Administración.** Avisos existentes más invitaciones y bajas por vencer; ocupación, altas y bajas, citas y autorizaciones. Se prueba con Los Almendros y Los Olmos. Se añaden sus historias de usuario a `docs\historias-usuarios\administracion.md`.
-3. **Dirección / Coordinación Clínica (solo base).** Hechos los cuatro avisos que ya tenían datos (2026-11-27). Queda el de episodios antiguos, tras decidir el umbral con CJ, y, antes de datos reales, la ausencia de cifra mínima en los indicadores de hoy. El módulo gráfico es una propuesta aparte.
-4. **Plataforma.** Con las cifras de servicio de arriba («Servicio»): hechas las dos entregas (2026-12-10). Se prueba con los dos centros de pruebas y la cuenta de Plataforma de pruebas. La sección «Operación técnica» tiene sus propias dos fases (ver su apartado) y empieza cuando Orlando lo decida (el PR 6 de las citas externas y el hito 0.5.0 ya están cerrados).
+3. **Dirección / Coordinación Clínica (solo base).** Hechos los cuatro avisos que ya tenían datos (2026-11-27). Queda el de episodios antiguos, tras decidir el umbral con CJ, y, antes de datos reales, la ausencia de cifra mínima en los indicadores de hoy. El módulo gráfico es una propuesta aparte, que solo añade gráficos (reparto decidido el 2026-12-22) y no resuelve esa cifra mínima.
+4. **Plataforma.** Con las cifras de servicio de arriba («Servicio»): hechas las dos entregas (2026-12-10). Se prueba con los dos centros de pruebas y la cuenta de Plataforma de pruebas. La sección «Operación técnica» se queda en su fase 1, antes de producción (la fase 2 se descartó el 2026-12-22; ver su apartado), y empieza cuando Orlando lo decida (el PR 6 de las citas externas y el hito 0.5.0 ya están cerrados).
 5. **Panel de turno para Medicina y Enfermería (fase posterior).** No es un cuadro de gestión sino una lista accionable del turno: eventos prioritarios abiertos, escalados recibidos (Medicina), indicaciones sin leer (Enfermería), seguimientos con la fecha pasada, protocolos urgentes activos y residentes sin basal. Casi sin gráficos y sin cifras por profesional, para que no se lea como un ranking de personas. Borrador de zonas: *Enfermería*, avisos de hitos, bandeja prioritaria (cambios prioritarios), protocolos urgentes, seguimientos pendientes y transferidos entre turnos, indicaciones pendientes o sin leer, episodios que se pueden cerrar, eventos pendientes de valoración, escalados enviados a Medicina y comunicados pendientes de publicar; *Medicina*, solo los escalados a Medicina y los eventos médicos propios (no todos los de Enfermería), protocolos urgentes, seguimientos pendientes, programados y vencidos, e indicaciones sin leer, con incidencia o en seguimiento. Ninguna acción cambia de dueño: Medicina no realiza indicaciones en nombre de Enfermería. Cada zona se contrasta con su pantalla y su permiso actuales antes de construirla. **Aplazado el 2026-12-14** (Orlando): si hace falta y qué lleva se vuelve a preguntar a CJ con las conclusiones de la entrevista-turno; las tres preguntas que tenía `avisos-y-panel-de-turno-cj` (tema 3) se pueden ver con `git show b2648ec6:docs/pendientes-cj/avisos-y-panel-de-turno-cj.html`.
 
 Cada fase actualiza el Manual, la Guía por perfil y el Flujo de trabajo con el agente que ya mantiene la documentación (`doc-usuario-residapp`), y se revisa con `qa-revisor-residapp` antes de darla por cerrada. Antes de la fase 2 se consulta a `dpo-residapp` sobre la finalidad nueva de los gráficos de Administración.
@@ -330,7 +336,7 @@ Cada fase actualiza el Manual, la Guía por perfil y el Flujo de trabajo con el 
 
 | Propuesta de la primera versión | Motivo |
 | --- | --- |
-| Gráficos, tendencias y comparativa de Dirección dentro de la base | ADR 0015: es un módulo candidato, de pago y no contratable todavía |
+| Gráficos, tendencias y comparativa de Dirección dentro de la base | ADR 0015: los gráficos nuevos son un módulo candidato, de pago y no contratable todavía; lo que ya existía, incluida la «Evolución mes a mes» de Indicadores, sigue en base (Orlando, 2026-12-22) |
 | Enlace de un gráfico al detalle de los casos | Cautela del DPO: sería una puerta trasera sin la trazabilidad de la pantalla individual |
 | «Foto diaria» de agregados con proceso nocturno | Cautela del DPO (no guardar copias derivadas); ADR 0008 (nada cruza centros fuera de Plataforma); ADR 0014 aplazado. Los datos con fecha bastan |
 | Plataforma: «centros sin arrancar» por número de residentes, edificios y plazas | ADR 0006: no ve residentes, y esas tablas están bajo seguridad por filas |
@@ -346,14 +352,14 @@ Cada fase actualiza el Manual, la Guía por perfil y el Flujo de trabajo con el 
 
 ## Decisiones abiertas
 
-- [ ] **Reparto entre la base y el módulo de Dirección.** Qué se queda en Indicadores y Calidad y qué pasa al módulo (puerta 1 del ADR 0015). Bloquea los gráficos de Dirección.
-- [ ] **Cifra mínima.** Número y tratamiento (ocultar o agrupar, y la celda complementaria), con el DPO y CJ. Obligatoria para Plataforma y para el módulo de Dirección.
+- [x] **Reparto entre la base y el módulo de Dirección.** Decidido por Orlando el 2026-12-22 (puerta 1 del ADR 0015): Indicadores y Calidad, incluida la «Evolución mes a mes», siguen en base sin cambios, y el módulo solo añade gráficos nuevos. Los gráficos de Dirección siguen bloqueados por la cifra mínima y su ficha de privacidad.
+- [ ] **Cifra mínima.** Número y tratamiento (ocultar o agrupar, y la celda complementaria), con el DPO y CJ. Obligatoria para Plataforma y para el módulo de Dirección. Antes de datos reales hay que resolverla también en los indicadores de Dirección que ya son base: aplicarla o dejar justificada por escrito la excepción (lectura de `dpo-residapp`, 2026-12-22).
 - [ ] **Plazo y borrado del registro de accesos** (incluida la IP). Sin él, Plataforma no usa datos reales (DPO). Está pendiente en `docs\privacidad\antes-de-datos-reales.md`.
 - [ ] **Familia en el recuento de cuentas de Plataforma.** Por defecto queda fuera.
 - [ ] **Umbrales de aviso.** Antigüedad de un episodio abierto para avisar a Dirección, y plazo para dar por pendiente una reevaluación de basal (CJ). Preguntado el 2026-12-10, junto con el panel de turno, en `avisos-y-panel-de-turno-cj`; desde el 2026-12-14, el de Dirección en `docs\pendientes-cj\avisos-direccion-clinica-cj.html` y el del basal en `bajas-ingresos-y-basal-cj` (1.3): CJ contestó el 2026-12-17 que Enfermería vea una pregunta al año, sin obligar; los detalles, en `docs\pendientes-cj\aclaraciones-bajas-y-basal-cj.html` (tema 1). El panel de turno se aplazó ese día hasta tener las conclusiones de la entrevista-turno.
 - [ ] **Uso por módulo en Plataforma.** El DPO admite contadores de uso por centro y por módulo, sin cuenta, si la ficha del módulo y el contrato los mencionan; decidir si se quieren cuando haya más de un módulo.
 - [ ] **Costes y consumo en Plataforma** (idea de Orlando, 2026-11-16; nada construido). Propuesta por fases: **0)** sin código, un presupuesto con alertas en Azure Cost Management y un límite de gasto en la consola de Mistral; **1)** cuando haya varios centros reales o más de un módulo de pago, contadores por centro y módulo (sin cuenta, como en «Uso por módulo») y una tarjeta de «uso estimado» (contador × tarifa configurable; no es la factura); **2)** opcional, leer el coste real de Azure por su API con una identidad de solo lectura. La factura de Azure no se puede desglosar por centro (recursos compartidos: como mucho, un prorrateo con regla explícita) y la de Mistral tampoco (clave única). Dudas: regla de prorrateo, tarifas, permiso de lectura sobre la suscripción frente al aislamiento (ADR 0014), y cifra mínima si un centro tiene una sola persona usando el dictado (sería un contador por persona de hecho). Los contadores también sirven para fijar precios de módulos (ADR 0015, decisión 9). Antes de crear esquema SQL, consultar a `dpo-residapp`.
-- [x] **Errores en Plataforma.** Decidido el 2026-11-19: Azure vigila la infraestructura y la app guarda recuentos de errores por firma, día y centro (fase 2 de «Operación técnica»; exige un ADR nuevo que cambie el 0008 y al DPO). **Correos por centro** sigue sin mostrarse (`envios_correo` está bajo seguridad por filas); la métrica de fallos de entrega se mira en Azure. Retención de la tabla de errores: **30 días**, a validar por el DPO real.
+- [x] **Errores en Plataforma.** Decidido el 2026-11-19: Azure vigila la infraestructura y la app guarda recuentos de errores por firma, día y centro (fase 2 de «Operación técnica»; exige un ADR nuevo que cambie el 0008 y al DPO). **Correos por centro** sigue sin mostrarse (`envios_correo` está bajo seguridad por filas); la métrica de fallos de entrega se mira en Azure. Retención de la tabla de errores: **30 días**, a validar por el DPO real. **Revisado el 2026-12-22 (Orlando):** la fase 2 se descarta; los errores se vigilan solo con las alertas de Azure y el registro técnico (A4), y no hay tabla de errores ni plazo que validar.
 - [ ] **Vista consolidada.** Las cuentas con varios centros ven cada centro por separado; una vista conjunta sería un módulo distinto, decisión de producto y de privacidad aparte (ADR 0008, lectura del DPO).
 
 ## Referencias

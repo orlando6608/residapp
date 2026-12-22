@@ -98,7 +98,13 @@
 <div class="card mb-3">
     <div class="card-body">
         <h2 class="h5 card-title">Valoración médica</h2>
-        @if (medico.StartedAt is null)
+        @if (medico.StartedAt is null && evento.Status == ClinicalEventStatus.Cerrado)
+        {
+            @* Cerrado sin que Medicina lo empezara a valorar (por ejemplo, al suspender, por baja o por fallecimiento): ni «todavía» ni cómo empezar, igual
+               que en Enfermería (DetalleCambio). Recorrido en Azure dev, 2026-12-22. *@
+            <p class="mb-0">No se llegó a empezar a valorar.</p>
+        }
+        else if (medico.StartedAt is null)
         {
             <p class="mb-0">Todavía no se ha empezado. Al empezar se registra quién lo hace y a qué hora; no te convierte en responsable exclusivo del evento.</p>
         }
