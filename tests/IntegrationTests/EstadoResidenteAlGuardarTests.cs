@@ -365,7 +365,7 @@ public class EstadoResidenteAlGuardarTests
         });
     }
 
-    private static Task<ApplicationResult<bool>> SuspendAsync(Seed seed) =>
+    private static Task<ApplicationResult<int>> SuspendAsync(Seed seed) =>
         EstadoResidenteTests.Build(seed.Admin.ExternalSubject).SuspendAsync(new SuspendResidentCommand(
             seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, Guid.NewGuid(), "Hospital de referencia."));
 

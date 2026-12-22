@@ -233,7 +233,16 @@ public sealed partial class AdministracionController
         var found = await FindActiveResidentAsync(activeScope, residenteId, ct);
         return found is null
             ? RedirectToAction(nameof(Residentes))
-            : View(new SuspendResidentViewModel(found, new SuspendResidentFormModel { ResidenteId = residenteId, OperacionId = Guid.NewGuid() }));
+            : View(new SuspendResidentViewModel(
+                found, new SuspendResidentFormModel { ResidenteId = residenteId, OperacionId = Guid.NewGuid() }, await PreviewSuspensionAsync(activeScope, residenteId, ct)));
+    }
+
+    /// <summary>Los episodios abiertos que la suspensión cerraría ahora (script 0142) y si hay uno en protocolo urgente, que la impide. Null si no se puede leer:
+    /// la pantalla lo dice y no deja suspender, porque el cierre no se deshace (regla de fallos de lectura; Orlando, 2026-12-22).</summary>
+    private async Task<SuspensionPreview?> PreviewSuspensionAsync(ActiveProfileScopeCookieValue activeScope, Guid residenteId, CancellationToken ct)
+    {
+        var preview = await statuses.PreviewSuspendAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), ct);
+        return preview.Ok ? preview.Value : null;
     }
 
     [HttpPost]
@@ -252,13 +261,27 @@ public sealed partial class AdministracionController
             return RedirectToAction(nameof(Residentes));
         }
 
-        if (ModelState.IsValid)
+        // Se vuelve a contar al confirmar: si desde que se abrió la pantalla hay episodios que cerrar, hace falta la casilla. La suspensión cierra los que haya
+        // al guardarse y el mensaje dice cuántos fueron. Con un protocolo urgente sin cerrar no se puede suspender: la pantalla lo dice y la casilla sobra.
+        var preview = await PreviewSuspensionAsync(activeScope, form.ResidenteId, ct);
+        if (preview is { OpenEvents: > 0, UnfinishedReferral: false } && !form.ConfirmoCierre)
+        {
+            ModelState.AddModelError("Form.ConfirmoCierre", "Marca la casilla para confirmar que se cerrarán sus episodios abiertos.");
+        }
+
+        if (preview is { UnfinishedReferral: false } && ModelState.IsValid)
         {
             var result = await statuses.SuspendAsync(new SuspendResidentCommand(
                 activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(form.ResidenteId), form.OperacionId, form.Nota), ct);
             if (result.Ok)
             {
-                TempData["Mensaje"] = "Residente suspendido: no se puede actuar sobre él hasta que lo reanudes.";
+                var closed = result.Value;
+                TempData["Mensaje"] = "Residente suspendido: no se puede actuar sobre él hasta que lo reanudes."
+                    + (closed > 0
+                        ? closed == 1
+                            ? " Se cerró 1 episodio abierto, sin una valoración de cierre y sin comunicado a la familia; no se puede reabrir."
+                            : $" Se cerraron {closed} episodios abiertos, sin una valoración de cierre y sin comunicado a la familia; no se pueden reabrir."
+                        : string.Empty);
                 return RedirectToAction(nameof(Residente), new { residenteId = form.ResidenteId });
             }
 
@@ -268,7 +291,7 @@ public sealed partial class AdministracionController
                 : result.Error.Message);
         }
 
-        return View(new SuspendResidentViewModel(found, form));
+        return View(new SuspendResidentViewModel(found, form, preview));
     }
 
     [HttpPost]
@@ -283,7 +306,12 @@ public sealed partial class AdministracionController
 
         var result = await statuses.ResumeAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), ct);
         TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
-            ? "Atención reanudada: ya se puede actuar sobre el residente."
+            ? "Atención reanudada: ya se puede actuar sobre el residente." + (result.Value switch
+            {
+                0 => string.Empty,
+                1 => " El episodio que se cerró al suspender sigue cerrado: lo avisa el Inicio de Enfermería y, si era de Medicina, también el suyo.",
+                var closed => $" Los {closed} episodios que se cerraron al suspender siguen cerrados: lo avisa el Inicio de Enfermería y, si alguno era de Medicina, también el suyo.",
+            })
             : result.Error!.Code == ApplicationFailureCode.Conflict ? "El residente no estaba suspendido." : result.Error.Message;
         return RedirectToAction(nameof(Residente), new { residenteId });
     }

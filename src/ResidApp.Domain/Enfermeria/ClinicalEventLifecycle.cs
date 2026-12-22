@@ -3,6 +3,16 @@ using ResidApp.Shared;
 
 namespace ResidApp.Domain.Enfermeria;
 
+/// <summary>Por qué cerró el sistema un evento, sin que lo cerrara una persona (dbo.eventos_asistenciales.cierre_sistema_codigo): al dar de baja al residente
+/// por fallecimiento (script 0042) o al suspender su atención por un ingreso hospitalario (script 0142). El autor guardado es la cuenta de Administración que lo
+/// hizo, así que nunca se atribuye a Enfermería ni a Medicina. Los otros dos códigos de esa columna no están aquí: el cierre excepcional lo hace Dirección
+/// Clínica y el cierre por baja, Enfermería o Medicina, y su perfil consta en la auditoría del cierre.</summary>
+public enum SystemClosureReason
+{
+    [Code("FALLECIMIENTO")] Fallecimiento,
+    [Code("SUSPENSION")] Suspension,
+}
+
 /// <summary>De dónde procede un evento asistencial (dbo.eventos_asistenciales.origen_codigo). Cada origen
 /// conserva su autoría real: un evento propio de Enfermería nunca aparenta venir de Auxiliar (ENF-16), ni uno
 /// propio de Medicina de un escalado (MED-18).</summary>

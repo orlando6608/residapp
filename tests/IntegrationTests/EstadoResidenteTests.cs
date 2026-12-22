@@ -431,9 +431,9 @@ public class EstadoResidenteTests
         Assert.True((await service.DischargeAsync(Discharge(admin, resident, reason, "Motivo de la baja."))).Ok);
     }
 
-    // Un suspendido no deja cerrar nada: hay que reanudar la atención antes de poder darle de baja.
+    // La suspensión cierra los episodios abiertos (script 0142): un suspendido ya no tiene ninguno, así que se le puede dar de baja sin reanudar su atención.
     [Fact]
-    public async Task Baja_DeUnSuspendidoConUnEpisodioAbierto_SeRechaza_YSigueSuspendido()
+    public async Task Baja_DeUnSuspendidoQueTeniaUnEpisodioAbierto_SeAcepta_PorqueLoCerroLaSuspension()
     {
         var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
         var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId);
@@ -441,12 +441,13 @@ public class EstadoResidenteTests
         Assert.True((await EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject).RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
             nurse.ProfileScopeId, nurse.CenterId, resident, "Caída.", DailyChangeClassification.Ordinario, null, Guid.NewGuid()))).Ok);
         var service = Build(admin.ExternalSubject);
-        Assert.True((await service.SuspendAsync(Suspend(admin, resident))).Ok);
+        Assert.Equal(1, (await service.SuspendAsync(Suspend(admin, resident))).Value);
 
-        var rejected = await service.DischargeAsync(Discharge(admin, resident, ResidentDischargeReason.TrasladoOtroCentro));
+        var discharged = await service.DischargeAsync(Discharge(admin, resident, ResidentDischargeReason.TrasladoOtroCentro));
 
-        Assert.Equal(ApplicationResultRunner.DischargeOpenEventsMessage, rejected.Error!.Message);
-        Assert.NotNull((await service.FindSuspensionAsync(admin.ProfileScopeId, admin.CenterId, resident)).Value);
+        Assert.True(discharged.Ok, discharged.Error?.Message);
+        Assert.Equal(0, await QueryAsync<int>(
+            "SELECT COUNT(*) FROM dbo.suspensiones_residente WHERE residente_id = @id AND finalizada_en IS NULL", new { id = resident.Value }));
     }
 
     [Fact]

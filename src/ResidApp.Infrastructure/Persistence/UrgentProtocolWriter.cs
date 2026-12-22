@@ -45,7 +45,7 @@ internal static class UrgentProtocolWriter
             """, new { input.EventId, CenterId = input.CenterId.Value, input.ExpectedRevision }, transaction, cancellationToken: ct));
         if (updated != 1)
         {
-            throw new DomainValidationException("CLINICAL_EVENT_REVISION_CONFLICT");
+            throw await ClinicalEventConflict.ExplainAsync(connection, transaction, input.EventId, ct);
         }
 
         var protocolId = Guid.NewGuid();

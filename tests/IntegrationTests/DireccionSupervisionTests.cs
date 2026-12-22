@@ -345,8 +345,10 @@ public class DireccionSupervisionTests
     }
 
     [Fact]
-    public async Task ResidenteSuspendido_SuEpisodioSigueContando_YSaleMarcadoHastaQueSeReanuda()
+    public async Task ResidenteSuspendido_LaSuspensionCierraSuEpisodio_QueDejaDeContarYNoVuelveAlReanudar()
     {
+        // La suspensión cierra el episodio (script 0142): deja de contar y sale de la lista al suspender, y al reanudar sigue cerrado. Su detalle tampoco
+        // se abre ya: Dirección solo abre episodios abiertos, y uno cerrado no se distingue de uno ajeno (AccessDenied).
         var (direccion, enfermera, residentId) = await SeedCenterAsync();
         var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, direccion.CenterId, direccion.UnitId);
         var eventId = (await BuildService(enfermera.ExternalSubject).RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
@@ -354,27 +356,28 @@ public class DireccionSupervisionTests
             .Value!.EventId;
         var statuses = EstadoResidenteTests.Build(admin.ExternalSubject);
         var dir = BuildDireccion(direccion.ExternalSubject);
-        async Task<(int Counted, bool InList, bool InDetail)> ReadAsync()
+        async Task<(int Counted, int Listed, ApplicationFailureCode? Detail)> ReadAsync()
         {
             var panel = (await dir.ReadPanelAsync(Query(direccion))).Value!;
             var list = (await dir.ListPendingAsync(new ListSupervisionPendingQuery(
                 direccion.ProfileScopeId, direccion.CenterId, CenterTime.Today, SupervisionPendingType.PrioritarioSinValorar))).Value!;
-            var detail = (await dir.FindEpisodeAsync(new FindSupervisionEpisodeQuery(direccion.ProfileScopeId, direccion.CenterId, eventId))).Value!;
-            return (panel.Sum(u => u.PriorityWithoutAssessment), Assert.Single(list.Episodes).ResidentSuspended, detail.Episode.ResidentSuspended);
+            var detail = await dir.FindEpisodeAsync(new FindSupervisionEpisodeQuery(direccion.ProfileScopeId, direccion.CenterId, eventId));
+            return (panel.Sum(u => u.PriorityWithoutAssessment), list.Episodes.Count, detail.Error?.Code);
         }
 
         var before = await ReadAsync();
         var suspended = await statuses.SuspendAsync(new SuspendResidentCommand(
             admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), "Hospital de referencia."));
         Assert.True(suspended.Ok, suspended.Error?.Message);
+        Assert.Equal(1, suspended.Value);
         var during = await ReadAsync();
         var resumed = await statuses.ResumeAsync(admin.ProfileScopeId, admin.CenterId, residentId);
         Assert.True(resumed.Ok, resumed.Error?.Message);
         var after = await ReadAsync();
 
-        Assert.Equal((1, false, false), before);
-        Assert.Equal((1, true, true), during);
-        Assert.Equal((1, false, false), after);
+        Assert.Equal((1, 1, (ApplicationFailureCode?)null), before);
+        Assert.Equal((0, 0, (ApplicationFailureCode?)ApplicationFailureCode.AccessDenied), during);
+        Assert.Equal((0, 0, (ApplicationFailureCode?)ApplicationFailureCode.AccessDenied), after);
     }
 
     // Una baja que no es por fallecimiento y dejó abiertos los episodios (hoy ya no se puede dar, CJ 2026-12-08, pero puede haberlas de antes):

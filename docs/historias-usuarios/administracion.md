@@ -19,6 +19,7 @@ Criterios de aceptación:
 - El alta deja el basal en estado pendiente; no lo completo yo, lo completa Enfermería o Medicina cuando tengan permiso.
 - Ninguna pantalla de gestión de residentes muestra basal, Barthel ni contenido clínico.
 - No puedo suspender a un residente por ingreso hospitalario mientras tenga sin cerrar un episodio con protocolo urgente o derivación a Urgencias; la pantalla me dice por qué (CJ, 2026-12-17).
+- Al suspenderlo, sus demás episodios abiertos se cierran solos, sin valoración y sin comunicado a la familia, y no se pueden reabrir. Antes de confirmar, la pantalla me dice cuántos son, sin su contenido, y, si hay alguno, tengo que marcar una casilla; si no se pueden contar, lo dice y no me deja suspender. Al reanudar siguen cerrados, y el mensaje lo dice (CJ, 2026-12-19; Orlando, 2026-12-20 y 2026-12-22; script `0142`).
 - Salvo por fallecimiento, no puedo dar de baja a un residente con episodios abiertos. Desde «Dar de baja» aviso a Enfermería y Medicina de que la baja espera; el aviso no lleva el motivo de la baja, caduca a los 30 días y lo puedo retirar. Mi inicio me dice cuándo ya no quedan episodios abiertos y qué avisos caducaron; no veo quién los cerró ni con qué motivo (CJ, 2026-12-17; Orlando, 2026-12-20).
 
 Códigos de origen: `ADM-02`, `RES-01`, `RES-02`.

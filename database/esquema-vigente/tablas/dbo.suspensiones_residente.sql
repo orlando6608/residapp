@@ -9,6 +9,7 @@ CREATE TABLE dbo.suspensiones_residente (
     iniciada_en DATETIME2(3) NOT NULL,
     finalizada_en DATETIME2(3) NULL,
     finalizada_por_cuenta_id UNIQUEIDENTIFIER NULL,
+    transaccion_id BIGINT NULL CONSTRAINT DF_spr_transaccion DEFAULT (current_transaction_id()),
     CONSTRAINT PK_spr PRIMARY KEY CLUSTERED (id),
     CONSTRAINT FK_spr_by FOREIGN KEY (iniciada_por_cuenta_id) REFERENCES dbo.cuentas (id),
     CONSTRAINT FK_spr_ended_by FOREIGN KEY (finalizada_por_cuenta_id) REFERENCES dbo.cuentas (id),
@@ -25,6 +26,8 @@ ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_centro_del_a
 ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_centro_del_ambito]([centro_id])) ON dbo.suspensiones_residente AFTER UPDATE;
 ALTER SECURITY POLICY seg.pol_centro ADD FILTER PREDICATE ([seg].[fn_centro_del_ambito]([centro_id])) ON dbo.suspensiones_residente;
 GO
+
+-- Mismas reglas que en 0041, más la transacción, que no cambia.
 CREATE TRIGGER dbo.TR_spr_guard ON dbo.suspensiones_residente AFTER UPDATE AS
 BEGIN
     SET NOCOUNT ON;
@@ -32,7 +35,8 @@ BEGIN
         SELECT 1 FROM deleted d JOIN inserted i ON i.id = d.id
         WHERE d.finalizada_en IS NOT NULL OR i.finalizada_en IS NULL
            OR i.residente_id <> d.residente_id OR i.centro_id <> d.centro_id OR i.unidad_id <> d.unidad_id
-           OR ISNULL(i.nota, '') <> ISNULL(d.nota, '') OR i.iniciada_por_cuenta_id <> d.iniciada_por_cuenta_id OR i.iniciada_en <> d.iniciada_en)
+           OR ISNULL(i.nota, '') <> ISNULL(d.nota, '') OR i.iniciada_por_cuenta_id <> d.iniciada_por_cuenta_id OR i.iniciada_en <> d.iniciada_en
+           OR ISNULL(i.transaccion_id, -1) <> ISNULL(d.transaccion_id, -1))
         THROW 50452, 'RESIDENT_SUSPENSION_END_ONLY', 1;
 END;
 GO

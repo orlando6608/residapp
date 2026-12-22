@@ -16,6 +16,7 @@ public static class ClinicalTraceabilityDisplay
         ["CLINICAL_EVENT_CLOSE_DISCHARGE"] = "Evento cerrado por baja, sin valoración",
         ["DISCHARGE_NOTICE"] = "Aviso de Administración: la baja espera a que se cierren los episodios",
         ["DISCHARGE_NOTICE_WITHDRAW"] = "Aviso de baja retirado por Administración",
+        ["CLINICAL_EVENT_CLOSE_SUSPENSION"] = "Evento cerrado por el sistema al suspender la atención por un ingreso hospitalario",
         ["TRANSFER_HISTORY_READ"] = "Lectura del historial anterior de un residente trasladado",
         ["DAILY_CLOSURE_CHANGE_REPORTED"] = "Cambio registrado por Auxiliar",
         ["DAILY_CLOSURE_NO_CHANGE"] = "Cierre del día sin cambios (Auxiliar)",

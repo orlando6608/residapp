@@ -37,7 +37,7 @@
     "Cambiar los rangos de referencia de las constantes: los fija Dirección Clínica. Tú los ves en la valoración, como aviso."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-12-21",
+  "revisado": "2026-12-22",
   "fichas": [
     {
       "codigo": "ENF-01",
@@ -52,6 +52,7 @@
         { "texto": "Si el episodio de una derivación a Urgencias lleva más de 24 horas sin cerrar desde que se firmó el informe, arriba, antes del aviso de hitos, ves **Una derivación lleva más de 24 horas sin cerrar** (o «N derivaciones llevan más de 24 horas sin cerrar»). Salen los protocolos urgentes de Enfermería, los mismos de tu tarjeta «Protocolos urgentes»; cada línea trae el residente, la unidad y «Derivación firmada el…», la más antigua primero. Pulsa el nombre del residente para abrir su protocolo y ciérralo cuando corresponda: mientras siga abierto, Administración no puede registrar el ingreso en el hospital. Nada se cierra solo." },
         { "texto": "Si algún hito de tu perfil está a punto de vencer o ya ha pasado de plazo, arriba, antes de las tarjetas, ves un aviso **Hitos fuera de plazo o a punto de vencer** (o «Hitos a punto de vencer»): cada línea trae el residente, el hito y la unidad, con «Vence a las…» o «Plazo pasado desde las…». Pulsa el residente y el hito, que son un solo enlace, para abrir la pantalla donde se hace esa tarea." },
         { "texto": "Si Administración ha avisado de que va a dar de baja a un residente al que te quedan episodios abiertos, arriba sale también el aviso «Bajas que esperan a que cierres episodios» (ver ENF-31)." },
+        { "texto": "Si al suspender a un residente por un ingreso hospitalario se cerraron episodios de tus unidades, arriba sale también **Episodios cerrados al suspender por un ingreso hospitalario**, 7 días desde la suspensión y otros 7 desde que se reanuda: cuántos se cerraron y cuántos no se habían llegado a valorar, sin su contenido. El nombre abre su historial, donde se ven cerrados con lo que tenían anotado; cuando dice «ha vuelto», revisa si hace falta registrar un evento nuevo." },
         { "texto": "Lee las tarjetas, de lo más urgente a lo menos: **Bandeja prioritaria**, **Protocolos urgentes**, **Seguimientos**, **Indicaciones** (con las «sin leer»), **Para cerrar**, **Cambios ordinarios**, **Escalados a Medicina**, **Comunicaciones** (por publicar), **Residentes** y **Citas externas**.", "campos": ["Bandeja prioritaria", "Protocolos urgentes", "Seguimientos", "Indicaciones", "Para cerrar", "Cambios ordinarios", "Escalados a Medicina", "Comunicaciones", "Residentes", "Citas externas"] },
         { "texto": "Pulsa una tarjeta para abrir su bandeja." }
       ],
@@ -63,10 +64,11 @@
         { "p": "No veo un evento que debería ver.", "r": "Solo ves lo de las unidades de tu ámbito. Si crees que falta una unidad, pídeselo a Administración." },
         { "p": "«Ahora mismo no se puede mostrar la cifra.»", "r": "No se ha podido leer lo de esa tarjeta: no significa que esté a cero. Mientras tanto la tarjeta no se resalta en color aunque haya algo pendiente. Vuelve a abrir el Inicio." },
         { "p": "«Ahora mismo no se pueden mostrar los avisos de hitos fuera de plazo o a punto de vencer.»", "r": "No se han podido leer los avisos, así que puede haber hitos que no estás viendo. Vuelve a abrir el Inicio." },
-        { "p": "«No se ha podido comprobar si hay derivaciones de más de 24 horas sin cerrar. Vuelve a intentarlo.»", "r": "No se han podido leer los protocolos urgentes, así que puede haber derivaciones sin cerrar que no estás viendo. Vuelve a abrir el Inicio." }
+        { "p": "«No se ha podido comprobar si hay derivaciones de más de 24 horas sin cerrar. Vuelve a intentarlo.»", "r": "No se han podido leer los protocolos urgentes, así que puede haber derivaciones sin cerrar que no estás viendo. Vuelve a abrir el Inicio." },
+        { "p": "«No se ha podido comprobar si al suspender a algún residente se cerraron episodios tuyos. Vuelve a intentarlo.»", "r": "No se ha podido leer el aviso: no significa que no se haya cerrado ninguno. Vuelve a abrir el Inicio." }
       ],
       "rutas": ["Enfermeria/Index"],
-      "mensajes": ["Hitos fuera de plazo o a punto de vencer", "Hitos a punto de vencer", "Ahora mismo no se puede mostrar la cifra.", "Ahora mismo no se pueden mostrar los avisos de hitos fuera de plazo o a punto de vencer.", "Una derivación lleva más de 24 horas sin cerrar", "derivaciones llevan más de 24 horas sin cerrar", "No se ha podido comprobar si hay derivaciones de más de 24 horas sin cerrar. Vuelve a intentarlo."],
+      "mensajes": ["Episodios cerrados al suspender por un ingreso hospitalario", "No se ha podido comprobar si al suspender a algún residente se cerraron episodios tuyos. Vuelve a intentarlo.", "Hitos fuera de plazo o a punto de vencer", "Hitos a punto de vencer", "Ahora mismo no se puede mostrar la cifra.", "Ahora mismo no se pueden mostrar los avisos de hitos fuera de plazo o a punto de vencer.", "Una derivación lleva más de 24 horas sin cerrar", "derivaciones llevan más de 24 horas sin cerrar", "No se ha podido comprobar si hay derivaciones de más de 24 horas sin cerrar. Vuelve a intentarlo."],
       "manual": { "id": "bandejas-enfermeria", "titulo": "Bandejas, valoración y cierre de eventos" },
       "flujo": { "id": "episodio", "titulo": "Cuando algo cambia: el episodio" }
     },
@@ -181,7 +183,7 @@
       "dudas": [
         { "p": "«⚠ Constantes fuera del rango de referencia del centro»", "r": "Es un aviso informativo: no impide guardar ni cambia la clasificación o la prioridad del evento. La decisión es tuya." },
         { "p": "«Este evento ha cambiado desde que lo abriste…»", "r": "Otro profesional (u otra pestaña tuya) lo cambió. Recarga para ver la versión actual; lo que escribiste sigue en el formulario." },
-        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "No se ha guardado, y recargar no lo arregla. Si habías escrito algo, sigue en el formulario para que puedas copiarlo. Podrás seguir cuando Administración reanude su atención; hasta entonces, el detalle del evento lleva la marca «Residente suspendido»." },
+        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "No se ha guardado, y recargar no lo arregla. Si habías escrito algo, sigue en el formulario para que puedas copiarlo. La suspensión ha cerrado este episodio y seguirá cerrado al reanudar: si al volver hace falta, se registra un evento nuevo (lo avisa tu Inicio). Si la suspensión es anterior a que se cerraran así los episodios, el episodio sigue abierto, con la marca «Residente suspendido» en su detalle, y podrás seguir cuando Administración reanude su atención." },
         { "p": "«Revisa los datos: la valoración necesita al menos un dato, la PA con ambas cifras…»", "r": "Rellena al menos un campo; la presión arterial lleva las dos cifras; el flujo de O₂ solo con oxigenoterapia; y otra constante, con nombre y valor." }
       ],
       "rutas": ["Enfermeria/DetalleCambio", "Enfermeria/EmpezarValoracion", "Enfermeria/Valoracion"],
@@ -368,7 +370,7 @@
       "permisos": [],
       "antes": [
         "Que Medicina te haya dado una indicación (la ves en la tarjeta **Indicaciones**).",
-        "Saber que ninguna indicación caduca: sigue en la lista hasta que registres su resultado, aunque Medicina cierre el evento. Si el residente se da de baja por fallecimiento, o el evento se cierra por baja o tras derivar a Urgencias, sale de la lista y queda solo dentro del episodio; si está suspendido por un ingreso hospitalario, lleva la marca «Residente suspendido»."
+        "Saber que ninguna indicación caduca: sigue en la lista hasta que registres su resultado, aunque Medicina cierre el evento. Si el residente se da de baja por fallecimiento, o el evento se cierra por baja, tras derivar a Urgencias o al suspender al residente por un ingreso hospitalario, sale de la lista y queda solo dentro del episodio; con una suspensión anterior a esa regla, que dejó el evento abierto, lleva la marca «Residente suspendido»."
       ],
       "pasos": [
         { "texto": "En el Inicio, abre la tarjeta **Indicaciones**.", "botones": ["Indicaciones"] },
@@ -386,7 +388,7 @@
         { "p": "«Esta indicación ha cambiado desde que abriste la bandeja…»", "r": "Otro profesional (u otra pestaña tuya) la actualizó. Mira su estado actual en la lista." },
         { "p": "«No se ha guardado: mientras lo registrabas, el residente se ha dado de baja o ha cambiado de unidad…»", "r": "El residente cambió de unidad justo al pulsar y no se ha guardado nada. Comprueba su situación y vuelve a registrarlo solo si sigue en una de tus unidades." },
         { "p": "«No se ha guardado: esta indicación ya no está en tu lista. Puede que el residente haya cambiado de unidad.»", "r": "Tenías la lista abierta de antes y no se ha guardado nada. Si lo han trasladado a una unidad que no es de las tuyas, la indicación la ve ahora la Enfermería de esa unidad." },
-        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "No se ha guardado nada. La indicación sigue en la lista: regístrala cuando Administración reanude su atención." },
+        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "No se ha guardado nada. Si la suspensión cerró su episodio, la indicación sale de la lista y queda dentro del episodio. Con una suspensión anterior a esa regla, sigue en la lista: regístrala cuando Administración reanude su atención." },
         { "p": "«No hay indicaciones pendientes.»", "r": "No tienes ninguna por leer ni por registrar." },
         { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya indicaciones ni episodios para cerrar. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." }
       ],

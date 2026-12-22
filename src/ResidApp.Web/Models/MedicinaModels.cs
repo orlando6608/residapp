@@ -9,11 +9,11 @@ namespace ResidApp.Web.Models;
 /// o tienen incidencia) y de seguimientos médicos abiertos (con cuántos están vencidos). Protocolos: protocolos urgentes activos.
 /// Comunicaciones: las familiares de sus eventos que todavía no se han publicado (CJ, 2026-10-10). Un contador o Avisos a null es que no se
 /// ha podido leer: no se enseña como cero. DerivacionesSinCerrar: los protocolos con la derivación firmada hace más de 24 horas (null si no se
-/// han podido leer).</summary>
+/// han podido leer). CierresAlSuspender: los residentes a los que la suspensión por un ingreso cerró episodios (script 0142; null si no se han podido leer).</summary>
 public sealed record MedicinaInicioViewModel(
     int? Escalados, int? Indicaciones, int IndicacionesSinLeer, int IndicacionesConIncidencia, int? Seguimientos, int SeguimientosVencidos,
     int? Protocolos, IReadOnlyList<MilestoneEntry>? Avisos = null, int? Comunicaciones = 0, IReadOnlyList<DischargeNoticeItem>? Bajas = null,
-    IReadOnlyList<UrgentProtocolSummary>? DerivacionesSinCerrar = null);
+    IReadOnlyList<UrgentProtocolSummary>? DerivacionesSinCerrar = null, IReadOnlyList<SuspensionClosureNotice>? CierresAlSuspender = null);
 
 /// <summary>MED-03: detalle del escalado con su información reunida (solo lectura), el basal vigente del
 /// residente (null si no tiene) y la parte médica (valoración e indicaciones). CorrectionWindow decide si se
@@ -187,6 +187,7 @@ public static class MedicalIndicationDisplay
     public static string? OutOfListsReason(PendingChangeDetail detail) =>
         detail.ResidentDeceased ? "El residente ha fallecido"
         : detail.Closure is { ClosedForDischarge: true } ? "El evento se cerró por baja"
+        : detail.Closure is { ClosedBySystem: SystemClosureReason.Suspension } ? "El evento se cerró al suspender la atención del residente por un ingreso hospitalario"
         : detail.ClosedAfterReferral ? "El evento se cerró tras derivar a Urgencias"
         : null;
 }
