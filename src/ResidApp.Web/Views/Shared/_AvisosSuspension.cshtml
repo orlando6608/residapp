@@ -1,0 +1,40 @@
+@using ResidApp.Web.Models
+@model AvisosSuspensionModel
+@* Cierre al suspender (CJ, 2026-12-19, 2.1; Orlando, 2026-12-20 y 2026-12-22; script 0142): la suspensión por un ingreso hospitalario cierra sola los
+   episodios abiertos y salen de las bandejas. Se avisa a quien los llevaba, una semana al suspender y otra al reanudar, sin su contenido ni quién
+   suspendió (dpo-residapp, 2026-12-22). El enlace va al historial del residente, donde se ven cerrados con su contenido. *@
+@if (Model.Items is null)
+{
+    <p class="alert alert-warning mt-3" data-avisos-suspension-sin-leer>No se ha podido comprobar si al suspender a algún residente se cerraron episodios tuyos. Vuelve a intentarlo.</p>
+}
+else if (Model.Items is { Count: > 0 } items)
+{
+    <section class="alert alert-warning mt-3" aria-labelledby="avisos-suspension-titulo">
+        <h2 class="h6" id="avisos-suspension-titulo">Episodios cerrados al suspender por un ingreso hospitalario</h2>
+        <p class="mb-2">
+            Al suspender la atención de un residente por un ingreso hospitalario, sus episodios abiertos se cierran solos, sin una valoración de cierre, y
+            salen de tus bandejas. Lo anotado se queda en cada episodio, en su historial.
+        </p>
+        <ul class="list-unstyled mb-0">
+            @foreach (var item in items)
+            {
+                <li class="py-1">
+                    <a href="@Url.Action("Historial", Model.Controller, new { residenteId = item.ResidentId.Value })">@item.ResidentDisplayName</a> · @item.UnitName ·
+                    @if (item.ResumedAt is { } resumedAt)
+                    {
+                        <strong>ha vuelto: su atención se reanudó el @CenterTime.Local(resumedAt).ToString("g").</strong>
+                    }
+                    else
+                    {
+                        <strong>suspendido por un ingreso hospitalario el @CenterTime.Local(item.SuspendedAt).ToString("g").</strong>
+                    }
+                    @SuspensionClosureDisplay.Closed(item)
+                    @if (item.ResumedAt is not null)
+                    {
+                        <text>Revisa si hace falta registrar un evento nuevo.</text>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}

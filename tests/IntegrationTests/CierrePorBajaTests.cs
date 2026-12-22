@@ -243,13 +243,15 @@ public class CierrePorBajaTests
         Assert.Equal(1, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.avisos_baja WHERE residente_id = @id", new { id = s.Resident.Value }));
         Assert.Equal(1, await CountAuditAsync(s.Resident.Value, "DISCHARGE_NOTICE"));
 
-        // Suspendido: ni se da el aviso ni se cierra (TR_ea_suspension_guard).
+        // Suspendido: la suspensión cierra el episodio (script 0142), que sale de la lista; cerrarlo con la pantalla de antes dice que está suspendido, y no
+        // se vuelve a avisar.
         var other = await SeedAsync();
         Assert.True((await NotifyAsync(other)).Ok);
         var otherStatuses = EstadoResidenteTests.Build(other.Admin.ExternalSubject);
-        Assert.True((await otherStatuses.SuspendAsync(new SuspendResidentCommand(
-            other.Admin.ProfileScopeId, other.Admin.CenterId, other.Resident, Guid.NewGuid(), "Hospital de referencia."))).Ok);
-        Assert.True(Assert.Single(await ListAsync(other.Nurse)).ResidentSuspended);
+        Assert.Equal(1, (await otherStatuses.SuspendAsync(new SuspendResidentCommand(
+            other.Admin.ProfileScopeId, other.Admin.CenterId, other.Resident, Guid.NewGuid(), "Hospital de referencia."))).Value);
+        Assert.Empty(await ListAsync(other.Nurse));
+        Assert.Equal("CERRADO", await StateAsync(other.EventId));
         var closed = await CloseAsync(other.Nurse, other.EventId, 1);
         Assert.Equal(ApplicationResultRunner.ResidentSuspendedMessage, closed.Error!.Message);
         var notice = (await otherStatuses.PreviewDischargeAsync(other.Admin.ProfileScopeId, other.Admin.CenterId, other.Resident)).Value!.Notice!;

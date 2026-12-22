@@ -155,7 +155,7 @@ public sealed class SqlDischargeClosureRepository(SqlConnectionFactory connectio
                 ?? throw new DomainValidationException(DischargeNotice.ClosureNotApplicableCode);
             if (episode.Revision != input.ExpectedRevision)
             {
-                throw new DomainValidationException("CLINICAL_EVENT_REVISION_CONFLICT");
+                throw await ClinicalEventConflict.ExplainAsync(connection, transaction, input.EventId, ct);
             }
             if (!DischargeNotice.ClosableStates(input.Profile).Any(state => state.ToCode() == episode.StatusCode))
             {

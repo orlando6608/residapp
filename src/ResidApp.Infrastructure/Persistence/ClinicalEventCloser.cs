@@ -85,7 +85,7 @@ internal static class ClinicalEventCloser
             }, transaction, cancellationToken: ct));
             if (updated != 1)
             {
-                throw new DomainValidationException("CLINICAL_EVENT_REVISION_CONFLICT");
+                throw await ClinicalEventConflict.ExplainAsync(connection, transaction, input.EventId, ct);
             }
 
             if (originState != "PROTOCOLO_URGENTE_MEDICO" && await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""

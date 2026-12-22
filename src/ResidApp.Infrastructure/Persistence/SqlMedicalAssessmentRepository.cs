@@ -32,7 +32,7 @@ public sealed class SqlMedicalAssessmentRepository(SqlConnectionFactory connecti
         }, transaction, cancellationToken: ct));
         if (updated != 1)
         {
-            throw new DomainValidationException("CLINICAL_EVENT_REVISION_CONFLICT");
+            throw await ClinicalEventConflict.ExplainAsync(connection, transaction, input.EventId, ct);
         }
 
         var revision = await ClinicalEventAudit.RecordAsync(connection, transaction, input.AccountId, "MEDICINA", input.CenterId,
@@ -53,7 +53,7 @@ public sealed class SqlMedicalAssessmentRepository(SqlConnectionFactory connecti
             """, new { input.EventId, CenterId = input.CenterId.Value, input.ExpectedRevision }, transaction, cancellationToken: ct));
         if (updated != 1)
         {
-            throw new DomainValidationException("CLINICAL_EVENT_REVISION_CONFLICT");
+            throw await ClinicalEventConflict.ExplainAsync(connection, transaction, input.EventId, ct);
         }
 
         var content = input.Content;
@@ -131,7 +131,7 @@ public sealed class SqlMedicalAssessmentRepository(SqlConnectionFactory connecti
             """, new { input.EventId, CenterId = input.CenterId.Value, input.ExpectedRevision }, transaction, cancellationToken: ct));
         if (updated != 1)
         {
-            throw new DomainValidationException("CLINICAL_EVENT_REVISION_CONFLICT");
+            throw await ClinicalEventConflict.ExplainAsync(connection, transaction, input.EventId, ct);
         }
 
         var indication = input.Indication;
@@ -175,7 +175,7 @@ public sealed class SqlMedicalAssessmentRepository(SqlConnectionFactory connecti
             """, new { input.EventId, CenterId = input.CenterId.Value, input.ExpectedRevision }, transaction, cancellationToken: ct));
         if (updated != 1)
         {
-            throw new DomainValidationException("CLINICAL_EVENT_REVISION_CONFLICT");
+            throw await ClinicalEventConflict.ExplainAsync(connection, transaction, input.EventId, ct);
         }
 
         var alreadyStarted = await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
@@ -226,7 +226,7 @@ public sealed class SqlMedicalAssessmentRepository(SqlConnectionFactory connecti
             """, new { input.EventId, CenterId = input.CenterId.Value, input.ExpectedRevision }, transaction, cancellationToken: ct));
         if (updated != 1)
         {
-            throw new DomainValidationException("CLINICAL_EVENT_REVISION_CONFLICT");
+            throw await ClinicalEventConflict.ExplainAsync(connection, transaction, input.EventId, ct);
         }
 
         var inserted = await connection.ExecuteAsync(new CommandDefinition($"""

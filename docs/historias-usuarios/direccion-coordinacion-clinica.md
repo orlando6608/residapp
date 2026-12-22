@@ -20,7 +20,7 @@ Criterios de aceptación:
 - No aparece en este panel ningún control de escritura asistencial.
 - Arriba, «Requiere atención» cuenta los episodios abiertos de mi ámbito con protocolo urgente activo, prioritarios sin valorar, con el seguimiento pendiente (pasada su fecha u hora prevista) o con alguna indicación no realizada, en ese orden; cada cifra coincide con la lista a la que enlaza. Si no hay ninguno, dice «No hay nada pendiente».
 - Si las cifras no se pueden leer, el panel lo dice; nunca enseña un cero ni «No hay nada pendiente».
-- Los episodios de un residente suspendido por un ingreso hospitalario siguen contando y salen marcados en la lista y en el detalle; mientras dura la suspensión no se ofrece el cierre excepcional.
+- La suspensión por un ingreso hospitalario cierra los episodios abiertos del residente (Orlando, 2026-12-20 y 2026-12-22; script `0142`): dejan de contar y salen de la lista, y la trazabilidad dice que los cerró el sistema al suspender, con la cuenta de Administración que suspendió. Los que dejó abiertos una suspensión anterior a ese script siguen contando y salen marcados en la lista y en el detalle; mientras dura la suspensión no se ofrece el cierre excepcional.
 - Los episodios que siguen abiertos de un residente dado de baja por un motivo distinto del fallecimiento siguen contando y salen marcados «Residente de baja» en la lista y en el detalle; la marca no cierra nada.
 
 Códigos de origen: `DIR-02`, `DIR-03`.

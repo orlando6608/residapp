@@ -5,6 +5,16 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **La baja por fallecimiento no deja una fila de auditoría por cada episodio que cierra (2026-12-22):** los cierra con un solo `UPDATE` (`SqlResidentStatusRepository.DischargeAsync`, script `0042`) y solo queda la
+  fila de la baja, que no entra en la trazabilidad de Dirección Clínica. El cierre «por baja» y el cierre al suspender sí la dejan (`CLINICAL_EVENT_CLOSE_DISCHARGE`, `CLINICAL_EVENT_CLOSE_SUSPENSION`). Propuesta,
+  sin decidir: la misma fila por episodio, consultando antes a `dpo-residapp`.
+- **La baja por fallecimiento podría interbloquearse con quien escribe a la vez en un episodio del residente (2026-12-22; sin reproducir):** cierra los episodios buscándolos por el residente (`IX_ea_residente`)
+  sin bloquearlos antes por su clave, el mismo orden que hacía fallar a veces la suspensión hasta el cierre al suspender (`0142`). Propuesta: bloquearlos antes por su clave, como hace ya la suspensión
+  (`SqlResidentStatusRepository.SuspendAsync`), con una prueba que fuerce el cruce.
+- **Tras reanudar, una lista de indicaciones abierta antes deja anotar una indicación de un episodio que cerró la suspensión (2026-12-22):** como tras un fallecimiento (CJ, 4.1: se guarda), anotar una indicación
+  no mira el estado del episodio (`SqlMedicalIndicationRepository`); mientras dura la suspensión lo para `TR_im_suspension_guard`. Propuesta: preguntar a CJ si en este caso vale lo mismo.
+- **Dos pulsaciones a la vez de «Suspender» (2026-12-22; anterior al cierre al suspender):** el reenvío de la misma operación se comprueba antes de bloquear la ficha (`SqlResidentStatusRepository.SuspendAsync`),
+  así que la segunda, si llega a la vez, dice «El residente ya estaba suspendido o ha cambiado de estado.» aunque la suspensión se guardó bien y una sola vez. Propuesta: comprobar el reenvío después del bloqueo.
 - **El Manual se sale por la derecha en el móvil (2026-12-21):** a 375 px, 132 px. Lo causan dos etiquetas largas que no parten línea, «Perfil: Administración (o Enfermería con permiso…)» y
   «Perfil: Administración, Enfermería y Medicina (y una vista reducida del Auxiliar)» (`Views/Home/Manual.cshtml`, secciones `residentes-administracion` y `citas-externas`). Propuesta: dejar que
   partan línea (`text-wrap`).

@@ -30,7 +30,7 @@ CREATE TABLE dbo.eventos_asistenciales (
     CONSTRAINT FK_ea_resident FOREIGN KEY (centro_id, residente_id) REFERENCES dbo.residentes (centro_id, id),
     CONSTRAINT FK_ea_unit FOREIGN KEY (centro_id, unidad_id) REFERENCES dbo.unidades (centro_id, id),
     CONSTRAINT CK_ea_cierre CHECK ([estado_codigo]='CERRADO' AND [cerrado_por_cuenta_id] IS NOT NULL AND [cerrado_en] IS NOT NULL AND [comunicacion_familiar_codigo] IS NOT NULL OR [estado_codigo]<>'CERRADO' AND [cerrado_por_cuenta_id] IS NULL AND [cerrado_en] IS NULL AND [comunicacion_familiar_codigo] IS NULL),
-    CONSTRAINT CK_ea_cierre_sistema CHECK ([cierre_sistema_codigo] IS NULL OR ([cierre_sistema_codigo]='POR_BAJA' OR [cierre_sistema_codigo]='DIRECCION_EXCEPCIONAL' OR [cierre_sistema_codigo]='FALLECIMIENTO') AND [estado_codigo]='CERRADO'),
+    CONSTRAINT CK_ea_cierre_sistema CHECK ([cierre_sistema_codigo] IS NULL OR ([cierre_sistema_codigo]='SUSPENSION' OR [cierre_sistema_codigo]='POR_BAJA' OR [cierre_sistema_codigo]='DIRECCION_EXCEPCIONAL' OR [cierre_sistema_codigo]='FALLECIMIENTO') AND [estado_codigo]='CERRADO'),
     CONSTRAINT CK_ea_clasificacion CHECK ([clasificacion_codigo]='PRIORITARIO' OR [clasificacion_codigo]='ORDINARIO'),
     CONSTRAINT CK_ea_comunicacion CHECK ([comunicacion_familiar_codigo] IS NULL OR ([comunicacion_familiar_codigo]='PREPARAR' OR [comunicacion_familiar_codigo]='NO_COMUNICAR')),
     CONSTRAINT CK_ea_estado CHECK ([estado_codigo]='CERRADO' OR [estado_codigo]='PROTOCOLO_URGENTE_MEDICO' OR [estado_codigo]='PROTOCOLO_URGENTE' OR [estado_codigo]='EN_SEGUIMIENTO_MEDICO' OR [estado_codigo]='CON_INDICACION_PENDIENTE' OR [estado_codigo]='EN_VALORACION_MEDICA' OR [estado_codigo]='ESCALADO_MEDICINA' OR [estado_codigo]='EN_SEGUIMIENTO' OR [estado_codigo]='EN_VALORACION' OR [estado_codigo]='PENDIENTE'),
@@ -51,20 +51,25 @@ GO
 CREATE TRIGGER dbo.TR_ea_no_delete ON dbo.eventos_asistenciales INSTEAD OF DELETE AS
     THROW 50311, 'CLINICAL_EVENT_DELETE_FORBIDDEN', 1;
 GO
-/* Toda acción sobre un evento (valoración, constantes, indicación, seguimiento, cierre, protocolo) avanza su revisión: se frena aquí.
-   Mover la unidad del evento por un traslado no cambia nada clínico y se deja pasar. */
+
+/* Mismas reglas que en 0056: toda acción sobre un evento avanza su revisión y se frena aquí mientras haya una suspensión abierta; mover la unidad del evento por
+   un traslado no cambia nada clínico y se deja pasar. Desde aquí también el cierre que hace la propia suspensión, en su transacción (las demás condiciones de ese
+   cierre las comprueba TR_ea_transition_guard). Con ISNULL en las dos comparaciones: una escritura que no cierra no lleva código de cierre y las suspensiones de
+   antes de 0142 no tienen transacción, y comparar con NULL dejaría pasar la escritura en vez de pararla. */
 CREATE TRIGGER dbo.TR_ea_suspension_guard ON dbo.eventos_asistenciales AFTER UPDATE AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (SELECT 1 FROM inserted i JOIN deleted d ON d.id = i.id
                 JOIN dbo.suspensiones_residente s WITH (FORCESEEK)
                   ON s.residente_id = i.residente_id AND s.centro_id = i.centro_id AND s.finalizada_en IS NULL
-                WHERE i.unidad_id = d.unidad_id)
+                WHERE i.unidad_id = d.unidad_id
+                  AND NOT (ISNULL(i.cierre_sistema_codigo, '') = 'SUSPENSION' AND d.cierre_sistema_codigo IS NULL
+                           AND ISNULL(s.transaccion_id, -1) = CURRENT_TRANSACTION_ID()))
         THROW 50454, 'RESIDENT_SUSPENDED', 1;
 END;
 GO
 
--- Mismas reglas que en 0079, más el cierre por baja.
+-- Mismas reglas que en 0139, más el cierre al suspender.
 CREATE TRIGGER dbo.TR_ea_transition_guard ON dbo.eventos_asistenciales AFTER UPDATE AS
 BEGIN
     SET NOCOUNT ON;
@@ -89,7 +94,14 @@ BEGIN
                                                               AND c.cerrado_por_cuenta_id = i.cerrado_por_cuenta_id
                                                               AND a.retirado_en IS NULL AND a.terminado_por_baja_id IS NULL
                                                               AND a.avisado_en > DATEADD(DAY, -30, SYSUTCDATETIME()))
-                                               AND NOT EXISTS (SELECT 1 FROM dbo.informes_derivacion rd WITH (FORCESEEK) WHERE rd.evento_id = i.id)))
+                                               AND NOT EXISTS (SELECT 1 FROM dbo.informes_derivacion rd WITH (FORCESEEK) WHERE rd.evento_id = i.id))
+                                           OR (i.cierre_sistema_codigo = 'SUSPENSION'
+                                               AND d.estado_codigo NOT IN ('PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO')
+                                               AND i.comunicacion_familiar_codigo = 'NO_COMUNICAR'
+                                               AND EXISTS (SELECT 1 FROM dbo.suspensiones_residente s WITH (FORCESEEK)
+                                                            WHERE s.residente_id = i.residente_id AND s.centro_id = i.centro_id AND s.finalizada_en IS NULL
+                                                              AND s.transaccion_id = CURRENT_TRANSACTION_ID()
+                                                              AND s.iniciada_por_cuenta_id = i.cerrado_por_cuenta_id AND s.iniciada_en = i.cerrado_en)))
                                  THEN 1 ELSE 0 END AS SystemClosure) sc
         WHERE i.residente_id <> d.residente_id OR i.centro_id <> d.centro_id
            OR (i.unidad_id <> d.unidad_id
