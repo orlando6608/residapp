@@ -2,7 +2,7 @@
 
 Un formulario para que una persona colaboradora de planta (que ha trabajado de auxiliar y de enfermería en residencias y no conoce ResidApp) cuente cómo es su turno: qué ayuda, qué estorba y qué no tiene que ver con ningún programa. Sirve para descubrir hipótesis de producto, no para validar la aplicación. El guion completo y las decisiones están fuera del repositorio (`privado-local/entrevista-turno/`), porque el repositorio es público.
 
-La lectura de privacidad es [`docs/privacidad/entrevista-turno-lectura-dpo.md`](../privacidad/entrevista-turno-lectura-dpo.md). Manda su apartado final, «Decidido por Orlando». **El texto de información es un borrador: lo valida una persona experta antes de enviar el enlace.**
+La lectura de privacidad es [`docs/privacidad/entrevista-turno-lectura-dpo.md`](../privacidad/entrevista-turno-lectura-dpo.md). Manda su apartado final, «Decidido por Orlando». **El texto de información lo validó Orlando el 2026-12-14, sin persona experta y como riesgo asumido** (punto 11 de ese apartado). Si cambia, se sube `data-aviso` en la página y Orlando lo vuelve a validar; si solo cambian las preguntas, se sube `data-version`.
 
 ## Reglas que no se saltan
 
