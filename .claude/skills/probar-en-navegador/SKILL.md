@@ -170,6 +170,15 @@ y cada ruta se abre como mucho dos veces. No ve lo que solo aparece al enviar un
 no llegan los datos de esas cuentas: para un botón concreto, mételo en una pantalla con `page.evaluate` y mídelo igual. El 2026-12-20 recorrió
 132 pantallas con Administración, Enfermería y Medicina, sin ningún fallo en claro ni en oscuro.
 
+## Recorridos de «Pregunta a ResidApp» y del dictado
+
+- `recorrido-pregunta.js` recorre la página de Documentos de CJ (ADR 0022) en seis modos: en local, con los interruptores apagados, encendidos y solo el del
+  avance, el límite de peticiones y el token caducado; en Azure dev, con los interruptores apagados. Su cabecera dice qué ajustes lleva la app en cada modo y cómo
+  entra en dev con la clave de los documentos de CJ sin verla.
+- `recorrido-dictado-dev.js` dicta en Azure dev con un micrófono falso: Chrome lee un WAV hecho con la voz de Windows como si fuera el micrófono. Su cabecera
+  explica cómo hacer el WAV. Sirve de punto de partida para el micrófono del paso 3 de «Pregunta a ResidApp». Llama de verdad a Mistral: solo con el visto
+  bueno de Orlando.
+
 ## Lo que queda en la BD
 
 Cada siembra deja un centro y una cuenta `prueba-navegador-<perfil>-<fecha>` en `ACER-ORLANDO/ResidApp`, y cada recorrido deja sus datos
