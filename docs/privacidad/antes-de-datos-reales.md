@@ -444,6 +444,18 @@ semana al suspender y otra al reanudar, sin el contenido ni quién suspendió. *
 5. El plazo de las filas de auditoría por episodio, sin decidir, como el de los apartados 23 a 25 (art. 5.1.e del RGPD).
 6. Que la persona experta valide que Dirección Clínica vea el cierre en su trazabilidad con la cuenta de Administración que suspendió.
 
+### 26.1 Lo mismo al dar de baja por fallecimiento (sin script; decisión de Orlando del 2026-12-22 y lectura de `dpo-residapp` del mismo día, borrador)
+
+La baja por fallecimiento, que ya cerraba sola los episodios abiertos (script `0042`), deja ahora una fila de auditoría sin texto por cada episodio cerrado, con la cuenta de Administración que dio la baja,
+como el cierre al suspender. Dirección Clínica la ve en su trazabilidad, que solo se abre con el residente activo (tras un fallecimiento, si se reactiva porque la baja fue un error); Administración no. No
+se han rellenado las bajas anteriores: en ellas solo consta la fila de la baja. **Con datos de prueba sí; con datos reales no hasta cerrar estos puntos:**
+
+1. El plazo de estas filas de auditoría, sin decidir, igual que el de los apartados 23 a 26 (art. 5.1.e del RGPD).
+2. Que se incluyan en la misma línea del registro de actividades y en la misma mención de la evaluación de impacto del punto 4 del apartado 26 («cierre de sistema por baja por fallecimiento y su fila de
+   auditoría»).
+3. Que la persona experta valide, junto con el punto 6 del apartado 26, que Dirección Clínica vea el cierre por fallecimiento con la cuenta de Administración que dio la baja.
+4. Que quien examine la historia de un residente fallecido antes del 2026-12-22 sepa que la falta de filas por episodio es una limitación de la auditoría de entonces, no una ausencia de cierre.
+
 ## 27. «Pregunta a ResidApp» (ADR 0022, propuesta; decisiones de Orlando y lectura de `dpo-residapp` del 2026-12-22, borrador; nada construido)
 
 - **Producción, condición de la Puerta 2 del ADR 0014 (decidida por Orlando):** una organización de Mistral distinta para producción, a nombre de la entidad que firme con los centros. Sin cuenta, organización ni clave compartida con desarrollo: la clave de desarrollo nunca llega al Key Vault de producción. Afecta al dictado, aunque esta página no vaya a producción.
