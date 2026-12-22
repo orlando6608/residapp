@@ -10,6 +10,16 @@ usuario cuando encajen:
   tareas y R1 y R4 no miran esta. Darle latido exige un script SQL nuevo, porque `CK_latidos_tareas_tarea` (script `0143`) solo admite los ocho códigos de hoy. Propuesta: un código nuevo en
   `BackgroundTask` y en ese CHECK, el latido en la tarea como en las otras ocho (`TaskHeartbeatRecorder`), su línea en `RegisteredTask.In`, las pruebas que recorren todas las tareas y los textos
   que hablan de ocho (criterios de `docs/historias-usuarios/plataforma-modulos.md` y el relevo); antes, consultar a `dpo-residapp` por el esquema (Orlando, 2026-12-22: apuntarlo, sin construir).
+- **«Pregunta a ResidApp»: lo que no se ha podido comprobar del paso 2 (2026-12-22):** nada de esto afecta mientras el guardado siga apagado, como en Azure dev.
+  - **Varias instancias de la Web App.** El cerrojo de `PreguntasGuardadasStore` (`SemaphoreSlim`) es de cada proceso, y la purga que corre antes de guardar y de
+    listar borra todo lo que no tiene nombre de pregunta guardada. Con dos instancias, una podría borrar el `.tmp` que la otra está a punto de renombrar, y ese
+    guardado fallaría. Revisarlo antes de encender el guardado si la Web App tiene más de una instancia.
+  - **El orden dentro de un mismo día.** La lista de guardadas va por día y, dentro del día, por el identificador aleatorio, no por orden de llegada: a propósito, no
+    se guarda la hora (ADR 0022).
+  - **Un valor no numérico en `PendientesCj:Pregunta:PeticionesPorMinuto`.** El limitador de `Program.cs` lo lee con `GetValue<int>` en cada petición: probablemente
+    daría un error 500 en toda la API de la página (sin probar). Propuesta: comprobarlo al arrancar o usar 30 si no es un número.
+  - **Entrar o salir de ResidApp con la página abierta.** El token anti-CSRF va ligado a la identidad, y la página pide entonces volver a cargarla, pero solo se ha
+    probado borrando la cookie del token. Comprobarlo en Azure dev con una cuenta de prueba.
 - **Con la base de datos caída, quien tiene la sesión abierta recibe en cualquier pantalla un error 500 sin la página de ResidApp, también en la de error (2026-12-22; importancia baja):** cada
   petición con sesión la comprueba en la base (`SessionCookieEvents.ValidatePrincipal`, que llama a `SqlSessionStore.FindAsync`) antes de llegar a la pantalla, sin atrapar el fallo. La página de
   error (`/Home/Error`, la de `UseExceptionHandler` fuera de Development) vuelve a pasar por esa comprobación y falla igual, así que en lugar de «No se ha podido cargar… Vuelve a intentarlo.» se ve
