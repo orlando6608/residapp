@@ -312,7 +312,7 @@ Script `0142`. CJ contestó el 2026-12-19 (`aclaraciones-bajas-y-basal-cj`, 2.1 
 5. **Con una pantalla abierta desde antes:** quien guarda un paso en un episodio que acaba de cerrar la suspensión lee «El residente está suspendido…» y no que el episodio ha cambiado (`ClinicalEventConflict`);
    tras reanudar, que el episodio ha cambiado. Dirección Clínica, al intentar el cierre excepcional, lee «No se puede cerrar ese episodio: no está abierto o no es de tu ámbito.».
 
-Pruebas: `CierreAlSuspenderTests` (integración, 16, una de la categoría «Concurrencia»; también los diez pasos de Enfermería y Medicina con la pantalla abierta, suspender otra vez tras reanudar y una suspensión anterior a `0142`) y `CierreAlSuspenderPagesTests` (funcionales, 9 casos, con la trazabilidad de Dirección Clínica). Reescritas con permiso de Orlando, porque partían de que la suspensión dejaba los episodios abiertos: `CierrePorBajaTests`, `EstadoResidenteTests`, `DireccionSupervisionTests`, `CierreExcepcionalTests` e `IndicacionesDeFallecidosTests` (integración), y `CierrePorBajaPagesTests` y `ResidentsFlowTests` (funcionales).
+Pruebas: `CierreAlSuspenderTests` (integración, 17, dos de la categoría «Concurrencia»; también los diez pasos de Enfermería y Medicina con la pantalla abierta, suspender otra vez tras reanudar y una suspensión anterior a `0142`) y `CierreAlSuspenderPagesTests` (funcionales, 11 casos, con la trazabilidad de Dirección Clínica). Reescritas con permiso de Orlando, porque partían de que la suspensión dejaba los episodios abiertos: `CierrePorBajaTests`, `EstadoResidenteTests`, `DireccionSupervisionTests`, `CierreExcepcionalTests` e `IndicacionesDeFallecidosTests` (integración), y `CierrePorBajaPagesTests` y `ResidentsFlowTests` (funcionales).
 
 Arreglos durante el bloque: la suspensión y quien escribía a la vez en un episodio podían interbloquearse (ahora la suspensión bloquea los episodios por su clave, como cualquier escritura); guardar tras la suspensión decía que el episodio había cambiado; `TR_ea_suspension_guard` dejaba pasar un valor nulo; y con un protocolo urgente se pedía la casilla aunque no se podía suspender. Tras la revisión de calidad: el aviso contaba como «sin valorar» para Enfermería un escalado que ella sí había valorado, y el detalle de un episodio cerrado sin valorar decía «Valoración iniciada por otro profesional de Enfermería el .» (pasaba también tras un fallecimiento o un cierre por baja).
 
@@ -320,6 +320,23 @@ Recorrido en Azure dev (2026-12-22, juego `-orlando` de Los Almendros, en claro,
 salió como se describe arriba, también la trazabilidad de Dirección Clínica. Salió un fallo que venía de antes: en Medicina, un escalado ya cerrado que Medicina no había empezado decía «Todavía no se
 ha empezado. Al empezar se registra quién lo hace…»; ahora dice «No se llegó a empezar a valorar.», como Enfermería (prueba `UnEscaladoQueMedicinaNoEmpezo_CerradoAlSuspender_DiceQueNoSeLlegoAValorar`).
 Al terminar se dio de baja al residente de prueba.
+
+Lo que quedó apuntado, decidido por Orlando el 2026-12-22 (sin script):
+- **La baja por fallecimiento deja, como la suspensión, una fila de auditoría sin texto por episodio que cierra** (`CLINICAL_EVENT_CLOSE_DEATH`), con la cuenta de Administración que da la baja y la unidad
+  del episodio. Dirección Clínica la ve en su trazabilidad, que solo se abre con el residente activo (tras un fallecimiento, si se reactiva porque la baja fue un error); Administración, no. Las bajas
+  anteriores no se rellenan. Lectura de `dpo-residapp`: `docs/privacidad/antes-de-datos-reales.md`, apartado 26.1.
+- **Esa baja bloquea antes los episodios que cierra**, por su clave (`PK_ea`, nombrado porque `UX_ea_scope` también empieza por `id` y solo se quedaría su clave) y antes de escribir en la ficha, como
+  la suspensión. Sin ese bloqueo, la prueba de concurrencia se interbloquea en cuanto el cierre busca por `IX_ea_residente`, como lo hará en una base con muchos episodios (en la de pruebas, pequeña, el
+  cierre antiguo recorría la tabla por su clave y no llegaba a cruzarse).
+- **Dos envíos a la vez de «Suspender» dan los dos el mensaje de éxito:** el reenvío se mira con la ficha ya bloqueada; antes, el segundo decía «El residente ya estaba suspendido o ha cambiado de
+  estado. Revisa su ficha.».
+- **Si tras reanudar se puede anotar una indicación de un episodio cerrado al suspender**, desde una lista abierta antes, se pregunta a CJ (`cierre-al-suspender-cj`, 1.3). La prueba 12 de la guía 5 de
+  CJ (`pruebas-5-administracion`) prueba ya el cierre.
+
+Pruebas: `EstadoResidenteTests.Baja_PorFallecimiento_DejaUnaFilaDeAuditoriaPorEpisodioCerrado_…` y `…_BloqueaLosEpisodiosEnElMismoOrdenQueQuienLosEscribe_…` (concurrencia),
+`CierreAlSuspenderTests.DosEnviosALaVezDeLaMismaSuspension_…` (concurrencia) y `CierreAlSuspenderPagesTests.ElCierrePorFallecimiento_SeVeEnLaTrazabilidadDeDireccion_…`; cada una falla sin su arreglo.
+La antigua `CierreAlSuspenderTests.LaSuspension_BloqueaLosEpisodiosEnElMismoOrdenQueQuienLosEscribe_…` retiene ahora la fila del episodio por su clave, como la del fallecimiento: antes solo se
+quedaba la clave de `UX_ea_scope`, que quien guarda en un episodio no toca (Orlando, 2026-12-22). Los dos envíos a la vez de la misma baja o reactivación quedan en `avisos-abiertos.md`.
 
 Sin prueba, de la revisión de calidad (no urgen): los límites del disparador (cerrar uno ya cerrado, la suspensión de otro residente en la misma transacción, `PROTOCOLO_URGENTE_MEDICO` directamente en la base), el aviso con un ámbito limitado a otros residentes o con otros perfiles, la suspensión mezclada muchas veces con otras escrituras reales, el borde exacto de los 7 días y la hora en Canarias.
 

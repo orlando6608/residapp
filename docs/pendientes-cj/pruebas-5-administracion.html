@@ -276,7 +276,7 @@
   .nota-ing p { margin: 0; white-space: pre-line; }
 </style>
 </head>
-<body data-doc="pruebas-5-administracion" data-version="2026-11-20">
+<body data-doc="pruebas-5-administracion" data-version="2026-12-22">
 
 <div class="page">
   <header>
@@ -288,7 +288,7 @@
     </nav>
     <p class="eyebrow">ResidApp · Pruebas en el entorno de desarrollo · Guía 5 de 9</p>
     <h1>Guía 5 · Administración del centro</h1>
-    <p class="meta">Revisado para ResidApp v0.5.0 · Estado a 19/11/2026 · Para CJ, responsable de producto</p>
+    <p class="meta">Revisado para ResidApp v0.5.0 · Estado a 22/12/2026 · Para CJ, responsable de producto</p>
     <p class="lead prose">
       La gestión del centro: altas, identidad, familiares y contactos urgentes, usuarios y permisos, estructura, traslados, bajas, turnos, Administración principal, organigrama y cargos, y auditoría. Tú marcas en cada prueba si lo que ves coincide con lo que debería ocurrir y nos cuentas lo que no.
     </p>
@@ -333,6 +333,7 @@
       <p><strong>Si te pierdes</strong>, el <a href="pruebas-5-administracion-flujo.html">flujo de la guía 5</a> muestra en un diagrama qué perfil hace cada prueba y qué le llega al siguiente.</p>
       <p><strong>Qué cambió el 03/11/2026.</strong> (1) <strong>Prueba 11 (dar de baja):</strong> los datos de un residente dado de baja se conservan ahora <strong>15 años</strong>, no 5. En «Traslado y baja del residente» (pregunta 2.1) escribiste 5 años; la ley catalana de documentación clínica (Llei 21/2000, art. 12, tal como la reescribió la Ley 16/2010) fija 15 años desde el alta de cada proceso para los documentos clínicos principales, y la Comissió Tècnica de Documentació Clínica recomienda 15 para el curso clínico. No es una decisión de producto que tengas que tomar: es el plazo legal y solo te avisamos. Repite la prueba 11. (2) <strong>Prueba 19 (nueva):</strong> anonimizar a un familiar.</p>
       <p><strong>Qué cambió el 19/11/2026.</strong> <strong>Prueba 11 (dar de baja):</strong> la baja cancela también las <strong>citas externas</strong> abiertas del residente (pruebas, consultas y tratamientos fuera del centro), de hoy en adelante. Si las hay, la pantalla de la baja lo avisa aparte, con el número, antes de confirmar. En tu centro no hay citas externas de prueba, así que normalmente no saldrá ese aviso: solo comprueba que el texto de la prueba se entiende. No hace falta repetir la prueba si ya la hiciste.</p>
+      <p><strong>Qué cambió el 22/12/2026.</strong> <strong>Prueba 12 (suspender por ingreso hospitalario):</strong> como elegimos con tus respuestas de diciembre, al suspender se cierran solos los episodios abiertos del residente, sin una valoración de cierre y sin comunicado a la familia. Para verlo, la prueba empieza ahora registrando un evento como Enfermería. Repítela aunque ya la hubieras hecho.</p>
     </div>
 
     <h3>Cuentas de prueba de esta guía</h3>
@@ -587,10 +588,12 @@
       <article class="q" data-q="12">
         <div class="q-head"><span class="n">12</span><h3 class="q-title" id="t-12">Suspender por ingreso hospitalario</h3><span class="chip">Sin probar</span></div>
         <ol class="pasos">
-          <li>En la ficha del residente «CJ …» pulsa «Suspender (ingreso hospitalario)» y confirma.</li>
-          <li>Como Enfermería, intenta registrar un evento sobre ese residente. Después, como Administración, pulsa «Reanudar atención» en su ficha.</li>
+          <li>Como Enfermería, registra un evento sobre el residente «CJ …» y no lo valores: así tiene un episodio abierto.</li>
+          <li>Como Administración, en la ficha del residente pulsa «Suspender (ingreso hospitalario)». Lee el aviso amarillo, pulsa «Suspender» sin marcar la casilla y, después, márcala y vuelve a pulsar «Suspender».</li>
+          <li>Como Enfermería, mira el aviso de tu Inicio y pulsa el nombre del residente: abre su historial. En «Eventos cerrados», pulsa «Ver detalle» del episodio (en el móvil, la tarjeta). Después abre su ficha desde «Residentes», pulsa «Registrar evento», escribe algo y pulsa «Guardar evento».</li>
+          <li>Como Administración, pulsa «Reanudar atención» en su ficha. Después, como Enfermería, vuelve a mirar el aviso de tu Inicio.</li>
         </ol>
-        <div class="esperado"><strong>Qué debería ocurrir</strong>El residente sigue activo, pero mientras está suspendido no se puede registrar nada sobre él (ni cambios, ni eventos, ni constantes, ni basales, ni comunicados) y quien lo intenta ve un aviso de que está suspendido. No es una baja. Al reanudar, vuelve a funcionar todo.</div>
+        <div class="esperado"><strong>Qué debería ocurrir</strong>El residente sigue activo, pero mientras está suspendido no se puede registrar nada sobre él (ni cambios, ni eventos, ni constantes, ni basales, ni comunicados) y quien lo intenta ve un aviso de que está suspendido («El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»). No es una baja. Antes de suspender, el aviso amarillo dice que el residente tiene 1 episodio abierto (si no tiene otros abiertos), que se cerrará solo, sin una valoración de cierre y sin comunicado a la familia, y que no se puede reabrir; sin marcar la casilla «Entiendo que se cerrarán sus episodios abiertos y que no se pueden reabrir.» no deja suspender. Al suspender, el mensaje dice «Se cerró 1 episodio abierto, sin una valoración de cierre y sin comunicado a la familia; no se puede reabrir.». El Inicio de Enfermería muestra el aviso «Episodios cerrados al suspender por un ingreso hospitalario» con el residente y «Se cerró 1 episodio, que no se había llegado a valorar.». El episodio dice «Cerrado por el sistema al suspender la atención del residente por un ingreso hospitalario» y, en la valoración, «No se llegó a empezar a valorar.». Al reanudar vuelve a funcionar todo, pero el episodio sigue cerrado: el mensaje lo dice y el aviso del Inicio de Enfermería cambia a «ha vuelto: su atención se reanudó el …» y «Revisa si hace falta registrar un evento nuevo.».</div>
         <fieldset class="choices" aria-labelledby="t-12">
           <label class="choice"><input type="radio" name="r-12" value="A"><span class="letter">A</span><span class="txt">Funciona como esperaba.</span></label>
           <label class="choice"><input type="radio" name="r-12" value="B"><span class="letter">B</span><span class="txt">Funciona, pero con un problema o algo que no me convence (descríbelo en el comentario).</span></label>
