@@ -132,7 +132,7 @@ Comprobado en el código y en la guía por perfil el 2026-12-22. «Faltaría» n
 | La ficha de la persona | El alta, el basal firmado con el índice de Barthel y la ficha de alergias, enfermedades y medicación habitual. | El domicilio y quién vive en él; el PIA y las horas reconocidas. La lectura del DPO pide no guardar llaves ni códigos de acceso. |
 | Quién atiende a quién | Administración asigna sus residentes a cada Auxiliar, y el Auxiliar solo ve los suyos. | Asignaciones que cambian por días y por sustituciones; el calendario de visitas de cada persona. |
 | El plan de trabajo | No hay: el registro del Auxiliar va por diez áreas fijas. | Un plan con las tareas de cada persona (el plan personal de atención y de apoyos) y la lista para marcarlas en cada visita. |
-| Lo hecho en cada visita | El cierre cotidiano del Auxiliar: «Sin cambios», «Registrar cambio» o «No valorable», uno por persona y día. | Un cierre por visita, con la hora prevista y la real (pregunta 2.1 a CJ). |
+| Lo hecho en cada visita | El cierre cotidiano del Auxiliar: «Sin cambios», «Registrar cambio» o «No valorable»; la pantalla marca a cada persona como «Cerrado hoy» o pendiente. | Un cierre por visita, con la hora prevista y la real (pregunta 2.1 a CJ). |
 | Las incidencias | El cambio prioritario, con su motivo y el aviso directo documentado; Enfermería lo valora. | A quién llega en un SAD sin enfermería (pregunta 2.2 a CJ); la comunicación a la Administración en 24 horas; el caso de «no abre la puerta». |
 | Informar a la familia | El Portal Familiar: comunicados que revisa el centro antes de publicarlos, citas y solicitudes. | En el SAD público lo decide la Administración. Algunos pliegos piden además el calendario, las incidencias y las facturas. |
 | Asistencia prevista y ausencias | En el Centro de Día: los días esperados, las ausencias programadas, corregir la asistencia y el regreso a casa. | Visitas con hora y duración, y el servicio que no se hizo con su motivo. |
@@ -155,7 +155,7 @@ El ADR 0020 (punto 23) ya dejó sitio para un tercer tipo de servicio sin constr
 
 - **Una sola ubicación a la vez.** La base de datos no deja que una persona tenga dos ubicaciones vigentes (un índice único por persona en `intervalos_ubicacion_residente`). Atender a la vez en el SAD y en el centro de día obligaría a cambiar esa regla y a revisar todo lo que lee «la unidad actual» de la persona.
 - **El domicilio no es una ubicación del centro.** La dirección, quién vive en la casa y cómo se entra son datos nuevos, de la persona y de terceros, con sus propias condiciones (lectura del DPO, apartado 3).
-- **El día frente a la visita.** El cierre del Auxiliar es uno por persona y día; en un SAD hay varias visitas al día o unas pocas a la semana, cada una con su hora prevista y su hora real.
+- **El día frente a la visita.** El cierre del Auxiliar está pensado para el día (la pantalla marca a cada persona como «Cerrado hoy»); en un SAD hay varias visitas al día o unas pocas a la semana, cada una con su hora prevista y su hora real.
 - **Varios responsables.** Un SAD municipal y una residencia de la misma empresa serían dos centros en ResidApp, no dos unidades del mismo ([apartado 4](#4-los-dos-modelos-público-y-privado)).
 
 ## 9. El historial que acompaña a la persona
@@ -213,7 +213,7 @@ Cuatro maneras de que ResidApp ofrezca el SAD, de la más cercana a lo construid
 **Propuesta del estudio, si Orlando decide seguir:** empezar por **A o B**, que tienen un solo responsable de los datos y se apoyan en lo construido; dejar **C** para cuando un cliente concreto lo pida, y **D** fuera. En los tres primeros casos, el primer paso no es código:
 
 1. Hablar con alguien que trabaje en un SAD (pregunta 4.1 a CJ).
-2. Escribir el ADR que decida si una persona puede estar en dos unidades a la vez. Sirve también para el centro de día combinado con la residencia, que la ley ya permite.
+2. Escribir el ADR que decida si una persona puede estar en dos unidades a la vez, como pide la combinación de servicios que ahora permite la ley (RD 1051/2013, art. 16): el SAD en casa y el centro de día, por ejemplo.
 3. Que una persona experta valide la lectura del DPO.
 
 Y el alcance sigue mandando: nada del SAD antes de validar el modelo con residencias reales.
@@ -224,7 +224,7 @@ Y el alcance sigue mandando: nada del SAD antes de validar el modelo con residen
 
 1. ¿Se sigue con el SAD una vez validadas las residencias, o se aparca?
 2. Si se sigue, ¿con qué opción del [apartado 11](#11-opciones-para-residapp)?
-3. ¿Se escribe ya el ADR de «una persona en dos unidades a la vez», que también pide el centro de día combinado con la residencia?
+3. ¿Se escribe ya el ADR de «una persona en dos unidades a la vez»? Hace falta para las opciones A y B si la persona va también al centro de día.
 4. ¿Se busca a alguien de un SAD para contrastar el estudio?
 5. Las de la [lectura del DPO](../privacidad/sad-estudio-lectura-dpo.md) («Preguntas para Orlando»), entre ellas si se descarta el SAD público donde la Administración impone su programa y si se acepta el coste de certificar el ENS.
 
