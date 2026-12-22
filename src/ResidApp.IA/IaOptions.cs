@@ -1,9 +1,10 @@
-namespace ResidApp.Infrastructure.IA;
+namespace ResidApp.IA;
 
 /// <summary>
-/// La IA de la aplicación (ADR 0011). Solo hay un caso de uso aprobado, el dictado de «Registrar cambio» (ADR 0009), y un solo proveedor
-/// autorizado, Mistral. Añadir otro proveedor es un cambio legal (contrato de encargado, región de proceso, EIPD) y exige un ADR nuevo: no basta
-/// con cambiar un ajuste, y por eso la aplicación no arranca si se configura uno que no está en <see cref="ProveedoresAutorizados"/>.
+/// La IA de la aplicación (ADR 0011). Hoy solo la usa el dictado de «Registrar cambio» (ADR 0009); el ADR 0022 aprueba además pasar a texto las preguntas
+/// habladas de «Pregunta a ResidApp», sin construir. Un solo proveedor autorizado, Mistral. Añadir otro proveedor es un cambio legal (contrato de encargado,
+/// región de proceso, EIPD) y exige un ADR nuevo: no basta con cambiar un ajuste, y por eso la aplicación no arranca si se configura uno que no está en
+/// <see cref="ProveedoresAutorizados"/>.
 /// Sin clave, el dictado está desactivado. La clave va en los user-secrets o en un ajuste de la Web App (IA__Mistral__ApiKey), nunca en
 /// appsettings.json.
 /// </summary>

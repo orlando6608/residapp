@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- La IA de la aplicación (ADR 0011 y 0022): el adaptador de Mistral, sus ajustes y los prompts. Solo depende de Application, donde están los puertos
+       (ISpeechTranscriber, IStructuredGenerator): desde aquí no se llega a la base de datos ni a las pantallas. Quién usa la IA lo vigila AislamientoIaTests. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ResidApp.Application\ResidApp.Application.csproj" />
+  </ItemGroup>
+
+  <!-- ILogger e IOptions vienen en el framework compartido de ASP.NET Core, como en Infrastructure: sin paquetes nuevos. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!-- Los prompts van en ficheros versionados, incrustados en el ensamblado (ADR 0011). El nombre lógico es el mismo que tenían en Infrastructure. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Prompts\*.md" LogicalName="ResidApp.IA.Prompts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

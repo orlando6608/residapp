@@ -151,6 +151,7 @@ src/
   ResidApp.Domain/          Entidades y reglas del dominio asistencial
   ResidApp.Application/     Casos de uso y servicios de aplicación
   ResidApp.Infrastructure/  Persistencia (Dapper/SQL Server) y seguridad
+  ResidApp.IA/              La IA: el adaptador de Mistral y sus prompts (ADR 0011 y 0022)
   ResidApp.Shared/          Identificadores y tipos compartidos
   ResidApp.Web/             Proyecto ASP.NET Core MVC (interfaz)
 tests/

@@ -1,6 +1,6 @@
 # Preguntar a ResidApp, también por voz: propuesta
 
-**Estado:** propuesta (2026-12-22). Nada está construido. Lo que Orlando ya ha decidido está en el apartado 9; lo demás se le pregunta de una en una, cuando haga falta. La decisión técnica está en el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md).
+**Estado:** propuesta (2026-12-22). De la etapa 1 solo está construido el primer paso, la IA en su proyecto propio; la página no existe todavía. Lo que Orlando ya ha decidido está en el apartado 9; lo demás se le pregunta de una en una, cuando haga falta. La decisión técnica está en el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md).
 
 **Origen.** Orlando, el 2026-12-22, en tres pasos:
 
@@ -285,7 +285,7 @@ Solo para el motor de documentación. El motor de datos nunca usa IA para contes
   - La respuesta no se guarda.
 - **Piezas.**
   - Se reutilizan dos piezas del dictado. `IStructuredGenerator` es un puerto: dice que hace falta una respuesta con plantilla, sin decir qué proveedor la da. `MistralClient` es lo que habla con Mistral. No hace falta un puerto nuevo de conversación libre, que el ADR 0011 dejó sin crear.
-  - Un prompt nuevo en `src/ResidApp.Infrastructure/IA/Prompts/`, versionado en git como el del dictado.
+  - Un prompt nuevo en `src/ResidApp.IA/Prompts/`, versionado en git como el del dictado.
   - El mismo límite de peticiones, tope diario e interruptor de la etapa 1.
   - En Documentos de CJ, la función no existe en producción, porque `/pendientes-cj` va fuera de su paquete (ADR 0014). La clave de Mistral sí estará allí, para el dictado.
   - El registro, sin contenido: `MistralClient` ya anota el modelo, los tokens, el tiempo y el servidor, nunca el texto. Con esos tokens se mide el coste.
@@ -460,7 +460,7 @@ Ninguna vale con datos reales de residentes.
 ## 10. Qué no he hecho
 
 - No he tocado código ni las páginas de CJ ni las de Plataforma.
-- El ADR de la decisión 10 es el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md), en propuesta. La lectura de privacidad que recoge es el apartado 11 de la lectura.
+- El ADR de la decisión 10 es el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md), aceptado el 2026-12-22. La lectura de privacidad que recoge es el apartado 11 de la lectura.
 - No he diseñado las pantallas ni las plantillas de respuesta; los ejemplos de este documento son orientativos.
 - No he comprobado nada fuera del repositorio. Todo esto queda **[A verificar]**:
   - qué modelos ofrece la dirección europea de Mistral, y su retención;

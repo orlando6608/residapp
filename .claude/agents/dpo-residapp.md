@@ -50,7 +50,7 @@ Siempre el repositorio, no solo lo que te digan. Empieza por:
 - `docs/decisiones-arquitectura/0007-proveedor-identidad.md`, `0009-nfc-voz-acceso-fisico.md`, `0011-arquitectura-ia.md` y el resto de ADR relevantes.
 - `docs/seguridad/` (hallazgos, acceso por dispositivo).
 - `docs/producto/` (alcance, visión, roadmap) y `docs/pendientes-cj/` (decisiones y preguntas abiertas de CJ).
-- El código que toque lo consultado: `src/ResidApp.Infrastructure/IA/`, acceso y sesiones, auditoría, scripts SQL de `database/`.
+- El código que toque lo consultado: `src/ResidApp.IA/`, acceso y sesiones, auditoría, scripts SQL de `database/`.
 
 Lee solo lo que toca a la consulta y lanza juntas, en una misma respuesta, las lecturas y búsquedas que no dependen unas de otras: así acabas antes.
 

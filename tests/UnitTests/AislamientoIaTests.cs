@@ -1,0 +1,172 @@
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using ResidApp.Application.UseCases;
+
+namespace ResidApp.UnitTests;
+
+/// <summary>
+/// Quién usa la IA (ADR 0011 y 0022). La IA vive en su propio proyecto, <c>src/ResidApp.IA</c>, y solo llega a Mistral quien recibe uno de sus dos puertos
+/// (<c>ISpeechTranscriber</c>, que pasa el audio a texto con Voxtral, e <c>IStructuredGenerator</c>, que pide a Mistral Small una respuesta con esquema) o el
+/// propio adaptador. Esta prueba fija quién es, que el proyecto de IA no llega a la base de datos ni a las pantallas y que la ficha de alergias, enfermedades y
+/// medicación no llega a la IA (lecturas del DPO de la ficha; apartado 11 de <c>docs/privacidad/antes-de-datos-reales.md</c>). Lee el texto del código, como
+/// <see cref="AtajosDeLecturaTests"/>: ve los usos dentro de los métodos, en las vistas y en los prompts, pero no un alias rebuscado ni algo escondido a
+/// propósito. Obliga a mirar cada uso nuevo; no demuestra que no lo haya. Tampoco vigila lo que alguien diga en voz alta al dictar (puede nombrar una
+/// alergia): ese riesgo es del dictado, no del código.
+/// </summary>
+public class AislamientoIaTests
+{
+    private const string Definition = "ResidApp.Application/Ports/IVoiceDictation.cs";
+    private const string Dictation = "ResidApp.Application/UseCases/SuggestDailyChangeFromVoice.cs";
+    private const string DictationSchema = "ResidApp.Application/UseCases/DailyChangeDictationSchema.cs";
+    private const string Adapter = "ResidApp.IA/MistralClient.cs";
+    private const string Registration = "ResidApp.Web/Program.cs";
+
+    /// <summary>Quién puede nombrar cada pieza de la IA fuera de los comentarios. Un uso nuevo necesita antes su caso de uso aprobado (ADR 0011 y 0022) y,
+    /// si lo tiene, se añade aquí citando su ADR.</summary>
+    private static readonly Dictionary<string, string[]> AllowedUsers = new()
+    {
+        // Voxtral: el dictado de «Registrar cambio» (ADR 0009). El micrófono de «Pregunta a ResidApp» se añadirá aquí cuando se construya (ADR 0022).
+        ["ISpeechTranscriber"] = [Definition, Dictation, Adapter, Registration],
+        // Mistral Small: solo el dictado. El ADR 0022 no lo autoriza para «Pregunta a ResidApp».
+        ["IStructuredGenerator"] = [Definition, Dictation, Adapter, Registration],
+        // El adaptador solo lo crea el registro de la aplicación: los demás llegan a él por los puertos.
+        ["MistralClient"] = [Adapter, Registration],
+    };
+
+    /// <summary>Quién puede usar el espacio de nombres de la IA fuera de su proyecto. Solo para sus ajustes (<c>IaOptions</c>): los puertos los vigila
+    /// <see cref="AllowedUsers"/>.</summary>
+    private static readonly string[] AllowedNamespaceUsers =
+    [
+        // La clave del dictado es el interruptor global del módulo DICTADO_VOZ (ADR 0015).
+        "ResidApp.Infrastructure/Modules/ModuleOptions.cs",
+        // El límite de peticiones del dictado.
+        "ResidApp.Web/Controllers/AuxiliarController.Dictado.cs",
+        Registration,
+    ];
+
+    /// <summary>Los ficheros que declaran los tipos de la ficha de alergias, enfermedades y medicación.</summary>
+    private static readonly string[] HealthBackgroundFiles =
+    [
+        "ResidApp.Domain/Residents/HealthBackground.cs",
+        "ResidApp.Application/Ports/IHealthBackgroundRepository.cs",
+        "ResidApp.Application/UseCases/HealthBackgroundApplicationService.cs",
+    ];
+
+    private static readonly Regex Declaration = new(@"\b(?:class|record|enum|interface|struct)\s+(?<name>[A-Z]\w*)", RegexOptions.Compiled);
+    private static readonly Regex HealthBackgroundWords =
+        new("al[eé]rg|medicaci[oó]n|medicament|f[aá]rmac|enfermedad|antecedente", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>El código y las vistas de <c>src</c>, sin lo compilado, leídos una sola vez.</summary>
+    private static readonly Lazy<List<(string Relative, string[] Lines)>> SourceFiles = new(() =>
+    {
+        var src = Src();
+        return Directory.EnumerateFiles(src, "*", SearchOption.AllDirectories)
+            .Where(file => Path.GetExtension(file) is ".cs" or ".cshtml")
+            .Select(file => (Relative: Relative(src, file), Full: file))
+            .Where(item => !IsBuildOutput(item.Relative))
+            .Select(item => (Relative: item.Relative, Lines: File.ReadAllLines(item.Full)))
+            .ToList();
+    });
+
+    [Fact]
+    public void SoloElDictadoUsaLosPuertosDeIa_YSoloElRegistroCreaElAdaptador()
+    {
+        var problems = new List<string>();
+        foreach (var (name, allowed) in AllowedUsers)
+        {
+            var users = FilesMentioning(new Regex($@"\b{name}\b"));
+            problems.AddRange(users.Except(allowed).Select(file =>
+                $"{file} usa {name}: un uso nuevo de la IA necesita antes su caso de uso aprobado (ADR 0011 y 0022)."));
+            problems.AddRange(allowed.Except(users).Select(file => $"{file} ya no usa {name}: quítalo de la lista de esta prueba."));
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void ElProyectoDeIaSoloDependeDeApplication()
+    {
+        // Sin Infrastructure ni Web, desde la IA no se llega a la base de datos ni a las pantallas.
+        Assert.Equal(new[] { "ResidApp.Application.csproj" }, ProjectReferences(Path.Combine(Src(), "ResidApp.IA", "ResidApp.IA.csproj")));
+    }
+
+    [Fact]
+    public void SoloLaWebYLaInfraestructuraUsanElProyectoDeIa()
+    {
+        var projects = Directory.EnumerateFiles(Src(), "*.csproj", SearchOption.AllDirectories)
+            .Where(project => ProjectReferences(project).Contains("ResidApp.IA.csproj"))
+            .Select(project => Path.GetFileName(project))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        Assert.Equal(new[] { "ResidApp.Infrastructure.csproj", "ResidApp.Web.csproj" }, projects);
+
+        var namespaceUsers = FilesMentioning(new Regex(@"\bResidApp\.IA\b")).Where(file => !file.StartsWith("ResidApp.IA/", StringComparison.Ordinal));
+        Assert.Equal(AllowedNamespaceUsers.Order(StringComparer.Ordinal), namespaceUsers.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void LaFichaDeAlergiasEnfermedadesYMedicacion_NoLlegaALaIa()
+    {
+        var src = Src();
+        // Los tipos de la ficha salen de sus propios ficheros: uno nuevo queda cubierto sin tocar esta prueba.
+        var types = HealthBackgroundFiles
+            .SelectMany(file => Declaration.Matches(File.ReadAllText(Path.Combine(src, file))).Select(match => match.Groups["name"].Value))
+            .Distinct()
+            .ToList();
+        Assert.Contains("AllergyItem", types);
+        Assert.Contains("ConditionItem", types);
+        Assert.Contains("MedicationItem", types);
+        Assert.Contains("IHealthBackgroundRepository", types);
+        var healthBackgroundType = new Regex($@"\b(?:{string.Join('|', types)})\b");
+
+        // Lo que puede llegar a Mistral: el proyecto de IA entero (código y prompts) y lo que el dictado le manda (el caso de uso y su esquema).
+        var sentToMistral = Directory.EnumerateFiles(Path.Combine(src, "ResidApp.IA"), "*", SearchOption.AllDirectories)
+            .Where(file => Path.GetExtension(file) is ".cs" or ".md")
+            .Select(file => Relative(src, file))
+            .Where(file => !IsBuildOutput(file))
+            .Concat(new[] { Dictation, DictationSchema });
+        var problems = sentToMistral
+            .Where(file => healthBackgroundType.IsMatch(File.ReadAllText(Path.Combine(src, file))))
+            .Select(file => $"{file} nombra un tipo de la ficha.")
+            .ToList();
+
+        // Ni los prompts ni el esquema que el dictado manda a Mistral hablan de alergias, enfermedades ni medicación.
+        problems.AddRange(Directory.EnumerateFiles(Path.Combine(src, "ResidApp.IA", "Prompts"), "*.md")
+            .Where(prompt => HealthBackgroundWords.IsMatch(File.ReadAllText(prompt)))
+            .Select(prompt => $"{Relative(src, prompt)} habla de alergias, enfermedades o medicación."));
+        if (HealthBackgroundWords.IsMatch(DailyChangeDictationSchema.Build().ToJsonString()))
+        {
+            problems.Add("El esquema que el dictado manda a Mistral habla de alergias, enfermedades o medicación.");
+        }
+
+        Assert.True(problems.Count == 0,
+            "La ficha de alergias, enfermedades y medicación no la lee ninguna función de IA (ADR 0011):" + Environment.NewLine + string.Join(Environment.NewLine, problems));
+    }
+
+    private static string Src() => Path.Combine(CenterTimeTests.Raiz(), "src");
+
+    private static string Relative(string src, string file) => Path.GetRelativePath(src, file).Replace(Path.DirectorySeparatorChar, '/');
+
+    private static bool IsBuildOutput(string relative) => relative.Split('/').Any(part => part is "obj" or "bin");
+
+    /// <summary>Los ficheros de código y vistas de <c>src</c> que lo nombran en alguna línea que no es un comentario.</summary>
+    private static List<string> FilesMentioning(Regex pattern) =>
+        SourceFiles.Value
+            .Where(file => file.Lines.Any(line => !IsComment(line) && pattern.IsMatch(line)))
+            .Select(file => file.Relative)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+    private static bool IsComment(string line)
+    {
+        var trimmed = line.TrimStart();
+        return trimmed.StartsWith("//", StringComparison.Ordinal) || trimmed.StartsWith('*') || trimmed.StartsWith("@*", StringComparison.Ordinal);
+    }
+
+    /// <summary>Los proyectos a los que apunta un .csproj, por el nombre del fichero (las rutas llevan «\», también en Linux).</summary>
+    private static List<string> ProjectReferences(string project) =>
+        XDocument.Load(project).Descendants("ProjectReference")
+            .Select(reference => reference.Attribute("Include")!.Value.Replace('\\', '/').Split('/')[^1])
+            .Order(StringComparer.Ordinal)
+            .ToList();
+}
