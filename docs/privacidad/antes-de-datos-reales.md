@@ -450,6 +450,12 @@ semana al suspender y otra al reanudar, sin el contenido ni quién suspendió. *
 - La página solo existe en desarrollo (Documentos de CJ no va a producción) y no admite datos de residentes. Lo que trata sí son datos reales de CJ y de Orlando (su voz y sus preguntas): sus condiciones de encendido están en el ADR, no aquí.
 - Su parte de Plataforma (etapa 2) no se construye con datos reales hasta cerrar los puntos 1 y 2 del apartado 21.
 
+## 28. Indicadores de Dirección Clínica que son base (`ISupervisionDirectory`; lecturas de `dpo-residapp` del 2026-11-10 en `dashboards-lectura-dpo.md` y del 2026-12-22, borradores)
+
+Indicadores y Calidad de proceso siguen siendo base (Orlando, 2026-12-22, puerta 1 del ADR 0015). Sus cifras por unidad y por mes no tienen ninguna regla de cifras pequeñas (`dashboards-lectura-dpo.md`, apartado 4). **Con datos de prueba sí; con datos reales no hasta cerrar esto**, haya módulo «Dashboard de Dirección» o no:
+
+1. Regla de cifras pequeñas con supresión de la celda complementaria: aplicarla a esos indicadores o dejar justificada por escrito la excepción (Dirección ya ve las listas nominales de su ámbito). El número lo fijan el DPO y CJ, junto con la cifra mínima del apartado 21.
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)
