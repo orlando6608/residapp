@@ -406,4 +406,15 @@ public sealed class TareaCorreoRlsTests
         Assert.Equal(0, await admin.ExecuteScalarAsync<int>(
             "SELECT COUNT(*) FROM sys.database_role_members m WHERE m.role_principal_id = DATABASE_PRINCIPAL_ID(N'residapp_tareas') AND USER_NAME(m.member_principal_id) NOT LIKE N'residapp_tarea%test%' AND USER_NAME(m.member_principal_id) <> N'residapp_tarea'"));
     }
+
+    /// <summary>Script 0143: el latido de las tareas lo escribe la conexión principal; la de las tareas no lo lee ni lo toca.</summary>
+    [Fact]
+    public async Task ElRolDeLaTarea_NoLeeNiEscribeElLatido()
+    {
+        using var task = await OpenAsAsync(TaskUser);
+        await AssertDeniedAsync(task, "SELECT COUNT(*) FROM dbo.latidos_tareas");
+        await AssertDeniedAsync(task, "INSERT INTO dbo.latidos_tareas (tarea, estado, ultima_vuelta_en) SELECT N'AVISO_NOTAS_CJ', N'APAGADA', SYSUTCDATETIME() WHERE 1 = 0");
+        await AssertDeniedAsync(task, "UPDATE dbo.latidos_tareas SET estado = estado WHERE 1 = 0");
+        await AssertDeniedAsync(task, "DELETE FROM dbo.latidos_tareas WHERE 1 = 0");
+    }
 }

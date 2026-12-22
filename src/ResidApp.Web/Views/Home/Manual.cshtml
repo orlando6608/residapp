@@ -1496,7 +1496,8 @@
     </p>
     <p>
         La tarjeta <strong>Panel de servicio</strong> está en <strong>Inicio</strong> (desde otra pantalla, «Inicio» en las migas de pan; «Mi panel», en la cabecera, lleva a «Centros», que no
-        tiene esta tarjeta). Muestra cifras sin nombres de personas, calculadas al abrir la pantalla; no hay residentes ni contenido clínico. Arriba: <strong>Centros</strong> (por
+        tiene esta tarjeta). Arriba tiene dos pestañas: <strong>Servicio</strong>, la que se abre al entrar, y <strong>Operación técnica</strong> (más abajo).
+        «Servicio» muestra cifras sin nombres de personas, calculadas al abrir la pantalla; no hay residentes ni contenido clínico. Arriba: <strong>Centros</strong> (por
         combinación de servicios), <strong>Centros activos</strong> (con los inactivos y los dados de alta en los últimos 30 días), <strong>Unidades activas</strong>,
         <strong>Cuentas de personal</strong> (sin Familia, con las suspendidas), <strong>Cuentas en varios centros</strong>, <strong>Invitaciones sin usar</strong> (válidas y caducadas),
         <strong>Cuentas bloqueadas ahora</strong> y <strong>Cuentas con passkey</strong> (estas dos, solo de personal). Una cuenta se bloquea 15 minutos tras 5 intentos fallidos y se
@@ -1517,6 +1518,39 @@
     <p>
         <strong>Imprimir / guardar como PDF</strong> saca el panel con la fecha en que se generó y «Datos agregados, no reidentificar.». Lo que no se puede leer lo dice en su sitio y
         nunca sale como cero. Solo lo ve Plataforma.
+    </p>
+    <p>
+        La pestaña <strong>Operación técnica</strong> (el título sigue siendo «Panel de servicio») dice si la aplicación funciona por dentro. Se comprueba al abrir la pantalla, no
+        enseña datos de personas, no tiene botón de imprimir y solo la ve Plataforma. Habla de las <strong>tareas en segundo plano</strong>: los trabajos que la aplicación hace sola,
+        sin que nadie pulse nada, como mandar los recordatorios de las citas o borrar los registros antiguos. Cada tarea da una «vuelta» cada cierto tiempo (cada minuto, cada 10
+        minutos o cada 24 horas). Tiene cuatro bloques:
+    </p>
+    <ul>
+        <li>
+            <strong>Recomendaciones</strong>: avisos con un texto fijo y el código de su regla, siempre en este orden. R1: una tarea lleva más de tres veces su intervalo sin dar
+            ninguna vuelta. R2: el recordatorio de cita o los avisos de citas externas no han dado ninguna vuelta correcta en su franja, de 10:00 a 18:59 (hora de Madrid), que es
+            cuando envían. R3: la conexión de una tarea a la base de datos no tiene los permisos que le tocan, y la tarea no hace nada. R4: la última vuelta de una tarea terminó con un error. R5: falta la clave
+            global del dictado por voz y el módulo está activo en algún centro. R6: la base de datos no responde o tarda más de lo previsto (1 segundo, de momento). El aviso R5
+            lleva a «Ir a Centros», donde se apaga el módulo; los demás, a «Abrir el panel de Azure» (la herramienta de Microsoft donde se ve el estado técnico), si está configurado.
+            Si no hay nada, dice «Ninguna: todo lo que se comprueba aquí está en orden.». Si una lectura falla, lo dice en rojo («No se han podido comprobar las reglas R1 a R4…») y
+            no da esas reglas por cumplidas.
+        </li>
+        <li>
+            <strong>Salud</strong>: si la base de datos responde y cuánto tarda, si el correo está activo según su configuración y si está la clave global del dictado. No prueba a
+            enviar ningún correo ni enseña ningún valor de la configuración.
+        </li>
+        <li>
+            <strong>Tareas en segundo plano</strong>: una fila por cada una de las ocho tareas, con su estado («Correcta», «Error», «Apagada por configuración», «Sin identidad
+            propia», «Sin ninguna vuelta todavía» o «No se ejecuta en este entorno»), la última vuelta, la última correcta, lo que duró y el tipo de error (solo el tipo, nunca el
+            mensaje). En pantallas estrechas sale una lista en lugar de la tabla.
+        </li>
+        <li>
+            <strong>Versión y enlace</strong>: la versión desplegada, cuándo arrancó la aplicación y el enlace al panel de Azure, o «Sin configurar…» si falta ese ajuste.
+        </li>
+    </ul>
+    <p>
+        Los errores, los tiempos de respuesta y los costes con detalle se miran en el panel de Azure, no aquí. Si no se ha podido leer nada, dice
+        <strong>No se ha podido cargar «Operación técnica». Vuelve a intentarlo.</strong>
     </p>
 </section>
 

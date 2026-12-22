@@ -30,6 +30,7 @@ public sealed class CoberturaRlsTests
         // Script 0126: la lista de servicios de cada centro, como centros: la leen el selector de ámbito y las invitaciones antes de tener ámbito en el centro. Solo centro y servicio, sin datos
         // personales; la escriben solo procedimientos (DENY de escritura). Su constancia sí está bajo la política.
         ["servicios_centro"] = Diseno,
+        ["latidos_tareas"] = Diseno, // Script 0143: el latido de las tareas en segundo plano no es de ningún centro (sin centro_id ni datos personales); solo lo lee Plataforma.
         ["sysdiagrams"] = Diseno,
     };
 

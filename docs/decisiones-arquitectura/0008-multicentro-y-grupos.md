@@ -115,6 +115,9 @@ inmutables eran los disparadores `INSTEAD OF`. Ahora el usuario es `db_datareade
   efectivos y con el código de `src/`.
 - **No cubre:** el INSERT (lo acotan las políticas por filas), qué columnas se actualizan en las tablas con UPDATE ni la autoría de lo insertado. Una purga futura se hace con un procedimiento `EXECUTE AS OWNER` (`0085`, `0089`), no quitando un `DENY`.
   Detalle y reversión de emergencia en `docs/privacidad/antes-de-datos-reales.md`, apartado 10.
+- **Latido de las tareas** (`latidos_tareas`, script `0143`, 2026-12-22): tabla fuera de la seguridad por filas por diseño, porque no es de ningún centro ni lleva persona. La escribe la conexión principal
+  (`residapp_aplicacion`: INSERT, UPDATE solo de las columnas de estado y nunca de `tarea`, DELETE denegado), no `residapp_tareas`, que no recibe nada nuevo y tiene la tabla denegada. Solo la lee la pantalla
+  «Operación técnica» de Plataforma, que antes vuelve a comprobar el ámbito `PLATAFORMA`. Lectura de privacidad: `docs/privacidad/operacion-tecnica-plataforma-lectura-dpo.md`.
 
 ## Consecuencias
 
