@@ -103,7 +103,18 @@ public sealed class ResidentStatusApplicationService(
             return true;
         });
 
-    public Task<ApplicationResult<bool>> SuspendAsync(SuspendResidentCommand command, CancellationToken ct = default) =>
+    /// <summary>Cuántos episodios abiertos tiene el residente, que cerraría la suspensión (script 0142), y si alguno está en protocolo urgente, que la impide. Se
+    /// enseña antes de confirmarla.</summary>
+    public Task<ApplicationResult<SuspensionPreview>> PreviewSuspendAsync(
+        Guid profileScopeId, CenterId centerId, ResidentId residentId, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+        {
+            await ResolveActiveResidentAsync(profileScopeId, centerId, residentId, ct);
+            return await directory.PreviewSuspensionAsync(centerId, residentId, ct);
+        });
+
+    /// <summary>Devuelve cuántos episodios abiertos cerró la suspensión (script 0142).</summary>
+    public Task<ApplicationResult<int>> SuspendAsync(SuspendResidentCommand command, CancellationToken ct = default) =>
         ApplicationResultRunner.RunAsync(async () =>
         {
             var target = await ResolveActiveResidentAsync(command.AmbitoPerfilId, command.CentroId, command.ResidenteId, ct);
@@ -113,17 +124,14 @@ public sealed class ResidentStatusApplicationService(
                 throw new DomainValidationException("RESIDENT_SUSPENSION_INVALID");
             }
 
-            await statuses.SuspendAsync(new SuspendResidentInput(target, command.OperacionId, note), ct);
-            return true;
+            return await statuses.SuspendAsync(new SuspendResidentInput(target, command.OperacionId, note), ct);
         });
 
-    public Task<ApplicationResult<bool>> ResumeAsync(
+    /// <summary>Devuelve cuántos episodios había cerrado la suspensión al empezar: siguen cerrados.</summary>
+    public Task<ApplicationResult<int>> ResumeAsync(
         Guid profileScopeId, CenterId centerId, ResidentId residentId, CancellationToken ct = default) =>
         ApplicationResultRunner.RunAsync(async () =>
-        {
-            await statuses.ResumeAsync(await ResolveActiveResidentAsync(profileScopeId, centerId, residentId, ct), ct);
-            return true;
-        });
+            await statuses.ResumeAsync(await ResolveActiveResidentAsync(profileScopeId, centerId, residentId, ct), ct));
 
     private async Task<AdministrativeResidentTarget> ResolveActiveResidentAsync(
         Guid profileScopeId, CenterId centerId, ResidentId residentId, CancellationToken ct) =>

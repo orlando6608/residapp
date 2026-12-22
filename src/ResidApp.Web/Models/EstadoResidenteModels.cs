@@ -47,7 +47,8 @@ public sealed class ReactivateResidentFormModel
 public sealed record ReactivateResidentViewModel(
     DischargedResident Resident, ReactivateResidentFormModel Form, IReadOnlyList<SelectListItem>? Units, IReadOnlyList<LocationOption>? Locations);
 
-/// <summary>Suspensión por ingreso hospitalario prolongado: nota opcional.</summary>
+/// <summary>Suspensión por ingreso hospitalario prolongado: nota opcional. Si el residente tiene episodios abiertos, la suspensión los cierra (script 0142) y hay
+/// que marcar ConfirmoCierre (Orlando, 2026-12-22).</summary>
 public sealed class SuspendResidentFormModel
 {
     public Guid ResidenteId { get; set; }
@@ -57,6 +58,10 @@ public sealed class SuspendResidentFormModel
     [StringLength(500, ErrorMessage = "La nota no puede pasar de {1} caracteres.")]
     [Display(Name = "Nota (por ejemplo, el hospital; opcional)")]
     public string? Nota { get; set; }
+
+    public bool ConfirmoCierre { get; set; }
 }
 
-public sealed record SuspendResidentViewModel(AdministrativeResidentSummary Resident, SuspendResidentFormModel Form);
+/// <summary>Episodios: cuántos abiertos cerraría ahora la suspensión y si alguno está en protocolo urgente, que la impide; null si no se ha podido leer (entonces
+/// la pantalla lo dice y no deja suspender).</summary>
+public sealed record SuspendResidentViewModel(AdministrativeResidentSummary Resident, SuspendResidentFormModel Form, SuspensionPreview? Episodios);

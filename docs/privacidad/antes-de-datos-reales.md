@@ -428,6 +428,22 @@ quién lo hizo, sin el motivo. **Con datos de prueba sí; con datos reales no ha
    deshacer) y finalidad cerrada (no se usa para medir con qué rapidez cierra cada persona ni para indicadores de personal).
 7. Que la persona experta valide, junto con las condiciones de `0075` (apartado 3), que Dirección Clínica vea en la trazabilidad el cierre «por baja» con quien lo hizo.
 
+## 26. Cierre de los episodios al suspender por un ingreso hospitalario (script `0142`; decisiones de CJ del 2026-12-19 y de Orlando del 2026-12-20 y del 2026-12-22; lectura de `dpo-residapp` del 2026-12-22 en `cierre-al-suspender-lectura-dpo.md`, borrador)
+
+Al suspender la atención por un ingreso hospitalario, la suspensión cierra sola los demás episodios abiertos del residente, sin valoración y sin comunicado a la familia, y deja una fila de auditoría sin texto por
+episodio con la cuenta de Administración que suspendió. Administración ve el número antes de confirmar, lo confirma con una casilla y no puede deshacer el cierre. Enfermería y Medicina lo ven en su Inicio una
+semana al suspender y otra al reanudar, sin el contenido ni quién suspendió. **Con datos de prueba sí; con datos reales no hasta cerrar estos puntos:**
+
+1. Que una persona experta valide que un cierre de sistema disparado por Administración, sin criterio clínico individual, y que no se puede reabrir, es compatible con la documentación clínica (Ley 41/2002
+   arts. 14.3 y 15.1; Llei 21/2000 art. 9.3), dado que la suspensión, a diferencia del fallecimiento, se puede reanudar.
+2. Que la residencia tenga por escrito quién confirma que un ingreso es «prolongado» antes de pedir la suspensión (la aplicación no lo regula), y que lo sepa Administración.
+3. Que la información al personal lo diga. Por ejemplo: «Si suspendes a un residente por ingreso, los episodios abiertos se cierran solos y no se pueden reabrir; consta con tu cuenta» y «Si llevabas un
+   episodio y se cierra por una suspensión, lo verás cerrado por el sistema, con su contenido intacto».
+4. Una línea en el registro de actividades (el cierre de sistema por suspensión y su fila de auditoría) y la mención en la evaluación de impacto: integridad (un cierre que no se deshace tras un error de
+   suspensión), atribución (un cierre de sistema, no de un sanitario) y finalidad cerrada (no se usa para medir a nadie).
+5. El plazo de las filas de auditoría por episodio, sin decidir, como el de los apartados 23 a 25 (art. 5.1.e del RGPD).
+6. Que la persona experta valide que Dirección Clínica vea el cierre en su trazabilidad con la cuenta de Administración que suspendió.
+
 ## 27. «Pregunta a ResidApp» (ADR 0022, propuesta; decisiones de Orlando y lectura de `dpo-residapp` del 2026-12-22, borrador; nada construido)
 
 - **Producción, condición de la Puerta 2 del ADR 0014 (decidida por Orlando):** una organización de Mistral distinta para producción, a nombre de la entidad que firme con los centros. Sin cuenta, organización ni clave compartida con desarrollo: la clave de desarrollo nunca llega al Key Vault de producción. Afecta al dictado, aunque esta página no vaya a producción.

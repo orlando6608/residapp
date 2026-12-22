@@ -39,6 +39,7 @@ public sealed partial class SqlChangeInboxDirectory
                    COALESCE(closure.registrado_por_perfil, clinical.registrado_por_perfil) AS AuthorProfileCode,
                    ea.recibido_en AS OccurredAt, ea.cerrado_en AS ClosedAt, ea.comunicacion_familiar_codigo AS DecisionCode,
                    escalation.motivo AS EscalationReason, escalation.escalado_en AS EscalatedAt, {ClosedByProfileSql} AS ClosedByProfileCode,
+                   ea.cierre_sistema_codigo AS SystemClosureCode,
                    {FamilyCommunicationSql.CurrentType} AS FamilyTypeCode, {FamilyCommunicationSql.CurrentText} AS FamilyText, family.preparado_en AS FamilyPreparedAt
             {from}
                AND ea.residente_id = @ResidentId
@@ -74,8 +75,11 @@ public sealed partial class SqlChangeInboxDirectory
                     EnumCode.ParseCode<ClinicalEventOrigin>(e.OriginCode), EnumCode.ParseCode<DailyChangeClassification>(e.ClassificationCode),
                     e.Observation, areas.GetValueOrDefault(e.EventId, [])));
                 // El perfil que cerró consta en la auditoría del cierre (un escalado puede cerrarlo Medicina o, cumplidas las
-                // indicaciones, Enfermería); sin ella, la deducción de siempre.
-                var closedBy = e.ClosedByProfileCode is not null ? EnumCode.ParseCode<SystemProfile>(e.ClosedByProfileCode)
+                // indicaciones, Enfermería; el cierre excepcional, Dirección Clínica); sin ella, la deducción de siempre. Un cierre del sistema
+                // (fallecimiento o suspensión) no lleva perfil: no lo hizo ningún profesional sanitario (dpo-residapp, 2026-12-22).
+                var closedBySystem = SystemClosure(e.SystemClosureCode);
+                SystemProfile? closedBy = closedBySystem is not null ? null
+                    : e.ClosedByProfileCode is not null ? EnumCode.ParseCode<SystemProfile>(e.ClosedByProfileCode)
                     : e.EscalatedAt is not null || e.OriginCode == "EVENTO_MEDICINA" ? SystemProfile.Medicina : SystemProfile.Enfermeria;
                 if (e.EscalatedAt is { } escalatedAt)
                 {
@@ -89,7 +93,7 @@ public sealed partial class SqlChangeInboxDirectory
                 if (e.ClosedAt is { } closedAt)
                 {
                     entries.Add(new TimelineEntry.EventClosed(
-                        Utc(closedAt), e.EventId, closedBy, EnumCode.ParseCode<FamilyCommunicationDecision>(e.DecisionCode!)));
+                        Utc(closedAt), e.EventId, closedBy, EnumCode.ParseCode<FamilyCommunicationDecision>(e.DecisionCode!), closedBySystem));
                 }
             }
 
@@ -270,8 +274,8 @@ public sealed partial class SqlChangeInboxDirectory
 
     private sealed record TimelineEventRow(
         Guid EventId, string OriginCode, string ClassificationCode, string? Observation, string AuthorProfileCode, DateTime OccurredAt,
-        DateTime? ClosedAt, string? DecisionCode, string? EscalationReason, DateTime? EscalatedAt, string? ClosedByProfileCode, string? FamilyTypeCode,
-        string? FamilyText, DateTime? FamilyPreparedAt);
+        DateTime? ClosedAt, string? DecisionCode, string? EscalationReason, DateTime? EscalatedAt, string? ClosedByProfileCode, string? SystemClosureCode,
+        string? FamilyTypeCode, string? FamilyText, DateTime? FamilyPreparedAt);
 
     private sealed record AssessmentVersionRow(
         Guid EventId, DateTime SavedAt, string? Findings, string? Assessment, string? Actions, string? Communications, string? Outcome,

@@ -26,7 +26,7 @@
     "Añadirte unidades a tu ámbito ni marcar a otra cuenta como principal, si no eres la Administración principal del centro."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-12-21",
+  "revisado": "2026-12-22",
   "fichas": [
     {
       "codigo": "ADM-01",
@@ -774,32 +774,41 @@
     {
       "codigo": "ADM-23",
       "pregunta": "¿Cómo suspendo la atención de un residente por un ingreso hospitalario y cómo la reanudo?",
-      "palabras": ["suspender", "ingreso hospitalario", "reanudar atención", "hospital"],
+      "palabras": ["suspender", "ingreso hospitalario", "reanudar atención", "hospital", "episodios cerrados"],
       "permisos": [],
       "antes": [
         "Que se trate de un ingreso hospitalario **prolongado**: si deja el centro, es una baja (ver ADM-24).",
-        "Que no tenga sin cerrar un episodio con protocolo urgente o derivación a Urgencias: si lo tiene, antes lo cierra Enfermería o Medicina. Los demás episodios abiertos no lo impiden.",
+        "Que no tenga sin cerrar un episodio con protocolo urgente o derivación a Urgencias: si lo tiene, antes lo cierra Enfermería o Medicina. Los demás episodios abiertos no lo impiden, pero **la suspensión los cierra sola**, sin una valoración de cierre y sin comunicado a la familia, y no se pueden reabrir.",
         "Opcional: el hospital, para la nota."
       ],
       "pasos": [
         { "texto": "En la ficha del residente, pulsa **Suspender (ingreso hospitalario)**.", "botones": ["Suspender (ingreso hospitalario)"] },
+        { "texto": "Si tiene episodios abiertos, un aviso amarillo dice cuántos y que se cerrarán solos. Marca «Entiendo que se cerrarán sus episodios abiertos y que no se pueden reabrir.».", "campos": ["Entiendo que se cerrarán sus episodios abiertos y que no se pueden reabrir."] },
         { "texto": "Si quieres, escribe la «Nota (por ejemplo, el hospital; opcional)» y pulsa **Suspender**.", "botones": ["Suspender"], "campos": ["Nota (por ejemplo, el hospital; opcional)"] },
         { "texto": "Cuando vuelva, abre su ficha y pulsa **Reanudar atención**.", "botones": ["Reanudar atención"] }
       ],
       "despues": [
-        { "para": "Enfermería", "texto": "Su perfil sigue activo, pero mientras esté suspendido **no se puede actuar sobre él**: no se registran cambios, eventos, constantes ni basales, ni se preparan o corrigen comunicados a sus familiares, ni se corrige o rectifica una valoración ni se confirma una indicación. Lo que haga falta se hace al reanudar." },
+        { "para": "Enfermería", "texto": "Su perfil sigue activo, pero mientras esté suspendido **no se puede actuar sobre él**: no se registran cambios, eventos, constantes ni basales, ni se preparan o corrigen comunicados a sus familiares, ni se corrige o rectifica una valoración ni se confirma una indicación. Lo que haga falta se hace al reanudar. Sus episodios abiertos se cierran al suspender y salen de sus bandejas: lo ve en su Inicio, en «Episodios cerrados al suspender por un ingreso hospitalario», 7 días desde la suspensión y otros 7 desde que se reanuda (ver ENF-01)." },
+        { "para": "Medicina", "texto": "Si alguno de esos episodios se había escalado a Medicina o lo había registrado Medicina, lo ve igual en su Inicio (ver MED-01)." },
         { "para": "Familia", "texto": "Mientras dure, no entra al Portal Familiar. Los comunicados que ya estaban preparados siguen su curso: salen a su hora, y Administración o Dirección Clínica pueden publicarlos antes, publicar una corrección o retirarlos. La familia los ve al reanudarse la atención." },
         { "para": "Auxiliar", "texto": "No puede registrarle cambios hasta que se reanude." },
-        { "para": "Administración", "texto": "Verás «Residente suspendido: no se puede actuar sobre él hasta que lo reanudes.» y, al volver, «Atención reanudada: ya se puede actuar sobre el residente.»." }
+        { "para": "Administración", "texto": "Verás «Residente suspendido: no se puede actuar sobre él hasta que lo reanudes.» y, si tenía episodios abiertos, cuántos se cerraron (por ejemplo, «Se cerró 1 episodio abierto, sin una valoración de cierre y sin comunicado a la familia; no se puede reabrir.»). Al volver, «Atención reanudada: ya se puede actuar sobre el residente.» y, si la suspensión cerró alguno, que sigue cerrado." }
       ],
       "dudas": [
         { "p": "«No se puede suspender: tiene sin cerrar un episodio con protocolo urgente o derivación a Urgencias. Antes tiene que cerrarlo Enfermería o Medicina; después podrás suspenderlo.»", "r": "No se ha suspendido, y la nota que escribiste sigue en el formulario. Pide a Enfermería o Medicina que cierre el episodio y vuelve a pulsar «Suspender»." },
+        { "p": "«Marca la casilla para confirmar que se cerrarán sus episodios abiertos.»", "r": "No se ha suspendido. Si sigue siendo lo que quieres, marca la casilla y vuelve a pulsar «Suspender»." },
+        { "p": "En la pantalla de suspender sale «No se ha podido comprobar cuántos episodios abiertos tiene. Vuelve a intentarlo.» y no está el botón «Suspender».", "r": "No se ha podido leer, así que la pantalla no dice cuántos episodios se cerrarían y no deja suspender, porque el cierre no se deshace. Pulsa «Volver a la ficha» y abre de nuevo «Suspender (ingreso hospitalario)»." },
+        { "p": "¿Se pueden reabrir los episodios que cerró la suspensión?", "r": "No. Al reanudar siguen cerrados, con lo que tenían anotado. Si al volver hace falta, Enfermería o Medicina registran un evento nuevo." },
         { "p": "«El residente no estaba suspendido.»", "r": "Ya se había reanudado: abre su ficha para ver su estado." },
         { "p": "En la ficha del residente sale «No se ha podido comprobar si el residente está suspendido por ingreso hospitalario. Vuelve a intentarlo.» y no están «Suspender (ingreso hospitalario)» ni «Reanudar atención».", "r": "No se ha podido leer, así que la ficha no dice si está suspendido o no. Vuelve a abrir la ficha. «Corregir identidad», «Trasladar» y «Dar de baja» siguen disponibles." }
       ],
       "rutas": ["Administracion/Residente", "Administracion/Suspender", "Administracion/Reanudar"],
       "mensajes": [
         "Residente suspendido: no se puede actuar sobre él hasta que lo reanudes.",
+        "Se cerró 1 episodio abierto, sin una valoración de cierre y sin comunicado a la familia; no se puede reabrir.",
+        "Marca la casilla para confirmar que se cerrarán sus episodios abiertos.",
+        "No se ha podido comprobar cuántos episodios abiertos tiene. Vuelve a intentarlo.",
+        "El episodio que se cerró al suspender sigue cerrado",
         "No se puede suspender: tiene sin cerrar un episodio con protocolo urgente o derivación a Urgencias.",
         "Atención reanudada: ya se puede actuar sobre el residente.",
         "El residente no estaba suspendido.",
@@ -815,7 +824,7 @@
       "permisos": [],
       "antes": [
         "El **motivo** de la baja: Fallecimiento, Alta voluntaria, Traslado a otro centro u Otro motivo (con este, hay que escribir cuál).",
-        "Salvo por fallecimiento, que **no le queden episodios abiertos** (cambios por valorar, escalados o seguimientos): antes los cierran Enfermería o Medicina. Si los tiene, avísales desde la misma pantalla con **Avisar a Enfermería y Medicina**: lo verán en su Inicio y cerrarán lo suyo por baja, sin valoración. Si la baja es por fallecimiento, no hace falta avisar.",
+        "Salvo por fallecimiento, que **no le queden episodios abiertos** (cambios por valorar, escalados o seguimientos): antes los cierran Enfermería o Medicina. Si los tiene, avísales desde la misma pantalla con **Avisar a Enfermería y Medicina**: lo verán en su Inicio y cerrarán lo suyo por baja, sin valoración. Si la baja es por fallecimiento, no hace falta avisar. Si está suspendido, la suspensión ya los cerró y no hace falta reanudar su atención, salvo con una suspensión anterior a esa regla, que los dejó abiertos.",
         "Una forma de **avisar tú a la familia**: ResidApp no le manda ningún aviso."
       ],
       "pasos": [
@@ -832,8 +841,8 @@
       "dudas": [
         { "p": "«Si el motivo es «Otro motivo», escribe cuál (hasta 500 caracteres).»", "r": "Rellena el detalle del motivo." },
         { "p": "«El estado del residente ha cambiado mientras preparabas la baja. Revisa su ficha.»", "r": "Otra persona cambió su estado antes: abre la ficha y vuelve a empezar si sigue siendo lo que quieres." },
-        { "p": "«No se puede dar la baja: tiene episodios abiertos. Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina…»", "r": "No se ha dado la baja ni se ha cambiado nada. Avisa a Enfermería y Medicina con **Avisar a Enfermería y Medicina** y vuelve a «Dar de baja» cuando la pantalla diga «Ya no le quedan episodios abiertos: puedes darle la baja.». Si está suspendido, reanuda antes su atención en la ficha (ver ADM-23)." },
-        { "p": "«No se ha avisado: ya no tiene episodios abiertos (puedes darle la baja) o está suspendido (reanuda antes su atención en la ficha).»", "r": "Otra persona cerró los episodios mientras tanto, así que ya puedes dar la baja; o el residente está suspendido, y hay que reanudar antes su atención (ver ADM-23)." },
+        { "p": "«No se puede dar la baja: tiene episodios abiertos. Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina…»", "r": "No se ha dado la baja ni se ha cambiado nada. Avisa a Enfermería y Medicina con **Avisar a Enfermería y Medicina** y vuelve a «Dar de baja» cuando la pantalla diga «Ya no le quedan episodios abiertos: puedes darle la baja.». Si está suspendido desde antes de que la suspensión cerrara los episodios, reanuda antes su atención en la ficha (ver ADM-23)." },
+        { "p": "«No se ha avisado: ya no tiene episodios abiertos (puedes darle la baja) o está suspendido (reanuda antes su atención en la ficha).»", "r": "Otra persona cerró los episodios mientras tanto, así que ya puedes dar la baja; o el residente está suspendido desde antes de que la suspensión cerrara los episodios, y hay que reanudar antes su atención (ver ADM-23)." },
         { "p": "En «Requiere atención» sale un aviso de baja caducado.", "r": "Pasaron 30 días y aún quedan episodios abiertos: Enfermería y Medicina ya no lo ven. Abre la lista, entra en «Dar de baja» y pulsa **Volver a avisar**, o **Retirar el aviso** si la baja no se va a dar." },
         { "p": "En la pantalla de la baja sale «No se han podido comprobar las citas y solicitudes a las que afectaría la baja. Vuelve a intentarlo. Tampoco se ha podido comprobar si tiene episodios abiertos.» y no está el botón «Dar de baja».", "r": "No se ha podido leer, así que la pantalla no dice si hay citas, solicitudes o episodios abiertos y no deja confirmar, porque lo cancelado no se restaura. Pulsa «Cancelar» para volver a la ficha y abre de nuevo «Dar de baja»." }
       ],

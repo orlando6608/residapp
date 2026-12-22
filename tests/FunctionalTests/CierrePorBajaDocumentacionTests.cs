@@ -53,6 +53,7 @@ public class CierrePorBajaDocumentacionTests
     [InlineData("El residente ha fallecido")]
     [InlineData("El evento se cerró por baja")]
     [InlineData("El evento se cerró tras derivar a Urgencias")]
+    [InlineData("El evento se cerró al suspender la atención del residente por un ingreso hospitalario")]
     public void ElManual_CitaLaFraseDeCadaMotivo_PorElQueUnaIndicacionDejaDeSalir(string reason) =>
         Assert.Contains($"{reason}: lo que quedó sin cumplir ya no sale en Indicaciones.", Read("Views", "Home", "Manual.cshtml"));
 }

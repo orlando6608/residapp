@@ -23,7 +23,10 @@ public class AtajosDeLecturaTests
     // 2026-12-20: +6 (cierre por baja, script 0139): las bajas que esperan en el Inicio, la baja que espera y el aviso al volver a enseñar el cierre, en Enfermería y en
     // Medicina; las vistas dicen «No se ha podido cargar…» o «No se ha podido comprobar…», la baja que espera sin leer no ofrece cerrar y cada lectura fallando tiene su prueba
     // funcional (CierrePorBajaPagesTests).
-    private const int NullShortcuts = 98;
+    // 2026-12-22: +3 (cierre al suspender, script 0142): los episodios que cerraría la suspensión, en «Suspender», y los cierres al suspender del Inicio de
+    // Enfermería y de Medicina; las vistas dicen «No se ha podido comprobar…», «Suspender» sin leer no ofrece suspender y cada lectura fallando tiene su prueba
+    // funcional (CierreAlSuspenderPagesTests).
+    private const int NullShortcuts = 101;
 
     private static readonly Regex EmptyList = new(@"\.Value\s*\?\?\s*(\[\]|new\b|Array\.Empty|Enumerable\.Empty)", RegexOptions.Compiled);
     private static readonly Regex NullOnFailure = new(@"\bOk\s*\?\s*[\w.!?]+\.Value[\w.!]*\s*:\s*null\b", RegexOptions.Compiled);

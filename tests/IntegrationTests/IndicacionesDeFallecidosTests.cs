@@ -140,19 +140,22 @@ public class IndicacionesDeFallecidosTests
     }
 
     [Fact]
-    public async Task Las_de_un_suspendido_siguen_en_la_lista_marcadas_hasta_que_se_reanuda_su_atencion()
+    public async Task Las_de_un_suspendido_salen_de_las_listas_con_su_episodio_y_al_reanudar_no_vuelven()
     {
+        // Salen como las de un fallecido (CJ, 2026-12-17), porque la suspensión cierra el episodio (script 0142); al reanudar sigue cerrado y no vuelven.
         var seed = await SeedWithIndicationAsync();
         Assert.False((await NursingItemAsync(seed)).ResidentSuspended);
+        await MedicineItemAsync(seed);
         var status = EstadoResidenteTests.Build(seed.Admin.ExternalSubject);
 
-        Assert.True((await status.SuspendAsync(new SuspendResidentCommand(seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, Guid.NewGuid(), null))).Ok);
-        var suspended = await NursingItemAsync(seed);
-        Assert.True(suspended.ResidentSuspended);
-        Assert.True((await MedicineItemAsync(seed)).ResidentSuspended);
+        Assert.Equal(1, (await status.SuspendAsync(new SuspendResidentCommand(seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident, Guid.NewGuid(), null))).Value);
+        Assert.Empty(await NursingListAsync(seed));
+        Assert.Empty(await MedicineListAsync(seed));
 
         Assert.True((await status.ResumeAsync(seed.Admin.ProfileScopeId, seed.Admin.CenterId, seed.Resident)).Ok);
-        Assert.False((await NursingItemAsync(seed)).ResidentSuspended);
+        Assert.Empty(await NursingListAsync(seed));
+        Assert.Empty(await MedicineListAsync(seed));
+        Assert.Equal(ClinicalEventStatus.Cerrado, (await DetailAsync(seed.Nurse, seed.EventId)).Status);
     }
 
     [Fact]

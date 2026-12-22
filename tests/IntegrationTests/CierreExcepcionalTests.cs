@@ -208,9 +208,10 @@ public class CierreExcepcionalTests
         transaction.Rollback();
     }
 
-    /// <summary>La pantalla no ofrece cerrar el episodio de un residente suspendido porque la base de datos lo rechaza (script 0056).</summary>
+    /// <summary>La suspensión cierra el episodio aunque tenga indicaciones abiertas (script 0142): Dirección ya no tiene nada que cerrar, ni mientras dura ni
+    /// al reanudar, y no queda ninguna fila de cierre excepcional.</summary>
     [Fact]
-    public async Task ConElResidenteSuspendido_NoSeCierra_YAlReanudarSi()
+    public async Task ConElResidenteSuspendido_YaLoCerroLaSuspension_YDireccionNoLoCierraNiAlReanudar()
     {
         var setup = await SeedWithOpenIndicationAsync();
         var admin = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Administracion, setup.Enfermera.CenterId, setup.Enfermera.UnitId);
@@ -219,17 +220,19 @@ public class CierreExcepcionalTests
         var suspended = await statuses.SuspendAsync(new SuspendResidentCommand(
             admin.ProfileScopeId, admin.CenterId, residentId, Guid.NewGuid(), "Hospital de referencia."));
         Assert.True(suspended.Ok, suspended.Error?.Message);
+        Assert.Equal(1, suspended.Value);
 
         var closed = await CloseAsync(setup.Direccion, setup.EventId);
 
-        Assert.Equal(ApplicationFailureCode.Conflict, closed.Error!.Code);
-        // La pantalla reconoce la suspensión por este texto para decir el motivo de verdad.
-        Assert.Equal(ApplicationResultRunner.ResidentSuspendedMessage, closed.Error.Message);
-        Assert.Equal("CON_INDICACION_PENDIENTE", await StateAsync(setup.EventId));
+        // Un episodio ya cerrado no se distingue de uno ajeno (SqlSupervisionDirectory.CloseExceptionallyAsync).
+        Assert.Equal(ApplicationFailureCode.AccessDenied, closed.Error!.Code);
+        Assert.Equal("CERRADO", await StateAsync(setup.EventId));
+        Assert.Equal("SUSPENSION", await ScalarAsync<string>(
+            "SELECT cierre_sistema_codigo FROM dbo.eventos_asistenciales WHERE id = @id", new { id = setup.EventId }));
         Assert.Equal(0, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.cierres_excepcionales_direccion WHERE evento_id = @id", new { id = setup.EventId }));
         var resumed = await statuses.ResumeAsync(admin.ProfileScopeId, admin.CenterId, residentId);
         Assert.True(resumed.Ok, resumed.Error?.Message);
-        Assert.True((await CloseAsync(setup.Direccion, setup.EventId)).Ok);
+        Assert.Equal(ApplicationFailureCode.AccessDenied, (await CloseAsync(setup.Direccion, setup.EventId)).Error!.Code);
     }
 
     /// <summary>Una baja de antes del 2026-12-08 pudo dejar el episodio abierto: Dirección lo ve marcado y lo puede cerrar.</summary>
