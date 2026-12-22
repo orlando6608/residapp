@@ -79,7 +79,9 @@ public abstract record TimelineEntry(DateTimeOffset At, Guid? EventId, SystemPro
         DateTimeOffset At, Guid? EventId, SystemProfile? Profile, FamilyCommunicationType Type, string Text)
         : TimelineEntry(At, EventId, Profile);
 
-    public sealed record EventClosed(DateTimeOffset At, Guid? EventId, SystemProfile? Profile, FamilyCommunicationDecision Decision)
+    /// <summary>Un cierre que hizo el sistema (ClosedBySystem) no lleva perfil: no lo cerró Enfermería ni Medicina.</summary>
+    public sealed record EventClosed(
+        DateTimeOffset At, Guid? EventId, SystemProfile? Profile, FamilyCommunicationDecision Decision, SystemClosureReason? ClosedBySystem = null)
         : TimelineEntry(At, EventId, Profile);
 
     public sealed record BaselineSigned(

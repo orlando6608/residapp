@@ -520,7 +520,9 @@
         <strong>Retirar el aviso</strong>. Ni Administración ni la familia ven quién cerró los episodios ni con qué
         motivo. Si aun así envías la baja con episodios abiertos, no se hace y sale <strong>No se puede dar la baja: tiene episodios abiertos. Salvo por
         fallecimiento, antes tienen que cerrarlos Enfermería o Medicina: avísales con «Avisar a Enfermería y Medicina», en esta misma pantalla. Si está
-        suspendido, reanuda antes su atención en la ficha.</strong>
+        suspendido, reanuda antes su atención en la ficha.</strong> La suspensión cierra ahora los episodios abiertos, así que a un residente suspendido se le
+        puede dar de baja sin reanudar su atención (la baja termina la suspensión): lo de reanudar antes es de las suspensiones anteriores a esa regla, que los
+        dejaron abiertos.
         La baja también <strong>cancela solas las citas futuras</strong> del residente y <strong>cierra sus solicitudes de cita
         abiertas</strong> (las de ese residente, no las de la misma familia con otros residentes): quedan en el historial como «sistema, a causa de la baja
         del residente», con la cuenta de Administración que dio la baja, y el hueco de una propuesta cerrada queda libre. Antes de confirmar, la pantalla dice
@@ -538,8 +540,14 @@
         hora, y Administración o Dirección Clínica pueden publicarlos antes, publicar una corrección o retirarlos. La familia no los ve mientras
         dura la suspensión, porque no entra al Portal Familiar; al reanudarse, sí. No
         es una baja y no conserva ningún dato aparte. No se puede suspender a quien tenga sin cerrar un episodio con protocolo urgente o derivación a
-        Urgencias: la pantalla lo dice, no guarda nada y conserva la nota escrita. Antes tiene que cerrarlo Enfermería o Medicina; los demás episodios
-        abiertos no lo impiden. Si ResidApp no puede comprobar si el residente está suspendido, la ficha dice arriba
+        Urgencias: la pantalla lo dice, no guarda nada y conserva la nota escrita. Antes tiene que cerrarlo Enfermería o Medicina. Los demás episodios
+        abiertos (cambios por valorar, escalados o seguimientos) no lo impiden, pero <strong>la suspensión los cierra sola</strong>, sin una valoración de
+        cierre y sin comunicado a la familia, y <strong>no se pueden reabrir</strong>: lo que tuvieran anotado se queda dentro de cada episodio. Antes de
+        suspender, la pantalla dice cuántos son y pide marcar <strong>Entiendo que se cerrarán sus episodios abiertos y que no se pueden reabrir.</strong>;
+        después, el mensaje de la ficha dice cuántos se cerraron y, al reanudar, que siguen cerrados. Lo avisa el inicio de Enfermería y, si alguno era de
+        Medicina, también el suyo (ver «Episodios cerrados al suspender» en «Bandejas, valoración y cierre de eventos»). Si ResidApp no puede contarlos, la
+        pantalla dice <strong>No se ha podido comprobar cuántos episodios abiertos tiene. Vuelve a intentarlo.</strong> y no ofrece suspender, porque el
+        cierre no se deshace. Si ResidApp no puede comprobar si el residente está suspendido, la ficha dice arriba
         <strong>No se ha podido comprobar si el residente está suspendido por ingreso hospitalario. Vuelve a intentarlo.</strong> No ofrece
         <strong>Suspender (ingreso hospitalario)</strong> ni <strong>Reanudar atención</strong>, ni muestra desde cuándo está suspendido ni la nota;
         <strong>Corregir identidad</strong>, <strong>Trasladar</strong>, <strong>Corregir asistencia</strong> (si el centro ofrece u ofrecía Centro de Día) y
@@ -1691,7 +1699,9 @@
         perfil, la unidad, la acción, el recurso y la hora, y la finalidad en las lecturas de Dirección (incluida la tuya, que sale la primera). No muestra texto clínico ni las
         acciones administrativas, que tienen su propia auditoría, salvo el aviso de baja, que abre el cierre por baja de los episodios: salen <strong>Aviso de
         Administración: la baja espera a que se cierren los episodios</strong>, <strong>Aviso de baja retirado por Administración</strong> y, por cada episodio,
-        <strong>Evento cerrado por baja, sin valoración</strong>, sin el motivo del cierre. También «Informes de derivación firmados»: la lista de los informes del residente con quién los firmó y cuándo, y un botón
+        <strong>Evento cerrado por baja, sin valoración</strong>, sin el motivo del cierre. Por cada episodio que cierra una suspensión por un ingreso
+        hospitalario sale <strong>Evento cerrado por el sistema al suspender la atención por un ingreso hospitalario</strong>, con la cuenta de Administración
+        que suspendió. También «Informes de derivación firmados»: la lista de los informes del residente con quién los firmó y cuándo, y un botón
         «Abrir PDF» para cada uno; cada PDF que abres queda registrado aparte en la auditoría, con tu finalidad y justificación (si la declaración caducó, la pantalla te pide declararla de nuevo). Si un PDF no se puede abrir, vuelves a la consulta de ese residente con el aviso en rojo <strong>No se ha podido abrir el informe. Si la declaración de acceso de este residente ha caducado, indica de nuevo la finalidad y la justificación.</strong> El aviso no dice el motivo exacto. Si la pantalla te pide otra vez la finalidad y la justificación, la declaración había terminado: escríbelas, elige de nuevo «Informes de derivación firmados», pulsa «Consultar» y abre el PDF otra vez. Si no te las pide, vuelve a pulsar «Consultar» con ese recurso y «Abrir PDF»; si sigue sin abrirse, avisa a quien da soporte a ResidApp.
         Dirección no genera ni firma informes. Son pantallas de lectura: no llevan enlaces a las pantallas de Enfermería ni de Medicina.
     </p>
@@ -1740,7 +1750,8 @@
         y sus hitos (quién los hizo, por perfil, y cuándo). Esta vista no muestra observaciones, valoraciones ni
         indicaciones, y no ofrece ninguna acción asistencial. Un seguimiento con hora prevista sale como pendiente cuando pasa esa hora, y el detalle la
         enseña. Un residente suspendido por un ingreso hospitalario lleva la marca <strong>Residente suspendido</strong> en la lista y en el detalle: su
-        episodio sigue contando, pero no se puede registrar nada sobre él. Si a un residente se le ha dado de baja y le queda un episodio abierto, ese
+        episodio sigue contando, pero no se puede registrar nada sobre él. La suspensión cierra ahora los episodios abiertos (salen de la lista y su cierre
+        se ve en la trazabilidad clínica del residente), así que la marca es de suspensiones anteriores a esa regla. Si a un residente se le ha dado de baja y le queda un episodio abierto, ese
         episodio lleva la marca <strong>Residente de baja</strong> en la lista y en el detalle: es solo un aviso. La baja por fallecimiento cierra los episodios abiertos, y con cualquier otro motivo ya no se puede dar la baja mientras quede alguno, así que la marca es de bajas anteriores a esa regla. Un seguimiento de Enfermería escalado a Medicina consta aquí como escalado, no
         como seguimiento (en «Indicadores» sigue contando como seguimiento hasta que se cierra el episodio).
     </p>
@@ -1750,7 +1761,7 @@
         aparece <strong>Cerrar el episodio con indicaciones sin cumplir</strong>: escribes el <strong>motivo</strong> (hasta 300 caracteres), marcas que entiendes que las indicaciones se quedan
         sin resolver y pulsas «Cerrar el episodio». El episodio pasa a cerrado, sin comunicado a la familia; las indicaciones <strong>no se tocan</strong> (siguen sin resolver y se cuentan así en
         los indicadores) y no se puede deshacer. Queda en la auditoría con tu nombre y tu motivo, y los ves en la trazabilidad clínica del residente. El formulario solo sale si hay indicaciones abiertas y <strong>el episodio no viene de una derivación a Urgencias</strong>: ahí la comunicación
-        relevante a la familia es obligatoria y lo cierran Enfermería o Medicina. Tampoco sale mientras el residente está <strong>suspendido</strong> por un ingreso hospitalario: la pantalla dice que no se puede cerrar mientras dure la suspensión. Si el cierre no se puede hacer (por ejemplo, porque otra persona acaba de cerrar el episodio), la pantalla enseña un aviso rojo y el episodio no se toca. Si el residente se suspende cuando ya tenías abierto el detalle, el aviso rojo lo dice.
+        relevante a la familia es obligatoria y lo cierran Enfermería o Medicina. Tampoco sale mientras el residente está <strong>suspendido</strong> por un ingreso hospitalario: la pantalla dice que no se puede cerrar mientras dure la suspensión (pasa solo con las suspensiones anteriores a que la suspensión cerrara los episodios). Si el cierre no se puede hacer (por ejemplo, porque otra persona acaba de cerrar el episodio), la pantalla enseña un aviso rojo y el episodio no se toca. Si el residente se suspende cuando ya tenías abierto el detalle, la suspensión ya ha cerrado el episodio y el aviso rojo dice <strong>No se puede cerrar ese episodio: no está abierto o no es de tu ámbito.</strong>
     </p>
     <p>
         En <strong>Derivaciones a Urgencias</strong> ves los episodios abiertos de tu ámbito con protocolo urgente, del más reciente al
@@ -2213,6 +2224,22 @@
         el cierre dice <strong>Cerrado por baja</strong>, quién lo hizo, que se cerró sin valoración y el motivo. El motivo lo veis solo Enfermería y Medicina,
         dentro del episodio: ni Administración ni la familia lo ven. Cuando no queda ningún episodio, Administración lo ve en su inicio y da la baja.
     </p>
+    <p>
+        <strong>Episodios cerrados al suspender (también en Medicina).</strong> Si Administración suspende a un residente por un ingreso hospitalario, sus
+        episodios abiertos se cierran solos, sin una valoración de cierre y sin comunicado a la familia, y salen de tus bandejas; no se pueden reabrir. Tu inicio
+        muestra arriba el bloque <strong>Episodios cerrados al suspender por un ingreso hospitalario</strong> durante 7 días desde la suspensión y otros 7 desde
+        que se reanuda: el nombre, la unidad, cuándo se suspendió (o, si ya ha vuelto, <strong>ha vuelto: su atención se reanudó el…</strong> y <strong>Revisa si
+        hace falta registrar un evento nuevo.</strong>), cuántos episodios se cerraron y cuántos no se habían llegado a valorar, sin su contenido ni quién
+        suspendió. En Enfermería salen los de tus unidades, y cuentan como sin valorar los que Enfermería no había empezado a valorar; en Medicina, solo si
+        alguno se había escalado a Medicina o lo había registrado Medicina, y cuentan como sin valorar los escalados que Medicina no había empezado. El nombre
+        lleva al historial del residente, donde se ven cerrados con lo que tenían anotado. Si no se puede leer, dice <strong>No se ha podido comprobar si al
+        suspender a algún residente se cerraron episodios tuyos. Vuelve a intentarlo.</strong> En el detalle, el cierre dice <strong>Cerrado por el sistema al
+        suspender la atención del residente por un ingreso hospitalario</strong>, con la hora y <strong>No comunicar</strong> en la comunicación familiar, y debajo
+        que lo cerró el sistema sin una valoración de cierre y que lo anotado se queda como estaba. En Enfermería, si nadie lo había empezado a valorar, la
+        valoración dice <strong>No se llegó a empezar a valorar.</strong> Las indicaciones sin cumplir dejan de salir en las listas y se quedan dentro del
+        episodio. Si guardas algo desde una pantalla del episodio que tenías abierta desde antes de la suspensión, no se guarda, y el aviso dice que el
+        residente está suspendido.
+    </p>
     <p class="mb-0">
         <strong>Si el episodio ya no está entre los tuyos al guardar (también en Medicina).</strong> Al guardar una valoración o su corrección o
         rectificación, el protocolo urgente, la derivación o una llamada, un seguimiento, un escalado, una indicación o el cierre, si ya no se encuentra
@@ -2280,6 +2307,8 @@
         <strong>El evento se cerró tras derivar a Urgencias: lo que quedó sin cumplir ya no sale en Indicaciones.</strong>
         Si se cerró por baja, es
         <strong>El evento se cerró por baja: lo que quedó sin cumplir ya no sale en Indicaciones.</strong>
+        Si se cerró al suspender al residente por un ingreso hospitalario, es
+        <strong>El evento se cerró al suspender la atención del residente por un ingreso hospitalario: lo que quedó sin cumplir ya no sale en Indicaciones.</strong>
     </p>
     <p>
         Solo se puede escalar si alguna cuenta activa de Medicina de la aplicación tiene al residente (su unidad y,
@@ -2399,8 +2428,8 @@
         sin realizar). De los eventos que ya cerraste, marcados como "Evento cerrado", siguen las que
         Enfermería aún no ha resuelto y las que registró como no realizadas después del cierre. Si el residente se
         da de baja por fallecimiento, sus indicaciones salen de la lista y de la cifra del inicio y quedan solo dentro del
-        episodio; si se reactiva, vuelven. También salen, y no vuelven, si el evento se cierra por baja o tras derivar a Urgencias.
-        Si el residente está suspendido por un ingreso hospitalario, la indicación lleva la marca
+        episodio; si se reactiva, vuelven. También salen, y no vuelven, si el evento se cierra por baja, tras derivar a Urgencias o al suspender al
+        residente por un ingreso hospitalario. Con una suspensión anterior a esa regla, que dejó el evento abierto, la indicación lleva la marca
         <strong>Residente suspendido</strong>, y Enfermería no puede registrarla hasta que Administración reanude su atención.
     </p>
     <p class="mb-0">
@@ -2409,15 +2438,15 @@
         después, <strong>Registrar como realizada</strong> o, si no ha podido hacerse, describes la incidencia y
         pulsas <strong>Registrar como no realizada</strong>. Confirmar la lectura nunca la marca como realizada,
         y ninguna indicación caduca: sigue en la lista hasta registrar su resultado, aunque Medicina ya haya
-        cerrado el evento. Hay tres excepciones, en las que salen de la lista y quedan solo dentro del episodio: si el
-        residente se da de baja por fallecimiento (si se reactiva, vuelven), si el evento se cierra por baja y si se
-        cierra tras derivar a Urgencias. Si el residente cambia de unidad justo mientras pulsas uno de
+        cerrado el evento. Hay cuatro excepciones, en las que salen de la lista y quedan solo dentro del episodio: si el
+        residente se da de baja por fallecimiento (si se reactiva, vuelven), si el evento se cierra por baja, si se
+        cierra tras derivar a Urgencias y si se cierra al suspender al residente por un ingreso hospitalario. Si el residente cambia de unidad justo mientras pulsas uno de
         esos botones, no se guarda nada y vuelves a la lista con este aviso: <strong>No se ha guardado: mientras lo
         registrabas, el residente se ha dado de baja o ha cambiado de unidad. Comprueba su situación antes de volver
         a registrarlo.</strong> Si ya lo habían trasladado a una unidad que no es de las tuyas y tenías la lista abierta
         de antes, el aviso es <strong>No se ha guardado: esta indicación ya no está en tu lista. Puede que el residente
-        haya cambiado de unidad.</strong> Mientras el residente está suspendido por un ingreso hospitalario, la
-        indicación lleva la marca <strong>Residente suspendido</strong> y tampoco se guarda: el aviso lo dice, y podrás
+        haya cambiado de unidad.</strong> Con una suspensión anterior a que la suspensión cerrara los episodios, mientras
+        dure la indicación lleva la marca <strong>Residente suspendido</strong> y tampoco se guarda: el aviso lo dice, y podrás
         hacerlo cuando Administración reanude su atención.
     </p>
 </section>

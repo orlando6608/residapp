@@ -1,3 +1,4 @@
+@using ResidApp.Application.Errors
 @using ResidApp.Web.Models
 @model SuspendResidentViewModel
 @{
@@ -21,26 +22,71 @@
     sobre él: no se registran cambios, eventos, constantes ni basales, ni se emiten comunicados a sus familiares. Lo reanudas desde su ficha.
 </p>
 
-<div class="card">
-    <div class="card-body">
-        <div asp-validation-summary="All" class="text-danger"></div>
-        <form asp-action="Suspender" method="post">
-            <input type="hidden" name="Form.ResidenteId" value="@Model.Form.ResidenteId" />
-            <input type="hidden" name="Form.OperacionId" value="@Model.Form.OperacionId" />
+@* Script 0142 (CJ, 2026-12-19, 2.1; Orlando, 2026-12-20 y 2026-12-22): la suspensión cierra sola los episodios abiertos. Se dice cuántos antes de confirmar, sin
+   su contenido, y hay que marcar la casilla; sin poder contarlos no se ofrece suspender, porque el cierre no se deshace. Con un protocolo urgente sin cerrar no
+   se puede suspender (CJ, 2026-12-17): se dice antes, y la casilla sobra. *@
+@if (Model.Episodios is not { } episodios)
+{
+    <div class="alert alert-danger" role="alert" id="aviso-episodios">No se ha podido comprobar cuántos episodios abiertos tiene. Vuelve a intentarlo.</div>
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <a asp-action="Residente" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-secondary btn-lg">Volver a la ficha</a>
+}
+else
+{
+    var abiertos = episodios.UnfinishedReferral ? 0 : episodios.OpenEvents;
+    if (episodios.UnfinishedReferral)
+    {
+        <div class="alert alert-danger" role="alert" id="aviso-episodios">@ApplicationResultRunner.SuspendUnfinishedReferralMessage</div>
+    }
+    else if (abiertos > 0)
+    {
+        <div class="alert alert-warning" role="status" id="aviso-episodios">
+            <strong>@resident.DisplayName tiene @DischargeClosureDisplay.OpenEpisodes(abiertos)</strong> (cambios por valorar, escalados o seguimientos).
+            @if (abiertos == 1)
+            {
+                <text>Al suspender se cerrará solo, sin una valoración de cierre y sin comunicado a la familia, y <strong>no se puede reabrir</strong>: lo que tenga
+                anotado se queda dentro del episodio.</text>
+            }
+            else
+            {
+                <text>Al suspender se cerrarán solos, sin una valoración de cierre y sin comunicado a la familia, y <strong>no se pueden reabrir</strong>: lo que
+                tengan anotado se queda dentro de cada episodio.</text>
+            }
+            Lo avisará el Inicio de Enfermería y, si alguno es de Medicina, también el suyo.
+        </div>
+    }
 
-            <div class="mb-3">
-                <label asp-for="Form.Nota" class="form-label"></label>
-                <textarea asp-for="Form.Nota" class="form-control form-control-lg" rows="2"></textarea>
-                <span asp-validation-for="Form.Nota" class="text-danger"></span>
-            </div>
+    <div class="card">
+        <div class="card-body">
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <form asp-action="Suspender" method="post">
+                <input type="hidden" name="Form.ResidenteId" value="@Model.Form.ResidenteId" />
+                <input type="hidden" name="Form.OperacionId" value="@Model.Form.OperacionId" />
 
-            <div class="d-grid d-md-flex justify-content-md-end gap-2">
-                <a asp-action="Residente" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-secondary btn-lg">Cancelar</a>
-                <button type="submit" class="btn btn-primary btn-lg">Suspender</button>
-            </div>
-        </form>
+                <div class="mb-3">
+                    <label asp-for="Form.Nota" class="form-label"></label>
+                    <textarea asp-for="Form.Nota" class="form-control form-control-lg" rows="2"></textarea>
+                    <span asp-validation-for="Form.Nota" class="text-danger"></span>
+                </div>
+
+                @if (abiertos > 0)
+                {
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="Form.ConfirmoCierre" id="suspender-confirmo" value="true" required
+                               data-msg-required="Marca la casilla para confirmar que se cerrarán sus episodios abiertos." @(Model.Form.ConfirmoCierre ? "checked" : "") />
+                        <label class="form-check-label" for="suspender-confirmo">Entiendo que se cerrarán sus episodios abiertos y que no se pueden reabrir.</label>
+                        <span asp-validation-for="Form.ConfirmoCierre" class="text-danger d-block"></span>
+                    </div>
+                }
+
+                <div class="d-grid d-md-flex justify-content-md-end gap-2">
+                    <a asp-action="Residente" asp-route-residenteId="@resident.ResidentId.Value" class="btn btn-outline-secondary btn-lg">Cancelar</a>
+                    <button type="submit" class="btn btn-primary btn-lg">Suspender</button>
+                </div>
+            </form>
+        </div>
     </div>
-</div>
+}
 
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}

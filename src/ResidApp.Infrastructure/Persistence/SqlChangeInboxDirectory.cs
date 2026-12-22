@@ -20,11 +20,22 @@ namespace ResidApp.Infrastructure.Persistence;
 public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connections) : IChangeInboxDirectory
 {
     /// <summary>El perfil que cerró el evento, tal como consta en la auditoría del cierre (CJ, 4.2: un evento escalado puede cerrarlo
-    /// Medicina o Enfermería), también por baja (script 0139). Null en un cierre del sistema (fallecimiento), que no pasa por el cierre normal. Usa el alias <c>ea</c>.</summary>
+    /// Medicina o Enfermería), también por baja (script 0139) y el cierre excepcional de Dirección Clínica (script 0075). Null en un cierre del sistema
+    /// (fallecimiento o suspensión, <see cref="SystemClosure"/>), que no pasa por el cierre normal: su auditoría es de Administración y no se atribuye a ningún
+    /// perfil sanitario (dpo-residapp, 2026-12-22). Usa el alias <c>ea</c>.</summary>
     internal const string ClosedByProfileSql = """
         (SELECT TOP (1) cierre_auditoria.perfil_activo FROM dbo.eventos_auditoria cierre_auditoria
-          WHERE cierre_auditoria.recurso_id = ea.id AND cierre_auditoria.accion_codigo IN ('CLINICAL_EVENT_CLOSE', 'CLINICAL_EVENT_CLOSE_DISCHARGE'))
+          WHERE cierre_auditoria.recurso_id = ea.id
+            AND cierre_auditoria.accion_codigo IN ('CLINICAL_EVENT_CLOSE', 'CLINICAL_EVENT_CLOSE_DISCHARGE', 'CLINICAL_EVENT_CLOSE_EXCEPTIONAL'))
         """;
+
+    /// <summary>Por qué cerró el sistema el evento (eventos_asistenciales.cierre_sistema_codigo, scripts 0042 y 0142); null si lo cerró una persona.</summary>
+    internal static SystemClosureReason? SystemClosure(string? code) => code switch
+    {
+        "FALLECIMIENTO" => SystemClosureReason.Fallecimiento,
+        "SUSPENSION" => SystemClosureReason.Suspension,
+        _ => null,
+    };
 
     /// <summary>Si el residente está ahora suspendido por un ingreso hospitalario. Usa el alias <c>ea</c>.</summary>
     private const string ResidentSuspendedSql = """
@@ -362,7 +373,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                 row.FamilyCommunicationTypeCode is null ? null : new PreparedFamilyCommunication(
                     EnumCode.ParseCode<FamilyCommunicationType>(row.FamilyCommunicationTypeCode), row.FamilyCommunicationText!,
                     new DateTimeOffset(row.FamilyCommunicationPreparedAt!.Value, TimeSpan.Zero)),
-                row.SystemClosureCode == "FALLECIMIENTO",
+                SystemClosure(row.SystemClosureCode),
                 row.ClosedByProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(row.ClosedByProfileCode),
                 row.DischargeClosureReason),
             followUp is null ? null : new FollowUpDetail(
@@ -404,7 +415,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                    COALESCE(closure.registrado_por_perfil, clinical.registrado_por_perfil) AS AuthorProfileCode,
                    ea.recibido_en AS OccurredAt, ea.cerrado_en AS ClosedAt,
                    CAST(CASE WHEN escalation.id IS NULL THEN 0 ELSE 1 END AS BIT) AS Escalated,
-                   {ClosedByProfileSql} AS ClosedByProfileCode
+                   {ClosedByProfileSql} AS ClosedByProfileCode, ea.cierre_sistema_codigo AS SystemClosureCode
             {from}
                AND ea.residente_id = @ResidentId
                AND ea.estado_codigo = 'CERRADO'
@@ -438,7 +449,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             new DateTimeOffset(e.OccurredAt, TimeSpan.Zero), new DateTimeOffset(e.ClosedAt, TimeSpan.Zero), e.Escalated,
             contexts.GetValueOrDefault(e.EventId),
             e.ClosedByProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(e.ClosedByProfileCode),
-            previousUnitIds.Contains(e.EventId))).ToList();
+            previousUnitIds.Contains(e.EventId), SystemClosure(e.SystemClosureCode))).ToList();
     }
 
     /// <summary>ENF-18/MED-20: eventos abiertos de un residente visibles para el ámbito (ScopedEventsFrom: Medicina solo
@@ -723,9 +734,46 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             await FindAmendmentsAsync(connection, profileScopeId, eventId, medical: true, ct));
     }
 
+    public async Task<IReadOnlyList<SuspensionClosureNotice>> ListSuspensionClosuresAsync(
+        Guid profileScopeId, CenterId centerId, DateTimeOffset since, CancellationToken ct = default)
+    {
+        using var connection = await connections.OpenAsync(ct);
+        // Sin valorar, según quien lo lee (el aviso dice «no se había llegado a valorar», y tiene que ser cierto para él): para Enfermería, lo que no había
+        // empezado a valorar (un evento propio de Medicina no pasa por ella); para Medicina, un escalado que no había empezado (el suyo propio nace ya en su
+        // valoración). Una suspensión que terminó con la baja no es una vuelta: su fin coincide con la hora de la baja.
+        var rows = await connection.QueryAsync<SuspensionClosureRow>(new CommandDefinition($"""
+            SELECT closed.ResidentId, MIN(closed.ResidentDisplayName) AS ResidentDisplayName, MIN(closed.UnitName) AS UnitName,
+                   suspension.iniciada_en AS SuspendedAt, suspension.finalizada_en AS ResumedAt,
+                   COUNT(DISTINCT closed.EventId) AS EventsClosed, COUNT(DISTINCT CASE WHEN closed.NeverAssessed = 1 THEN closed.EventId END) AS NeverAssessed
+              FROM (SELECT ea.id AS EventId, ea.residente_id AS ResidentId, resident.nombre_visible AS ResidentDisplayName, unit.nombre_visible AS UnitName,
+                           ea.cerrado_en AS ClosedAt,
+                           CASE WHEN profile.perfil_codigo = 'ENFERMERIA' AND ea.origen_codigo <> 'EVENTO_MEDICINA' AND ea.valoracion_iniciada_en IS NULL THEN 1
+                                WHEN profile.perfil_codigo = 'MEDICINA' AND escalation.id IS NOT NULL AND ea.valoracion_medica_iniciada_en IS NULL THEN 1
+                                ELSE 0 END AS NeverAssessed
+                    {ScopedEventsFrom}
+                       AND ea.cierre_sistema_codigo = 'SUSPENSION' AND resident.estado = 'ACTIVE') closed
+              JOIN dbo.suspensiones_residente suspension
+                ON suspension.residente_id = closed.ResidentId AND suspension.centro_id = @CenterId AND suspension.iniciada_en = closed.ClosedAt
+             WHERE (suspension.finalizada_en IS NULL AND suspension.iniciada_en > @Since)
+                OR (suspension.finalizada_en > @Since
+                    AND NOT EXISTS (SELECT 1 FROM dbo.bajas_residente discharge
+                                     WHERE discharge.residente_id = suspension.residente_id AND discharge.centro_id = suspension.centro_id
+                                       AND discharge.dada_en = suspension.finalizada_en))
+             GROUP BY suspension.id, closed.ResidentId, suspension.iniciada_en, suspension.finalizada_en
+             ORDER BY suspension.iniciada_en DESC
+            """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value, Since = since.UtcDateTime }, cancellationToken: ct));
+        return rows.Select(r => new SuspensionClosureNotice(
+            ResidentId.From(r.ResidentId), r.ResidentDisplayName, r.UnitName, new DateTimeOffset(r.SuspendedAt, TimeSpan.Zero),
+            r.ResumedAt is { } resumedAt ? new DateTimeOffset(resumedAt, TimeSpan.Zero) : null, r.EventsClosed, r.NeverAssessed)).ToList();
+    }
+
+    private sealed record SuspensionClosureRow(
+        Guid ResidentId, string ResidentDisplayName, string UnitName, DateTime SuspendedAt, DateTime? ResumedAt, int EventsClosed, int NeverAssessed);
+
     /// <summary>ENF-10/MED-08: indicaciones de los eventos visibles para el ámbito (mismo predicado que las
     /// bandejas), de la más antigua a la más reciente. Las de un fallecido no salen: quedan solo dentro del episodio (CJ, 2026-12-17); tampoco las de un episodio
-    /// cerrado por baja (Orlando, 2026-12-20; script 0139) ni las de uno cerrado tras derivar a Urgencias (CJ, 2026-12-19).</summary>
+    /// cerrado por baja (Orlando, 2026-12-20; script 0139), ni las de uno cerrado tras derivar a Urgencias (CJ, 2026-12-19), ni las de uno que cerró la suspensión
+    /// por un ingreso hospitalario (CJ, 2026-12-19, 2.1 y 2.2; Orlando, 2026-12-20; script 0142).</summary>
     public async Task<IReadOnlyList<MedicalIndicationListItem>> ListIndicationsAsync(
         Guid profileScopeId, CenterId centerId, CancellationToken ct = default)
     {
@@ -739,7 +787,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             {ScopedEventsFrom}
                AND EXISTS (SELECT 1 FROM dbo.indicaciones_medicas i WHERE i.evento_id = ea.id)
                AND NOT {ResidentDeceasedCondition}
-               AND ISNULL(ea.cierre_sistema_codigo, '') <> 'POR_BAJA'
+               AND ISNULL(ea.cierre_sistema_codigo, '') NOT IN ('POR_BAJA', 'SUSPENSION')
                AND NOT (ea.estado_codigo = 'CERRADO' AND EXISTS (SELECT 1 FROM dbo.informes_derivacion d WHERE d.evento_id = ea.id))
             """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value }, cancellationToken: ct))).ToDictionary(e => e.EventId);
         if (scoped.Count == 0)
@@ -1049,7 +1097,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
 
     private sealed record ClosedEventRow(
         Guid EventId, string OriginCode, string ClassificationCode, string? Observation, string AuthorProfileCode,
-        DateTime OccurredAt, DateTime ClosedAt, bool Escalated, string? ClosedByProfileCode);
+        DateTime OccurredAt, DateTime ClosedAt, bool Escalated, string? ClosedByProfileCode, string? SystemClosureCode);
 
     private sealed record ContextRow(Guid EventId, int? BaselineVersionNumber, DateTime? BaselineSignedAt, string? UnitName);
 

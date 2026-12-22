@@ -269,7 +269,7 @@ public class CierrePorBajaPagesTests(WebAppFactory factory) : IClassFixture<WebA
         var admin = await LoginAsync(factory, seed.Admin);
         var nurse = await LoginAsync(factory, seed.Nurse);
         var residentId = await CreateResidentAsync(admin, seed, "Residente Baja Retirar");
-        var eventId = await RegisterEventAsync(nurse, residentId);
+        await RegisterEventAsync(nurse, residentId);
         await NotifyAsync(admin, residentId);
         var page = $"/Administracion/DarDeBaja?residenteId={residentId}";
 
@@ -277,17 +277,17 @@ public class CierrePorBajaPagesTests(WebAppFactory factory) : IClassFixture<WebA
         var suspendForm = await admin.GetStringAsync(suspendPage);
         Assert.Contains("Residente suspendido", await PostAsync(admin, "/Administracion/Suspender", suspendPage, new()
         {
-            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = ExtractValue(suspendForm, "Form.OperacionId"),
+            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = ExtractValue(suspendForm, "Form.OperacionId"), ["Form.ConfirmoCierre"] = "true",
         }));
+        // La suspensión cerró su episodio (script 0142): ya no le quedan abiertos, y el aviso se puede retirar aunque siga suspendido.
         var suspended = await BodyAsync(await admin.GetAsync(page));
-        Assert.Contains("Se avisó a Enfermería y Medicina el", suspended);
+        Assert.Contains("Ya no le quedan episodios abiertos: puedes darle la baja.", suspended);
         Assert.Contains("Retirar el aviso</button>", suspended);
         Assert.DoesNotContain("Volver a avisar</button>", suspended);
         Assert.DoesNotContain("Avisar a Enfermería y Medicina</button>", suspended);
 
         Assert.Contains("Atención reanudada", await PostAsync(admin, "/Administracion/Reanudar", $"/Administracion/Residente?residenteId={residentId}",
             new() { ["residenteId"] = residentId }));
-        Assert.Contains("Episodio cerrado por baja.", await CloseForDischargeAsync(nurse, eventId, Reason));
         var empty = await BodyAsync(await admin.GetAsync(page));
         Assert.Contains("Ya no le quedan episodios abiertos: puedes darle la baja.", empty);
         Assert.Contains("Si al final no la das, retíralo", empty);

@@ -1406,21 +1406,6 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("No se ha guardado: mientras lo registrabas, el residente se ha dado de baja o ha cambiado de unidad.", rejected);
         Assert.DoesNotContain("Esta indicación ha cambiado", rejected);
 
-        // Lo mismo si lo suspenden por un ingreso hospitalario con la lista ya abierta; al reanudar su atención, se puede confirmar.
-        var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
-        await PostAsync(admin, "/Administracion/Suspender", suspendPage, new()
-        {
-            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"),
-        });
-        var whileSuspended = await PostAsync(nurse, "/Enfermeria/ProgresoIndicacion", inbox, new()
-        {
-            ["eventoId"] = eventId.ToString(), ["indicacionId"] = indicationId.ToString(), ["revision"] = (await IndicationRevisionAsync()).ToString(),
-        });
-        Assert.Contains("El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él", whileSuspended);
-        Assert.DoesNotContain("Esta indicación ha cambiado", whileSuspended);
-        Assert.Equal("PENDIENTE_LECTURA", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.indicaciones_medicas WHERE id = @indicationId", new { indicationId }));
-        await PostAsync(admin, $"/Administracion/Reanudar?residenteId={residentId}", await admin.GetStringAsync($"/Administracion/Residente?residenteId={residentId}"), new());
-
         await PostAsync(nurse, "/Enfermeria/ProgresoIndicacion", inbox, new()
         {
             ["eventoId"] = eventId.ToString(), ["indicacionId"] = indicationId.ToString(), ["revision"] = (await IndicationRevisionAsync()).ToString(),
@@ -1705,7 +1690,7 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
-    public async Task Indicaciones_DeUnSuspendidoSeVenMarcadas_YDeUnTrasladadoElAvisoDiceQueYaNoEstaEnLaLista()
+    public async Task Indicaciones_DeUnTrasladadoElAvisoDiceQueYaNoEstaEnLaLista_YDeUnSuspendidoSalenConSuEpisodio()
     {
         const string name = "Residente Indicacion Suspendido Trasladado Funcional";
         var (doctor, eventId, connection) = await EventInMedicalValuationAsync(name);
@@ -1731,45 +1716,58 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         var indicationId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.indicaciones_medicas WHERE evento_id = @eventId", new { eventId });
         async Task<string> ListAsync() => WebUtility.HtmlDecode(await nurse.GetStringAsync("/Enfermeria/Indicaciones"));
         async Task<string> MedicineListAsync() => WebUtility.HtmlDecode(await doctor.GetStringAsync("/Medicina/Indicaciones")).ReplaceLineEndings(" ");
-        var marked = $"{name}</h2>(?:(?!</p>).)*Residente suspendido</span>";
         Task<string> AcknowledgeAsync(string page) => PostFormPageAsync(nurse, "/Enfermeria/ProgresoIndicacion", page, new()
         {
             ["eventoId"] = eventId.ToString(), ["indicacionId"] = indicationId.ToString(), ["revision"] = ExtractValue(page, "revision"),
         });
+        Task<string?> IndicationStateAsync() =>
+            connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.indicaciones_medicas WHERE id = @indicationId", new { indicationId });
+        var admin = await LoginAsync(adminSubject);
+        async Task<string> TransferAsync(Guid destination)
+        {
+            var transferPage = await admin.GetStringAsync($"/Administracion/Trasladar?residenteId={residentId}");
+            return await PostFormPageAsync(admin, "/Administracion/Trasladar", transferPage, new()
+            {
+                ["Form.ResidenteId"] = residentId.ToString(), ["Form.UnidadOrigenId"] = ExtractValue(transferPage, "Form.UnidadOrigenId"),
+                ["Form.OperacionId"] = ExtractValue(transferPage, "Form.OperacionId"), ["Form.UnidadDestinoId"] = destination.ToString(),
+            });
+        }
 
         var active = await ListAsync();
         Assert.Contains(name, active);
         Assert.DoesNotContain("Residente suspendido", active);
         Assert.DoesNotContain("Residente suspendido", await MedicineListAsync());
 
-        // Suspendido: la indicación sigue en la lista, marcada; al reanudar su atención, la marca desaparece.
-        var admin = await LoginAsync(adminSubject);
-        var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
-        await PostFormPageAsync(admin, "/Administracion/Suspender", suspendPage, new()
-        {
-            ["Form.ResidenteId"] = residentId.ToString(), ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"),
-        });
-        Assert.Matches(marked, (await ListAsync()).ReplaceLineEndings(" "));
-        Assert.Matches(marked, await MedicineListAsync());
-        await PostFormPageAsync(admin, $"/Administracion/Reanudar?residenteId={residentId}", await admin.GetStringAsync($"/Administracion/Residente?residenteId={residentId}"), new());
-        var opened = await ListAsync();
-        Assert.Contains(name, opened);
-        Assert.DoesNotContain("Residente suspendido", opened);
-        Assert.DoesNotContain("Residente suspendido", await MedicineListAsync());
-
         // Trasladado a una unidad que no es de esta Enfermería, con la lista abierta de antes: el aviso dice el posible motivo, no «No se puede acceder…».
         var destinationId = await GrantUnitAsync((adminSubject, adminScopeId, centerId, unitId), "Planta destino de la indicacion");
-        var transferPage = await admin.GetStringAsync($"/Administracion/Trasladar?residenteId={residentId}");
-        Assert.Contains("Residente trasladado.", await PostFormPageAsync(admin, "/Administracion/Trasladar", transferPage, new()
-        {
-            ["Form.ResidenteId"] = residentId.ToString(), ["Form.UnidadOrigenId"] = ExtractValue(transferPage, "Form.UnidadOrigenId"),
-            ["Form.OperacionId"] = ExtractValue(transferPage, "Form.OperacionId"), ["Form.UnidadDestinoId"] = destinationId.ToString(),
-        }));
-        var rejected = await AcknowledgeAsync(opened);
+        Assert.Contains("Residente trasladado.", await TransferAsync(destinationId));
+        var rejected = await AcknowledgeAsync(active);
         Assert.Matches("alert-danger[^>]*>\\s*No se ha guardado: esta indicación ya no está en tu lista. Puede que el residente haya cambiado de unidad\\.", rejected);
         Assert.DoesNotContain("No se puede acceder a esta operación", rejected);
         Assert.DoesNotContain(name, rejected);
-        Assert.Equal("PENDIENTE_LECTURA", await connection.ExecuteScalarAsync<string>("SELECT estado_codigo FROM dbo.indicaciones_medicas WHERE id = @indicationId", new { indicationId }));
+        Assert.Equal("PENDIENTE_LECTURA", await IndicationStateAsync());
+
+        // De vuelta en su unidad, vuelve a la lista.
+        Assert.Contains("Residente trasladado.", await TransferAsync(unitId));
+        Assert.Contains(name, await ListAsync());
+
+        // Suspendido por un ingreso hospitalario: la suspensión cierra el episodio (script 0142) y la indicación sale de las dos listas, sin cambiar. Con la
+        // lista abierta de antes, registrarla dice que está suspendido, no que la indicación ha cambiado. Al reanudar no vuelve: el episodio sigue cerrado, y lo dice.
+        var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
+        Assert.Contains("Se cerró 1 episodio abierto", await PostFormPageAsync(admin, "/Administracion/Suspender", suspendPage, new()
+        {
+            ["Form.ResidenteId"] = residentId.ToString(), ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"), ["Form.ConfirmoCierre"] = "true",
+        }));
+        Assert.DoesNotContain(name, await ListAsync());
+        Assert.DoesNotContain(name, await MedicineListAsync());
+        var whileSuspended = await AcknowledgeAsync(active);
+        Assert.Contains("El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él", whileSuspended);
+        Assert.DoesNotContain("Esta indicación ha cambiado", whileSuspended);
+        Assert.Equal("PENDIENTE_LECTURA", await IndicationStateAsync());
+        await PostFormPageAsync(admin, $"/Administracion/Reanudar?residenteId={residentId}", await admin.GetStringAsync($"/Administracion/Residente?residenteId={residentId}"), new());
+        Assert.DoesNotContain(name, await ListAsync());
+        Assert.Contains("El evento se cerró al suspender la atención del residente por un ingreso hospitalario: lo que quedó sin cumplir ya no sale en Indicaciones.",
+            WebUtility.HtmlDecode(await nurse.GetStringAsync($"/Enfermeria/DetalleCambio?eventoId={eventId}")).ReplaceLineEndings(" "));
     }
 
     [Fact]
@@ -4617,11 +4615,16 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         var saved = await SendAsync(await CierreDelAuxiliarAsync(auxiliar, accion, closed));
         var openForm = await CierreDelAuxiliarAsync(auxiliar, accion, closed);
         var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={closed}");
-        (await admin.PostAsync("/Administracion/Suspender", new FormUrlEncodedContent(new Dictionary<string, string>
+        var suspendResponse = await admin.PostAsync("/Administracion/Suspender", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = ExtractValue(suspendPage, "__RequestVerificationToken"),
-            ["Form.ResidenteId"] = closed, ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"),
-        }))).EnsureSuccessStatusCode();
+            ["Form.ResidenteId"] = closed, ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"), ["Form.ConfirmoCierre"] = "true",
+        }));
+        suspendResponse.EnsureSuccessStatusCode();
+        // Un cambio guardado abre un episodio, y la suspensión lo cierra (script 0142); un cierre sin cambios o no valorable no abre ninguno.
+        var suspended = WebUtility.HtmlDecode(await suspendResponse.Content.ReadAsStringAsync());
+        Assert.Contains("Residente suspendido: no se puede actuar sobre él hasta que lo reanudes.", suspended);
+        Assert.Equal(accion == "Cambio", suspended.Contains("Se cerró 1 episodio abierto", StringComparison.Ordinal));
         var rejected = await SendAsync(openForm);
         var reopened = await auxiliar.GetStringAsync("/Auxiliar");
 
@@ -7196,9 +7199,9 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     [Theory]
     [InlineData("Enfermeria", "DetalleCambio")]
     [InlineData("Medicina", "Escalado")]
-    public async Task DetalleDelEvento_ConElResidenteSuspendido_LoMarca_YAlReanudarSeQuita(string area, string detalle)
+    public async Task DetalleDelEvento_ConElResidenteSuspendido_LoMarcaYDiceQueLoCerroLaSuspension_YAlReanudarSeQuitaLaMarca(string area, string detalle)
     {
-        // Sin la marca solo se sabía al intentar guardar algo.
+        // Sin la marca solo se sabía al intentar guardar algo. La suspensión cierra el episodio (script 0142): el detalle lo dice, también al reanudar.
         var seed = await SeedAsync();
         var admin = await LoginAsync(seed.ExternalSubject);
         var residentId = await CreateResidentAsync(admin, seed, $"Residente Detalle {area}");
@@ -7218,19 +7221,26 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             return page.ReplaceLineEndings(" ");
         }
         const string marca = "Residente suspendido";
+        const string cierre = "Cerrado por el sistema al suspender la atención del residente por un ingreso hospitalario";
 
-        Assert.DoesNotContain(marca, await DetalleAsync());
+        var before = await DetalleAsync();
+        Assert.DoesNotContain(marca, before);
+        Assert.DoesNotContain(cierre, before);
 
         var suspendPage = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
         await PostFormPageAsync(admin, "/Administracion/Suspender", suspendPage, new()
         {
-            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"),
+            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = ExtractValue(suspendPage, "Form.OperacionId"), ["Form.ConfirmoCierre"] = "true",
         });
-        Assert.Matches($"Residente Detalle {area}</h1>(?:(?!</p>).)*{marca}</span>", await DetalleAsync());
+        var suspended = await DetalleAsync();
+        Assert.Matches($"Residente Detalle {area}</h1>(?:(?!</p>).)*{marca}</span>", suspended);
+        Assert.Contains(cierre, suspended);
 
         await PostFormPageAsync(admin, $"/Administracion/Reanudar?residenteId={residentId}",
             await admin.GetStringAsync($"/Administracion/Residente?residenteId={residentId}"), new());
-        Assert.DoesNotContain(marca, await DetalleAsync());
+        var resumed = await DetalleAsync();
+        Assert.DoesNotContain(marca, resumed);
+        Assert.Contains(cierre, resumed);
     }
 
     [Theory]

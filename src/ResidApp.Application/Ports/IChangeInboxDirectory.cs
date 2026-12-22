@@ -43,12 +43,15 @@ public sealed record AssessmentRectificationSummary(string Text, string Reason, 
 public sealed record PreparedFamilyCommunication(FamilyCommunicationType Type, string Text, DateTimeOffset PreparedAt);
 
 /// <summary>ENF-07A: cierre de un evento, con quién lo cerró (solo si fue la cuenta del ámbito que consulta;
-/// el nombre de otros profesionales no se expone) y la decisión de comunicación familiar.</summary>
+/// el nombre de otros profesionales no se expone) y la decisión de comunicación familiar. ClosedBySystem: lo cerró el sistema (fallecimiento o suspensión),
+/// no una persona; ClosedByProfile: el perfil de quien lo cerró según la auditoría del cierre, también Dirección Clínica en el cierre excepcional.</summary>
 public sealed record ClinicalEventClosure(
     bool ClosedByCurrentAccount, DateTimeOffset ClosedAt, FamilyCommunicationDecision Decision,
-    PreparedFamilyCommunication? Communication, bool ClosedBySystemForDeath = false, SystemProfile? ClosedByProfile = null,
+    PreparedFamilyCommunication? Communication, SystemClosureReason? ClosedBySystem = null, SystemProfile? ClosedByProfile = null,
     string? DischargeReason = null)
 {
+    public bool ClosedBySystemForDeath => ClosedBySystem == SystemClosureReason.Fallecimiento;
+
     /// <summary>Cerrado por baja (script 0139): sin valoración, con el motivo de quien cerró. Una valoración que hubiera a medias se quedó sin terminar.</summary>
     public bool ClosedForDischarge => DischargeReason is not null;
 }
@@ -184,6 +187,12 @@ public sealed record MedicalDetail(
     bool? StartedByCurrentAccount, DateTimeOffset? StartedAt, MedicalAssessmentDraft? Assessment,
     IReadOnlyList<MedicalIndicationSummary> Indications, MedicalFollowUpDetail? FollowUp);
 
+/// <summary>Un residente al que la suspensión por un ingreso hospitalario cerró episodios del ámbito (script 0142): cuántos y cuántos no se habían llegado a
+/// valorar (pendientes de Enfermería o escalados que Medicina no había empezado). Sin su contenido ni quién suspendió (dpo-residapp, 2026-12-22). ResumedAt: cuándo
+/// se reanudó su atención, si ya ha vuelto.</summary>
+public sealed record SuspensionClosureNotice(
+    ResidentId ResidentId, string ResidentDisplayName, string UnitName, DateTimeOffset SuspendedAt, DateTimeOffset? ResumedAt, int EventsClosed, int NeverAssessed);
+
 /// <summary>ENF-10/MED-08: una indicación en una lista, con el evento y el residente del que procede, y cuándo
 /// se cerró el evento (null si sigue abierto).
 /// ResidentSuspended: ahora está suspendido por un ingreso hospitalario y no se puede registrar nada sobre él.</summary>
@@ -230,7 +239,7 @@ public sealed record OpenEventSummary(
 public sealed record ClosedEventSummary(
     Guid EventId, ClinicalEventOrigin Origin, DailyChangeClassification Classification, IReadOnlyList<DailyChangeAreaCode> Areas,
     string? Observation, SystemProfile AuthorProfile, DateTimeOffset OccurredAt, DateTimeOffset ClosedAt, bool Escalated,
-    ClinicalEventContext? Context, SystemProfile? ClosedByProfile = null, bool FromPreviousUnit = false);
+    ClinicalEventContext? Context, SystemProfile? ClosedByProfile = null, bool FromPreviousUnit = false, SystemClosureReason? ClosedBySystem = null);
 
 /// <summary>
 /// Traduce las bandejas ENF-02 (cambios ordinarios) y ENF-03 (prioritaria), más el detalle ENF-04, sobre
@@ -303,6 +312,11 @@ public interface IChangeInboxDirectory : IMilestoneFactDirectory
     /// <summary>ENF-10/MED-08: todas las indicaciones médicas de los eventos visibles para el ámbito, de la más
     /// antigua a la más reciente; cada caso de uso filtra las que le interesan.</summary>
     Task<IReadOnlyList<MedicalIndicationListItem>> ListIndicationsAsync(Guid profileScopeId, CenterId centerId, CancellationToken ct = default);
+
+    /// <summary>Los residentes activos a los que una suspensión cerró episodios del ámbito (la regla de las bandejas: Medicina, los escalados y los suyos), si la
+    /// suspensión empezó después de since y sigue abierta, o terminó después de since al reanudarse (no por la baja). La suspensión más reciente primero.</summary>
+    Task<IReadOnlyList<SuspensionClosureNotice>> ListSuspensionClosuresAsync(
+        Guid profileScopeId, CenterId centerId, DateTimeOffset since, CancellationToken ct = default);
 
     /// <summary>MED-11: seguimientos médicos abiertos para un ámbito de Medicina, vencidos incluidos.</summary>
     Task<IReadOnlyList<MedicalFollowUpSummary>> ListMedicalFollowUpsAsync(Guid profileScopeId, CenterId centerId, CancellationToken ct = default);

@@ -50,7 +50,10 @@ public interface IResidentStatusRepository
     /// Con un episodio abierto o un borrador de basal en otra unidad no reactiva (RESIDENT_REACTIVATION_OTHER_UNIT): no mueve ni cancela nada.</summary>
     Task ReactivateAsync(ReactivateResidentInput input, CancellationToken ct = default);
 
-    Task SuspendAsync(SuspendResidentInput input, CancellationToken ct = default);
+    /// <summary>Guarda la suspensión y, en la misma transacción, cierra los episodios abiertos del residente con una anotación de sistema, sin valoración y sin
+    /// comunicado a la familia, con una fila de auditoría por episodio (script 0142). Con un protocolo urgente abierto no suspende
+    /// (RESIDENT_SUSPEND_UNFINISHED_REFERRAL). Devuelve cuántos episodios cerró; un reenvío no repite nada y devuelve los que cerró la primera vez.</summary>
+    Task<int> SuspendAsync(SuspendResidentInput input, CancellationToken ct = default);
 
     /// <summary>Avisa a Enfermería y Medicina de que la baja del residente espera a que se cierren sus episodios (script 0139). Exige un residente activo, no
     /// suspendido y con algún episodio abierto (si no, DISCHARGE_NOTICE_NOT_APPLICABLE). Con un aviso vivo sin caducar no hace nada; con uno caducado, lo retira y
@@ -61,7 +64,8 @@ public interface IResidentStatusRepository
     /// vivo (otra pestaña volvió a avisar): entonces, RESIDENT_STATUS_CONFLICT. Los cierres por baja ya hechos no se deshacen.</summary>
     Task WithdrawDischargeNoticeAsync(AdministrativeResidentTarget target, Guid noticeId, CancellationToken ct = default);
 
-    Task ResumeAsync(AdministrativeResidentTarget target, CancellationToken ct = default);
+    /// <summary>Termina la suspensión abierta. Los episodios que cerró al suspender siguen cerrados: devuelve cuántos eran.</summary>
+    Task<int> ResumeAsync(AdministrativeResidentTarget target, CancellationToken ct = default);
 }
 
 /// <summary>Lecturas de Administración sobre bajas y suspensiones. Los dados de baja se ven con la regla de ámbito de la ficha: unidades
@@ -76,4 +80,12 @@ public interface IResidentStatusDirectory
 
     /// <summary>Cuántas citas futuras y solicitudes abiertas tiene el residente (lo que la baja cancelaría y cerraría), con la hora indicada como «ahora».</summary>
     Task<ResidentAppointmentLoad> CountAppointmentLoadAsync(CenterId centerId, ResidentId residentId, DateTimeOffset now, CancellationToken ct = default);
+
+    /// <summary>Cuántos episodios abiertos tiene el residente: los que cerraría ahora la suspensión (script 0142), que se enseñan antes de confirmarla; y si
+    /// alguno está en protocolo urgente, que impide suspender (CJ, 2026-12-17).</summary>
+    Task<SuspensionPreview> PreviewSuspensionAsync(CenterId centerId, ResidentId residentId, CancellationToken ct = default);
 }
+
+/// <summary>Lo que la pantalla de suspender dice antes de confirmar: cuántos episodios abiertos cerraría (script 0142) y si hay uno en protocolo urgente, con el
+/// que no se puede suspender.</summary>
+public sealed record SuspensionPreview(int OpenEvents, bool UnfinishedReferral);

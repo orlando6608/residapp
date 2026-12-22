@@ -273,7 +273,7 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
         }
     }
 
-    public async Task SuspendAsync(SuspendResidentInput input, CancellationToken ct = default)
+    public async Task<int> SuspendAsync(SuspendResidentInput input, CancellationToken ct = default)
     {
         var target = input.Target;
         using var connection = await connections.OpenAsync(ct);
@@ -281,36 +281,70 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
         try
         {
             var p = new { ResidentId = target.ResidentId.Value, CenterId = target.CenterId.Value };
-            if (await connection.ExecuteScalarAsync<int>(new CommandDefinition(
-                    "SELECT COUNT(*) FROM dbo.suspensiones_residente WHERE id = @SuspensionId AND residente_id = @ResidentId AND centro_id = @CenterId",
-                    new { SuspensionId = input.OperationId, p.ResidentId, p.CenterId }, transaction, cancellationToken: ct)) > 0)
+            // Un reenvío: los episodios que cerró esta suspensión son los suyos de sistema con su misma hora (TR_ea_transition_guard lo exige, script 0142).
+            var repeated = await connection.QuerySingleOrDefaultAsync<int?>(new CommandDefinition($"""
+                SELECT (SELECT COUNT(*) FROM dbo.eventos_asistenciales closed WITH (FORCESEEK)
+                         WHERE closed.residente_id = suspension.residente_id AND closed.centro_id = suspension.centro_id
+                           AND closed.estado_codigo = 'CERRADO' AND {ClosedBySuspensionCondition("closed", "suspension")})
+                  FROM dbo.suspensiones_residente suspension
+                 WHERE suspension.id = @SuspensionId AND suspension.residente_id = @ResidentId AND suspension.centro_id = @CenterId
+                """, new { SuspensionId = input.OperationId, p.ResidentId, p.CenterId }, transaction, cancellationToken: ct));
+            if (repeated is { } closedBefore)
             {
-                return;
+                return closedBefore;
             }
 
             await LockResidentAsync(connection, transaction, p.ResidentId, p.CenterId, "ACTIVE", ct);
             // CJ (2026-12-17): no se suspende con la derivación a Urgencias sin terminar, y esta nace siempre de un protocolo urgente, que solo termina
             // al cerrar el episodio. Activarlo no bloquea la ficha del residente: UPDLOCK sobre todos los episodios abiertos hace esperar a una o a otro.
-            if (await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
+            // Se bloquean por su clave (PK_ea), como los bloquea cualquier escritura de un episodio: primero la fila y luego sus índices. Buscados y
+            // bloqueados por IX_ea_residente, la suspensión, que además los cierra (0142), y la activación se bloqueaban en orden contrario y una de las dos
+            // fallaba (interbloqueo). Ningún episodio nuevo se cuela entre las dos lecturas: registrarlo bloquea antes la ficha (ResidentRegistrationLock).
+            var open = (await connection.QueryAsync<Guid>(new CommandDefinition(
+                "SELECT id FROM dbo.eventos_asistenciales WITH (FORCESEEK) WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO'",
+                p, transaction, cancellationToken: ct))).ToList();
+            if (open.Count > 0 && await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
                     SELECT COUNT(CASE WHEN estado_codigo IN ('PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO') THEN 1 END)
-                      FROM dbo.eventos_asistenciales WITH (UPDLOCK, FORCESEEK)
-                     WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO'
-                    """, p, transaction, cancellationToken: ct)) > 0)
+                      FROM dbo.eventos_asistenciales WITH (UPDLOCK, ROWLOCK, FORCESEEK)
+                     WHERE id IN @Open
+                    """, new { Open = open }, transaction, cancellationToken: ct)) > 0)
             {
                 throw new DomainValidationException("RESIDENT_SUSPEND_UNFINISHED_REFERRAL");
             }
 
-            await connection.ExecuteAsync(new CommandDefinition($"""
+            // CJ (2026-12-19, 2.1) y Orlando (2026-12-20, opción C): la suspensión cierra sola los demás episodios abiertos, como el fallecimiento, sin
+            // valoración y sin comunicado a la familia, a la hora de la suspensión y con la cuenta que suspende (script 0142: TR_ea_transition_guard solo lo
+            // admite con esta suspensión guardada en la misma transacción). Una fila de auditoría sin texto por episodio; las indicaciones, los seguimientos y
+            // la valoración a medias se quedan como estaban dentro del episodio. Sus filas ya están bloqueadas (arriba): quien escriba en uno espera sin tener nada
+            // que esto necesite.
+            var closed = await connection.ExecuteScalarAsync<int>(new CommandDefinition($"""
                 INSERT INTO dbo.suspensiones_residente (id, residente_id, centro_id, unidad_id, nota, iniciada_por_cuenta_id, iniciada_en)
                 VALUES (@SuspensionId, @ResidentId, @CenterId, @UnitId, @Note, @AccountId, @OccurredAt);
 
                 {InsertAudit}
+
+                DECLARE @Closed TABLE (id UNIQUEIDENTIFIER NOT NULL, unidad_id UNIQUEIDENTIFIER NOT NULL);
+                UPDATE episode
+                   SET estado_codigo = 'CERRADO', revision = revision + 1, cerrado_por_cuenta_id = @AccountId, cerrado_en = @OccurredAt,
+                       comunicacion_familiar_codigo = 'NO_COMUNICAR', cierre_sistema_codigo = 'SUSPENSION'
+                OUTPUT inserted.id, inserted.unidad_id INTO @Closed
+                  FROM dbo.eventos_asistenciales episode WITH (FORCESEEK)
+                 WHERE episode.residente_id = @ResidentId AND episode.centro_id = @CenterId AND episode.estado_codigo <> 'CERRADO';
+
+                INSERT INTO dbo.eventos_auditoria
+                    (id, cuenta_id, perfil_activo, centro_id, unidad_id, residente_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en)
+                SELECT NEWID(), @AccountId, 'ADMINISTRACION', @CenterId, closed.unidad_id, @ResidentId, 'CLINICAL_EVENT', closed.id,
+                       'CLINICAL_EVENT_CLOSE_SUSPENSION', @OccurredAt
+                  FROM @Closed closed;
+
+                SELECT COUNT(*) FROM @Closed;
                 """, new
             {
                 SuspensionId = input.OperationId, p.ResidentId, p.CenterId, UnitId = target.UnitId.Value, input.Note,
                 AccountId = target.AccountId.Value, OccurredAt = DateTimeOffset.UtcNow, Action = "RESIDENT_SUSPEND",
             }, transaction, cancellationToken: ct));
             transaction.Commit();
+            return closed;
         }
         catch (SqlException error) when (error.Number is 2601 or 2627)
         {
@@ -320,16 +354,21 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
         }
     }
 
-    public async Task ResumeAsync(AdministrativeResidentTarget target, CancellationToken ct = default)
+    public async Task<int> ResumeAsync(AdministrativeResidentTarget target, CancellationToken ct = default)
     {
         using var connection = await connections.OpenAsync(ct);
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         var p = new { ResidentId = target.ResidentId.Value, CenterId = target.CenterId.Value };
         await LockResidentAsync(connection, transaction, p.ResidentId, p.CenterId, "ACTIVE", ct);
-        var since = await connection.QuerySingleOrDefaultAsync<DateTime?>(new CommandDefinition("""
-            SELECT iniciada_en FROM dbo.suspensiones_residente WITH (UPDLOCK, ROWLOCK, FORCESEEK)
-             WHERE residente_id = @ResidentId AND centro_id = @CenterId AND finalizada_en IS NULL
+        var open = await connection.QuerySingleOrDefaultAsync<OpenSuspensionRow>(new CommandDefinition($"""
+            SELECT suspension.iniciada_en AS Since,
+                   (SELECT COUNT(*) FROM dbo.eventos_asistenciales closed WITH (FORCESEEK)
+                     WHERE closed.residente_id = suspension.residente_id AND closed.centro_id = suspension.centro_id
+                       AND closed.estado_codigo = 'CERRADO' AND {ClosedBySuspensionCondition("closed", "suspension")}) AS EventsClosed
+              FROM dbo.suspensiones_residente suspension WITH (UPDLOCK, ROWLOCK, FORCESEEK)
+             WHERE suspension.residente_id = @ResidentId AND suspension.centro_id = @CenterId AND suspension.finalizada_en IS NULL
             """, p, transaction, cancellationToken: ct)) ?? throw new DomainValidationException("RESIDENT_STATUS_CONFLICT");
+        var since = open.Since;
         await connection.ExecuteAsync(new CommandDefinition($"""
             UPDATE suspension SET finalizada_en = @OccurredAt, finalizada_por_cuenta_id = @AccountId
               FROM dbo.suspensiones_residente suspension WITH (FORCESEEK)
@@ -342,7 +381,15 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
             OccurredAt = AfterAll(DateTimeOffset.UtcNow, since), Action = "RESIDENT_RESUME",
         }, transaction, cancellationToken: ct));
         transaction.Commit();
+        return open.EventsClosed;
     }
+
+    /// <summary>Los episodios que cerró una suspensión (script 0142): su cierre de sistema lleva la hora de la suspensión, porque TR_ea_transition_guard lo exige.
+    /// Con los alias del episodio y de la suspensión.</summary>
+    internal static string ClosedBySuspensionCondition(string episode, string suspension) =>
+        $"{episode}.cierre_sistema_codigo = 'SUSPENSION' AND {episode}.cerrado_en = {suspension}.iniciada_en";
+
+    private sealed record OpenSuspensionRow(DateTime Since, int EventsClosed);
 
     public async Task NotifyDischargeAsync(AdministrativeResidentTarget target, Guid operationId, CancellationToken ct = default)
     {

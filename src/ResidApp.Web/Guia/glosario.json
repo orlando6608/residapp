@@ -1,6 +1,6 @@
 {
   "revisadoPara": "0.5.0",
-  "revisado": "2026-12-12",
+  "revisado": "2026-12-22",
   "terminos": [
     { "termino": "Administración principal", "significa": "La cuenta de Administración que ve todas las unidades del centro y puede añadírselas a otras Administraciones o marcar a otra como principal.", "ver": ["ADM-07", "PLA-04"] },
     { "termino": "Ámbito", "significa": "La combinación de centro y perfil con la que trabajas en cada momento. Si tu cuenta tiene varios, eliges uno al entrar y puedes cambiarlo después.", "ver": ["TOD-04"] },
@@ -42,7 +42,7 @@
     { "termino": "Resumen diario o semanal", "significa": "La tarjeta del Portal Familiar que recoge juntas las novedades ya publicadas en el último periodo cerrado. Lo elige el centro; si en ese periodo no se publicó nada, no hay resumen.", "ver": ["FAM-03", "ADM-36"] },
     { "termino": "Seguimiento", "significa": "Un evento valorado que se revisa más adelante, con una fecha prevista (y, si quieres, una hora orientativa), un criterio o ambos. En Enfermería lo lleva la Enfermería de la unidad y hay uno abierto por evento. En Medicina es el seguimiento médico, y cada evento admite uno solo.", "ver": ["ENF-09", "MED-06"] },
     { "termino": "Sin cambios y no valorable", "significa": "Dos de las tres formas de cerrar el turno de un residente. «Sin cambios» no necesita más; «No valorable» se marca con el motivo por el que no pudiste valorarlo. La tercera es registrar un cambio.", "ver": ["AUX-03", "AUX-04"] },
-    { "termino": "Suspensión y baja de un residente", "significa": "La suspensión es por un ingreso hospitalario: nadie actúa sobre el residente y la familia deja de verlo hasta que se reanude. La baja es la salida del centro y se puede revertir con la reactivación.", "ver": ["ADM-23", "ADM-24", "ADM-25"] },
+    { "termino": "Suspensión y baja de un residente", "significa": "La suspensión es por un ingreso hospitalario: cierra sus episodios abiertos, y nadie actúa sobre el residente y la familia deja de verlo hasta que se reanude. La baja es la salida del centro y se puede revertir con la reactivación.", "ver": ["ADM-23", "ADM-24", "ADM-25"] },
     { "termino": "Transferencia de turno", "significa": "El paso de un seguimiento al equipo del turno entrante, que lo recibe. Confirmar la recepción es opcional: el seguimiento sigue visible y trazable.", "ver": ["ENF-10", "MED-06"] },
     { "termino": "Traslado", "significa": "Cambiar a un residente de unidad, habitación o plaza. Lo hace Administración y, con el permiso correspondiente, Enfermería. Los episodios abiertos pasan a la unidad de destino.", "ver": ["ADM-22", "ENF-26"] },
     { "termino": "Unidad", "significa": "Una parte del centro donde viven los residentes. Los perfiles y los permisos se conceden por unidades.", "ver": ["ADM-03", "ADM-13"] }

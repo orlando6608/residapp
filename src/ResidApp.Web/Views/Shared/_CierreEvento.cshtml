@@ -3,15 +3,22 @@
 @model ResidApp.Application.Ports.PendingChangeDetail
 @{
     // Quién cerró consta en la auditoría del cierre (CJ, 4.2: un escalado lo cierra Medicina, o Enfermería cuando ya se han
-    // cumplido las indicaciones). Sin ese dato, la deducción de siempre: un escalado o un evento propio de Medicina, Medicina.
+    // cumplido las indicaciones; el cierre excepcional, Dirección Clínica). Sin ese dato, la deducción de siempre: un escalado o un evento
+    // propio de Medicina, Medicina. Un cierre del sistema va antes que todo: su autor guardado es la cuenta de Administración, que puede ser
+    // también la tuya si tienes otro perfil, y no lo hizo ningún profesional sanitario (dpo-residapp, 2026-12-22).
     var cierre = Model.Closure!;
     var cerroMedicina = cierre.ClosedByProfile is { } perfilCierre
         ? perfilCierre == SystemProfile.Medicina
         : Model.Escalation is not null || Model.Origin == ClinicalEventOrigin.EventoMedicina;
-    var autor = cierre.ClosedBySystemForDeath ? "por el sistema al dar de baja al residente por fallecimiento"
-        : cierre.ClosedByCurrentAccount ? "por ti"
-        : cerroMedicina ? "por Medicina"
-        : "por otro profesional de Enfermería";
+    var autor = cierre.ClosedBySystem switch
+    {
+        SystemClosureReason.Fallecimiento => "por el sistema al dar de baja al residente por fallecimiento",
+        SystemClosureReason.Suspension => "por el sistema al suspender la atención del residente por un ingreso hospitalario",
+        _ when cierre.ClosedByCurrentAccount => "por ti",
+        _ when cierre.ClosedByProfile == SystemProfile.DireccionClinica => "por Dirección Clínica",
+        _ when cerroMedicina => "por Medicina",
+        _ => "por otro profesional de Enfermería",
+    };
 }
 
 <div class="card mb-3 border-start border-4 border-success">
@@ -22,6 +29,14 @@
             el @CenterTime.Local(cierre.ClosedAt).ToString("g"). Comunicación familiar:
             <strong>@FamilyCommunicationDisplay.Label(cierre.Decision)</strong>.
         </p>
+        @* Cierre al suspender (script 0142; dpo-residapp, 2026-12-22): dice lo que pasó y nada más, sin «resuelto» ni «sin valoración» a secas. *@
+        @if (cierre.ClosedBySystem == SystemClosureReason.Suspension)
+        {
+            <p class="mb-2">
+                Lo cerró el sistema al suspender la atención, sin una valoración de cierre. Lo que tuviera anotado (valoración sin terminar, indicaciones o
+                seguimientos) se queda como estaba. Si al volver hace falta, se registra un evento nuevo.
+            </p>
+        }
         @* Cierre por baja (script 0139): sin valoración; la que hubiera guardada se quedó sin terminar. *@
         @if (cierre.DischargeReason is { } motivo)
         {

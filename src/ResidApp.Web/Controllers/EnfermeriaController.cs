@@ -28,7 +28,7 @@ public sealed partial class EnfermeriaController(
     HealthBackgroundApplicationService healthBackground,
     TransferHistoryAccess transferHistory, ResidentTransferApplicationService transfers, ListActiveScopeUnits listUnits,
     ListActiveScopeLocations listLocations, ListActiveScopePermissions listPermissions, ReadDraftCancelledNotice draftCancelledNotice, ReturnHomeApplicationService returnHome,
-    ResidentBaselineApplicationService baselineService, DischargeClosures dischargeClosures, TimeProvider clock) : Controller
+    ResidentBaselineApplicationService baselineService, DischargeClosures dischargeClosures, ListSuspensionClosures suspensionClosures, TimeProvider clock) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -52,6 +52,7 @@ public sealed partial class EnfermeriaController(
         var avisos = await milestoneWarnings.ExecuteAsync(new ListMilestoneWarningsCommand(activeScope.ProfileScopeId, centroId), ct);
         var paraCerrar = await readyToClose.ExecuteAsync(new ListEventsReadyToCloseCommand(activeScope.ProfileScopeId, centroId), ct);
         var bajas = await dischargeClosures.ListAsync(activeScope.ProfileScopeId, centroId, ct);
+        var suspensiones = await suspensionClosures.ExecuteAsync(activeScope.ProfileScopeId, centroId, clock.GetUtcNow(), ct);
         return View(new EnfermeriaInicioViewModel(
             ordinarios.Ok ? ordinarios.Value!.Count : null, prioritarios.Ok ? prioritarios.Value!.Count : null,
             seguimientos.Ok ? seguimientos.Value!.Count : null,
@@ -62,7 +63,8 @@ public sealed partial class EnfermeriaController(
             protocolos.Ok ? protocolos.Value!.Count : null,
             escalados.Ok ? escalados.Value!.Count : null, avisos.Ok ? avisos.Value : null, paraCerrar.Ok ? paraCerrar.Value!.Count : null,
             bajas.Ok ? bajas.Value : null,
-            protocolos.Ok ? DerivacionesSinCerrarModel.Overdue(protocolos.Value!, clock.GetUtcNow()) : null));
+            protocolos.Ok ? DerivacionesSinCerrarModel.Overdue(protocolos.Value!, clock.GetUtcNow()) : null,
+            suspensiones.Ok ? suspensiones.Value : null));
     }
 
     /// <summary>CJ, 4.2: episodios con las indicaciones de Medicina ya cumplidas, que cierra Enfermería.</summary>

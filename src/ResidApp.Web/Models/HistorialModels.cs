@@ -94,11 +94,20 @@ public static class ResidentHistoryDisplay
         _ => observation is null ? "—" : observation.Length <= 120 ? observation : observation[..120] + "…",
     };
 
-    /// <summary>Quién cerró: el perfil de la auditoría del cierre; sin él, la deducción de siempre (un escalado o un evento propio
-    /// de Medicina lo cerraba Medicina).</summary>
-    public static string ClosedBy(ClosedEventSummary item) =>
-        item.ClosedByProfile is { } profile ? profile == SystemProfile.Medicina ? "Medicina" : "Enfermería"
-        : item.Escalated || item.Origin == ClinicalEventOrigin.EventoMedicina ? "Medicina" : "Enfermería";
+    /// <summary>Quién cerró: el sistema (fallecimiento o suspensión, scripts 0042 y 0142); si no, el perfil de la auditoría del cierre, también Dirección
+    /// Clínica (cierre excepcional); sin él, la deducción de siempre (un escalado o un evento propio de Medicina lo cerraba Medicina).</summary>
+    public static string ClosedBy(ClosedEventSummary item) => item.ClosedBySystem switch
+    {
+        SystemClosureReason.Fallecimiento => "el sistema, al dar de baja al residente por fallecimiento",
+        SystemClosureReason.Suspension => "el sistema, al suspender su atención por un ingreso hospitalario",
+        _ => item.ClosedByProfile switch
+        {
+            SystemProfile.Medicina => "Medicina",
+            SystemProfile.DireccionClinica => "Dirección Clínica",
+            { } => "Enfermería",
+            null => item.Escalated || item.Origin == ClinicalEventOrigin.EventoMedicina ? "Medicina" : "Enfermería",
+        },
+    };
 
     /// <summary>HIS-03: basal y ubicación de la fecha del evento.</summary>
     public static string Context(ClinicalEventContext? context) => context is null
@@ -152,6 +161,8 @@ public static class TimelineDisplay
         TimelineEntry.ReferralSigned => "Informe de derivación a Urgencias firmado",
         TimelineEntry.FamilyCallAttempted => "Llamada a la familia",
         TimelineEntry.FamilyCommunicationPrepared => "Comunicación familiar preparada",
+        TimelineEntry.EventClosed { ClosedBySystem: SystemClosureReason.Fallecimiento } => "Evento cerrado por el sistema al dar de baja al residente por fallecimiento",
+        TimelineEntry.EventClosed { ClosedBySystem: SystemClosureReason.Suspension } => "Evento cerrado por el sistema al suspender su atención por un ingreso hospitalario",
         TimelineEntry.EventClosed => "Evento cerrado",
         TimelineEntry.BaselineSigned b => $"Basal firmado (versión {b.VersionNumber})",
         TimelineEntry.LocationStarted => "Ubicación",

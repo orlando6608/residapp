@@ -89,6 +89,18 @@ public sealed class SqlResidentStatusDirectory(SqlConnectionFactory connections)
             row.Suspended);
     }
 
+    public async Task<SuspensionPreview> PreviewSuspensionAsync(CenterId centerId, ResidentId residentId, CancellationToken ct = default)
+    {
+        using var connection = await connections.OpenAsync(ct);
+        // El mismo criterio que SqlResidentStatusRepository.SuspendAsync, que lo vuelve a comprobar al guardar.
+        return await connection.QuerySingleAsync<SuspensionPreview>(new CommandDefinition("""
+            SELECT COUNT(*) AS OpenEvents,
+                   CAST(COUNT(CASE WHEN estado_codigo IN ('PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO') THEN 1 END) AS BIT) AS UnfinishedReferral
+              FROM dbo.eventos_asistenciales WITH (FORCESEEK)
+             WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO'
+            """, new { CenterId = centerId.Value, ResidentId = residentId.Value }, cancellationToken: ct));
+    }
+
     private sealed record AppointmentLoadRow(
         int FutureAppointments, int OpenRequests, int ExternalAppointments, int OpenEvents, Guid? NoticeId, DateTime? NotifiedAt, bool Suspended);
 
