@@ -59,8 +59,9 @@ public sealed class ExternalNoticeWorker(
                     await service.ProcessDueAsync(now, stoppingToken);
                     await beats.SucceededAsync(BackgroundTask.ExternalNotice, started, stoppingToken);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
                 {
+                    // Una cancelación que no viene del apagado (un tiempo de espera agotado) es una vuelta fallida más: si saliera de aquí, pararía la aplicación entera.
                     logger.LogWarning("Avisos de citas externas: la vuelta de la tarea falló ({Tipo})", ex.GetType().Name);
                     await beats.FailedAsync(BackgroundTask.ExternalNotice, started, ex, stoppingToken);
                 }

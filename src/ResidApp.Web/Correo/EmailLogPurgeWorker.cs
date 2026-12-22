@@ -51,8 +51,9 @@ public sealed class EmailLogPurgeWorker(
                     logger.LogInformation("Registro de envíos de correo: {Borradas} filas con más de 12 meses borradas", deleted);
                     await beats.SucceededAsync(BackgroundTask.EmailLogPurge, started, stoppingToken);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
                 {
+                    // Una cancelación que no viene del apagado (un tiempo de espera agotado) es una vuelta fallida más: si saliera de aquí, pararía la aplicación entera.
                     logger.LogWarning("Registro de envíos de correo: la purga falló ({Tipo})", ex.GetType().Name);
                     await beats.FailedAsync(BackgroundTask.EmailLogPurge, started, ex, stoppingToken);
                 }

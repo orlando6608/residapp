@@ -419,6 +419,115 @@ public class PlataformaOperacionTests
         Assert.Equal(1, writer.Attempts);
     }
 
+    public static TheoryData<BackgroundTask> AllTasks
+    {
+        get
+        {
+            var data = new TheoryData<BackgroundTask>();
+            foreach (var task in Enum.GetValues<BackgroundTask>())
+            {
+                data.Add(task);
+            }
+
+            return data;
+        }
+    }
+
+    /// <summary>
+    /// Una cancelación que no viene del apagado (un tiempo de espera agotado; el SDK de correo de Azure la lanza así si el proveedor responde con error y el último intento se
+    /// cuelga) es una vuelta fallida: la tarea la anota como error y sigue. Antes salía de la tarea y paraba la aplicación entera. Aquí la lanza la primera dependencia que pide
+    /// cada vuelta, con el correo encendido y las direcciones de CJ permitidas.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(AllTasks))]
+    public async Task UnaCancelacionQueNoEsDelApagado_EsUnaVueltaFallida_YLaTareaSigue(BackgroundTask task)
+    {
+        var writer = new CapturingWriter();
+        var mail = new CorreoOptions
+        {
+            Activo = true, CadenaConexion = "endpoint=x", UrlBase = "https://dev.example.test", AvisoCambioCita = true, RecordatorioCita = true, AvisoCitaExterna = true,
+            DireccionesPermitidas = ["cj.ficticio@example.test"],
+        };
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["PendientesCj:AvisarA"] = "cj.ficticio@example.test",
+            ["PendientesCj:AvisarACj"] = "cj.ficticio@example.test",
+        }).Build();
+        await using (var run = await StartAsync(task, writer, mail, configuration, TimedOut()))
+        {
+            await WaitUntilAsync(() => writer.Runs.Count >= 3, "tres vueltas fallidas seguidas");
+        }
+
+        Assert.All(writer.Runs, r => Assert.Equal((task, TaskRunState.Failed, "TaskCanceledException"), (r.Task, r.State, r.ExceptionType)));
+    }
+
+    /// <summary>Con el comportamiento por defecto de .NET (StopHost), una excepción que sale de una tarea en segundo plano para la aplicación entera: la cancelación ya no sale.</summary>
+    [Fact]
+    public async Task UnaCancelacionQueNoEsDelApagado_NoParaLaAplicacion()
+    {
+        var writer = new CapturingWriter();
+        var builder = Host.CreateApplicationBuilder();
+        builder.Logging.ClearProviders();
+        builder.Services.AddScoped<IAccessCodePurge>(_ => new TimedOutPurge());
+        builder.Services.AddHostedService(services => new AccessCodePurgeWorker(
+            services.GetRequiredService<IServiceScopeFactory>(), NullLogger<AccessCodePurgeWorker>.Instance, Round, TimeSpan.Zero, Recorder(writer)));
+        using var host = builder.Build();
+
+        await host.StartAsync();
+        await WaitUntilAsync(() => writer.Runs.Count >= 3, "tres vueltas fallidas seguidas");
+        Assert.False(host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping.IsCancellationRequested);
+        await host.StopAsync();
+
+        Assert.All(writer.Runs, r => Assert.Equal((TaskRunState.Failed, "TaskCanceledException"), (r.State, r.ExceptionType)));
+    }
+
+    /// <summary>El caso que podía darse en Azure dev: el envío del aviso de respuestas de CJ se cancela por tiempo. El aviso no se pierde: la tarea anota el error, lo vuelve a
+    /// intentar en la vuelta siguiente y lo envía una sola vez cuando el correo responde.</summary>
+    [Fact]
+    public async Task UnAvisoDeCj_CuyoEnvioSeCancelaPorTiempo_SeEnviaCuandoElCorreoResponde()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "residapp-cancelacion-cj-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["PendientesCj:CarpetaRespuestas"] = folder,
+                ["PendientesCj:AvisarA"] = "orlando.ficticio@example.test",
+                ["PendientesCj:SilencioAvisoMinutos"] = "0",
+            }).Build();
+            var store = new RespuestasCjStore(configuration);
+            await store.SaveAsync(
+                "pruebas-2-medicina-indicaciones", "{\"documento\":\"pruebas-2-medicina-indicaciones\",\"comentario\":\"x\"}", new CambioCj(1, 13), DateTimeOffset.UtcNow, true, default);
+            var sender = new SwitchableSender { Error = TimedOut() };
+            var services = new ServiceCollection().AddSingleton<IEmailSender>(sender).BuildServiceProvider();
+            var mail = new CorreoOptions { Activo = true, CadenaConexion = "endpoint=x", UrlBase = "https://dev.example.test", DireccionesPermitidas = ["orlando.ficticio@example.test"] };
+            var writer = new CapturingWriter();
+            var worker = new AvisoRespuestasCjWorker(
+                store, services.GetRequiredService<IServiceScopeFactory>(), Microsoft.Extensions.Options.Options.Create(mail), configuration,
+                NullLogger<AvisoRespuestasCjWorker>.Instance, TimeProvider.System, Round, Recorder(writer));
+            await worker.StartAsync(default);
+            await using (var run = new WorkerRun(worker, services))
+            {
+                await WaitUntilAsync(() => writer.Runs.Count >= 2, "dos vueltas con el envío cancelado");
+                sender.Error = null;
+                await WaitUntilAsync(() => writer.Runs[^1].State == TaskRunState.Succeeded && sender.Sent >= 1, "el aviso enviado cuando el correo responde");
+                await Task.Delay(100); // unas diez vueltas más: no se reenvía
+            }
+
+            Assert.Equal((TaskRunState.Failed, "TaskCanceledException"), (writer.Runs[0].State, writer.Runs[0].ExceptionType));
+            Assert.Equal(1, sender.Sent);
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+    }
+
+    private static TaskCanceledException TimedOut() => new("Tiempo de espera agotado", new TimeoutException());
+
     [Fact]
     public async Task ConElCorreoApagado_LaTareaAnotaApagadaUnaSolaVez_YLoReintentaSiNoPudo()
     {
@@ -492,12 +601,25 @@ public class PlataformaOperacionTests
         return new WorkerRun(worker, services);
     }
 
-    /// <summary>Arranca la tarea con una vuelta cada 10 ms y sin espera inicial, con ese correo y esa configuración. Las tres de la base no tienen el rol de las tareas.</summary>
-    private static async Task<WorkerRun> StartAsync(BackgroundTask task, CapturingWriter writer, CorreoOptions mail, IConfiguration configuration)
+    /// <summary>Arranca la tarea con una vuelta cada 10 ms y sin espera inicial, con ese correo y esa configuración. Las tres de la base no tienen el rol de las tareas. Con
+    /// <paramref name="roundError"/>, la primera dependencia que pide cada vuelta lo lanza.</summary>
+    private static async Task<WorkerRun> StartAsync(BackgroundTask task, CapturingWriter writer, CorreoOptions mail, IConfiguration configuration, Exception? roundError = null)
     {
         var noRole = new NoRole();
-        var services = new ServiceCollection()
-            .AddScoped<IUnresolvedNoticeCloser>(_ => noRole).AddScoped<IEmailLogPurge>(_ => noRole).AddScoped<IAccessCodePurge>(_ => noRole).BuildServiceProvider();
+        var registrations = new ServiceCollection()
+            .AddScoped<IUnresolvedNoticeCloser>(_ => noRole).AddScoped<IEmailLogPurge>(_ => noRole).AddScoped<IAccessCodePurge>(_ => noRole);
+        if (roundError is not null)
+        {
+            Exception error = roundError;
+            registrations // la última inscripción es la que se usa
+                .AddScoped<IUnresolvedNoticeCloser>(_ => throw error).AddScoped<IEmailLogPurge>(_ => throw error).AddScoped<IAccessCodePurge>(_ => throw error)
+                .AddScoped<IEmailSender>(_ => throw error)
+                .AddKeyedScoped<IChangeNoticeStore>(ChangeNoticeWorker.ServiceKey, (_, _) => throw error)
+                .AddKeyedScoped<IReminderStore>(ChangeNoticeWorker.ServiceKey, (_, _) => throw error)
+                .AddKeyedScoped<IExternalNoticeStore>(ChangeNoticeWorker.ServiceKey, (_, _) => throw error);
+        }
+
+        var services = registrations.BuildServiceProvider();
         var scopes = services.GetRequiredService<IServiceScopeFactory>();
         var options = Microsoft.Extensions.Options.Options.Create(mail);
         var identity = new ChangeNoticeTaskIdentity(true);
@@ -599,6 +721,39 @@ public class PlataformaOperacionTests
         {
             Interlocked.Increment(ref _purgeCalls);
             return Explode ? throw new InvalidOperationException("fallo con persona.ficticia@example.test") : Task.FromResult(0);
+        }
+    }
+
+    /// <summary>Una purga que se cancela por tiempo, como un servicio cuyo tiempo de espera se agota.</summary>
+    private sealed class TimedOutPurge : IAccessCodePurge
+    {
+        public Task<bool> HasTaskIdentityAsync(CancellationToken ct = default) => Task.FromResult(true);
+
+        public async Task<int> PurgeAsync(CancellationToken ct = default)
+        {
+            await Task.Yield();
+            throw TimedOut();
+        }
+    }
+
+    /// <summary>Un correo que lanza <see cref="Error"/> mientras lo tenga y, si no, acepta y cuenta.</summary>
+    private sealed class SwitchableSender : IEmailSender
+    {
+        private int _sent;
+        public volatile Exception? Error;
+
+        public int Sent => Volatile.Read(ref _sent);
+
+        public async Task<EmailSendResult> SendAsync(EmailMessage message, CancellationToken ct = default)
+        {
+            await Task.Yield();
+            if (Error is { } error)
+            {
+                throw error;
+            }
+
+            Interlocked.Increment(ref _sent);
+            return EmailSendResult.Ok("op-ficticia");
         }
     }
 
