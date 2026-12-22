@@ -270,15 +270,6 @@ public sealed class PreguntaResidAppLogicaTests : IDisposable
         Assert.False(DatosQueIdentifican.Contiene(texto));
     }
 
-    [Fact]
-    public void LaPagina_UsaElMismoPatronQueElServidor()
-    {
-        var pagina = File.ReadAllText(Path.Combine(GuiaDerivaTests.Raiz(), "docs", "pendientes-cj", "pregunta.html"), Encoding.UTF8);
-
-        Assert.Contains("String.raw`" + DatosQueIdentifican.Patron + "`", pagina);
-        Assert.Contains("maxlength=\"" + DatosQueIdentifican.Maximo + "\"", pagina);
-    }
-
     // ---- Almacén de lo guardado ----
 
     private PreguntasGuardadasStore Guardadas(Reloj reloj) => new(Almacen(), reloj);
@@ -467,10 +458,11 @@ public sealed class PreguntaResidAppLogicaTests : IDisposable
     [Fact]
     public void LaPaginaPregunta_NoEsUnDocumentoConPreguntasDeCj()
     {
-        // Si lo fuera, el aviso por correo a CJ la contaría como documento nuevo y la API de respuestas la aceptaría.
+        // Si lo fuera, el aviso por correo a CJ la contaría como documento nuevo y la API de respuestas la aceptaría. Es una vista del servidor (/pendientes-cj/pregunta),
+        // no un fichero de esta carpeta: un pregunta.html aquí se serviría aparte, sin el token anti-CSRF que piden sus envíos.
         var carpeta = Path.Combine(GuiaDerivaTests.Raiz(), "docs", "pendientes-cj");
 
-        Assert.True(File.Exists(Path.Combine(carpeta, "pregunta.html")));
+        Assert.False(File.Exists(Path.Combine(carpeta, "pregunta.html")));
         Assert.False(File.Exists(Path.Combine(carpeta, "pregunta.notas.json")));
         Assert.DoesNotContain("pregunta", ResidApp.Web.Correo.AvisoNotasCj.CurrentDocuments(carpeta, []));
         Assert.False(RespuestasCjStore.IsValidName("pregunta"));

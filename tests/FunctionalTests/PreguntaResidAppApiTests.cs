@@ -26,6 +26,8 @@ namespace ResidApp.FunctionalTests;
 public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixture<ResidentsFlowTests.WebAppFactory>, IDisposable
 {
     private const string Api = "/pendientes-cj/api/pregunta/";
+    private const string Pagina = "/pendientes-cj/pregunta";
+    private const string Token = "RequestVerificationToken";
     private const string Marca = "ZETACEBOLLAMORADA";
 
     private static readonly (string, string)[] Responsable =
@@ -90,6 +92,10 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
             ["clave"] = "CJ123",
         }));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        // Los envíos de la página llevan, en esta cabecera, el token anti-CSRF que ella misma trae, como hace su script: aquí, todas las peticiones del cliente.
+        var pagina = Regex.Match(await client.GetStringAsync(Pagina), "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
+        Assert.True(pagina.Success, "La página no lleva el token anti-CSRF.");
+        client.DefaultRequestHeaders.Add(Token, pagina.Groups[1].Value);
         return client;
     }
 
@@ -123,21 +129,22 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
     // ---- La puerta y el estado ----
 
     [Fact]
-    public async Task SinLaClave_LaApiNoContesta()
+    public async Task SinLaClave_LaPaginaLlevaALaClave_YLaApiNoContesta()
     {
-        // La API no pide la sesión de ResidApp (SesionTests la cuenta entre las públicas): la protege la clave de Documentos de CJ, en cada acción.
-        // Una acción nueva cambia el número: revisa que también pida la clave antes de subirlo.
+        // La página y la API no piden la sesión de ResidApp (SesionTests cuenta el controlador entre los públicos): las protege la clave de Documentos de CJ, en cada
+        // acción. Una acción nueva cambia el número: revisa que también pida la clave antes de subirlo.
         var app = App();
         var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var acciones = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(e => e.Metadata.GetMetadata<ControllerActionDescriptor>()?.ControllerName == "PreguntaResidApp")
             .ToList();
 
-        Assert.Equal(6, acciones.Count);
+        Assert.Equal(7, acciones.Count);
         foreach (var accion in acciones)
         {
             var metodo = accion.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Single();
-            var request = new HttpRequestMessage(new HttpMethod(metodo), "/" + accion.RoutePattern.RawText);
+            var ruta = "/" + accion.RoutePattern.RawText;
+            var request = new HttpRequestMessage(new HttpMethod(metodo), ruta);
             if (metodo == HttpMethod.Post.Method)
             {
                 request.Content = JsonContent.Create(new { texto = "¿Cómo cambio mi contraseña?" });
@@ -145,7 +152,12 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
             }
 
             var response = await client.SendAsync(request);
-            Assert.True(response.StatusCode == HttpStatusCode.Unauthorized, $"{metodo} /{accion.RoutePattern.RawText} → {(int)response.StatusCode}");
+            var esperado = ruta == Pagina ? HttpStatusCode.Redirect : HttpStatusCode.Unauthorized;
+            Assert.True(response.StatusCode == esperado, $"{metodo} {ruta} → {(int)response.StatusCode}");
+            if (ruta == Pagina)
+            {
+                Assert.Equal("/AccesoCj?returnUrl=%2Fpendientes-cj%2Fpregunta", response.Headers.Location?.OriginalString);
+            }
         }
     }
 
@@ -289,6 +301,38 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
         }
 
         Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(request)).StatusCode);
+        Assert.Single(Directory.GetFiles(Subcarpeta));
+    }
+
+    [Theory]
+    [InlineData("preguntar")]
+    [InlineData("opinion")]
+    [InlineData("guardadas")]
+    [InlineData("quitar")]
+    [InlineData("quitar-todas")]
+    public async Task CadaPost_SinElTokenDeLaPagina_NoHaceNada(string ruta)
+    {
+        // Los envíos validan el token anti-CSRF que trae la página (decisión de Orlando, 2026-12-22, tras las alertas de CodeQL): sin él, o con el de otra visita, 400 y
+        // sin explicación, que es lo que la página traduce por «vuelve a cargar la página».
+        var app = App(Guardar);
+        var client = await ConClaveAsync(app);
+        var guardada = await PostAsync(client, "opinion", new { soy = "cj", texto = "una", opinion = "sirve" });
+        var id = (await JsonAsync(guardada)).GetProperty("id").GetString();
+        var deOtraVisita = (await ConClaveAsync(app)).DefaultRequestHeaders.GetValues(Token).Single();
+
+        foreach (var token in new[] { null, deOtraVisita })
+        {
+            client.DefaultRequestHeaders.Remove(Token);
+            if (token is not null)
+            {
+                client.DefaultRequestHeaders.Add(Token, token);
+            }
+
+            var response = await PostAsync(client, ruta, new { soy = "cj", id, texto = "otra", opinion = "sirve" });
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal("", await response.Content.ReadAsStringAsync());
+        }
+
         Assert.Single(Directory.GetFiles(Subcarpeta));
     }
 
@@ -610,6 +654,10 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
         Assert.Equal(HttpStatusCode.Created, (await PostAsync(client, "opinion", new { soy = "cj", texto = Marca, opinion = "no-sirve" })).StatusCode);
         await PostAsync(client, "guardadas", new { soy = "cj" });
         await PostAsync(client, "quitar-todas", new { soy = "cj" });
+        // Sin el token anti-CSRF, el filtro de ASP.NET Core lo rechaza antes de la acción y anota el motivo, sin nada de lo enviado.
+        client.DefaultRequestHeaders.Remove(Token);
+        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(client, "opinion", new { soy = "orlando", texto = Marca, opinion = "sirve" })).StatusCode);
+        Assert.Contains(registro.Lineas, l => l.Contains("antiforgery", StringComparison.OrdinalIgnoreCase));
 
         Assert.NotEmpty(registro.Lineas);
         // La etiqueta «cj» no se puede buscar sola (está en la dirección /pendientes-cj): se busca como sale en el nombre de los ficheros.
@@ -643,12 +691,16 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
     public async Task LaPagina_SeSirveConSuAvisoFijo_YNoGuardaNadaEnElNavegador()
     {
         var app = App();
-        var sinClave = await app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false }).GetAsync("/pendientes-cj/pregunta.html");
-        var response = await (await ConClaveAsync(app)).GetAsync("/pendientes-cj/pregunta.html");
+        var sinClave = await app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false }).GetAsync(Pagina);
+        var response = await (await ConClaveAsync(app)).GetAsync(Pagina);
 
         Assert.Equal(HttpStatusCode.Redirect, sinClave.StatusCode);
+        Assert.Equal("/AccesoCj?returnUrl=%2Fpendientes-cj%2Fpregunta", sinClave.Headers.Location?.OriginalString);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        // La única cookie que podría poner es la técnica del token anti-CSRF, y esa ya la puso el formulario de la clave.
+        Assert.False(response.Headers.Contains("Set-Cookie"));
         var html = await response.Content.ReadAsStringAsync();
         Assert.Contains("<title>Pregunta a ResidApp</title>", html);
         Assert.Contains("Lo he leído", html);
@@ -667,9 +719,38 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
     }
 
     [Fact]
+    public async Task LaPagina_EsUnaVistaDelServidor_ConSuTokenYElNonceDeSuScript()
+    {
+        // Vista del servidor y no HTML estático, para llevar el token anti-CSRF de sus envíos (decisión de Orlando, 2026-12-22, tras las alertas de CodeQL). Con ella le llega
+        // la política de contenido de la aplicación: su script solo se ejecuta con el nonce de la petición.
+        var response = await (await ConClaveAsync(App())).GetAsync(Pagina);
+        var html = await response.Content.ReadAsStringAsync();
+        var nonce = Regex.Match(response.Headers.GetValues("Content-Security-Policy").Single(), "'nonce-([^']+)'").Groups[1].Value;
+
+        Assert.Single(Regex.Matches(html, "<input[^>]*name=\"__RequestVerificationToken\""));
+        Assert.Contains("const token = document.querySelector('input[name=\"__RequestVerificationToken\"]')?.value ?? \"\";", html);
+        Assert.Contains("RequestVerificationToken: token", html);
+        // El formulario lo envía el script: sin action ni method, ni otro token del ayudante de formularios de Razor.
+        Assert.Contains("<form id=\"formulario\" class=\"caja\" novalidate>", html);
+        Assert.NotEqual("", nonce);
+        Assert.Single(Regex.Matches(html, "<script"));
+        Assert.Contains("<script nonce=\"" + nonce + "\">", html);
+    }
+
+    [Fact]
+    public async Task LaPagina_UsaElMismoPatronQueElServidor()
+    {
+        // En la vista cada arroba va doble, como pide Razor: se compara la página que recibe el navegador.
+        var html = await (await ConClaveAsync(App())).GetStringAsync(Pagina);
+
+        Assert.Contains("String.raw`" + DatosQueIdentifican.Patron + "`", html);
+        Assert.Contains("maxlength=\"" + DatosQueIdentifican.Maximo + "\"", html);
+    }
+
+    [Fact]
     public async Task LaPrimeraCapa_DiceLoQuePideLaLecturaDePrivacidad()
     {
-        var html = await (await ConClaveAsync(App())).GetStringAsync("/pendientes-cj/pregunta.html");
+        var html = await (await ConClaveAsync(App())).GetStringAsync(Pagina);
 
         // Lo que vale siempre.
         Assert.Contains("los registros de peticiones del servidor sí anotan tu dirección de internet (IP)", html);
@@ -691,9 +772,12 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
     [Fact]
     public async Task ElIndice_EnlazaLaPagina()
     {
-        var html = await (await ConClaveAsync(App())).GetStringAsync("/pendientes-cj/index.html");
+        var client = await ConClaveAsync(App());
+        var html = await client.GetStringAsync("/pendientes-cj/index.html");
 
-        Assert.Contains("href=\"pregunta.html\"", html);
+        Assert.Contains("href=\"pregunta\"", html);
+        // El enlace es relativo: desde el índice lleva a la página.
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(new Uri(new Uri(client.BaseAddress!, "/pendientes-cj/index.html"), "pregunta"))).StatusCode);
         Assert.Contains("<h2>Pregunta a ResidApp</h2>", html);
     }
 

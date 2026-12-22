@@ -7,11 +7,14 @@ using ResidApp.Web.Pregunta;
 namespace ResidApp.Web.Controllers;
 
 /// <summary>
-/// La API de «Pregunta a ResidApp» en Documentos de CJ (/pendientes-cj/api/pregunta; ADR 0022). Anónimo como RespuestasCjController: la puerta es la cookie de la clave de
-/// CJ, que el middleware de Program.cs exige antes de llegar aquí. Contesta sin IA (<see cref="BuscadorGuia"/> y <see cref="CatalogoDocumentosCj"/>) y guarda una pregunta
-/// solo si quien pregunta da su opinión y el guardado está encendido (<see cref="PreguntasGuardadasStore"/>). Lo que pide la lectura de privacidad y se cumple aquí:
+/// La página y la API de «Pregunta a ResidApp» en Documentos de CJ (/pendientes-cj/pregunta y /pendientes-cj/api/pregunta; ADR 0022). Anónimo como
+/// RespuestasCjController: la puerta es la cookie de la clave de CJ, que el middleware de Program.cs exige antes de llegar aquí. Contesta sin IA (<see cref="BuscadorGuia"/>
+/// y <see cref="CatalogoDocumentosCj"/>) y guarda una pregunta solo si quien pregunta da su opinión y el guardado está encendido (<see cref="PreguntasGuardadasStore"/>).
+/// Lo que pide la lectura de privacidad y se cumple aquí:
 /// - la pregunta y la etiqueta viajan en el cuerpo de un POST, nunca en la dirección (los registros de peticiones de la Web App guardan la dirección y la IP);
-/// - todo POST lleva la cabecera <see cref="Cabecera"/>, que otra web no puede mandar sin un permiso del navegador que aquí no se concede (y la cookie es SameSite=Lax);
+/// - todo POST valida el token anti-CSRF, como el resto de la aplicación: por eso la página es una vista del servidor (<see cref="Pagina"/>), que lo lleva dentro, y no un
+///   HTML estático de Documentos de CJ (decisión de Orlando, 2026-12-22, tras las alertas de CodeQL). Además lleva la cabecera <see cref="Cabecera"/>, que otra web no
+///   puede mandar sin un permiso del navegador que aquí no se concede (y la cookie de la clave es SameSite=Lax);
 /// - nada de lo escrito ni la etiqueta se anota en ningún registro, y los mensajes de error no repiten el texto;
 /// - las respuestas llevan Cache-Control: no-store.
 /// Dos interruptores de la Web App, apagados por defecto, uno por cada aceptación escrita de CJ (decisión de Orlando, 2026-12-22): <see cref="GuardarClave"/> y
@@ -24,7 +27,7 @@ namespace ResidApp.Web.Controllers;
 [EnableRateLimiting(RateLimitPolicy)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class PreguntaResidAppController(
-    BuscadorGuia buscador, CatalogoDocumentosCj catalogo, PreguntasGuardadasStore guardadas, IConfiguration configuration) : ControllerBase
+    BuscadorGuia buscador, CatalogoDocumentosCj catalogo, PreguntasGuardadasStore guardadas, IConfiguration configuration) : Controller
 {
     public const string RateLimitPolicy = "pregunta-residapp";
     public const string Cabecera = "X-Pregunta-ResidApp";
@@ -35,6 +38,14 @@ public sealed class PreguntaResidAppController(
 
     private const int MaxBytes = 8 * 1024;
     private const string ConDatos = "parece que hay un DNI o NIE, un teléfono, un correo o un número largo. Quítalo y vuelve a intentarlo.";
+
+    /// <summary>
+    /// La página, con el token anti-CSRF dentro. La clave la exige antes el middleware de /pendientes-cj, que sin ella lleva al formulario. Sin límite de peticiones,
+    /// como cuando era un HTML estático: el límite frena las preguntas, no las visitas.
+    /// </summary>
+    [HttpGet("/pendientes-cj/pregunta")]
+    [DisableRateLimiting]
+    public IActionResult Pagina() => View("Index");
 
     /// <summary>Lo que la página necesita antes de nada: los interruptores, el responsable (solo con alguno encendido) y el catálogo. No lleva nada de quien pregunta.</summary>
     [HttpGet("estado")]
@@ -48,6 +59,7 @@ public sealed class PreguntaResidAppController(
 
     /// <summary>Contesta <c>{"texto": "…"}</c> (el catálogo si la reconoce, si no las fichas) o <c>{"catalogo": "queda"}</c>. Sin la etiqueta: para contestar no hace falta.</summary>
     [HttpPost("preguntar")]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Preguntar(CancellationToken ct)
     {
         var (cuerpo, error) = await LeerAsync(ct);
@@ -89,6 +101,7 @@ public sealed class PreguntaResidAppController(
     /// dato que parece identificar a alguien, 422 sin guardar nada. Solo admite códigos que existen (preguntas del catálogo y fichas de la Guía).
     /// </summary>
     [HttpPost("opinion")]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Opinion(CancellationToken ct)
     {
         var (cuerpo, error) = await LeerAsync(ct);
@@ -138,6 +151,7 @@ public sealed class PreguntaResidAppController(
 
     /// <summary>Las preguntas guardadas con la etiqueta <c>{"soy"}</c>, para poder quitarlas. Funciona aunque el guardado esté apagado.</summary>
     [HttpPost("guardadas")]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Guardadas(CancellationToken ct)
     {
         var (cuerpo, error) = await LeerAsync(ct);
@@ -179,6 +193,7 @@ public sealed class PreguntaResidAppController(
 
     /// <summary>Quita la pregunta <c>{"soy", "id"}</c>: 404 si no está o no es de esa etiqueta.</summary>
     [HttpPost("quitar")]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Quitar(CancellationToken ct)
     {
         var (cuerpo, error) = await LeerAsync(ct);
@@ -201,6 +216,7 @@ public sealed class PreguntaResidAppController(
 
     /// <summary>Quita todas las preguntas de la etiqueta <c>{"soy"}</c>, sin leerlas: funciona aunque la lista no se pueda cargar.</summary>
     [HttpPost("quitar-todas")]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> QuitarTodas(CancellationToken ct)
     {
         var (cuerpo, error) = await LeerAsync(ct);

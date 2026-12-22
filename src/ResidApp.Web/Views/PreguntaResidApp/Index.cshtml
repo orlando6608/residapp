@@ -1,10 +1,17 @@
-<!doctype html>
-<!--
+@{
+    Layout = null;
+}
+@* El formulario de la pregunta lo envía el script, sin action ni method: el ayudante de Razor le pondría unos y otro token. *@
+@removeTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.FormTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
+@*
   «Pregunta a ResidApp» (ADR 0022, etapa 1, paso 2): preguntar a la aplicación por escrito y oír la respuesta con una voz del propio aparato. Contesta sin IA: el
   buscador de la Guía por perfil y un catálogo cerrado de preguntas (PreguntaResidAppController). Sin micrófono: llegará en el paso 3, detrás de su interruptor.
-  No guarda nada en el navegador (ni cookies propias ni ningún almacenamiento local o de sesión): por eso la primera capa se enseña en cada visita.
-  La pregunta va siempre por POST, en el cuerpo. Detrás de la clave de Documentos de CJ. Cómo funciona y cómo se encienden los interruptores: README.md de esta carpeta.
--->
+  Es una vista del servidor, no un HTML estático de Documentos de CJ, para llevar el token anti-CSRF que piden sus envíos (decisión de Orlando, 2026-12-22, tras las
+  alertas de CodeQL). Se ve como Documentos de CJ, sin el diseño de la aplicación. Fuera de las dos cookies técnicas de sesión que ya pone el acceso a Documentos de CJ
+  (la de la clave y la del token anti-CSRF), no guarda nada en el navegador (ni almacenamiento local ni de sesión): por eso la primera capa se enseña en cada visita.
+  La pregunta va siempre por POST, en el cuerpo. Detrás de la clave de Documentos de CJ. Cómo funciona y cómo se encienden los interruptores: docs/pendientes-cj/README.md.
+*@
+<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -24,7 +31,7 @@
     --serif: Georgia, "Times New Roman", serif;
     --sans: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
-  @media (prefers-color-scheme: dark) {
+  @@media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
       --bg: #101618;
@@ -84,6 +91,7 @@
 </style>
 </head>
 <body>
+@Html.AntiForgeryToken()
 
 <div class="page">
   <header>
@@ -99,7 +107,7 @@
   </div>
   <div id="sin-acceso" class="caja" role="alert" hidden>
     <p class="error">Se ha cerrado el acceso a los documentos de CJ. Vuelve a escribir la clave.</p>
-    <p><a href="/AccesoCj?returnUrl=%2Fpendientes-cj%2Fpregunta.html">Escribir la clave</a></p>
+    <p><a href="/AccesoCj?returnUrl=%2Fpendientes-cj%2Fpregunta">Escribir la clave</a></p>
   </div>
 
   <section id="primera-capa" class="caja" aria-labelledby="capa-t" hidden>
@@ -191,8 +199,11 @@
   "use strict";
   const api = "/pendientes-cj/api/pregunta/";
   const $ = (id) => document.getElementById(id);
+  // El token anti-CSRF que el servidor pone en la página: cada envío lo devuelve en su cabecera, como el dictado y las passkeys.
+  const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? "";
   // El mismo patrón que DatosQueIdentifican.Patron en el servidor (una prueba comprueba que es el mismo texto): DNI o NIE, teléfonos, correos y números largos.
-  const patron = new RegExp(String.raw`[^\s@]+@[^\s@]+\.[^\s@]+|[0-9]{6,}|[0-9](?:[\s./\-–—]?[0-9]){8,}|[0-9]{1,2}[\s.\-–—][0-9]{3}[\s.\-–—][0-9]{3}`);
+  // En la vista cada arroba va doble, como pide Razor; la página la recibe sencilla.
+  const patron = new RegExp(String.raw`[^\s@@]+@@[^\s@@]+\.[^\s@@]+|[0-9]{6,}|[0-9](?:[\s./\-–—]?[0-9]){8,}|[0-9]{1,2}[\s.\-–—][0-9]{3}[\s.\-–—][0-9]{3}`);
   const conDatos = "parece que hay un DNI o NIE, un teléfono, un correo o un número largo. Quítalo y vuelve a intentarlo.";
   const ordinales = ["Una", "Dos", "Tres"];
   let estado = null;
@@ -204,7 +215,7 @@
   async function pedir(ruta, cuerpo) {
     const opciones = cuerpo === undefined
       ? { cache: "no-store" }
-      : { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", "X-Pregunta-ResidApp": "1" }, body: JSON.stringify(cuerpo) };
+      : { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", "X-Pregunta-ResidApp": "1", RequestVerificationToken: token }, body: JSON.stringify(cuerpo) };
     const respuesta = await fetch(api + ruta, opciones);
     let datos = null;
     try {
@@ -217,6 +228,9 @@
 
   function mensajeDe(r, porDefecto) {
     if (r && r.status === 429) return "Has hecho muchas preguntas seguidas. Espera un minuto y vuelve a intentarlo.";
+    // Un 400 sin explicación es, en la práctica, el token anti-CSRF de esta visita, que ya no vale (por ejemplo, porque después de abrir la página has entrado en
+    // ResidApp o se ha cerrado tu sesión): repetir no sirve, hay que volver a cargarla.
+    if (r && r.status === 400 && !r.datos) return porDefecto.replace("Vuelve a intentarlo.", "Vuelve a cargar la página y repítelo.");
     return r && r.datos && typeof r.datos.mensaje === "string" ? r.datos.mensaje : porDefecto;
   }
 
