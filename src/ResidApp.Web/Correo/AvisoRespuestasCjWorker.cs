@@ -58,8 +58,9 @@ public sealed class AvisoRespuestasCjWorker(
                     await notice.ProcessAsync(clock.GetUtcNow(), stoppingToken);
                     await beats.SucceededAsync(BackgroundTask.CjAnswersNotice, started, stoppingToken);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
                 {
+                    // Una cancelación que no viene del apagado (un tiempo de espera agotado) es una vuelta fallida más: si saliera de aquí, pararía la aplicación entera.
                     logger.LogWarning("Aviso de respuestas de CJ: la vuelta de la tarea falló ({Tipo})", ex.GetType().Name);
                     await beats.FailedAsync(BackgroundTask.CjAnswersNotice, started, ex, stoppingToken);
                 }

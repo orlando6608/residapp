@@ -50,6 +50,11 @@ Repite estos pasos antes de dar un bloque por cerrado:
 
 ## Lecciones técnicas que conviene no redescubrir
 
+- **Una tarea en segundo plano atrapa en cada vuelta todo salvo la cancelación del apagado (2026-12-22).** Con `when (ex is not OperationCanceledException)` se escapa una
+  cancelación que no viene del apagado: la lanzan el SDK de correo de Azure (`TaskCanceledException`) si el proveedor responde con error y el último intento se cuelga, y un `HttpClient`
+  al agotar su tiempo. Si sale de `ExecuteAsync`, .NET para la aplicación entera (`BackgroundServiceExceptionBehavior.StopHost`, el valor por defecto) y esa vuelta no deja latido. El filtro
+  es `when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)`, como en las ocho tareas de `src/ResidApp.Web/Correo/`. Lo vigila
+  `UnaCancelacionQueNoEsDelApagado_*` (`PlataformaOperacionTests`), que recorre todas las de `BackgroundTask`: una tarea nueva hace fallar la prueba hasta montarla en su `StartAsync`.
 - **La hora de la auditoría no ordena dos líneas seguidas (2026-12-21).** `eventos_auditoria.ocurrido_en` guarda milésimas; la aplicación las manda redondeadas a 0, 3 o 7 (el tipo `datetime` con que
   viaja un `DateTime`) y los procedimientos ponen la hora exacta del servidor. Así, dos líneas de la misma operación pueden empatar o salir al revés, y la primera línea tras un «desde ahora» puede quedarse
   fuera por redondeo. En el equipo de Orlando no se ve (van separadas 5 ms o más); en GitHub, sí. Una prueba compara las líneas por código, no por hora, y deja unos milisegundos de margen antes de «desde

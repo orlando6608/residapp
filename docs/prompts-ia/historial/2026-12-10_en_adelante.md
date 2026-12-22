@@ -323,3 +323,7 @@ Sin respuesta de CJ: que un fallo de lectura no bloquea las actuaciones asistenc
 ## Sustituido el 2026-12-22 al fusionar la fase 1 de «Operación técnica» con el arreglo del cierre al suspender (copia literal)
 
 - **Últimas pruebas (2026-12-22):** suite completa en local tras arreglar lo apuntado del cierre al suspender, en una base temporal con `READ_COMMITTED_SNAPSHOT` encendido y un proyecto detrás de otro: compilación limpia sin avisos; unitarias 884, integración 1556 y funcionales 1186, y las 53 de concurrencia aparte, sin fallos. Con esa base sin `READ_COMMITTED_SNAPSHOT`, una de concurrencia se interbloqueaba (ver `lecciones-tecnicas.md`). Si en local falla una distinta cada vez por tiempo de espera, mira «Tiempos de espera al arrancar la suite» en `avisos-abiertos.md` antes de buscar en el código.
+
+## Sustituido el 2026-12-22 al arreglar la cancelación en las tareas en segundo plano (copia literal)
+
+- **Últimas pruebas (2026-12-22):** suite completa en local con la fase 1 de «Operación técnica» (script `0143`) ya fusionada con el arreglo del cierre al suspender, en una base temporal con `READ_COMMITTED_SNAPSHOT` encendido, como la CI (`lecciones-tecnicas.md`), y un proyecto detrás de otro: compilación limpia sin avisos; unitarias 884, integración 1579 y funcionales 1274, y las 53 de concurrencia aparte, sin fallos. Si en local falla una distinta cada vez por tiempo de espera, mira «Tiempos de espera al arrancar la suite» en `avisos-abiertos.md` antes de buscar en el código.

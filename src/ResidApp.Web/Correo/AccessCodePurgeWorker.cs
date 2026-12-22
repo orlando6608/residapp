@@ -41,8 +41,9 @@ public sealed class AccessCodePurgeWorker(
                     logger.LogInformation("Códigos de acceso: {Borradas} filas con más de 30 días borradas", await purge.PurgeAsync(stoppingToken));
                     await beats.SucceededAsync(BackgroundTask.AccessCodePurge, started, stoppingToken);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
                 {
+                    // Una cancelación que no viene del apagado (un tiempo de espera agotado) es una vuelta fallida más: si saliera de aquí, pararía la aplicación entera.
                     logger.LogWarning("Códigos de acceso: la purga falló ({Tipo})", ex.GetType().Name);
                     await beats.FailedAsync(BackgroundTask.AccessCodePurge, started, ex, stoppingToken);
                 }

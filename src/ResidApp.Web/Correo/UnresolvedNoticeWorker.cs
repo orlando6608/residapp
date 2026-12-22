@@ -55,8 +55,9 @@ public sealed class UnresolvedNoticeWorker(
 
                     await beats.SucceededAsync(BackgroundTask.UnresolvedNotice, started, stoppingToken);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
                 {
+                    // Una cancelación que no viene del apagado (un tiempo de espera agotado) es una vuelta fallida más: si saliera de aquí, pararía la aplicación entera.
                     logger.LogWarning("Avisos de correo sin resolver: el cierre falló ({Tipo})", ex.GetType().Name);
                     await beats.FailedAsync(BackgroundTask.UnresolvedNotice, started, ex, stoppingToken);
                 }
