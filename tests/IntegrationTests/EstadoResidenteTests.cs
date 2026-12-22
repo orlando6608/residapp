@@ -344,6 +344,80 @@ public class EstadoResidenteTests
         Assert.True(detail!.Closure!.ClosedBySystemForDeath);
     }
 
+    // Orlando y dpo-residapp (2026-12-22): como al suspender, una fila de auditoría sin texto por cada episodio que cierra, con la cuenta y el perfil de quien
+    // da la baja, la unidad del episodio y la hora de la baja. Solo por fallecimiento y si cierra alguno; la auditoría de Administración no la enseña.
+    [Fact]
+    public async Task Baja_PorFallecimiento_DejaUnaFilaDeAuditoriaPorEpisodioCerrado_YSinEpisodiosOPorOtroMotivoNinguna()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId);
+        var deceased = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Fallecimiento Auditoría");
+        var withoutEvents = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Fallecimiento Sin Episodios");
+        var leaving = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Alta Voluntaria Sin Episodios");
+        var nursing = EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject);
+        async Task<Guid> OpenEventAsync() => (await nursing.RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
+            nurse.ProfileScopeId, nurse.CenterId, deceased, "Disnea progresiva.", DailyChangeClassification.Ordinario, null, Guid.NewGuid()))).Value!.EventId;
+        Guid[] events = [await OpenEventAsync(), await OpenEventAsync()];
+        var service = Build(admin.ExternalSubject);
+
+        var died = await service.DischargeAsync(Discharge(admin, deceased));
+        var diedWithoutEvents = await service.DischargeAsync(Discharge(admin, withoutEvents));
+        var left = await service.DischargeAsync(Discharge(admin, leaving, ResidentDischargeReason.AltaVoluntaria));
+
+        Assert.Equal(2, died.Value!.EventsClosed);
+        Assert.True(diedWithoutEvents.Ok, diedWithoutEvents.Error?.Message);
+        Assert.True(left.Ok, left.Error?.Message);
+        var dischargedAt = await QueryAsync<DateTime>("SELECT dada_en FROM dbo.bajas_residente WHERE residente_id = @id", new { id = deceased.Value });
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        foreach (var eventId in events)
+        {
+            Assert.Equal((admin.AccountId.Value, "ADMINISTRACION", admin.UnitId.Value, deceased.Value, "CLINICAL_EVENT", (string?)null, dischargedAt),
+                await connection.QuerySingleAsync<(Guid, string, Guid, Guid, string, string?, DateTime)>("""
+                    SELECT cuenta_id, perfil_activo, unidad_id, residente_id, tipo_recurso, justificacion, ocurrido_en FROM dbo.eventos_auditoria WITH (NOLOCK)
+                     WHERE recurso_id = @id AND accion_codigo = 'CLINICAL_EVENT_CLOSE_DEATH'
+                    """, new { id = eventId }));
+        }
+        Assert.Equal(0, await QueryAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WITH (NOLOCK) WHERE residente_id IN (@a, @b) AND accion_codigo = 'CLINICAL_EVENT_CLOSE_DEATH'",
+            new { a = withoutEvents.Value, b = leaving.Value }));
+        Assert.False(ResidApp.Domain.Audit.AdministrativeAudit.IsAdministrative("CLINICAL_EVENT_CLOSE_DEATH"));
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task Baja_PorFallecimiento_BloqueaLosEpisodiosEnElMismoOrdenQueQuienLosEscribe_YNoSeCruzanNunca()
+    {
+        // Como en la suspensión: toda escritura de un episodio se queda primero su fila (PK_ea) y después sus índices, si cambia el estado. La baja por
+        // fallecimiento, que los cierra, tiene que esperar a la fila sin haberse quedado antes IX_ea_residente: si no, cada una esperaría a la otra
+        // (interbloqueo; Orlando, 2026-12-22). Aquí la escritura es una transacción que se queda la fila, deja empezar la baja y luego cambia el estado.
+        // PK_ea va nombrado: buscada por UX_ea_scope, que también empieza por id, la transacción se quedaría solo esa clave y no la fila.
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var nurse = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, admin.UnitId);
+        var resident = await AdministracionResidentesTests.CreateResidentAsync(admin, "Residente Fallecimiento Concurrencia");
+        var eventId = (await EnfermeriaApplicationServiceTests.BuildService(nurse.ExternalSubject).RegisterClinicalEventAsync(new RegisterClinicalEventCommand(
+            nurse.ProfileScopeId, nurse.CenterId, resident, "Disnea progresiva.", DailyChangeClassification.Ordinario, null, Guid.NewGuid()))).Value!.EventId;
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var transaction = connection.BeginTransaction();
+        await connection.ExecuteAsync(
+            "SELECT estado_codigo FROM dbo.eventos_asistenciales WITH (XLOCK, ROWLOCK, FORCESEEK(PK_ea(id))) WHERE id = @id", new { id = eventId }, transaction);
+
+        var discharge = Task.Run(() => Build(admin.ExternalSubject).DischargeAsync(Discharge(admin, resident)));
+        await Task.Delay(1500);
+        var waited = !discharge.IsCompleted;
+        await connection.ExecuteAsync("""
+            UPDATE dbo.eventos_asistenciales
+               SET estado_codigo = 'EN_VALORACION', revision = revision + 1, valoracion_iniciada_por_cuenta_id = @account, valoracion_iniciada_en = SYSUTCDATETIME()
+             WHERE id = @id
+            """, new { id = eventId, account = nurse.AccountId.Value }, transaction);
+        transaction.Commit();
+        var died = await discharge.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.True(waited, "La baja no esperó a la escritura del episodio.");
+        Assert.True(died.Ok, died.Error?.Message);
+        Assert.Equal(1, died.Value!.EventsClosed);
+        Assert.Equal("CERRADO", await QueryAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @id", new { id = eventId }));
+    }
+
     // CJ, 2026-12-17: no se suspende con la derivación a Urgencias sin terminar; terminarla es firmar el informe, anotar la llamada y cerrar el episodio.
     [Theory]
     [InlineData(SystemProfile.Enfermeria)]

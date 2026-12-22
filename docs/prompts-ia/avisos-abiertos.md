@@ -5,16 +5,16 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
-- **La baja por fallecimiento no deja una fila de auditoría por cada episodio que cierra (2026-12-22):** los cierra con un solo `UPDATE` (`SqlResidentStatusRepository.DischargeAsync`, script `0042`) y solo queda la
-  fila de la baja, que no entra en la trazabilidad de Dirección Clínica. El cierre «por baja» y el cierre al suspender sí la dejan (`CLINICAL_EVENT_CLOSE_DISCHARGE`, `CLINICAL_EVENT_CLOSE_SUSPENSION`). Propuesta,
-  sin decidir: la misma fila por episodio, consultando antes a `dpo-residapp`.
-- **La baja por fallecimiento podría interbloquearse con quien escribe a la vez en un episodio del residente (2026-12-22; sin reproducir):** cierra los episodios buscándolos por el residente (`IX_ea_residente`)
-  sin bloquearlos antes por su clave, el mismo orden que hacía fallar a veces la suspensión hasta el cierre al suspender (`0142`). Propuesta: bloquearlos antes por su clave, como hace ya la suspensión
-  (`SqlResidentStatusRepository.SuspendAsync`), con una prueba que fuerce el cruce.
 - **Tras reanudar, una lista de indicaciones abierta antes deja anotar una indicación de un episodio que cerró la suspensión (2026-12-22):** como tras un fallecimiento (CJ, 4.1: se guarda), anotar una indicación
-  no mira el estado del episodio (`SqlMedicalIndicationRepository`); mientras dura la suspensión lo para `TR_im_suspension_guard`. Propuesta: preguntar a CJ si en este caso vale lo mismo.
-- **Dos pulsaciones a la vez de «Suspender» (2026-12-22; anterior al cierre al suspender):** el reenvío de la misma operación se comprueba antes de bloquear la ficha (`SqlResidentStatusRepository.SuspendAsync`),
-  así que la segunda, si llega a la vez, dice «El residente ya estaba suspendido o ha cambiado de estado.» aunque la suspensión se guardó bien y una sola vez. Propuesta: comprobar el reenvío después del bloqueo.
+  no mira el estado del episodio (`SqlMedicalIndicationRepository`); mientras dura la suspensión lo para `TR_im_suspension_guard`. **Preguntado a CJ el 2026-12-22** (`cierre-al-suspender-cj`, 1.3,
+  versión `2026-12-22b`; decisión de Orlando): no se toca hasta que conteste.
+- **Dos envíos a la vez de la misma baja o de la misma reactivación (2026-12-22; sin reproducir; Orlando lo deja para un bloque aparte):** como pasaba con «Suspender» hasta el 2026-12-22, el reenvío de la misma operación se comprueba antes de bloquear la ficha
+  (`SqlResidentStatusRepository.DischargeAsync`). Si el segundo envío pasa esa comprobación antes de que se guarde el primero, encuentra al residente ya de baja y dice «El estado del residente ha
+  cambiado mientras preparabas la baja. Revisa su ficha.» aunque la baja se guardó bien y una sola vez. Aquí no basta con mover la comprobación, como en la suspensión: el bloqueo exige que el residente
+  esté activo. Lo mismo en `ReactivateAsync`: el segundo encuentra al residente ya activo y dice «Esa plaza ya está ocupada, o el estado del residente ha cambiado. Revisa la lista de
+  bajas.», y ahí el bloqueo exige que esté de baja. El aviso de baja no lo tiene: si ya hay uno vigente, el segundo envío termina sin error. Propuesta: bloquear la ficha leyendo su
+  estado, mirar si es un reenvío y solo después exigir el estado (activo para la baja, de baja para la reactivación), con una prueba para cada una como
+  `CierreAlSuspenderTests.DosEnviosALaVezDeLaMismaSuspension_DanLosDosElMismoResultado_YSuspendeUnaVez`.
 - **El Manual se sale por la derecha en el móvil (2026-12-21):** a 375 px, 132 px. Lo causan dos etiquetas largas que no parten línea, «Perfil: Administración (o Enfermería con permiso…)» y
   «Perfil: Administración, Enfermería y Medicina (y una vista reducida del Auxiliar)» (`Views/Home/Manual.cshtml`, secciones `residentes-administracion` y `citas-externas`). Propuesta: dejar que
   partan línea (`text-wrap`).
@@ -110,7 +110,7 @@ usuario cuando encajen:
   No se sabe por qué lo hace, y la peor espera provocada fue de 12 s, no de 30. Partir `ReadOccupancyAsync` (#658) no mejoró la cola de forma clara.
   - Probado sin éxito: reservar a SQL Server un mínimo de 6 GB y un máximo de 10 GB (deshecho). Si los fallos vuelven a molestar, queda por probar la última actualización acumulativa de SQL Server, con copia previa de las bases.
   - Para verlo: `system_low_memory_signal_state` en `sys.dm_os_sys_memory`, `committed_target_kb` en `sys.dm_os_sys_info` y `sys.dm_exec_query_optimizer_memory_gateways`.
-  - 2026-12-22: con las suites de otras dos sesiones a la vez y 4-8 GB libres fallaron 82 (tiempos de espera y «No se ha podido completar la operación.» al crear centros, sobre todo de Centro de Día); sola, proyecto a proyecto y con 14 GB libres, ninguna. Antes de buscar en el código, mira si corre otra suite.
+  - Otra cosa, el 2026-12-22: con los tres proyectos a la vez, como la CI, mientras otras sesiones probaban en el mismo servidor, la suite tardó 35 minutos en vez de 10 y fallaron 79 a lo largo de toda la pasada (no se guardó el motivo); un proyecto detrás de otro, sin fallos. Con otra sesión probando a la vez, mejor un proyecto detrás de otro. Ese día, en otra copia, con dos suites ajenas y 4-8 GB libres fallaron 82 (tiempos de espera y «No se ha podido completar la operación.» al crear centros, sobre todo de Centro de Día); un proyecto detrás de otro y con 14 GB libres, ninguna.
 - **Primera carga lenta en Azure dev (medido el 2026-12-16; se deja así):** preparar las consultas del Inicio de Enfermería (`SqlChangeInboxDirectory`) suma 10,1 s la primera vez y 0,18 s las siguientes; lo preparado dura días. En local,
   entre el 70 y el 85 % de ese coste es la seguridad por filas, que no se toca. Dividir cada consulta en dos pasos ahorraría un 15 % en el detalle del episodio y un 35 % en el Inicio (estimado con el tiempo de preparación): no compensa.
   La ocupación de Administración bajó de 8,8 a 5,0 s con el #658; con un centro de 6 residentes, las cargas siguientes tardan lo mismo que antes. Sin medir allí un perfil restringido a algunos residentes.

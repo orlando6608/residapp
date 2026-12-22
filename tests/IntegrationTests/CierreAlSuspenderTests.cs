@@ -301,10 +301,12 @@ public class CierreAlSuspenderTests
         // Toda escritura de un episodio se queda primero su fila (PK_ea) y después sus índices, si cambia el estado. La suspensión, que además los cierra,
         // tiene que esperar a la fila sin haberse quedado antes IX_ea_residente: si no, cada una esperaría a la otra (interbloqueo) y una de las dos
         // fallaría con un error genérico. Aquí la escritura es una transacción que se queda la fila, deja empezar la suspensión y luego cambia el estado.
+        // PK_ea va nombrado: buscada por UX_ea_scope, que también empieza por id, la transacción se quedaba solo esa clave y no la fila (Orlando, 2026-12-22).
         var s = await SeedAsync();
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         using var transaction = connection.BeginTransaction();
-        await connection.ExecuteAsync("SELECT id FROM dbo.eventos_asistenciales WITH (XLOCK, ROWLOCK) WHERE id = @id", new { id = s.EventId }, transaction);
+        await connection.ExecuteAsync(
+            "SELECT estado_codigo FROM dbo.eventos_asistenciales WITH (XLOCK, ROWLOCK, FORCESEEK(PK_ea(id))) WHERE id = @id", new { id = s.EventId }, transaction);
 
         var suspend = Task.Run(() => SuspendAsync(s));
         await Task.Delay(1500);
@@ -320,6 +322,36 @@ public class CierreAlSuspenderTests
         Assert.True(waited, "La suspensión no esperó a la escritura del episodio.");
         Assert.True(suspended.Ok, suspended.Error?.Message);
         Assert.Equal(1, suspended.Value);
+        Assert.Equal("CERRADO", await StateAsync(s.EventId));
+    }
+
+    [Fact]
+    [Trait("Categoria", "Concurrencia")]
+    public async Task DosEnviosALaVezDeLaMismaSuspension_DanLosDosElMismoResultado_YSuspendeUnaVez()
+    {
+        // Orlando (2026-12-22): con la misma operación, el segundo envío espera a la ficha y encuentra la suspensión del primero, en vez de chocar con ella y
+        // decir que el residente ya estaba suspendido. Aquí una transacción se queda la ficha (como LockResidentAsync) para que los dos envíos lleguen a la vez
+        // a bloquearla; antes, los dos habían mirado ya si era un reenvío y el segundo chocaba.
+        var s = await SeedAsync();
+        var operationId = Guid.NewGuid();
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        using var transaction = connection.BeginTransaction();
+        await connection.ExecuteAsync("SELECT estado FROM dbo.residentes WITH (UPDLOCK, ROWLOCK) WHERE id = @residentId AND centro_id = @centerId",
+            new { residentId = s.Resident.Value, centerId = s.Admin.CenterId.Value }, transaction);
+
+        var first = Task.Run(() => SuspendAsync(s, operationId));
+        var second = Task.Run(() => SuspendAsync(s, operationId));
+        await Task.Delay(1500);
+        var waited = !first.IsCompleted && !second.IsCompleted;
+        transaction.Commit();
+        var results = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.True(waited, "Los dos envíos no esperaron a la ficha.");
+        Assert.All(results, result => Assert.True(result.Ok, result.Error?.Message));
+        Assert.All(results, result => Assert.Equal(1, result.Value));
+        Assert.Equal(1, await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.suspensiones_residente WHERE residente_id = @id", new { id = s.Resident.Value }));
+        Assert.Equal(1, await ScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WITH (NOLOCK) WHERE residente_id = @id AND accion_codigo = 'RESIDENT_SUSPEND'", new { id = s.Resident.Value }));
         Assert.Equal("CERRADO", await StateAsync(s.EventId));
     }
 

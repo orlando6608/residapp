@@ -1,6 +1,6 @@
 # Estudio exploratorio: el servicio de ayuda a domicilio (SAD) en ResidApp
 
-**Estado:** borrador exploratorio, 2026-12-22. No decide nada ni autoriza a construir: el SAD sigue fuera de alcance ([alcance.md](alcance.md), «Fuera de alcance»). Lo encargó Orlando el 2026-12-22 con un objetivo: que ResidApp pueda ofrecer también este servicio. La lectura de protección de datos está en [sad-estudio-lectura-dpo.md](../privacidad/sad-estudio-lectura-dpo.md) (borrador sin validar). El estudio de mercado y de precio es confidencial y está fuera del repositorio, en `privado-local/estudio-sad/` (solo en el equipo de Orlando).
+**Estado:** borrador exploratorio, 2026-12-22. Orlando tomó sus decisiones el mismo día ([apartado 12](#12-preguntas-abiertas)): seguir ya, sin esperar a validar las residencias, si CJ está de acuerdo (pregunta 0.1 de su documento). Hasta que conteste, el SAD sigue fuera de alcance ([alcance.md](alcance.md), «Fuera de alcance»), y nada de esto autoriza a construir: antes van los ADR y la lectura del DPO de cada pieza. Lo encargó Orlando el 2026-12-22 con un objetivo: que ResidApp pueda ofrecer también este servicio. La lectura de protección de datos está en [sad-estudio-lectura-dpo.md](../privacidad/sad-estudio-lectura-dpo.md) (borrador sin validar). El estudio de mercado y de precio es confidencial y está fuera del repositorio, en `privado-local/estudio-sad/` (solo en el equipo de Orlando).
 
 ## En pocas palabras
 
@@ -10,7 +10,8 @@
 - **El trabajo diario de un SAD choca con lo que ResidApp dejó fuera a propósito:** planificar visitas y rutas, fichar en cada casa, contar horas, avisar al móvil y trabajar sin cobertura.
 - **Una parte de lo construido sí serviría:** el registro de cambios del Auxiliar con su aviso prioritario, el basal con el índice de Barthel, la ficha de alergias, enfermedades y medicación, el Portal Familiar y el traslado entre unidades que conserva lo de la persona.
 - **El recorrido existe.** En el registro catalán de la dependencia, según un estudio de 2026 que falta cotejar, casi una de cada cuatro personas con SAD tuvo también residencia, y casi la mitad de las que fueron a un centro de día acabaron en una ([apartado 9](#9-el-historial-que-acompaña-a-la-persona)).
-- **Propuesta del estudio, si se sigue:** empezar por un solo responsable de los datos (un centro de día que también atiende en casa, o una empresa con residencia que añade un SAD privado), sin fichaje ni facturación, y dejar fuera el SAD público completo ([apartado 11](#11-opciones-para-residapp)). Antes de cualquier código: hablar con alguien que trabaje en un SAD, escribir el ADR de «una persona en dos unidades a la vez» y validar la lectura del DPO. Y el alcance manda: nada del SAD antes de validar el modelo con residencias reales.
+- **Propuesta del estudio, si se sigue:** empezar por un solo responsable de los datos (un centro de día que también atiende en casa, o una empresa con residencia que añade un SAD privado), sin fichaje ni facturación, y dejar fuera el SAD público completo ([apartado 11](#11-opciones-para-residapp)). Antes de cualquier código: hablar con alguien que trabaje en un SAD, escribir el ADR de «una persona en dos unidades a la vez» y validar la lectura del DPO.
+- **Decidido por Orlando el 2026-12-22** ([apartado 12](#12-preguntas-abiertas)): seguir ya, sin esperar a validar las residencias, si CJ está de acuerdo; empezar por A o B, con C solo si la pide un cliente y D fuera; el ADR de dos unidades, cuando conteste CJ; y estudiar el fichaje con su propio ADR, que se aparta de la propuesta.
 
 ## 1. Qué se pidió y cómo se ha hecho
 
@@ -216,19 +217,23 @@ Cuatro maneras de que ResidApp ofrezca el SAD, de la más cercana a lo construid
 2. Escribir el ADR que decida si una persona puede estar en dos unidades a la vez, como pide la combinación de servicios que ahora permite la ley (RD 1051/2013, art. 16): el SAD en casa y el centro de día, por ejemplo.
 3. Que una persona experta valide la lectura del DPO.
 
-Y el alcance sigue mandando: nada del SAD antes de validar el modelo con residencias reales.
+El alcance dejaba el SAD para después de validar las residencias; Orlando decidió el 2026-12-22 no esperar, si CJ está de acuerdo ([apartado 12](#12-preguntas-abiertas)).
 
 ## 12. Preguntas abiertas
 
-**Para Orlando** (decisiones, una a una):
+**Decidido por Orlando el 2026-12-22** (una a una):
 
-1. ¿Se sigue con el SAD una vez validadas las residencias, o se aparca?
-2. Si se sigue, ¿con qué opción del [apartado 11](#11-opciones-para-residapp)?
-3. ¿Se escribe ya el ADR de «una persona en dos unidades a la vez»? Hace falta para las opciones A y B si la persona va también al centro de día.
-4. ¿Se busca a alguien de un SAD para contrastar el estudio?
-5. Las de la [lectura del DPO](../privacidad/sad-estudio-lectura-dpo.md) («Preguntas para Orlando»), entre ellas si se descarta el SAD público donde la Administración impone su programa y si se acepta el coste de certificar el ENS.
+1. **Seguir ya, sin esperar a validar las residencias, si CJ está de acuerdo.** Se le pregunta en la 0.1 de su documento, que sigue en el puesto 6 de su lista; con su respuesta se cambia [alcance.md](alcance.md). El estudio recomendaba seguir después de validar las residencias.
+2. **Empezar por A o B,** según el primer cliente; **C** solo si la pide un cliente concreto, y **D** fuera. Por eso quedan para cuando se plantee el SAD público las preguntas 2, 7, 8 y 9 de la lectura del DPO: el ENS, el programa que impone la Administración, el fichaje y el trabajo sin conexión como requisitos, y la certificación del ENS.
+3. **El ADR de «una persona en dos unidades a la vez», cuando CJ conteste la 1.2.** Si no es habitual tener a la vez el SAD y el centro de día, A y B pueden empezar con cada persona en una sola unidad.
+4. **Orlando busca ya a alguien que trabaje en un SAD,** con un guion de preguntas que está fuera del repositorio (`privado-local/estudio-sad/`). Si CJ conoce a alguien (4.1), se suma.
+5. **El fichaje en el domicilio se estudia, con su propio ADR y la lectura del DPO:** la llegada y la salida en cada casa, sin seguimiento continuo y cumpliendo las reglas laborales (informar a la plantilla). Se aparta de la propuesta del estudio y de la recomendación del DPO (pregunta 3 de su lectura).
+6. **Del domicilio, lo que propone el DPO** (pregunta 4; [apartado 3 de su lectura](../privacidad/sad-estudio-lectura-dpo.md#3-datos-del-domicilio-y-de-terceros)): la dirección, visible solo para quien atiende a la persona y nunca en listas ni correos; unas instrucciones breves para entrar; de quién convive, solo lo imprescindible; ni códigos de acceso ni fotos del interior de la casa; de las llaves, como mucho «llave custodiada: sí o no»; y de las compras, «compra realizada» sin importes, que confirmará CJ.
+7. **Entre responsables distintos, el historial no pasa por ResidApp:** se entrega un informe a la persona o a quien la apoye; dentro de la red pública catalana, por la vía que fije la Agencia (pregunta 6 del DPO). Con el mismo responsable pasa como hoy entre unidades.
 
-**Para CJ** (documento [sad-ayuda-a-domicilio-cj.html](../pendientes-cj/sad-ayuda-a-domicilio-cj.html)): si el recorrido entre SAD, centro de día y residencia es habitual; qué anota y a quién avisa el auxiliar; quién hace las curas, los controles y la revisión de la medicación; si le serviría al auxiliar la ficha de alergias, enfermedades y medicación; el Barthel; y si conoce a alguien que trabaje en un SAD.
+La pregunta 5 del DPO (la parte sanitaria o solo la social) ya estaba contestada desde el encargo: las dos. La 1 (público, privado o los dos) la contesta la decisión 2: por ahora, solo el privado.
+
+**Para CJ** (documento [sad-ayuda-a-domicilio-cj.html](../pendientes-cj/sad-ayuda-a-domicilio-cj.html)): si está de acuerdo en empezar ya, antes de validar las residencias (0.1); si el recorrido entre SAD, centro de día y residencia es habitual; qué anota y a quién avisa el auxiliar; quién hace las curas, los controles y la revisión de la medicación; si le serviría al auxiliar la ficha de alergias, enfermedades y medicación; el Barthel; y si conoce a alguien que trabaje en un SAD.
 
 **Para un ayuntamiento o una empresa de SAD:** qué programa usan y si lo impone la Administración; cómo fichan; qué se cuenta a la familia y por qué vía; si aceptarían que el programa de la empresa fuera otro; qué se pierde hoy cuando la persona pasa al centro de día o a la residencia. La lectura del DPO trae una lista más completa.
 

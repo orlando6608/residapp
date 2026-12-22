@@ -49,6 +49,23 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
                 throw new DomainValidationException("RESIDENT_DISCHARGE_OPEN_EVENTS");
             }
 
+            // Los episodios que cierra el fallecimiento (abajo) se bloquean ya, antes de escribir en la ficha, y por su clave, como en la suspensión y como
+            // los bloquea quien guarda en un episodio: primero la fila y luego sus índices. Cerrados sin más, buscados por IX_ea_residente, se bloqueaban en
+            // orden contrario y la baja podía interbloquearse con quien estuviera guardando en uno (Orlando, 2026-12-22). PK_ea va nombrado porque UX_ea_scope
+            // también empieza por id y bloquearía solo su propia clave. Ningún episodio nuevo se cuela: registrarlo bloquea antes la ficha.
+            if (input.Reason == ResidentDischargeReason.Fallecimiento)
+            {
+                var open = (await connection.QueryAsync<Guid>(new CommandDefinition(
+                    "SELECT id FROM dbo.eventos_asistenciales WITH (FORCESEEK) WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO'",
+                    p, transaction, cancellationToken: ct))).ToList();
+                if (open.Count > 0)
+                {
+                    await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                        "SELECT COUNT(*) FROM dbo.eventos_asistenciales WITH (UPDLOCK, ROWLOCK, FORCESEEK(PK_ea(id))) WHERE id IN @Open",
+                        new { Open = open }, transaction, cancellationToken: ct));
+                }
+            }
+
             var current = await connection.QuerySingleOrDefaultAsync<CurrentLocationRow>(new CommandDefinition("""
                 SELECT location.id AS IntervalId, location.episodio_id AS EpisodeId, location.unidad_id AS UnitId, location.vigente_desde AS Since
                   FROM dbo.intervalos_ubicacion_residente location WITH (UPDLOCK, ROWLOCK)
@@ -98,12 +115,24 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
             }, transaction, cancellationToken: ct));
 
             // CJ (2026-10-07): la baja por fallecimiento cierra sola los episodios abiertos, con una anotación de sistema (script 0042).
-            // TR_ea_transition_guard lo admite solo con esta baja creada en la misma transacción.
-            var closed = input.Reason != ResidentDischargeReason.Fallecimiento ? 0 : await connection.ExecuteAsync(new CommandDefinition("""
-                UPDATE dbo.eventos_asistenciales
+            // TR_ea_transition_guard lo admite solo con esta baja creada en la misma transacción. Como al suspender, una fila de auditoría sin texto por
+            // episodio, con la cuenta que da la baja y la unidad del episodio (Orlando y dpo-residapp, 2026-12-22); las bajas anteriores no la tienen.
+            var closed = input.Reason != ResidentDischargeReason.Fallecimiento ? 0 : await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
+                DECLARE @Closed TABLE (id UNIQUEIDENTIFIER NOT NULL, unidad_id UNIQUEIDENTIFIER NOT NULL);
+                UPDATE episode
                    SET estado_codigo = 'CERRADO', revision = revision + 1, cerrado_por_cuenta_id = @AccountId, cerrado_en = @OccurredAt,
                        comunicacion_familiar_codigo = 'NO_COMUNICAR', cierre_sistema_codigo = 'FALLECIMIENTO'
-                 WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO'
+                OUTPUT inserted.id, inserted.unidad_id INTO @Closed
+                  FROM dbo.eventos_asistenciales episode WITH (FORCESEEK)
+                 WHERE episode.residente_id = @ResidentId AND episode.centro_id = @CenterId AND episode.estado_codigo <> 'CERRADO';
+
+                INSERT INTO dbo.eventos_auditoria
+                    (id, cuenta_id, perfil_activo, centro_id, unidad_id, residente_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en)
+                SELECT NEWID(), @AccountId, 'ADMINISTRACION', @CenterId, closed.unidad_id, @ResidentId, 'CLINICAL_EVENT', closed.id,
+                       'CLINICAL_EVENT_CLOSE_DEATH', @OccurredAt
+                  FROM @Closed closed;
+
+                SELECT COUNT(*) FROM @Closed;
                 """, new { p.ResidentId, p.CenterId, AccountId = target.AccountId.Value, OccurredAt = occurredAt }, transaction, cancellationToken: ct));
 
             // CJ (portal, cuarta tanda 1.1 B): la baja cancela las citas futuras y cierra las solicitudes de cita abiertas del residente, como hecho del sistema a causa
@@ -281,7 +310,10 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
         try
         {
             var p = new { ResidentId = target.ResidentId.Value, CenterId = target.CenterId.Value };
+            await LockResidentAsync(connection, transaction, p.ResidentId, p.CenterId, "ACTIVE", ct);
             // Un reenvío: los episodios que cerró esta suspensión son los suyos de sistema con su misma hora (TR_ea_transition_guard lo exige, script 0142).
+            // Se mira con la ficha ya bloqueada: dos envíos a la vez se esperan, y el segundo encuentra la suspensión del primero en vez de chocar con ella
+            // y decir que ya estaba suspendido (Orlando, 2026-12-22).
             var repeated = await connection.QuerySingleOrDefaultAsync<int?>(new CommandDefinition($"""
                 SELECT (SELECT COUNT(*) FROM dbo.eventos_asistenciales closed WITH (FORCESEEK)
                          WHERE closed.residente_id = suspension.residente_id AND closed.centro_id = suspension.centro_id
@@ -294,7 +326,6 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
                 return closedBefore;
             }
 
-            await LockResidentAsync(connection, transaction, p.ResidentId, p.CenterId, "ACTIVE", ct);
             // CJ (2026-12-17): no se suspende con la derivación a Urgencias sin terminar, y esta nace siempre de un protocolo urgente, que solo termina
             // al cerrar el episodio. Activarlo no bloquea la ficha del residente: UPDLOCK sobre todos los episodios abiertos hace esperar a una o a otro.
             // Se bloquean por su clave (PK_ea), como los bloquea cualquier escritura de un episodio: primero la fila y luego sus índices. Buscados y

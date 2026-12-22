@@ -268,20 +268,20 @@
       <a href="index.html">← Documentos para CJ</a>
       <a href="/">Volver a ResidApp</a>
     </nav>
-    <p class="eyebrow">ResidApp · Estudio · Pendiente de tu respuesta</p>
+    <p class="eyebrow">ResidApp · Producto · Pendiente de tu respuesta</p>
     <h1>La ayuda a domicilio (SAD): lo que sabes tú</h1>
     <p class="meta">Estado a 22/12/2026 · Para CJ, responsable de producto</p>
     <p class="lead prose">
-      Orlando quiere estudiar si ResidApp puede servir también para el servicio de ayuda a domicilio. Antes de diseñar nada necesitamos lo que
-      tú sabes de las personas que lo reciben: qué pasa en casa, a quién se avisa y qué sirve cuando llegan a un centro de día o a una
-      residencia. No hay que probar nada y no se va a construir nada todavía.
+      Orlando quiere que ResidApp sirva también para el servicio de ayuda a domicilio, y empezar ya, sin esperar a validar las residencias,
+      si estás de acuerdo: es la primera pregunta. Antes de diseñar nada necesitamos lo que tú sabes de las personas que lo reciben: qué
+      pasa en casa, a quién se avisa y qué sirve cuando llegan a un centro de día o a una residencia. No hay que probar nada.
     </p>
   </header>
 
   <div class="keyfacts" role="list">
     <div role="listitem"><span class="k">Qué hay que hacer</span><span>Elegir una opción en cada pregunta. No hay respuesta correcta: «No lo sé» también nos sirve. El comentario es opcional.</span></div>
-    <div role="listitem"><span class="k">Mientras tanto</span><span>La aplicación no cambia. Es un estudio: con tus respuestas y las de alguien que trabaje en un SAD, Orlando decidirá si sigue adelante.</span></div>
-    <div role="listitem"><span class="k">Preguntas</span><span>10 preguntas en 4 temas. Unos 12 minutos.</span></div>
+    <div role="listitem"><span class="k">Mientras tanto</span><span>La aplicación no cambia. Si estás de acuerdo en empezar ya, tus respuestas y las de alguien que trabaje en un SAD servirán para diseñarlo; si no, el SAD espera a que estén validadas las residencias.</span></div>
+    <div role="listitem"><span class="k">Preguntas</span><span>11 preguntas en 5 temas. Unos 13 minutos.</span></div>
   </div>
 
   <section class="howto" aria-labelledby="como">
@@ -315,6 +315,22 @@
   </section>
 
   <nav class="toc" id="indice" aria-label="Temas del documento"></nav>
+
+  <section class="tema" id="tema-0">
+    <h2>Antes de nada · Empezar ya</h2>
+    <div class="qs">
+      <article class="q" data-q="0.1">
+        <div class="q-head"><span class="n">0.1</span><h3 class="q-title" id="t-0-1">¿Estás de acuerdo en empezar ya con el SAD, antes de validar las residencias con centros reales?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Hasta ahora, el plan del producto dejaba el SAD para después de validar las residencias. Orlando quiere empezar ya por los casos más cercanos a lo que existe: un centro de día que también atiende en casa a sus personas, o el SAD privado de una empresa que ya tiene residencia o centro de día. El SAD de los ayuntamientos queda fuera por ahora. Empezar no es construir enseguida: antes van tus respuestas, la conversación con alguien que trabaje en un SAD y las decisiones técnicas.</p>
+        <fieldset class="choices" aria-labelledby="t-0-1">
+          <label class="choice"><input type="radio" name="r-0-1" value="A"><span class="letter">A</span><span class="txt">Sí, empezamos ya.</span></label>
+          <label class="choice"><input type="radio" name="r-0-1" value="B"><span class="letter">B</span><span class="txt">No: primero las residencias, como estaba previsto.</span></label>
+          <label class="choice"><input type="radio" name="r-0-1" value="C"><span class="letter">C</span><span class="txt">Otra cosa (explícala en el comentario).</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+    </div>
+  </section>
 
   <section class="tema" id="tema-1">
     <h2>Tema 1 · El recorrido de la persona</h2>
@@ -364,8 +380,8 @@
     <h2>Tema 2 · Lo que anota y avisa el auxiliar</h2>
     <div class="qs">
       <article class="q" data-q="2.1">
-        <div class="q-head"><span class="n">2.1</span><h3 class="q-title" id="t-2-1">¿Le serviría al auxiliar del SAD cerrar cada visita como el Auxiliar cierra hoy cada turno?</h3><span class="chip">Pendiente</span></div>
-        <p class="why">En ResidApp, el Auxiliar cierra cada turno de cada residente con «Sin cambios», «No valorable» o «Cambio observado». En el SAD cada visita tiene unas tareas previstas (aseo, comida, compra…).</p>
+        <div class="q-head"><span class="n">2.1</span><h3 class="q-title" id="t-2-1">¿Le serviría al auxiliar del SAD cerrar cada visita como hoy el Auxiliar cierra el registro de cada residente?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">En ResidApp, el Auxiliar cierra el registro de cada residente con «Sin cambios», «Registrar cambio» o «No valorable», y la pantalla lo marca como «Cerrado hoy». En el SAD cada visita tiene unas tareas previstas (aseo, comida, compra…).</p>
         <fieldset class="choices" aria-labelledby="t-2-1">
           <label class="choice"><input type="radio" name="r-2-1" value="A"><span class="letter">A</span><span class="txt">Sí, tal cual.</span></label>
           <label class="choice"><input type="radio" name="r-2-1" value="B"><span class="letter">B</span><span class="txt">Sí, pero además debe marcar qué tareas previstas ha hecho y cuáles no.</span></label>
@@ -444,7 +460,7 @@
 
   <footer>
     ResidApp · Documento de trabajo para producto. Tus respuestas se guardan en el servidor de desarrollo, detrás de la clave de estos documentos.
-    Es un estudio: contestarlo no pone en marcha ninguna construcción.
+    Nada del SAD se construye sin tu respuesta a la pregunta 0.1.
   </footer>
 </div>
 

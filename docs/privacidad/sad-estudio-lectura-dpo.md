@@ -309,6 +309,8 @@ Por orden de importancia:
 
 ### Preguntas para Orlando, por importancia
 
+**Contestadas por Orlando el 2026-12-22** (detalle en el [apartado 12 del estudio](../producto/sad-estudio-exploratorio.md#12-preguntas-abiertas)): la 1, solo el SAD privado por ahora (opciones A y B del estudio); la 3, el fichaje se estudia con su propio ADR y una lectura nueva del DPO; la 4, como se propone aquí; la 5, las dos partes; y la 6, sí: un informe para la persona. La 2, la 7, la 8 y la 9 quedan para cuando se plantee el SAD público.
+
 1. ¿El estudio parte de SAD público, privado o los dos como productos distintos? **Mi recomendación:** dos centros separados por responsable y no una unidad más (apartado 1.3).
 2. ¿Aceptas que el SAD público arrastre el ENS a toda la plataforma o prefieres un entorno separado para ese cliente? (apartado 2).
 3. ¿Se descarta el control de presencia y geolocalización del personal en el estudio? (apartado 4). Si la respuesta es no, es un tratamiento del empleador con su propio ADR.

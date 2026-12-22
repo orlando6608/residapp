@@ -444,6 +444,37 @@ public class CierreAlSuspenderPagesTests(WebAppFactory factory) : IClassFixture<
         Assert.Matches("Evento cerrado por el sistema al dar de baja al residente por fallecimiento</span>(?>\\s*)(?!<span class=\"badge text-bg-light)", timeline);
     }
 
+    /// <summary>Orlando y dpo-residapp (2026-12-22): como al suspender, Dirección Clínica ve en la trazabilidad cada episodio que cerró la baja por
+    /// fallecimiento, hecho por la cuenta de Administración que la dio. La trazabilidad solo se abre con el residente activo: aquí, reactivado porque la baja
+    /// fue un error.</summary>
+    [Fact]
+    public async Task ElCierrePorFallecimiento_SeVeEnLaTrazabilidadDeDireccion_ConLaCuentaDeAdministracion()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(factory, seed.Admin);
+        var nurse = await LoginAsync(factory, seed.Nurse);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Fallecimiento Trazabilidad");
+        await RegisterEventAsync(nurse, residentId);
+        await RegisterEventAsync(nurse, residentId);
+        await PostAsync(admin, "/Administracion/DarDeBaja", $"/Administracion/DarDeBaja?residenteId={residentId}", new()
+        {
+            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = Guid.NewGuid().ToString(), ["Form.Motivo"] = "Fallecimiento",
+        });
+        Assert.Contains("Residente reactivado.", await PostAsync(admin, "/Administracion/Reactivar", $"/Administracion/Reactivar?residenteId={residentId}", new()
+        {
+            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = Guid.NewGuid().ToString(), ["Form.UnidadId"] = seed.UnitId.ToString(),
+        }));
+
+        var traceability = await PostAsync(await LoginAsync(factory, seed.Direction), "/Baseline/Direction", "/Baseline/Direction", new()
+        {
+            ["OperacionId"] = Guid.NewGuid().ToString(), ["ResidenteId"] = residentId, ["TipoRecurso"] = "CLINICAL_TRACEABILITY",
+            ["Proposito"] = "CONTINUIDAD_ASISTENCIAL", ["Justificacion"] = "Revisión del cierre por fallecimiento (prueba funcional).",
+        });
+        Assert.Contains("Trazabilidad clínica auditada", traceability);
+        Assert.Equal(2, Regex.Matches(traceability,
+            "Evento cerrado por el sistema al dar de baja al residente por fallecimiento</p>(?:(?!</div>).)*\\(Administración\\)").Count);
+    }
+
     [Fact]
     public async Task ElCierreExcepcional_LoAtribuyeADireccionClinica_EnElDetalleElHistorialYLaLineaTemporal()
     {
