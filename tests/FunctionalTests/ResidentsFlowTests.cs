@@ -7092,6 +7092,101 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.DoesNotContain(warning, await HomeLaterAsync(subject, area));
     }
 
+    [Theory]
+    [InlineData("Enfermeria")]
+    [InlineData("Medicina")]
+    public async Task CerrarTrasDerivar_SiNingunaLlamadaHablaConLaFamilia_AyudaAPedirleQueLlame_ConLaAppEntera(string area)
+    {
+        // CJ, 3.2 (2026-12-19); Orlando, 2026-12-20: si ningún intento consta como «Contactado», el formulario de cierre recuerda que el texto diga que el
+        // centro ha intentado hablar con la familia y le pida que llame. Sin frase fija: lo escribe quien cierra.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Familia Sin Contactar {area}");
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        var professional = area == "Medicina" ? await LoginAsync(await GrantMedicineAsync(seed)) : nurse;
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var registerPage = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
+        var nurseDetail = await PostFormPageAsync(nurse, "/Enfermeria/RegistrarEvento", registerPage, new()
+        {
+            ["ResidenteId"] = residentId, ["OperacionId"] = ExtractValue(registerPage, "OperacionId"),
+            ["Observacion"] = "Dolor torácico (prueba funcional).", ["Clasificacion"] = "Ordinario",
+        });
+        var eventId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.eventos_asistenciales WHERE residente_id = @residentId", new { residentId });
+        async Task<string> RevisionAsync() => (await EventRevisionAsync(connection, eventId)).ToString();
+        async Task FormAsync(string action, Dictionary<string, string> fields)
+        {
+            var page = await professional.GetStringAsync($"/{area}/{action}?eventoId={eventId}");
+            fields["Form.EventoId"] = eventId.ToString();
+            fields["Form.Revision"] = await RevisionAsync();
+            await PostFormPageAsync(professional, $"/{area}/{action}", page, fields);
+        }
+        if (area == "Medicina")
+        {
+            await PostFormPageAsync(nurse, "/Enfermeria/EmpezarValoracion", nurseDetail, new() { ["eventoId"] = eventId.ToString(), ["revision"] = await RevisionAsync() });
+            await PostFormPageAsync(nurse, "/Enfermeria/Valoracion", nurseDetail, new()
+            {
+                ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync(), ["Form.Hallazgos"] = "Dolor opresivo.",
+            });
+            await PostFormPageAsync(nurse, "/Enfermeria/Escalar", nurseDetail, new()
+            {
+                ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync(), ["Form.Motivo"] = "Dolor que no cede.",
+            });
+        }
+        var detail = await professional.GetStringAsync($"/{area}/{(area == "Medicina" ? "Escalado" : "DetalleCambio")}?eventoId={eventId}");
+        await PostFormPageAsync(professional, $"/{area}/EmpezarValoracion", detail, new() { ["eventoId"] = eventId.ToString(), ["revision"] = await RevisionAsync() });
+        await FormAsync("Valoracion", new() { ["Form.Valoracion"] = "Sospecha de síndrome coronario." });
+        await FormAsync("ActivarProtocolo", new() { ["Form.Nota"] = "Dolor en aumento." });
+        var referralPage = await professional.GetStringAsync($"/{area}/Derivar?eventoId={eventId}");
+        var preview = await PostFormPageAsync(professional, $"/{area}/Derivar", referralPage, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync(),
+            ["Form.OperacionId"] = ExtractValue(referralPage, "Form.OperacionId"), ["Form.Motivo"] = "Dolor torácico que no cede.", ["Form.Accion"] = "VistaPrevia",
+        });
+        await PostFormPageAsync(professional, $"/{area}/Derivar", preview, new()
+        {
+            ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = ExtractValue(preview, "Form.Revision"),
+            ["Form.OperacionId"] = ExtractValue(preview, "Form.OperacionId"), ["Form.Motivo"] = ExtractValue(preview, "Form.Motivo"),
+            ["Form.Huella"] = ExtractValue(preview, "Form.Huella"), ["Form.Accion"] = "Firmar",
+        });
+        async Task CallAsync(string result)
+        {
+            var protocolPage = await professional.GetStringAsync($"/{area}/Protocolo?eventoId={eventId}");
+            await PostFormPageAsync(professional, $"/{area}/IntentoLlamada", protocolPage, new()
+            {
+                ["Call.EventoId"] = eventId.ToString(), ["Call.Revision"] = await RevisionAsync(), ["Call.Contacto"] = "Su hijo",
+                ["Call.LlamadoEn"] = ExtractValue(protocolPage, "Call.LlamadoEn"), ["Call.Resultado"] = result,
+            });
+        }
+        async Task<string> ClosePageAsync()
+        {
+            var page = WebUtility.HtmlDecode(await professional.GetStringAsync($"/{area}/Cerrar?eventoId={eventId}")).ReplaceLineEndings(" ");
+            Assert.Contains("la actualización relevante para la familia es obligatoria", page);
+            return page;
+        }
+        const string help = "Ningún intento de llamada consta como «Contactado». Di en el texto que el centro ha intentado hablar con la familia y pídele que llame al centro.";
+        var textarea = new System.Text.RegularExpressions.Regex("<textarea[^>]*name=\"Form.TextoComunicacion\"[^>]*>");
+
+        // Sin ningún intento, lo que falta es registrar uno.
+        var withoutCalls = await ClosePageAsync();
+        Assert.Contains("Todavía no consta ningún intento de llamada", withoutCalls);
+        Assert.DoesNotContain(help, withoutCalls);
+
+        await CallAsync("NoContesta");
+        await CallAsync("NumeroErroneo");
+        Assert.Equal(2, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.intentos_llamada_familia WHERE evento_id = @eventId", new { eventId }));
+        var notReached = await ClosePageAsync();
+        Assert.Contains(help, notReached);
+        Assert.Contains("aria-describedby=\"ayuda-sin-contactar\"", textarea.Match(notReached).Value);
+
+        // En cuanto una llamada habla con la familia, la ayuda sobra.
+        await CallAsync("Contactado");
+        var reached = await ClosePageAsync();
+        Assert.DoesNotContain(help, reached);
+        Assert.DoesNotContain("aria-describedby", textarea.Match(reached).Value);
+    }
+
     /// <summary>El reloj de la app adelantado un tiempo fijo, para ver lo que sale pasado un plazo sin tocar las filas que no se pueden cambiar.</summary>
     private sealed class ShiftedClock(TimeSpan shift) : TimeProvider
     {

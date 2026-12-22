@@ -248,13 +248,15 @@
       "dudas": [
         { "p": "«No se puede cerrar el evento mientras queden indicaciones de Medicina sin cumplir: léelas y registra si se realizaron.»", "r": "Lee y registra el resultado de cada indicación (ENF-11). Al cumplir la última te lleva al detalle, con el botón «Cerrar episodio»." },
         { "p": "«Decide si se comunica a la familia.»", "r": "Elige «No comunicar» o «Preparar comunicación» antes de pulsar «Cerrar evento»." },
-        { "p": "Quiero que la familia lo lea antes de la hora.", "r": "Administración o Dirección Clínica pueden publicarlo antes. Si la información es urgente, avisa también por teléfono: el portal no es un canal urgente." }
+        { "p": "Quiero que la familia lo lea antes de la hora.", "r": "Administración o Dirección Clínica pueden publicarlo antes. Si la información es urgente, avisa también por teléfono: el portal no es un canal urgente." },
+        { "p": "«Ningún intento de llamada consta como «Contactado». Di en el texto que el centro ha intentado hablar con la familia y pídele que llame al centro.»", "r": "Si el evento se derivó a Urgencias y todas las llamadas registradas fueron «No contesta» o «Número erróneo», es una ayuda, no un bloqueo. Escribe en el «Texto para la familia» que el centro ha intentado hablar con ellos y pídeles que llamen al centro." }
       ],
       "rutas": ["Enfermeria/Decision", "Enfermeria/Cerrar"],
       "mensajes": [
         "Evento cerrado. La comunicación familiar queda programada para su publicación.",
         "No se puede cerrar el evento mientras queden indicaciones de Medicina sin cumplir: léelas y registra si se realizaron.",
-        "Decide si se comunica a la familia."
+        "Decide si se comunica a la familia.",
+        "Ningún intento de llamada consta como «Contactado»."
       ],
       "manual": { "id": "bandejas-enfermeria", "titulo": "Bandejas, valoración y cierre de eventos" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }
