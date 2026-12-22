@@ -354,6 +354,41 @@ public class CierreAlSuspenderPagesTests(WebAppFactory factory) : IClassFixture<
         }
     }
 
+    /// <summary>Un escalado que Medicina no llegó a empezar: abierto, dice que todavía no se ha empezado y ofrece iniciarlo; cerrado al suspender, dice que
+    /// no se llegó a empezar a valorar, como Enfermería, sin «todavía» ni cómo empezar (recorrido en Azure dev, 2026-12-22).</summary>
+    [Fact]
+    public async Task UnEscaladoQueMedicinaNoEmpezo_CerradoAlSuspender_DiceQueNoSeLlegoAValorar()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(factory, seed.Admin);
+        var nurse = await LoginAsync(factory, seed.Nurse);
+        var doctor = await LoginAsync(factory, seed.Doctor);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Suspension Sin Empezar");
+        var eventId = await RegisterEventAsync(nurse, residentId);
+        async Task<string> RevisionAsync() =>
+            (await ScalarAsync<int>("SELECT revision FROM dbo.eventos_asistenciales WHERE id = @eventId", new { eventId })).ToString();
+        await PostAsync(nurse, "/Enfermeria/EmpezarValoracion", $"/Enfermeria/DetalleCambio?eventoId={eventId}",
+            new() { ["eventoId"] = eventId.ToString(), ["revision"] = await RevisionAsync() });
+        foreach (var (action, field, text) in new[] { ("Valoracion", "Form.Hallazgos", "Crepitantes en base derecha."), ("Escalar", "Form.Motivo", "Disnea progresiva.") })
+        {
+            await PostAsync(nurse, $"/Enfermeria/{action}", $"/Enfermeria/{action}?eventoId={eventId}",
+                new() { ["Form.EventoId"] = eventId.ToString(), ["Form.Revision"] = await RevisionAsync(), [field] = text });
+        }
+        const string notYet = "Todavía no se ha empezado.";
+        const string start = "Iniciar valoración médica";
+        var open = await BodyAsync(await doctor.GetAsync($"/Medicina/Escalado?eventoId={eventId}"));
+        Assert.Contains(notYet, open);
+        Assert.Contains(start, open);
+
+        Assert.Contains("Se cerró 1 episodio abierto", await SuspendAsync(admin, residentId, confirm: true));
+
+        var closed = await BodyAsync(await doctor.GetAsync($"/Medicina/Escalado?eventoId={eventId}"));
+        Assert.Contains(ClosedBySuspension, closed);
+        Assert.Contains("No se llegó a empezar a valorar.", closed);
+        Assert.DoesNotContain(notYet, closed);
+        Assert.DoesNotContain(start, closed);
+    }
+
     /// <summary>dpo-residapp (2026-12-22), hallazgo 1: quien suspende puede tener también Enfermería; al ver el episodio, no dice «por ti».</summary>
     [Fact]
     public async Task QuienSuspendeYTieneEnfermeria_NoVeElCierreComoSuyo()
