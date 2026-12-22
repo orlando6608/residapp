@@ -240,7 +240,7 @@
     </nav>
     <p class="eyebrow">ResidApp · Ayuda de la guía 5 de pruebas</p>
     <h1>Cómo fluye la guía 5 · Administración del centro</h1>
-    <p class="meta">Revisado para ResidApp v0.5.0 · Estado a 19/11/2026 · Para quien hace las pruebas</p>
+    <p class="meta">Revisado para ResidApp v0.5.0 · Estado a 22/12/2026 · Para quien hace las pruebas</p>
     <p class="lead prose">
       Casi todo lo hace Administración, pero varias pruebas cambian lo que ven otros perfiles: el Auxiliar (pruebas 8 y 16) y Enfermería y Medicina (pruebas 4, 6, 12, 16 y 17), y la 18 cambia lo que ve Enfermería de la Planta 1 y lo que revisa Dirección. Las respuestas se marcan en la <a href="pruebas-5-administracion.html">guía 5</a>; esta página solo orienta.
     </p>
@@ -362,8 +362,8 @@
         <text class="bt" x="715" y="579" text-anchor="middle"><tspan class="n">19</tspan> · Anonimizar a</text>
         <text class="bt" x="715" y="597" text-anchor="middle">un familiar</text>
         <rect class="box enf" x="640" y="695" width="150" height="56" rx="8"/>
-        <text class="bt" x="715" y="719" text-anchor="middle"><tspan class="n">12</tspan> · No deja registrar</text>
-        <text class="bt" x="715" y="737" text-anchor="middle">(suspendido)</text>
+        <text class="bt" x="715" y="719" text-anchor="middle"><tspan class="n">12</tspan> · Episodio cerrado</text>
+        <text class="bt" x="715" y="737" text-anchor="middle">y no deja registrar</text>
         <rect class="box enf" x="810" y="695" width="150" height="56" rx="8"/>
         <text class="bt" x="885" y="719" text-anchor="middle"><tspan class="n">4</tspan> · Ficha: contactos</text>
         <text class="bt" x="885" y="737" text-anchor="middle">con teléfono</text>
@@ -375,7 +375,8 @@
         <text class="et info" x="468" y="150">asignación</text>
         <text class="et info" x="893" y="330">contactos urgentes</text>
         <text class="et info" x="1047" y="440" text-anchor="end">sin contacto, con motivo</text>
-        <text class="et info" x="723" y="540">suspendido</text>
+        <text class="et info" x="723" y="526">suspendido;</text>
+        <text class="et info" x="723" y="540">episodio cerrado</text>
         <text class="et nota" x="545" y="534" text-anchor="middle">recoge lo que hiciste en la guía</text>
         <text class="et nota" x="130" y="630">16: la ven Auxiliar, Enfermería y Medicina (guía 1, prueba 13) · 17: la ven todos los profesionales</text>
         <text class="et nota" x="130" y="647">18: la pide Enfermería de la Planta 1 y la revisa Dirección</text>
@@ -442,12 +443,13 @@
         <span>En la misma ficha, «Dar de baja» con motivo; búscalo en «Residentes dados de baja» y «Reactivar».</span>
         <span class="pasa">La baja no borra nada, pero cancela solas las citas futuras y las citas externas abiertas, y cierra las solicitudes de cita abiertas del residente (la familia no recibe aviso). Con episodios abiertos solo se puede dar por fallecimiento. Usa el residente «CJ …» que diste de alta en la prueba 1, nunca uno de los que ya había en el centro.</span>
       </li>
+      <li class="cambio">Antes, entra con <code>almendros-enfermeria</code>, registra un evento sobre el residente «CJ …» y no lo valores; después vuelve a <code>almendros-administracion</code>.</li>
       <li class="adm">
         <div class="paso-cab"><span class="n">12</span><strong>Suspender por ingreso hospitalario</strong><span class="perfil adm">Administración</span></div>
-        <span>En la ficha del residente «CJ …», «Suspender (ingreso hospitalario)». Después, «Reanudar atención».</span>
-        <span class="pasa">Le llega a <strong>Enfermería</strong>: mientras dura, no puede registrar nada sobre él y ve un aviso de que está suspendido.</span>
+        <span>En la ficha del residente «CJ …», «Suspender (ingreso hospitalario)»: el aviso dice cuántos episodios abiertos se cerrarán; marca la casilla y confirma. Después, «Reanudar atención».</span>
+        <span class="pasa">Le llega a <strong>Enfermería</strong>: su episodio se cierra solo, sin valoración, y lo avisa su Inicio; mientras dura, no puede registrar nada sobre él y ve un aviso de que está suspendido. Al reanudar, el aviso dice que ha vuelto.</span>
       </li>
-      <li class="cambio">Antes de reanudar, entra con <code>almendros-enfermeria</code> e intenta registrar un evento sobre ese residente; después vuelve a <code>almendros-administracion</code>.</li>
+      <li class="cambio">Antes de reanudar, entra con <code>almendros-enfermeria</code>: mira el aviso del Inicio, abre su historial desde el aviso, pulsa «Ver detalle» del episodio cerrado e intenta registrar un evento sobre él (con «Registrar evento» en su ficha); después vuelve a <code>almendros-administracion</code>.</li>
       <li class="adm">
         <div class="paso-cab"><span class="n">13</span><strong>Turnos, equipos y planificación</strong><span class="perfil adm">Administración</span></div>
         <span>«Turnos», «Equipos» (con miembros) y «Planificación de turnos» para varios días; prueba «Ver serie» y retirar fechas.</span>
