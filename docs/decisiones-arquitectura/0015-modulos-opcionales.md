@@ -44,8 +44,10 @@ interruptor, sin que alguien tenga que acordarse de ponerlo en cada pantalla.
 - **Módulo opcional:** una función que un centro puede no tener contratada. Hoy existe uno: **Dictado por voz**. Candidatos de Orlando, sin diseñar: **Dashboard de Dirección** (resúmenes
   gráficos agregados del estado de una parte de la app) y, más adelante, **Medicamentos**.
 - **No es un módulo:** el dashboard de Plataforma (funcionalidad del proveedor para vigilar el desempeño de la app; se propondrá aparte), el correo, ni los permisos de perfil.
-- **[Decidir]** Cómo se reparte entre las pantallas de Indicadores y Calidad (base hoy) y el futuro Dashboard de Dirección: si lo que ya existe sigue siendo base y el módulo añade gráficos nuevos,
-  o si parte de lo actual pasa al módulo. No se decide aquí.
+- **[Decidido por Orlando, 2026-12-22]** Reparto entre las pantallas de Indicadores y Calidad y el futuro Dashboard de Dirección: Indicadores y Calidad de proceso, incluida la evolución
+  mes a mes, siguen siendo base sin cambios, y el módulo solo añade gráficos nuevos. Que algo sea base no lo exime de la cifra mínima: la regla de cifras pequeñas de los indicadores
+  actuales (`ISupervisionDirectory`) sigue abierta y se resuelve antes de datos reales, haya módulo o no. Cuando se fije la cifra, se aplica por igual a la base y al módulo, o se justifica
+  por escrito la excepción de la base (Dirección ya ve las listas nominales de su ámbito). Lectura de `dpo-residapp` del 2026-12-22.
 
 ## Decisión **[Propuesta]**
 
@@ -138,7 +140,8 @@ interruptor, sin que alguien tenga que acordarse de ponerlo en cada pantalla.
 
 ## Puertas abiertas
 
-1. **[Decidir]** Reparto entre Indicadores y Calidad (base) y el Dashboard de Dirección (módulo).
+1. **[Decidido por Orlando, 2026-12-22]** Reparto entre Indicadores y Calidad (base) y el Dashboard de Dirección (módulo): lo actual sigue en base y el módulo solo añade gráficos nuevos
+   (ver «Qué es base y qué es módulo»). No resuelve la cifra mínima de los indicadores actuales.
 2. **[Decidido por Orlando, 2026-11-16]** Solo Plataforma apaga, a petición del centro y sin apagado de emergencia global (la propuesta del DPO era la contraria). Queda para un abogado confirmar que este reparto concilia la baja comercial con el art. 28.3.a. Con la compra por contrato,
    la baja comercial de un módulo seguiría el contrato (aviso y fin del periodo pagado), pero el responsable de los datos no puede quedar sin poder dejar de tratarlos cuando quiera: cómo se concilian
    ambas cosas lo decide un abogado o el DPO real.
@@ -160,7 +163,8 @@ interruptor, sin que alguien tenga que acordarse de ponerlo en cada pantalla.
 
 - **Dashboard de Dirección** (se diseñará aparte, orientación del DPO): cifra mínima con supresión complementaria para que no se pueda deducir una celda restando (la cifra N la fijan el DPO y CJ);
   sin salto del gráfico a la persona; sin desglose por trabajador; los mínimos se aplican también en el servidor al exportar y no hay copias derivadas. El DPO observa que los indicadores de Dirección
-  que ya son base (`ISupervisionDirectory`) no muestran ninguna regla de cifras pequeñas en el código que leyó; conviene revisarlo aparte.
+  que ya son base (`ISupervisionDirectory`) no muestran ninguna regla de cifras pequeñas en el código que leyó; conviene revisarlo aparte. Con la decisión del 2026-12-22 (puerta 1),
+  esa revisión ya no depende del módulo: se hace antes de datos reales, haya módulo o no.
 - **Medicamentos** (se diseñará aparte): **no se activa mientras no se cumpla todo esto.** Más allá de la ficha informativa de medicación habitual (que va en la base), contradice hoy el alcance y la política de privacidad, y solo CJ puede reabrirlo; puede ser un producto
   sanitario si ayuda a decidir tratamientos (reglamento europeo 2017/745, **a verificar**); hay que fijar la fuente única de verdad frente a las indicaciones de Medicina y los sistemas oficiales; es
   incompatible con el dictado hasta que exista un ADR nuevo; la lista de fármacos revela diagnósticos y no debe verse en el Portal Familiar; y un listado desactualizado en solo lectura es un riesgo clínico (estas cautelas ya aplican a la ficha de medicación de la base).
