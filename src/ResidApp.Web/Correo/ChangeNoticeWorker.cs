@@ -62,8 +62,9 @@ public sealed class ChangeNoticeWorker(
                     await scope.ServiceProvider.GetRequiredKeyedService<ChangeNoticeService>(ServiceKey).ProcessDueAsync(DateTimeOffset.UtcNow, stoppingToken);
                     await beats.SucceededAsync(BackgroundTask.ChangeNotice, started, stoppingToken);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
                 {
+                    // Una cancelación que no viene del apagado (un tiempo de espera agotado) es una vuelta fallida más: si saliera de aquí, pararía la aplicación entera.
                     logger.LogWarning("Aviso de cambio de cita: la vuelta de la tarea falló ({Tipo})", ex.GetType().Name);
                     await beats.FailedAsync(BackgroundTask.ChangeNotice, started, ex, stoppingToken);
                 }
