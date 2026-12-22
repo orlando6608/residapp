@@ -724,7 +724,8 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
         // Vista del servidor y no HTML estático, para llevar el token anti-CSRF de sus envíos (decisión de Orlando, 2026-12-22, tras las alertas de CodeQL). Con ella le llega
         // la política de contenido de la aplicación: su script solo se ejecuta con el nonce de la petición.
         var response = await (await ConClaveAsync(App())).GetAsync(Pagina);
-        var html = await response.Content.ReadAsStringAsync();
+        // El HTML escribe el nonce con entidades (+ como &#x2B;); el navegador las decodifica al comparar.
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
         var nonce = Regex.Match(response.Headers.GetValues("Content-Security-Policy").Single(), "'nonce-([^']+)'").Groups[1].Value;
 
         Assert.Single(Regex.Matches(html, "<input[^>]*name=\"__RequestVerificationToken\""));

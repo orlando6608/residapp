@@ -37,6 +37,15 @@ public sealed class PreguntaResidAppLogicaTests : IDisposable
         public override DateTimeOffset GetUtcNow() => Ahora;
     }
 
+    /// <summary>Lanza en la primera consulta una cancelación que no viene del apagado, como la de un tiempo de espera agotado, y después da la hora.</summary>
+    private sealed class RelojQueSeCuelgaUnaVez(DateTimeOffset ahora) : TimeProvider
+    {
+        private int _consultas;
+
+        public override DateTimeOffset GetUtcNow() =>
+            Interlocked.Increment(ref _consultas) == 1 ? throw new TaskCanceledException("Tiempo de espera agotado") : ahora;
+    }
+
     private RespuestasCjStore Almacen() =>
         new(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["PendientesCj:CarpetaRespuestas"] = Respuestas }).Build());
 
@@ -433,6 +442,29 @@ public sealed class PreguntaResidAppLogicaTests : IDisposable
             await Task.Delay(50);
         }
 
+        await tarea.StopAsync(default);
+        Assert.False(File.Exists(caducada));
+    }
+
+    [Fact]
+    public async Task LaTareaDiaria_SigueTrasUnaCancelacionQueNoEsDelApagado()
+    {
+        // Como las tareas de src/ResidApp.Web/Correo/ (lecciones-tecnicas.md, 2026-12-22): una cancelación que no viene del apagado es una vuelta fallida más. Si saliera
+        // de la tarea, .NET pararía la aplicación entera. Aquí la lanza el reloj en la primera vuelta; la segunda borra.
+        var store = new PreguntasGuardadasStore(Almacen(), new RelojQueSeCuelgaUnaVez(new DateTimeOffset(2026, 12, 22, 10, 0, 0, TimeSpan.Zero)));
+        Directory.CreateDirectory(Subcarpeta);
+        var caducada = Path.Combine(Subcarpeta, "2020-01-01_cj_" + new string('a', 32) + ".json");
+        File.WriteAllText(caducada, "{}");
+        using var tarea = new PreguntasGuardadasPurgaWorker(
+            store, Microsoft.Extensions.Logging.Abstractions.NullLogger<PreguntasGuardadasPurgaWorker>.Instance, TimeSpan.FromMilliseconds(50), TimeSpan.Zero);
+
+        await tarea.StartAsync(default);
+        for (var i = 0; i < 100 && File.Exists(caducada); i++)
+        {
+            await Task.Delay(50);
+        }
+
+        Assert.False(tarea.ExecuteTask!.IsCompleted, "La tarea se ha parado: " + tarea.ExecuteTask.Status);
         await tarea.StopAsync(default);
         Assert.False(File.Exists(caducada));
     }

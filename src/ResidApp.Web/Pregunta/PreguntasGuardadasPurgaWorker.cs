@@ -28,8 +28,9 @@ public sealed class PreguntasGuardadasPurgaWorker(
                         logger.LogInformation("Pregunta a ResidApp: {Borrados} ficheros caducados o sobrantes borrados", borrados);
                     }
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
                 {
+                    // Una cancelación que no viene del apagado (un tiempo de espera agotado) es una vuelta fallida más: si saliera de aquí, pararía la aplicación entera.
                     logger.LogWarning("Pregunta a ResidApp: la purga de las preguntas guardadas falló ({Tipo})", ex.GetType().Name);
                 }
             }
