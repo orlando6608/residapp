@@ -1,6 +1,6 @@
 # «Pregunta a ResidApp» en Documentos de CJ: lectura de protección de datos
 
-**BORRADOR del agente `dpo-residapp`, 2026-12-22. Lo valida una persona (DPO real o abogado) antes de usarlo con datos reales.** Segunda lectura experta, no un dictamen. Objeto: `docs/producto/preguntar-a-residapp-propuesta.md` (antes `preguntas-a-residapp-cj-propuesta.md`), sin construir ni aprobar. Los apartados 1 a 9 leen su primera versión, solo con CJ y Documentos de CJ; el 10, la ampliación a Orlando y Plataforma; el 11, el borrador del [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md). No se ha tocado código ni otros documentos.
+**BORRADOR del agente `dpo-residapp`, 2026-12-22. Lo valida una persona (DPO real o abogado) antes de usarlo con datos reales.** Segunda lectura experta, no un dictamen. Objeto: `docs/producto/preguntar-a-residapp-propuesta.md` (antes `preguntas-a-residapp-cj-propuesta.md`), sin construir ni aprobar. Los apartados 1 a 9 leen su primera versión, solo con CJ y Documentos de CJ; el 10, la ampliación a Orlando y Plataforma; el 11, el borrador del [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md); el 12, el paso 1 de su construcción; el 13 y el 14, el diseño y el código del paso 2. No se ha tocado código ni otros documentos.
 
 Etiquetas: **[Hecho]** verificado en el repositorio o leído en el texto de la norma; **[Suposición]** mía; **[Decidir]** Orlando, CJ o un experto; **[A verificar]** no comprobado. Las normas salen de `normativa-local/` (índice del 2026-12-14): RGPD consolidado; Reglamento de IA consolidado (incluye la reforma de 2026); Llei 32/2010 (BOE, 2026-11-17, en castellano); directrices 02/2021 del CEPD. Un texto consolidado no es la versión oficial. Lo de Mistral que cito viene de mis lecturas anteriores (resúmenes de páginas, no contrato).
 
@@ -446,3 +446,61 @@ Las numero para poder citarlas. **«Obligatoria» quiere decir: sin ella no se e
   1. La página no recibe el transcriptor ni los ajustes del dictado, porque heredaría su clave y, en desarrollo, la dirección general: necesita su propio cliente, y `AislamientoIaTests` se adapta a él.
   2. Una prueba comprueba que el cliente de la página usa su clave y la dirección europea en cualquier entorno, y que quitar la clave del dictado no lo apaga.
   3. **[A verificar]** «Dirección europea» es lo que anuncia Mistral (proceso en la UE y la AELC), no un compromiso del contrato.
+
+## 13. Lectura del paso 2 de la etapa 1 (2026-12-22)
+
+**BORRADOR del agente `dpo-residapp`, 2026-12-22, resumido por la sesión que construyó el paso. Lo valida una persona (DPO real o abogado) antes de usarlo con datos reales.** Segunda lectura experta, no un dictamen. Objeto: el diseño de la página sin micrófono (rama `feat/pregunta-a-residapp-pagina`), leído antes de escribir el código: el buscador, el catálogo, la voz del aparato, el guardado y la primera capa informativa. Las etiquetas son las del apartado 11.
+
+- **Conclusión: admisible con condiciones.** *[Nota de la sesión: aplicó en el código las obligatorias; lo que depende de Orlando queda como condición para encender (ADR 0022, «Condiciones para encender el guardado y el avance»). La revisión del código, con un punto obligatorio más, está en el apartado 14.]*
+- **Obligatorio, y cómo quedó:**
+  1. **El avance de CJ, bajo un solo criterio.** La etiqueta la elige cualquiera con la clave, así que «¿Qué me queda por contestar?» también enseña el avance de CJ a quien entre como «Soy Orlando». **[Decidido]** por Orlando: las dos preguntas que leen las respuestas de CJ, bajo el mismo interruptor, apagado.
+  2. **Responsable y contacto como ajustes,** con el guardado cerrado si falta alguno.
+  3. **En la primera capa:** la base (la aceptación escrita de CJ), los derechos, la reclamación ante la AEPD y que es voluntario.
+  4. **La purga y «Quitar todas» borran por el nombre del fichero,** sin leerlo: un fichero ilegible también se borra.
+  5. **Listar y quitar, siempre activos,** también con el guardado apagado.
+  6. **Las condiciones para encender el guardado, en el ADR, y sus pruebas:** todo apagado si falta un ajuste o tiene un valor no válido; guardar con el guardado apagado responde que está apagado antes de mirar nada; el borrado automático funciona con los interruptores apagados.
+- **Recomendable, también aplicado:** la fecha de los ficheros a las 00:00, para que no quede la hora; «/» como separador en la regla de los números de 9 cifras; una línea fija sobre el correo que recibe Orlando; y decir en la primera capa que la IP queda en los registros de peticiones de la plataforma.
+- **Respuestas a las preguntas de la sesión:**
+  - **(a)** Enseñar la primera capa en cada visita vale, y es mejor. La aceptación escrita de CJ, con fecha y alcance, la anota Orlando en el repositorio privado `residapp-empresa`, no en este. **[Decidir]** en qué fichero.
+  - **(b)** Un fichero por pregunta en una subcarpeta cumple «un fichero propio».
+  - **(c)** Listar y quitar con el guardado apagado es obligatorio. Si CJ retira su aceptación, Orlando apaga el interruptor y borra todo lo de la etiqueta `cj`.
+  - **(d)** Responsable y contacto, como ajustes. Si D7 acaba en una sociedad, se cambia el ajuste y se vuelve a informar a CJ.
+  - **(e)** Para encender el guardado: la aceptación escrita de CJ; D6 y D7 resueltas; el procedimiento de «se coló un caso real» en el protocolo de brechas; y comprobar si Azure hace copias de seguridad de `/home/data`.
+- *[Nota de la sesión: Orlando decidió además una excepción, que no pide la lectura: si la lista de preguntas guardadas no se puede cargar, «Quitar todas» sigue disponible, con confirmación (ADR 0022, apartado 5).]*
+- **Lo valida una persona:** lo del apartado 11.8 y, de este paso, la base jurídica y el texto de la primera capa.
+
+## 14. Revisión del código del paso 2 (2026-12-22)
+
+**BORRADOR del agente `dpo-residapp`, 2026-12-22, resumido por la sesión que construyó el paso. Lo valida una persona (DPO real o abogado) antes de usarlo con datos reales.** Segunda lectura experta, no un dictamen. Objeto: el código ya construido (`src/ResidApp.Web/Pregunta/`, `PreguntaResidAppController`, `docs/pendientes-cj/pregunta.html`), sus pruebas y los cambios de documentación de la rama. Las etiquetas son las del apartado 11; lo que hizo la sesión va entre corchetes y en cursiva.
+
+- **Conclusión: admisible con condiciones; con los dos interruptores apagados, admisible en desarrollo.** El código cumple lo obligatorio del apartado 13 y del ADR (apartados 1, 4, 5, 6 y 7):
+  - los interruptores fallan cerrados;
+  - guardar con el guardado apagado responde 409 sin guardar;
+  - con el avance apagado no se lee ninguna respuesta de CJ;
+  - «Quitar», «Quitar todas» y la purga borran por el nombre, sin leer el fichero;
+  - el servidor repite la comprobación de datos que identifican;
+  - todo va por `POST`, con cabecera propia y `no-store`;
+  - la página no usa almacenamiento del navegador.
+
+  La prueba de los registros es buena: captura todos los niveles y la IP se fija en la petición.
+- **Obligatorio antes de fusionar:**
+  1. **Con el avance encendido y el guardado apagado, la página no decía quién es el responsable** (art. 13 RGPD). El responsable, el contacto, la base y los derechos solo salían con el guardado. Arreglo: que el avance también exija responsable y contacto, que el estado los dé con cualquiera de los dos encendido, y que la primera capa los diga entonces, con para qué y la base. *[Hecho.]*
+  2. **El ADR no ponía como condición la forma de bajar las preguntas guardadas.** La primera capa dice que Orlando las lee y las analiza con Claude. Sin una acción propia habría que sacarlas desde la consola de Azure, fuera de los controles del ADR (copia local, 30 días). *[Hecho: es la condición 5 para encender el guardado.]*
+- **Recomendable:**
+  - **«Sin hora» en el fichero.** Se fija la fecha de modificación a las 00:00. **[Suposición]** En Linux la hora del último cambio no se puede fijar. El ADR y el README no deben prometer que no quede la hora. *[Hecho: corregidos los dos.]*
+  - **La frase de la etiqueta.** «Si eliges la otra, no la ves» podía dar sensación de privacidad. *[Hecho: reescrita junto a «No es privado entre CJ y Orlando».]*
+  - **La voz local.** «El texto no sale del aparato» es categórico: lo declara el navegador. *[Hecho: «según el navegador».]*
+  - **El README exageraba.** Decía «no cuenta nada que no diga ya el correo». *[Hecho.]*
+  - **La retirada.** Faltaba decir que retirar lo aceptado no afecta a lo anterior (arts. 7.3 y 13.2.c) y cómo se retira. *[Hecho, en la primera capa.]*
+  - **La prueba de los registros.** No veía los ámbitos de registro ni peticiones con contenido que acaben en 413, 415 o 429. *[Hecho: ya los ve.]*
+  - **La transferencia a EE. UU. (Anthropic).** El texto no nombra el mecanismo de garantía. Que lo decida una persona.
+- **Sobre el apartado 13.** Dos frases eran de la sesión y estaban bajo la etiqueta del agente. *[Hecho: van como nota de la sesión. La lista de «lo valida una persona» remite también al 11.8.]*
+- *[Nota de la sesión: tras la revisión de calidad cambiaron dos cosas. La comprobación de datos que identifican ve también un DNI escrito con espacios o guiones, y los separadores de espacio duro, tabulador y guion largo. Y «Quitar» ya no pasa por la purga, para que un fichero ajeno que no se pudiera borrar no impida quitar lo propio.]*
+- **Lo valida una persona:**
+  - la base jurídica: consentimiento, interés legítimo o ejecución de la colaboración, y si el consentimiento es libre cuando lo pide quien colabora con CJ. También la redacción «porque lo has aceptado por escrito», que no nombra el art. 6.1;
+  - el texto completo de la primera capa, y si el aviso fijo basta como medida;
+  - el secreto profesional de CJ y el procedimiento de «se coló un caso real»;
+  - las garantías de la transferencia a Anthropic;
+  - el plazo de los registros de la plataforma, que llevan la IP;
+  - si hay copias de seguridad de `/home/data` y cuánto duran (condición para encender).
+- **Nota de 2026-12-22, tras pasar la página a vista del servidor** (BORRADOR del agente `dpo-residapp`; lo valida una persona). La página ya no es `docs/pendientes-cj/pregunta.html`, sino la vista `src/ResidApp.Web/Views/PreguntaResidApp/Index.cshtml`, servida en `/pendientes-cj/pregunta` por `PreguntaResidAppController`, detrás de la misma clave. Dos frases de este apartado quedan matizadas. «Todo va por `POST`, con cabecera propia y `no-store`» sigue siendo cierto, y ahora los cinco `POST` validan además el token anti-CSRF. «La página no usa almacenamiento del navegador» sigue siendo cierto (ni `localStorage`, ni `sessionStorage`, ni IndexedDB, ni service worker), pero la página lleva un campo oculto con el token y, si el navegador aún no la tiene, la cookie técnica de antiforgery (de sesión, HttpOnly), la misma que ya pone el formulario de la clave. Ninguna cookie lleva la pregunta ni la etiqueta. Esa cookie es de seguridad y está exenta de consentimiento (LSSI, art. 22.2, último párrafo; Directiva 2002/58/CE, art. 5.3; guía de cookies de la AEPD, pp. 10-12), así que no cambia la primera capa. Recibir la política de contenido de la aplicación, con nonce, protege mejor el texto escrito frente a scripts ajenos. La conclusión, las condiciones y la lista de «lo valida una persona» no cambian. Lo que debe validar una persona: que la cookie anti-CSRF cabe en esa excepción (la guía de la AEPD no la nombra; encaja por su finalidad) y que la información sobre cookies exentas puede quedarse en la documentación, fuera de la primera capa.

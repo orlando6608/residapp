@@ -1,9 +1,9 @@
 # ADR 0022 — «Pregunta a ResidApp»: preguntar a la aplicación, también por voz, con respuestas sin IA
 
-Estado: **aceptada** (2026-12-22, decisión de Orlando; propuesta el mismo día). Recoge las decisiones que Orlando tomó ese día, de una en una (las de la propuesta y las de este ADR), y las condiciones obligatorias de la lectura de privacidad. Aceptarla autoriza a construir la etapa 1 en el orden de «Consecuencias», pero no enciende nada: el micrófono no se enciende hasta cumplir todas las condiciones del apartado «Condiciones para encender el micrófono», y Orlando no ha anotado ninguna como cumplida. **Construido:** solo el paso 1, la IA en su proyecto propio (`src/ResidApp.IA`), con la prueba `AislamientoIaTests`, que vigila quién usa la IA. La página no existe todavía y no se guarda nada: la excepción a «Ni el audio ni la transcripción se guardan» del 0011 no se usa hasta que se construya ese guardado. Siguen abiertas las decisiones de «Asuntos abiertos» (entre ellas, las cifras de los límites, quién es el responsable y su registro de actividades), y la lectura de privacidad que recoge es un borrador que todavía no ha validado una persona (su apartado 11.8).
+Estado: **aceptada** (2026-12-22, decisión de Orlando; propuesta el mismo día). Recoge las decisiones que Orlando tomó ese día, de una en una (las de la propuesta y las de este ADR), y las condiciones obligatorias de la lectura de privacidad. Aceptarla autoriza a construir la etapa 1 en el orden de «Consecuencias», pero no enciende nada: el micrófono no se enciende hasta cumplir todas las condiciones del apartado «Condiciones para encender el micrófono», y Orlando no ha anotado ninguna como cumplida. **Construido:** los pasos 1 y 2. El 1, la IA en su proyecto propio (`src/ResidApp.IA`), con la prueba `AislamientoIaTests`, que vigila quién usa la IA. El 2, la página sin micrófono (la vista `src/ResidApp.Web/Views/PreguntaResidApp/Index.cshtml`, servida en `/pendientes-cj/pregunta` detrás de la clave), con el buscador, el catálogo y la voz que contesta; el guardado y las preguntas que leen el avance de CJ están construidos, pero detrás de dos interruptores apagados (apartado «Condiciones para encender el guardado y el avance»). No se guarda nada: la excepción a «Ni el audio ni la transcripción se guardan» del 0011 no se usa hasta encender el guardado. Siguen abiertas las decisiones de «Asuntos abiertos» (entre ellas, las cifras de los límites, quién es el responsable y su registro de actividades), y la lectura de privacidad que recoge es un borrador que todavía no ha validado una persona (su apartado 11.8).
 
 - **Propuesta de producto:** [preguntar-a-residapp-propuesta.md](../producto/preguntar-a-residapp-propuesta.md). Explica para qué sirve, por etapas y con ejemplos.
-- **Lectura de protección de datos** que este ADR recoge: [preguntar-a-residapp-lectura-dpo.md](../privacidad/preguntar-a-residapp-lectura-dpo.md), apartados 1 a 11. Es un borrador del agente `dpo-residapp`, sin validar: lo valida una persona antes de usarlo con datos reales.
+- **Lectura de protección de datos** que este ADR recoge: [preguntar-a-residapp-lectura-dpo.md](../privacidad/preguntar-a-residapp-lectura-dpo.md), apartados 1 a 11; del 12 al 14 leen los pasos 1 y 2 de la construcción. Es un borrador del agente `dpo-residapp`, sin validar: lo valida una persona antes de usarlo con datos reales.
 - **Amplía el [ADR 0011](0011-arquitectura-ia.md)** (arquitectura de la IA).
 
 Etiquetas:
@@ -42,6 +42,7 @@ Etiquetas:
     - para Orlando, «¿Qué ha contestado CJ?»: solo el documento, «N de M» y la fecha del último cambio. Sin hora, duración, frecuencia ni evolución, y **no sirve para evaluar a CJ**.
   - **Plataforma (etapa 2):** «¿Qué requiere atención?» y «¿Cómo van los accesos?».
   - La etiqueta «Soy CJ» o «Soy Orlando» la elige cualquiera que tenga la clave. Por eso ninguna respuesta del catálogo de Documentos de CJ puede ser más sensible que lo que ya cuenta el aviso por correo a Orlando **[Condición]**.
+  - Por lo mismo, «¿Qué me queda por contestar?» también enseña el avance de CJ a quien entre como «Soy Orlando». Las dos preguntas que leen las respuestas de CJ dependen de un mismo interruptor, apagado mientras CJ no lo acepte por escrito [Decidido, 2026-12-22, tras la lectura del paso 2]. Apagado, ninguna lee nada y las dos dicen que esperan su aceptación. «¿Dónde hay notas de ingeniería?» solo lee las notas, que son públicas, y funciona siempre.
 - **Ninguna ficha ni ninguna respuesta de datos va a Mistral** **[Condición]**. Una prueba vigila que ni el buscador ni el motor de datos usen la IA: solo el punto de entrada de la voz usa el puerto de transcripción.
 - **No da consejo clínico** ni dice un valor clínico que no esté en una ficha: dice dónde se fija. Esto es también lo que la mantiene lejos de ser un producto sanitario.
 
@@ -99,9 +100,12 @@ Etiquetas:
   - sin copia «anterior»: no se reutiliza el `File.Copy` de `RespuestasCjStore.cs:99`;
   - no sale por la API de respuestas ni por `tools/respuestas-cj.ps1`, salvo con una acción propia;
   - `RespuestasCjStore.IsValidName` no puede apuntarlo por descuido.
+  - **Construido así [Hecho]:** un fichero por pregunta en la subcarpeta `pregunta-a-residapp`, llamado `AAAA-MM-DD_<cj|orlando>_<identificador>.json` (`PreguntasGuardadasStore`). El contenido no lleva la hora, y la fecha de modificación del fichero se pone a las 00:00. El sistema de ficheros puede conservar la hora real en otra marca que la aplicación no puede cambiar.
 - **Borrar.**
   - «Quitar» y «Quitar todas», desde la primera versión, borran de verdad: una prueba comprueba que el texto no queda en ningún fichero de la carpeta.
   - **Borrado automático a los 6 meses**, con prueba. Todo se borra antes si se cierra el análisis de la etapa, y lo de CJ si termina su colaboración.
+  - **Listar y quitar funcionan también con el guardado apagado** **[Condición]**, igual que el borrado automático (una tarea diaria, y además al guardar y al listar).
+  - **Excepción a la regla de fallos de lectura** [Decidido, 2026-12-22]: si la lista de preguntas guardadas no se puede cargar, la página lo dice y deja igualmente «Quitar todas», con confirmación. Borrar no pone un dato en lugar de otro, y es lo que necesita quien retira su aceptación. Está explicada junto al código (`Index.cshtml`, `cargarGuardadas`).
 - **La comprobación de datos que identifican.** Antes de guardar, el servidor repite la comprobación de DNI o NIE, teléfonos, correos y números largos. Si salta, no guarda y lo dice: «No se ha guardado nada».
   - No es una garantía y no se presenta como tal: no ve una edad, una fecha o una combinación de sucesos.
   - La acompañan el límite de 600 caracteres, el aviso fijo con ejemplos, «Lo he leído» la primera vez y «no lo uses con gente cerca ni en el hospital».
@@ -119,7 +123,8 @@ Etiquetas:
 - La pregunta y el audio viajan por `POST`, en el cuerpo, nunca en la dirección de la página. Los registros de peticiones de la Web App guardan la dirección completa y la IP, y no se pueden filtrar (`registros-tecnicos-lectura-dpo.md:13`).
 - Las respuestas llevan `Cache-Control: no-store`, que pide al navegador no guardarlas.
 - El identificador de una pregunta guardada es aleatorio y lo genera el servidor.
-- **Sin copia en el navegador:** ni `localStorage`, ni `sessionStorage`, ni IndexedDB, ni service worker, y el campo con `autocomplete="off"`. Así no queda nada en el aparato que «Quitar» no alcance.
+- **Token anti-CSRF** [Decidido, 2026-12-22, tras cinco alertas de CodeQL `cs/web/missing-token-validation`]. La página es una vista del servidor, no un HTML estático, para llevar el token de ASP.NET Core. Los cinco `POST` de la API (`preguntar`, `opinion`, `guardadas`, `quitar`, `quitar-todas`) lo validan, y el script lo manda en la cabecera `RequestVerificationToken`, además de la cabecera propia. Si el token ya no vale (la persona entró en ResidApp o se cerró su sesión tras abrir la página), el envío da 400 sin explicación y la página pide recargarla. La página recibe la política de contenido de la aplicación, con nonce. La petición `GET` de la página no cuenta para el límite por IP; las de la API, sí.
+- **Sin copia en el navegador:** ni `localStorage`, ni `sessionStorage`, ni IndexedDB, ni service worker, y el campo con `autocomplete="off"`. Así no queda nada en el aparato que «Quitar» no alcance. Las únicas cookies son técnicas y de sesión, y las pone ya el acceso a Documentos de CJ (la de la clave y la del token anti-CSRF); ninguna lleva la pregunta ni la etiqueta, y están exentas de consentimiento (LSSI, art. 22.2, último párrafo).
 - **El punto de entrada de la voz:**
   - solo admite `POST`. La cookie de la clave es `SameSite=Lax` (`PendientesCjAccess.cs:55`): el navegador no la manda en un `POST` que venga de otra página, así que esa petición no pasa;
   - además comprueba el origen o un encabezado propio;
@@ -134,7 +139,7 @@ Etiquetas:
   - la IP, la cookie ni un identificador de sesión o de persona.
 
   Los mensajes de error no repiten el texto. El único identificador es el de la propia petición.
-- **El límite de peticiones** usa la IP solo en memoria, sin escribirla. **[A verificar]** que el componente de límites no la registre.
+- **El límite de peticiones** usa la IP solo en memoria, sin escribirla. **[Hecho]** En los registros de la aplicación no aparece, ni siquiera en el nivel más detallado cuando el límite salta (`PreguntaResidAppApiTests`). Los registros de peticiones de la Web App sí la guardan, como cualquier otra petición, y la primera capa de la página lo dice.
 - **Una prueba** captura el registro en una petición correcta y en cada fallo, y comprueba que no aparece ningún fragmento de la pregunta.
 - **Plazos:** los fija el DPO real. La lectura propone 90 días sin IP y 30 con IP (`registros-tecnicos-lectura-dpo.md:37-38`).
 
@@ -149,7 +154,7 @@ Etiquetas:
   2. un tope diario para todo el servicio, que falla cerrado si no puede contar y guarda solo la fecha y una cifra;
   3. el tope de gasto de la clave en Mistral, el único que no depende de nuestro código.
 
-  Las cifras se fijan al construir, bajas, y se suben si hace falta.
+  Las cifras se fijan al construir, bajas, y se suben si hace falta. **Paso 2:** sin micrófono solo hace falta el primero. Son 30 peticiones por minuto y por IP para toda la página (`PendientesCj:Pregunta:PeticionesPorMinuto`). Las del micrófono, al construir el paso 3.
 - **Corte.** El procedimiento de corte global (`docs/privacidad/procedimiento-corte-global-dictado.md`) se amplía:
   - **con la clave propia, quitar `IA__Mistral__ApiKey` ya no apaga esta página;**
   - para cortar toda la IA se quitan las dos claves;
@@ -209,6 +214,31 @@ Si falla una búsqueda, una consulta, una transcripción o la lectura del ficher
 - Sigue abierta la decisión 15 de la propuesta: si Mistral puede recibir trozos de la Guía.
 - Cuando una IA redacte, se dirá desde la primera vez.
 
+## Condiciones para encender el guardado y el avance [Condición; Decidido]
+
+Dos interruptores de la Web App, apagados por defecto [Decidido, 2026-12-22]:
+
+- `PendientesCj:Pregunta:GuardarPreguntas` (en Azure, `PendientesCj__Pregunta__GuardarPreguntas`): guardar las preguntas al dar la opinión;
+- `PendientesCj:Pregunta:AvanceDeCj`: las dos preguntas del catálogo que leen las respuestas de CJ (apartado 1).
+
+**Fallan cerrados** **[Condición]**:
+
+- un valor que no sea `true` los deja apagados;
+- los dos necesitan además `PendientesCj:Pregunta:Responsable` y `PendientesCj:Pregunta:Contacto`. Si falta uno, están apagados. Con cualquiera de los dos encendido, la primera capa dice quién es el responsable, cómo escribirle, cómo retirar lo aceptado y los derechos (lectura de privacidad, apartado 14);
+- con el guardado apagado, guardar responde que está apagado antes de mirar lo escrito.
+
+Las pruebas lo comprueban, y también que cada interruptor enciende solo lo suyo y que listar, quitar y el borrado automático funcionan con los dos apagados.
+
+No se encienden hasta que Orlando anote como cumplidas estas condiciones (lectura de privacidad, apartado 13):
+
+1. **Aceptación escrita de CJ** (un mensaje basta), por separado para cada interruptor: guardar sus preguntas, y que se lea su avance (lo ve quien entre con la clave). Orlando la anota con la fecha y el alcance en el repositorio privado `residapp-empresa`, no en este, que es público.
+2. **El responsable decidido y su registro de actividades** (D6 y D7 de la lectura): los ajustes `Responsable` y `Contacto` dicen quién es. Si acaba siendo la sociedad, se cambian y se vuelve a informar a CJ.
+3. **El procedimiento de «se coló un caso real»** añadido al protocolo de brechas.
+4. **Comprobado si Azure hace copias de seguridad de `/home/data`**, la carpeta de las respuestas, y cuánto duran.
+5. **Solo para el guardado: una forma de bajar las preguntas guardadas para el análisis**, con los mismos controles que las respuestas de CJ (la copia local se borra al cerrar cada tanda y, como mucho, a los 30 días). Sin ella habría que sacarlas desde la consola de Azure, fuera de esos controles. Está sin construir.
+
+Si CJ retira una aceptación, Orlando apaga ese interruptor y, si es la del guardado, borra todo lo guardado con la etiqueta `cj`.
+
 ## Condiciones para encender el micrófono [Condición; Decidido]
 
 El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas condiciones:
@@ -258,7 +288,7 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 - **Hay dos casos de uso de IA aprobados:** el dictado y la transcripción de preguntas, esta sin construir. Lo dice una nota en la cabecera del 0011.
 - **Construcción de la etapa 1, en este orden y cada paso con sus pruebas:**
   1. la IA, a su proyecto propio (hecho el 2026-12-22);
-  2. la página, con el buscador, el catálogo y la voz que contesta, sin micrófono;
+  2. la página, con el buscador, el catálogo y la voz que contesta, sin micrófono (hecho el 2026-12-22, con el guardado y el avance apagados);
   3. el micrófono, detrás de su interruptor y apagado.
 - **Documentación:**
   - ampliar el procedimiento de corte;
@@ -279,10 +309,11 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
   - si la retención cero y el entrenamiento valen para toda la organización o por espacio de trabajo, y si Mistral concederá la retención cero;
   - que la dirección europea ofrece Voxtral;
   - qué voces locales trae cada navegador;
-  - qué conservan los registros de peticiones de dev, y si el componente de límites escribe la IP;
+  - qué conservan los registros de peticiones de dev (que el componente de límites no escribe la IP en los registros de la aplicación ya está comprobado);
   - si Azure hace copias de seguridad de la carpeta de las respuestas;
   - el papel y las condiciones del servicio de IA que lee el fichero en la sesión de análisis;
   - si existe, fuera del repositorio, un registro de actividades del proyecto.
+- **Sin construir:** una acción propia para bajar las preguntas guardadas para el análisis (apartado 5). Es la condición 5 para encender el guardado.
 - **Lo valida una persona (DPO real o abogado):**
   - la base jurídica para tratar datos de un médico en activo;
   - el alcance del secreto profesional de CJ;

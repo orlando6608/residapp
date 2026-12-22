@@ -51,7 +51,8 @@ public sealed partial class RespuestasCjStore(IConfiguration configuration)
         return File.Exists(Path.Combine(root, name + ".html")) && File.Exists(Path.Combine(root, name + ".notas.json"));
     }
 
-    private string Folder
+    /// <summary>La carpeta de las respuestas en el servidor. «Pregunta a ResidApp» guarda en una subcarpeta propia (<c>PreguntasGuardadasStore</c>).</summary>
+    internal string Folder
     {
         get
         {
