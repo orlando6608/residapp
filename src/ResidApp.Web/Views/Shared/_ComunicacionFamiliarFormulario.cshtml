@@ -10,6 +10,9 @@
     var tipos = derivacion is null
         ? new[] { FamilyCommunicationType.Ordinaria, FamilyCommunicationType.Relevante }
         : new[] { FamilyCommunicationType.Relevante };
+    // CJ, 3.2 (2026-12-19) y Orlando (2026-12-20): si ninguna llamada consiguió hablar con la familia, una ayuda para que el texto lo diga
+    // y le pida que llame; sin frase fija, la escribe quien cierra.
+    var sinContactar = derivacion is { CallAttempts.Count: > 0 } && derivacion.CallAttempts.All(a => a.Result != FamilyCallResult.Contactado);
 }
 
 @if (derivacion is not null)
@@ -25,6 +28,12 @@
             <p class="mt-2 mb-0">
                 Todavía no consta ningún intento de llamada a la familia y hace falta al menos uno para cerrar.
                 <a asp-action="Protocolo" asp-route-eventoId="@Model.EventoId">Registrarlo en el protocolo</a>.
+            </p>
+        }
+        else if (sinContactar)
+        {
+            <p class="mt-2 mb-0" id="ayuda-sin-contactar">
+                Ningún intento de llamada consta como «Contactado». Di en el texto que el centro ha intentado hablar con la familia y pídele que llame al centro.
             </p>
         }
     </div>
@@ -80,7 +89,7 @@
             </div>
             <div class="mb-0">
                 <label asp-for="TextoComunicacion" class="form-label"></label>
-                <textarea asp-for="TextoComunicacion" class="form-control" rows="4"></textarea>
+                <textarea asp-for="TextoComunicacion" class="form-control" rows="4" aria-describedby="@(sinContactar ? "ayuda-sin-contactar" : null)"></textarea>
                 <span asp-validation-for="TextoComunicacion" class="text-danger"></span>
             </div>
         </fieldset>

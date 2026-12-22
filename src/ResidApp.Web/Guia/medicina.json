@@ -330,7 +330,7 @@
       "pasos": [
         { "texto": "En **Conducta médica** (o en el protocolo), pulsa **Cerrar el evento**.", "botones": ["Cerrar el evento"] },
         { "texto": "Revisa el «Resumen de la valoración médica» y los «Pendientes»: las indicaciones sin cumplir y las no realizadas, con su incidencia.", "campos": ["Resumen de la valoración médica", "Pendientes"] },
-        { "texto": "En «¿Se comunica a la familia?» elige **No comunicar** o **Preparar comunicación**. Es obligatorio decidirlo; tras una derivación ya viene «Sí: Preparar comunicación» y el tipo solo puede ser Relevante.", "campos": ["¿Se comunica a la familia?", "No comunicar", "Preparar comunicación"] },
+        { "texto": "En «¿Se comunica a la familia?» elige **No comunicar** o **Preparar comunicación**. Es obligatorio decidirlo; tras una derivación ya viene «Sí: Preparar comunicación» y el tipo solo puede ser Relevante. Si ningún intento de llamada consta como «Contactado», el aviso amarillo de arriba te sugiere decir en el texto que el centro ha intentado hablar con la familia y pedirle que llame al centro.", "campos": ["¿Se comunica a la familia?", "No comunicar", "Preparar comunicación"] },
         { "texto": "Si preparas la comunicación, elige el «Tipo de comunicación» (Ordinaria o Relevante) y escribe el «Texto para la familia»: comprensible, sin datos internos ni escalas.", "campos": ["Tipo de comunicación", "Texto para la familia"] },
         { "texto": "Pulsa **Cerrar evento**.", "botones": ["Cerrar evento"] }
       ],
@@ -343,7 +343,8 @@
         { "p": "«No se puede cerrar el evento hasta que Enfermería haya leído las indicaciones y registrado si se realizaron.»", "r": "Es la alerta amarilla de la pantalla de cierre; mientras salga, el botón «Cerrar evento» no se puede pulsar. Espera a que Enfermería las lea y registre el resultado: sigue su estado con el enlace «tus indicaciones emitidas» de la propia alerta o en la tarjeta «Indicaciones». Cuando estén cumplidas, el evento lo puedes cerrar tú o Enfermería." },
         { "p": "«No se puede cerrar el evento mientras queden indicaciones sin cumplir: Enfermería tiene que leerlas y registrar si se realizaron.»", "r": "Es el mismo motivo. Sale si, al enviar el formulario, siguen quedando indicaciones sin cumplir; sigue su estado en la tarjeta «Indicaciones»." },
         { "p": "«Decide si se comunica a la familia.»", "r": "Elige «No comunicar» o «Preparar comunicación» antes de pulsar «Cerrar evento»." },
-        { "p": "«Con una derivación a Urgencias, al cerrar hay que preparar la actualización relevante…»", "r": "Registra un intento de llamada (MED-08) y prepara la comunicación a la familia, que aquí es obligatoria y de tipo relevante." }
+        { "p": "«Con una derivación a Urgencias, al cerrar hay que preparar la actualización relevante…»", "r": "Registra un intento de llamada (MED-08) y prepara la comunicación a la familia, que aquí es obligatoria y de tipo relevante." },
+        { "p": "«Ningún intento de llamada consta como «Contactado». Di en el texto que el centro ha intentado hablar con la familia y pídele que llame al centro.»", "r": "Es una ayuda, no un bloqueo: todas las llamadas registradas fueron «No contesta» o «Número erróneo». Escribe en el «Texto para la familia» que el centro ha intentado hablar con ellos y pídeles que llamen al centro." }
       ],
       "rutas": ["Medicina/Conducta", "Medicina/Protocolo", "Medicina/Cerrar"],
       "mensajes": [
@@ -351,7 +352,8 @@
         "No se puede cerrar el evento hasta que Enfermería haya leído las indicaciones y registrado si se realizaron.",
         "No se puede cerrar el evento mientras queden indicaciones sin cumplir: Enfermería tiene que leerlas y registrar si se realizaron.",
         "Decide si se comunica a la familia.",
-        "Con una derivación a Urgencias, al cerrar hay que preparar la actualización relevante para la familia"
+        "Con una derivación a Urgencias, al cerrar hay que preparar la actualización relevante para la familia",
+        "Ningún intento de llamada consta como «Contactado»."
       ],
       "manual": { "id": "valoracion-medica", "titulo": "Valoración médica, indicaciones y cierre médico" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" }
