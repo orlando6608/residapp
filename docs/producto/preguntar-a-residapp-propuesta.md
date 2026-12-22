@@ -1,6 +1,6 @@
 # Preguntar a ResidApp, también por voz: propuesta
 
-**Estado:** propuesta (2026-12-22). Nada está construido. Lo que Orlando ya ha decidido está en el apartado 9; lo demás se le pregunta de una en una, cuando haga falta.
+**Estado:** propuesta (2026-12-22). Nada está construido. Lo que Orlando ya ha decidido está en el apartado 9; lo demás se le pregunta de una en una, cuando haga falta. La decisión técnica está en el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md).
 
 **Origen.** Orlando, el 2026-12-22, en tres pasos:
 
@@ -190,16 +190,17 @@ Una respuesta es tan buena como la documentación de la que sale. Si una ficha s
   - La página enseña lo que ha entendido, y se puede corregir o borrar antes de buscar.
   - Sobre ese texto se aplican el límite de longitud y la comprobación de DNI y teléfonos, como si se hubiera escrito.
   - Se reutilizan las piezas del dictado: la grabación de `wwwroot/js/dictado.js` y `ISpeechTranscriber`.
-  - **Requisitos antes de activarlo.** Hasta entonces, el botón no aparece y se escribe o se usa el dictado del teclado:
-    - el ADR propio de «Pregunta a ResidApp» (decisión 10), que amplía el 0011 con «transcribir preguntas habladas, sin datos de residentes»;
+  - **Requisitos antes de activarlo:** las condiciones de encendido del [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md). Hasta entonces, el botón no aparece y se escribe o se usa el dictado del teclado. Entre ellas:
+    - la aceptación de CJ por escrito, aparte, para su voz;
     - el entrenamiento desactivado en la cuenta de Mistral, y comprobado;
-    - la dirección europea: comprobar que ofrece Voxtral y activarla (`IA__Mistral__SoloUe=true`). Es un ajuste global: cambia también el dictado en desarrollo, que debe seguir funcionando;
-    - la retención cero, pedida a Mistral;
-    - la aceptación de CJ por escrito, aparte, para su voz.
-  - **Además:** sin guardar el audio, sin identificar a quien habla, con un límite de peticiones y un tope diario propios, y con un interruptor propio apagado por defecto. Hace falta un interruptor propio porque la clave de Mistral (`IA__Mistral__ApiKey`) apaga a la vez el dictado. El procedimiento de corte global del dictado se actualiza para contar con esta página.
+    - la dirección europea: comprobar que ofrece Voxtral y que la página la usa;
+    - la retención cero, pedida a Mistral. Si la niega, el micrófono se enciende igualmente en desarrollo, si CJ lo acepta sabiendo que Mistral puede conservar lo enviado (decidido por Orlando el 2026-12-22);
+    - una clave de Mistral solo para esta página, con su tope de gasto (decidido por Orlando el 2026-12-22);
+    - el responsable decidido y su registro de actividades.
+  - **Además:** sin guardar el audio, sin identificar a quien habla, con un límite de peticiones y un tope diario propios, y con un interruptor propio apagado por defecto. El procedimiento de corte global del dictado se actualiza para contar con esta página y su clave.
 - **Oír la respuesta: la voz del aparato.**
   - Solo con una voz que funcione en el propio aparato, comprobado en el código, porque algunas voces del navegador mandan el texto al fabricante. Si no hay ninguna, no se ofrece la lectura.
-  - Si se ha preguntado hablando, la respuesta se lee sola, y se puede parar. Si se ha escrito, se lee al pulsar «Escuchar».
+  - Si se ha preguntado hablando, la respuesta se lee sola, y se puede parar. Si se ha escrito, se lee al pulsar «Escuchar». La de «¿Qué ha contestado CJ?», solo al pulsar «Escuchar» (decidido por Orlando el 2026-12-22).
   - **Qué lee.** Las respuestas de datos, su plantilla. Las de documentación, primero lo encontrado: «He encontrado tres fichas. Una: cómo escalo un evento a Medicina. Dos: …». Al elegir una ficha, lee sus pasos.
 - **Qué contesta.**
   - A una pregunta del catálogo de datos (apartado 2.2), su plantilla.
@@ -210,6 +211,7 @@ Una respuesta es tan buena como la documentación de la que sale. Si una ficha s
   - sin hora, sin la dirección de internet del aparato y sin sesión;
   - en un fichero propio de la carpeta del servidor de las respuestas de CJ, fuera del repositorio, sin la copia «anterior» que guardan las respuestas, para que borrar sea borrar de verdad;
   - con botones «Quitar» y «Quitar todas» desde la primera versión;
+  - la copia que Orlando baja para analizarlas se borra al cerrar cada tanda y, como máximo, a los 30 días (decidido por Orlando el 2026-12-22);
   - hasta cerrar el análisis de esta etapa y, como máximo, 6 meses. Las de CJ se borran también si termina su colaboración;
   - antes de guardar, el servidor busca DNI o NIE, teléfonos, correos y números largos, y si encuentra alguno no guarda.
 - **Límite de longitud: 600 caracteres** (decidido por Orlando el 2026-12-22), escritos o transcritos. Son unas 100 palabras, unos 40 segundos hablando (a medir): cabe un caso inventado, pero no un historial.
@@ -254,7 +256,7 @@ Lo que decide es lo que se mida con las preguntas de CJ y de Orlando, no esta pr
   - **Leer en voz alta solo al pulsar «Escuchar»,** nunca al abrir ni al contestar. Plataforma puede tener gente cerca.
   - **Solo voces del aparato,** comprobado en el código. Aquí no sería una pregunta, sino la respuesta, con nombres de centros y el estado de sus cuentas.
   - **No guarda nada:** ni preguntas, ni opiniones, ni audio. Guardarlas sería un registro de qué mira el operador de cada centro, y el panel ya dice que no se guarda nada. Lo que se aprenda de la voz sale de la etapa 1.
-  - **Antes de datos reales,** se decide lo que ya bloquea el panel de servicio (`docs/privacidad/antes-de-datos-reales.md`, apartado «Sin resolver»): el plazo del registro de entradas (`eventos_acceso`) y la cifra mínima a partir de la cual se enseña cada número. Con la voz pesan más, porque no hay pantalla que lo desmienta.
+  - **Antes de datos reales,** se decide lo que ya bloquea el panel de servicio (`docs/privacidad/antes-de-datos-reales.md`, apartado 21, puntos 1 y 2): el plazo del registro de entradas (`eventos_acceso`) y la cifra mínima a partir de la cual se enseña cada número. Con la voz pesan más, porque no hay pantalla que lo desmienta.
   - **Documentación:**
     - una frase en la política de privacidad, en «Cifras del servicio» (`Privacy.cshtml`): también pueden leerse en voz alta en el aparato de quien las consulta, sin guardar ni enviar el audio;
     - anotarlo en el registro de actividades de ResidApp;
@@ -262,7 +264,7 @@ Lo que decide es lo que se mida con las preguntas de CJ y de Orlando, no esta pr
 
     El contrato con los centros no cambia mientras la voz sea la del aparato y nadie mande audio de Plataforma a un tercero.
 - **El micrófono, por decidir (apartado 9).** O se pregunta con el dictado del sistema, que no es un tratamiento de ResidApp, o con Voxtral. En este caso Mistral pasaría a ser un encargado más en el contrato con los centros, y haría falta una lectura de privacidad nueva.
-- **El ADR propio de «Pregunta a ResidApp»** (decisión 10, como recomendaba también la lectura de privacidad) se escribe antes de la etapa 1 y vale también para esta. Es la primera interfaz de conversación dentro de la aplicación. Fija los dos motores, el catálogo cerrado, la regla de que la voz no dice más que la pantalla, la voz del aparato y la transcripción.
+- **El [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md),** el propio de «Pregunta a ResidApp» (decisión 10, como recomendaba también la lectura de privacidad), vale también para esta etapa y deja sus reglas como obligatorias. Es la primera interfaz de conversación dentro de la aplicación. Fija los dos motores, el catálogo cerrado, la regla de que la voz no dice más que la pantalla, la voz del aparato y la transcripción.
 
 ### Etapa 3: respuesta redactada con IA (solo si lo medido lo justifica)
 
@@ -320,9 +322,9 @@ Es la idea que ya se decidió para el asistente: «responder primero con el cat�
 
 - **ADR 0011 (IA).**
   - Hoy el dictado es el único uso de IA aprobado.
-  - El micrófono de la etapa 1 necesita ampliarlo con «transcribir preguntas habladas, sin datos de residentes». Lo hace el ADR propio de «Pregunta a ResidApp» (decisión 10).
+  - El micrófono de la etapa 1 necesita ampliarlo con «transcribir preguntas habladas, sin datos de residentes». Lo hace el ADR 0022 (decisión 10).
   - La etapa 3 necesita otro caso de uso: «contestar sobre el funcionamiento de ResidApp a partir de su documentación de usuario». Por prudencia, con el visto bueno de CJ, porque los casos inventados rozan lo clínico.
-  - El 0011 dice también que la IA pasará a un proyecto propio «si llega un segundo caso de uso». Se decide en ese ADR.
+  - El 0011 dice también que la IA pasará a un proyecto propio «si llega un segundo caso de uso». Orlando decidió separarla como primer paso de la construcción de la etapa 1 (ADR 0022).
   - Las respuestas de las etapas 1 y 2 no usan IA.
 - **ADR 0006 (Plataforma).** No ve residentes ni contenido clínico. El motor de datos reutiliza sus pantallas, así que no abre ningún acceso nuevo.
 - **ADR 0009 (voz).** Solo obliga a confirmar los valores clínicos en pantalla. Ni Documentos de CJ ni Plataforma confirman valores clínicos, así que no hace falta reabrirlo hasta llegar a los perfiles de los centros. Su elección de Voxtral, y no del reconocimiento del navegador, es la misma de la etapa 1.
@@ -421,6 +423,17 @@ Ninguna vale con datos reales de residentes.
 9. Primer catálogo de Documentos de CJ: «¿Qué me queda por contestar?», «¿Dónde hay notas de ingeniería?» y «¿Qué ha contestado CJ?». Esta última, limitada a documentos, «N de M» y fecha del último cambio, sin hora ni frecuencia, informando a CJ y sin usarla para evaluarle.
 10. Un ADR propio para «Pregunta a ResidApp», escrito antes de construir la etapa 1. Fija los dos motores, el catálogo cerrado, la capa de voz, que la voz no diga más que la pantalla y la transcripción con Voxtral; amplía a la vez el 0011 y vale también para Plataforma. Al escribirlo se decide si la IA pasa a un proyecto propio: el 0011 lo prevé «si llega un segundo caso de uso», y el micrófono lo es.
 
+**Decididas por Orlando al escribir el ADR 0022 (2026-12-22),** a partir de la lectura de privacidad (apartado 11.7, con sus códigos):
+
+- D1: una clave de Mistral solo para esta página, con su tope de gasto.
+- D2: en producción, una organización de Mistral distinta, a nombre de la entidad que firme con los centros (condición de la Puerta 2 del ADR 0014).
+- D3: si Mistral niega la retención cero, el micrófono se enciende igualmente en desarrollo, si CJ lo acepta sabiendo que Mistral puede conservar lo enviado.
+- D5: la copia local de las preguntas se borra al cerrar cada tanda de análisis y, como máximo, a los 30 días.
+- D8: la respuesta de «¿Qué ha contestado CJ?» solo se lee al pulsar «Escuchar».
+- La IA pasa a un proyecto propio, como primer paso de la construcción de la etapa 1.
+
+**Pendientes, antes de pedir la aceptación a CJ:** quién es el responsable (Orlando o la sociedad) y dónde va su registro de actividades (D6 y D7 de la lectura). Las cifras de los límites (D4) se fijan al construir.
+
 **Pendientes, antes de la etapa 2 (Plataforma):**
 
 11. ¿Se aceptan las condiciones de la lectura?
@@ -447,7 +460,7 @@ Ninguna vale con datos reales de residentes.
 ## 10. Qué no he hecho
 
 - No he tocado código ni las páginas de CJ ni las de Plataforma.
-- No he escrito el ADR (decisión 10). Va antes de construir la etapa 1, y antes de escribirlo hay que consultar al agente de privacidad (`CLAUDE.md`).
+- El ADR de la decisión 10 es el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md), en propuesta. La lectura de privacidad que recoge es el apartado 11 de la lectura.
 - No he diseñado las pantallas ni las plantillas de respuesta; los ejemplos de este documento son orientativos.
 - No he comprobado nada fuera del repositorio. Todo esto queda **[A verificar]**:
   - qué modelos ofrece la dirección europea de Mistral, y su retención;

@@ -428,6 +428,12 @@ quién lo hizo, sin el motivo. **Con datos de prueba sí; con datos reales no ha
    deshacer) y finalidad cerrada (no se usa para medir con qué rapidez cierra cada persona ni para indicadores de personal).
 7. Que la persona experta valide, junto con las condiciones de `0075` (apartado 3), que Dirección Clínica vea en la trazabilidad el cierre «por baja» con quien lo hizo.
 
+## 27. «Pregunta a ResidApp» (ADR 0022, propuesta; decisiones de Orlando y lectura de `dpo-residapp` del 2026-12-22, borrador; nada construido)
+
+- **Producción, condición de la Puerta 2 del ADR 0014 (decidida por Orlando):** una organización de Mistral distinta para producción, a nombre de la entidad que firme con los centros. Sin cuenta, organización ni clave compartida con desarrollo: la clave de desarrollo nunca llega al Key Vault de producción. Afecta al dictado, aunque esta página no vaya a producción.
+- La página solo existe en desarrollo (Documentos de CJ no va a producción) y no admite datos de residentes. Lo que trata sí son datos reales de CJ y de Orlando (su voz y sus preguntas): sus condiciones de encendido están en el ADR, no aquí.
+- Su parte de Plataforma (etapa 2) no se construye con datos reales hasta cerrar los puntos 1 y 2 del apartado 21.
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)
