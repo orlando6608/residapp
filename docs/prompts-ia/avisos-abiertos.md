@@ -174,8 +174,3 @@ usuario cuando encajen:
     Orlando el 2026-12-19: la familia lee lo ya publicado durante el ingreso, con un tope de días (`docs/privacidad/acceso-familia-durante-ingreso-lectura-dpo.md`); sin construir.
     Lo segundo, decidido por Orlando el 2026-12-20: basta «Publicar ahora» de Administración y Dirección, más una ayuda en el formulario de cierre
     (`pendientes-enfermeria.md`, «Respuestas de CJ del 2026-12-19»). Y los demás episodios abiertos se cerrarán solos al suspender por ingreso (opción C), sin construir.
-- **Vulnerabilidad alta de .NET, denegación de servicio (CVE-2026-128145, GHSA-jhxf-6qff-p2jg, publicada el 2026-12-10):** datos JSON o CBOR preparados, sin iniciar sesión,
-  agotan el procesador; no permite leer ni cambiar datos. Afecta al motor de .NET hasta la 10.0.15 y se corrige en la 10.0.16. El paquete `Microsoft.Bcl.Cryptography` se fijó
-  en 10.0.16 (quita el `NU1903`), **pero eso no corrige el motor**: la web se publica sin .NET dentro y usa el que tenga Azure. **Pendiente:** comprobar la versión en Azure dev
-  (consola de la Web App, `dotnet --list-runtimes`) y actualizar .NET en los equipos de desarrollo. Cerrar antes de datos reales. El aviso no nombra la función que falla; la
-  app recibe JSON sin sesión al entrar con llave de acceso (`PasskeyController`, 120 peticiones por minuto y dirección).
