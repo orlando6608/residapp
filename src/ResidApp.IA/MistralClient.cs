@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ResidApp.Application.Ports;
 
-namespace ResidApp.Infrastructure.IA;
+namespace ResidApp.IA;
 
 /// <summary>
 /// El único adaptador de IA (ADR 0011): transcripción con Voxtral y salida estructurada con Mistral Small, sobre un <see cref="HttpClient"/> tipado

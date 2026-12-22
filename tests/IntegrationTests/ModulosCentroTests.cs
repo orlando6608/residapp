@@ -248,8 +248,8 @@ public class ModulosCentroTests
         Assert.True((await service.ChangeCenterModuleAsync(Disable(op, admin.CenterId))).Ok);
         Assert.Equal(ModuleState.Active, await BuildAccess(admin.ExternalSubject, new Settings(activateAll: true)).StateAsync(admin.CenterId, CenterModules.DictadoVoz));
 
-        var withKey = new ResidApp.Infrastructure.IA.IaOptions { Mistral = new ResidApp.Infrastructure.IA.MistralOptions { ApiKey = "clave-de-prueba" } };
-        var withoutKey = new ResidApp.Infrastructure.IA.IaOptions();
+        var withKey = new ResidApp.IA.IaOptions { Mistral = new ResidApp.IA.MistralOptions { ApiKey = "clave-de-prueba" } };
+        var withoutKey = new ResidApp.IA.IaOptions();
         var options = Microsoft.Extensions.Options.Options.Create(new ResidApp.Infrastructure.Modules.ModuleOptions { ActivarTodos = true });
         var enabled = new ResidApp.Infrastructure.Modules.ModuleSettings(options, Microsoft.Extensions.Options.Options.Create(withKey));
         var disabled = new ResidApp.Infrastructure.Modules.ModuleSettings(options, Microsoft.Extensions.Options.Options.Create(withoutKey));

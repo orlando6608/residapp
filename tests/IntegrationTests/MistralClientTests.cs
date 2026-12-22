@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ResidApp.Application.UseCases;
-using ResidApp.Infrastructure.IA;
+using ResidApp.IA;
 
 namespace ResidApp.IntegrationTests;
 

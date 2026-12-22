@@ -5,10 +5,6 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
-- **La lista de antes de datos reales cita una prueba que no existe (2026-12-22):** el apartado 11, punto 5, de `docs/privacidad/antes-de-datos-reales.md` pide «comprobar que la prueba que
-  aísla `Infrastructure/IA` cubre los tipos de la ficha» (alergias, enfermedades y medicación), pero en `tests/` no hay ninguna así: solo tocan la IA `MistralClientTests`, `DireccionMistralTests` y
-  `ModulosCentroTests`, y ninguna vigila quién la usa. El ADR 0022 exige una prueba de ese tipo al construir «Pregunta a ResidApp». Propuesta: que esa prueba cubra también la ficha y, si no
-  se construye, corregir la frase.
 - **La baja por fallecimiento no deja una fila de auditoría por cada episodio que cierra (2026-12-22):** los cierra con un solo `UPDATE` (`SqlResidentStatusRepository.DischargeAsync`, script `0042`) y solo queda la
   fila de la baja, que no entra en la trazabilidad de Dirección Clínica. El cierre «por baja» y el cierre al suspender sí la dejan (`CLINICAL_EVENT_CLOSE_DISCHARGE`, `CLINICAL_EVENT_CLOSE_SUSPENSION`). Propuesta,
   sin decidir: la misma fila por episodio, consultando antes a `dpo-residapp`.

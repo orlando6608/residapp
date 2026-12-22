@@ -1,6 +1,6 @@
 # ADR 0022 — «Pregunta a ResidApp»: preguntar a la aplicación, también por voz, con respuestas sin IA
 
-Estado: **propuesta** (2026-12-22). Recoge las decisiones que Orlando tomó ese día, de una en una (las de la propuesta y las de este ADR), y las condiciones obligatorias de la lectura de privacidad. **Nada construido.** Aunque se acepte, el micrófono no se enciende hasta cumplir las condiciones del apartado «Condiciones para encender el micrófono».
+Estado: **aceptada** (2026-12-22, decisión de Orlando; propuesta el mismo día). Recoge las decisiones que Orlando tomó ese día, de una en una (las de la propuesta y las de este ADR), y las condiciones obligatorias de la lectura de privacidad. Aceptarla autoriza a construir la etapa 1 en el orden de «Consecuencias», pero no enciende nada: el micrófono no se enciende hasta cumplir todas las condiciones del apartado «Condiciones para encender el micrófono», y Orlando no ha anotado ninguna como cumplida. **Construido:** solo el paso 1, la IA en su proyecto propio (`src/ResidApp.IA`), con la prueba `AislamientoIaTests`, que vigila quién usa la IA. La página no existe todavía y no se guarda nada: la excepción a «Ni el audio ni la transcripción se guardan» del 0011 no se usa hasta que se construya ese guardado. Siguen abiertas las decisiones de «Asuntos abiertos» (entre ellas, las cifras de los límites, quién es el responsable y su registro de actividades), y la lectura de privacidad que recoge es un borrador que todavía no ha validado una persona (su apartado 11.8).
 
 - **Propuesta de producto:** [preguntar-a-residapp-propuesta.md](../producto/preguntar-a-residapp-propuesta.md). Explica para qué sirve, por etapas y con ejemplos.
 - **Lectura de protección de datos** que este ADR recoge: [preguntar-a-residapp-lectura-dpo.md](../privacidad/preguntar-a-residapp-lectura-dpo.md), apartados 1 a 11. Es un borrador del agente `dpo-residapp`, sin validar: lo valida una persona antes de usarlo con datos reales.
@@ -255,9 +255,9 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 
 ## Consecuencias
 
-- **Habrá dos casos de uso de IA aprobados:** el dictado y la transcripción de preguntas. Mientras este ADR esté en propuesta, rige el 0011 tal cual (lo dice una nota en su cabecera).
+- **Hay dos casos de uso de IA aprobados:** el dictado y la transcripción de preguntas, esta sin construir. Lo dice una nota en la cabecera del 0011.
 - **Construcción de la etapa 1, en este orden y cada paso con sus pruebas:**
-  1. la IA, a su proyecto propio;
+  1. la IA, a su proyecto propio (hecho el 2026-12-22);
   2. la página, con el buscador, el catálogo y la voz que contesta, sin micrófono;
   3. el micrófono, detrás de su interruptor y apagado.
 - **Documentación:**

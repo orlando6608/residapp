@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Options;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Modules;
-using ResidApp.Infrastructure.IA;
+using ResidApp.IA;
 
 namespace ResidApp.Infrastructure.Modules;
 

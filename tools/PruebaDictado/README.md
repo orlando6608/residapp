@@ -53,7 +53,7 @@ libre no se puntúa: se revisa a ojo en `salida.json`.
 
 El prompt (las instrucciones que recibe el modelo) está en `Prompts/`, versionado como el código (ADR 0011). Por defecto se usa
 `registrar-cambio-v3` con **esquema por área** (cada área admite solo sus opciones): es el mismo texto que usa la aplicación
-(`src/ResidApp.Infrastructure/IA/Prompts/registrar-cambio.md`) y lleva las reglas de CJ del 2026-10-25 («que proponga menos», jerga de piel y
+(`src/ResidApp.IA/Prompts/registrar-cambio.md`) y lleva las reglas de CJ del 2026-10-25 («que proponga menos», jerga de piel y
 comida, somnolencia, ánimo sin deducir). Si cambias uno, cambia el otro. `registrar-cambio-v2` y `registrar-cambio` (el v1) se conservan para comparar
 (`Mistral__Prompt=registrar-cambio-v2`; el v1 con `Mistral__EsquemaPorArea=false`).
 

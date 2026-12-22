@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using ResidApp.Application.Errors;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Modules;
-using ResidApp.Infrastructure.IA;
+using ResidApp.IA;
 using ResidApp.Shared;
 using ResidApp.Web.Security;
 
