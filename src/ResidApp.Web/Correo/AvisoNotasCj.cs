@@ -204,7 +204,7 @@ public sealed partial class AvisoNotasCj(
         return (result, unreadable);
     }
 
-    private static string Title(string folder, string name)
+    internal static string Title(string folder, string name)
     {
         try
         {

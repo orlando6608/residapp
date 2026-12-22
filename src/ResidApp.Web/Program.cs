@@ -22,6 +22,7 @@ using ResidApp.Infrastructure.Registro;
 using ResidApp.Web.Controllers;
 using ResidApp.Web.Correo;
 using ResidApp.Web.Models;
+using ResidApp.Web.Pregunta;
 using ResidApp.Web.Security;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -237,6 +238,14 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(EntrevistaTurnoController.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+    // «Pregunta a ResidApp» (ADR 0022): una petición por pregunta; holgura para una persona, no para un bucle. La IP solo vive en la memoria del limitador.
+    options.AddPolicy(PreguntaResidAppController.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = context.RequestServices.GetRequiredService<IConfiguration>().GetValue("PendientesCj:Pregunta:PeticionesPorMinuto", 30),
+            Window = TimeSpan.FromMinutes(1),
+        }));
     // El dictado cuesta dinero y envía audio fuera: se limita por cuenta (la sesión), no por IP, que en una residencia es la misma para todas.
     options.AddPolicy(IaOptions.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirst(SessionAuthentication.SubjectClaim)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "sin-cuenta",
@@ -276,6 +285,12 @@ builder.Services.AddSingleton<EntrevistaTurnoAccess>();
 builder.Services.AddSingleton<EntrevistaTurnoStore>();
 // Guía por perfil (/Guia): las fichas están en Guia/*.json, junto al resto de ficheros de la web (se publican con ella).
 builder.Services.AddSingleton(sp => GuiaCatalogo.Cargar(Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "Guia")));
+// «Pregunta a ResidApp» en Documentos de CJ (ADR 0022): el buscador de la Guía y el catálogo cerrado contestan sin IA; lo que se guarda al dar la opinión va en
+// una subcarpeta propia de las respuestas de CJ, con su purga diaria (ver PreguntaResidAppController).
+builder.Services.AddSingleton<BuscadorGuia>();
+builder.Services.AddSingleton(sp => new CatalogoDocumentosCj(sp.GetRequiredService<RespuestasCjStore>(), Path.Combine(AppContext.BaseDirectory, "pendientes-cj")));
+builder.Services.AddSingleton<PreguntasGuardadasStore>();
+builder.Services.AddHostedService<PreguntasGuardadasPurgaWorker>();
 // Documentos de Plataforma (/Plataforma/Documentos): páginas HTML en Documentos/, se sirven solo a ese perfil (ver DocumentosCatalogo).
 builder.Services.AddSingleton(sp => DocumentosCatalogo.Cargar(Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "Documentos")));
 

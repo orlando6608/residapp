@@ -110,6 +110,7 @@ usuario cuando encajen:
   No se sabe por qué lo hace, y la peor espera provocada fue de 12 s, no de 30. Partir `ReadOccupancyAsync` (#658) no mejoró la cola de forma clara.
   - Probado sin éxito: reservar a SQL Server un mínimo de 6 GB y un máximo de 10 GB (deshecho). Si los fallos vuelven a molestar, queda por probar la última actualización acumulativa de SQL Server, con copia previa de las bases.
   - Para verlo: `system_low_memory_signal_state` en `sys.dm_os_sys_memory`, `committed_target_kb` en `sys.dm_os_sys_info` y `sys.dm_exec_query_optimizer_memory_gateways`.
+  - 2026-12-22: con las suites de otras dos sesiones a la vez y 4-8 GB libres fallaron 82 (tiempos de espera y «No se ha podido completar la operación.» al crear centros, sobre todo de Centro de Día); sola, proyecto a proyecto y con 14 GB libres, ninguna. Antes de buscar en el código, mira si corre otra suite.
 - **Primera carga lenta en Azure dev (medido el 2026-12-16; se deja así):** preparar las consultas del Inicio de Enfermería (`SqlChangeInboxDirectory`) suma 10,1 s la primera vez y 0,18 s las siguientes; lo preparado dura días. En local,
   entre el 70 y el 85 % de ese coste es la seguridad por filas, que no se toca. Dividir cada consulta en dos pasos ahorraría un 15 % en el detalle del episodio y un 35 % en el Inicio (estimado con el tiempo de preparación): no compensa.
   La ocupación de Administración bajó de 8,8 a 5,0 s con el #658; con un centro de 6 residentes, las cargas siguientes tardan lo mismo que antes. Sin medir allí un perfil restringido a algunos residentes.

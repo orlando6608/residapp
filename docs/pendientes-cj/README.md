@@ -13,6 +13,8 @@ La web (`/pendientes-cj/index.html`) tiene dos secciones para CJ y una de trabaj
 | **Pruebas** | `pruebas.html` | Guías paso a paso para probar la aplicación (hoy, las 9 guías `pruebas-N-….html`), con el glosario y lo que todavía no se prueba |
 | **Para Orlando** | `orlando.html` | Empieza por «Lo que tienes pendiente» (solo tareas de Orlando; se actualiza al cerrar cada bloque, sin asuntos confidenciales). Documentos de trabajo para Orlando, **no para CJ** (explicaciones en lenguaje llano y decisiones de dominio, correo, landing y privacidad), en `orlando/`. Se publican con la misma clave y la misma regla de la carpeta. Sus formularios siguen con **el script de antes** (descargan el `.respuestas.json`, que se guarda en `orlando/`, lo cargan solos del repositorio una vez publicado y avisan si es de otra versión); solo cambian la clave del navegador, la marca «Hecho» de las casillas y el aviso al guardar. Los `.md` que se dejaran en esa carpeta viven en el repositorio pero no se publican |
 
+Además, el índice enlaza **Pregunta a ResidApp** (`pregunta.html`), una página para preguntar a la aplicación, que no es una sección ni un documento con preguntas (ver «Pregunta a ResidApp», más abajo).
+
 **Regla de cierre (sin archivo):** cuando CJ ha contestado **y** lo que pedía ya está implementado, la pregunta se **quita** del documento (y, si no queda ninguna, el documento entero). Ya no hay sección Archivo ni carpeta `archivados/`: se retiraron el 2026-11-11 porque el repositorio es público y llevaban las respuestas de CJ. Lo que quede sin hacer se pregunta en otro documento. Lo anterior queda en el historial de git. Las respuestas de CJ no se tocan: siguen en el servidor.
 
 **Retirado el 2026-11-27: `portal-familiar-confirmaciones-cj`** (28 preguntas, contestadas el 2026-10-25 y ya construidas; la última, el código por correo, encendido en Azure dev ese día). Los documentos y scripts que lo citan no se reescriben: para verlo, `git show ad8c1dd:docs/pendientes-cj/portal-familiar-confirmaciones-cj.html`; las respuestas siguen en el servidor.
@@ -75,6 +77,43 @@ Cuando se despliega **un documento nuevo con preguntas** (un `.html` de la raíz
 - El asunto y el cuerpo no nombran a CJ ni a Orlando (se ven en pantallas de bloqueo); solo el pie dice a quién decírselo para dejar de recibirlo (Orlando). El correo no pide la clave: dice que ResidApp nunca la pide por correo.
 - Si el paquete no lleva los documentos de CJ (como en producción, ADR 0014), el aviso no hace nada. Ojo: hoy `Program.cs` crea un `PhysicalFileProvider` sobre esa carpeta, que falla si no existe; al excluir `/pendientes-cj` de producción hay que protegerlo (parte del incremento del ADR 0014).
 - Con el estado vacío (carpeta nueva) avisa de todas las notas que haya: un correo de más, nunca uno de menos.
+
+## Pregunta a ResidApp (`pregunta.html`)
+
+Página del [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md) (etapa 1, paso 2): CJ y Orlando preguntan por escrito cómo se hace algo en la aplicación o en qué punto están los documentos de CJ, y pueden oír la respuesta. **Contesta sin IA** y todavía no tiene micrófono (lo añadirá el paso 3, apagado).
+
+- **Cómo contesta.** Con dos motores, los dos sin IA (código en `src/ResidApp.Web/Pregunta/`):
+  - un buscador por palabras sobre las fichas de la Guía por perfil (`BuscadorGuia` y `Palabras`, con una lista de equivalencias como «médico» → Medicina). Enseña como mucho 3 fichas enteras, cada una con su enlace a la Guía (que pide iniciar sesión en la aplicación). Si ninguna encaja, dice «No lo encuentro en la documentación de ResidApp.» y enseña lo más parecido, si lo hay;
+  - un catálogo cerrado de tres preguntas que se contestan con frases fijas (`CatalogoDocumentosCj`): «¿Qué me queda por contestar?» y «¿Dónde hay notas de ingeniería?», para CJ, y «¿Qué ha contestado CJ?», para Orlando. Solo dice el documento, «N de M contestadas» y el día del último cambio, nunca las respuestas: en esencia lo mismo que el correo que recibe Orlando, más «Sin empezar» y ese día, en cualquier momento.
+- **La voz que contesta** es una voz del propio aparato (la que el navegador marca como local), elegida siempre de forma explícita. Si el aparato no tiene ninguna, la página no ofrece «Escuchar». Solo lee al pulsar «Escuchar».
+- **Lo que no hace:**
+  - no guarda nada en el navegador (ni cookies propias ni almacenamiento local), así que la primera capa informativa y «Lo he leído» salen en cada visita;
+  - no manda la pregunta en la dirección de la página: va siempre por `POST`, con un encabezado propio (`X-Pregunta-ResidApp`), y las respuestas llevan `Cache-Control: no-store`;
+  - no apunta en los registros de la aplicación la pregunta, la etiqueta («Soy CJ» o «Soy Orlando») ni la IP (lo comprueba `PreguntaResidAppApiTests`). La IP sí queda en los registros de peticiones de la Web App, que no se pueden filtrar, y la primera capa lo dice;
+  - no busca ni guarda un texto con algo que parezca un DNI o NIE, un teléfono, un correo o un número largo (`DatosQueIdentifican`; la página hace la misma comprobación antes de enviar), y el mensaje no repite el texto.
+- **API:** `/pendientes-cj/api/pregunta/…` (`PreguntaResidAppController`), detrás de la misma clave: `estado` (GET), `preguntar`, `opinion`, `guardadas`, `quitar` y `quitar-todas` (POST). Límite de peticiones por IP, que se cuenta solo en memoria: `PendientesCj:Pregunta:PeticionesPorMinuto` (30 por defecto).
+
+### Los dos interruptores (apagados por defecto)
+
+Se ponen en la Web App, no en el repositorio. Si falta un ajuste o tiene un valor que no sea `true`, la función queda apagada (*falla cerrado*).
+
+| Ajuste en la Web App | Qué enciende |
+| --- | --- |
+| `PendientesCj__Pregunta__GuardarPreguntas` = `true` | Guardar la pregunta cuando se pulsa «Me ha servido» o «No me ha servido». |
+| `PendientesCj__Pregunta__AvanceDeCj` = `true` | Que «¿Qué me queda por contestar?» y «¿Qué ha contestado CJ?» lean las respuestas de CJ. Apagado, las dos dicen que esperan su aceptación y no leen nada. «¿Dónde hay notas de ingeniería?» funciona siempre. |
+
+Los dos solo funcionan si también están `PendientesCj__Pregunta__Responsable` (quién es el responsable de esos datos) y `PendientesCj__Pregunta__Contacto` (cómo escribirle). Con cualquiera de los dos encendido, la primera capa enseña el responsable, el contacto, cómo retirar lo aceptado y los derechos.
+
+**No se encienden** hasta que Orlando anote la aceptación escrita de CJ, con su fecha y su alcance (por separado: guardar sus preguntas y que se lea su avance), en el repositorio privado `residapp-empresa` y no aquí, y estén cumplidas las demás condiciones: decidido quién es el responsable y dónde va su registro de actividades (D6 y D7 de la lectura de privacidad), el procedimiento de «se coló un caso real» en el protocolo de brechas y comprobado si Azure hace copias de seguridad de `/home/data`. Para el guardado, además, una forma de bajar las preguntas guardadas para el análisis, todavía sin construir. Detalle: ADR 0022, «Condiciones para encender el guardado y el avance».
+
+### Dónde se guarda y cómo se borra
+
+- **Un fichero por pregunta** en la subcarpeta `pregunta-a-residapp` de la carpeta de las respuestas (`PendientesCj:CarpetaRespuestas`), llamado `AAAA-MM-DD_<cj|orlando>_<identificador>.json` (`PreguntasGuardadasStore`). Lleva la fecha, la etiqueta, la pregunta (o cuál del catálogo), los códigos de las fichas enseñadas, la opinión y el comentario. Sin hora, sin IP, sin sesión y sin la respuesta. La fecha de modificación del fichero se pone a las 00:00, pero el sistema de ficheros puede conservar la hora real en otra marca que la aplicación no puede cambiar. No lo sirven la API de respuestas ni `tools/respuestas-cj.ps1`, y no tiene copia «anterior».
+- **«Quitar» y «Quitar todas»** («Tus preguntas guardadas», en la propia página) borran el fichero de verdad, también con el guardado apagado. «Quitar todas» borra todo lo de la etiqueta con la que se ha entrado.
+- **Borrado automático a los 6 meses:** una tarea diaria (`PreguntasGuardadasPurgaWorker`), y además cada vez que se guarda o se lista (al quitar, no: así un fichero ajeno que no se pudiera borrar no impide quitar lo propio). También borra lo que haya en la subcarpeta sin el nombre esperado, y nunca nada fuera de ella.
+- **Si CJ retira su aceptación:** Orlando quita el interruptor que corresponda y borra todo lo de CJ (con «Quitar todas» entrando como «Soy CJ», o los ficheros `*_cj_*.json` de la subcarpeta).
+- **Excepción a la regla de fallos de lectura** (decidida por Orlando el 2026-12-22 y explicada también junto al código, en `cargarGuardadas` de `pregunta.html`): si la lista de preguntas guardadas no se puede cargar, la página lo dice («No se han podido cargar tus preguntas guardadas. Vuelve a intentarlo.») y deja igualmente «Quitar todas», con confirmación. Borrar no pone un dato en lugar de otro, y es lo que necesita quien retira su aceptación.
+- **Para analizarlas** todavía no hay forma de bajarlas: el ADR pide una acción propia, aparte de la de las respuestas, y es condición para encender el guardado. La copia local de Orlando se borra al cerrar cada tanda de análisis y, como mucho, a los 30 días, y ninguna pregunta pasa al repositorio sin que una persona la reescriba.
 
 ## Notas de ingeniería (retroalimentación)
 

@@ -25,7 +25,7 @@ namespace ResidApp.FunctionalTests;
 /// </summary>
 public class SesionTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixture<ResidentsFlowTests.WebAppFactory>
 {
-    private static readonly string[] AnonymousControllers = ["Acceso", "AccesoCj", "AccesoEntrevista", "EntrevistaTurno", "Home", "Passkey", "RespuestasCj"];
+    private static readonly string[] AnonymousControllers = ["Acceso", "AccesoCj", "AccesoEntrevista", "EntrevistaTurno", "Home", "Passkey", "PreguntaResidApp", "RespuestasCj"];
 
     internal static string ExtractValue(string html, string inputName) =>
         Regex.Match(html, $"name=\"{Regex.Escape(inputName)}\"[^>]*value=\"([^\"]*)\"").Groups[1].Value;

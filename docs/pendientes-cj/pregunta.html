@@ -1,0 +1,622 @@
+<!doctype html>
+<!--
+  «Pregunta a ResidApp» (ADR 0022, etapa 1, paso 2): preguntar a la aplicación por escrito y oír la respuesta con una voz del propio aparato. Contesta sin IA: el
+  buscador de la Guía por perfil y un catálogo cerrado de preguntas (PreguntaResidAppController). Sin micrófono: llegará en el paso 3, detrás de su interruptor.
+  No guarda nada en el navegador (ni cookies propias ni ningún almacenamiento local o de sesión): por eso la primera capa se enseña en cada visita.
+  La pregunta va siempre por POST, en el cuerpo. Detrás de la clave de Documentos de CJ. Cómo funciona y cómo se encienden los interruptores: README.md de esta carpeta.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pregunta a ResidApp</title>
+<style>
+  :root {
+    --bg: #f5f7f7;
+    --surface: #ffffff;
+    --ink: #1a2427;
+    --muted: #55686c;
+    --rule: #d3dcdd;
+    --accent: #1b5f6b;
+    --accent-soft: #e3eff0;
+    --on-accent: #ffffff;
+    --error: #a4262c;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #101618;
+      --surface: #172023;
+      --ink: #e2eaeb;
+      --muted: #9aafb2;
+      --rule: #2a383b;
+      --accent: #72c0cb;
+      --accent-soft: #1b2e32;
+      --on-accent: #101618;
+      --error: #ff9b9b;
+    }
+  }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; padding-inline: 16px; }
+  .page { max-width: 880px; margin: 0 auto; padding-block: 48px 64px; display: flex; flex-direction: column; gap: 32px; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.25; margin: 0; }
+  h1 { font-size: 2.1rem; }
+  h2 { font-size: 1.45rem; }
+  h3 { font-size: 1.2rem; }
+  h4 { font-size: 1rem; margin: 8px 0 0; }
+  p, ol, ul, dl { margin: 0; }
+  a { color: var(--accent); }
+  .eyebrow { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  header, section { display: flex; flex-direction: column; gap: 12px; }
+  .lead { font-size: 1.08rem; max-width: 66ch; }
+  .caja { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .informacion { display: flex; flex-direction: column; gap: 10px; max-width: 70ch; }
+  .aviso-fijo { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 4px; padding: 10px 14px; }
+  .error { color: var(--error); font-weight: 600; }
+  .fallo { color: var(--error); }
+  .nota, .cuenta, .meta { color: var(--muted); font-size: 0.95rem; }
+  label { font-weight: 600; }
+  .casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .casilla input { width: 24px; height: 24px; accent-color: var(--accent); }
+  textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--muted); border-radius: 6px; padding: 10px; width: 100%; box-sizing: border-box; }
+  .botones { display: flex; flex-wrap: wrap; gap: 10px; }
+  button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 18px; border-radius: 6px; cursor: pointer;
+           background: var(--accent); color: var(--on-accent); border: 2px solid var(--accent); }
+  button.secundario { background: var(--surface); color: var(--accent); }
+  button.enlace { background: none; border: none; color: var(--accent); text-decoration: underline; padding: 0 4px; min-height: 24px; font-weight: 400; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible, [tabindex="-1"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  details > summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 32px; }
+  details[open] > summary { margin-bottom: 10px; }
+  .ficha { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; }
+  .ficha ol, .ficha ul { padding-left: 1.4em; }
+  .ficha dt { font-weight: 600; margin-top: 4px; }
+  .ficha dd { margin: 0 0 0 1em; }
+  .codigo { color: var(--muted); font-family: var(--sans); font-size: 0.85rem; font-weight: 600; margin-right: 8px; }
+  .lineas { padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+  .guardadas { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .guardadas li { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+  fieldset { border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; margin: 0; }
+  legend { font-weight: 600; padding: 0 6px; }
+  code { font-size: 0.92em; }
+  .back { font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header>
+    <p class="eyebrow">ResidApp · Documentos de CJ</p>
+    <h1>Pregunta a ResidApp</h1>
+    <p class="lead">Pregunta cómo se hace algo en la aplicación o en qué punto están tus documentos. La respuesta se puede escuchar en voz alta.</p>
+  </header>
+
+  <p id="cargando" class="nota">Cargando…</p>
+  <div id="fallo-estado" class="caja" role="alert" hidden>
+    <p class="error">No se ha podido cargar la página. Vuelve a intentarlo.</p>
+    <div class="botones"><button type="button" id="reintentar-estado">Volver a intentarlo</button></div>
+  </div>
+  <div id="sin-acceso" class="caja" role="alert" hidden>
+    <p class="error">Se ha cerrado el acceso a los documentos de CJ. Vuelve a escribir la clave.</p>
+    <p><a href="/AccesoCj?returnUrl=%2Fpendientes-cj%2Fpregunta.html">Escribir la clave</a></p>
+  </div>
+
+  <section id="primera-capa" class="caja" aria-labelledby="capa-t" hidden>
+    <h2 id="capa-t">Antes de preguntar</h2>
+    <div id="informacion" class="informacion">
+      <p>Esta página contesta <strong>sin IA</strong>: busca en la Guía por perfil de ResidApp y responde unas pocas preguntas fijas sobre los documentos de CJ. No da consejo clínico.</p>
+      <p class="aviso-fijo">Pregunta o cuenta un caso inventado: «una residente», sin nombres, iniciales, edades exactas, fechas, habitaciones ni el nombre de tu hospital. Si te viene a la cabeza un paciente real, cambia el caso entero, no solo el nombre. No lo uses con gente cerca ni en el hospital.</p>
+      <p>Lo que escribes va al servidor solo para buscar la respuesta. No se queda en el navegador ni en los registros de la aplicación; los registros de peticiones del servidor sí anotan tu dirección de internet (IP), como en cualquier visita.</p>
+      <p>La lectura en voz alta la hace tu propio aparato, con una voz que el navegador marca como instalada en él: según el navegador, el texto no sale del aparato. Solo lee cuando pulsas «Escuchar».</p>
+      <p data-si="no-guardar">Por ahora <strong>no se guarda nada</strong> de lo que preguntas.</p>
+      <p data-si="guardar">Si pulsas «Me ha servido» o «No me ha servido», se guardan tu pregunta, la etiqueta que eliges abajo (CJ u Orlando), las fichas o la pregunta fija que se te han enseñado, tu opinión, tu comentario si lo escribes y el día (sin hora, sin tu IP y sin la respuesta). Sin pulsarlos no se guarda nada. Es voluntario: la página funciona igual sin dar tu opinión.</p>
+      <p data-si="guardar">Para qué: para ver qué se pregunta y mejorar la documentación de ResidApp. Se guarda porque lo has aceptado por escrito.</p>
+      <p data-si="guardar">Cuánto tiempo: como mucho 6 meses; antes, si se cierra el análisis, y lo tuyo si termina tu colaboración. Puedes borrar cada pregunta con «Quitar» o todas con «Quitar todas», también si se apaga el guardado.</p>
+      <p data-si="guardar">No es privado entre CJ y Orlando: lo puede leer cualquiera que tenga la clave de estos documentos, porque cualquiera puede elegir las dos etiquetas (la lista de guardadas solo enseña las de la etiqueta elegida). Orlando lo lee y lo analiza con una IA de Anthropic (Claude), una empresa de Estados Unidos que puede tratarlo fuera de la Unión Europea, con el entrenamiento desactivado según lo ha configurado Orlando. La copia de Orlando se borra al cerrar cada análisis y, como mucho, a los 30 días.</p>
+      <p data-si="avance">«¿Qué me queda por contestar?» y «¿Qué ha contestado CJ?» dicen, para cada documento, cuántas preguntas lleva contestadas CJ («N de M») y el día del último cambio, nunca las respuestas. Sirven para saber qué falta por contestar, no para evaluar a CJ. Las puede consultar cualquiera que tenga la clave, también Orlando. Se consultan porque CJ lo ha aceptado por escrito.</p>
+      <p data-si="no-avance">Las dos preguntas sobre el avance de CJ esperan a que CJ acepte por escrito que se consulte aquí.</p>
+      <p data-si="informar">Responsable: <span data-responsable></span> (<span data-contacto></span>). Lo aceptado se puede retirar cuando se quiera, escribiendo a ese contacto (lo guardado también se borra con «Quitar todas»); retirarlo no afecta a lo hecho antes. También puedes pedir ver, corregir o borrar tus datos, u oponerte, escribiendo a ese contacto. Si crees que no se respetan tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
+      <p>Aparte de esta página, Orlando recibe un correo cuando CJ guarda respuestas en sus documentos: dice en qué documentos y cuántas preguntas lleva («N de M»), nunca lo que contesta.</p>
+    </div>
+    <label class="casilla"><input type="checkbox" id="leido"> Lo he leído</label>
+    <p id="falta-leido" class="error" role="alert" hidden>Marca «Lo he leído» para seguir.</p>
+    <div class="botones">
+      <button type="button" data-soy="cj">Soy CJ</button>
+      <button type="button" data-soy="orlando">Soy Orlando</button>
+    </div>
+  </section>
+
+  <section id="preguntar" aria-labelledby="preguntar-t" hidden>
+    <h2 id="preguntar-t">Tu pregunta</h2>
+    <p>Preguntas como <strong id="soy-texto"></strong>. <button type="button" class="enlace" id="cambiar">Cambiar</button></p>
+    <details id="informacion-plegada"><summary>Qué se hace con lo que escribes</summary></details>
+    <form id="formulario" class="caja" novalidate>
+      <label for="pregunta">Escribe tu pregunta</label>
+      <p class="aviso-fijo" id="aviso-fijo">Pregunta o cuenta un caso inventado: «una residente», sin nombres, iniciales, edades exactas, fechas, habitaciones ni el nombre de tu hospital. Si te viene a la cabeza un paciente real, cambia el caso entero, no solo el nombre. No lo uses con gente cerca ni en el hospital.</p>
+      <textarea id="pregunta" rows="3" maxlength="600" autocomplete="off" spellcheck="false" aria-describedby="aviso-fijo cuenta"></textarea>
+      <p id="cuenta" class="cuenta">0 de 600 caracteres</p>
+      <p id="error-pregunta" class="error" role="alert" hidden></p>
+      <div class="botones"><button type="submit">Preguntar</button></div>
+    </form>
+    <div class="caja">
+      <h3>Preguntas sobre los documentos</h3>
+      <div id="catalogo" class="botones"></div>
+    </div>
+  </section>
+
+  <section id="respuesta" aria-labelledby="respuesta-t" hidden>
+    <h2 id="respuesta-t" tabindex="-1">Respuesta</h2>
+    <div class="botones">
+      <button type="button" class="secundario escuchar" id="escuchar" hidden>Escuchar</button>
+      <button type="button" class="secundario" id="parar" hidden>Parar</button>
+    </div>
+    <p id="sin-voz" class="nota" hidden>Este aparato no tiene una voz en español instalada en él: no se ofrece la lectura en voz alta (las voces que mandan el texto fuera del aparato no se usan).</p>
+    <div id="contenido" class="informacion" aria-live="polite"></div>
+    <fieldset id="opinion" hidden>
+      <legend>¿Te ha servido?</legend>
+      <p class="nota">Si lo dices, se guarda la pregunta (lo explica «Qué se hace con lo que escribes»).</p>
+      <label for="comentario">Comentario (opcional)</label>
+      <textarea id="comentario" rows="2" maxlength="600" autocomplete="off" spellcheck="false"></textarea>
+      <div class="botones">
+        <button type="button" class="secundario" data-opinion="sirve">Me ha servido</button>
+        <button type="button" class="secundario" data-opinion="no-sirve">No me ha servido</button>
+      </div>
+      <p id="resultado-opinion" role="status"></p>
+    </fieldset>
+  </section>
+
+  <section id="guardadas" aria-labelledby="guardadas-t" hidden>
+    <h2 id="guardadas-t">Tus preguntas guardadas</h2>
+    <div id="lista-guardadas" class="informacion"></div>
+    <p id="error-guardadas" class="error" role="alert" hidden></p>
+    <div class="botones">
+      <button type="button" class="secundario" id="reintentar-guardadas" hidden>Volver a intentarlo</button>
+      <button type="button" class="secundario" id="quitar-todas" hidden>Quitar todas</button>
+    </div>
+    <div id="confirmar-todas" class="caja" hidden>
+      <p>¿Quitar todas tus preguntas guardadas como <strong id="confirmar-soy"></strong>? No se pueden recuperar.</p>
+      <div class="botones">
+        <button type="button" id="si-todas">Sí, quitarlas todas</button>
+        <button type="button" class="secundario" id="no-todas">No</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="back"><a href="index.html">Volver a Documentos de CJ</a> <a href="/">Volver a ResidApp</a> <a href="/AccesoCj/Salir">Salir de los documentos de CJ</a></p>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const api = "/pendientes-cj/api/pregunta/";
+  const $ = (id) => document.getElementById(id);
+  // El mismo patrón que DatosQueIdentifican.Patron en el servidor (una prueba comprueba que es el mismo texto): DNI o NIE, teléfonos, correos y números largos.
+  const patron = new RegExp(String.raw`[^\s@]+@[^\s@]+\.[^\s@]+|[0-9]{6,}|[0-9](?:[\s./\-–—]?[0-9]){8,}|[0-9]{1,2}[\s.\-–—][0-9]{3}[\s.\-–—][0-9]{3}`);
+  const conDatos = "parece que hay un DNI o NIE, un teléfono, un correo o un número largo. Quítalo y vuelve a intentarlo.";
+  const ordinales = ["Una", "Dos", "Tres"];
+  let estado = null;
+  let soy = null;
+  let ultima = null;
+  let lectura = "";
+  let voz = null;
+
+  async function pedir(ruta, cuerpo) {
+    const opciones = cuerpo === undefined
+      ? { cache: "no-store" }
+      : { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json", "X-Pregunta-ResidApp": "1" }, body: JSON.stringify(cuerpo) };
+    const respuesta = await fetch(api + ruta, opciones);
+    let datos = null;
+    try {
+      datos = await respuesta.json();
+    } catch {
+      datos = null;
+    }
+    return { ok: respuesta.ok, status: respuesta.status, datos };
+  }
+
+  function mensajeDe(r, porDefecto) {
+    if (r && r.status === 429) return "Has hecho muchas preguntas seguidas. Espera un minuto y vuelve a intentarlo.";
+    return r && r.datos && typeof r.datos.mensaje === "string" ? r.datos.mensaje : porDefecto;
+  }
+
+  function sinAcceso() {
+    for (const id of ["primera-capa", "preguntar", "respuesta", "guardadas", "fallo-estado", "cargando"]) $(id).hidden = true;
+    $("sin-acceso").hidden = false;
+  }
+
+  function nuevo(etiqueta, clase, texto) {
+    const el = document.createElement(etiqueta);
+    if (clase) el.className = clase;
+    if (texto !== undefined) el.textContent = texto;
+    return el;
+  }
+
+  // Las marcas de las fichas (**negrita**, *cursiva* y `código`), en el mismo orden que GuiaTexto.Html, creando los nodos uno a uno: el texto nunca se interpreta como HTML.
+  function marcas(texto, nivel = 0) {
+    const reglas = [[/\*\*(.+?)\*\*/g, "strong"], [/\*(.+?)\*/g, "em"], [/`(.+?)`/g, "code"]];
+    const trozo = document.createDocumentFragment();
+    if (nivel === reglas.length) {
+      trozo.append(texto);
+      return trozo;
+    }
+    const [regla, etiqueta] = reglas[nivel];
+    let desde = 0;
+    for (const m of texto.matchAll(regla)) {
+      trozo.append(marcas(texto.slice(desde, m.index), nivel + 1));
+      const el = document.createElement(etiqueta);
+      el.append(marcas(m[1], nivel + 1));
+      trozo.append(el);
+      desde = m.index + m[0].length;
+    }
+    trozo.append(marcas(texto.slice(desde), nivel + 1));
+    return trozo;
+  }
+
+  function conMarcas(etiqueta, texto) {
+    const el = document.createElement(etiqueta);
+    el.append(marcas(texto));
+    return el;
+  }
+
+  // La voz: solo una del propio aparato (localService) y en español, asignada siempre de forma explícita. Si no hay, no se ofrece la lectura.
+  function prepararVoz() {
+    const voces = "speechSynthesis" in window ? speechSynthesis.getVoices().filter((v) => v.localService && /^es([-_]|$)/i.test(v.lang)) : [];
+    voz = voces.find((v) => /^es[-_]ES$/i.test(v.lang)) || voces[0] || null;
+    for (const boton of document.querySelectorAll(".escuchar")) boton.hidden = !voz;
+    $("sin-voz").hidden = !!voz;
+  }
+
+  function hablar(texto) {
+    if (!voz || !texto) return;
+    speechSynthesis.cancel();
+    const frase = new SpeechSynthesisUtterance(texto);
+    frase.voice = voz;
+    frase.lang = voz.lang;
+    frase.onend = frase.onerror = () => { $("parar").hidden = true; };
+    $("parar").hidden = false;
+    speechSynthesis.speak(frase);
+  }
+
+  function parar() {
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    $("parar").hidden = true;
+  }
+
+  async function cargarEstado() {
+    $("cargando").hidden = false;
+    $("fallo-estado").hidden = true;
+    let r = null;
+    try {
+      r = await pedir("estado");
+    } catch {
+      r = null;
+    }
+    $("cargando").hidden = true;
+    if (r && r.status === 401) return sinAcceso();
+    if (!r || !r.ok || !r.datos) {
+      $("fallo-estado").hidden = false;
+      $("reintentar-estado").focus();
+      return;
+    }
+    estado = r.datos;
+    const visible = { "guardar": estado.guardar, "no-guardar": !estado.guardar, "avance": estado.avance, "no-avance": !estado.avance, "informar": estado.guardar || estado.avance };
+    for (const el of document.querySelectorAll("[data-si]")) el.hidden = !visible[el.dataset.si];
+    for (const el of document.querySelectorAll("[data-responsable]")) el.textContent = estado.responsable || "";
+    for (const el of document.querySelectorAll("[data-contacto]")) el.textContent = estado.contacto || "";
+    $("primera-capa").hidden = false;
+  }
+
+  function entrar(etiqueta) {
+    if (!$("leido").checked) {
+      $("falta-leido").hidden = false;
+      $("leido").focus();
+      return;
+    }
+    $("falta-leido").hidden = true;
+    soy = etiqueta;
+    $("soy-texto").textContent = etiqueta === "cj" ? "CJ" : "Orlando";
+    $("informacion-plegada").append($("informacion"));
+    $("primera-capa").hidden = true;
+    const catalogo = $("catalogo");
+    catalogo.replaceChildren();
+    for (const p of estado.catalogo.filter((p) => p.para === soy)) {
+      const boton = nuevo("button", "secundario", p.pregunta);
+      boton.type = "button";
+      boton.addEventListener("click", () => preguntar({ catalogo: p.codigo }));
+      catalogo.append(boton);
+    }
+    $("preguntar").hidden = false;
+    $("pregunta").focus();
+    cargarGuardadas();
+  }
+
+  function cambiar() {
+    parar();
+    soy = null;
+    $("primera-capa").insertBefore($("informacion"), $("primera-capa").querySelector(".casilla"));
+    for (const id of ["preguntar", "respuesta", "guardadas"]) $(id).hidden = true;
+    $("primera-capa").hidden = false;
+    $("capa-t").setAttribute("tabindex", "-1");
+    $("capa-t").focus();
+  }
+
+  function mostrarRespuesta(nodos, paraLeer, conOpinion) {
+    const contenido = $("contenido");
+    contenido.replaceChildren(...nodos);
+    lectura = paraLeer;
+    $("opinion").hidden = !(conOpinion && estado.guardar);
+    $("comentario").value = "";
+    $("resultado-opinion").textContent = "";
+    for (const boton of $("opinion").querySelectorAll("button")) boton.disabled = false;
+    $("respuesta").hidden = false;
+    prepararVoz();
+    $("respuesta-t").focus();
+  }
+
+  function mostrarFallo(mensaje) {
+    ultima = null;
+    mostrarRespuesta([nuevo("p", "error", mensaje)], mensaje, false);
+  }
+
+  async function preguntar(cuerpo) {
+    parar();
+    $("contenido").replaceChildren(nuevo("p", "nota", "Buscando…"));
+    let r = null;
+    try {
+      r = await pedir("preguntar", cuerpo);
+    } catch {
+      r = null;
+    }
+    if (r && r.status === 401) return sinAcceso();
+    if (!r || !r.ok || !r.datos) return mostrarFallo(mensajeDe(r, "No se ha podido contestar. Vuelve a intentarlo."));
+    if (r.datos.tipo === "catalogo") return pintarCatalogo(cuerpo, r.datos);
+    pintarFichas(cuerpo, r.datos);
+  }
+
+  function pintarCatalogo(cuerpo, datos) {
+    ultima = { texto: cuerpo.texto, catalogo: datos.codigo, fichas: [] };
+    const nodos = [nuevo("h3", "", datos.pregunta), nuevo("p", "", datos.resumen)];
+    const partes = [datos.resumen];
+    if (datos.lineas.length) {
+      const lista = nuevo("ul", "lineas");
+      for (const linea of datos.lineas) {
+        const li = nuevo("li");
+        const enlace = nuevo("a", "", linea.titulo);
+        enlace.href = linea.enlace;
+        li.append(enlace, ": ", nuevo("span", linea.fallo ? "fallo" : "", linea.texto));
+        lista.append(li);
+        partes.push(linea.titulo + ": " + linea.texto);
+      }
+      nodos.push(lista);
+    }
+    mostrarRespuesta(nodos, partes.join(" "), !datos.espera);
+  }
+
+  function pintarFichas(cuerpo, datos) {
+    ultima = { texto: cuerpo.texto, catalogo: null, fichas: datos.fichas.map((f) => f.codigo) };
+    const nodos = [];
+    const partes = [];
+    if (datos.encaja) {
+      const frase = datos.fichas.length === 1 ? "He encontrado una ficha." : `He encontrado ${datos.fichas.length === 2 ? "dos" : "tres"} fichas.`;
+      nodos.push(nuevo("p", "", frase));
+      partes.push(frase);
+    } else {
+      nodos.push(nuevo("p", "", "No lo encuentro en la documentación de ResidApp."));
+      partes.push("No lo encuentro en la documentación de ResidApp.");
+      if (datos.fichas.length) {
+        nodos.push(nuevo("p", "", "Lo más parecido:"));
+        partes.push("Lo más parecido:");
+      }
+      nodos.push(nuevo("p", "nota", "Sobre los documentos de CJ, prueba con las preguntas fijas de arriba."));
+    }
+    datos.fichas.forEach((ficha, i) => {
+      nodos.push(pintarFicha(ficha));
+      partes.push(`${ordinales[i]}: ${quitarMarcas(ficha.pregunta)}`);
+    });
+    mostrarRespuesta(nodos, partes.join(" "), true);
+  }
+
+  function quitarMarcas(texto) {
+    return texto.replace(/\*\*|\*|`/g, "");
+  }
+
+  function pintarFicha(ficha) {
+    const articulo = nuevo("article", "ficha");
+    const titulo = nuevo("h3");
+    titulo.append(nuevo("span", "codigo", ficha.codigo), ficha.pregunta);
+    articulo.append(titulo, nuevo("p", "meta", "Guía por perfil · " + ficha.guia + (ficha.revisadaPara ? ", revisada para ResidApp " + ficha.revisadaPara : "")));
+    if (ficha.antes.length) {
+      const antes = nuevo("ul");
+      for (const t of ficha.antes) antes.append(conMarcas("li", t));
+      articulo.append(nuevo("h4", "", "Qué necesito antes"), antes);
+    }
+    const pasos = nuevo("ol");
+    for (const t of ficha.pasos) pasos.append(conMarcas("li", t));
+    articulo.append(nuevo("h4", "", "Pasos"), pasos);
+    if (ficha.despues.length) {
+      const despues = nuevo("dl");
+      for (const d of ficha.despues) despues.append(nuevo("dt", "", "Le llega a: " + d.para), conMarcas("dd", d.texto));
+      articulo.append(nuevo("h4", "", "Qué pasa después y a quién le llega"), despues);
+    }
+    if (ficha.dudas.length) {
+      const dudas = nuevo("details");
+      const lista = nuevo("dl");
+      for (const d of ficha.dudas) lista.append(conMarcas("dt", d.p), conMarcas("dd", d.r));
+      dudas.append(nuevo("summary", "", "Errores o dudas frecuentes"), lista);
+      articulo.append(dudas);
+    }
+    const pie = nuevo("div", "botones");
+    const enlace = nuevo("a", "", "Abrir la ficha en ResidApp (pide entrar)");
+    enlace.href = ficha.enlace;
+    const escuchar = nuevo("button", "secundario escuchar", "Escuchar los pasos");
+    escuchar.type = "button";
+    escuchar.hidden = !voz;
+    escuchar.addEventListener("click", () => hablar(quitarMarcas(ficha.pregunta) + ". " + ficha.pasos.map((t, i) => `Paso ${i + 1}: ${quitarMarcas(t)}`).join(" ")));
+    pie.append(enlace, escuchar);
+    articulo.append(pie);
+    return articulo;
+  }
+
+  async function opinar(valor) {
+    const comentario = $("comentario").value.trim();
+    const resultado = $("resultado-opinion");
+    resultado.className = "";
+    if (comentario && patron.test(comentario)) {
+      resultado.className = "error";
+      resultado.textContent = "No se ha enviado nada: " + conDatos;
+      $("comentario").focus();
+      return;
+    }
+    if (!ultima) return;
+    const cuerpo = { soy, opinion: valor, fichas: ultima.fichas };
+    if (ultima.texto) cuerpo.texto = ultima.texto;
+    if (ultima.catalogo) cuerpo.catalogo = ultima.catalogo;
+    if (comentario) cuerpo.comentario = comentario;
+    const botones = $("opinion").querySelectorAll("button");
+    for (const boton of botones) boton.disabled = true;
+    let r = null;
+    try {
+      r = await pedir("opinion", cuerpo);
+    } catch {
+      r = null;
+    }
+    if (r && r.status === 401) return sinAcceso();
+    if (!r || r.status !== 201 || !r.datos) {
+      for (const boton of botones) boton.disabled = false;
+      resultado.className = "error";
+      resultado.textContent = mensajeDe(r, "No se ha podido guardar. Vuelve a intentarlo.");
+      return;
+    }
+    resultado.textContent = "Guardado. Puedes quitarlo abajo, en «Tus preguntas guardadas».";
+    cargarGuardadas();
+  }
+
+  function fecha(dia) {
+    const [a, m, d] = dia.split("-");
+    return `${Number(d)}/${Number(m)}/${a}`;
+  }
+
+  async function cargarGuardadas() {
+    const lista = $("lista-guardadas");
+    $("error-guardadas").hidden = true;
+    $("reintentar-guardadas").hidden = true;
+    $("confirmar-todas").hidden = true;
+    let r = null;
+    try {
+      r = await pedir("guardadas", { soy });
+    } catch {
+      r = null;
+    }
+    if (r && r.status === 401) return sinAcceso();
+    if (!r || !r.ok || !r.datos) {
+      // Excepción a la regla de los fallos de lectura de CLAUDE.md, decidida por Orlando el 2026-12-22: si la lista no se puede cargar, «Quitar todas» sigue disponible.
+      // Retirar lo dado debe ser tan fácil como darlo (RGPD, art. 7.3), y el servidor borra por el nombre del fichero, sin leerlo. Nada más se ofrece.
+      lista.replaceChildren();
+      $("error-guardadas").textContent = mensajeDe(r, "No se han podido cargar tus preguntas guardadas. Vuelve a intentarlo.");
+      $("error-guardadas").hidden = false;
+      $("reintentar-guardadas").hidden = false;
+      $("quitar-todas").hidden = false;
+      $("guardadas").hidden = false;
+      return;
+    }
+    const preguntas = r.datos.preguntas;
+    // Con el guardado apagado y nada guardado no hay nada que enseñar; con algo guardado, se enseña siempre para poder quitarlo.
+    $("guardadas").hidden = !preguntas.length && !estado.guardar;
+    $("quitar-todas").hidden = !preguntas.length;
+    if (!preguntas.length) {
+      lista.replaceChildren(nuevo("p", "nota", "No tienes preguntas guardadas con esta etiqueta."));
+      return;
+    }
+    const ul = nuevo("ul", "guardadas");
+    for (const p of preguntas) {
+      const li = nuevo("li");
+      li.append(nuevo("p", "", p.texto ? "«" + p.texto + "»" : p.catalogo || ""));
+      const detalle = fecha(p.fecha) + " · " + (p.opinion === "sirve" ? "Me ha servido" : "No me ha servido") + (p.comentario ? " · Comentario: «" + p.comentario + "»" : "");
+      li.append(nuevo("p", "nota", detalle));
+      const quitar = nuevo("button", "secundario", "Quitar");
+      quitar.type = "button";
+      quitar.setAttribute("aria-label", "Quitar la pregunta del " + fecha(p.fecha));
+      quitar.addEventListener("click", () => quitarUna(p.id));
+      const fila = nuevo("div", "botones");
+      fila.append(quitar);
+      li.append(fila);
+      ul.append(li);
+    }
+    lista.replaceChildren(ul);
+  }
+
+  async function quitarUna(id) {
+    let r = null;
+    try {
+      r = await pedir("quitar", { soy, id });
+    } catch {
+      r = null;
+    }
+    if (r && r.status === 401) return sinAcceso();
+    if (!r || (r.status !== 204 && r.status !== 404)) {
+      $("error-guardadas").textContent = mensajeDe(r, "No se ha podido quitar. Vuelve a intentarlo.");
+      $("error-guardadas").hidden = false;
+      return;
+    }
+    await cargarGuardadas();
+    $("guardadas-t").setAttribute("tabindex", "-1");
+    $("guardadas-t").focus();
+  }
+
+  async function quitarTodas() {
+    $("confirmar-todas").hidden = true;
+    let r = null;
+    try {
+      r = await pedir("quitar-todas", { soy });
+    } catch {
+      r = null;
+    }
+    if (r && r.status === 401) return sinAcceso();
+    if (!r || r.status !== 204) {
+      $("error-guardadas").textContent = mensajeDe(r, "No se ha podido quitar. Vuelve a intentarlo.");
+      $("error-guardadas").hidden = false;
+      return;
+    }
+    await cargarGuardadas();
+    $("guardadas-t").setAttribute("tabindex", "-1");
+    $("guardadas-t").focus();
+  }
+
+  $("reintentar-estado").addEventListener("click", cargarEstado);
+  for (const boton of document.querySelectorAll("[data-soy]")) boton.addEventListener("click", () => entrar(boton.dataset.soy));
+  $("cambiar").addEventListener("click", cambiar);
+  $("pregunta").addEventListener("input", () => { $("cuenta").textContent = `${$("pregunta").value.length} de ${estado ? estado.maximo : 600} caracteres`; });
+  $("formulario").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const texto = $("pregunta").value.trim();
+    const error = $("error-pregunta");
+    error.hidden = true;
+    if (!texto) {
+      error.textContent = "Escribe tu pregunta.";
+    } else if (patron.test(texto)) {
+      error.textContent = "No se ha enviado nada: " + conDatos;
+    } else {
+      preguntar({ texto });
+      return;
+    }
+    error.hidden = false;
+    $("pregunta").focus();
+  });
+  $("escuchar").addEventListener("click", () => hablar(lectura));
+  $("parar").addEventListener("click", parar);
+  for (const boton of document.querySelectorAll("[data-opinion]")) boton.addEventListener("click", () => opinar(boton.dataset.opinion));
+  $("reintentar-guardadas").addEventListener("click", cargarGuardadas);
+  $("quitar-todas").addEventListener("click", () => {
+    $("confirmar-soy").textContent = soy === "cj" ? "CJ" : "Orlando";
+    $("confirmar-todas").hidden = false;
+    $("si-todas").focus();
+  });
+  $("si-todas").addEventListener("click", quitarTodas);
+  $("no-todas").addEventListener("click", () => { $("confirmar-todas").hidden = true; $("quitar-todas").focus(); });
+  if ("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged", prepararVoz);
+  cargarEstado();
+})();
+</script>
+</body>
+</html>
