@@ -5,6 +5,24 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **La purga diaria de «Pregunta a ResidApp» no deja latido y «Operación técnica» no la vigila (2026-12-22):** el PR #736 añadió una novena tarea en segundo plano,
+  `PreguntasGuardadasPurgaWorker` (cada 24 horas, tras 2 minutos de espera al arrancar), a la vez que el #735 creaba el latido de las otras ocho, y ninguno cubrió al otro. La pantalla enseña ocho
+  tareas y R1 y R4 no miran esta. Darle latido exige un script SQL nuevo, porque `CK_latidos_tareas_tarea` (script `0143`) solo admite los ocho códigos de hoy. Propuesta: un código nuevo en
+  `BackgroundTask` y en ese CHECK, el latido en la tarea como en las otras ocho (`TaskHeartbeatRecorder`), su línea en `RegisteredTask.In`, las pruebas que recorren todas las tareas y los textos
+  que hablan de ocho (criterios de `docs/historias-usuarios/plataforma-modulos.md` y el relevo); antes, consultar a `dpo-residapp` por el esquema (Orlando, 2026-12-22: apuntarlo, sin construir).
+- **Con la base de datos caída, quien tiene la sesión abierta recibe en cualquier pantalla un error 500 sin la página de ResidApp, también en la de error (2026-12-22; importancia baja):** cada
+  petición con sesión la comprueba en la base (`SessionCookieEvents.ValidatePrincipal`, que llama a `SqlSessionStore.FindAsync`) antes de llegar a la pantalla, sin atrapar el fallo. La página de
+  error (`/Home/Error`, la de `UseExceptionHandler` fuera de Development) vuelve a pasar por esa comprobación y falla igual, así que en lugar de «No se ha podido cargar… Vuelve a intentarlo.» se ve
+  el error del navegador. Comprobado con una prueba temporal (una base local propia puesta OFFLINE con Plataforma dentro, en entorno Staging): la primera petición tardó unos 10 s en fallar y las
+  siguientes fallaron al momento; `/healthz` siguió en «ok», como se decidió, y al volver la base todo funcionó. Que en Azure llegue como un 500 vacío se deduce de cómo trabaja ASP.NET Core; allí
+  no se ha comprobado. Solo pasa con la base fuera de servicio (la de Azure dev no tiene pausa automática), y ya avisan las alertas de 5xx y de conexiones fallidas de SQL. Por eso «Operación
+  técnica» no puede enseñar R6 con la base caída: no se abre ninguna pantalla. Propuesta: una página de error que no necesite la base (por ejemplo, un HTML fijo para cuando falla el propio
+  manejador de errores), que diga que ResidApp no está disponible y que se vuelva a intentar en unos minutos.
+- **R4 explica un tiempo de espera agotado con el texto genérico (2026-12-22; importancia baja):** desde el PR #737, una cancelación que no viene del apagado deja la vuelta en «Error» con el
+  tipo `TaskCanceledException`. En la práctica solo pasa en los avisos de CJ, cuando el correo de Azure no responde a tiempo: los avisos de citas atrapan su propio tiempo agotado y las demás
+  tareas con latido solo usan la base. R4 lo explica con el texto de un tipo desconocido («Busca ese tipo de error en el registro técnico de la Web App, a la hora de la última vuelta.»,
+  `OperationRules.Explanation` en `PlataformaOperacionModels.cs`), pero el registro técnico solo anota el tipo, sin la causa. Propuesta: darle el mismo texto que a `TimeoutException` («Se agotó
+  el tiempo de espera: mira en el panel de Azure si la base de datos o el correo van lentos.»), con su prueba, y preguntar a `doc-usuario-residapp` si la Guía o el Manual citan los textos de R4.
 - **Tras reanudar, una lista de indicaciones abierta antes deja anotar una indicación de un episodio que cerró la suspensión (2026-12-22):** como tras un fallecimiento (CJ, 4.1: se guarda), anotar una indicación
   no mira el estado del episodio (`SqlMedicalIndicationRepository`); mientras dura la suspensión lo para `TR_im_suspension_guard`. **Preguntado a CJ el 2026-12-22** (`cierre-al-suspender-cj`, 1.3,
   versión `2026-12-22b`; decisión de Orlando): no se toca hasta que conteste.
