@@ -85,6 +85,7 @@ Regla propuesta:
 | Foto | Ya decidido: se borra al dar de baja. | Hecho | `Privacy.cshtml:132`. |
 | Autorizaciones, vínculos y contacto urgente | Siguen al residente; el nombre del familiar se borra por separado (apartado 3). | DPO | Tablas inmutables, no se pueden borrar. |
 | Registro de envíos de correo | Hecho: 12 meses, borrado por `dbo.purgar_envios_correo`. | Hecho | `0085:26-30`. |
+| Latido de las tareas en segundo plano (`latidos_tareas`; `0143`) | Sin plazo: una fila por tarea, sobrescrita en cada vuelta, sin centro, persona ni mensaje. No es un dato de personas. | DPO (confirmar que no lo es) | Solo la lee Plataforma, en «Operación técnica». |
 | Registros de entrega de Azure Communication Services | Previsto 30 días en un Log Analytics propio de la UE; sin configurar (paso B10). | Orlando | `antes-de-datos-reales.md:104`. |
 | `eventos_acceso` (con IP), `sesiones`, `eventos_auditoria` | **Sin plazo y sin vía de borrado.** Es el hueco más serio. | DPO y residencia | Apartado 2.8. |
 | Copias de seguridad de Azure SQL | Por defecto 7 días de restauración a un punto en el tiempo, configurable de 1 a 35, más la retención a largo plazo si se activa. **[A verificar]** el valor real del servidor de producción. | Orlando | Microsoft Learn, «Automated backups in Azure SQL Database» (resumen de búsqueda, 2026-11-03). |

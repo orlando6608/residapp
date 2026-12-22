@@ -1,0 +1,166 @@
+@using ResidApp.Web.Models
+@model PlatformOperationsViewModel?
+@{
+    ViewData["Title"] = "Operación técnica";
+}
+
+<nav aria-label="breadcrumb" class="d-print-none">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Panel de servicio</li>
+    </ol>
+</nav>
+
+<h1 class="h3 d-flex align-items-center gap-2"><partial name="_Icono" model='"indicadores"' />Panel de servicio</h1>
+<p class="text-muted">
+    Comprobado al abrir la pantalla: si las tareas automáticas de la aplicación funcionan y cómo están la base de datos, el correo y el dictado. No hay datos de personas.
+    Los errores, los tiempos de respuesta y los costes se vigilan en el panel de Azure.
+</p>
+@* Solo si hay un error: vacío, el resumen de ASP.NET escribe un style en línea. *@
+@if (Model is not { } model)
+{
+    <div asp-validation-summary="All" class="text-danger"></div>
+}
+else
+{
+    var findings = model.Findings;
+    var notChecked = model.Unchecked;
+    <partial name="_PanelPestanas" model='"Operacion"' />
+
+    <section class="mb-4" aria-labelledby="recomendaciones">
+        <h2 class="h5" id="recomendaciones">Recomendaciones</h2>
+        @foreach (var text in notChecked)
+        {
+            <div class="alert alert-danger" role="alert">@text</div>
+        }
+        @if (findings.Count == 0 && notChecked.Count == 0)
+        {
+            <p class="estado-vacio">Ninguna: todo lo que se comprueba aquí está en orden.</p>
+        }
+        else if (findings.Count > 0)
+        {
+            <ul class="list-group">
+                @foreach (var finding in findings)
+                {
+                    <li class="list-group-item py-3">
+                        <span class="badge text-bg-warning me-1">@finding.Rule</span>
+                        @finding.Text
+                        @if (finding.Link == FindingLink.Centers)
+                        {
+                            <a asp-action="Index">Ir a Centros</a>
+                        }
+                        else if (model.AzureLink is { } azure)
+                        {
+                            <a href="@azure" rel="noreferrer">Abrir el panel de Azure</a>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="mb-4" aria-labelledby="salud">
+        <h2 class="h5" id="salud">Salud</h2>
+        <dl class="row mb-0">
+            <dt class="col-sm-4 col-lg-3">Base de datos</dt>
+            <dd class="col-sm-8 col-lg-9">@(model.Ping is { } ping ? $"Responde: {ping.Milliseconds} ms en una consulta mínima." : "No ha respondido a una consulta mínima.")</dd>
+            <dt class="col-sm-4 col-lg-3">Correo</dt>
+            <dd class="col-sm-8 col-lg-9">@OperationRules.Mail(model.Mail)</dd>
+            <dt class="col-sm-4 col-lg-3">Dictado por voz</dt>
+            <dd class="col-sm-8 col-lg-9">@(model.DictationKey ? "Clave global puesta." : "Sin clave global: el dictado no funciona en ningún centro.")</dd>
+        </dl>
+    </section>
+
+    <section class="mb-4" aria-labelledby="tareas">
+        <h2 class="h5" id="tareas">Tareas en segundo plano</h2>
+        @if (model.Heartbeats is null)
+        {
+            <div class="alert alert-danger" role="alert">No se ha podido cargar el latido de las tareas. Vuelve a intentarlo.</div>
+        }
+        else
+        {
+            var rows = model.Lines.Select(line =>
+            {
+                var row = line.Registered ? line.Row : null;
+                return new
+                {
+                    Name = OperationRules.Name(line.Task),
+                    State = !line.Registered ? "No se ejecuta en este entorno" : row is null ? "Sin ninguna vuelta todavía" : OperationRules.State(row.State),
+                    Last = row is null ? "—" : OperationRules.Moment(row.LastRunAt),
+                    Success = row is null ? "—" : row.LastSuccessAt is { } success ? OperationRules.Moment(success) : "Ninguna",
+                    Duration = row?.DurationMs is { } duration ? $"{duration} ms" : "—",
+                    Error = row?.ExceptionType ?? "—",
+                };
+            }).ToList();
+
+            <p class="small text-body-secondary">
+                Una fila por tarea, que cada vuelta sobrescribe: no se guarda ningún historial, ni centros, personas o mensajes de error. Del error, solo su tipo.
+            </p>
+            @* En pantallas estrechas, una entrada por tarea en lugar de la tabla (directrices-pwa-movil.md, sección 2). *@
+            <ul class="list-group d-md-none mb-0">
+                @foreach (var row in rows)
+                {
+                    <li class="list-group-item py-3">
+                        <div class="fw-semibold">@row.Name</div>
+                        <dl class="row small mb-0 mt-2">
+                            <dt class="col-5">Estado</dt><dd class="col-7">@row.State</dd>
+                            <dt class="col-5">Última vuelta</dt><dd class="col-7">@row.Last</dd>
+                            <dt class="col-5">Última correcta</dt><dd class="col-7">@row.Success</dd>
+                            <dt class="col-5">Duración</dt><dd class="col-7">@row.Duration</dd>
+                            <dt class="col-5">Tipo de error</dt><dd class="col-7">@row.Error</dd>
+                        </dl>
+                    </li>
+                }
+            </ul>
+            <div class="table-responsive d-none d-md-block">
+                <table class="table align-middle">
+                    <caption class="visually-hidden">Última vuelta de cada tarea en segundo plano</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Tarea</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Última vuelta</th>
+                            <th scope="col">Última correcta</th>
+                            <th scope="col">Duración</th>
+                            <th scope="col">Tipo de error</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in rows)
+                        {
+                            <tr>
+                                <th scope="row">@row.Name</th>
+                                <td>@row.State</td>
+                                <td>@row.Last</td>
+                                <td>@row.Success</td>
+                                <td>@row.Duration</td>
+                                <td>@row.Error</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="mb-4" aria-labelledby="version">
+        <h2 class="h5" id="version">Versión y enlace</h2>
+        <dl class="row mb-0">
+            <dt class="col-sm-4 col-lg-3">Versión desplegada</dt>
+            <dd class="col-sm-8 col-lg-9">@(model.Version ?? "Desconocida")</dd>
+            <dt class="col-sm-4 col-lg-3">Arranque de la aplicación</dt>
+            <dd class="col-sm-8 col-lg-9">@OperationRules.Moment(model.StartedAt)</dd>
+            <dt class="col-sm-4 col-lg-3">Panel de Azure</dt>
+            <dd class="col-sm-8 col-lg-9">
+                @if (model.AzureLink is { } link)
+                {
+                    <a href="@link" rel="noreferrer">Abrir el panel de Azure</a>
+                }
+                else
+                {
+                    <text>Sin configurar: falta el ajuste «Plataforma__EnlaceAzure» de la Web App, con una dirección https del portal de Azure.</text>
+                }
+            </dd>
+        </dl>
+    </section>
+}

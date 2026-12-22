@@ -468,6 +468,13 @@ Indicadores y Calidad de proceso siguen siendo base (Orlando, 2026-12-22, puerta
 
 1. Regla de cifras pequeñas con supresión de la celda complementaria: aplicarla a esos indicadores o dejar justificada por escrito la excepción (Dirección ya ve las listas nominales de su ámbito). El número lo fijan el DPO y CJ, junto con la cifra mínima del apartado 21.
 
+## 29. «Operación técnica» de Plataforma, fase 1 (script `0143`; decisiones de Orlando y lectura de `dpo-residapp` del 2026-12-22, borrador)
+
+La tabla del latido de las tareas (`latidos_tareas`) no lleva centro, persona ni mensaje: una fila por tarea que se sobrescribe en cada vuelta. **Con datos de prueba sí; con datos reales, antes:**
+
+1. Que una persona (DPO real o abogado) confirme que la tabla no es un dato personal.
+2. Que valide la cláusula del encargo y la frase del registro de actividades de ResidApp (`operacion-tecnica-plataforma-lectura-dpo.md`, «Fase 1 construida»).
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)

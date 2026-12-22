@@ -49,7 +49,7 @@ Dos hallazgos de coherencia que la especificación debe corregir antes de constr
 4. **«Elementos tratados»: el menos útil.** [Opinión] Con un solo centro piloto, «1 aviso tratado en esta vuelta» es un correo a una familia a un minuto concreto. No lo veo grave (se sobrescribe cada minuto y no hay centro), pero es el campo que más se parece a actividad. Si no sirve a ninguna regla de R1 a R6, no lo guardes; si lo guardas, solo la última vuelta. **[Decidir]** Orlando.
 5. **Distinguir «apagada» de «muerta».** [Hecho: hechos 4 de arriba] Si la función está apagada (correo apagado, sin dirección de CJ), la tarea no hace vuelta y el latido se queda viejo: R1 saltaría siempre en dev. El latido debe poder decir «apagada por configuración» (y la regla ignorar esa tarea), o R1 será ruido y se aprenderá a ignorarla.
 6. **Escribir el latido tiene un efecto colateral:** hoy, con el correo apagado, las tareas «no tocan la base» (`ChangeNoticeWorker.cs:12-14`). Un latido por minuto toca la base siempre. **[A verificar]** que no impida que una base con pausa automática se duerma (coste, no privacidad).
-7. **Permisos.** [Hecho: ADR 0008, 111-117] Toda tabla nueva queda sin permiso hasta que un script la declara y `PermisosAplicacionTests` lo exige. Dos tareas (las de CJ) no tienen conexión propia a la base y escribirían con el usuario de la aplicación; las demás, con el rol `residapp_tareas`. [Opinión] Dar a `residapp_tareas` escritura sobre **solo esta tabla** no cambia su carácter (el rol salta el filtro por centro pero solo con permisos por columnas, ADR 0008, líneas 52 a 59), pero hay que listarlo en la revisión del ADR 0008 y en `tarea-correo-identidad-rls.md`.
+7. **Permisos.** [Hecho: ADR 0008, 111-117] Toda tabla nueva queda sin permiso hasta que un script la declara y `PermisosAplicacionTests` lo exige. Dos tareas (las de CJ) no tienen conexión propia a la base y escribirían con el usuario de la aplicación; las demás, con el rol `residapp_tareas`. [Opinión] Dar a `residapp_tareas` escritura sobre **solo esta tabla** no cambia su carácter (el rol salta el filtro por centro pero solo con permisos por columnas, ADR 0008, líneas 52 a 59), pero hay que listarlo en la revisión del ADR 0008 y en `tarea-correo-identidad-rls.md`. *[Superado el 2026-12-22; nota de la sesión principal: el latido lo escribe la conexión principal de la aplicación, no `residapp_tareas`, que tiene la tabla denegada. Ver «Fase 1 construida», al final.]*
 8. **En producción las dos tareas de CJ no existen** (la carpeta `/pendientes-cj` no viaja a producción, ADR 0014, línea 158). El latido y R1 deben tolerar «tarea ausente en este entorno».
 
 **Etiqueta de seguridad:** [Hecho] el latido no se audita en `eventos_auditoria` (no actúa ninguna persona); coherente con las tareas actuales (ADR 0012, líneas 79 a 80).
@@ -248,14 +248,14 @@ Además, condiciones que ya serían habituales y conviene dejar escritas: contra
 ## Lista de comprobación para el PR que lo construya
 
 **Fase 1 (latido):**
-- [ ] Una fila por tarea, sobrescrita; sin histórico; sin centro, mensaje ni identificadores.
-- [ ] Tipo de excepción validado por patrón y longitud; «(omitido)» si no encaja.
-- [ ] «Apagada por configuración» y «ausente en este entorno» como estados; R1 los respeta.
-- [ ] Permisos declarados en el script y en `PermisosAplicacionTests`; `residapp_tareas` solo sobre esta tabla.
+- [x] Una fila por tarea, sobrescrita; sin histórico; sin centro, mensaje ni identificadores. **Hecho el 2026-12-22** (`0143`).
+- [x] Tipo de excepción validado por patrón y longitud; «(omitido)» si no encaja. **Hecho el 2026-12-22**, en el código y en una restricción de la tabla.
+- [x] «Apagada por configuración» y «ausente en este entorno» como estados; R1 los respeta. **Hecho el 2026-12-22.**
+- [x] Permisos declarados en el script y en `PermisosAplicacionTests`. **Hecho el 2026-12-22.** «`residapp_tareas` solo sobre esta tabla» quedó superado: la escribe la conexión principal y `residapp_tareas` la tiene denegada.
 - [x] `/healthz` sin detalle, anónimo, fuera de los recuentos y que no toca la base. **Hecho el 2026-12-14** (`Program.cs`, `ShortCircuit`: no pasa por la sesión, las cookies,
   los límites ni los middlewares del centro; `HealthzTests`). Con una sola copia, App Service no la saca de servicio: la sustituye tras una hora seguida sin 2xx (documentación
   de Microsoft, consultada el 2026-12-14). No hay límite global de peticiones por IP que aplicarle. Queda `AllowedHosts` en producción (`avisos-abiertos.md`).
-- [ ] Salud del correo y del dictado: solo configuración; sin valores.
+- [x] Salud del correo y del dictado: solo configuración; sin valores. **Hecho el 2026-12-22.**
 
 **Fase 2 (errores):**
 - [ ] ADR nuevo: la tabla queda fuera de la seguridad por filas, con acceso solo por procedimientos. Plataforma ve el cruce tipo × pantalla × centro solo para acceso denegado y fallo inesperado (decisión de Orlando, 2026-11-19; el DPO recomendaba solo totales por separado).
@@ -318,3 +318,34 @@ Esta lectura no se ha reescrito. Orlando decidió, y la especificación ya lo re
 | IA | No reabrir | Sin cambios: no se construye |
 
 **Consecuencias.** Solo el cruce se aparta de esta lectura. Orlando lo quiere porque el objetivo del registro es acotar al máximo la causa de un fallo, y lo más valioso es ver la primera aparición de un fallo raro en un centro; un mínimo la ocultaría. Por tanto: (1) el DPO real o un abogado debe validarlo expresamente antes de datos reales; (2) el mínimo de 5 queda solo para R8; (3) las tres redacciones del apartado 4 y la lista de comprobación de la fase 2 se **ajustaron el 2026-11-19** en la parte de «sin cruce de centro y ruta» (el resto coincidía con lo decidido).
+
+---
+
+## Fase 1 construida (2026-12-22; añadido por la sesión principal, con la lectura breve de `dpo-residapp` del mismo día)
+
+La fase 1 se construyó con el script `0143` (`latidos_tareas`) y la pestaña «Operación técnica» de Plataforma (especificación, apartado «Construido»). El DPO vio el esquema admisible con condiciones, y todas están aplicadas:
+
+- La columna de la franja solo para las dos tareas que la tienen.
+- La zona de la franja, fijada en el código: Madrid, como dice R2.
+- La escribe la conexión principal, sin contexto de ámbito y sin auditoría.
+- INSERT y UPDATE por columnas, DELETE denegado y la tabla denegada a `residapp_tareas`.
+- Comparación binaria en la restricción del tipo de error.
+- Pruebas de las columnas, de que no hay identidad ni tabla temporal, y del texto libre.
+
+**Cambia el punto 7 del apartado 1:** el latido no lo escribe `residapp_tareas`, sino la conexión principal de la aplicación. Queda anotado en el ADR 0008 (permisos de escritura) y en `tarea-correo-identidad-rls.md` (H3).
+
+**Resuelto de «A verificar»:** los avisos de citas externas existen y anotan su latido. Ninguna base tiene pausa automática: la de desarrollo solo pasa por los niveles Basic y Standard, y la de producción no la tendrá (ADR 0014). Además, «apagada por configuración» se anota una sola vez por arranque.
+
+**Matiz al punto 8 del apartado 1:** las dos tareas de CJ (los avisos por correo de los documentos de `/pendientes-cj`) se registran en todos los entornos, también en producción. Donde no tienen dirección a la que avisar, como en producción, anotan «Apagada por configuración» y R1 no salta por ellas.
+
+**Frase para el registro de actividades de ResidApp (art. 30.2 RGPD), ya sin la fase 2:**
+
+> «Vigilancia técnica del servicio por cuenta de cada centro: una anotación por tarea automática (estado, instante de la última vuelta y de la última correcta, duración y tipo de excepción), sobrescrita en cada vuelta, sin histórico. Sin datos de personas, centro, residentes ni mensajes de error. Acceso: equipo de Plataforma. Plazo: sin conservación propia (se sobrescribe). Medidas: lista cerrada de tareas, tipo de excepción filtrado, sin seguridad por filas porque no es de ningún centro.»
+
+**Cláusula del encargo** (la del apartado 4 sin la parte (b)):
+
+> «**Vigilancia técnica del servicio.** [RESIDENCIA] encarga a ResidApp vigilar la disponibilidad, la seguridad y el buen funcionamiento técnico del servicio. Para ello ResidApp comprueba que las tareas automáticas de la aplicación se ejecutan. Esa comprobación no incluye nombres ni identificadores de residentes, familiares o profesionales, y la ve solo el equipo técnico de ResidApp. ResidApp la usa únicamente para detectar y corregir fallos de funcionamiento. No la usa para medir, comparar o evaluar la actividad de personas, equipos o centros, ni con fines comerciales, ni la entrega al centro como medida del trabajo de su personal.»
+
+La frase para la política de privacidad de los profesionales (apartado 4) ya no hace falta, porque no hay recuentos de errores.
+
+**Queda para una persona antes de datos reales** (`antes-de-datos-reales.md`, apartado 29): confirmar que la tabla no es un dato personal y validar la cláusula y la frase del registro.

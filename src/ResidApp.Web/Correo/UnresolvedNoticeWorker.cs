@@ -9,7 +9,8 @@ namespace ResidApp.Web.Correo;
 /// (como advertencia si es más de cero: indica reinicios o fallos al anotar), nunca datos de ninguna.
 /// </summary>
 public sealed class UnresolvedNoticeWorker(
-    IServiceScopeFactory scopes, ChangeNoticeTaskIdentity identity, ILogger<UnresolvedNoticeWorker> logger, TimeSpan? interval = null, TimeSpan? startDelay = null) : BackgroundService
+    IServiceScopeFactory scopes, ChangeNoticeTaskIdentity identity, ILogger<UnresolvedNoticeWorker> logger, TimeSpan? interval = null, TimeSpan? startDelay = null,
+    TaskHeartbeatRecorder? heartbeat = null) : BackgroundService
 {
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
 
@@ -22,9 +23,11 @@ public sealed class UnresolvedNoticeWorker(
         {
             await Task.Delay(startDelay ?? StartDelay, stoppingToken);
             var identityWarningLogged = false;
+            var beats = heartbeat ?? TaskHeartbeatRecorder.None;
             using var timer = new PeriodicTimer(interval ?? Interval);
             do
             {
+                var started = beats.Start();
                 try
                 {
                     using var scope = scopes.CreateScope();
@@ -39,6 +42,7 @@ public sealed class UnresolvedNoticeWorker(
                             identityWarningLogged = true;
                         }
 
+                        await beats.NoIdentityAsync(BackgroundTask.UnresolvedNotice, started, stoppingToken);
                         continue;
                     }
 
@@ -48,10 +52,13 @@ public sealed class UnresolvedNoticeWorker(
                     {
                         logger.LogWarning("Avisos de correo sin resolver: {Cerradas} filas pendientes cerradas como «resultado desconocido»", closed);
                     }
+
+                    await beats.SucceededAsync(BackgroundTask.UnresolvedNotice, started, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning("Avisos de correo sin resolver: el cierre falló ({Tipo})", ex.GetType().Name);
+                    await beats.FailedAsync(BackgroundTask.UnresolvedNotice, started, ex, stoppingToken);
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

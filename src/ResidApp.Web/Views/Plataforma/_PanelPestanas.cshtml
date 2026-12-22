@@ -1,0 +1,6 @@
+@model string
+@* Las dos secciones del panel de Plataforma (especificación de dashboards): «Servicio» y «Operación técnica». El modelo es la acción de la sección abierta. *@
+<ul class="nav nav-pills mb-3 d-print-none" aria-label="Secciones del panel">
+    <li class="nav-item"><a class="nav-link @(Model == "Panel" ? "active" : null)" aria-current="@(Model == "Panel" ? "page" : null)" asp-controller="Plataforma" asp-action="Panel">Servicio</a></li>
+    <li class="nav-item"><a class="nav-link @(Model == "Operacion" ? "active" : null)" aria-current="@(Model == "Operacion" ? "page" : null)" asp-controller="Plataforma" asp-action="Operacion">Operación técnica</a></li>
+</ul>

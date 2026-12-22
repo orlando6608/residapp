@@ -22,7 +22,7 @@ public sealed class PermisosAplicacionTests
         ambitos_perfil ambitos_perfil_residente ambitos_perfil_unidad avisos_baja bajas_residente basales_borrador basales_borrador_barthel basales_borrador_barthel_items basales_vigentes_residente cargos centros citas citas_bloqueos
         citas_configuracion_centro citas_externas citas_franjas citas_solicitudes codigos_acceso_correo credenciales cuentas declaraciones_acceso_clinico declaraciones_historial_traslado edificios envios_correo
         episodios_residente_centro equipos equipos_miembros eventos_asistenciales familiares fotos_residente habitaciones indicaciones_medicas intervalos_ubicacion_residente
-        invitaciones_acceso logos_centro operaciones_idempotencia passkeys permisos_perfil planificacion_turnos plantas plantillas_intercambio plazas portal_familiar_visitas
+        invitaciones_acceso latidos_tareas logos_centro operaciones_idempotencia passkeys permisos_perfil planificacion_turnos plantas plantillas_intercambio plazas portal_familiar_visitas
         rangos_referencia_constantes residentes residentes_familiares sesiones suspensiones_residente turnos_catalogo unidades valoraciones_enfermeria valoraciones_medicas
         vinculaciones_cuenta
         """);
@@ -33,7 +33,8 @@ public sealed class PermisosAplicacionTests
         fotos_residente fotos_residente_negativas logos_centro passkeys plazos_hitos_centro rangos_referencia_constantes
         """);
 
-    // Su UPDATE es solo de estas columnas, concedidas una a una, y las demás están denegadas: cerrar una declaración (script 0091), corregir el Barthel de un borrador de basal (script 0136) y retirar o terminar un aviso de baja (script 0139).
+    // Su UPDATE es solo de estas columnas, concedidas una a una, y las demás están denegadas: cerrar una declaración (script 0091), corregir el Barthel de un borrador de basal (script 0136), retirar o terminar un aviso de baja (script 0139)
+    // y sobrescribir el latido de una tarea sin cambiar de qué tarea es (script 0143).
     private static readonly Dictionary<string, HashSet<string>> SoloColumnas = new(StringComparer.OrdinalIgnoreCase)
     {
         ["declaraciones_acceso_clinico"] = Names("terminada_en"),
@@ -41,6 +42,7 @@ public sealed class PermisosAplicacionTests
         ["basales_borrador_barthel"] = Names("fecha_valoracion puntuacion_total registrado_por_cuenta_id registrado_por_perfil registrado_en"),
         ["basales_borrador_barthel_items"] = Names("opcion_seleccionada_codigo puntuacion_otorgada"),
         ["avisos_baja"] = Names("retirado_por_cuenta_id retirado_en terminado_por_baja_id"),
+        ["latidos_tareas"] = Names("estado ultima_vuelta_en ultima_correcta_en duracion_ms tipo_excepcion ultima_correcta_franja_en"),
     };
 
     // UPDATE de la tabla concedido, pero con DENY de esta columna (script 0126: el tipo de una unidad solo lo cambia el procedimiento corregir_servicio_centro; la columna del centro, de 0113,
@@ -332,6 +334,22 @@ public sealed class PermisosAplicacionTests
         // El peor caso (también db_datawriter): los DENY de columna ganan al UPDATE de tabla.
         Assert.Equal(230, await ErrorOfAsync("UPDATE dbo.declaraciones_acceso_clinico SET cuenta_id = cuenta_id WHERE 1 = 0"));
         Assert.Equal(230, await ErrorOfAsync("UPDATE dbo.declaraciones_historial_traslado SET caduca_en = caduca_en WHERE 1 = 0"));
+    }
+
+    /// <summary>Script 0143: la aplicación anota el latido de cada tarea (lo inserta y lo sobrescribe), pero no cambia de qué tarea es una fila ni la borra.</summary>
+    [Fact]
+    public async Task El_latido_de_las_tareas_se_escribe_pero_no_cambia_de_tarea_ni_se_borra()
+    {
+        Assert.Null(await ErrorOfAsync("INSERT INTO dbo.latidos_tareas (tarea, estado, ultima_vuelta_en) SELECT N'AVISO_NOTAS_CJ', N'APAGADA', SYSUTCDATETIME() WHERE 1 = 0", RoleOnlyUser));
+        Assert.Null(await ErrorOfAsync("""
+            UPDATE dbo.latidos_tareas SET estado = estado, ultima_vuelta_en = ultima_vuelta_en, ultima_correcta_en = ultima_correcta_en, duracion_ms = duracion_ms,
+                   tipo_excepcion = tipo_excepcion, ultima_correcta_franja_en = ultima_correcta_franja_en WHERE 1 = 0
+            """, RoleOnlyUser));
+        Assert.Equal(230, await ErrorOfAsync("UPDATE dbo.latidos_tareas SET tarea = tarea WHERE 1 = 0", RoleOnlyUser));
+        Assert.Equal(PermissionDenied, await ErrorOfAsync("DELETE FROM dbo.latidos_tareas WHERE 1 = 0", RoleOnlyUser));
+        // El peor caso (también db_datawriter): los DENY ganan.
+        Assert.Equal(230, await ErrorOfAsync("UPDATE dbo.latidos_tareas SET tarea = tarea WHERE 1 = 0"));
+        Assert.Equal(PermissionDenied, await ErrorOfAsync("DELETE FROM dbo.latidos_tareas WHERE 1 = 0"));
     }
 
     /// <summary>Script 0136: del Barthel de un borrador se corrigen la fecha, el total, las respuestas y quién y cuándo; nunca de qué residente o centro es ni qué pregunta es cada fila.</summary>
