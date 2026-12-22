@@ -1,6 +1,6 @@
 # «Pregunta a ResidApp» en Documentos de CJ: lectura de protección de datos
 
-**BORRADOR del agente `dpo-residapp`, 2026-12-22. Lo valida una persona (DPO real o abogado) antes de usarlo con datos reales.** Segunda lectura experta, no un dictamen. Objeto: `docs/producto/preguntar-a-residapp-propuesta.md` (antes `preguntas-a-residapp-cj-propuesta.md`), sin construir ni aprobar. Los apartados 1 a 9 leen su primera versión, solo con CJ y Documentos de CJ. No se ha tocado código ni otros documentos.
+**BORRADOR del agente `dpo-residapp`, 2026-12-22. Lo valida una persona (DPO real o abogado) antes de usarlo con datos reales.** Segunda lectura experta, no un dictamen. Objeto: `docs/producto/preguntar-a-residapp-propuesta.md` (antes `preguntas-a-residapp-cj-propuesta.md`), sin construir ni aprobar. Los apartados 1 a 9 leen su primera versión, solo con CJ y Documentos de CJ; el 10, la ampliación a Orlando y Plataforma; el 11, el borrador del [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md). No se ha tocado código ni otros documentos.
 
 Etiquetas: **[Hecho]** verificado en el repositorio o leído en el texto de la norma; **[Suposición]** mía; **[Decidir]** Orlando, CJ o un experto; **[A verificar]** no comprobado. Las normas salen de `normativa-local/` (índice del 2026-12-14): RGPD consolidado; Reglamento de IA consolidado (incluye la reforma de 2026); Llei 32/2010 (BOE, 2026-11-17, en castellano); directrices 02/2021 del CEPD. Un texto consolidado no es la versión oficial. Lo de Mistral que cito viene de mis lecturas anteriores (resúmenes de páginas, no contrato).
 
@@ -223,3 +223,214 @@ Lee la propuesta reescrita (`preguntar-a-residapp-propuesta.md`). **Equivalencia
 8. ¿El aviso inicial dice que el fichero lleva preguntas de los dos y que no son privadas entre ambos?
 
 **A verificar (nuevo):** voces del navegador de cada sistema (Edge, Chrome, Safari) y si se pueden filtrar como locales; si la lectura del panel de servicio está auditada hoy (la paridad la hereda); si ya consta el panel en el registro de actividades de ResidApp; si CJ conoce el aviso por correo a Orlando.
+
+## 11. Lectura del ADR previsto (2026-12-22)
+
+**BORRADOR del agente `dpo-residapp`, 2026-12-22. Lo valida una persona (DPO real o abogado) antes de usarlo con datos reales.** Segunda lectura experta, no un dictamen. Objeto: el borrador de ADR 0022 «Pregunta a ResidApp» que me pasó la sesión (nueve puntos, sin escribir aún). Leído sobre la rama `docs/propuesta-consultas-cj`. No he tocado código ni documentos del repositorio.
+
+*[Correcciones de la sesión al incorporarlo, 2026-12-22: tres citas de línea (la clave local está en `docs/pendientes-cj/README.md:36`, no en la 37; el registro de los contactos comerciales, en `landings-y-passkeys-por-subdominio.md:29`, no en la 27; la cifra mínima, en `antes-de-datos-reales.md:362`, no en la 136); «D7» donde la tabla de 11.5 decía «D8»; y dos notas, en O12 y al final de 11.7.]*
+
+Etiquetas: **[Hecho]** verificado en el repositorio o leído en el texto de la norma; **[Suposición]** mía; **[Decidir]** Orlando, CJ o un experto; **[A verificar]** no comprobado. Las normas salen de `normativa-local/` (índice del 2026-12-14): RGPD consolidado, Reglamento de IA consolidado (incluye la reforma de 2026) y la lista de la AEPD de tratamientos que exigen EIPD. Un texto consolidado no es la versión oficial. **Lo que cito de Mistral viene de páginas públicas leídas hoy (resúmenes, no contrato):** `docs.mistral.ai/admin/monitor-comply/zero-data-retention`, `docs.mistral.ai/studio/governance`, `help.mistral.ai` (artículo sobre desactivar el entrenamiento) y su política de privacidad.
+
+**Palabras nuevas.** *Retención cero (ZDR)*: el proveedor no guarda lo que se le envía una vez contestado. *Espacio de trabajo (workspace)*: subdivisión de una cuenta de Mistral; según su página de gobierno, las claves pertenecen a un espacio de trabajo y cada uno lleva su propio consumo. *DPA*: el anexo contractual de tratamiento de datos que se acepta con la cuenta. *Falla cerrado*: si algo no se puede comprobar, no se envía nada y no se enciende la función.
+
+### 11.1 Conclusión
+
+**Admisible con condiciones**, en desarrollo, con CJ y Orlando como únicos usuarios y sin datos de residentes. **El borrador no contradice mis apartados 1 a 10**; lo que le falta es que **varias cosas que yo pedí como condición no figuran** o aparecen como recomendación. Si el ADR se escribe como está en el borrador, deja el micrófono encendible por una sola decisión técnica (el interruptor) sin que nada obligue a haber cumplido antes lo escrito en la propuesta (aceptación de CJ, entrenamiento, dirección europea, retención cero).
+
+**Riesgo principal (sin cambios):** que un caso «inventado» de CJ parta de un paciente real y llegue a Mistral por la voz o por el fichero guardado. **Riesgo nuevo que no traté:** que el ADR deje al servidor guardando texto transcrito, y que ese texto salga del servidor (copia local de Orlando, sesión de análisis, copias de seguridad de Azure) sin que «Quitar» lo alcance.
+
+Lo único que choca con un texto ya vigente: el ADR 0011 dice, en su pauta de minimización, «Ni el audio ni la transcripción se guardan» (`0011-arquitectura-ia.md:37`) y que cada uso «se audita sin datos» (línea 36). La página guarda el **texto** de la pregunta, si CJ da su opinión. **El ADR nuevo debe decir expresamente que es una excepción a esa línea**, limitada a este caso de uso, y no dejar que el 0011 y el 0022 se contradigan.
+
+### 11.2 Pregunta 1: qué contradice, qué falta y qué es obligatorio
+
+**Lo que el borrador cubre bien** (sin comentarios): caso de uso acotado y sin datos de residentes; dos motores sin IA para contestar; ninguna respuesta de datos va a Mistral; transcripción visible y corregible; límite de 600 caracteres; solo voces locales para leer; guardado solo al dar la opinión, sin hora, IP ni sesión, fichero propio sin copia «anterior», «Quitar» y «Quitar todas»; interruptor propio apagado; fallos dichos; etapa 3 fuera.
+
+**Observaciones al borrador, punto por punto**
+
+| Punto | Observación |
+|---|---|
+| 1. Caso de uso | Falta decir **qué no autoriza**: solo `ISpeechTranscriber` (Voxtral). No autoriza `IStructuredGenerator` ni Mistral Small para esta página, ni ningún otro tratamiento del texto. Hoy el 0011 deja claro que «Lo que no recoja este ADR no está aprobado» (`0011:23`); el nuevo debe ser igual de estrecho. |
+| 2. Dos motores | «Ninguna respuesta de datos va a Mistral» debe ser una **prueba automática** y no solo una frase: que ni el motor de datos ni el buscador referencien el espacio de nombres `Infrastructure.IA`. [Hecho] Hoy los únicos usos de los dos puertos en `src/` son el dictado y el registro en `Program.cs`; no he encontrado una prueba de aislamiento que lo vigile (`antes-de-datos-reales.md` habla de una que «aísla `Infrastructure/IA`»; la busqué en `tests/` por nombres de tipo y de ensamblado y no la hallé: [A verificar]). |
+| 3. Voz de entrada | Faltan: tope propio de **duración** del audio (el del dictado es 5 MB: `SuggestDailyChangeFromVoice.cs:34`, demasiado para 600 caracteres, que son unos 40 segundos), **idioma fijado por el servidor**, ninguna opción de diarización ni de marcas por hablante, y que el audio **no se escribe en disco** ni en registro. Falta también el aviso de **no usarlo con gente cerca ni en el hospital** como parte del ADR, no solo de la pantalla. |
+| 3. Voz de salida | «Solo voces locales» se queda corto: hay que **asignar siempre una voz local de forma explícita**. [A verificar] Si el código no fija `utterance.voice`, el navegador usa su voz por defecto para el idioma, y esa puede no ser local. `SpeechSynthesisVoice.localService` solo dice si el sintetizador es local o remoto (MDN, leído hoy); la página no dice nada de la voz por defecto. |
+| 3. Lectura automática | Admisible en Documentos de CJ (mi 10.4 punto 4 era para Plataforma). **Recomiendo** que no se lea sola la respuesta de «¿Qué ha contestado CJ?»: es la que habla de la actividad de una persona. |
+| 4. Guardado | Faltan: **comprobación de DNI, teléfono, correo y números largos en el servidor antes de guardar** (mi 3.8; el borrador solo la pone en la capa de voz), **borrado automático real a los 6 meses** (no basta con «como máximo»: sin una tarea o una comprobación al leer, el plazo es una frase), y el **rastro fuera del servidor** (ver 11.2.2). |
+| 5. Interruptor | Bien, con dos añadidos: que el micrófono solo se ofrezca si **el interruptor está puesto, hay clave y la dirección es la europea** (`IaOptions.cs:49-52`: `SoloUe`), y que falle cerrado si falta cualquiera. |
+| 6. Fallos | Bien. Añadir que **el mensaje de error nunca repite el texto de la pregunta**. |
+| 7. Etapa 3 | Bien. Añadir que necesita **caso de uso propio y lectura nueva**, y que la decisión 15 (Mistral recibe trozos de la Guía) sigue abierta. |
+| 8. Plataforma | «Queda fijada en sus reglas» debe significar que las **condiciones de mi 10.4 quedan escritas como obligatorias** (ver O13) y que **Voxtral en Plataforma (decisión 13) no queda aprobado por este ADR**. |
+| (falta) | El borrador no menciona **la aceptación escrita de CJ, la información previa (art. 13), el procedimiento si se cuela un caso real, la ausencia de evaluación de personas ni los registros**. Todo ello es parte del tratamiento y no del código: debe constar en el ADR como condición de encendido. |
+
+#### 11.2.1 Condiciones que el ADR debe escribir como obligatorias
+
+Las numero para poder citarlas. **«Obligatoria» quiere decir: sin ella no se enciende el interruptor del micrófono, o no se construye la parte afectada.**
+
+**Para encender el micrófono (todas, antes del primer audio de CJ):**
+
+- **O1. El ADR lista las condiciones de encendido y el interruptor no se pone hasta que Orlando las anote como cumplidas:**
+  1. aceptación escrita de CJ (un mensaje basta), por separado para guardar sus preguntas, para su voz, y de que Orlando puede ver «¿Qué ha contestado CJ?» (art. 13.1 y 13.2 RGPD; mi apartado 2);
+  2. el entrenamiento desactivado en la cuenta de Mistral y comprobado;
+  3. `IA__Mistral__SoloUe=true` y las llamadas de transcripción probadas contra la dirección europea;
+  4. la retención cero **pedida** a Mistral y su respuesta anotada (ver decisión D3 si la deniega);
+  5. el aviso fijo y la primera capa informativa en la página;
+  6. el procedimiento de «se coló un caso real» añadido al protocolo de brechas (mi apartado 4, último punto).
+- **O2. Falla cerrado.** Micrófono visible solo si interruptor + clave + dirección europea. Sin cualquiera, la página funciona escrita y no llama a Mistral.
+- **O3. Alcance del caso de uso.** Solo Voxtral, solo para la pregunta de CJ u Orlando en Documentos de CJ. No autoriza Mistral Small, ni el texto de las fichas hacia Mistral, ni voz de Plataforma. Con una **prueba de arquitectura**: ni el buscador ni el motor de datos referencian `Infrastructure.IA`; solo el endpoint de voz usa `ISpeechTranscriber`.
+- **O4. La voz es un dato personal de quien habla (art. 4, punto 1, RGPD: «toda información sobre una persona física identificada o identificable»)** y se trata solo para pasarla a texto. Prohibido: identificar o autenticar con ella, crear huella de voz, diarización, marcas por hablante (CEPD, directrices 02/2021, apdo. 31, ya citado en mi apartado 8). El audio solo existe en memoria durante la petición. Tope de duración propio. Idioma fijado por el servidor.
+
+**Para el texto de la pregunta (obligatorias siempre):**
+
+- **O5. La pregunta y la transcripción viajan siempre por `POST` en el cuerpo.** Nunca en la ruta ni en la cadena de consulta. [Hecho] Los registros HTTP de la Web App llevan la ruta completa y la IP y no se pueden filtrar antes de guardarse (`registros-tecnicos-lectura-dpo.md:13`, sobre producción; en dev, a verificar). Las respuestas llevan `Cache-Control: no-store`. El identificador de una pregunta guardada es **aleatorio y lo genera el servidor**, nunca derivado del texto.
+- **O6. Sin copia en el navegador.** Ni `localStorage`, ni `sessionStorage`, ni IndexedDB, ni service worker, ni autocompletado del campo (`autocomplete="off"`). Así el texto no queda en el aparato de CJ fuera del alcance de «Quitar», y no hay que ampliar la línea de `Privacy.cshtml:256` sobre lo que guardan las guías de CJ. Si una versión futura guardara algo en el aparato, entraría en «Quitar todas» y en la política (LSSI, art. 22).
+- **O7. La comprobación no es una garantía y el ADR no la presenta como tal.** DNI/NIE, teléfonos, correos y números largos se comprueban **en la página y de nuevo en el servidor**, antes de usar la transcripción y antes de guardar; si salta, no se guarda y se dice «No se ha guardado nada». Se acompaña de: 600 caracteres, aviso fijo con ejemplos, «Lo he leído» la primera vez, y «no lo uses con gente cerca ni en el hospital». Mis apartados 4 y 8.
+- **O8. Guardado (solo Documentos de CJ).** Lo que ya dice el borrador, más:
+  1. **borrado automático por fecha a los 6 meses**, con prueba, y borrado del conjunto si termina la colaboración de CJ;
+  2. **«Quitar» borra de verdad**: tras quitar, el texto no está en ningún fichero de la carpeta (prueba que lo compruebe; no se reutiliza `File.Copy` a `.anterior.json`: [Hecho] `RespuestasCjStore.cs:99`);
+  3. el fichero **no sale por la API de respuestas ni por `tools/respuestas-cj.ps1`** salvo con una acción explícita y propia; `RespuestasCjStore.IsValidName` no debe poder apuntarlo por descuido;
+  4. **rastro fuera del servidor**, que el ADR debe nombrar: la copia local de Orlando (`respuestas-cj-local\`, ya prevista como copia de seguridad en `docs/pendientes-cj/README.md:62`), la sesión de análisis que lo lee (Claude) y las copias de seguridad de Azure ([A verificar] si existen para `/home/data`). Regla: ninguna pregunta pasa al repositorio, a una incidencia o a una prueba sin que una persona la reescriba, y la copia local se borra al cerrar el análisis (plazo en D5);
+  5. el campo «quién» guarda solo la etiqueta (CJ u Orlando), que no es identificación; ninguna respuesta de la aplicación ni audio se guarda.
+- **O9. El seguimiento de CJ** («¿Qué ha contestado CJ?») devuelve solo documento, «N de M» y fecha del último cambio, sin hora, duración, frecuencia ni evolución; CJ está informado antes; **no se usa para evaluarle ni presionarle**; y como la etiqueta «Soy…» la elige cualquiera, **ninguna respuesta del catálogo de Documentos de CJ puede ser más sensible de lo que ya contiene el aviso por correo a Orlando**: la etiqueta no es un control de acceso. Mi apartado 10.3.
+- **O10. Nada de esto evalúa a nadie** (ni el banco de preguntas ni el seguimiento). El catálogo es cerrado y **no admite parámetros libres** (ni nombres de centros, personas o residentes).
+
+**Para cuando está encendido:**
+
+- **O11. Límites de abuso y de gasto, tres capas.** (1) Límite por minuto, como el del dictado. [Hecho] Hoy se reparte por cuenta o, si no hay, por IP en memoria (`Program.cs:240-248`); en Documentos de CJ no hay cuenta, así que sería por IP, y no frena a quien rote de IP. (2) **Tope diario global** (no por IP), que **falla cerrado**: si no puede contar, no envía. El contador guarda solo la fecha y una cifra. Si vive en memoria se pierde con cada despliegue: es un freno de gasto, no una medida de seguridad. (3) **Tope de gasto en Mistral por clave o por espacio de trabajo**: su página de gobierno dice que los topes se pueden fijar por espacio de trabajo, usuario o clave. Es el único tope que no depende de nuestro código.
+- **O12. Corte.** Se amplía `procedimiento-corte-global-dictado.md`: en dev, quitar `IA__Mistral__ApiKey` apaga **también** el micrófono de esta página (y quitar solo el interruptor apaga solo la página); en producción la página no existe y el ADR 0014 lo comprueba como parte de «`/pendientes-cj` fuera del paquete». Hay que decir a CJ que el micrófono puede dejar de estar disponible. *[Nota de la sesión: con D1 (clave propia, decidida después), quitar `IA__Mistral__ApiKey` ya no apaga esta página; el ADR 0022 pide quitar las dos claves para cortar toda la IA.]*
+- **O13. Plataforma (etapa 2), condiciones obligatorias al construir:** paridad con la pantalla (la voz dice lo mismo o menos); recuentos de todo el servicio y de 7 días cerrados, sin «hoy»; lo que apunte a una persona o a un centro pequeño se dice «míralo en pantalla»; leer en voz alta solo al pulsar «Escuchar»; **solo voz local asignada explícitamente**; sin guardar preguntas, opiniones ni audio; sin IA; el catálogo no admite nombres. **No se construye con datos reales hasta decidir la cifra mínima y el plazo de `eventos_acceso`** (`antes-de-datos-reales.md:136` y `361-362`). **Voxtral en Plataforma no está aprobado**: necesita ADR propio, lectura nueva y nombrar a Mistral en el anexo de subencargados de los centros (RGPD art. 28.2: «no recurrirá a otro encargado sin la autorización previa por escrito»).
+- **O14. Cuándo se vuelve a leer este ADR** (se escribe en él): si entra un perfil de centro, si hay residentes reales, si Plataforma guarda algo, si se añade otro proveedor, si la página llega a producción, si cambia quién es el responsable o si se pasa a la etapa 3.
+
+**Lo que no pongo como obligatorio y el ADR puede dejar como recomendación:** la lectura no automática del seguimiento de CJ; avisos blandos (edad con «años», fechas, «planta», «cama») antes de guardar; marcar `generado-con-ia` (no hay texto generado por IA en la etapa 1).
+
+**Reglamento de IA.** [Hecho] En la etapa 1 ninguna IA redacta respuestas: Voxtral transcribe, y el buscador y las plantillas no son IA. El art. 50.1 se refiere a sistemas «destinados a interactuar directamente con personas físicas» y el 50.2 a los que «generen contenido sintético»; **ninguno encaja con claridad en la etapa 1** [Suposición]. Aun así, el aviso «La voz la pasa a texto una IA (Voxtral, de Mistral)» cuesta una línea y debe ir en la primera capa informativa por el art. 13 RGPD. La voz que lee es sintética: la fabrica el aparato, no ResidApp. El art. 2.8 excluye la investigación, prueba o desarrollo antes de la puesta en servicio; no cuento con él.
+
+### 11.3 Pregunta 2: una cuenta, un contrato y una clave para dos papeles
+
+**Respuesta corta.** Ninguna norma que haya leído prohíbe que una misma cuenta de proveedor sirva dos tratamientos con papeles distintos. Lo que exige el art. 28 es otra cosa: que cada tratamiento por encargo tenga su contrato u otro acto jurídico que fije «el objeto, la duración, la naturaleza y la finalidad del tratamiento» (art. 28.3), que el encargado trate «únicamente siguiendo instrucciones documentadas» del responsable (28.3.a) y que, si decide fines y medios por su cuenta, sea considerado responsable (28.10). **El problema de usar una sola es de prueba y de mezcla, no de ilegalidad** (art. 5.2: poder demostrar el cumplimiento). **En desarrollo es aceptable con una clave propia para la página; en producción no hay segundo papel y, si lo hubiera, no debe compartir cuenta.**
+
+**Quién es quién**
+
+| | Dictado en los centros | «Pregunta a ResidApp» (Documentos de CJ) |
+|---|---|---|
+| Responsable | La residencia (ADR 0007) | Orlando, o la sociedad futura |
+| ResidApp | Encargada | Responsable (no hay residencia) |
+| Mistral | Subencargado de la residencia | Encargado de Orlando |
+| Personas | Personal y residentes | CJ y Orlando |
+| Dónde | Producción y dev (en dev, datos inventados) | Solo dev (`/pendientes-cj` no va a producción: ADR 0014) |
+| Dato más delicado | Salud (categoría especial) | Voz y preguntas de CJ (no es especial) |
+| Contrato | Contrato con cada centro y anexo de subencargados (arts. 28.2 y 28.4) | DPA de Mistral directo |
+
+**Hechos que cambian la respuesta**
+
+1. **[Hecho]** En producción no hay segundo papel: la página no va (`0014`), y la clave de Mistral sí estará allí, para el dictado, en Key Vault (`0014:151`) y con la IA apagada al arrancar (`0014:59`). Mientras sea así, el papel de responsable de Orlando solo existe en dev.
+2. **[Hecho]** La clave de dev y la de producción ya son ajustes distintos de dos Web App. Lo que hay que impedir es que **sean el mismo valor**.
+3. **[Hecho, resumen de página pública]** Mistral dice que la retención cero se pide «for your Organization» y que se aprueba caso a caso (puede denegarla); que el entrenamiento se desactiva en el panel de administración; que las claves pertenecen a un espacio de trabajo y que cada espacio lleva su consumo y puede tener topes de gasto por clave. **[A verificar]** si la retención cero y el entrenamiento valen por organización o por espacio de trabajo: las páginas no lo aclaran.
+4. **[Hecho]** El DPA que leí en el estudio anterior decía «categorías especiales: ninguna» y fijaba la retención en «la duración del contrato» (`dictado-proveedor-mistral-vs-azure-lectura-dpo.md:67 y 75`); su política de privacidad habla de 30 días móviles para vigilar abusos, salvo retención cero. Textos que no coinciden: **a CJ se le dice el más largo**.
+
+**Qué riesgos concretos hay con una sola cuenta**
+
+- **Parte contratante.** El DPA lo acepta quien abre la cuenta. Para el dictado en producción debe ser la sociedad que firma con los centros (la encargada), no Orlando como persona. Para el laboratorio, el responsable es Orlando o la sociedad. [A verificar] **a nombre de quién está hoy la cuenta, si es de empresa o de consumidor** (Mistral tiene términos de consumidor distintos), y qué versión del DPA se aceptó. Hoy no consta en el repositorio.
+- **Ajustes de organización compartidos.** Cualquier cambio de entrenamiento, retención o funciones de observación (Mistral excluye de la retención cero las trazas de observación de Studio) que se haga «para el laboratorio» alcanza al dictado. En desarrollo no importa; en producción sí.
+- **Acceso al panel.** Quien administra la cuenta ve el consumo de ambos usos. Para el dictado de un centro, ese acceso es el de un subencargado de ResidApp y debe estar en el anexo; mezclarlo con un uso propio de Orlando difumina el «objeto y la finalidad» del art. 28.3.
+- **Revocar una clave filtrada.** La clave de la página vive detrás de una clave compartida que en el repositorio público vale `CJ123` en local (`docs/pendientes-cj/README.md:36 y 39`). Una clave común a los dos usos obliga a anular también el dictado si se filtra una.
+
+**Qué debe decir el ADR**
+
+*Obligatorio en cualquier entorno*
+- **A1.** Un párrafo «Quién es quién» como la tabla de arriba, con los dos papeles de Mistral. La entrada correspondiente del registro de actividades (11.5) lo repite.
+- **A2.** **Clave propia para la página** (ajuste distinto de `IA__Mistral__ApiKey`; la página solo funciona con su clave). Es barato y resuelve lo que el borrador ya ve: el interruptor, la revocación y el tope de gasto pasan a ser independientes. Para el nombre del ajuste, la decisión es técnica.
+- **A3.** **Producción: ninguna clave, cuenta ni organización de Mistral compartida con desarrollo.** La clave de dev nunca llega a Key Vault de producción. Esta frase es una condición de la Puerta 2 del ADR 0014.
+- **A4.** Si el laboratorio, o cualquier tratamiento donde ResidApp sea responsable, llega algún día a producción, **no usa la organización del dictado** sin ADR y lectura nueva.
+- **A5.** **Ningún dato del dictado entra en el banco de preguntas ni al revés.** [Hecho] Hoy el dictado no guarda audio ni texto (`ficha-modulo-dictado-voz.md:9-10`), así que es verdad por construcción; el ADR lo deja escrito para que no cambie sin darse cuenta. Los registros técnicos llevan un nombre de operación distinto para cada uso (hoy `transcripcion` y `estructuracion`; la página usaría uno propio).
+
+*Recomendado en desarrollo, obligatorio para producción*
+- **A6.** Un **espacio de trabajo propio** para la página dentro de la misma organización (si Mistral lo permite sin coste): consumo y tope de gasto por separado.
+- **A7.** **Una organización de Mistral distinta para producción**, abierta a nombre de la entidad que es encargada. Así la retención cero, el entrenamiento, el DPA y quién administra la cuenta se negocian para los centros y no para otros usos.
+
+**En desarrollo, sin datos reales:** una sola cuenta y un solo DPA bastan, con A1, A2, A5 y el registro. **Un matiz que hay que decir:** «sin datos reales» significa sin datos de residentes. La voz de CJ y sus preguntas **sí son datos personales reales** (de CJ), y es nuevo que entren en la cuenta de dev; la regla del procedimiento de corte («nada de datos reales en un entorno de desarrollo», `procedimiento-corte-global-dictado.md:13`) habla de residentes y pacientes, y conviene decirlo con esas palabras en el ADR.
+
+### 11.4 Pregunta 3: registros técnicos de esta página
+
+**[Hecho]** `MistralClient` registra el nombre de la operación, el modelo, el estado, los bytes de audio, los milisegundos, los tokens y el servidor; nunca el audio, el texto, el prompt ni el cuerpo de un error (`MistralClient.cs:14-18, 110-111, 146-148`). Esa regla se adopta tal cual. **Lo que el ADR debe añadir es lo que queda fuera del cliente.**
+
+| Qué | Regla |
+|---|---|
+| **En los registros de la aplicación (propios y de .NET)** | Solo: operación (`pregunta-voz`, nombre propio), resultado (código), milisegundos, bytes de audio, tokens, servidor. **Nunca:** la pregunta, la transcripción, el texto de un error de validación, la etiqueta CJ/Orlando, la IP, la cookie ni un identificador de sesión o de persona. Los mensajes de error al usuario **no repiten el texto**. |
+| **Identificador para depurar** | Solo el identificador aleatorio de la propia petición (el de .NET), que no apunta a nadie. Ninguno ligado a CJ u Orlando. |
+| **Registros de la plataforma (HTTP de la Web App)** | Llevan ruta, IP y agente y no se pueden filtrar (`registros-tecnicos-lectura-dpo.md:13`). Por eso O5: nada del contenido en la ruta ni en la consulta. La IP de CJ quedará ahí, como la de cualquier visita a dev: [A verificar] qué conservación tiene hoy dev. |
+| **Límite de peticiones** | La IP como clave **en memoria**, sin escribirla ni registrarla. [A verificar] que el middleware de límites no escribe la clave de la partición en ningún nivel de registro. |
+| **Tope diario** | Fecha y cifra. Nada más. |
+| **Auditoría de la base (`eventos_auditoria`)** | **No se usa.** Es la trazabilidad clínica con centro, cuenta y residente; esta página no tiene ninguno de los tres. La pauta del 0011 («cada uso se audita sin datos») se cumple con el contador y el registro sin contenido, y el ADR lo dice como excepción expresa. |
+| **Cuánto tiempo** | Lo mismo que propuse para producción en `registros-tecnicos-lectura-dpo.md:37-38`: **90 días** para lo que no lleva IP ni ruta con valores, **30 días** para lo que sí. Es una propuesta mía, sin cifra en ninguna norma que haya leído (ahí mismo, línea 35); la fija el DPO real. [A verificar] qué tiene configurado dev y alinearlo. |
+| **Prueba** | Una prueba que capture el registro durante una petición correcta y durante cada fallo (como las que ya existen en `MistralClientTests`) y compruebe que no aparece ningún fragmento de la pregunta ni de la transcripción. Es el equivalente de las pruebas del aviso a CJ. |
+| **En Mistral** | Sin retención cero, Mistral puede conservar lo enviado: 30 días móviles según su política, o la duración del contrato según el DPA leído. Se dice a CJ. |
+
+### 11.5 Pregunta 4: registro de actividades y política de privacidad
+
+**Sí hace falta una entrada nueva para la etapa 1, y lo previsto en mi 10.5 no basta.** Motivos:
+
+- **Es otro papel.** En 10.5 yo anotaba la medida de la voz en el registro de ResidApp **como encargada** (art. 30.2), por cuenta de los centros. La etapa 1 es un tratamiento de Orlando **como responsable** (art. 30.1) sobre datos de CJ y de él mismo: otras personas, otros fines, otros destinatarios.
+- **No cabe la excepción de menos de 250 personas.** [Hecho] El art. 30.5 exime a las organizaciones de menos de 250 personas «a menos que el tratamiento que realice pueda entrañar un riesgo para los derechos y libertades de los interesados, no sea ocasional, o incluya categorías especiales de datos personales». Es decir, solo exime un tratamiento ocasional, sin riesgo y sin categorías especiales. Un laboratorio que dura meses no es ocasional.
+- **El precedente.** [Hecho] La lectura del aviso a CJ ya pidió una línea en «el registro de actividades propio del proyecto» (`aviso-cj-notas-lectura-dpo.md:16`) y la de las landings otra para los contactos comerciales (`landings-y-passkeys-por-subdominio.md:29`). **No encuentro en `docs/privacidad/` ese registro como documento**: solo hay referencias a él. [A verificar] con Orlando si existe fuera del repositorio (por ejemplo en el repositorio privado de la empresa).
+
+**Propuesta:** un único documento de registro de actividades de Orlando como responsable, con **tres líneas** (correo de coordinación, contactos de la landing y «Pregunta a ResidApp»), en lugar de tres anotaciones sueltas. Contenido de la nueva (art. 30.1.a-g):
+
+| Campo | Contenido propuesto |
+|---|---|
+| Responsable | `[RESPONSABLE]`: Orlando o la sociedad (D7). Contacto `[CONTACTO]`. |
+| Fines | Probar y mejorar la documentación y la interfaz de voz de ResidApp con quien la valida. Coordinar el trabajo de revisión. |
+| Personas y datos | CJ y Orlando. Preguntas escritas o transcritas, opinión y comentario, etiqueta «Soy…», fecha, voz solo durante la petición, recuento de documentos respondidos. |
+| Base | Art. 6.1.f (interés legítimo) o 6.1.b si hay acuerdo de colaboración, **y** aceptación escrita para lo opcional (guardar, voz, seguimiento). |
+| Destinatarios | Mistral (encargado: transcripción). La sesión de análisis con IA (Claude), con el entrenamiento desactivado: [A verificar] su papel y condiciones según el plan contratado. Quien tenga la clave de Documentos de CJ puede leer el fichero. |
+| Transferencias | Ninguna prevista con la dirección europea; con la general, ubicación sin compromiso. Por eso `SoloUe` (O1). |
+| Plazos | 6 meses como máximo; borrado automático; copia local hasta cerrar el análisis. |
+| Seguridad | Clave de acceso compartida (freno, no autenticación real); POST sin contenido en URL; sin copia en el navegador; registros sin contenido; interruptor propio, tope diario y de gasto; solo dev. |
+
+**EIPD.** **No hace falta una propia**, y conviene dejar por escrito por qué en tres líneas del propio registro. [Hecho] La lista de la AEPD dice que hace falta «en la mayoría de los casos» cuando se cumplen dos o más de sus criterios (`aepd-lista-eipd.txt:39`). La etapa 1 roza, como mucho, el 10 (nuevas tecnologías: voz con IA) y, con dudas, el 3 (observación: el seguimiento de CJ, que no es «sistemático y exhaustivo»). No hay categorías especiales (criterio 4), ni biometría para identificar (5), ni gran escala (7), ni vulnerables (9). **Se rehace si cambia algo de la lista de O14.**
+
+**Política de privacidad.**
+- **La información a CJ no va en `Privacy.cshtml`**, que es la política de la residencia hacia residentes, familias y personal (así lo concluyó la lectura del aviso a CJ, punto 4). Va en la **primera capa de la propia página** (art. 13) y en el mensaje escrito de CJ.
+- **No hace falta tocar** `Privacy.cshtml:231` («Interviene solo en los centros que tienen activo el módulo de dictado por voz»): habla de los datos de los centros y sigue siendo cierto. **Recomiendo**, en cambio, no dejar que se desmienta: si algún día el micrófono sale de Documentos de CJ, se corrige esa línea.
+- **Plataforma (etapa 2):** lo que ya dije en 10.4 (una frase en «Cifras del servicio», `Privacy.cshtml:107`) y la anotación en el registro de ResidApp como encargada. Es entrada distinta de la anterior y puede ir después.
+
+### 11.6 Pregunta 5: otros puntos que después saldrían caros
+
+1. **Antiabuso del endpoint de voz.** Cuesta dinero y recibe audio. [Hecho] La clave de Documentos de CJ es un freno, no autenticación (`docs/pendientes-cj/README.md:36 y 39`), y las respuestas viven en controladores anónimos protegidos por ella (`RespuestasCjController.cs:10-15`). [Hecho] La cookie va con `SameSite=Lax` (`PendientesCjAccess.cs:55`), que bloquea el `POST` desde otra página; por eso el endpoint **solo admite `POST`** y comprueba el origen o un encabezado propio. Nada de `GET` que gaste llamadas.
+2. **El puerto sigue siendo el puerto.** La página usa `ISpeechTranscriber`, no `MistralClient`. Hay una lectura anterior que valora Azure para la transcripción (`dictado-proveedor-mistral-vs-azure-lectura-dpo.md`); si algún día cambia el proveedor del dictado, la página debe poder seguirle sin reescribirse, y el cambio es un ADR (0011: «Añadir uno a la lista es un cambio legal…»).
+3. **Qué acepta CJ y cómo lo retira.** Al aceptar CJ por escrito, que quede dicho **qué** acepta (guardar, voz, seguimiento) y **cuándo puede retirarlo** (en cualquier momento, con «Quitar todas» y apagando el micrófono). Retirar la aceptación de la voz no puede romper la página escrita (art. 7.3 RGPD: «Será tan fácil retirar el consentimiento como darlo»; mi apartado 2).
+4. **Si Mistral cambia las condiciones**, el corte se hace como dice el procedimiento y se vuelve a pedir la aceptación de CJ si la voz cambia de destino o de plazo.
+5. **Quién lee el fichero.** El ADR debe nombrar a todos los que pueden leerlo: CJ, Orlando, quien tenga la clave, la sesión de análisis. Un fichero de preguntas de un médico en activo es un dato que él puede considerar sensible aunque no lo sea para el RGPD.
+6. **El catálogo cerrado y su prueba.** El ADR fija que cada pregunta nueva del catálogo lleva su prueba con la lectura fallando (regla de `CLAUDE.md`), y que añadir una pregunta con parámetros libres es un cambio de ADR.
+7. **Idioma.** El idioma de la transcripción lo fija el servidor; si algún día hay catalán (ADR 0018, propuesto), se añade con su prueba y no por parámetro del usuario.
+8. **Qué vale como «producto sanitario».** La página no da consejo clínico ni contesta qué hacer con un paciente. El ADR lo escribe como límite de la etapa 1 y como condición de la etapa 3 (mi apartado 6; Reglamento (UE) 2017/745, regla 11). Si «el caso inventado» deriva a «¿qué hago?», se relee.
+
+### 11.7 Decisiones para Orlando (de una en una, con recomendación)
+
+1. **D1. Clave de Mistral propia para la página** (y, si se puede sin coste, espacio de trabajo propio). *Recomiendo sí, antes de encender el micrófono.* Es lo que hace real el «interruptor propio» y permite un tope de gasto aparte.
+2. **D2. Organización de Mistral distinta para producción**, abierta a nombre de la entidad encargada. *Recomiendo sí, como condición de la Puerta 2 del ADR 0014*; no hace falta antes.
+3. **D3. Si Mistral deniega la retención cero**, ¿se enciende igualmente el micrófono en dev? *Recomiendo sí, solo si CJ acepta por escrito sabiendo que Mistral puede conservar lo enviado (30 días o la duración del contrato), con el entrenamiento desactivado y `SoloUe=true`, que no son negociables.* En producción, para datos de centros, no.
+4. **D4. Cifras de abuso:** duración máxima del audio (propongo del orden de 60 segundos, a medir), tope diario global (una cifra baja) y tope de gasto mensual en Mistral. *Recomiendo fijarlas al construir, con valores bajos y subirlos si hace falta.*
+5. **D5. Copia local de Orlando de las preguntas guardadas:** plazo. *Recomiendo borrarla al cerrar el análisis de cada tanda y, como máximo, a los 30 días*, y que la sesión de análisis no copie ninguna pregunta a documentos del repositorio.
+6. **D6. Un documento de registro de actividades de Orlando como responsable**, con las tres líneas (11.5). *Recomiendo sí, antes de la aceptación de CJ.*
+7. **D7. Quién es el responsable:** Orlando como persona o la sociedad futura. *Recomiendo decidirlo antes de pedir la aceptación a CJ*, para que el aviso diga un responsable concreto. Mientras tanto, `[RESPONSABLE]`.
+8. **D8. ¿Se lee sola la respuesta de «¿Qué ha contestado CJ?»?** *Recomiendo que no*: solo la lee al pulsar «Escuchar».
+
+*[Decididas por Orlando el 2026-12-22, de una en una: D1, sí; D2, sí, como condición de la Puerta 2 del ADR 0014; D3, sí, con esas condiciones; D5, como se recomienda; D8, no se lee sola. Quedan D4 (al construir) y D6 y D7 (antes de pedir la aceptación a CJ). Además, Orlando decidió que la IA pase a un proyecto propio como primer paso de la etapa 1.]*
+
+### 11.8 Qué valida una persona y qué queda a verificar
+
+**Lo valida una persona (DPO real o abogado):**
+- La base (art. 6.1.f o 6.1.b) para un tratamiento de Orlando sobre un médico en activo, y si hace falta algo más que la aceptación por escrito.
+- El alcance del deber de secreto profesional de CJ y qué debe hacer si se le escapa un caso real (no está en `normativa-local/`).
+- Si Orlando debe valorar una notificación si recibe por descuido datos reales de un paciente (arts. 33 y 4.12 RGPD).
+- El texto del aviso a CJ y el procedimiento de «se coló un caso real».
+- Que el ADR no da por hecho que existe un registro de actividades que no consta.
+
+**A verificar (no comprobado):**
+- A nombre de quién está la cuenta de Mistral, qué tipo de cuenta es y qué versión del DPA se aceptó; si la retención cero y el entrenamiento valen por organización o por espacio de trabajo; si Mistral concederá la retención cero (la revisa y puede denegarla).
+- Que `api.eu.mistral.ai` ofrece `voxtral-mini-latest` y que la transcripción funciona (queda abierto desde el 0011).
+- Qué voces locales trae cada navegador y si el navegador usa una voz remota por defecto si no se fija una.
+- Qué conservan hoy los registros HTTP de la Web App de dev, y si el middleware de límites escribe la clave de la partición.
+- Si hay copias de seguridad de Azure de `/home/data` y cuánto duran.
+- El papel y las condiciones del servicio de IA que lee el fichero en la sesión de análisis.
+- Que la lista de la AEPD no cambie el criterio 10 para voz con IA (revisar la versión vigente al escribir el registro).

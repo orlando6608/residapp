@@ -444,6 +444,12 @@ semana al suspender y otra al reanudar, sin el contenido ni quién suspendió. *
 5. El plazo de las filas de auditoría por episodio, sin decidir, como el de los apartados 23 a 25 (art. 5.1.e del RGPD).
 6. Que la persona experta valide que Dirección Clínica vea el cierre en su trazabilidad con la cuenta de Administración que suspendió.
 
+## 27. «Pregunta a ResidApp» (ADR 0022, propuesta; decisiones de Orlando y lectura de `dpo-residapp` del 2026-12-22, borrador; nada construido)
+
+- **Producción, condición de la Puerta 2 del ADR 0014 (decidida por Orlando):** una organización de Mistral distinta para producción, a nombre de la entidad que firme con los centros. Sin cuenta, organización ni clave compartida con desarrollo: la clave de desarrollo nunca llega al Key Vault de producción. Afecta al dictado, aunque esta página no vaya a producción.
+- La página solo existe en desarrollo (Documentos de CJ no va a producción) y no admite datos de residentes. Lo que trata sí son datos reales de CJ y de Orlando (su voz y sus preguntas): sus condiciones de encendido están en el ADR, no aquí.
+- Su parte de Plataforma (etapa 2) no se construye con datos reales hasta cerrar los puntos 1 y 2 del apartado 21.
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)
