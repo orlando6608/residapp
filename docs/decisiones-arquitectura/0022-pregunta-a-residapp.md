@@ -1,6 +1,6 @@
 # ADR 0022 — «Pregunta a ResidApp»: preguntar a la aplicación, también por voz, con respuestas sin IA
 
-Estado: **aceptada** (2026-12-22, decisión de Orlando; propuesta el mismo día). Recoge las decisiones que Orlando tomó ese día, de una en una (las de la propuesta y las de este ADR), y las condiciones obligatorias de la lectura de privacidad. Aceptarla autoriza a construir la etapa 1 en el orden de «Consecuencias», pero no enciende nada: el micrófono no se enciende hasta cumplir todas las condiciones del apartado «Condiciones para encender el micrófono», y Orlando no ha anotado ninguna como cumplida. **Construido:** los pasos 1, 2 y 3. El 1, la IA en su proyecto propio (`src/ResidApp.IA`), con la prueba `AislamientoIaTests`, que vigila quién usa la IA. El 2, la página sin micrófono (la vista `src/ResidApp.Web/Views/PreguntaResidApp/Index.cshtml`, servida en `/pendientes-cj/pregunta` detrás de la clave), con el buscador, el catálogo y la voz que contesta; el guardado y las preguntas que leen el avance de CJ están construidos, pero detrás de dos interruptores apagados (apartado «Condiciones para encender el guardado y el avance»). El 3 (2026-12-23), el micrófono, detrás de su propio interruptor, apagado: su cliente de Mistral (`PreguntaVoz`), su clave (`IA__Pregunta__ApiKey`) y la dirección europea fija en el código (apartados 2 y 8). No se guarda nada: la excepción a «Ni el audio ni la transcripción se guardan» del 0011 no se usa hasta encender el guardado. Siguen abiertas las decisiones de «Asuntos abiertos» (entre ellas, quién es el responsable y su registro de actividades), y la lectura de privacidad que recoge es un borrador que todavía no ha validado una persona (su apartado 11.8).
+Estado: **aceptada** (2026-12-22, decisión de Orlando; propuesta el mismo día). Recoge las decisiones que Orlando tomó ese día, de una en una (las de la propuesta y las de este ADR), y las condiciones obligatorias de la lectura de privacidad. Aceptarla autoriza a construir la etapa 1 en el orden de «Consecuencias», pero no enciende nada: el micrófono no se enciende hasta cumplir todas las condiciones del apartado «Condiciones para encender el micrófono», y Orlando no ha anotado ninguna como cumplida. **Construido:** los pasos 1, 2 y 3. El 1, la IA en su proyecto propio (`src/ResidApp.IA`), con la prueba `AislamientoIaTests`, que vigila quién usa la IA. El 2, la página sin micrófono (la vista `src/ResidApp.Web/Views/PreguntaResidApp/Index.cshtml`, servida en `/pendientes-cj/pregunta` detrás de la clave), con el buscador, el catálogo y la voz que contesta; el guardado y las preguntas que leen el avance de CJ están construidos, pero detrás de dos interruptores apagados (apartado «Condiciones para encender el guardado y el avance»). El 3 (2026-12-23), el micrófono, detrás de su propio interruptor, apagado: su cliente de Mistral (`PreguntaVoz`), su clave (`IA__Pregunta__ApiKey`) y la dirección europea fija en el código (apartados 2 y 8). No se guarda nada: la excepción a «Ni el audio ni la transcripción se guardan» del 0011 no se usa hasta encender el guardado. Siguen abiertas las decisiones de «Asuntos abiertos» (entre ellas, el contacto del responsable; el responsable y su registro de actividades se decidieron el 2026-12-23), y la lectura de privacidad que recoge es un borrador que todavía no ha validado una persona (su apartado 11.8).
 
 - **Propuesta de producto:** [preguntar-a-residapp-propuesta.md](../producto/preguntar-a-residapp-propuesta.md). Explica para qué sirve, por etapas y con ejemplos.
 - **Lectura de protección de datos** que este ADR recoge: [preguntar-a-residapp-lectura-dpo.md](../privacidad/preguntar-a-residapp-lectura-dpo.md), apartados 1 a 11; del 12 al 14 leen los pasos 1 y 2 de la construcción, el 15, el diseño del paso 3, y el 16, su código. Es un borrador del agente `dpo-residapp`, sin validar: lo valida una persona antes de usarlo con datos reales.
@@ -180,7 +180,7 @@ Si falla una búsqueda, una consulta, una transcripción o la lectura del ficher
 
 | | Dictado en los centros | «Pregunta a ResidApp» en Documentos de CJ |
 |---|---|---|
-| Responsable | La residencia (ADR 0007) | Orlando, o la sociedad cuando exista (por decidir) |
+| Responsable | La residencia (ADR 0007) | Orlando, por ahora [Decidido, 2026-12-23]; la sociedad, si lo asume cuando exista |
 | ResidApp | Encargada de cada centro | Del propio responsable; no hay residencia |
 | Mistral | Subencargado del centro | Encargado de Orlando |
 | Personas | Personal y residentes | CJ y Orlando |
@@ -236,8 +236,8 @@ Las pruebas lo comprueban, y también que cada interruptor enciende solo lo suyo
 
 No se encienden hasta que Orlando anote como cumplidas estas condiciones (lectura de privacidad, apartado 13):
 
-1. **Aceptación escrita de CJ** (un mensaje basta), por separado para cada interruptor: guardar sus preguntas, y que se lea su avance (lo ve quien entre con la clave). Orlando la anota con la fecha y el alcance en el repositorio privado `residapp-empresa`, no en este, que es público.
-2. **El responsable decidido y su registro de actividades** (D6 y D7 de la lectura): los ajustes `Responsable` y `Contacto` dicen quién es. Si acaba siendo la sociedad, se cambian y se vuelve a informar a CJ.
+1. **Aceptación escrita de CJ** (un mensaje basta), por separado para cada interruptor: guardar sus preguntas, y que se lea su avance (lo ve quien entre con la clave). Orlando la anota con la fecha y el alcance en el repositorio privado `residapp-empresa`, no en este, que es público. *2026-12-23:* en el apartado «Aceptaciones escritas de CJ» de su registro de actividades (`registro-actividades.md`) [Decidido].
+2. **El responsable decidido y su registro de actividades** (D6 y D7 de la lectura): los ajustes `Responsable` y `Contacto` dicen quién es. Si acaba siendo la sociedad, se cambian y se vuelve a informar a CJ. *2026-12-23:* el responsable es Orlando, por ahora, y su registro de actividades está en `residapp-empresa` (`registro-actividades.md`) [Decidido]; es un borrador que valida una persona. Falta decidir el contacto (`Contacto`): sin él, los interruptores no se encienden.
 3. **El procedimiento de «se coló un caso real»** añadido al protocolo de brechas.
 4. **Comprobado si Azure hace copias de seguridad de `/home/data`**, la carpeta de las respuestas, y cuánto duran.
 5. **Solo para el guardado: una forma de bajar las preguntas guardadas para el análisis**, con los mismos controles que las respuestas de CJ (la copia local se borra al cerrar cada tanda y, como mucho, a los 30 días). Sin ella habría que sacarlas desde la consola de Azure, fuera de esos controles. Está sin construir.
@@ -253,7 +253,7 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
    - que su voz se pase a texto en Mistral. Si no hay retención cero, sabiendo que Mistral puede conservar lo enviado: se le dice el plazo más largo de sus textos;
    - que Orlando puede ver «¿Qué ha contestado CJ?».
 
-   Con el compromiso de no contar casos de su práctica, ni cambiando los datos, y cómo retirar cada aceptación. Retirar la de la voz no rompe la página escrita (RGPD art. 7.3: «Será tan fácil retirar el consentimiento como darlo»).
+   Con el compromiso de no contar casos de su práctica, ni cambiando los datos, y cómo retirar cada aceptación. Retirar la de la voz no rompe la página escrita (RGPD art. 7.3: «Será tan fácil retirar el consentimiento como darlo»). Se anota en el mismo apartado del registro que las del guardado y el avance.
 2. **El entrenamiento desactivado** en la cuenta de Mistral, y comprobado.
 3. **La dirección europea de Mistral,** fija en el código del cliente de la página, sin ningún ajuste que la cambie y con una prueba que lo vigila, según anuncia Mistral (no es un compromiso del contrato). La transcripción está probada contra ella con voz sintética, no con la de una persona, y después de desactivar el entrenamiento (lectura, 15.2). *2026-12-23:* la dirección europea ofrece `voxtral-mini-2602`, y la pregunta «¿Cómo se registra una caída de una residente?», en voz sintética, se transcribió exacta con él, primero con un script y después desde la página en local, con el micrófono falso del navegador.
 4. **La retención cero** (que Mistral no guarde lo que recibe) pedida a Mistral, y su respuesta anotada. Si la niega, el micrófono se enciende igualmente en desarrollo con la aceptación del punto 1 [Decidido]. El entrenamiento desactivado y la dirección europea no se negocian.
@@ -268,7 +268,7 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 
    El párrafo del micrófono (lectura, 15.4, la variante sin retención cero) está construido y solo se ve con el micrófono encendido; la página ya no dice solo «sin IA» [Hecho]. Lo valida una persona.
 7. **El procedimiento de «se coló un caso real»** añadido al protocolo de brechas (lectura, apartado 4).
-8. **El responsable decidido,** Orlando o la sociedad, y la entrada en su registro de actividades, con el porqué de no hacer una evaluación de impacto.
+8. **El responsable decidido,** Orlando o la sociedad, y la entrada en su registro de actividades, con el porqué de no hacer una evaluación de impacto. *2026-12-23:* Orlando, por ahora; la entrada está en su registro, en borrador sin validar (condiciones para encender el guardado y el avance, punto 2).
 
 ## Cuándo se vuelve a leer este ADR [Condición]
 
@@ -303,7 +303,7 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 - **Documentación:**
   - ampliar el procedimiento de corte;
   - el procedimiento de «se coló un caso real», en el protocolo de brechas;
-  - el registro de actividades del responsable.
+  - el registro de actividades del responsable (borrador del 2026-12-23, en `residapp-empresa`, `registro-actividades.md`).
 
   Documentos de CJ no es parte del producto que usan los centros (no va a producción), así que el Manual y la Guía no cambian en la etapa 1. En la etapa 2, sí: la ficha de Plataforma, el Manual y una frase en «Cifras del servicio» de la política de privacidad (`Privacy.cshtml:107`).
 - **`Privacy.cshtml:231` no cambia** («Interviene solo en los centros que tienen activo el módulo de dictado por voz»): habla de los centros y sigue siendo cierto. Si algún día el micrófono sale de Documentos de CJ, se corrige.
@@ -311,7 +311,7 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 ## Asuntos abiertos
 
 - **Decisiones de Orlando:**
-  - quién es el responsable y dónde va su registro de actividades, antes de pedir la aceptación a CJ;
+  - el contacto del responsable (ajuste `Contacto`), antes de pedir la aceptación a CJ (el responsable y su registro de actividades, decididos el 2026-12-23);
   - las decisiones 11 a 14 de la propuesta, antes de la etapa 2, y la 15, antes de la etapa 3.
 - **A verificar:**
   - a nombre de quién está la cuenta de Mistral, qué tipo de cuenta es y qué versión de su anexo de tratamiento se aceptó;
@@ -321,11 +321,11 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
   - qué voces locales trae cada navegador;
   - qué conservan los registros de peticiones de dev (que el componente de límites no escribe la IP en los registros de la aplicación ya está comprobado);
   - si Azure hace copias de seguridad de la carpeta de las respuestas;
-  - el papel y las condiciones del servicio de IA que lee el fichero en la sesión de análisis;
-  - si existe, fuera del repositorio, un registro de actividades del proyecto.
+  - el papel y las condiciones del servicio de IA que lee el fichero en la sesión de análisis.
 - **Sin construir:** una acción propia para bajar las preguntas guardadas para el análisis (apartado 5). Es la condición 5 para encender el guardado.
 - **Lo valida una persona (DPO real o abogado):**
   - la base jurídica para tratar datos de un médico en activo;
   - el alcance del secreto profesional de CJ;
   - si Orlando debe valorar una notificación si le llega por descuido un dato real de un paciente;
-  - el texto del aviso a CJ y el procedimiento de «se coló un caso real».
+  - el texto del aviso a CJ y el procedimiento de «se coló un caso real»;
+  - el registro de actividades del responsable (borrador en `residapp-empresa`).

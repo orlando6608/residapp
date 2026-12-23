@@ -371,7 +371,7 @@ Las numero para poder citarlas. **«Obligatoria» quiere decir: sin ella no se e
 
 - **Es otro papel.** En 10.5 yo anotaba la medida de la voz en el registro de ResidApp **como encargada** (art. 30.2), por cuenta de los centros. La etapa 1 es un tratamiento de Orlando **como responsable** (art. 30.1) sobre datos de CJ y de él mismo: otras personas, otros fines, otros destinatarios.
 - **No cabe la excepción de menos de 250 personas.** [Hecho] El art. 30.5 exime a las organizaciones de menos de 250 personas «a menos que el tratamiento que realice pueda entrañar un riesgo para los derechos y libertades de los interesados, no sea ocasional, o incluya categorías especiales de datos personales». Es decir, solo exime un tratamiento ocasional, sin riesgo y sin categorías especiales. Un laboratorio que dura meses no es ocasional.
-- **El precedente.** [Hecho] La lectura del aviso a CJ ya pidió una línea en «el registro de actividades propio del proyecto» (`aviso-cj-notas-lectura-dpo.md:16`) y la de las landings otra para los contactos comerciales (`landings-y-passkeys-por-subdominio.md:29`). **No encuentro en `docs/privacidad/` ese registro como documento**: solo hay referencias a él. [A verificar] con Orlando si existe fuera del repositorio (por ejemplo en el repositorio privado de la empresa).
+- **El precedente.** [Hecho] La lectura del aviso a CJ ya pidió una línea en «el registro de actividades propio del proyecto» (`aviso-cj-notas-lectura-dpo.md:16`) y la de las landings otra para los contactos comerciales (`landings-y-passkeys-por-subdominio.md:29`). **No encuentro en `docs/privacidad/` ese registro como documento**: solo hay referencias a él. [A verificar] con Orlando si existe fuera del repositorio (por ejemplo en el repositorio privado de la empresa). *[Nota de 2026-12-23: no existía. Ahora hay un borrador en el repositorio privado `residapp-empresa` (`registro-actividades.md`), con cuatro entradas: las tres de abajo y las respuestas de CJ en Documentos de CJ. Manda ese borrador, no la tabla de abajo.]*
 
 **Propuesta:** un único documento de registro de actividades de Orlando como responsable, con **tres líneas** (correo de coordinación, contactos de la landing y «Pregunta a ResidApp»), en lugar de tres anotaciones sueltas. Contenido de la nueva (art. 30.1.a-g):
 
@@ -417,6 +417,8 @@ Las numero para poder citarlas. **«Obligatoria» quiere decir: sin ella no se e
 
 *[Decididas por Orlando el 2026-12-22, de una en una: D1, sí; D2, sí, como condición de la Puerta 2 del ADR 0014; D3, sí, con esas condiciones; D5, como se recomienda; D8, no se lee sola. Quedan D4 (al construir) y D6 y D7 (antes de pedir la aceptación a CJ). Además, Orlando decidió que la IA pase a un proyecto propio como primer paso de la etapa 1.]*
 
+*[Decididas por Orlando el 2026-12-23, de una en una: D7, él como persona, por ahora, también para las otras entradas del registro (si lo asume la sociedad, se cambian los ajustes y se vuelve a informar a CJ); D6, el registro va en el repositorio privado `residapp-empresa` (`registro-actividades.md`), con un apartado para las aceptaciones escritas de CJ. Falta decidir el contacto.]*
+
 ### 11.8 Qué valida una persona y qué queda a verificar
 
 **Lo valida una persona (DPO real o abogado):**
@@ -461,7 +463,7 @@ Las numero para poder citarlas. **«Obligatoria» quiere decir: sin ella no se e
   6. **Las condiciones para encender el guardado, en el ADR, y sus pruebas:** todo apagado si falta un ajuste o tiene un valor no válido; guardar con el guardado apagado responde que está apagado antes de mirar nada; el borrado automático funciona con los interruptores apagados.
 - **Recomendable, también aplicado:** la fecha de los ficheros a las 00:00, para que no quede la hora; «/» como separador en la regla de los números de 9 cifras; una línea fija sobre el correo que recibe Orlando; y decir en la primera capa que la IP queda en los registros de peticiones de la plataforma.
 - **Respuestas a las preguntas de la sesión:**
-  - **(a)** Enseñar la primera capa en cada visita vale, y es mejor. La aceptación escrita de CJ, con fecha y alcance, la anota Orlando en el repositorio privado `residapp-empresa`, no en este. **[Decidir]** en qué fichero.
+  - **(a)** Enseñar la primera capa en cada visita vale, y es mejor. La aceptación escrita de CJ, con fecha y alcance, la anota Orlando en el repositorio privado `residapp-empresa`, no en este. **[Decidido por Orlando el 2026-12-23]:** en el apartado «Aceptaciones escritas de CJ» de su registro de actividades, en ese repositorio (`registro-actividades.md`).
   - **(b)** Un fichero por pregunta en una subcarpeta cumple «un fichero propio».
   - **(c)** Listar y quitar con el guardado apagado es obligatorio. Si CJ retira su aceptación, Orlando apaga el interruptor y borra todo lo de la etiqueta `cj`.
   - **(d)** Responsable y contacto, como ajustes. Si D7 acaba en una sociedad, se cambia el ajuste y se vuelve a informar a CJ.
@@ -659,7 +661,7 @@ Además de comprobar que el modelo nuevo no es de vista previa y que está en la
   - el texto vigente de su política y de su anexo, el precio y las instancias de la Web App de desarrollo;
   - que el tope de tamaño no corta audios legítimos de 60 segundos en Safari y en Chrome.
 - **Siguen pendientes** de las lecturas anteriores:
-  - D6 y D7;
+  - D6 y D7 *(decididas el 2026-12-23: ver 11.7)*;
   - la aceptación escrita de CJ;
   - el procedimiento de «se coló un caso real»;
   - las copias de seguridad de Azure;
@@ -740,6 +742,6 @@ El párrafo de la primera capa (`Index.cshtml:124`, escrito a partir de mi 15.4)
   - El mensaje a CJ.
   - La base jurídica de la voz.
   - Las garantías de las transferencias de Mistral.
-- **Siguen pendientes, como se indicó:** los documentos del 15.9, D6 y D7, la aceptación escrita de CJ, el procedimiento de «se coló un caso real» y las copias de seguridad de Azure.
+- **Siguen pendientes, como se indicó:** los documentos del 15.9, D6 y D7 *(decididas el 2026-12-23: ver 11.7)*, la aceptación escrita de CJ, el procedimiento de «se coló un caso real» y las copias de seguridad de Azure.
 
 Rutas citadas, desde la raíz del repositorio: `src/ResidApp.IA/PreguntaVozOptions.cs`, `src/ResidApp.IA/PreguntaVoz.cs`, `src/ResidApp.IA/MistralEnvio.cs`, `src/ResidApp.Web/Controllers/PreguntaResidAppController.cs`, `src/ResidApp.Web/Pregunta/TopeDiarioVoz.cs`, `src/ResidApp.Web/Views/PreguntaResidApp/Index.cshtml`, `tests/FunctionalTests/PreguntaResidAppVozTests.cs` (`VozTests.cs`), `tests/UnitTests/AislamientoIaTests.cs` y `.claude/skills/probar-en-navegador/recorrido-pregunta.js`. Los números de línea son los de la copia que leyó el agente, antes de las correcciones.

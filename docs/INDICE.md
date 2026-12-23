@@ -79,7 +79,7 @@
 
 | Tema | Fuente de verdad | Ojo |
 | --- | --- | --- |
-| Inventario de activos y servicios, y plan de transición a la sociedad | Repositorio privado `residapp-empresa` (no está aquí) | Confidencial: su contenido no se copia a este repositorio. En lo técnico manda el [ADR 0014](decisiones-arquitectura/0014-entorno-produccion.md). Cuándo se revisa: [CLAUDE.md](../CLAUDE.md). |
+| Inventario de activos y servicios, plan de transición a la sociedad y registro de actividades de Orlando como responsable (con las aceptaciones de CJ) | Repositorio privado `residapp-empresa` (no está aquí) | Confidencial: su contenido no se copia a este repositorio. En lo técnico manda el [ADR 0014](decisiones-arquitectura/0014-entorno-produccion.md). Cuándo se revisa: [CLAUDE.md](../CLAUDE.md). |
 
 ### Documentación de usuario
 
