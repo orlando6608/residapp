@@ -19,8 +19,8 @@ function playwright() {
   return require(copias.at(-1));
 }
 
-// Usa el Chrome instalado (channel "chrome"): no hace falta descargar navegadores de Playwright.
-const abrirChrome = () => playwright().chromium.launch({ channel: "chrome", headless: true });
+// Usa el Chrome instalado (channel "chrome"): no hace falta descargar navegadores de Playwright. «args», opciones de Chrome (por ejemplo, el micrófono falso).
+const abrirChrome = (args = []) => playwright().chromium.launch({ channel: "chrome", headless: true, args });
 
 // Escritorio y móvil de 375 px, en claro y en oscuro.
 const aspectos = {

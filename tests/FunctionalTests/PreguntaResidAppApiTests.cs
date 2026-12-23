@@ -139,7 +139,7 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
             .Where(e => e.Metadata.GetMetadata<ControllerActionDescriptor>()?.ControllerName == "PreguntaResidApp")
             .ToList();
 
-        Assert.Equal(7, acciones.Count);
+        Assert.Equal(8, acciones.Count);
         foreach (var accion in acciones)
         {
             var metodo = accion.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Single();

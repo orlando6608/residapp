@@ -1,6 +1,6 @@
 # Preguntar a ResidApp, también por voz: propuesta
 
-**Estado:** propuesta (2026-12-22). De la etapa 1 solo está construido el primer paso, la IA en su proyecto propio; la página no existe todavía. Lo que Orlando ya ha decidido está en el apartado 9; lo demás se le pregunta de una en una, cuando haga falta. La decisión técnica está en el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md).
+**Estado:** propuesta (2026-12-22). De la etapa 1 están construidos los tres pasos: la IA en su proyecto propio, la página y su micrófono, este apagado tras su interruptor (ADR 0022, «Consecuencias»). Lo que Orlando ya ha decidido está en el apartado 9; lo demás se le pregunta de una en una, cuando haga falta. La decisión técnica está en el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md).
 
 **Origen.** Orlando, el 2026-12-22, en tres pasos:
 
@@ -34,7 +34,7 @@ CJ no tiene que leer este documento. Si se construye, antes se le pide su acepta
 | Catálogo cerrado | La lista de preguntas de datos que la aplicación sabe contestar. Lo que no está en la lista no se contesta: se dice, y se enseña la lista. |
 | Plantilla de respuesta | Una frase fija con huecos que la aplicación rellena con los datos («Hay 2 cosas que requieren atención…»). No la redacta ninguna IA. |
 | Buscador sin IA | Compara las palabras de la pregunta con las de las fichas y las ordena por coincidencias. Con la misma pregunta da siempre lo mismo y no manda nada fuera de ResidApp. |
-| Pulsar para hablar | El micrófono solo escucha mientras se mantiene pulsado el botón, como en el dictado de «Registrar cambio». |
+| «Hablar» y «Parar y enviar» | El micrófono graba desde que se pulsa «Hablar» hasta que se pulsa «Parar y enviar», como mucho un minuto; «Descartar» lo suelta sin enviar nada. Sustituye a «pulsar para hablar» (grabar mientras se mantiene pulsado el botón, como en el dictado de «Registrar cambio»), cambiado el 2026-12-23. |
 | Transcripción | Pasar a texto lo que se ha dicho. En el dictado la hace Voxtral, de Mistral, en sus servidores. |
 | Dictado del sistema | El micrófono del teclado del móvil, o el dictado de Windows, que escribe lo que dices en cualquier casilla. No lo hace ResidApp sino el fabricante (Google, Apple o Microsoft), a veces en sus servidores. |
 | Voz del aparato | La voz sintética del propio móvil u ordenador. Algunas leen el texto en el aparato y otras lo mandan al fabricante; aquí solo se usarían las primeras. |
@@ -73,7 +73,7 @@ CJ no tiene que leer este documento. Si se construye, antes se le pide su acepta
 - **Antes de activar el micrófono hacen falta:**
   - un ADR que amplíe el 0011 con el uso «transcribir preguntas habladas, sin datos de residentes»;
   - el entrenamiento desactivado en la cuenta de Mistral, y comprobado;
-  - comprobar que la dirección europea de Mistral ofrece Voxtral, y pedir la retención cero;
+  - la dirección europea de Mistral, fija en el código de la página (ofrece Voxtral: comprobado el 2026-12-23), y pedir la retención cero;
   - la aceptación por escrito de CJ para su voz.
 
 ## 2. Qué se podrá preguntar
@@ -185,15 +185,15 @@ Una respuesta es tan buena como la documentación de la que sale. Si una ficha s
     - que la voz se transcribe en Mistral;
     - qué puede consultar Orlando de su actividad (la pregunta «¿Qué ha contestado CJ?» y el aviso por correo que ya recibe).
 - **Aviso fijo, junto al micrófono y a la casilla,** con ejemplos: «Pregunta o cuenta un caso inventado: "una residente", sin nombres, iniciales, edades exactas, fechas, habitaciones ni el nombre de tu hospital. Si te viene a la cabeza un paciente real, cambia el caso entero, no solo el nombre. No lo uses con gente cerca ni en el hospital.»
-- **Preguntar hablando: pulsar para hablar, con Voxtral** (decidido por Orlando el 2026-12-22).
-  - Mientras se mantiene pulsado el botón, la página graba. Al soltar, manda el audio al servidor, que lo pasa a texto con Voxtral (el mismo `ISpeechTranscriber` del dictado) y no lo guarda.
+- **Preguntar hablando, con Voxtral** (decidido por Orlando el 2026-12-22; la forma de grabar, el 2026-12-23).
+  - Al pulsar «Hablar», la página graba; al pulsar «Parar y enviar», manda el audio al servidor, que lo pasa a texto con Voxtral y no lo guarda. «Descartar» lo suelta sin enviar nada. Al minuto, la grabación se para y pregunta «Enviar» o «Descartar».
   - La página enseña lo que ha entendido, y se puede corregir o borrar antes de buscar.
   - Sobre ese texto se aplican el límite de longitud y la comprobación de DNI y teléfonos, como si se hubiera escrito.
-  - Se reutilizan las piezas del dictado: la grabación de `wwwroot/js/dictado.js` y `ISpeechTranscriber`.
+  - No usa las piezas del dictado: tiene su propio cliente de Mistral, su clave y la dirección europea fija en el código, para no heredar por descuido la clave o la dirección del dictado (ADR 0022, apartado 2).
   - **Requisitos antes de activarlo:** las condiciones de encendido del [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md). Hasta entonces, el botón no aparece y se escribe o se usa el dictado del teclado. Entre ellas:
     - la aceptación de CJ por escrito, aparte, para su voz;
     - el entrenamiento desactivado en la cuenta de Mistral, y comprobado;
-    - la dirección europea: comprobar que ofrece Voxtral y que la página la usa;
+    - la dirección europea, fija en el código de la página, y la transcripción probada contra ella con voz sintética (hecho el 2026-12-23);
     - la retención cero, pedida a Mistral. Si la niega, el micrófono se enciende igualmente en desarrollo, si CJ lo acepta sabiendo que Mistral puede conservar lo enviado (decidido por Orlando el 2026-12-22);
     - una clave de Mistral solo para esta página, con su tope de gasto (decidido por Orlando el 2026-12-22);
     - el responsable decidido y su registro de actividades.
@@ -395,7 +395,7 @@ Ninguna vale con datos reales de residentes.
 | Una respuesta hablada dice «no hay nada» cuando no se ha podido leer | Un fallo se dice siempre, en pantalla y en voz alta. Una prueba funcional con cada lectura fallando. |
 | Lo que cuenta la voz y lo que enseña la pantalla no coinciden | La misma consulta que la pantalla, y una prueba que lo compara. |
 | La voz de Plataforma señala a una persona (un nombre, o un recuento de 1) | La voz dice lo mismo que la pantalla o menos. Lo que apunte a una persona: «míralo en pantalla». Solo la voz del aparato, y solo al pulsar «Escuchar». |
-| La voz de quien pregunta, o la de quien esté cerca, llega a Mistral | Pulsar para hablar, aviso de no usarlo con gente cerca ni en el hospital, sin guardar el audio, dirección europea y retención cero. |
+| La voz de quien pregunta, o la de quien esté cerca, llega a Mistral | Se graba solo entre «Hablar» y «Parar y enviar», como mucho un minuto, y «Descartar» no envía nada; aviso de no usarlo con gente cerca ni en el hospital, sin guardar el audio, dirección europea y retención cero. |
 | CJ cuenta un caso real por descuido | Aviso con ejemplos, límite de longitud, la transcripción a la vista antes de buscar y comprobación sin IA antes de guardar o mandar. En la etapa 3, además, la casilla de «es inventado». Si se cuela uno, se sigue el procedimiento de la lectura (apartado 4). Lo guardado se borra de verdad. |
 | Alguien con la clave de CJ gasta llamadas a Mistral | Límite de peticiones, tope diario e interruptor apagado por defecto. |
 | Alguien da por cierta una respuesta equivocada y decide algo con ella | Cada respuesta de documentación va con sus fichas y con «compruébalo». «Está mal» queda anotado. Las decisiones de producto de CJ siguen yendo por sus documentos de preguntas. |
@@ -463,7 +463,7 @@ Ninguna vale con datos reales de residentes.
 - El ADR de la decisión 10 es el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md), aceptado el 2026-12-22. La lectura de privacidad que recoge es el apartado 11 de la lectura.
 - No he diseñado las pantallas ni las plantillas de respuesta; los ejemplos de este documento son orientativos.
 - No he comprobado nada fuera del repositorio. Todo esto queda **[A verificar]**:
-  - qué modelos ofrece la dirección europea de Mistral, y su retención;
+  - qué modelos ofrece la dirección europea de Mistral, y su retención (2026-12-23: ofrece `voxtral-mini-2602`; la retención cero, pendiente: condición 4 del ADR 0022);
   - cuánto texto lee el modelo de una vez;
   - qué voces locales traen los navegadores.
 - La prueba del buscador era desechable y no se guarda. Sus 15 preguntas y las fichas que di por buenas las escribí yo.

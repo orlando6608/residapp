@@ -246,6 +246,15 @@ builder.Services.AddRateLimiter(options =>
             PermitLimit = context.RequestServices.GetRequiredService<IConfiguration>().GetValue("PendientesCj:Pregunta:PeticionesPorMinuto", 30),
             Window = TimeSpan.FromMinutes(1),
         }));
+    // Su micrófono manda audio a Mistral y cuesta dinero: un límite propio y más corto (6 por minuto si el ajuste falta o no es un número). Además, el tope diario.
+    options.AddPolicy(PreguntaResidAppController.VozRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = int.TryParse(context.RequestServices.GetRequiredService<IConfiguration>()[PreguntaResidAppController.VozPorMinutoClave], out var porMinuto)
+                ? porMinuto : 6,
+            Window = TimeSpan.FromMinutes(1),
+        }));
     // El dictado cuesta dinero y envía audio fuera: se limita por cuenta (la sesión), no por IP, que en una residencia es la misma para todas.
     options.AddPolicy(IaOptions.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirst(SessionAuthentication.SubjectClaim)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "sin-cuenta",
@@ -344,6 +353,23 @@ builder.Services.AddHttpClient<MistralClient>((services, client) =>
 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddTransient<ISpeechTranscriber>(services => services.GetRequiredService<MistralClient>());
 builder.Services.AddTransient<IStructuredGenerator>(services => services.GetRequiredService<MistralClient>());
+
+// El micrófono de «Pregunta a ResidApp» (ADR 0022, paso 3): su propio cliente, su clave (IA__Pregunta__ApiKey) y siempre la dirección europea, en cualquier entorno. No usa
+// nada del dictado: quitar una clave no apaga lo del otro. Lo enciende un interruptor de la página (PreguntaResidAppController).
+builder.Services.Configure<PreguntaVozOptions>(builder.Configuration.GetSection(PreguntaVozOptions.Section));
+builder.Services.AddHttpClient<PreguntaVoz>((services, client) =>
+{
+    var options = services.GetRequiredService<IOptions<PreguntaVozOptions>>().Value;
+    client.BaseAddress = new Uri(PreguntaVozOptions.Direccion);
+    client.Timeout = TimeSpan.FromSeconds(options.TiempoEsperaSegundos);
+    if (!string.IsNullOrWhiteSpace(options.ApiKey))
+    {
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", options.ApiKey);
+    }
+})
+// Sin seguir redirecciones, como el dictado: una 307 o 308 volvería a mandar el audio a otro sitio.
+.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<TopeDiarioVoz>();
 builder.Services.AddScoped<IVoiceDictationAudit, SqlVoiceDictationAudit>();
 
 // Correo (ADR 0012): Azure Communication Services Email detrás de IEmailSender. Apagado por defecto: sin Correo:Activo, la cadena de conexión

@@ -457,10 +457,11 @@ se han rellenado las bajas anteriores: en ellas solo consta la fila de la baja. 
 3. Que la persona experta valide, junto con el punto 6 del apartado 26, que Dirección Clínica vea el cierre por fallecimiento con la cuenta de Administración que dio la baja.
 4. Que quien examine la historia de un residente fallecido antes del 2026-12-22 sepa que la falta de filas por episodio es una limitación de la auditoría de entonces, no una ausencia de cierre.
 
-## 27. «Pregunta a ResidApp» (ADR 0022, propuesta; decisiones de Orlando y lectura de `dpo-residapp` del 2026-12-22, borrador; nada construido)
+## 27. «Pregunta a ResidApp» (ADR 0022; decisiones de Orlando y lecturas de `dpo-residapp` del 2026-12-22 y del 2026-12-23, borradores; construida solo en desarrollo, con sus tres interruptores apagados)
 
 - **Producción, condición de la Puerta 2 del ADR 0014 (decidida por Orlando):** una organización de Mistral distinta para producción, a nombre de la entidad que firme con los centros. Sin cuenta, organización ni clave compartida con desarrollo: la clave de desarrollo nunca llega al Key Vault de producción. Afecta al dictado, aunque esta página no vaya a producción.
 - La página solo existe en desarrollo (Documentos de CJ no va a producción) y no admite datos de residentes. Lo que trata sí son datos reales de CJ y de Orlando (su voz y sus preguntas): sus condiciones de encendido están en el ADR, no aquí.
+- **En la Web App de producción no existe ningún ajuste `IA__Pregunta__*` ni `PendientesCj__Pregunta__*`** (lectura, 15.9): ni la clave del micrófono de la página ni sus interruptores. Se comprueba, por el nombre y sin ver los valores, al crear producción.
 - Su parte de Plataforma (etapa 2) no se construye con datos reales hasta cerrar los puntos 1 y 2 del apartado 21.
 
 ## 28. Indicadores de Dirección Clínica que son base (`ISupervisionDirectory`; lecturas de `dpo-residapp` del 2026-11-10 en `dashboards-lectura-dpo.md` y del 2026-12-22, borradores)
