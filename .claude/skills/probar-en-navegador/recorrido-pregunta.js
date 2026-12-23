@@ -1,5 +1,5 @@
-// Recorrido de «Pregunta a ResidApp» (/pendientes-cj/pregunta, ADR 0022) en Chrome sin interfaz. Pasó en local en todos sus modos y, el 2026-12-22, en Azure dev
-// (MODO=dev y caducada). Sale con código 1 si algo no es lo esperado, hay errores de consola o desplazamiento lateral.
+// Recorrido de «Pregunta a ResidApp» (/pendientes-cj/pregunta, ADR 0022) en Chrome sin interfaz. Pasó en local en todos sus modos y en Azure dev (MODO=dev y
+// caducada) el 2026-12-22 y, ya con el micrófono, el 2026-12-23. Sale con código 1 si algo no es lo esperado, hay errores de consola o desplazamiento lateral.
 // Uso: BASE_URL=<app> SALIDA=<carpeta de capturas> CARPETA=<carpeta de respuestas de la app> MODO=<modo> node recorrido-pregunta.js
 // En local: la app como en el paso 2 de SKILL.md (con --urls y un puerto propio, si hay otra sesión), con PendientesCj__CarpetaRespuestas=<CARPETA> y, según el
 // modo, estos ajustes PendientesCj__Pregunta__…:
@@ -14,7 +14,7 @@
 //     micrófono (un dato, un silencio, los fallos, el tope, «¿Qué ha contestado CJ?») las simula el navegador sin llamar a nadie. Tarda unos tres minutos: espera dos veces
 //     a que la grabación se pare sola al minuto. La lectura en voz alta se sustituye por una que solo anota lo que diría, y
 //     cada micrófono que abre la página se vigila para comprobar que al terminar quedan cortadas sus pistas.
-// En Azure dev (BASE_URL=https://dev.residapp.es, con los dos interruptores apagados): MODO=dev (apagado, en claro, oscuro y móvil) y MODO=caducada; CARPETA, una
+// En Azure dev (BASE_URL=https://dev.residapp.es, con los tres interruptores apagados): MODO=dev (apagado, en claro, oscuro y móvil) y MODO=caducada; CARPETA, una
 // carpeta cualquiera que no exista. La clave de Documentos de CJ, sin verla: CLAVE_CJ="$(cat "$HOME/.residapp/clave-cj.txt")" delante de node. Orlando dio el
 // visto bueno para recorrer esta página así; para otro uso, preguntarle. El informe no la imprime: de una excepción solo enseña la primera línea.
 const fs = require("fs");
@@ -211,9 +211,12 @@ async function apagado(browser) {
   comprueba(!(await page.isVisible('[data-si="guardar"]')), "apagado no explica el guardado");
   comprueba(await page.isVisible('[data-si="no-avance"]'), "apagado dice que el avance espera");
   comprueba(!(await page.isVisible('[data-si="informar"]')), "apagado no enseña el párrafo del responsable");
+  comprueba(await page.isVisible('[data-si="no-microfono"]'), "apagado dice que solo lee al pulsar «Escuchar»");
+  comprueba(!(await page.isVisible('[data-si="microfono"]')), "apagado no habla del micrófono");
   await captura(page, "8-primera-capa-apagado");
   informe["desborde primera capa apagado claro"] = await desborde(page);
   await entrarComo(page, "cj");
+  comprueba(!(await page.isVisible("#microfono")), "apagado no ofrece el micrófono");
   comprueba(!(await page.isVisible("#guardadas")), "apagado y sin nada guardado no hay lista");
   await preguntar(page, "¿Cómo cambio mi contraseña?");
   comprueba(!(await page.isVisible("#opinion")), "apagado no pide la opinión");
@@ -225,7 +228,7 @@ async function apagado(browser) {
   await ctx.close();
 }
 
-// Azure dev, con los dos interruptores apagados: el modo apagado y, además, el oscuro y el móvil. No guarda nada.
+// Azure dev, con los tres interruptores apagados: el modo apagado y, además, el oscuro y el móvil. No guarda nada.
 async function dev(browser) {
   await apagado(browser);
   for (const aspecto of ["oscuro", "movil", "movil-oscuro"]) {
