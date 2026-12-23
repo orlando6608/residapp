@@ -30,8 +30,9 @@ if (lista.Count < 1 || (generar && lista.Count < 2))
 var config = new ConfigurationBuilder().AddUserSecrets<Caso>().AddEnvironmentVariables().Build();
 var apiKey = config["Mistral:ApiKey"];
 if (string.IsNullOrWhiteSpace(apiKey)) { Console.Error.WriteLine("Falta Mistral:ApiKey (user-secrets o variable Mistral__ApiKey)."); return 2; }
-var modeloVoz = config["Mistral:ModeloVoz"] ?? "voxtral-mini-latest";
-var modeloTexto = config["Mistral:ModeloTexto"] ?? "mistral-small-latest";
+// Los mismos modelos fijos que la aplicación (IaOptions.ModelosVozAutorizados y ModelosTextoAutorizados): un alias «-latest» cambia de modelo sin aviso.
+var modeloVoz = config["Mistral:ModeloVoz"] ?? "voxtral-mini-2602";
+var modeloTexto = config["Mistral:ModeloTexto"] ?? "mistral-small-2603";
 // «voxtral-mini-tts-latest» apunta a una versión sin voces predefinidas ("voice is not supported for speech v1").
 var modeloTts = config["Mistral:ModeloTts"] ?? "voxtral-mini-tts-3";
 // Elena: voz predefinida pública de Mistral y la única en español (GET v1/audio/voices).

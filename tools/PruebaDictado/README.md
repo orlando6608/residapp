@@ -61,6 +61,6 @@ comida, somnolencia, ánimo sin deducir). Si cambias uno, cambia el otro. `regis
 bien, ninguna sugerencia inválida, ninguna fuga de nombre y **ninguna casilla marcada de más**: los fallos son notas de más (por ejemplo, la orina
 de c02 también como «Estado de conciencia») o de menos (c31, la caída, en una pasada), que la auxiliar corrige al revisar. El v2, con los mismos
 casos: 27 en áreas y 26 en opciones, con «Disminución del ánimo» deducida en c03.
-Modelos por defecto: `voxtral-mini-latest`, `mistral-small-latest` y `voxtral-mini-tts-3` (cámbialos con `Mistral:ModeloVoz`,
+Modelos por defecto: `voxtral-mini-2602`, `mistral-small-2603` (los mismos que la aplicación desde el 2026-12-23; antes, `voxtral-mini-latest` y `mistral-small-latest`) y `voxtral-mini-tts-3` (cámbialos con `Mistral:ModeloVoz`,
 `Mistral:ModeloTexto` y `Mistral:ModeloTts`; la voz con `Mistral:VozTts`). No uses `voxtral-mini-tts-latest`: apunta a una versión sin voces
 predefinidas.
