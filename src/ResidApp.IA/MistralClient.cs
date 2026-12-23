@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text;
@@ -12,14 +11,15 @@ using ResidApp.Application.Ports;
 namespace ResidApp.IA;
 
 /// <summary>
-/// El único adaptador de IA (ADR 0011): transcripción con Voxtral y salida estructurada con Mistral Small, sobre un <see cref="HttpClient"/> tipado
-/// (la clave y la dirección se fijan al registrarlo). Un tiempo de espera y <b>un</b> reintento, solo ante un fallo transitorio (429, 5xx, red o tiempo
-/// agotado). Registra el modelo, el tamaño del audio, la duración, los tokens y a qué servidor se llamó; <b>nunca</b> el audio, el texto ni el prompt, ni el cuerpo de un error.
+/// El adaptador de IA del dictado (ADR 0011): transcripción con Voxtral y salida estructurada con Mistral Small, sobre un <see cref="HttpClient"/> tipado
+/// (la clave y la dirección se fijan al registrarlo). El envío (<see cref="MistralEnvio"/>, el mismo que usa la voz de «Pregunta a ResidApp» con su propio cliente) da un
+/// tiempo de espera y <b>un</b> reintento, solo ante un fallo transitorio (429, 5xx, red o tiempo agotado). Registra el modelo, el tamaño del audio, la duración, los tokens
+/// y a qué servidor se llamó; <b>nunca</b> el audio, el texto ni el prompt, ni el cuerpo de un error.
 /// Cualquier fallo sale como «no disponible» (VOICE_DICTATION_UNAVAILABLE), sin detalles que puedan llevar contenido.
 /// </summary>
 public sealed class MistralClient(HttpClient http, IOptions<IaOptions> options, ILogger<MistralClient> logger) : ISpeechTranscriber, IStructuredGenerator
 {
-    public const string UnavailableCode = "VOICE_DICTATION_UNAVAILABLE";
+    public const string UnavailableCode = MistralEnvio.NoDisponible;
 
     private static readonly ConcurrentDictionary<string, string> Prompts = new();
 
@@ -86,67 +86,10 @@ public sealed class MistralClient(HttpClient http, IOptions<IaOptions> options, 
         }
     }
 
-    private async Task<string> SendAsync(
-        string operation, string model, long audioBytes, string route, Func<HttpContent> content, CancellationToken ct)
-    {
-        var wait = TimeSpan.FromMilliseconds(options.Value.Mistral.EsperaReintentoMilisegundos);
-        var clock = Stopwatch.StartNew();
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                using var request = content();
-                using var response = await http.PostAsync(route, request, ct);
-                var status = (int)response.StatusCode;
-                var transient = status == 429 || status >= 500;
-                if (response.IsSuccessStatusCode)
-                {
-                    var body = await response.Content.ReadAsStringAsync(ct);
-                    Log(operation, model, audioBytes, clock.ElapsedMilliseconds, status, body);
-                    return body;
-                }
-                if (!transient || attempt == 2)
-                {
-                    logger.LogWarning("IA {Operacion}: modelo {Modelo}, respuesta {Estado}, {Ms} ms, en {Servidor}",
-                        operation, model, status, clock.ElapsedMilliseconds, http.BaseAddress?.Host);
-                    throw new InvalidOperationException(UnavailableCode);
-                }
-                logger.LogInformation("IA {Operacion}: respuesta {Estado}, se reintenta una vez", operation, status);
-            }
-            catch (HttpRequestException) when (attempt == 1)
-            {
-                logger.LogInformation("IA {Operacion}: fallo de red, se reintenta una vez", operation);
-            }
-            catch (TaskCanceledException) when (attempt == 1 && !ct.IsCancellationRequested)
-            {
-                logger.LogInformation("IA {Operacion}: tiempo agotado, se reintenta una vez", operation);
-            }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
-            {
-                logger.LogWarning("IA {Operacion}: modelo {Modelo}, fallo definitivo tras el reintento, en {Servidor}", operation, model, http.BaseAddress?.Host);
-                throw new InvalidOperationException(UnavailableCode);
-            }
-            await Task.Delay(wait, ct);
-        }
-    }
-
-    private void Log(string operation, string model, long audioBytes, long milliseconds, int status, string body)
-    {
-        long? promptTokens = null, completionTokens = null;
-        try
-        {
-            var usage = JsonNode.Parse(body)?["usage"];
-            promptTokens = usage?["prompt_tokens"]?.GetValue<long>();
-            completionTokens = usage?["completion_tokens"]?.GetValue<long>();
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
-        {
-            // Sin cifras de uso: no es un fallo.
-        }
-        logger.LogInformation(
-            "IA {Operacion}: modelo {Modelo}, respuesta {Estado}, {Bytes} bytes de audio, {Ms} ms, tokens {Entrada}/{Salida}, en {Servidor}",
-            operation, model, status, audioBytes, milliseconds, promptTokens, completionTokens, http.BaseAddress?.Host);
-    }
+    private Task<string> SendAsync(
+        string operation, string model, long audioBytes, string route, Func<HttpContent> content, CancellationToken ct) =>
+        MistralEnvio.EnviarAsync(
+            http, logger, TimeSpan.FromMilliseconds(options.Value.Mistral.EsperaReintentoMilisegundos), operation, model, audioBytes, route, content, ct);
 
     private static string Prompt(string name) => Prompts.GetOrAdd(name, key =>
     {

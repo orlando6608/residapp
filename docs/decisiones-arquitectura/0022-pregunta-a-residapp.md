@@ -1,9 +1,9 @@
 # ADR 0022 — «Pregunta a ResidApp»: preguntar a la aplicación, también por voz, con respuestas sin IA
 
-Estado: **aceptada** (2026-12-22, decisión de Orlando; propuesta el mismo día). Recoge las decisiones que Orlando tomó ese día, de una en una (las de la propuesta y las de este ADR), y las condiciones obligatorias de la lectura de privacidad. Aceptarla autoriza a construir la etapa 1 en el orden de «Consecuencias», pero no enciende nada: el micrófono no se enciende hasta cumplir todas las condiciones del apartado «Condiciones para encender el micrófono», y Orlando no ha anotado ninguna como cumplida. **Construido:** los pasos 1 y 2. El 1, la IA en su proyecto propio (`src/ResidApp.IA`), con la prueba `AislamientoIaTests`, que vigila quién usa la IA. El 2, la página sin micrófono (la vista `src/ResidApp.Web/Views/PreguntaResidApp/Index.cshtml`, servida en `/pendientes-cj/pregunta` detrás de la clave), con el buscador, el catálogo y la voz que contesta; el guardado y las preguntas que leen el avance de CJ están construidos, pero detrás de dos interruptores apagados (apartado «Condiciones para encender el guardado y el avance»). No se guarda nada: la excepción a «Ni el audio ni la transcripción se guardan» del 0011 no se usa hasta encender el guardado. Siguen abiertas las decisiones de «Asuntos abiertos» (entre ellas, las cifras de los límites, quién es el responsable y su registro de actividades), y la lectura de privacidad que recoge es un borrador que todavía no ha validado una persona (su apartado 11.8).
+Estado: **aceptada** (2026-12-22, decisión de Orlando; propuesta el mismo día). Recoge las decisiones que Orlando tomó ese día, de una en una (las de la propuesta y las de este ADR), y las condiciones obligatorias de la lectura de privacidad. Aceptarla autoriza a construir la etapa 1 en el orden de «Consecuencias», pero no enciende nada: el micrófono no se enciende hasta cumplir todas las condiciones del apartado «Condiciones para encender el micrófono», y Orlando no ha anotado ninguna como cumplida. **Construido:** los pasos 1, 2 y 3. El 1, la IA en su proyecto propio (`src/ResidApp.IA`), con la prueba `AislamientoIaTests`, que vigila quién usa la IA. El 2, la página sin micrófono (la vista `src/ResidApp.Web/Views/PreguntaResidApp/Index.cshtml`, servida en `/pendientes-cj/pregunta` detrás de la clave), con el buscador, el catálogo y la voz que contesta; el guardado y las preguntas que leen el avance de CJ están construidos, pero detrás de dos interruptores apagados (apartado «Condiciones para encender el guardado y el avance»). El 3 (2026-12-23), el micrófono, detrás de su propio interruptor, apagado: su cliente de Mistral (`PreguntaVoz`), su clave (`IA__Pregunta__ApiKey`) y la dirección europea fija en el código (apartados 2 y 8). No se guarda nada: la excepción a «Ni el audio ni la transcripción se guardan» del 0011 no se usa hasta encender el guardado. Siguen abiertas las decisiones de «Asuntos abiertos» (entre ellas, quién es el responsable y su registro de actividades), y la lectura de privacidad que recoge es un borrador que todavía no ha validado una persona (su apartado 11.8).
 
 - **Propuesta de producto:** [preguntar-a-residapp-propuesta.md](../producto/preguntar-a-residapp-propuesta.md). Explica para qué sirve, por etapas y con ejemplos.
-- **Lectura de protección de datos** que este ADR recoge: [preguntar-a-residapp-lectura-dpo.md](../privacidad/preguntar-a-residapp-lectura-dpo.md), apartados 1 a 11; del 12 al 14 leen los pasos 1 y 2 de la construcción. Es un borrador del agente `dpo-residapp`, sin validar: lo valida una persona antes de usarlo con datos reales.
+- **Lectura de protección de datos** que este ADR recoge: [preguntar-a-residapp-lectura-dpo.md](../privacidad/preguntar-a-residapp-lectura-dpo.md), apartados 1 a 11; del 12 al 14 leen los pasos 1 y 2 de la construcción, el 15, el diseño del paso 3, y el 16, su código. Es un borrador del agente `dpo-residapp`, sin validar: lo valida una persona antes de usarlo con datos reales.
 - **Amplía el [ADR 0011](0011-arquitectura-ia.md)** (arquitectura de la IA).
 
 Etiquetas:
@@ -43,20 +43,20 @@ Etiquetas:
   - **Plataforma (etapa 2):** «¿Qué requiere atención?» y «¿Cómo van los accesos?».
   - La etiqueta «Soy CJ» o «Soy Orlando» la elige cualquiera que tenga la clave. Por eso ninguna respuesta del catálogo de Documentos de CJ puede ser más sensible que lo que ya cuenta el aviso por correo a Orlando **[Condición]**.
   - Por lo mismo, «¿Qué me queda por contestar?» también enseña el avance de CJ a quien entre como «Soy Orlando». Las dos preguntas que leen las respuestas de CJ dependen de un mismo interruptor, apagado mientras CJ no lo acepte por escrito [Decidido, 2026-12-22, tras la lectura del paso 2]. Apagado, ninguna lee nada y las dos dicen que esperan su aceptación. «¿Dónde hay notas de ingeniería?» solo lee las notas, que son públicas, y funciona siempre.
-- **Ninguna ficha ni ninguna respuesta de datos va a Mistral** **[Condición]**. Una prueba vigila que ni el buscador ni el motor de datos usen la IA: solo el punto de entrada de la voz usa el puerto de transcripción.
+- **Ninguna ficha ni ninguna respuesta de datos va a Mistral** **[Condición]**. Una prueba vigila que ni el buscador ni el motor de datos usen la IA: solo el punto de entrada de la voz la usa, con su propio cliente de transcripción (apartado 2).
 - **No da consejo clínico** ni dice un valor clínico que no esté en una ficha: dice dónde se fija. Esto es también lo que la mantiene lejos de ser un producto sanitario.
 
 ### 2. Segundo caso de uso de IA: pasar a texto las preguntas habladas [Decidido]
 
 - **Amplía el 0011** con el caso «transcribir preguntas habladas, sin datos de residentes»:
-  - con Voxtral, el modelo de Mistral que pasa la voz a texto;
-  - por el puerto `ISpeechTranscriber` y el adaptador de Mistral. Un *puerto* es la interfaz que dice qué se necesita sin decir quién lo hace.
+  - con Voxtral, el modelo de Mistral que pasa la voz a texto, con su nombre fijo y de una lista cerrada (`IA:Pregunta:Modelo`; hoy solo `voxtral-mini-2602`) [Decidido, 2026-12-23]. Es la versión estable: `voxtral-mini-transcribe-3` y la 3.1 son de vista previa («Public Preview»), y la retención cero de Mistral no cubre esos modelos (lectura, 15.7). Mistral la marca en desuso el 2027-02-28 en la dirección europea y la retira el 2027-04-30: **hay que cambiarla antes del 2027-02-28**, por un modelo que cumpla las cuatro condiciones del 15.7, y volver a leer este ADR. *2026-12-23:* la 2602 cumple tres (no es de vista previa, la ofrece la dirección europea y su nombre no se mueve); la cuarta, que la cubra la retención cero, depende de la respuesta de Mistral (condición 4 para encender);
+  - con su **propio cliente** (`PreguntaVoz`, en `src/ResidApp.IA`), sus ajustes (`IA:Pregunta`), su clave y la dirección europea fija en el código [Decidido, 2026-12-23]. No usa el puerto `ISpeechTranscriber` ni el adaptador del dictado (`MistralClient`), ni sus ajustes: así no puede heredar por descuido su clave o su dirección, que en desarrollo es la general (lectura, 15.1 y 15.2). Solo comparten el código que envía y registra (`MistralEnvio`). `AislamientoIaTests` lo vigila.
 - **Al principio, solo en Documentos de CJ,** para CJ y Orlando. **No autoriza:**
   - la salida estructurada (`IStructuredGenerator`) ni Mistral Small para esta página;
   - mandar a Mistral el texto de las fichas;
   - la voz de Plataforma (decisión 13 de la propuesta, abierta). Necesitaría un ADR y una lectura nuevos, y nombrar a Mistral en el anexo de subencargados de los centros.
 - **Cómo se cumple lo que el 0011 pide para abrir una puerta:**
-  1. **Caso de uso:** preguntar hablando, con la misma cadena que el dictado (Voxtral en el servidor, como eligió el ADR 0009 para los datos de salud). Así se prueba la voz que usará la aplicación.
+  1. **Caso de uso:** preguntar hablando, con el mismo tipo de modelo que el dictado (Voxtral en el servidor, como eligió el ADR 0009 para los datos de salud), pero por un camino propio: su cliente, su clave y la dirección europea. Así se prueba la voz que usaría la aplicación, no el mismo camino (lectura, 15.2).
   2. **CJ:** no toca datos ni decisiones clínicas. Aun así, su aceptación por escrito es condición de encendido.
   3. **Contrato y evaluación de impacto:** el anexo de tratamiento de datos de Mistral, con Orlando como responsable. No hace falta una evaluación de impacto propia (lectura, 11.5), pero se deja escrito por qué en el registro de actividades.
   4. **ADR nuevo:** este.
@@ -65,11 +65,15 @@ Etiquetas:
   - crear una *huella de voz* (un patrón que reconoce a una persona);
   - separar a quien habla (*diarización*) o marcar qué dice cada uno.
 - **El audio:**
-  - se graba solo mientras se pulsa el botón;
-  - existe solo en memoria durante la petición: no se escribe en disco ni en ningún registro;
-  - tiene un tope de duración propio, del orden de 60 segundos, a medir (el del dictado, 5 MB, sobra para 600 caracteres: `SuggestDailyChangeFromVoice.cs:34`);
+  - se graba entre «Hablar» y «Parar y enviar»; «Descartar» lo suelta sin enviar nada [Decidido, 2026-12-23]. Si se oculta la página, también se descarta;
+  - dura como mucho 60 segundos, que cuenta el navegador: al llegar, la grabación se para y pregunta «Enviar» o «Descartar». El servidor solo puede limitar el tamaño: 2 MiB, unos 60 segundos con holgura para un navegador que no respete la tasa baja que pide la página (Chrome mandó unos 15 KB por 5 segundos). Un tope de tamaño no es un tope de duración: a la tasa que pide la página, 2 MiB son unos 8,7 minutos, y quien llame sin la página puede mandar un audio aún más largo con menos tasa. El freno real del gasto es el tope de 5 € del espacio de trabajo (apartado 8; lectura, 16.4) **[A verificar en Safari e iOS: que caben 60 segundos y que Mistral acepta `audio/mp4`]**;
+  - en el navegador, solo existe en la memoria de la página hasta enviarlo o soltarlo: no va a ningún elemento `<audio>` ni a una dirección, y al parar, descartar o fallar se cortan las pistas del micrófono. Un fallo no deja reenviar: se vuelve a grabar [Hecho];
+  - en el servidor, existe solo en memoria durante la petición: se lee del cuerpo, sin formularios ni búferes que pasen a un fichero temporal, y no se escribe en disco ni en ningún registro [Hecho; lo vigila `AislamientoIaTests`];
+  - a Mistral solo van el modelo, el idioma y el audio, con su tipo de una lista cerrada (webm, ogg o mp4): nada de diarización, marcas de tiempo, voces de referencia ni contexto [Hecho; lo comprueba `PreguntaResidAppVozTests`];
   - el idioma lo fija el servidor (castellano), nunca quien pregunta.
 - **La transcripción** se ve y se puede corregir o borrar antes de buscar. Se le aplican el límite de 600 caracteres y la comprobación de DNI o NIE, teléfonos, correos y números largos, como a lo escrito.
+  - Se devuelve entera, sin recortar ni quitar nada: ya ha pasado por Mistral, y ocultarla no la retira de allí. Si es demasiado larga o parece llevar un dato que identifica, la página avisa: «Esto ya ha pasado por Mistral. Si era un dato real de una persona, bórralo del recuadro y avisa a [contacto]» (lectura, 15.6) [Hecho].
+  - Un silencio da «No se ha entendido nada…», que no es un fallo.
 
 ### 3. Excepciones al ADR 0011 y proyecto propio
 
@@ -123,16 +127,17 @@ Etiquetas:
 - La pregunta y el audio viajan por `POST`, en el cuerpo, nunca en la dirección de la página. Los registros de peticiones de la Web App guardan la dirección completa y la IP, y no se pueden filtrar (`registros-tecnicos-lectura-dpo.md:13`).
 - Las respuestas llevan `Cache-Control: no-store`, que pide al navegador no guardarlas.
 - El identificador de una pregunta guardada es aleatorio y lo genera el servidor.
-- **Token anti-CSRF** [Decidido, 2026-12-22, tras cinco alertas de CodeQL `cs/web/missing-token-validation`]. La página es una vista del servidor, no un HTML estático, para llevar el token de ASP.NET Core. Los cinco `POST` de la API (`preguntar`, `opinion`, `guardadas`, `quitar`, `quitar-todas`) lo validan, y el script lo manda en la cabecera `RequestVerificationToken`, además de la cabecera propia. Si el token ya no vale (la persona entró en ResidApp o se cerró su sesión tras abrir la página), el envío da 400 sin explicación y la página pide recargarla. La página recibe la política de contenido de la aplicación, con nonce. La petición `GET` de la página no cuenta para el límite por IP; las de la API, sí.
+- **Token anti-CSRF** [Decidido, 2026-12-22, tras cinco alertas de CodeQL `cs/web/missing-token-validation`]. La página es una vista del servidor, no un HTML estático, para llevar el token de ASP.NET Core. Los seis `POST` de la API (`preguntar`, `opinion`, `guardadas`, `quitar`, `quitar-todas` y, desde el paso 3, `voz`) lo validan, y el script lo manda en la cabecera `RequestVerificationToken`, además de la cabecera propia. Si el token ya no vale (la persona entró en ResidApp o se cerró su sesión tras abrir la página), el envío da 400 sin explicación y la página pide recargarla. La página recibe la política de contenido de la aplicación, con nonce. La petición `GET` de la página no cuenta para el límite por IP; las de la API, sí.
 - **Sin copia en el navegador:** ni `localStorage`, ni `sessionStorage`, ni IndexedDB, ni service worker, y el campo con `autocomplete="off"`. Así no queda nada en el aparato que «Quitar» no alcance. Las únicas cookies son técnicas y de sesión, y las pone ya el acceso a Documentos de CJ (la de la clave y la del token anti-CSRF); ninguna lleva la pregunta ni la etiqueta, y están exentas de consentimiento (LSSI, art. 22.2, último párrafo).
-- **El punto de entrada de la voz:**
+- **El punto de entrada de la voz** (`POST /pendientes-cj/api/pregunta/voz`) **[Hecho]**:
   - solo admite `POST`. La cookie de la clave es `SameSite=Lax` (`PendientesCjAccess.cs:55`): el navegador no la manda en un `POST` que venga de otra página, así que esa petición no pasa;
-  - además comprueba el origen o un encabezado propio;
+  - además valida el token anti-CSRF y la cabecera propia;
+  - con el micrófono apagado responde 404 antes de mirar el tipo, el tamaño o leer el audio, sin llamar a Mistral;
   - ningún `GET` gasta llamadas a Mistral.
 
 ### 7. Registros técnicos [Condición]
 
-- **Se adopta la regla de `MistralClient`,** con un nombre de operación propio: se anotan la operación, el modelo, el estado, los bytes de audio, los milisegundos, los tokens y el servidor; nunca el contenido.
+- **Se adopta la regla de `MistralClient`,** con un nombre de operación propio (`pregunta-voz`): se anotan la operación, el modelo, el estado, los bytes de audio, los milisegundos, los tokens y el servidor; nunca el contenido. **[Hecho]** Es el mismo código (`MistralEnvio`), y `PreguntaResidAppVozTests` comprueba, en cada camino (200, un silencio, 400, 402, 403, 404, 413, 415, 429, los 5xx y una 307), que no aparecen la transcripción, la IP ni la clave.
 - **En los registros de la aplicación nunca aparecen:**
   - la pregunta, la transcripción o el texto de un error de validación;
   - la etiqueta CJ u Orlando;
@@ -148,17 +153,17 @@ Etiquetas:
 - **Clave de Mistral propia para la página** [Decidido], distinta de `IA__Mistral__ApiKey`, la del dictado. La página solo funciona con ella.
   - Lleva un tope de gasto en Mistral para esa clave, o para un *espacio de trabajo* propio si no cuesta. Un espacio de trabajo es una subdivisión de la cuenta, con su propio consumo.
   - Así, el gasto, el interruptor y anular una clave son independientes del dictado.
-- **Interruptor propio, apagado por defecto.** El micrófono solo aparece si están puestos el interruptor, la clave propia y la dirección europea de Mistral. Si falta cualquiera, *falla cerrado*: la página funciona por escrito y no llama a Mistral.
-- **Tres límites:**
-  1. por minuto, como el del dictado; aquí, por IP, porque Documentos de CJ no tiene cuentas;
-  2. un tope diario para todo el servicio, que falla cerrado si no puede contar y guarda solo la fecha y una cifra;
-  3. el tope de gasto de la clave en Mistral, el único que no depende de nuestro código.
+- **Interruptor propio, apagado por defecto** (`PendientesCj:Pregunta:Microfono`). El micrófono solo aparece si están puestos el interruptor (`true`), el responsable y su contacto (como los otros dos interruptores), la clave propia (`IA__Pregunta__ApiKey`) y un modelo de la lista cerrada. Si falta cualquiera, *falla cerrado*: la página funciona por escrito y no llama a Mistral. La dirección europea no es un ajuste: está fija en el código y ninguno la cambia [Decidido, 2026-12-23].
+- **Tres límites** [Decidido, 2026-12-23]:
+  1. 6 preguntas habladas por minuto y por IP (`PendientesCj:Pregunta:VozPorMinuto`), porque Documentos de CJ no tiene cuentas; aparte de las 30 peticiones por minuto del resto de la página (`PendientesCj:Pregunta:PeticionesPorMinuto`);
+  2. 30 preguntas habladas al día para todo el servicio (`PendientesCj:Pregunta:VozAlDia`, día de Madrid). Se cuentan en memoria antes de enviar el audio, y la cuenta no se devuelve si Mistral falla. Es un freno, no una garantía: se pierde al reiniciar la Web App y cada instancia cuenta lo suyo (lectura, 15.5);
+  3. el tope de gasto del espacio de trabajo propio de la página en Mistral, 5 € al mes, el único que no depende de nuestro código. Al llegar, Mistral responde 402 y la página lo dice como cualquier otro fallo, sin reintentar.
 
-  Las cifras se fijan al construir, bajas, y se suben si hace falta. **Paso 2:** sin micrófono solo hace falta el primero. Son 30 peticiones por minuto y por IP para toda la página (`PendientesCj:Pregunta:PeticionesPorMinuto`). Las del micrófono, al construir el paso 3.
+  Se suben si hace falta.
 - **Corte.** El procedimiento de corte global (`docs/privacidad/procedimiento-corte-global-dictado.md`) se amplía:
   - **con la clave propia, quitar `IA__Mistral__ApiKey` ya no apaga esta página;**
   - para cortar toda la IA se quitan las dos claves;
-  - quitar el interruptor o la clave de la página la apaga solo a ella;
+  - quitar el interruptor (`PendientesCj__Pregunta__Microfono`) o la clave de la página (`IA__Pregunta__ApiKey`) apaga solo su micrófono; anular esa clave en su espacio de trabajo de Mistral, también;
   - si el problema es de Mistral (por ejemplo, cambia sus condiciones), se cortan las dos; si se filtra una clave, se anula esa.
 
   Se le dice a CJ que el micrófono puede dejar de estar disponible.
@@ -244,15 +249,15 @@ Si CJ retira una aceptación, Orlando apaga ese interruptor y, si es la del guar
 El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas condiciones:
 
 1. **Aceptación escrita de CJ** (un mensaje basta), por separado para cada cosa:
-   - guardar sus preguntas;
+   - guardar sus preguntas. Si pregunta hablando, se guarda el texto del recuadro, nunca el audio (lectura, 16.4);
    - que su voz se pase a texto en Mistral. Si no hay retención cero, sabiendo que Mistral puede conservar lo enviado: se le dice el plazo más largo de sus textos;
    - que Orlando puede ver «¿Qué ha contestado CJ?».
 
    Con el compromiso de no contar casos de su práctica, ni cambiando los datos, y cómo retirar cada aceptación. Retirar la de la voz no rompe la página escrita (RGPD art. 7.3: «Será tan fácil retirar el consentimiento como darlo»).
 2. **El entrenamiento desactivado** en la cuenta de Mistral, y comprobado.
-3. **La dirección europea de Mistral:** la página la usa (`SoloUe`) y la transcripción está probada contra ella. **[A verificar]** que ofrezca `voxtral-mini-latest`; está abierto desde el ADR 0011.
+3. **La dirección europea de Mistral,** fija en el código del cliente de la página, sin ningún ajuste que la cambie y con una prueba que lo vigila, según anuncia Mistral (no es un compromiso del contrato). La transcripción está probada contra ella con voz sintética, no con la de una persona, y después de desactivar el entrenamiento (lectura, 15.2). *2026-12-23:* la dirección europea ofrece `voxtral-mini-2602`, y la pregunta «¿Cómo se registra una caída de una residente?», en voz sintética, se transcribió exacta con él, primero con un script y después desde la página en local, con el micrófono falso del navegador.
 4. **La retención cero** (que Mistral no guarde lo que recibe) pedida a Mistral, y su respuesta anotada. Si la niega, el micrófono se enciende igualmente en desarrollo con la aceptación del punto 1 [Decidido]. El entrenamiento desactivado y la dirección europea no se negocian.
-5. **La clave propia,** con su tope de gasto en Mistral.
+5. **La clave propia,** con su tope de gasto en Mistral. *2026-12-23:* un espacio de trabajo propio con un tope de 5 € al mes y su clave, anotados en `residapp-empresa`; en Azure no se pone hasta fusionar el código.
 6. **El aviso fijo y la primera capa informativa** de la página. Dice:
    - quién es el responsable;
    - qué se guarda, cuánto tiempo y cómo borrarlo;
@@ -260,6 +265,8 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
    - que lo lee la sesión de análisis;
    - que la voz la pasa a texto una IA (Voxtral, de Mistral);
    - qué puede ver Orlando.
+
+   El párrafo del micrófono (lectura, 15.4, la variante sin retención cero) está construido y solo se ve con el micrófono encendido; la página ya no dice solo «sin IA» [Hecho]. Lo valida una persona.
 7. **El procedimiento de «se coló un caso real»** añadido al protocolo de brechas (lectura, apartado 4).
 8. **El responsable decidido,** Orlando o la sociedad, y la entrada en su registro de actividades, con el porqué de no hacer una evaluación de impacto.
 
@@ -272,7 +279,8 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 - si la página llega a producción;
 - si cambia quién es el responsable;
 - si se pasa a la etapa 3;
-- si Mistral cambia sus condiciones. Si la voz cambia de destino o de plazo, se vuelve a pedir la aceptación de CJ.
+- si Mistral cambia sus condiciones. Si la voz cambia de destino o de plazo, se vuelve a pedir la aceptación de CJ;
+- si cambia el modelo de transcripción de la página.
 
 ## Alternativas descartadas
 
@@ -280,16 +288,18 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 - **Cualquier voz del navegador para contestar.** Algunas mandan el texto fuera del aparato.
 - **Guardar todas las preguntas, también sin opinión.** Son más datos de los necesarios.
 - **La misma clave de Mistral que el dictado.** Mezcla los dos papeles, y anularla apagaría también el dictado.
+- **Usar el transcriptor del dictado** (el puerto `ISpeechTranscriber` y `MistralClient`). La página heredaría por descuido su clave o su dirección, que en desarrollo es la general (lectura, 15.1, riesgo 3).
+- **Grabar mientras se mantiene pulsado el botón.** Se cambió por «Hablar» y «Parar y enviar», con «Descartar» [Decidido, 2026-12-23].
 - **Una IA que redacte desde el principio.** El 0011 pide demostrar antes que lo hecho sin IA no basta, y la etapa 1 lo mide.
 - **Dejar la IA dentro de `Infrastructure`.** Orlando decidió separarla, como preveía el 0011.
 
 ## Consecuencias
 
-- **Hay dos casos de uso de IA aprobados:** el dictado y la transcripción de preguntas, esta sin construir. Lo dice una nota en la cabecera del 0011.
+- **Hay dos casos de uso de IA aprobados:** el dictado y la transcripción de preguntas, esta construida y apagada. Lo dice una nota en la cabecera del 0011.
 - **Construcción de la etapa 1, en este orden y cada paso con sus pruebas:**
   1. la IA, a su proyecto propio (hecho el 2026-12-22);
   2. la página, con el buscador, el catálogo y la voz que contesta, sin micrófono (hecho el 2026-12-22, con el guardado y el avance apagados);
-  3. el micrófono, detrás de su interruptor y apagado.
+  3. el micrófono, detrás de su interruptor y apagado (hecho el 2026-12-23).
 - **Documentación:**
   - ampliar el procedimiento de corte;
   - el procedimiento de «se coló un caso real», en el protocolo de brechas;
@@ -301,13 +311,13 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 ## Asuntos abiertos
 
 - **Decisiones de Orlando:**
-  - las cifras de los límites, al construir;
   - quién es el responsable y dónde va su registro de actividades, antes de pedir la aceptación a CJ;
   - las decisiones 11 a 14 de la propuesta, antes de la etapa 2, y la 15, antes de la etapa 3.
 - **A verificar:**
   - a nombre de quién está la cuenta de Mistral, qué tipo de cuenta es y qué versión de su anexo de tratamiento se aceptó;
   - si la retención cero y el entrenamiento valen para toda la organización o por espacio de trabajo, y si Mistral concederá la retención cero;
-  - que la dirección europea ofrece Voxtral;
+  - que el tope de 2 MiB no corta un audio legítimo de 60 segundos en Safari e iOS (en Chrome sobra), y que Mistral acepta su `audio/mp4`;
+  - cuántas instancias tiene la Web App de desarrollo (cada una cuenta su propio tope diario) y que el tope de gasto del espacio de trabajo cubre la transcripción;
   - qué voces locales trae cada navegador;
   - qué conservan los registros de peticiones de dev (que el componente de límites no escribe la IP en los registros de la aplicación ya está comprobado);
   - si Azure hace copias de seguridad de la carpeta de las respuestas;

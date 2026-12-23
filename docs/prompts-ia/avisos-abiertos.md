@@ -10,7 +10,7 @@ usuario cuando encajen:
   reemplazo, que hoy es Voxtral Mini Transcribe 3, en «Public Preview» (sin la desactivación del entrenamiento ni la retención cero). Lo que pide la lectura del DPO
   (`docs/privacidad/dictado-modelos-fijos-lectura-dpo.md`): antes del 28-02-2027, elegir un reemplazo que cumpla las condiciones de la lista cerrada y cambiarla con un PR; si solo hay
   modelos en vista previa, el dictado queda apagado en producción hasta nueva decisión. Recomendable y sin construir: anotar en el registro el modelo que dice la respuesta de Mistral y
-  avisar si no es el pedido. Orlando lo pregunta a Mistral en su petición de retención cero (2026-12-23). El micrófono de «Pregunta a ResidApp» usará el mismo modelo.
+  avisar si no es el pedido. Orlando lo pregunta a Mistral en su petición de retención cero (2026-12-23). El micrófono de «Pregunta a ResidApp» usa el mismo modelo, con su propia lista cerrada (`PreguntaVozOptions`; ADR 0022, apartado 2).
 - **La purga diaria de «Pregunta a ResidApp» no deja latido y «Operación técnica» no la vigila (2026-12-22):** el PR #736 añadió una novena tarea en segundo plano,
   `PreguntasGuardadasPurgaWorker` (cada 24 horas, tras 2 minutos de espera al arrancar), a la vez que el #735 creaba el latido de las otras ocho, y ninguno cubrió al otro. La pantalla enseña ocho
   tareas y R1 y R4 no miran esta. Darle latido exige un script SQL nuevo, porque `CK_latidos_tareas_tarea` (script `0143`) solo admite los ocho códigos de hoy. Propuesta: un código nuevo en
@@ -23,7 +23,9 @@ usuario cuando encajen:
   - **El orden dentro de un mismo día.** La lista de guardadas va por día y, dentro del día, por el identificador aleatorio, no por orden de llegada: a propósito, no
     se guarda la hora (ADR 0022).
   - **Un valor no numérico en `PendientesCj:Pregunta:PeticionesPorMinuto`.** El limitador de `Program.cs` lo lee con `GetValue<int>` en cada petición: probablemente
-    daría un error 500 en toda la API de la página (sin probar). Propuesta: comprobarlo al arrancar o usar 30 si no es un número.
+    daría un error 500 en toda la API de la página (sin probar). Propuesta: comprobarlo al arrancar o usar 30 si no es un número. El límite del micrófono
+    (`PendientesCj:Pregunta:VozPorMinuto`, paso 3, 2026-12-23) ya usa 6 si no es un número, pero con 0 o un negativo cada pregunta hablada daría también un 500
+    (sin probar; falla cerrado, porque no llega a llamar a Mistral: lectura del DPO, 16.5).
   - **Entrar o salir de ResidApp con la página abierta.** El token anti-CSRF va ligado a la identidad, y la página pide entonces volver a cargarla, pero solo se ha
     probado borrando la cookie del token. Comprobarlo en Azure dev con una cuenta de prueba.
 - **Con la base de datos caída, quien tiene la sesión abierta recibe en cualquier pantalla un error 500 sin la página de ResidApp, también en la de error (2026-12-22; importancia baja):** cada

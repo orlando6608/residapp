@@ -8,6 +8,12 @@
 //   - encendido: lo de solo-avance, más GuardarPreguntas=true y PeticionesPorMinuto=1000.
 //   solo-avance y encendido esperan en CARPETA el avance simulado de CJ, tus-respuestas-diciembre-cj.respuestas.json, con este contenido:
 //   {"documento":"tus-respuestas-diciembre-cj","cuestionario":"2026-12-20","guardado":"2026-12-20T10:00:00.000Z","respondidas":3,"total":7,"respuestas":{}}
+//   - microfono (paso 3): lo de solo-avance, más Microfono=true, y la clave de la página sin verla: IA__Pregunta__ApiKey="$(cat "$HOME/.residapp/clave-mistral-pregunta.txt")"
+//     al arrancar la app. Necesita VOZ, un WAV con voz sintética (nunca la de una persona) que diga «¿Cómo se registra una caída de una residente?» (cómo se hace:
+//     recorrido-dictado-dev.js). Hace UNA llamada de verdad a Mistral, por la dirección europea (visto bueno de Orlando, 2026-12-23); el resto de respuestas del
+//     micrófono (un dato, un silencio, los fallos, el tope, «¿Qué ha contestado CJ?») las simula el navegador sin llamar a nadie. Tarda unos tres minutos: espera dos veces
+//     a que la grabación se pare sola al minuto. La lectura en voz alta se sustituye por una que solo anota lo que diría, y
+//     cada micrófono que abre la página se vigila para comprobar que al terminar quedan cortadas sus pistas.
 // En Azure dev (BASE_URL=https://dev.residapp.es, con los dos interruptores apagados): MODO=dev (apagado, en claro, oscuro y móvil) y MODO=caducada; CARPETA, una
 // carpeta cualquiera que no exista. La clave de Documentos de CJ, sin verla: CLAVE_CJ="$(cat "$HOME/.residapp/clave-cj.txt")" delante de node. Orlando dio el
 // visto bueno para recorrer esta página así; para otro uso, preguntarle. El informe no la imprime: de una excepción solo enseña la primera línea.
@@ -256,6 +262,263 @@ async function soloAvance(browser) {
   await ctx.close();
 }
 
+// El micrófono (ADR 0022, paso 3). La lectura en voz alta la sustituye una voz «local» falsa que anota lo que leería: así se ve si la respuesta se lee sola.
+const vozFalsa = () => {
+  window.__leido = [];
+  const voz = { name: "Voz falsa", lang: "es-ES", localService: true, voiceURI: "falsa", default: true };
+  Object.defineProperty(window, "speechSynthesis", {
+    configurable: true,
+    value: { getVoices: () => [voz], speak: (f) => { window.__leido.push(f.text); setTimeout(() => f.onend && f.onend(), 10); }, cancel: () => {}, addEventListener: () => {} },
+  });
+  window.SpeechSynthesisUtterance = class { constructor(texto) { this.text = texto; } };
+};
+
+// Guarda cada micrófono que abre la página, para comprobar que al terminar quedan todas sus pistas cortadas (lectura del DPO, 15.2).
+const vigilarMicrofono = () => {
+  window.__flujos = [];
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  navigator.mediaDevices.getUserMedia = async (opciones) => {
+    const flujo = await original(opciones);
+    window.__flujos.push(flujo);
+    return flujo;
+  };
+};
+
+const botonesVisibles = (page) => page.$$eval("#microfono button", (bs) => bs.filter((b) => !b.hidden).map((b) => b.textContent));
+const estadoVoz = (page) => page.evaluate(() => (document.getElementById("estado-voz").hidden ? "" : document.getElementById("estado-voz").textContent));
+const pistasCortadas = (page) => page.evaluate(() => window.__flujos.length > 0 && window.__flujos.every((f) => f.getTracks().every((t) => t.readyState === "ended")));
+
+async function abrirConMicrofono(browser, aspecto, scripts = []) {
+  const ctx = await contexto(browser, aspecto);
+  await ctx.grantPermissions(["microphone"], { origin: base });
+  for (const script of [vozFalsa, vigilarMicrofono, ...scripts]) await ctx.addInitScript(script);
+  const page = await ctx.newPage();
+  page.on("console", (m) => m.type() === "error" && informe.errores.push(`${aspecto} ${page.url()}: ${m.text()}`));
+  page.on("pageerror", (e) => informe.errores.push(`${aspecto} ${page.url()}: ${e.message}`));
+  page.on("request", (r) => r.url().includes("/api/pregunta/voz") && informe.voz++);
+  await page.goto(base + "/pendientes-cj/pregunta");
+  if (page.url().includes("/AccesoCj")) {
+    await page.fill("#clave", clave);
+    await Promise.all([page.waitForURL((u) => u.pathname === "/pendientes-cj/pregunta"), page.click("button[type=submit]")]);
+  }
+  await page.waitForSelector("#primera-capa:not([hidden])");
+  return { ctx, page };
+}
+
+// Sustituye la respuesta del servidor a /voz por una simulada: ninguna llamada sale del navegador.
+const simular = (page, estado, cuerpo) => page.route("**/api/pregunta/voz", (ruta) => {
+  informe.simuladas++;
+  return ruta.fulfill({ status: estado, contentType: "application/json", body: JSON.stringify(cuerpo) });
+});
+
+async function empezar(page) {
+  await page.click("#hablar");
+  await page.waitForSelector("#enviar-voz:not([hidden])");
+}
+
+async function hablarYEnviar(page, segundos) {
+  await empezar(page);
+  await page.waitForTimeout(segundos * 1000);
+  await page.click("#enviar-voz");
+  await page.waitForFunction(() => !document.getElementById("hablar").hidden);
+}
+
+async function esperarAlMinuto(page) {
+  await page.waitForSelector("#estado-voz:has-text('Ha pasado un minuto')", { timeout: 75000 });
+  comprueba(JSON.stringify(await botonesVisibles(page)) === JSON.stringify(["Enviar", "Descartar"]), "al minuto: «Enviar» y «Descartar»");
+  comprueba(await pistasCortadas(page), "al minuto se cortan las pistas del micrófono");
+}
+
+async function microfono(browser) {
+  informe.voz = 0;
+  informe.simuladas = 0;
+  const { ctx, page } = await abrirConMicrofono(browser, "claro");
+  comprueba(await page.isVisible('[data-si="microfono"]'), "con el micrófono encendido la primera capa lo explica");
+  comprueba(!(await page.isVisible('[data-si="no-microfono"]')), "con el micrófono encendido no dice «Solo lee cuando pulsas «Escuchar»»");
+  comprueba(await page.isVisible('[data-si="informar"]'), "con el micrófono encendido se informa del responsable");
+  comprueba((await page.textContent('p[data-si="microfono"] [data-contacto]')) === "contacto@ejemplo.test", "el párrafo del micrófono lleva el contacto");
+  await captura(page, "16-primera-capa-microfono");
+  informe["desborde primera capa microfono claro"] = await desborde(page);
+  await entrarComo(page, "cj");
+  comprueba(JSON.stringify(await botonesVisibles(page)) === JSON.stringify(["Hablar"]), "al entrar solo se ve «Hablar»");
+
+  // 1. Una pregunta hablada de verdad: Mistral por la dirección europea, el texto al recuadro y, al preguntar, la respuesta se lee sola.
+  await hablarYEnviar(page, 5);
+  const texto = await page.inputValue("#pregunta");
+  nota("transcripción", texto);
+  comprueba(/ca[ií]da/i.test(texto) && /residente/i.test(texto), "la transcripción trae la pregunta: " + texto);
+  comprueba(informe.voz === 1, "una sola llamada a /voz: " + informe.voz);
+  comprueba(await pistasCortadas(page), "al enviar se cortan las pistas del micrófono");
+  comprueba((await estadoVoz(page)).includes("Revisa el texto"), "pide revisar el texto antes de preguntar");
+  comprueba((await foco(page)) === "pregunta", "el foco va al recuadro con el texto");
+  await captura(page, "17-microfono-transcrito");
+  await page.click("#formulario button[type=submit]");
+  await page.waitForFunction(() => !document.getElementById("respuesta").hidden && !document.querySelector("#contenido .nota")?.textContent.startsWith("Buscando"));
+  const leido = await page.evaluate(() => window.__leido.slice());
+  comprueba(leido.length === 1 && leido[0].length > 0, "preguntada hablando, la respuesta se lee sola: " + JSON.stringify(leido));
+
+  // 2. Escrita, no se lee sola.
+  await preguntar(page, "¿Cómo cambio mi contraseña?");
+  comprueba((await page.evaluate(() => window.__leido.length)) === 1, "preguntada por escrito, no se lee sola");
+
+  // 3. «Descartar» mientras graba: no se envía nada y se corta el micrófono.
+  const antes = informe.voz;
+  await empezar(page);
+  comprueba(JSON.stringify(await botonesVisibles(page)) === JSON.stringify(["Parar y enviar", "Descartar"]), "mientras graba: «Parar y enviar» y «Descartar»");
+  comprueba((await estadoVoz(page)).startsWith("Grabando"), "se ve «Grabando»");
+  await page.waitForTimeout(1200);
+  comprueba(/^0:0[1-9] de 1:00$/.test(await page.textContent("#tiempo-voz")), "se ve el tiempo: " + (await page.textContent("#tiempo-voz")));
+  await captura(page, "18-microfono-grabando");
+  informe["desborde grabando claro"] = await desborde(page);
+  await page.click("#descartar-voz");
+  comprueba((await estadoVoz(page)) === "Descartado: no se ha enviado nada.", "al descartar lo dice");
+  comprueba(JSON.stringify(await botonesVisibles(page)) === JSON.stringify(["Hablar"]), "tras descartar vuelve «Hablar»");
+  comprueba(await pistasCortadas(page), "al descartar se cortan las pistas del micrófono");
+
+  // 4. Si la página se oculta mientras graba, se descarta.
+  await empezar(page);
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    delete document.hidden;
+  });
+  comprueba(JSON.stringify(await botonesVisibles(page)) === JSON.stringify(["Hablar"]), "al ocultar la página se descarta");
+  comprueba(await pistasCortadas(page), "al ocultar la página se cortan las pistas del micrófono");
+
+  // 5. Si el micrófono se corta solo (un auricular que se desconecta), lo dice y vuelve «Hablar».
+  await empezar(page);
+  await page.evaluate(() => { for (const pista of window.__flujos.at(-1).getTracks()) pista.stop(); });
+  await page.waitForFunction(() => !document.getElementById("hablar").hidden, null, { timeout: 5000 }).catch(() => {});
+  comprueba((await estadoVoz(page)).startsWith("Se ha cortado la grabación y no se ha enviado nada."), "un corte del micrófono se dice: " + (await estadoVoz(page)));
+  comprueba(JSON.stringify(await botonesVisibles(page)) === JSON.stringify(["Hablar"]), "tras un corte vuelve «Hablar»");
+
+  // 6. Al minuto se para sola y pregunta; «Descartar» no envía nada.
+  await empezar(page);
+  await esperarAlMinuto(page);
+  await captura(page, "19-microfono-minuto");
+  await page.click("#descartar-voz");
+  comprueba(informe.voz === antes, "descartar, ocultar, el corte y el minuto no envían nada: " + (informe.voz - antes));
+
+  // 7. Al minuto, «Enviar» manda lo grabado (respuesta simulada).
+  await simular(page, 200, { texto: "¿Dónde se ve el plan de cuidados?", largo: false, conDatos: false });
+  await empezar(page);
+  await esperarAlMinuto(page);
+  await page.click("#enviar-voz");
+  await page.waitForFunction(() => document.getElementById("pregunta").value === "¿Dónde se ve el plan de cuidados?");
+  comprueba(informe.voz === antes + 1, "«Enviar» tras el minuto manda una vez: " + (informe.voz - antes));
+  await page.unroute("**/api/pregunta/voz");
+
+  // 8. Dos pulsaciones seguidas de «Parar y enviar» mandan una sola vez (respuesta simulada).
+  await simular(page, 200, { texto: "Hola", largo: false, conDatos: false });
+  const antesDoble = informe.voz;
+  await empezar(page);
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => { const b = document.getElementById("enviar-voz"); b.click(); b.click(); });
+  await page.waitForFunction(() => document.getElementById("pregunta").value === "Hola");
+  await page.waitForTimeout(500);
+  comprueba(informe.voz === antesDoble + 1, "dos pulsaciones seguidas mandan una sola vez: " + (informe.voz - antesDoble));
+  await page.unroute("**/api/pregunta/voz");
+
+  // 9. Respuestas simuladas: un dato que identifica y demasiado largo, un silencio, los fallos y el tope.
+  await simular(page, 200, { texto: "Mi DNI es 12345678Z " + "y algo más ".repeat(60), largo: true, conDatos: true });
+  await hablarYEnviar(page, 1);
+  const aviso = await page.textContent("#aviso-voz");
+  comprueba(await page.isVisible("#aviso-voz"), "con un dato o demasiado largo se avisa");
+  comprueba(aviso.includes("Esto ya ha pasado por Mistral. Si era un dato real de una persona, bórralo del recuadro y avisa a contacto@ejemplo.test."), "el aviso: " + aviso);
+  comprueba(aviso.includes("Pasa de 600 caracteres"), "dice que pasa de 600 caracteres");
+  comprueba((await page.inputValue("#pregunta")).startsWith("Mi DNI es 12345678Z"), "el texto se ve entero, sin quitar nada");
+  await captura(page, "20-microfono-aviso");
+  await page.click("#formulario button[type=submit]");
+  comprueba((await page.textContent("#error-pregunta")).includes("pasa de 600 caracteres"), "no se pregunta lo que pasa de 600 caracteres");
+  await page.fill("#pregunta", "Mi DNI es 12345678Z");
+  await page.click("#formulario button[type=submit]");
+  comprueba((await page.textContent("#error-pregunta")).startsWith("No se ha enviado nada: parece que hay un DNI"), "no se pregunta lo que lleva un DNI");
+  await page.fill("#pregunta", "");
+  await page.unroute("**/api/pregunta/voz");
+
+  for (const [estado, cuerpo, esperado] of [
+    [200, { texto: "", largo: false, conDatos: false }, "No se ha entendido nada. Vuelve a intentarlo o escribe tu pregunta."],
+    [503, { mensaje: "No se ha podido pasar a texto lo que has dicho. Vuelve a intentarlo o escribe tu pregunta." }, "No se ha podido pasar a texto lo que has dicho. Vuelve a intentarlo o escribe tu pregunta."],
+    [429, { mensaje: "Hoy ya se han hecho todas las preguntas habladas que admite el servicio. Escribe tu pregunta o vuelve a intentarlo mañana." }, "Hoy ya se han hecho todas las preguntas habladas que admite el servicio. Escribe tu pregunta o vuelve a intentarlo mañana."],
+  ]) {
+    await simular(page, estado, cuerpo);
+    await hablarYEnviar(page, 1);
+    comprueba((await estadoVoz(page)) === esperado, `respuesta ${estado}: ${await estadoVoz(page)}`);
+    comprueba(JSON.stringify(await botonesVisibles(page)) === JSON.stringify(["Hablar"]), `tras la respuesta ${estado} no se reenvía: se vuelve a grabar`);
+    comprueba(await pistasCortadas(page), `tras la respuesta ${estado} las pistas del micrófono siguen cortadas`);
+    await page.unroute("**/api/pregunta/voz");
+  }
+  comprueba(!(await page.isVisible("#error-pregunta")), "al volver a hablar se quita el error del texto anterior");
+  await captura(page, "21-microfono-fallo");
+  // Un error puesto mientras se graba (pulsar «Preguntar» con el recuadro vacío) se quita al llegar el texto dictado.
+  await simular(page, 200, { texto: "Hola", largo: false, conDatos: false });
+  await empezar(page);
+  await page.click("#formulario button[type=submit]");
+  comprueba(await page.isVisible("#error-pregunta"), "con el recuadro vacío, «Preguntar» pide escribir");
+  await page.click("#enviar-voz");
+  await page.waitForFunction(() => document.getElementById("pregunta").value === "Hola");
+  comprueba(!(await page.isVisible("#error-pregunta")), "al llegar el texto dictado se quita el error del texto anterior");
+  await page.unroute("**/api/pregunta/voz");
+  await page.fill("#pregunta", "");
+
+  // 10. Si el micrófono se apaga mientras tanto: lo dice y deja de ofrecerse.
+  await simular(page, 404, { mensaje: "El micrófono no está disponible. Puedes escribir tu pregunta." });
+  await hablarYEnviar(page, 1);
+  comprueba(!(await page.isVisible("#microfono")), "con el micrófono apagado deja de ofrecerse");
+  comprueba((await estadoVoz(page)) === "El micrófono no está disponible. Puedes escribir tu pregunta.", "y lo dice");
+  await page.unroute("**/api/pregunta/voz");
+  await ctx.close();
+
+  // 11. «¿Qué ha contestado CJ?» preguntada hablando no se lee sola (ADR 0022, 4). Y cambiar de etiqueta mientras graba descarta.
+  const { ctx: c2, page: p2 } = await abrirConMicrofono(browser, "claro");
+  await entrarComo(p2, "orlando");
+  await simular(p2, 200, { texto: "¿Qué ha contestado CJ?", largo: false, conDatos: false });
+  await hablarYEnviar(p2, 1);
+  await p2.click("#formulario button[type=submit]");
+  await p2.waitForFunction(() => document.querySelector("#contenido h3")?.textContent === "¿Qué ha contestado CJ?");
+  comprueba((await p2.evaluate(() => window.__leido.length)) === 0, "«¿Qué ha contestado CJ?» hablada no se lee sola");
+  const antesCambiar = informe.voz;
+  await empezar(p2);
+  await p2.click("#cambiar");
+  comprueba(await p2.isVisible("#primera-capa"), "«Cambiar» vuelve a la primera capa");
+  comprueba(await pistasCortadas(p2), "cambiar de etiqueta mientras graba corta el micrófono");
+  comprueba(informe.voz === antesCambiar, "cambiar de etiqueta mientras graba no envía nada");
+  await c2.close();
+
+  // 12. Sin permiso para el micrófono, lo dice y se puede volver a intentar; sin grabación en el navegador, no se ofrece.
+  const { ctx: c3, page: p3 } = await abrirConMicrofono(browser, "claro", [() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("Permiso denegado", "NotAllowedError"));
+  }]);
+  await entrarComo(p3, "cj");
+  await p3.click("#hablar");
+  await p3.waitForFunction(() => !document.getElementById("estado-voz").hidden);
+  comprueba((await estadoVoz(p3)) === "No se ha podido usar el micrófono. Revisa el permiso del navegador o escribe tu pregunta.", "sin permiso lo dice: " + (await estadoVoz(p3)));
+  comprueba(JSON.stringify(await botonesVisibles(p3)) === JSON.stringify(["Hablar"]) && !(await p3.isDisabled("#hablar")), "sin permiso se puede volver a intentar");
+  await c3.close();
+  const { ctx: c4, page: p4 } = await abrirConMicrofono(browser, "claro", [() => { delete window.MediaRecorder; }]);
+  await entrarComo(p4, "cj");
+  comprueba(!(await p4.isVisible("#microfono")), "un navegador que no puede grabar no ofrece el micrófono");
+  await c4.close();
+
+  // 13. En oscuro y en el móvil: la primera capa y la grabación.
+  for (const aspecto of ["oscuro", "movil", "movil-oscuro"]) {
+    const { ctx: c, page: p } = await abrirConMicrofono(browser, aspecto);
+    await captura(p, `22-primera-capa-microfono-${aspecto}`);
+    informe[`desborde primera capa microfono ${aspecto}`] = await desborde(p);
+    await entrarComo(p, "cj");
+    await empezar(p);
+    await captura(p, `23-microfono-grabando-${aspecto}`);
+    informe[`desborde grabando ${aspecto}`] = await desborde(p);
+    await p.click("#descartar-voz");
+    await c.close();
+  }
+  // El navegador también anota las peticiones que contesta la simulación: las de verdad son las demás.
+  comprueba(informe.voz - informe.simuladas === 1, `en todo el recorrido, una sola llamada de verdad a /voz: ${informe.voz - informe.simuladas}`);
+  // Los errores de consola de las respuestas simuladas (503, 429, 404) son los esperados.
+  informe.errores = informe.errores.filter((e) => !/status of (503|429|404)/.test(e));
+}
+
 // Con el límite normal (30 por minuto y por IP): agotarlo y comprobar el mensaje de la página. Los 429 de este modo son los esperados.
 async function limite(browser) {
   const { ctx, page } = await abrir(browser, "claro");
@@ -316,10 +579,14 @@ async function caducada(browser) {
 }
 
 (async () => {
-  const browser = await abrirChrome();
+  const voz = process.env.VOZ;
+  if (modo === "microfono" && (!voz || !fs.existsSync(voz))) throw new Error("Falta VOZ (el WAV de la voz sintética).");
+  // El micrófono falso: Chrome lee el WAV como si fuera el micrófono, sin repetirlo, y concede el permiso sin preguntar.
+  const browser = await abrirChrome(modo === "microfono"
+    ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${voz}%noloop`] : []);
   try {
     await (modo === "apagado" ? apagado(browser) : modo === "dev" ? dev(browser) : modo === "solo-avance" ? soloAvance(browser)
-      : modo === "limite" ? limite(browser) : modo === "caducada" ? caducada(browser) : encendido(browser));
+      : modo === "limite" ? limite(browser) : modo === "caducada" ? caducada(browser) : modo === "microfono" ? microfono(browser) : encendido(browser));
   } catch (e) {
     informe.fallos.push("excepción: " + e.message.split("\n")[0]);
   } finally {

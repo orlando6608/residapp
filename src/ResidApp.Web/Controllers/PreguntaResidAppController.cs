@@ -2,6 +2,9 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
+using ResidApp.IA;
 using ResidApp.Web.Pregunta;
 
 namespace ResidApp.Web.Controllers;
@@ -10,6 +13,8 @@ namespace ResidApp.Web.Controllers;
 /// La página y la API de «Pregunta a ResidApp» en Documentos de CJ (/pendientes-cj/pregunta y /pendientes-cj/api/pregunta; ADR 0022). Anónimo como
 /// RespuestasCjController: la puerta es la cookie de la clave de CJ, que el middleware de Program.cs exige antes de llegar aquí. Contesta sin IA (<see cref="BuscadorGuia"/>
 /// y <see cref="CatalogoDocumentosCj"/>) y guarda una pregunta solo si quien pregunta da su opinión y el guardado está encendido (<see cref="PreguntasGuardadasStore"/>).
+/// La única IA es la del micrófono (<see cref="Voz"/>, paso 3): pasa a texto una pregunta hablada con su propio cliente de Mistral (<see cref="PreguntaVoz"/>), sin usar
+/// nada del dictado.
 /// Lo que pide la lectura de privacidad y se cumple aquí:
 /// - la pregunta y la etiqueta viajan en el cuerpo de un POST, nunca en la dirección (los registros de peticiones de la Web App guardan la dirección y la IP);
 /// - todo POST valida el token anti-CSRF, como el resto de la aplicación: por eso la página es una vista del servidor (<see cref="Pagina"/>), que lo lleva dentro, y no un
@@ -17,9 +22,10 @@ namespace ResidApp.Web.Controllers;
 ///   puede mandar sin un permiso del navegador que aquí no se concede (y la cookie de la clave es SameSite=Lax);
 /// - nada de lo escrito ni la etiqueta se anota en ningún registro, y los mensajes de error no repiten el texto;
 /// - las respuestas llevan Cache-Control: no-store.
-/// Dos interruptores de la Web App, apagados por defecto, uno por cada aceptación escrita de CJ (decisión de Orlando, 2026-12-22): <see cref="GuardarClave"/> y
-/// <see cref="AvanceClave"/> (las dos preguntas del avance de CJ). Los dos piden además el responsable y su contacto, que dice la primera capa: si falta cualquiera, están
-/// apagados (lectura de privacidad del código, apartado 14).
+/// Tres interruptores de la Web App, apagados por defecto, uno por cada aceptación escrita de CJ (decisión de Orlando, 2026-12-22): <see cref="GuardarClave"/>,
+/// <see cref="AvanceClave"/> (las dos preguntas del avance de CJ) y <see cref="MicrofonoClave"/>. Los tres piden además el responsable y su contacto, que dice la primera
+/// capa: si falta cualquiera, están apagados (lectura de privacidad del código, apartado 14). El micrófono pide también su clave de Mistral y un modelo autorizado
+/// (<see cref="PreguntaVozOptions.Lista"/>).
 /// Listar y quitar lo guardado funcionan siempre, también con el guardado apagado: retirar lo dado debe ser tan fácil como darlo (RGPD, art. 7.3).
 /// </summary>
 [AllowAnonymous]
@@ -27,14 +33,23 @@ namespace ResidApp.Web.Controllers;
 [EnableRateLimiting(RateLimitPolicy)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class PreguntaResidAppController(
-    BuscadorGuia buscador, CatalogoDocumentosCj catalogo, PreguntasGuardadasStore guardadas, IConfiguration configuration) : Controller
+    BuscadorGuia buscador, CatalogoDocumentosCj catalogo, PreguntasGuardadasStore guardadas, IConfiguration configuration, IOptions<PreguntaVozOptions> voz) : Controller
 {
     public const string RateLimitPolicy = "pregunta-residapp";
+    public const string VozRateLimitPolicy = "pregunta-residapp-voz";
     public const string Cabecera = "X-Pregunta-ResidApp";
     public const string GuardarClave = "PendientesCj:Pregunta:GuardarPreguntas";
     public const string AvanceClave = "PendientesCj:Pregunta:AvanceDeCj";
     public const string ResponsableClave = "PendientesCj:Pregunta:Responsable";
     public const string ContactoClave = "PendientesCj:Pregunta:Contacto";
+    public const string MicrofonoClave = "PendientesCj:Pregunta:Microfono";
+    public const string VozPorMinutoClave = "PendientesCj:Pregunta:VozPorMinuto";
+
+    /// <summary>
+    /// Lo más que se admite de audio: unos 60 segundos, con holgura para un navegador que no respete la tasa que pide la página (32 kbit/s son unos 240 KB por minuto).
+    /// Los 60 segundos los cuenta el navegador; aquí solo se puede limitar el tamaño (lectura del DPO, 15.2, O4).
+    /// </summary>
+    public const int MaxAudioBytes = 2 * 1024 * 1024;
 
     private const int MaxBytes = 8 * 1024;
     private const string ConDatos = "parece que hay un DNI o NIE, un teléfono, un correo o un número largo. Quítalo y vuelve a intentarlo.";
@@ -53,8 +68,81 @@ public sealed class PreguntaResidAppController(
     {
         var guardar = Encendido(GuardarClave);
         var avance = Encendido(AvanceClave);
-        var (responsable, contacto) = guardar || avance ? Responsable() : (null, null);
-        return Ok(new { guardar, avance, responsable, contacto, maximo = DatosQueIdentifican.Maximo, catalogo = CatalogoDocumentosCj.Preguntas });
+        var microfono = MicrofonoEncendido();
+        var (responsable, contacto) = guardar || avance || microfono ? Responsable() : (null, null);
+        return Ok(new { guardar, avance, microfono, responsable, contacto, maximo = DatosQueIdentifican.Maximo, catalogo = CatalogoDocumentosCj.Preguntas });
+    }
+
+    /// <summary>
+    /// Pasa a texto una pregunta hablada: el cuerpo es el audio tal cual (<c>audio/webm</c>, <c>audio/ogg</c> o <c>audio/mp4</c>), sin formulario. Devuelve
+    /// <c>{"texto", "largo", "conDatos"}</c>: el texto entero, sin recortar ni quitar nada (ya ha pasado por Mistral; ocultarlo no lo retira de allí), y si pasa de 600
+    /// caracteres o parece llevar un dato que identifica (lectura del DPO, 15.6). No busca nada: la página lo pone en el recuadro y se pregunta al pulsar «Preguntar».
+    /// Con el micrófono apagado, 404 sin leer el cuerpo. El audio se lee del cuerpo a memoria, como <see cref="LeerAsync"/>, y no se escribe en ningún sitio (nada de
+    /// formularios ni de búferes de ASP.NET, que pasan a un fichero temporal al crecer). El tope diario cuenta antes de enviar y no se devuelve si Mistral falla.
+    /// </summary>
+    [HttpPost("voz")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(VozRateLimitPolicy)]
+    public async Task<IActionResult> Voz([FromServices] PreguntaVoz transcriptor, [FromServices] TopeDiarioVoz tope, CancellationToken ct)
+    {
+        if (!MicrofonoEncendido())
+        {
+            return NotFound(new { mensaje = "El micrófono no está disponible. Puedes escribir tu pregunta." });
+        }
+
+        if (Request.Headers[Cabecera] != "1")
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        // Solo el tipo, sin parámetros (como el códec): la extensión y el tipo que se mandan a Mistral salen de la lista cerrada, no de lo que diga quien llama.
+        if (!MediaTypeHeaderValue.TryParse(Request.ContentType, out var tipo) || tipo.MediaType.Value is not { } nombre
+            || !PreguntaVoz.Tipos.ContainsKey(nombre))
+        {
+            return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+        }
+
+        if (Request.ContentLength > MaxAudioBytes)
+        {
+            return StatusCode(StatusCodes.Status413PayloadTooLarge);
+        }
+
+        using var buffer = new MemoryStream();
+        var trozo = new byte[16 * 1024];
+        int leidos;
+        while ((leidos = await Request.Body.ReadAsync(trozo, ct)) > 0)
+        {
+            if (buffer.Length + leidos > MaxAudioBytes)
+            {
+                return StatusCode(StatusCodes.Status413PayloadTooLarge);
+            }
+
+            buffer.Write(trozo, 0, leidos);
+        }
+
+        if (buffer.Length == 0)
+        {
+            return BadRequest();
+        }
+
+        if (!tope.Reservar())
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests,
+                new { mensaje = "Hoy ya se han hecho todas las preguntas habladas que admite el servicio. Escribe tu pregunta o vuelve a intentarlo mañana." });
+        }
+
+        string texto;
+        try
+        {
+            texto = await transcriptor.TranscribirAsync(buffer.ToArray(), nombre, ct);
+        }
+        catch (InvalidOperationException)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { mensaje = "No se ha podido pasar a texto lo que has dicho. Vuelve a intentarlo o escribe tu pregunta." });
+        }
+
+        return Ok(new { texto, largo = texto.Length > DatosQueIdentifican.Maximo, conDatos = DatosQueIdentifican.Contiene(texto) });
     }
 
     /// <summary>Contesta <c>{"texto": "…"}</c> (el catálogo si la reconoce, si no las fichas) o <c>{"catalogo": "queda"}</c>. Sin la etiqueta: para contestar no hace falta.</summary>
@@ -294,6 +382,9 @@ public sealed class PreguntaResidAppController(
     /// (falla cerrado).
     /// </summary>
     private bool Encendido(string clave) => bool.TryParse(configuration[clave], out var valor) && valor && Responsable().Responsable is not null;
+
+    /// <summary>El micrófono: su interruptor (con el responsable y su contacto), su clave de Mistral y un modelo autorizado. Si falta cualquiera, está apagado.</summary>
+    private bool MicrofonoEncendido() => Encendido(MicrofonoClave) && voz.Value.Lista;
 
     /// <summary>El responsable y su contacto, los dos o ninguno.</summary>
     private (string? Responsable, string? Contacto) Responsable()
