@@ -154,6 +154,10 @@ public sealed class SqlProfessionalAccountRepository(SqlConnectionFactory connec
             new { StatusCode = status.ToCode(), AccountId = accountId.Value }, transaction, cancellationToken: ct));
         await AuditAsync(connection, transaction, access, "ACCOUNT", accountId.Value,
             status == AccountStatus.Suspended ? "ACCOUNT_SUSPEND" : "ACCOUNT_ACTIVATE", occurredAt, ct: ct);
+        if (await CancelLiveInvitationAsync(connection, transaction, accountId.Value, occurredAt, ct))
+        {
+            await AuditAsync(connection, transaction, access, "ACCOUNT", accountId.Value, "ACCOUNT_INVITATION_CANCEL", occurredAt, ct: ct);
+        }
         transaction.Commit();
     }
 
@@ -542,6 +546,18 @@ public sealed class SqlProfessionalAccountRepository(SqlConnectionFactory connec
             ActorId = access.AccountId.Value, CenterId = access.CenterId.Value, UnitId = unitId, ResidentId = residentId,
             ResourceType = resourceType, ResourceId = resourceId, Action = action, OccurredAt = occurredAt,
         }, transaction, cancellationToken: ct));
+
+    /// <summary>Al suspender o reactivar una cuenta, anula su invitación de alta o de recuperación aún vigente, que si no volvería a
+    /// valer al reactivarla. Al reactivar solo puede quedar una de antes de la suspensión (de antes de este cambio o de una suspensión
+    /// hecha fuera de la aplicación), porque solo se entregan a cuentas activas. Devuelve si había una; la caducada se queda como está.</summary>
+    internal static async Task<bool> CancelLiveInvitationAsync(
+        SqlConnection connection, SqlTransaction transaction, Guid accountId, DateTimeOffset occurredAt, CancellationToken ct) =>
+        await connection.ExecuteAsync(new CommandDefinition("""
+            UPDATE invitation SET anulada_en = @Now
+              FROM dbo.invitaciones_acceso invitation WITH (FORCESEEK)
+             WHERE invitation.cuenta_id = @AccountId AND invitation.usada_en IS NULL AND invitation.anulada_en IS NULL
+               AND invitation.caduca_en > @Now
+            """, new { AccountId = accountId, Now = occurredAt.UtcDateTime }, transaction, cancellationToken: ct)) > 0;
 
     /// <summary>La cuenta ya creada con este identificador de operación; null si no existe. Si existe pero con otro
     /// sujeto o sin perfiles en este centro, el identificador se ha reutilizado para otra petición.</summary>

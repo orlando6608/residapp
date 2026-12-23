@@ -181,18 +181,23 @@ public sealed class SqlPlatformCenterRepository(SqlConnectionFactory connections
             throw new DomainValidationException("ACCOUNT_CHANGE_CONFLICT");
         }
 
-        await connection.ExecuteAsync(new CommandDefinition("""
-            UPDATE dbo.cuentas SET estado = @Status WHERE id = @AccountId;
-            -- Cada centro en el que trabaja la cuenta lo ve en su auditoría.
+        var occurredAt = DateTimeOffset.UtcNow;
+        await connection.ExecuteAsync(new CommandDefinition("UPDATE dbo.cuentas SET estado = @Status WHERE id = @AccountId",
+            new { AccountId = accountId.Value, Status = status.ToCode() }, transaction, cancellationToken: ct));
+        await AuditInEveryCenterAsync(status == AccountStatus.Suspended ? "ACCOUNT_SUSPEND" : "ACCOUNT_ACTIVATE");
+        if (await SqlProfessionalAccountRepository.CancelLiveInvitationAsync(connection, transaction, accountId.Value, occurredAt, ct))
+        {
+            await AuditInEveryCenterAsync("ACCOUNT_INVITATION_CANCEL");
+        }
+        transaction.Commit();
+
+        // Cada centro en el que trabaja la cuenta lo ve en su auditoría.
+        Task AuditInEveryCenterAsync(string action) => connection.ExecuteAsync(new CommandDefinition("""
             INSERT INTO dbo.eventos_auditoria (id, cuenta_id, perfil_activo, centro_id, tipo_recurso, recurso_id, accion_codigo, ocurrido_en)
             SELECT NEWID(), @ActorId, 'PLATAFORMA', scope.centro_id, 'ACCOUNT', @AccountId, @Action, @OccurredAt
               FROM (SELECT DISTINCT centro_id FROM dbo.ambitos_perfil WHERE cuenta_id = @AccountId AND estado = 'ACTIVE') scope;
-            """, new
-        {
-            AccountId = accountId.Value, ActorId = access.AccountId.Value, Status = status.ToCode(),
-            Action = status == AccountStatus.Suspended ? "ACCOUNT_SUSPEND" : "ACCOUNT_ACTIVATE", OccurredAt = DateTimeOffset.UtcNow,
-        }, transaction, cancellationToken: ct));
-        transaction.Commit();
+            """, new { AccountId = accountId.Value, ActorId = access.AccountId.Value, Action = action, OccurredAt = occurredAt },
+            transaction, cancellationToken: ct));
     }
 
     public async Task AddUnitToAdministrationAsync(

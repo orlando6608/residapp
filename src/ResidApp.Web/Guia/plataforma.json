@@ -238,7 +238,7 @@
         { "texto": "Sale un aviso verde: «Cuenta suspendida en todos sus centros: no podrá entrar hasta que la reactives.» o «Cuenta reactivada.»" }
       ],
       "despues": [
-        { "para": "Administración", "texto": "Cada Administración de los centros de esa cuenta ve la acción en su Auditoría. La persona queda fuera en su siguiente clic, y tampoco entra con contraseña ni con passkey; sus invitaciones sin usar no valen mientras esté suspendida y vuelven a valer al reactivarla." },
+        { "para": "Administración", "texto": "Cada Administración de los centros de esa cuenta ve la acción en su Auditoría. La persona queda fuera en su siguiente clic, y tampoco entra con contraseña ni con passkey. Si tenía una invitación sin usar y aún vigente, se anula al suspenderla (cada Administración lo ve en su Auditoría) y no vuelve a valer al reactivarla: si la necesita, crea otra (ver PLA-07)." },
         { "para": "Plataforma", "texto": "No es lo mismo que «Cuenta suspendida» en un solo centro, que aplica la Administración de ese centro a cuentas que trabajan solo en él." }
       ],
       "dudas": [
@@ -277,7 +277,7 @@
       ],
       "dudas": [
         { "p": "En la fila sale «Su invitación caducó sin usarse el …».", "r": "La hoja ya no vale. Si la persona todavía la necesita, crea otra y entrégala en mano." },
-        { "p": "No hay botón de invitación en la fila.", "r": "La cuenta está suspendida: primero reactívala (ver PLA-06)." },
+        { "p": "No hay botón de invitación en la fila.", "r": "La cuenta está suspendida: primero reactívala (ver PLA-06) y luego crea la invitación; la que aún valía se anuló al suspenderla." },
         { "p": "«Esa cuenta ya no tiene perfiles en varios centros, o es la tuya.»", "r": "Si ahora trabaja solo en un centro, su invitación se crea desde «Administraciones y unidades» (ver PLA-03). No puedes crearte una invitación a ti." },
         { "p": "En la fila sale «Tiene una invitación sin usar hasta…».", "r": "Ya hay una invitación viva; si creas otra, anula la anterior." }
       ],

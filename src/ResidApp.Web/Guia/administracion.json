@@ -390,13 +390,13 @@
       ],
       "despues": [
         { "para": "Administración", "texto": "Mientras una invitación siga sin usar ni anular (aunque haya caducado), el inicio la cuenta en **Requiere atención** (salvo la de tu propia cuenta y las de personas con perfil en otro centro, que no puedes renovar tú); esa línea lleva a **Usuarios** filtrado, donde cada cuenta dice «Invitación pendiente: caduca el …» o «Invitación caducada el …» (ver ADM-01)." },
-        { "para": "Personal del centro", "texto": "Con la de acceso elige su contraseña y prepara el código del móvil (ver TOD-01). Con la de recuperación elige otra contraseña, prepara de nuevo el código, **pierde sus passkeys** y se le cierran todas las sesiones abiertas (ver TOD-09). Hasta que la use, su contraseña de siempre sigue valiendo: si temes que alguien la conozca, suspéndele la cuenta (ver ADM-16)." },
+        { "para": "Personal del centro", "texto": "Con la de acceso elige su contraseña y prepara el código del móvil (ver TOD-01). Con la de recuperación elige otra contraseña, prepara de nuevo el código, **pierde sus passkeys** y se le cierran todas las sesiones abiertas (ver TOD-09). Hasta que la use, su contraseña de siempre sigue valiendo: si temes que alguien la conozca, suspéndele la cuenta (ver ADM-16). Al suspenderla, esta hoja, si aún vale, se anula y no vuelve a valer al reactivarla: tendrás que crear otra." },
         { "para": "Familia", "texto": "Elige su contraseña y recibe un código por correo para entrar (ver FAM-12). La de recuperación le permite además volver a pedir códigos si se bloqueó por fallarlos." }
       ],
       "dudas": [
         { "p": "«Este familiar no tiene correo en su ficha y lo necesita para entrar en el portal: añádelo antes.»", "r": "Añade el correo en la ficha del familiar (ver ADM-28) y vuelve a crear la invitación." },
         { "p": "«No se puede entregar una invitación a esta cuenta: es la tuya o tiene perfiles vigentes en otros centros.»", "r": "Pídesela a otra Administración de tu centro o a Plataforma (ver PLA-03 y PLA-07)." },
-        { "p": "«La cuenta está suspendida, o la invitación ya se había usado o anulado.»", "r": "Reactiva la cuenta antes (ver ADM-16)." },
+        { "p": "«La cuenta está suspendida, o la invitación ya se había usado o anulado.»", "r": "Si pulsaste «Anular la invitación», no queda nada que anular: ya se había usado o anulado (al suspender la cuenta se anula sola). Si pulsaste «Crear invitación de acceso» o «Crear invitación de recuperación», la cuenta está suspendida: reactívala antes (ver ADM-16) y créala de nuevo; la que aún valía se anuló al suspenderla." },
         { "p": "«Invitación anulada: ya no sirve para entrar.»", "r": "Es la confirmación de «Anular la invitación»." },
         { "p": "«No se ha podido copiar. Selecciona la dirección y cópiala a mano.»", "r": "El navegador no ha dejado copiar: selecciona la dirección que se ve en la hoja y cópiala a mano." },
         { "p": "En «Entrar en ResidApp» sale «No se ha podido cargar el acceso de esta cuenta. Vuelve a intentarlo.» y no hay botones de invitación.", "r": "No se ha podido leer: no significa que la persona no tenga contraseña ni una invitación sin usar. Vuelve a abrir la pantalla; los botones salen cuando se puede leer." }
@@ -548,11 +548,13 @@
         { "texto": "Para el nombre, pulsa **Poner nombre** (o **Cambiar nombre**), escríbelo y pulsa **Guardar nombre**. El identificador de acceso no cambia.", "botones": ["Poner nombre", "Cambiar nombre", "Guardar nombre"] }
       ],
       "despues": [
-        { "para": "Personal del centro", "texto": "Una cuenta suspendida no puede entrar con ningún perfil, aunque los conserve; si tenía una sesión abierta, deja de valer en la siguiente pantalla que abra." }
+        { "para": "Personal del centro", "texto": "Una cuenta suspendida no puede entrar con ningún perfil, aunque los conserve; si tenía una sesión abierta, deja de valer en la siguiente pantalla que abra." },
+        { "para": "Administración", "texto": "Si la cuenta tenía una invitación de acceso o de recuperación sin usar y aún vigente, **se anula al suspenderla**, y la «Auditoría administrativa» lo anota como «Invitación de acceso anulada». Al reactivar la cuenta esa hoja **no vuelve a valer**: si la persona la necesita, crea otra (ver ADM-11)." }
       ],
       "dudas": [
         { "p": "«Cuenta suspendida: no podrá entrar con ningún perfil hasta que la reactives.»", "r": "Es la confirmación. Las cuentas suspendidas salen en «Requiere atención» del inicio." },
-        { "p": "«No se puede cambiar el estado: la cuenta tiene perfiles vigentes en otros centros, o es la tuya.»", "r": "Lo hace otra Administración de tu centro o Plataforma." }
+        { "p": "«No se puede cambiar el estado: la cuenta tiene perfiles vigentes en otros centros, o es la tuya.»", "r": "Lo hace otra Administración de tu centro o Plataforma." },
+        { "p": "Reactivé la cuenta y la hoja que le di antes ya no sirve.", "r": "Es lo esperado: si aún valía, se anuló al suspender la cuenta, y si habían pasado las 72 horas, ya había caducado. Crea una invitación nueva (ver ADM-11)." }
       ],
       "rutas": ["Administracion/Usuario", "Administracion/EstadoUsuario", "Administracion/NombreUsuario"],
       "mensajes": [
