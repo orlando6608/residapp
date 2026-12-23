@@ -250,24 +250,33 @@ public class VinculacionesCuentaTests
         await Invitations.IssueForMultiCenterAsync(platform, nurse.AccountId, AccessInvitation.Hash(token), Now);
 
         await PlatformCenters.ChangeMultiCenterAccountStatusAsync(platform, nurse.AccountId, AccountStatus.Suspended);
+        // Con la cuenta suspendida, FindLiveAsync no la devolvería aunque siguiera sin anular (exige la cuenta activa): se mira la fila.
+        var annulledOnSuspend = await ScalarAsync<int>("""
+            SELECT COUNT(*) FROM dbo.invitaciones_acceso WHERE resumen_token = @Hash AND anulada_en IS NOT NULL
+            """, new { Hash = AccessInvitation.Hash(token) });
+        var cancelledOnSuspend = (await CancelledAsync(), await CancelledInCentersAsync());
         await PlatformCenters.ChangeMultiCenterAccountStatusAsync(platform, nurse.AccountId, AccountStatus.Active);
-        var annulledOnSuspend = await Invitations.FindLiveAsync(AccessInvitation.Hash(token), Now);
+        var afterReactivating = await Invitations.FindLiveAsync(AccessInvitation.Hash(token), Now);
         // Una hoja nueva y una suspensión hecha a mano en la base, como las de antes de este cambio: la anula la reactivación.
         var again = AccessInvitation.NewToken();
         await Invitations.IssueForMultiCenterAsync(platform, nurse.AccountId, AccessInvitation.Hash(again), Now);
         await ExecuteAsync("UPDATE dbo.cuentas SET estado = 'SUSPENDED' WHERE id = @Id", new { Id = nurse.AccountId.Value });
         await PlatformCenters.ChangeMultiCenterAccountStatusAsync(platform, nurse.AccountId, AccountStatus.Active);
 
-        Assert.Null(annulledOnSuspend);
+        Assert.Equal(1, annulledOnSuspend);
+        Assert.Equal((2, 2), cancelledOnSuspend); // ya al suspender, una fila en cada centro
+        Assert.Null(afterReactivating);
         Assert.Null(await Invitations.FindLiveAsync(AccessInvitation.Hash(again), Now));
-        Assert.Equal(4, await ScalarAsync<int>("""
+        Assert.Equal((4, 2), (await CancelledAsync(), await CancelledInCentersAsync()));
+
+        Task<int> CancelledAsync() => ScalarAsync<int>("""
             SELECT COUNT(*) FROM dbo.eventos_auditoria WITH (NOLOCK)
              WHERE recurso_id = @Id AND accion_codigo = 'ACCOUNT_INVITATION_CANCEL' AND perfil_activo = 'PLATAFORMA'
-            """, new { Id = nurse.AccountId.Value }));
-        Assert.Equal(2, await ScalarAsync<int>("""
+            """, new { Id = nurse.AccountId.Value });
+        Task<int> CancelledInCentersAsync() => ScalarAsync<int>("""
             SELECT COUNT(DISTINCT centro_id) FROM dbo.eventos_auditoria WITH (NOLOCK)
              WHERE recurso_id = @Id AND accion_codigo = 'ACCOUNT_INVITATION_CANCEL' AND perfil_activo = 'PLATAFORMA'
-            """, new { Id = nurse.AccountId.Value }));
+            """, new { Id = nurse.AccountId.Value });
     }
 
     [Fact]

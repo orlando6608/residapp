@@ -154,11 +154,17 @@ public class InvitacionesAccesoTests
         await Repository.IssueAsync(Access(admin), nurse.ExternalSubject, AccessInvitation.Hash(live), Now);
 
         await accounts.ChangeStatusAsync(Access(admin), nurse.AccountId, AccountStatus.Suspended);
+        // Con la cuenta suspendida, FindLiveAsync no la devolvería aunque siguiera sin anular (exige la cuenta activa): se mira la fila.
+        var annulledOnSuspend = await ScalarAsync<int>("""
+            SELECT COUNT(*) FROM dbo.invitaciones_acceso WHERE resumen_token = @Hash AND anulada_en IS NOT NULL
+            """, new { Hash = AccessInvitation.Hash(live) });
+        var cancelledOnSuspend = await AuditAsync(nurse.AccountId, "ACCOUNT_INVITATION_CANCEL");
         await accounts.ChangeStatusAsync(Access(admin), nurse.AccountId, AccountStatus.Active);
         var afterReactivating = await Repository.FindLiveAsync(AccessInvitation.Hash(live), Now);
         await Repository.IssueAsync(Access(admin), nurse.ExternalSubject, AccessInvitation.Hash(expired), Now.AddHours(-73));
         await accounts.ChangeStatusAsync(Access(admin), nurse.AccountId, AccountStatus.Suspended);
 
+        Assert.Equal((1, 1), (annulledOnSuspend, cancelledOnSuspend));
         Assert.Null(afterReactivating);
         Assert.Equal(2, await AuditAsync(nurse.AccountId, "ACCOUNT_SUSPEND"));
         Assert.Equal(1, await AuditAsync(nurse.AccountId, "ACCOUNT_INVITATION_CANCEL"));
@@ -182,6 +188,24 @@ public class InvitacionesAccesoTests
         Assert.Null(await Repository.FindLiveAsync(AccessInvitation.Hash(token), Now));
         Assert.Equal(1, await AuditAsync(nurse.AccountId, "ACCOUNT_INVITATION_CANCEL"));
         Assert.Equal(1, await AuditAsync(nurse.AccountId, "ACCOUNT_ACTIVATE"));
+    }
+
+    [Fact]
+    public async Task UnCambioDeEstadoRechazado_NoAnulaLaInvitacion_NiLoAnota()
+    {
+        var (admin, nurse) = await SeedAsync();
+        var foreignAdmin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var accounts = new SqlProfessionalAccountRepository(TestDatabase.ConnectionFactory);
+        var token = AccessInvitation.NewToken();
+        await Repository.IssueAsync(Access(admin), nurse.ExternalSubject, AccessInvitation.Hash(token), Now);
+
+        // La Administración de otro centro no la suspende, y reactivar una cuenta que ya está activa es un conflicto.
+        await Assert.ThrowsAsync<AccessDeniedException>(() => accounts.ChangeStatusAsync(Access(foreignAdmin), nurse.AccountId, AccountStatus.Suspended));
+        var conflict = await Assert.ThrowsAsync<DomainValidationException>(() => accounts.ChangeStatusAsync(Access(admin), nurse.AccountId, AccountStatus.Active));
+
+        Assert.Equal("ACCOUNT_CHANGE_CONFLICT", conflict.Code);
+        Assert.NotNull(await Repository.FindLiveAsync(AccessInvitation.Hash(token), Now));
+        Assert.Equal(0, await AuditAsync(nurse.AccountId, "ACCOUNT_INVITATION_CANCEL"));
     }
 
     [Fact]
