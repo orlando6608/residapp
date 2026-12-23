@@ -432,7 +432,11 @@ Ninguna vale con datos reales de residentes.
 - D8: la respuesta de «¿Qué ha contestado CJ?» solo se lee al pulsar «Escuchar».
 - La IA pasa a un proyecto propio, como primer paso de la construcción de la etapa 1.
 
-**Pendientes, antes de pedir la aceptación a CJ:** quién es el responsable (Orlando o la sociedad) y dónde va su registro de actividades (D6 y D7 de la lectura). Las cifras de los límites (D4) se fijan al construir.
+**Decididas por Orlando el 2026-12-23:**
+
+- D4: como mucho 60 segundos por pregunta hablada, 6 por minuto y por IP, 30 al día para todo el servicio y un tope de gasto de 5 € al mes en el espacio de trabajo propio de la página en Mistral (ADR 0022, apartado 8).
+- D6: su registro de actividades como responsable va en el repositorio privado `residapp-empresa`, con un apartado para las aceptaciones de CJ.
+- D7: el responsable es Orlando, por ahora; si lo asume la sociedad cuando exista, se cambian los ajustes y se vuelve a informar a CJ.
 
 **Pendientes, antes de la etapa 2 (Plataforma):**
 
