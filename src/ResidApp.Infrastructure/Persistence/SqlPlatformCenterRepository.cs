@@ -3,6 +3,7 @@ using Dapper;
 using Microsoft.Data.SqlClient;
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
+using ResidApp.Application.Sessions;
 using ResidApp.Domain.Accounts;
 using ResidApp.Domain.Platform;
 using ResidApp.Domain.Structure;
@@ -18,7 +19,7 @@ namespace ResidApp.Infrastructure.Persistence;
 ///   3. escribe el centro, su primera unidad, la cuenta del primer administrador, su ámbito de Administración y la concesión de la
 ///      unidad, y deja su auditoría en dbo.eventos_auditoria, sin datos. Si algo falla, no queda nada.
 /// </summary>
-public sealed class SqlPlatformCenterRepository(SqlConnectionFactory connections) : IPlatformCenterRepository
+public sealed class SqlPlatformCenterRepository(SqlConnectionFactory connections, SessionPolicy sessionPolicy) : IPlatformCenterRepository
 {
     private const string InsertAudit = """
         INSERT INTO dbo.eventos_auditoria
@@ -184,6 +185,10 @@ public sealed class SqlPlatformCenterRepository(SqlConnectionFactory connections
         var occurredAt = DateTimeOffset.UtcNow;
         await connection.ExecuteAsync(new CommandDefinition("UPDATE dbo.cuentas SET estado = @Status WHERE id = @AccountId",
             new { AccountId = accountId.Value, Status = status.ToCode() }, transaction, cancellationToken: ct));
+        // Suspender cierra sus sesiones abiertas, para que reactivar la cuenta no las devuelva; al reactivarla se cierran también las que quedaran abiertas (script 0144).
+        // Sin auditoría por sesión: ya consta la suspensión o la reactivación.
+        await SqlSessionStore.CloseByActionAsync(
+            connection, transaction, accountId, SessionCloseReason.Suspension, occurredAt.UtcDateTime, sessionPolicy.IdleTimeout, ct);
         await AuditInEveryCenterAsync(status == AccountStatus.Suspended ? "ACCOUNT_SUSPEND" : "ACCOUNT_ACTIVATE");
         if (await SqlProfessionalAccountRepository.CancelLiveInvitationAsync(connection, transaction, accountId.Value, occurredAt, ct))
         {

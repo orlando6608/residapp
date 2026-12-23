@@ -3,6 +3,7 @@ using Dapper;
 using Microsoft.Data.SqlClient;
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
+using ResidApp.Application.Sessions;
 using ResidApp.Domain.Accounts;
 using ResidApp.Shared;
 
@@ -19,7 +20,7 @@ namespace ResidApp.Infrastructure.Persistence;
 /// Las concesiones solo se revocan (triggers de 0002). Las unidades que se conceden o revocan deben estar en el ámbito de
 /// quien gestiona; los residentes que se asignan, también (AssignableResidentsSelect).
 /// </summary>
-public sealed class SqlProfessionalAccountRepository(SqlConnectionFactory connections) : IProfessionalAccountRepository
+public sealed class SqlProfessionalAccountRepository(SqlConnectionFactory connections, SessionPolicy sessionPolicy) : IProfessionalAccountRepository
 {
     internal const string InsertAudit = """
         INSERT INTO dbo.eventos_auditoria
@@ -152,6 +153,10 @@ public sealed class SqlProfessionalAccountRepository(SqlConnectionFactory connec
         await connection.ExecuteAsync(new CommandDefinition(
             "UPDATE dbo.cuentas SET estado = @StatusCode WHERE id = @AccountId",
             new { StatusCode = status.ToCode(), AccountId = accountId.Value }, transaction, cancellationToken: ct));
+        // Suspender cierra sus sesiones abiertas, para que reactivar la cuenta no las devuelva; al reactivarla se cierran también las que quedaran abiertas (script 0144).
+        // Sin auditoría por sesión: ya consta la suspensión o la reactivación.
+        await SqlSessionStore.CloseByActionAsync(
+            connection, transaction, accountId, SessionCloseReason.Suspension, occurredAt.UtcDateTime, sessionPolicy.IdleTimeout, ct);
         await AuditAsync(connection, transaction, access, "ACCOUNT", accountId.Value,
             status == AccountStatus.Suspended ? "ACCOUNT_SUSPEND" : "ACCOUNT_ACTIVATE", occurredAt, ct: ct);
         if (await CancelLiveInvitationAsync(connection, transaction, accountId.Value, occurredAt, ct))

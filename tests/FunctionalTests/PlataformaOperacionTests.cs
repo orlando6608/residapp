@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ResidApp.Application.Ports;
+using ResidApp.Application.Sessions;
 using ResidApp.Application.UseCases;
 using ResidApp.Infrastructure.Correo;
 using ResidApp.Web.Correo;
@@ -355,7 +356,7 @@ public class PlataformaOperacionTests
 
     public static TheoryData<BackgroundTask, TaskRunState> EveryTask => new()
     {
-        // Con el correo apagado (lo que trae la configuración por defecto), las cinco de correo; sin el rol de las tareas, las tres de la base.
+        // Con el correo apagado (lo que trae la configuración por defecto), las cinco de correo; sin el rol de las tareas, las cuatro de la base.
         { BackgroundTask.ChangeNotice, TaskRunState.Off },
         { BackgroundTask.Reminder, TaskRunState.Off },
         { BackgroundTask.ExternalNotice, TaskRunState.Off },
@@ -364,6 +365,7 @@ public class PlataformaOperacionTests
         { BackgroundTask.AccessCodePurge, TaskRunState.NoIdentity },
         { BackgroundTask.CjAnswersNotice, TaskRunState.Off },
         { BackgroundTask.CjNotesNotice, TaskRunState.Off },
+        { BackgroundTask.SessionClose, TaskRunState.NoIdentity },
     };
 
     [Theory]
@@ -389,6 +391,7 @@ public class PlataformaOperacionTests
     [InlineData("AccessCodePurgeWorker.cs", BackgroundTask.AccessCodePurge)]
     [InlineData("AvisoRespuestasCjWorker.cs", BackgroundTask.CjAnswersNotice)]
     [InlineData("AvisoNotasCjWorker.cs", BackgroundTask.CjNotesNotice)]
+    [InlineData("SessionCloseWorker.cs", BackgroundTask.SessionClose)]
     public void CadaTarea_AnotaCorrectaYErrorConSuPropioCodigo(string file, BackgroundTask task)
     {
         // La vuelta correcta y la que falla no se pueden provocar aquí en todas sin base ni correo: se lee el código de la tarea.
@@ -601,18 +604,20 @@ public class PlataformaOperacionTests
         return new WorkerRun(worker, services);
     }
 
-    /// <summary>Arranca la tarea con una vuelta cada 10 ms y sin espera inicial, con ese correo y esa configuración. Las tres de la base no tienen el rol de las tareas. Con
+    /// <summary>Arranca la tarea con una vuelta cada 10 ms y sin espera inicial, con ese correo y esa configuración. Las cuatro de la base no tienen el rol de las tareas. Con
     /// <paramref name="roundError"/>, la primera dependencia que pide cada vuelta lo lanza.</summary>
     private static async Task<WorkerRun> StartAsync(BackgroundTask task, CapturingWriter writer, CorreoOptions mail, IConfiguration configuration, Exception? roundError = null)
     {
         var noRole = new NoRole();
         var registrations = new ServiceCollection()
-            .AddScoped<IUnresolvedNoticeCloser>(_ => noRole).AddScoped<IEmailLogPurge>(_ => noRole).AddScoped<IAccessCodePurge>(_ => noRole);
+            .AddScoped<IUnresolvedNoticeCloser>(_ => noRole).AddScoped<IEmailLogPurge>(_ => noRole).AddScoped<IAccessCodePurge>(_ => noRole)
+            .AddScoped<IEndedSessionCloser>(_ => noRole);
         if (roundError is not null)
         {
             Exception error = roundError;
             registrations // la última inscripción es la que se usa
                 .AddScoped<IUnresolvedNoticeCloser>(_ => throw error).AddScoped<IEmailLogPurge>(_ => throw error).AddScoped<IAccessCodePurge>(_ => throw error)
+                .AddScoped<IEndedSessionCloser>(_ => throw error)
                 .AddScoped<IEmailSender>(_ => throw error)
                 .AddKeyedScoped<IChangeNoticeStore>(ChangeNoticeWorker.ServiceKey, (_, _) => throw error)
                 .AddKeyedScoped<IReminderStore>(ChangeNoticeWorker.ServiceKey, (_, _) => throw error)
@@ -636,6 +641,8 @@ public class PlataformaOperacionTests
                 new RespuestasCjStore(configuration), scopes, options, configuration, NullLogger<AvisoRespuestasCjWorker>.Instance, TimeProvider.System, Round, beats),
             BackgroundTask.CjNotesNotice => new AvisoNotasCjWorker(
                 new RespuestasCjStore(configuration), scopes, options, configuration, NullLogger<AvisoNotasCjWorker>.Instance, TimeProvider.System, Round, null, beats),
+            BackgroundTask.SessionClose => new SessionCloseWorker(
+                scopes, new SessionPolicy(TimeSpan.FromMinutes(30), TimeSpan.FromHours(12)), identity, NullLogger<SessionCloseWorker>.Instance, Round, TimeSpan.Zero, beats),
             _ => throw new ArgumentOutOfRangeException(nameof(task)),
         };
         await worker.StartAsync(default);
@@ -675,13 +682,15 @@ public class PlataformaOperacionTests
     }
 
     /// <summary>Una conexión sin el rol de las tareas: no llega a purgar ni a cerrar nada.</summary>
-    private sealed class NoRole : IEmailLogPurge, IAccessCodePurge, IUnresolvedNoticeCloser
+    private sealed class NoRole : IEmailLogPurge, IAccessCodePurge, IUnresolvedNoticeCloser, IEndedSessionCloser
     {
         public Task<bool> HasTaskIdentityAsync(CancellationToken ct = default) => Task.FromResult(false);
 
         public Task<int> PurgeAsync(CancellationToken ct = default) => throw new InvalidOperationException("sin el rol no se purga");
 
         public Task<int> CloseAsync(CancellationToken ct = default) => throw new InvalidOperationException("sin el rol no se cierra nada");
+
+        public Task<int> CloseAsync(TimeSpan idleTimeout, CancellationToken ct = default) => throw new InvalidOperationException("sin el rol no se cierra nada");
     }
 
     private sealed class CapturingWriter : ITaskHeartbeatWriter

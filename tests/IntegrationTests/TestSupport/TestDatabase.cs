@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Dapper;
 using ResidApp.Application.Ports;
+using ResidApp.Application.Sessions;
 using ResidApp.Infrastructure.Persistence;
 
 namespace ResidApp.IntegrationTests.TestSupport;
@@ -19,6 +20,9 @@ internal static class TestDatabase
         Environment.GetEnvironmentVariable("RESIDAPP_TEST_CONNECTION_STRING") ?? DefaultConnectionString;
 
     public static SqlConnectionFactory ConnectionFactory { get; } = new(ConnectionString);
+
+    /// <summary>La política de sesión de appsettings.json (30 minutos de inactividad, 12 horas como mucho), para las clases SQL que cierran sesiones (script 0144).</summary>
+    public static SessionPolicy SessionPolicy { get; } = new(TimeSpan.FromMinutes(30), TimeSpan.FromHours(12));
 
     /// <summary>
     /// Una fábrica de conexiones con el ámbito de Plataforma activo de la cuenta en la sesión de SQL, como la de la aplicación. Las pruebas que dan de alta un centro la necesitan: el procedimiento

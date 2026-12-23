@@ -238,7 +238,7 @@
         { "texto": "Sale un aviso verde: «Cuenta suspendida en todos sus centros: no podrá entrar hasta que la reactives.» o «Cuenta reactivada.»" }
       ],
       "despues": [
-        { "para": "Administración", "texto": "Cada Administración de los centros de esa cuenta ve la acción en su Auditoría. La persona queda fuera en su siguiente clic, y tampoco entra con contraseña ni con passkey. Si tenía una invitación sin usar y aún vigente, se anula al suspenderla (cada Administración lo ve en su Auditoría) y no vuelve a valer al reactivarla: si la necesita, crea otra (ver PLA-07)." },
+        { "para": "Administración", "texto": "Cada Administración de los centros de esa cuenta ve la acción en su Auditoría. La persona queda fuera en su siguiente clic (sus sesiones abiertas se cierran al suspender, y reactivar la cuenta no las devuelve), y tampoco entra con contraseña ni con passkey. Si tenía una invitación sin usar y aún vigente, se anula al suspenderla (cada Administración lo ve en su Auditoría) y no vuelve a valer al reactivarla: si la necesita, crea otra (ver PLA-07)." },
         { "para": "Plataforma", "texto": "No es lo mismo que «Cuenta suspendida» en un solo centro, que aplica la Administración de ese centro a cuentas que trabajan solo en él." }
       ],
       "dudas": [
@@ -753,7 +753,7 @@
         { "texto": "Pulsa la pestaña **Operación técnica**.", "botones": ["Operación técnica"] },
         { "texto": "Mira primero **Recomendaciones**. Si dice «Ninguna: todo lo que se comprueba aquí está en orden.», no hay nada que hacer. Cada aviso lleva el código de su regla (de R1 a R6), dice qué pasa y qué mirar, y un enlace: **Ir a Centros** si se arregla apagando un módulo en un centro, o **Abrir el panel de Azure**.", "campos": ["Recomendaciones"], "botones": ["Ir a Centros", "Abrir el panel de Azure"] },
         { "texto": "En **Salud** ves si la base de datos responde y cuánto tarda, si el correo está activo y si está la clave global del dictado. No enseña ningún valor de la configuración.", "campos": ["Salud"] },
-        { "texto": "En **Tareas en segundo plano** hay una fila por cada trabajo que la aplicación hace sola, como mandar los recordatorios de las citas: su estado, la **Última vuelta**, la **Última correcta**, lo que duró y, si falló, solo el **Tipo de error**.", "campos": ["Tareas en segundo plano", "Última vuelta", "Última correcta", "Tipo de error"] },
+        { "texto": "En **Tareas en segundo plano** hay una fila por cada trabajo que la aplicación hace sola, como mandar los recordatorios de las citas o cerrar las sesiones abandonadas: su estado, la **Última vuelta**, la **Última correcta**, lo que duró y, si falló, solo el **Tipo de error**.", "campos": ["Tareas en segundo plano", "Última vuelta", "Última correcta", "Tipo de error"] },
         { "texto": "En **Versión y enlace** tienes la **Versión desplegada**, el **Arranque de la aplicación** y el enlace al panel de Azure.", "campos": ["Versión y enlace", "Versión desplegada", "Arranque de la aplicación"] }
       ],
       "despues": [

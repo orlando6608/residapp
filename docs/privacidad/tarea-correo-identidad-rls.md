@@ -53,6 +53,7 @@ Derivados de las consultas reales (`SqlChangeNoticeStore.cs`, líneas 46 a 110, 
 - **GRANT por columnas para `citas_cambios.motivo`: sí, y además `DENY SELECT ON dbo.citas_cambios(motivo) TO residapp_tareas`.** Con el GRANT por columnas, la garantía «el motivo nunca se lee» pasa de ser del código a ser de la base. El `DENY` explícito la protege de que mañana alguien conceda un permiso más amplio (por ejemplo `GRANT SELECT ON SCHEMA::dbo` o a `public`); un `DENY` gana a cualquier `GRANT`. Es la garantía que el borrador del aviso de cambio pedía en N4 («el motivo nunca se lee»), reforzada. Lo mismo para el `detalle` de las solicitudes de cita: sin permiso sobre `citas_solicitudes`, no se lee.
 - **[Hecho]** El motivo es texto libre de hasta 500 caracteres y puede contener datos de salud (`aviso-cita-cambio-cancelacion-por-correo.md`, línea 22): por eso merece una barrera en la propia base.
 - **Actualización 2026-12-22:** el latido de las tareas (`latidos_tareas`, script `0143`) lo escribe la conexión principal de la aplicación, no `residapp_tareas`. La lista de permisos de este rol no cambia, y se le deniega expresamente esa tabla.
+- **Actualización 2026-12-23:** el rol recibe `EXECUTE` sobre `dbo.cerrar_sesiones_terminadas` (script `0144`), el procedimiento que cierra las sesiones terminadas y solo devuelve cuántas cerró, y se le deniega expresamente toda `dbo.sesiones` (SELECT, INSERT, UPDATE y DELETE): no la lee ni la toca por su cuenta.
 
 ### H4 (media). Predicados de bloqueo y disparador (pregunta 3)
 

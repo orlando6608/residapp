@@ -338,6 +338,8 @@ La fase 1 se construyó con el script `0143` (`latidos_tareas`) y la pestaña «
 
 **Matiz al punto 8 del apartado 1:** las dos tareas de CJ (los avisos por correo de los documentos de `/pendientes-cj`) se registran en todos los entornos, también en producción. Donde no tienen dirección a la que avisar, como en producción, anotan «Apagada por configuración» y R1 no salta por ellas.
 
+**Tarea nueva (2026-12-23, `0144`).** La tarea `CIERRE_SESIONES` («Cierre de sesiones terminadas», cada 10 minutos, con el rol `residapp_tareas`) cierra las sesiones abiertas que ya no valen. Su latido sigue las mismas condiciones que los demás: una fila sobrescrita, sin centro, cuenta, persona ni recuento. No lleva el número de sesiones cerradas: el latido no guarda «elementos tratados» (decisión 2 de `docs/producto/Especificación de dashboards de ResidApp.md`). Las tareas con latido pasan de ocho a nueve (la purga de «Pregunta a ResidApp» sigue sin latido). La frase del registro de actividades y la cláusula del encargo no cambian: «una anotación por tarea automática» y «comprueba que las tareas automáticas se ejecutan» siguen siendo ciertas.
+
 **Frase para el registro de actividades de ResidApp (art. 30.2 RGPD), ya sin la fase 2:**
 
 > «Vigilancia técnica del servicio por cuenta de cada centro: una anotación por tarea automática (estado, instante de la última vuelta y de la última correcta, duración y tipo de excepción), sobrescrita en cada vuelta, sin histórico. Sin datos de personas, centro, residentes ni mensajes de error. Acceso: equipo de Plataforma. Plazo: sin conservación propia (se sobrescribe). Medidas: lista cerrada de tareas, tipo de excepción filtrado, sin seguridad por filas porque no es de ningún centro.»

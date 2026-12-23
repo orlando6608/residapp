@@ -49,7 +49,7 @@ public class ZonaHorariaCentroTests
 
     private static PlatformApplicationService BuildPlatform(string subject) => new(
         new SqlProfileScopeDirectoryProvider(TestDatabase.ConnectionFactory), new FixedIdentity(subject),
-        new SqlPlatformCenterDirectory(TestDatabase.ConnectionFactory), new SqlPlatformCenterRepository(TestDatabase.PlatformFactoryFor(subject)),
+        new SqlPlatformCenterDirectory(TestDatabase.ConnectionFactory), new SqlPlatformCenterRepository(TestDatabase.PlatformFactoryFor(subject), TestDatabase.SessionPolicy),
         new SqlAccessInvitationRepository(TestDatabase.ConnectionFactory), new SqlCenterModuleRepository(TestDatabase.ConnectionFactory), TimeProvider.System,
         new SqlCenterTimeZones(TestDatabase.ConnectionFactory), new SqlCenterTimeZones(TestDatabase.ConnectionFactory),
         new SqlCenterServiceTypes(TestDatabase.ConnectionFactory));
@@ -388,7 +388,7 @@ public class ZonaHorariaCentroTests
         var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
         var asAdmin = new PlatformApplicationService(
             new SqlProfileScopeDirectoryProvider(TestDatabase.ConnectionFactory), new FixedIdentity(admin.ExternalSubject),
-            new SqlPlatformCenterDirectory(TestDatabase.ConnectionFactory), new SqlPlatformCenterRepository(TestDatabase.ConnectionFactory),
+            new SqlPlatformCenterDirectory(TestDatabase.ConnectionFactory), new SqlPlatformCenterRepository(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy),
             new SqlAccessInvitationRepository(TestDatabase.ConnectionFactory), new SqlCenterModuleRepository(TestDatabase.ConnectionFactory), TimeProvider.System,
             new SqlCenterTimeZones(TestDatabase.ConnectionFactory), new SqlCenterTimeZones(TestDatabase.ConnectionFactory),
         new SqlCenterServiceTypes(TestDatabase.ConnectionFactory));

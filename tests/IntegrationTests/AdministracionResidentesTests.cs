@@ -26,9 +26,9 @@ public class AdministracionResidentesTests
             new SqlAdministracionResidentDirectory(TestDatabase.ConnectionFactory), session,
             new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory),
             new SqlResidentIdentityRepository(TestDatabase.ConnectionFactory),
-            new SqlResidentFamilyRepository(TestDatabase.ConnectionFactory),
+            new SqlResidentFamilyRepository(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy),
             new SqlProfessionalAccountDirectory(TestDatabase.ConnectionFactory),
-            new SqlProfessionalAccountRepository(TestDatabase.ConnectionFactory));
+            new SqlProfessionalAccountRepository(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy));
     }
 
     internal static AdministracionEstructuraApplicationService BuildEstructura(string externalSubject) => new(

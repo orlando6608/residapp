@@ -84,6 +84,31 @@ public class AnonimizarFamiliarTests
         await connection.ExecuteAsync(sql, parameters);
     }
 
+    /// <summary>La hora actual en segundos enteros, para comparar exactas las horas que Dapper manda como datetime.</summary>
+    private static DateTime WholeSecondsNow()
+    {
+        var now = DateTime.UtcNow;
+        return new DateTime(now.Ticks - now.Ticks % TimeSpan.TicksPerSecond, DateTimeKind.Utc);
+    }
+
+    /// <summary>Una sesión de la cuenta con sus horas, insertada tal cual (la base no deja cambiarlas después).</summary>
+    private static async Task<Guid> SessionAsync(Guid accountId, DateTime createdAt, DateTime expiresAt, DateTime lastActivityAt)
+    {
+        var id = Guid.NewGuid();
+        await ExecuteAsync("""
+            INSERT INTO dbo.sesiones (id, cuenta_id, creada_en, caduca_en, ultima_actividad_en)
+            VALUES (@id, @accountId, @createdAt, @expiresAt, @lastActivityAt)
+            """, new { id, accountId, createdAt, expiresAt, lastActivityAt });
+        return id;
+    }
+
+    private static async Task<(DateTime? ClosedAt, string? Reason)> ClosureAsync(Guid sessionId)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        return await connection.QuerySingleAsync<(DateTime? ClosedAt, string? Reason)>(
+            "SELECT cerrada_en AS ClosedAt, motivo_cierre AS Reason FROM dbo.sesiones WHERE id = @sessionId", new { sessionId });
+    }
+
     [Fact]
     public async Task Anonimiza_BorraNombreTelefonoYCorreo_RevocaElAcceso_SuspendeLaCuenta_YDejaUnaAuditoriaSinDatos()
     {
@@ -271,6 +296,48 @@ public class AnonimizarFamiliarTests
         Assert.Equal(1, await QueryAsync<int>(
             "SELECT COUNT(*) FROM dbo.ambitos_perfil WHERE cuenta_id = @Id AND centro_id = @Center AND perfil_codigo = 'FAMILIAR' AND estado = 'ACTIVE'",
             new { Id = accountId, Center = otherCenter.CenterId.Value }));
+    }
+
+    /// <summary>Al suspender la cuenta, la anonimización cierra sus sesiones abiertas con el motivo de la suspensión y su hora, como al suspenderla desde Administración
+    /// (script 0144). La que ya había dejado de valer conserva la hora y el motivo de cuando dejó de valer.</summary>
+    [Fact]
+    public async Task Anonimizar_CierraLasSesionesAbiertasDeSuCuenta_ConElMotivoDeLaSuspension()
+    {
+        var setup = await SetupAsync();
+        var accountId = await QueryAsync<Guid>("SELECT id FROM dbo.cuentas WHERE sujeto_externo = @Subject", new { setup.Subject });
+        var now = WholeSecondsNow();
+        var alive = await SessionAsync(accountId, now.AddHours(-1), now.AddHours(11), now.AddMinutes(-2));
+        var idle = await SessionAsync(accountId, now.AddHours(-3), now.AddHours(9), now.AddHours(-2));
+        var before = DateTime.UtcNow;
+
+        Assert.True((await AnonymizeAsync(setup)).Ok);
+
+        var after = DateTime.UtcNow;
+        var (aliveClosedAt, aliveReason) = await ClosureAsync(alive);
+        Assert.Equal("SUSPENSION", aliveReason);
+        Assert.InRange(aliveClosedAt!.Value, before.AddSeconds(-1), after.AddSeconds(1));
+        var (idleClosedAt, idleReason) = await ClosureAsync(idle);
+        Assert.Equal("INACTIVIDAD", idleReason);
+        Assert.Equal(now.AddHours(-2).AddMinutes(30), idleClosedAt);
+    }
+
+    /// <summary>Con perfiles en otro centro la cuenta no se suspende, y sus sesiones siguen abiertas: le sirven en el otro centro.</summary>
+    [Fact]
+    public async Task SiLaCuentaTienePerfilesEnOtroCentro_AnonimizarNoCierraSusSesiones()
+    {
+        var setup = await SetupAsync();
+        var accountId = await QueryAsync<Guid>("SELECT id FROM dbo.cuentas WHERE sujeto_externo = @Subject", new { setup.Subject });
+        var otherCenter = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        await ExecuteAsync("""
+            INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @Account, @Center, 'FAMILIAR', 'ACTIVE', SYSUTCDATETIME(), @Granter)
+            """, new { Account = accountId, Center = otherCenter.CenterId.Value, Granter = otherCenter.AccountId.Value });
+        var now = WholeSecondsNow();
+        var alive = await SessionAsync(accountId, now.AddHours(-1), now.AddHours(11), now.AddMinutes(-2));
+
+        Assert.True((await AnonymizeAsync(setup)).Ok);
+
+        Assert.Equal((null, null), await ClosureAsync(alive));
     }
 
     [Fact]

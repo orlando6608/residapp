@@ -26,11 +26,12 @@ public interface ISessionStore
     /// <summary>Cierra una sesión abierta; no hace nada si ya estaba cerrada.</summary>
     Task CloseAsync(Guid sessionId, SessionCloseReason reason, DateTime now, CancellationToken ct = default);
 
-    /// <summary>Cierra todas las sesiones abiertas de la cuenta (al recuperarla).</summary>
+    /// <summary>Cierra todas las sesiones abiertas de la cuenta (al recuperarla). Las que ya habían dejado de valer por tiempo se cierran con la hora y el motivo de
+    /// cuando dejaron de valer (<see cref="SessionPolicy.EndOf"/>), como en los otros cierres de varias sesiones.</summary>
     Task CloseAllAsync(AccountId accountId, SessionCloseReason reason, DateTime now, CancellationToken ct = default);
 
-    /// <summary>Las sesiones de la cuenta sin cerrar ni caducar, la más reciente primero. Puede incluir alguna parada por inactividad,
-    /// que la aplicación ya no aceptaría: filtra quien llama con la <see cref="SessionPolicy"/>.</summary>
+    /// <summary>Las sesiones de la cuenta sin cerrar ni caducar, la más reciente primero. Puede incluir alguna parada por inactividad que la
+    /// tarea de cierre aún no ha anotado (script 0144) y que la aplicación ya no aceptaría: filtra quien llama con la <see cref="SessionPolicy"/>.</summary>
     Task<IReadOnlyList<OpenSession>> ListOpenAsync(AccountId accountId, DateTime now, CancellationToken ct = default);
 
     /// <summary>Cierra una sesión abierta solo si es de esta cuenta. Devuelve si la cerró.</summary>
@@ -38,4 +39,13 @@ public interface ISessionStore
 
     /// <summary>Cierra todas las sesiones abiertas de la cuenta salvo una (la actual).</summary>
     Task CloseOthersAsync(AccountId accountId, Guid keepSessionId, SessionCloseReason reason, DateTime now, CancellationToken ct = default);
+}
+
+/// <summary>El cierre de las sesiones que dejaron de valer sin que nadie las cerrara (script 0144): las cierra con la hora y el motivo de cuando dejaron de valer, con el
+/// procedimiento de la base de datos y la inactividad que se le pasa. Devuelve cuántas cerró. Solo la puede ejecutar la conexión de la tarea programada (rol residapp_tareas).</summary>
+public interface IEndedSessionCloser
+{
+    Task<bool> HasTaskIdentityAsync(CancellationToken ct = default);
+
+    Task<int> CloseAsync(TimeSpan idleTimeout, CancellationToken ct = default);
 }

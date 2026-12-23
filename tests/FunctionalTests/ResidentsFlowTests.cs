@@ -8031,9 +8031,9 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             builder.ConfigureServices(services =>
             {
                 services.AddTransient<IStartupFilter, EntradaDePruebas>();
-                // Estas tres tareas limpian toda la base con la hora real: a los 2 minutos de arrancar cerraban avisos y códigos que las pruebas de integración, a la vez, crean con una hora simulada.
-                // Single: si una deja de estar registrada en Program.cs, las pruebas no arrancan.
-                foreach (var task in new[] { typeof(UnresolvedNoticeWorker), typeof(AccessCodePurgeWorker), typeof(EmailLogPurgeWorker) })
+                // Estas cuatro tareas limpian toda la base con la hora real: a los 2 minutos de arrancar cerraban avisos, códigos y sesiones que las pruebas de integración, a la vez, crean
+                // con una hora simulada. Single: si una deja de estar registrada en Program.cs, las pruebas no arrancan.
+                foreach (var task in new[] { typeof(UnresolvedNoticeWorker), typeof(AccessCodePurgeWorker), typeof(EmailLogPurgeWorker), typeof(SessionCloseWorker) })
                 {
                     services.Remove(services.Single(service => service.ImplementationType == task));
                 }

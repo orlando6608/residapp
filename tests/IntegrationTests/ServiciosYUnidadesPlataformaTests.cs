@@ -48,7 +48,7 @@ public class ServiciosYUnidadesPlataformaTests
 
         var factory = new SqlConnectionFactory(TestDatabase.ConnectionString, new FixedTenant(new TenantScope(subject, profileScopeId)));
         var service = new PlatformApplicationService(
-            new SqlProfileScopeDirectoryProvider(factory), new FixedIdentity(subject), new SqlPlatformCenterDirectory(factory), new SqlPlatformCenterRepository(factory),
+            new SqlProfileScopeDirectoryProvider(factory), new FixedIdentity(subject), new SqlPlatformCenterDirectory(factory), new SqlPlatformCenterRepository(factory, TestDatabase.SessionPolicy),
             new SqlAccessInvitationRepository(factory), new SqlCenterModuleRepository(factory), TimeProvider.System, new SqlCenterTimeZones(factory), new SqlCenterTimeZones(factory),
             new SqlCenterServiceTypes(factory));
         return new Operator(profileScopeId, service);

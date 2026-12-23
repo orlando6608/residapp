@@ -163,7 +163,7 @@ public class AdministracionPrincipalTests
 
     private static PlatformApplicationService BuildPlatform(string subject) => new(
         new SqlProfileScopeDirectoryProvider(TestDatabase.ConnectionFactory), new FixedPrincipalSessionIdentityProvider(subject),
-        new SqlPlatformCenterDirectory(TestDatabase.ConnectionFactory), new SqlPlatformCenterRepository(TestDatabase.PlatformFactoryFor(subject)),
+        new SqlPlatformCenterDirectory(TestDatabase.ConnectionFactory), new SqlPlatformCenterRepository(TestDatabase.PlatformFactoryFor(subject), TestDatabase.SessionPolicy),
         new SqlAccessInvitationRepository(TestDatabase.ConnectionFactory), new SqlCenterModuleRepository(TestDatabase.ConnectionFactory), TimeProvider.System,
         new SqlCenterTimeZones(TestDatabase.ConnectionFactory), new SqlCenterTimeZones(TestDatabase.ConnectionFactory),
         new SqlCenterServiceTypes(TestDatabase.ConnectionFactory));

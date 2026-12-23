@@ -2,6 +2,7 @@ using Dapper;
 using Microsoft.Data.SqlClient;
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
+using ResidApp.Application.Sessions;
 using ResidApp.Domain.Accounts;
 using ResidApp.Domain.Platform;
 using ResidApp.Infrastructure.Persistence;
@@ -16,9 +17,9 @@ namespace ResidApp.IntegrationTests;
 public class VinculacionesCuentaTests
 {
     private static readonly SqlAccountLinkRepository Links = new(TestDatabase.ConnectionFactory);
-    private static readonly SqlProfessionalAccountRepository Accounts = new(TestDatabase.ConnectionFactory);
+    private static readonly SqlProfessionalAccountRepository Accounts = new(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
     private static readonly SqlAccessInvitationRepository Invitations = new(TestDatabase.ConnectionFactory);
-    private static readonly SqlPlatformCenterRepository PlatformCenters = new(TestDatabase.ConnectionFactory);
+    private static readonly SqlPlatformCenterRepository PlatformCenters = new(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
     private static readonly SqlPlatformCenterDirectory PlatformDirectory = new(TestDatabase.ConnectionFactory);
 
     private static AccountAdministrationAccess Access(SeededProfile admin) => new(admin.ProfileScopeId, admin.AccountId, admin.CenterId);
@@ -277,6 +278,41 @@ public class VinculacionesCuentaTests
             SELECT COUNT(DISTINCT centro_id) FROM dbo.eventos_auditoria WITH (NOLOCK)
              WHERE recurso_id = @Id AND accion_codigo = 'ACCOUNT_INVITATION_CANCEL' AND perfil_activo = 'PLATAFORMA'
             """, new { Id = nurse.AccountId.Value });
+    }
+
+
+    /// <summary>Lo mismo desde Plataforma, para una cuenta de varios centros: suspender cierra sus sesiones y reactivar no las devuelve (script 0144).</summary>
+    [Fact]
+    public async Task CuentaEnDosCentros_SuspenderlaCierraSusSesiones_YReactivarlaNoLasDevuelve()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var nurse = await StaffWithTwoFactorAsync();
+        var (_, id) = await IssueAsync(admin);
+        await Links.RedeemAsync(nurse.AccountId, id, Now);
+        await Links.ResolveAsync(Access(admin), id, confirm: true, Now);
+        var operatorId = Guid.NewGuid();
+        var operatorScope = Guid.NewGuid();
+        await ExecuteAsync("""
+            INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@Id, @Subject, 'ACTIVE', SYSUTCDATETIME());
+            INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+            VALUES (@Scope, @Id, @Center, 'PLATAFORMA', 'ACTIVE', SYSUTCDATETIME(), @Id)
+            """, new { Id = operatorId, Subject = $"test-plat-{Guid.NewGuid():N}"[..28], Scope = operatorScope, Center = PlatformCenter.Id });
+        var platform = new PlatformAccess(operatorScope, AccountId.From(operatorId));
+        var store = new SqlSessionStore(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
+        var (open, slipped) = (Guid.NewGuid(), Guid.NewGuid());
+        await store.OpenAsync(open, nurse.AccountId, Now, Now.AddHours(12));
+
+        await PlatformCenters.ChangeMultiCenterAccountStatusAsync(platform, nurse.AccountId, AccountStatus.Suspended);
+        var closedOnSuspend = await ScalarAsync<string?>("SELECT motivo_cierre FROM dbo.sesiones WHERE id = @Id", new { Id = open });
+        await store.OpenAsync(slipped, nurse.AccountId, Now, Now.AddHours(12));
+        await PlatformCenters.ChangeMultiCenterAccountStatusAsync(platform, nurse.AccountId, AccountStatus.Active);
+
+        Assert.Equal("SUSPENSION", closedOnSuspend);
+        Assert.Equal("SUSPENSION", await ScalarAsync<string?>("SELECT motivo_cierre FROM dbo.sesiones WHERE id = @Id", new { Id = slipped }));
+        foreach (var session in new[] { await store.FindAsync(open), await store.FindAsync(slipped) })
+        {
+            Assert.Equal(SessionCheck.Rejected, TestDatabase.SessionPolicy.Check(session, session!.ExternalSubject, Now));
+        }
     }
 
     [Fact]

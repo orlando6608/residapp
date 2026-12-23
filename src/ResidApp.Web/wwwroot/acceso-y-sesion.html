@@ -305,7 +305,7 @@
     </nav>
     <p class="eyebrow">ResidApp · Acceso y sesión</p>
     <h1>Cómo se entra en ResidApp: el acceso y la sesión</h1>
-    <p class="meta">Revisado para ResidApp v0.5.0 · Estado a 15/12/2026 · Para quien usa o prueba la aplicación, para Plataforma y soporte, y para quien responde de su seguridad</p>
+    <p class="meta">Revisado para ResidApp v0.5.0 · Estado a 23/12/2026 · Para quien usa o prueba la aplicación, para Plataforma y soporte, y para quien responde de su seguridad</p>
     <p class="lead prose">
       Nadie se crea su propia cuenta en ResidApp: el acceso lo da quien responde de cada persona. Después, cada vez que abres una
       pantalla, la aplicación comprueba <strong>quién eres</strong>, con tu sesión, y <strong>qué puedes hacer</strong>, con el perfil,
@@ -573,7 +573,7 @@
       <li class="aviso">
         <h3>Hay que cortar un acceso ya</h3>
         <ol>
-          <li>Personal: su Administración <strong>suspende la cuenta</strong>. Deja de valer en la siguiente pantalla que abra, y se anula su invitación sin usar, si aún valía.
+          <li>Personal: su Administración <strong>suspende la cuenta</strong>. Sus sesiones abiertas se cierran en ese momento (lo nota en la siguiente pantalla que abra) y se anula su invitación sin usar, si aún valía. Reactivar la cuenta no devuelve las sesiones: tendrá que volver a entrar.
             Si la persona tiene perfil en varios centros, la suspende Plataforma, en «Cuentas de varios centros».</li>
           <li>Familia: su Administración suspende o revoca la autorización. Deja de ver al residente en la siguiente pantalla. (Anonimizar al familiar también corta el acceso, pero borra sus datos y no se puede deshacer: solo la Administración principal, solo si el centro tiene activada la función y solo si la persona lo pide; no es la forma normal de cortar un acceso.)</li>
           <li>Plataforma: por SQL, quien administra la base de datos.</li>
@@ -918,10 +918,12 @@
           <tr><td>Usas una invitación de recuperación</td><td>Al usarla (se cierran todas tus sesiones)</td><td class="motivo">Recuperación (<code>RECUPERACION</code>)</td></tr>
           <tr><td>30 minutos sin usarla</td><td>En la siguiente pantalla que abras</td><td class="motivo">Inactividad (<code>INACTIVIDAD</code>)</td></tr>
           <tr><td>12 horas desde que entraste, aunque la uses</td><td>En la siguiente pantalla que abras</td><td class="motivo">Caducidad (<code>CADUCIDAD</code>)</td></tr>
-          <tr><td>Administración suspende tu cuenta</td><td>En la siguiente pantalla que abras</td><td>La sesión deja de valer y no se puede volver a entrar con esa cuenta.</td></tr>
+          <tr><td>Administración suspende tu cuenta (o Plataforma, si está en varios centros)</td><td>En la siguiente pantalla que abras (la sesión se cierra en ese momento)</td><td class="motivo">Suspensión (<code>SUSPENSION</code>)</td></tr>
         </tbody>
       </table>
     </div>
+    <p class="prose">Con la cuenta suspendida no se puede volver a entrar, y reactivarla no devuelve las sesiones cerradas: hay que entrar de nuevo. Si dejas una
+      sesión sin usar y no vuelves a abrir ninguna pantalla, se cierra sola unos minutos después de dejar de valer, y queda anotada la hora en que dejó de valer.</p>
   </section>
 
   <section id="cuentas" aria-labelledby="cuentas-t">
@@ -1105,13 +1107,17 @@
             <td>Comprobación en cada petición</td>
             <td><code>SessionCookieEvents</code> (Web)</td>
             <td>Cookie <code>residapp_sesion</code>, cifrada con Data Protection, <code>HttpOnly</code>, <code>SameSite=Lax</code> y
-              <code>Secure</code> fuera de Development. Si la sesión no vale, la cierra con su motivo y rechaza la petición.</td>
+              <code>Secure</code> fuera de Development. Si la sesión no vale, rechaza la petición; si terminó por inactividad o caducidad, antes la cierra con su
+              motivo y con la hora en que dejó de valer, no con la de la petición.</td>
           </tr>
           <tr>
             <td>Sesiones guardadas</td>
-            <td><code>dbo.sesiones</code> (script <code>0061</code>), <code>SqlSessionStore</code></td>
+            <td><code>dbo.sesiones</code> (scripts <code>0061</code> y <code>0144</code>), <code>SqlSessionStore</code></td>
             <td>Sin seguridad por filas: se lee antes de haber ámbito. No se borra, una sesión cerrada no se reabre y la caducidad no
-              cambia (errores 50535 y 50536). Una sesión abandonada queda abierta en la tabla, pero su siguiente uso la cierra.</td>
+              cambia (errores 50535 y 50536). Una sesión abandonada la cierra la tarea «Cierre de sesiones terminadas» (<code>SessionCloseWorker</code>, cada
+              10 minutos y con 5 de margen) con el procedimiento <code>dbo.cerrar_sesiones_terminadas</code>, que solo puede ejecutar el rol
+              <code>residapp_tareas</code>: anota como hora de fin el último uso más la inactividad o la caducidad de las 12 horas, la que llegue antes. Suspender
+              la cuenta, también al anonimizar a un familiar, cierra sus sesiones abiertas con <code>SUSPENSION</code>.</td>
           </tr>
           <tr>
             <td>Identidad para el resto de la app</td>
