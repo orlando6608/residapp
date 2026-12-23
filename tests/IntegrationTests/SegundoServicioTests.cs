@@ -847,7 +847,7 @@ public partial class SegundoServicioTests
         await AddServiceAsync(op, center.CenterId, "RESIDENCIA");
         var before = await ScalarAsync<string>("""
             SELECT CONCAT((SELECT COUNT(*) FROM dbo.servicios_centro_constancia WHERE centro_id = @CenterId), '|', (SELECT COUNT(*) FROM dbo.unidades WHERE centro_id = @CenterId),
-                          '|', (SELECT STRING_AGG(CONCAT(id, tipo_de_servicio), ',') FROM dbo.unidades WHERE centro_id IN (@CenterId, @otherCenter)))
+                          '|', (SELECT STRING_AGG(CONCAT(id, tipo_de_servicio), ',') WITHIN GROUP (ORDER BY id) FROM dbo.unidades WHERE centro_id IN (@CenterId, @otherCenter)))
             """, new { center.CenterId, otherCenter = other.CenterId });
 
         Assert.Equal(51136, await CallErrorAsync(procedure, null, op.AccountId, center.CenterId, center.UnitId));
@@ -865,7 +865,7 @@ public partial class SegundoServicioTests
 
         Assert.Equal(before, await ScalarAsync<string>("""
             SELECT CONCAT((SELECT COUNT(*) FROM dbo.servicios_centro_constancia WHERE centro_id = @CenterId), '|', (SELECT COUNT(*) FROM dbo.unidades WHERE centro_id = @CenterId),
-                          '|', (SELECT STRING_AGG(CONCAT(id, tipo_de_servicio), ',') FROM dbo.unidades WHERE centro_id IN (@CenterId, @otherCenter)))
+                          '|', (SELECT STRING_AGG(CONCAT(id, tipo_de_servicio), ',') WITHIN GROUP (ORDER BY id) FROM dbo.unidades WHERE centro_id IN (@CenterId, @otherCenter)))
             """, new { center.CenterId, otherCenter = other.CenterId }));
     }
 }
