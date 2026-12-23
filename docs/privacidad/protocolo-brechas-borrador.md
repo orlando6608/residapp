@@ -64,7 +64,7 @@ Un incidente que **no toca datos personales** no es brecha: un error 500 sin dat
 | Quién documenta | El centro **y** ResidApp (su propio registro) | ResidApp (RGPD art. 33.5) |
 | Autoridad | La del **centro**: ver 2.1 | Ver 2.2 |
 
-**Regla práctica:** si los datos los cargó o los usa un centro, es el **caso A**. Si son datos de ResidApp como empresa (vuestros contactos, vuestro personal), es el **caso B**. Si una brecha toca los dos tipos, se aplican **los dos** procedimientos.
+**Regla práctica:** si los datos los cargó o los usa un centro, es el **caso A**. Si son datos de ResidApp como empresa (vuestros contactos, vuestro personal), es el **caso B**. Si una brecha toca los dos tipos, se aplican **los dos** procedimientos. *[Nota de 2026-12-23: los tratamientos del registro de actividades de Orlando como responsable («Pregunta a ResidApp», las respuestas y el correo de CJ, los contactos de las landings y la entrevista de turno) son caso B, y hoy el responsable es **Orlando, como persona** (decidido ese día), así que es él quien notifica a la autoridad y avisa a las personas afectadas (RGPD arts. 33.1 y 34.1). Es otra decisión que el titular de ResidApp, que sigue abierto (ADR 0014). El procedimiento de «se coló un caso real» (condición 7 del ADR 0022) sigue por escribir.]*
 
 **ResidApp no se pone en contacto por su cuenta con residentes ni familias para contarles una brecha del caso A.** La LOPDGDD (art. 33.2) dice que quien «en su propio nombre y sin que conste que actúa por cuenta de otro, establezca relaciones con los afectados» pasa a ser responsable. Habla el centro.
 
@@ -81,7 +81,7 @@ Un incidente que **no toca datos personales** no es brecha: un error 500 sin dat
 ### 2.2 Autoridad en el caso B (ResidApp)
 
 - **AEPD**, salvo que la persona experta diga otra cosa. ResidApp es una empresa privada y no consta que entre en ninguna letra del art. 3 de la Llei 32/2010 (guía AEPD, p. 19 y 20). **A verificar** cuando exista la sociedad y su domicilio.
-- **Cómo se notifica:** por el formulario de la sede electrónica de la AEPD, con **certificado electrónico reconocido o Cl@ve permanente** (guía AEPD, p. 23). Quien vaya a notificar debe **tenerlo preparado antes** de que haga falta. Se puede hacer una notificación **inicial** con lo que se sepa y completarla después con una «modificación» (guía AEPD, p. 19 y 29). **Hoy la sociedad no existe:** quién notifica y con qué certificado es una decisión abierta (apartado 8).
+- **Cómo se notifica:** por el formulario de la sede electrónica de la AEPD, con **certificado electrónico reconocido o Cl@ve permanente** (guía AEPD, p. 23). Quien vaya a notificar debe **tenerlo preparado antes** de que haga falta. Se puede hacer una notificación **inicial** con lo que se sepa y completarla después con una «modificación» (guía AEPD, p. 19 y 29). **Hoy la sociedad no existe:** quién notifica y con qué certificado es una decisión abierta (apartado 8). *[Nota de 2026-12-23: para los tratamientos del registro de actividades de Orlando, el responsable es él como persona, por ahora, y el certificado electrónico o la Cl@ve para notificar a la AEPD son los suyos; conviene tenerlos preparados antes de encender el guardado de «Pregunta a ResidApp».]*
 
 ---
 
