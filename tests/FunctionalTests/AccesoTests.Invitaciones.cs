@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using ResidApp.Domain.Accounts;
 using ResidApp.Infrastructure.Identity;
 using ResidApp.Infrastructure.Persistence;
 using ResidApp.Web.Controllers;
@@ -180,6 +181,29 @@ public partial class AccesoTests
             Assert.Contains(AccesoController.InvalidInvitationMessage, await TextAsync(response));
         }
         Assert.Null(await ScalarAsync<string?>("SELECT hash_contrasena FROM dbo.credenciales WHERE cuenta_id = @accountId", new { accountId }));
+    }
+
+    [Fact]
+    public async Task Suspender_AnulaLaHojaDeRecuperacion_YReactivarNoLaDevuelve()
+    {
+        var (admin, _, adminId) = await AdministrationAsync();
+        var (subject, accountId) = await SeedInCenterAsync(adminId, "ENFERMERIA");
+        var ficha = $"/Administracion/Usuario?cuentaId={accountId}";
+        await UseInvitationAsync(Client(), InvitationUrl(await TextAsync(await IssueAsync(admin, subject, ficha))), accountId);
+        var recovery = InvitationUrl(await TextAsync(await IssueAsync(admin, subject, ficha)));
+        var password = await ScalarAsync<string>("SELECT hash_contrasena FROM dbo.credenciales WHERE cuenta_id = @accountId", new { accountId });
+
+        var suspended = await PostAsync(admin, "/Administracion/EstadoUsuario",
+            new() { ["cuentaId"] = accountId.ToString(), ["estado"] = nameof(AccountStatus.Suspended) }, ficha);
+        var reactivated = await PostAsync(admin, "/Administracion/EstadoUsuario",
+            new() { ["cuentaId"] = accountId.ToString(), ["estado"] = nameof(AccountStatus.Active) }, ficha);
+        var reopened = await Client().GetAsync(recovery);
+
+        Assert.Contains("Cuenta suspendida", await TextAsync(suspended));
+        Assert.Contains("Cuenta reactivada", await TextAsync(reactivated));
+        Assert.Equal(HttpStatusCode.Gone, reopened.StatusCode);
+        Assert.Contains(AccesoController.InvalidInvitationMessage, await TextAsync(reopened));
+        Assert.Equal(password, await ScalarAsync<string>("SELECT hash_contrasena FROM dbo.credenciales WHERE cuenta_id = @accountId", new { accountId }));
     }
 
     [Fact]

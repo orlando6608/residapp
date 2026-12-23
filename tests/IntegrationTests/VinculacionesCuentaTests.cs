@@ -231,6 +231,46 @@ public class VinculacionesCuentaTests
     }
 
     [Fact]
+    public async Task CuentaEnDosCentros_SuspenderlaOReactivarlaAnulaSuHojaSinUsar_ConSuAuditoriaEnCadaCentro()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var nurse = await StaffWithTwoFactorAsync();
+        var (_, id) = await IssueAsync(admin);
+        await Links.RedeemAsync(nurse.AccountId, id, Now);
+        await Links.ResolveAsync(Access(admin), id, confirm: true, Now);
+        var operatorId = Guid.NewGuid();
+        var operatorScope = Guid.NewGuid();
+        await ExecuteAsync("""
+            INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@Id, @Subject, 'ACTIVE', SYSUTCDATETIME());
+            INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+            VALUES (@Scope, @Id, @Center, 'PLATAFORMA', 'ACTIVE', SYSUTCDATETIME(), @Id)
+            """, new { Id = operatorId, Subject = $"test-plat-{Guid.NewGuid():N}"[..28], Scope = operatorScope, Center = PlatformCenter.Id });
+        var platform = new PlatformAccess(operatorScope, AccountId.From(operatorId));
+        var token = AccessInvitation.NewToken();
+        await Invitations.IssueForMultiCenterAsync(platform, nurse.AccountId, AccessInvitation.Hash(token), Now);
+
+        await PlatformCenters.ChangeMultiCenterAccountStatusAsync(platform, nurse.AccountId, AccountStatus.Suspended);
+        await PlatformCenters.ChangeMultiCenterAccountStatusAsync(platform, nurse.AccountId, AccountStatus.Active);
+        var annulledOnSuspend = await Invitations.FindLiveAsync(AccessInvitation.Hash(token), Now);
+        // Una hoja nueva y una suspensión hecha a mano en la base, como las de antes de este cambio: la anula la reactivación.
+        var again = AccessInvitation.NewToken();
+        await Invitations.IssueForMultiCenterAsync(platform, nurse.AccountId, AccessInvitation.Hash(again), Now);
+        await ExecuteAsync("UPDATE dbo.cuentas SET estado = 'SUSPENDED' WHERE id = @Id", new { Id = nurse.AccountId.Value });
+        await PlatformCenters.ChangeMultiCenterAccountStatusAsync(platform, nurse.AccountId, AccountStatus.Active);
+
+        Assert.Null(annulledOnSuspend);
+        Assert.Null(await Invitations.FindLiveAsync(AccessInvitation.Hash(again), Now));
+        Assert.Equal(4, await ScalarAsync<int>("""
+            SELECT COUNT(*) FROM dbo.eventos_auditoria WITH (NOLOCK)
+             WHERE recurso_id = @Id AND accion_codigo = 'ACCOUNT_INVITATION_CANCEL' AND perfil_activo = 'PLATAFORMA'
+            """, new { Id = nurse.AccountId.Value }));
+        Assert.Equal(2, await ScalarAsync<int>("""
+            SELECT COUNT(DISTINCT centro_id) FROM dbo.eventos_auditoria WITH (NOLOCK)
+             WHERE recurso_id = @Id AND accion_codigo = 'ACCOUNT_INVITATION_CANCEL' AND perfil_activo = 'PLATAFORMA'
+            """, new { Id = nurse.AccountId.Value }));
+    }
+
+    [Fact]
     public async Task CuentaEnDosCentros_NingunaAdministracionLaCambia_PlataformaSi()
     {
         var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);

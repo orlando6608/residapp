@@ -261,6 +261,24 @@ public class SesionTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task Inactividad_SeCuentaDesdeElUltimoUso_NoDesdeQueSeEntro()
+    {
+        var clock = new TestClock();
+        var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(clock)));
+        var (subject, _) = await SeedAccountAsync();
+        var client = await LoginAsync(app, subject);
+
+        // Se usa a los 14 minutos de entrar y se vuelve 17 minutos después: 31 desde que entró, pero solo 17 sin usarla.
+        clock.Advance(TimeSpan.FromMinutes(14));
+        var used = await client.GetAsync("/ProfileScope/Select");
+        clock.Advance(TimeSpan.FromMinutes(17));
+        var back = await client.GetAsync("/ProfileScope/Select");
+
+        Assert.False(RedirectsToLogin(used));
+        Assert.False(RedirectsToLogin(back));
+    }
+
+    [Fact]
     public async Task Renovar_NoAmpliaLaCaducidadAbsoluta_QueFallaCerrada()
     {
         var clock = new TestClock();

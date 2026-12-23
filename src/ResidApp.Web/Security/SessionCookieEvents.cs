@@ -25,6 +25,10 @@ public sealed class SessionCookieEvents(ISessionStore sessions, SessionPolicy po
             if (policy.NeedsTouch(session!, now))
             {
                 await sessions.TouchAsync(session!.Id, now, ct);
+                // La cookie se renueva a la vez que se anota la actividad, para que caduque cuando SQL da la sesión por inactiva. La
+                // renovación propia del manejador solo la reemite pasada la mitad de su vida: la sesión se cerraba entre los 15 y los
+                // 30 minutos sin uso.
+                context.ShouldRenew = true;
             }
             return;
         }

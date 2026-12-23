@@ -25,7 +25,7 @@
         { "para": "Tú", "texto": "Entras a tu inicio, o a elegir ámbito si tu cuenta tiene varios (ver TOD-04). Desde ahora entras como se cuenta en TOD-02. La invitación queda usada." }
       ],
       "dudas": [
-        { "p": "«Esta invitación ya no vale: se ha usado, se ha anulado o ha caducado. Pide otra a la Administración de tu centro.»", "r": "Pasaron las 72 horas, ya la usaste, o te dieron otra más nueva (la nueva anula la anterior). Pide otra hoja." },
+        { "p": "«Esta invitación ya no vale: se ha usado, se ha anulado o ha caducado. Pide otra a la Administración de tu centro.»", "r": "Pasaron las 72 horas, ya la usaste, te dieron otra más nueva (la nueva anula la anterior) o la anularon, por ejemplo al suspender tu cuenta. Pide otra hoja." },
         { "p": "«Las dos contraseñas no coinciden.» o «La contraseña tiene que tener al menos»", "r": "Vuelve a escribirla en los dos campos; no hay más reglas que la longitud. Con menos de 12 caracteres, el navegador ni siquiera deja enviar el formulario." },
         { "p": "«El código no es correcto. Comprueba que es el de ResidApp y que no ha cambiado ya.»", "r": "Es el aviso de «Activar el segundo factor»: escribe el código que muestra ahora la aplicación para la cuenta «ResidApp · tu usuario»; cambia cada 30 segundos." },
         { "p": "Dejé a medias el código del móvil.", "r": "Al volver a entrar con la contraseña, la app te dice que necesitas una invitación: «Tu cuenta necesita preparar el código del móvil, y eso solo se hace con una invitación: pídela a la Administración de tu centro.»" },
@@ -299,7 +299,7 @@
         { "para": "Tú", "texto": "La contraseña nueva sustituye a la anterior; en el personal, el código del móvil anterior deja de valer; se **borran tus passkeys** (tendrás que añadirlas de nuevo, ver TOD-03) y se cierran las sesiones abiertas en cualquier dispositivo. La invitación vale 72 horas y una sola vez." }
       ],
       "dudas": [
-        { "p": "«Esta invitación ya no vale: se ha usado, se ha anulado o ha caducado. Pide otra a la Administración de tu centro.»", "r": "Pasaron las 72 horas, ya la usaste o te dieron otra más nueva, que anula la anterior." },
+        { "p": "«Esta invitación ya no vale: se ha usado, se ha anulado o ha caducado. Pide otra a la Administración de tu centro.»", "r": "Pasaron las 72 horas, ya la usaste, te dieron otra más nueva (que anula la anterior) o la anularon, por ejemplo al suspender tu cuenta." },
         { "p": "Fallé varias veces y la cuenta no me deja entrar, aunque ahora escribo bien la contraseña.", "r": "Tras 5 intentos fallidos seguidos la cuenta se bloquea 15 minutos (el aviso es el de TOD-02). Espera, o usa una invitación de recuperación, que también la desbloquea." },
         { "p": "Trabajo en Plataforma.", "r": "Esa invitación la entrega Plataforma a las Administraciones, y no a sí misma: ver PLA-08 si perdiste las passkeys." }
       ],
