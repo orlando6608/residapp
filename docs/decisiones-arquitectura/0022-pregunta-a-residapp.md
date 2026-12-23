@@ -116,7 +116,7 @@ Etiquetas:
 - **El rastro fuera del servidor, que «Quitar» no alcanza:**
   - la copia local de Orlando (`respuestas-cj-local\`): se borra al cerrar cada tanda de análisis y, como máximo, a los 30 días [Decidido];
   - la sesión de análisis con IA (Claude), que la lee y no copia ninguna pregunta al repositorio;
-  - las copias de seguridad de Azure, si existen **[A verificar]**.
+  - las copias de seguridad automáticas de Azure **[Hecho, comprobado el 2026-12-23]**: una cada hora, con toda la carpeta `/home` (también `/home/data`), guardadas 30 días en el mismo centro de datos; en el plan Basic no se pueden apagar. Lo borrado sigue en ellas hasta 30 días.
 
   Ninguna pregunta pasa al repositorio, a una incidencia o a una prueba sin que una persona la reescriba.
 - **Quién puede leer el fichero:** CJ, Orlando, quien tenga la clave de Documentos de CJ y la sesión de análisis. Se le dice a CJ.
@@ -124,7 +124,7 @@ Etiquetas:
 
 ### 6. La pregunta en tránsito [Condición]
 
-- La pregunta y el audio viajan por `POST`, en el cuerpo, nunca en la dirección de la página. Los registros de peticiones de la Web App guardan la dirección completa y la IP, y no se pueden filtrar (`registros-tecnicos-lectura-dpo.md:13`).
+- La pregunta y el audio viajan por `POST`, en el cuerpo, nunca en la dirección de la página. Los registros de peticiones de la Web App, si se encienden, guardan la dirección completa y la IP, y no se pueden filtrar (`registros-tecnicos-lectura-dpo.md:13`); hoy están apagados en desarrollo, en disco y en el diagnóstico **[Hecho, comprobado el 2026-12-23]**.
 - Las respuestas llevan `Cache-Control: no-store`, que pide al navegador no guardarlas.
 - El identificador de una pregunta guardada es aleatorio y lo genera el servidor.
 - **Token anti-CSRF** [Decidido, 2026-12-22, tras cinco alertas de CodeQL `cs/web/missing-token-validation`]. La página es una vista del servidor, no un HTML estático, para llevar el token de ASP.NET Core. Los seis `POST` de la API (`preguntar`, `opinion`, `guardadas`, `quitar`, `quitar-todas` y, desde el paso 3, `voz`) lo validan, y el script lo manda en la cabecera `RequestVerificationToken`, además de la cabecera propia. Si el token ya no vale (la persona entró en ResidApp o se cerró su sesión tras abrir la página), el envío da 400 sin explicación y la página pide recargarla. La página recibe la política de contenido de la aplicación, con nonce. La petición `GET` de la página no cuenta para el límite por IP; las de la API, sí.
@@ -144,7 +144,7 @@ Etiquetas:
   - la IP, la cookie ni un identificador de sesión o de persona.
 
   Los mensajes de error no repiten el texto. El único identificador es el de la propia petición.
-- **El límite de peticiones** usa la IP solo en memoria, sin escribirla. **[Hecho]** En los registros de la aplicación no aparece, ni siquiera en el nivel más detallado cuando el límite salta (`PreguntaResidAppApiTests`). Los registros de peticiones de la Web App sí la guardan, como cualquier otra petición, y la primera capa de la página lo dice.
+- **El límite de peticiones** usa la IP solo en memoria, sin escribirla. **[Hecho]** En los registros de la aplicación no aparece, ni siquiera en el nivel más detallado cuando el límite salta (`PreguntaResidAppApiTests`). Los registros de peticiones de la Web App la guardarían, como cualquier otra petición, pero están apagados (apartado 6). Azure (Microsoft) recibe la IP igualmente y puede anotarla en sus registros técnicos; la primera capa de la página lo dice así.
 - **Una prueba** captura el registro en una petición correcta y en cada fallo, y comprueba que no aparece ningún fragmento de la pregunta.
 - **Plazos:** los fija el DPO real. La lectura propone 90 días sin IP y 30 con IP (`registros-tecnicos-lectura-dpo.md:37-38`).
 
@@ -236,10 +236,10 @@ Las pruebas lo comprueban, y también que cada interruptor enciende solo lo suyo
 
 No se encienden hasta que Orlando anote como cumplidas estas condiciones (lectura de privacidad, apartado 13):
 
-1. **Aceptación escrita de CJ** (un mensaje basta), por separado para cada interruptor: guardar sus preguntas, y que se lea su avance (lo ve quien entre con la clave). Orlando la anota con la fecha y el alcance en el repositorio privado `residapp-empresa`, no en este, que es público. *2026-12-23:* en el apartado «Aceptaciones escritas de CJ» de su registro de actividades (`registro-actividades.md`) [Decidido]. El mensaje le dice también que lo guardado lo analiza Claude, de Anthropic (EE. UU.), con una cuenta personal de Orlando sin contrato de tratamiento de datos, y CJ lo acepta por separado [Decidido, 2026-12-23; lo valida una persona].
+1. **Aceptación escrita de CJ** (un mensaje basta), por separado para cada interruptor: guardar sus preguntas, y que se lea su avance (lo ve quien entre con la clave). Cada aceptación enciende solo lo suyo [Decidido, 2026-12-23]: el guardado se enciende con la de guardar, aunque CJ diga que no al avance, y al revés. Orlando la anota con la fecha y el alcance en el repositorio privado `residapp-empresa`, no en este, que es público. *2026-12-23:* en el apartado «Aceptaciones escritas de CJ» de su registro de actividades (`registro-actividades.md`) [Decidido]. El mensaje le dice también que lo guardado lo analiza Claude, de Anthropic (EE. UU.), con una cuenta personal de Orlando sin contrato de tratamiento de datos, y CJ lo acepta por separado [Decidido, 2026-12-23; lo valida una persona]. Si no lo acepta, el guardado puede encenderse igualmente, y lo guardado lo analiza Orlando sin Claude [Decidido, 2026-12-23].
 2. **El responsable decidido y su registro de actividades** (D6 y D7 de la lectura): los ajustes `Responsable` y `Contacto` dicen quién es. Si acaba siendo la sociedad, se cambian y se vuelve a informar a CJ. *2026-12-23:* el responsable es Orlando, por ahora, y su registro de actividades está en `residapp-empresa` (`registro-actividades.md`) [Decidido]; es un borrador que valida una persona. El contacto es el correo personal de Orlando, el que ya usa con CJ [Decidido]; la dirección no se escribe en este repositorio. Orlando la pone en el ajuste `Contacto` al encender: sin él, los interruptores no se encienden.
-3. **El procedimiento de «se coló un caso real»** añadido al protocolo de brechas.
-4. **Comprobado si Azure hace copias de seguridad de `/home/data`**, la carpeta de las respuestas, y cuánto duran.
+3. **El procedimiento de «se coló un caso real»** añadido al protocolo de brechas. *2026-12-23:* añadido, en borrador sin validar, al protocolo de brechas (`docs/privacidad/protocolo-brechas-borrador.md`, apartado 3.9); lo valida una persona.
+4. **Comprobado si Azure hace copias de seguridad de `/home/data`**, la carpeta de las respuestas, y cuánto duran. *2026-12-23:* comprobado [Hecho]: las hace cada hora y las guarda 30 días (apartado 5, «El rastro fuera del servidor»). El mensaje a CJ lo dice.
 5. **Solo para el guardado: una forma de bajar las preguntas guardadas para el análisis**, con los mismos controles que las respuestas de CJ (la copia local se borra al cerrar cada tanda y, como mucho, a los 30 días). Sin ella habría que sacarlas desde la consola de Azure, fuera de esos controles. Está sin construir.
 
 Si CJ retira una aceptación, Orlando apaga ese interruptor y, si es la del guardado, borra todo lo guardado con la etiqueta `cj`.
@@ -248,7 +248,7 @@ Si CJ retira una aceptación, Orlando apaga ese interruptor y, si es la del guar
 
 El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas condiciones:
 
-1. **Aceptación escrita de CJ** (un mensaje basta), por separado para cada cosa:
+1. **Aceptación escrita de CJ** (un mensaje basta), por separado para cada cosa. Cada aceptación enciende solo lo suyo [Decidido, 2026-12-23]: para el micrófono basta la de la voz, aunque CJ diga que no a las otras dos, y entonces funciona sin guardar nada ni enseñar su avance. Las tres:
    - guardar sus preguntas. Si pregunta hablando, se guarda el texto del recuadro, nunca el audio (lectura, 16.4);
    - que su voz se pase a texto en Mistral. Si no hay retención cero, sabiendo que Mistral puede conservar lo enviado: se le dice el plazo más largo de sus textos;
    - que Orlando puede ver «¿Qué ha contestado CJ?».
@@ -258,16 +258,12 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 3. **La dirección europea de Mistral,** fija en el código del cliente de la página, sin ningún ajuste que la cambie y con una prueba que lo vigila, según anuncia Mistral (no es un compromiso del contrato). La transcripción está probada contra ella con voz sintética, no con la de una persona, y después de desactivar el entrenamiento (lectura, 15.2). *2026-12-23:* la dirección europea ofrece `voxtral-mini-2602`, y la pregunta «¿Cómo se registra una caída de una residente?», en voz sintética, se transcribió exacta con él, primero con un script y después desde la página en local, con el micrófono falso del navegador.
 4. **La retención cero** (que Mistral no guarde lo que recibe) pedida a Mistral, y su respuesta anotada. Si la niega, el micrófono se enciende igualmente en desarrollo con la aceptación del punto 1 [Decidido]. El entrenamiento desactivado y la dirección europea no se negocian.
 5. **La clave propia,** con su tope de gasto en Mistral. *2026-12-23:* un espacio de trabajo propio con un tope de 5 € al mes y su clave, anotados en `residapp-empresa`; en Azure no se pone hasta fusionar el código.
-6. **El aviso fijo y la primera capa informativa** de la página. Dice:
-   - quién es el responsable;
-   - qué se guarda, cuánto tiempo y cómo borrarlo;
-   - que el fichero no es privado entre CJ y Orlando;
-   - que lo lee la sesión de análisis;
-   - que la voz la pasa a texto una IA (Voxtral, de Mistral);
-   - qué puede ver Orlando.
+6. **El aviso fijo y la primera capa informativa** de la página. Dice siempre quién es el responsable y que la voz la pasa a texto una IA (Voxtral, de Mistral). Y, de lo que esté encendido (cada aceptación enciende solo lo suyo, punto 1):
+   - con el guardado: qué se guarda, cuánto tiempo y cómo borrarlo; que el fichero no es privado entre CJ y Orlando; y quién lo analiza;
+   - con el avance: qué puede ver Orlando.
 
    El párrafo del micrófono (lectura, 15.4, la variante sin retención cero) está construido y solo se ve con el micrófono encendido; la página ya no dice solo «sin IA» [Hecho]. Lo valida una persona.
-7. **El procedimiento de «se coló un caso real»** añadido al protocolo de brechas (lectura, apartado 4).
+7. **El procedimiento de «se coló un caso real»** añadido al protocolo de brechas (lectura, apartado 4). *2026-12-23:* añadido, en borrador sin validar, al protocolo de brechas (apartado 3.9); lo valida una persona.
 8. **El responsable decidido,** Orlando o la sociedad, y la entrada en su registro de actividades, con el porqué de no hacer una evaluación de impacto. *2026-12-23:* Orlando, por ahora; la entrada está en su registro, en borrador sin validar (condiciones para encender el guardado y el avance, punto 2).
 
 ## Cuándo se vuelve a leer este ADR [Condición]
@@ -280,6 +276,7 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 - si cambia quién es el responsable;
 - si se pasa a la etapa 3;
 - si Mistral cambia sus condiciones. Si la voz cambia de destino o de plazo, se vuelve a pedir la aceptación de CJ;
+- si se encienden los registros de peticiones de la Web App (apartados 6 y 7);
 - si cambia el modelo de transcripción de la página.
 
 ## Alternativas descartadas
@@ -302,7 +299,7 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
   3. el micrófono, detrás de su interruptor y apagado (hecho el 2026-12-23).
 - **Documentación:**
   - ampliar el procedimiento de corte;
-  - el procedimiento de «se coló un caso real», en el protocolo de brechas;
+  - el procedimiento de «se coló un caso real», en el protocolo de brechas (borrador del 2026-12-23, apartado 3.9);
   - el registro de actividades del responsable (borrador del 2026-12-23, en `residapp-empresa`, `registro-actividades.md`).
 
   Documentos de CJ no es parte del producto que usan los centros (no va a producción), así que el Manual y la Guía no cambian en la etapa 1. En la etapa 2, sí: la ficha de Plataforma, el Manual y una frase en «Cifras del servicio» de la política de privacidad (`Privacy.cshtml:107`).
@@ -317,8 +314,7 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
   - que el tope de 2 MiB no corta un audio legítimo de 60 segundos en Safari e iOS (en Chrome sobra), y que Mistral acepta su `audio/mp4`;
   - cuántas instancias tiene la Web App de desarrollo (cada una cuenta su propio tope diario) y que el tope de gasto del espacio de trabajo cubre la transcripción;
   - qué voces locales trae cada navegador;
-  - qué conservan los registros de peticiones de dev (que el componente de límites no escribe la IP en los registros de la aplicación ya está comprobado);
-  - si Azure hace copias de seguridad de la carpeta de las respuestas;
+  - cuánto guarda Microsoft sus registros técnicos con la IP (los registros de peticiones de dev están apagados, comprobado el 2026-12-23; que el componente de límites no escribe la IP en los registros de la aplicación ya está comprobado);
   - el papel y las condiciones del servicio de IA que lee el fichero en la sesión de análisis. La cuenta de Claude es personal y sin contrato de tratamiento de datos (`docs/entrevista-turno/README.md`); decidido el 2026-12-23: se le dice a CJ, que lo acepta por separado (condiciones del guardado, punto 1), y antes de datos de más personas, una cuenta con contrato.
 - **Sin construir:** una acción propia para bajar las preguntas guardadas para el análisis (apartado 5). Es la condición 5 para encender el guardado.
 - **Lo valida una persona (DPO real o abogado):**

@@ -754,7 +754,7 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
         var html = await (await ConClaveAsync(App())).GetStringAsync(Pagina);
 
         // Lo que vale siempre.
-        Assert.Contains("los registros de peticiones del servidor sí anotan tu dirección de internet (IP)", html);
+        Assert.Contains("Azure (Microsoft), donde está el servidor, recibe tu dirección de internet (IP), como en cualquier visita, y puede anotarla en sus registros técnicos.", html);
         Assert.Contains("Aparte de esta página, Orlando recibe un correo", html);
         // Con el guardado encendido: qué, para qué, la base, que es voluntario, cuánto tiempo y quién lo lee.
         Assert.Contains("Es voluntario: la página funciona igual sin dar tu opinión.", html);
