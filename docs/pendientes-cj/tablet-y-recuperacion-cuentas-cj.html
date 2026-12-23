@@ -1,0 +1,655 @@
+<!doctype html>
+<!--
+  Documento para CJ. Se responde abriéndolo en el navegador (no hace falta editar este código).
+  Las respuestas se guardan solas en el servidor (api/respuestas/); ingeniería las lee de allí. Cómo funciona: docs/pendientes-cj/README.md.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La tablet compartida y la recuperación de cuentas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<style>
+  :root {
+    --bg: #f5f7f7;
+    --surface: #ffffff;
+    --ink: #1a2427;
+    --muted: #55686c;
+    --rule: #d3dcdd;
+    --accent: #1b5f6b;
+    --accent-ink: #ffffff;
+    --accent-soft: #e3eff0;
+    --warn-rule: #e0bf55;
+    --blank: #fffdf4;
+    --blank-rule: #c9b36a;
+    --ok-bg: #e4f2e7;
+    --ok-ink: #1d4d2b;
+    --ok-rule: #8cc29b;
+    --danger: #b3261e;
+    --serif: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+    --sans: "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #101618;
+      --surface: #172023;
+      --ink: #e2eaeb;
+      --muted: #9aafb2;
+      --rule: #2a383b;
+      --accent: #72c0cb;
+      --accent-ink: #0d1a1c;
+      --accent-soft: #1b2e32;
+      --warn-rule: #7c6520;
+      --blank: #1d2420;
+      --blank-rule: #6f6334;
+      --ok-bg: #173022;
+      --ok-ink: #bfe5c9;
+      --ok-rule: #3f7a52;
+      --danger: #f2b8b5;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #101618;
+    --surface: #172023;
+    --ink: #e2eaeb;
+    --muted: #9aafb2;
+    --rule: #2a383b;
+    --accent: #72c0cb;
+    --accent-ink: #0d1a1c;
+    --accent-soft: #1b2e32;
+    --warn-rule: #7c6520;
+    --blank: #1d2420;
+    --blank-rule: #6f6334;
+    --ok-bg: #173022;
+    --ok-ink: #bfe5c9;
+    --ok-rule: #3f7a52;
+    --danger: #f2b8b5;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    padding-inline: 16px;
+  }
+  .page {
+    max-width: 880px;
+    margin: 0 auto;
+    padding-block: 48px 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+  }
+  .prose { max-width: 66ch; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; text-wrap: balance; line-height: 1.25; margin: 0; }
+  h1 { font-size: 2.1rem; }
+  h2 { font-size: 1.45rem; }
+  h3 { font-size: 1.1rem; font-weight: 500; }
+  p, ul, ol { margin: 0; }
+  section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  ul, ol { padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+  code { font-family: var(--mono); font-size: 0.86em; }
+  strong { font-weight: 600; }
+  a { color: var(--accent); }
+
+  .eyebrow {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .back { font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 0 24px; }
+  .back a { display: inline-flex; align-items: center; min-height: 48px; }
+  header { display: flex; flex-direction: column; gap: 12px; }
+  .meta { color: var(--muted); font-size: 0.95rem; }
+  .lead { font-size: 1.08rem; }
+
+  .keyfacts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .keyfacts > div { background: var(--surface); padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+  .keyfacts .k { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  @media (max-width: 640px) { .keyfacts { grid-template-columns: 1fr; } }
+  .context { padding-left: 12px; border-left: 3px solid var(--warn-rule); }
+
+  /* Cómo responder: tres pasos */
+  .howto { display: flex; flex-direction: column; gap: 12px; }
+  .steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .steps li {
+    background: var(--accent-soft);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .steps .step-n {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--accent); color: var(--accent-ink);
+    font-family: var(--serif); font-weight: 600;
+  }
+  .steps strong { font-size: 1.02rem; }
+  .steps span { font-size: 0.93rem; }
+  @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
+
+  /* Índice de temas */
+  .toc { display: flex; flex-direction: column; gap: 8px; }
+  .toc a {
+    display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+    padding: 10px 14px; border: 1px solid var(--rule); border-radius: 6px;
+    background: var(--surface); text-decoration: none; color: var(--ink);
+  }
+  .toc a:hover { border-color: var(--accent); }
+  .toc .tc { font-family: var(--mono); font-size: 0.88rem; color: var(--muted); white-space: nowrap; }
+  .toc a.all .tc { color: var(--ok-ink); }
+
+  /* Preguntas */
+  .qs { display: flex; flex-direction: column; gap: 16px; }
+  .q {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--blank-rule);
+    border-radius: 8px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .q[data-done] { border-left-color: var(--ok-rule); }
+  .q-head { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: baseline; }
+  .q-head .n { font-family: var(--serif); font-weight: 600; color: var(--accent); }
+  .q-title { font-family: var(--sans); font-size: 1.04rem; font-weight: 600; }
+  .why { color: var(--muted); font-size: 0.93rem; }
+  .chip {
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    border-radius: 999px; padding: 2px 10px; white-space: nowrap;
+    background: var(--blank); border: 1px dashed var(--blank-rule); color: var(--muted);
+  }
+  .q[data-done] .chip { background: var(--ok-bg); border: 1px solid var(--ok-rule); color: var(--ok-ink); }
+  @media (max-width: 520px) {
+    .q-head { grid-template-columns: auto 1fr; }
+    .q-head .chip { grid-column: 2; justify-self: start; }
+  }
+
+  .choices { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .choice {
+    position: relative;
+    display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start;
+    padding: 10px 14px;
+    border: 1px solid var(--rule); border-radius: 6px;
+    background: var(--bg);
+    cursor: pointer;
+  }
+  .choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .choice .letter {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 2px solid var(--accent); color: var(--accent);
+    display: grid; place-items: center; font-weight: 600; line-height: 1;
+  }
+  .choice .txt { padding-top: 2px; }
+  .choice:hover { border-color: var(--accent); }
+  .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
+  .choice:has(input:checked) .letter { background: var(--accent); color: var(--accent-ink); }
+  .choice:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.92rem; color: var(--muted); }
+  textarea, input[type="text"] {
+    font: inherit; font-size: 1rem; color: var(--ink);
+    background: var(--blank); border: 1px solid var(--blank-rule); border-radius: 4px;
+    padding: 8px 10px; width: 100%; box-sizing: border-box;
+  }
+  textarea { min-height: 2.8em; resize: vertical; }
+  textarea:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+  /* Barra fija de guardado */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: var(--surface); border-top: 1px solid var(--rule);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+    padding: 10px 16px;
+  }
+  .bar-in {
+    max-width: 880px; margin: 0 auto;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  }
+  .progress { display: flex; flex-direction: column; gap: 4px; min-width: 170px; }
+  .progress #avance { font-weight: 600; font-size: 0.95rem; }
+  .meter { height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+  .meter span { display: block; height: 100%; width: 0; background: var(--ok-rule); transition: width 0.2s; }
+  .estado { flex: 1 1 260px; font-size: 0.9rem; color: var(--muted); }
+  .estado.error { color: var(--danger); font-weight: 600; }
+  .estado.ok { color: var(--ok-ink); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    font: inherit; font-size: 0.95rem; font-weight: 600;
+    padding: 8px 14px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--accent); background: var(--surface); color: var(--accent);
+  }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); }
+  .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 640px) { .page { padding-bottom: 240px; } }
+
+  footer { color: var(--muted); font-size: 0.88rem; border-top: 1px solid var(--rule); padding-top: 16px; }
+
+  @media print {
+    .bar, .howto, .toc, .back { display: none; }
+    .page { padding-bottom: 24px; }
+    .q { break-inside: avoid; }
+  }
+  /* Nota de ingeniería: lo que ingeniería responde a una pregunta (fichero .notas.json del documento); solo lectura. */
+  .nota-ing { background: var(--surface); border: 1px solid var(--accent); border-left-width: 4px; padding: 8px 12px; border-radius: 4px; margin: 10px 0 0; font-size: 0.95rem; }
+  .nota-ing strong { display: block; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+  .nota-ing p { margin: 0; white-space: pre-line; }
+</style>
+</head>
+<body data-doc="tablet-y-recuperacion-cuentas-cj" data-version="2026-12-23">
+
+<div class="page">
+  <header>
+    <nav class="back" aria-label="Navegación">
+      <a href="index.html">← Documentos para CJ</a>
+      <a href="/">Volver a ResidApp</a>
+    </nav>
+    <p class="eyebrow">ResidApp · Producto · Pendiente de tu respuesta</p>
+    <h1>La tablet compartida y la recuperación de cuentas</h1>
+    <p class="meta">Estado a 23/12/2026 · Para CJ, responsable de producto</p>
+    <p class="lead prose">
+      Antes de usar ResidApp con residentes reales hay que decidir dos cosas, y las dos tienen que ver con quién figura como autor de lo que se registra.
+      La primera, qué pasa cuando alguien se deja la sesión abierta en un aparato que usan varias personas. La segunda, quién puede recuperar la cuenta de una profesional que ha olvidado la contraseña o ha perdido el móvil.
+      Las dos dependen de cómo se trabaja en un centro, y eso lo sabes tú. Orlando te pasará aparte un documento con los argumentos de cada opción.
+    </p>
+  </header>
+
+  <div class="keyfacts" role="list">
+    <div role="listitem"><span class="k">Qué hay que hacer</span><span>Elegir una opción en cada pregunta. El comentario es opcional.</span></div>
+    <div role="listitem"><span class="k">Mientras tanto</span><span>La aplicación se queda como está: nada de esto está construido.</span></div>
+    <div role="listitem"><span class="k">Preguntas</span><span>9 preguntas en 2 temas, unos 11 minutos.</span></div>
+  </div>
+
+  <section class="howto" aria-labelledby="como">
+    <h2 id="como">Cómo responder</h2>
+    <ol class="steps">
+      <li><span class="step-n">1</span><strong>Responde aquí</strong>
+        <span>Pulsa la opción que elijas o escribe con tus palabras. Lo que marcas se guarda solo en el servidor: puedes cerrar y seguir otro día, también desde otro ordenador.</span></li>
+      <li><span class="step-n">2</span><strong>No hay que enviar nada</strong>
+        <span>No hay botón de guardar ni fichero que mandar: abajo verás «Guardado en el servidor» con la hora. Ingeniería recibe un aviso cuando dejas de responder un rato. No hace falta haberlo respondido todo.</span></li>
+    </ol>
+    <p class="prose meta">
+      ¿Desde otro ordenador? Abre este documento y verás lo que ya has contestado. No escribas datos personales reales (ni de personas atendidas ni de familiares ni de trabajadores) en los comentarios.
+    </p>
+  </section>
+
+  <nav class="toc" id="indice" aria-label="Temas del documento"></nav>
+
+  <section class="tema" id="tema-1">
+    <h2>Tema 1 · La tablet compartida</h2>
+    <div class="stack prose">
+      <p><strong>Qué pasa hoy.</strong> Cada persona entra con su cuenta. Desde que entra hasta que sale está en su <em>sesión</em>, y todo lo que se haga en ese aparato va a su nombre. La sesión se cierra al pulsar «Salir», a las 12 horas de haber entrado o tras 30 minutos sin abrir ni guardar ninguna pantalla de ResidApp. Dictar también cuenta como uso; tocar la pantalla o escribir sin guardar, no. Cerrar la pestaña o apagar la pantalla no cierra la sesión.</p>
+      <p><strong>El problema.</strong> Si alguien no pulsa «Salir» y otra persona coge la tablet antes de que pase ese tiempo, lo que registre queda con el nombre de la primera. Si la sesión abierta es de otro perfil, por ejemplo de Enfermería, quien coge la tablet puede hacer lo que hace ese perfil, a nombre de la otra persona. En la barra de arriba se ve el perfil («Auxiliar», «Enfermería»), no el nombre, y en pantallas estrechas ni el perfil, porque queda dentro del menú. El nombre solo sale en la pantalla de Inicio y al abrir el menú, así que quien coge la tablet en mitad de otra pantalla puede no darse cuenta.</p>
+      <p><strong>Ya decidido para la pulsera.</strong> La pulsera con PIN, todavía sin construir, es solo para auxiliares y solo en las tablets compartidas que el centro haya dado de alta en ResidApp como suyas (eso tampoco está construido). Según su diseño, entrar con ella cierra, sin tener que pulsar «Salir», la sesión que hubiera abierta en esa tablet, y su sesión enseña siempre el nombre, tiene un botón «Soy otra persona» y se cierra antes: se proponen 5 minutos sin uso y 4 horas como máximo. Tampoco permite firmar nada. Lo que no cubre son las demás sesiones, abiertas con contraseña o con la huella: las de Enfermería, Medicina, Dirección Clínica, Administración y el auxiliar que no use pulsera. De esas tratan las preguntas.</p>
+    </div>
+    <div class="qs">
+      <article class="q" data-q="1.1">
+        <div class="q-head"><span class="n">1.1</span><h3 class="q-title" id="t-1-1">¿Cómo se suelen usar las tablets y los ordenadores en planta?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Para saber cuánto cambian de manos. No es para decidir cómo se organiza un centro: eso lo decide cada uno.</p>
+        <fieldset class="choices" aria-labelledby="t-1-1">
+          <label class="choice"><input type="radio" name="r-1-1" value="A"><span class="letter">A</span><span class="txt">Cada profesional tiene la suya durante el turno.</span></label>
+          <label class="choice"><input type="radio" name="r-1-1" value="B"><span class="letter">B</span><span class="txt">Una o dos por unidad, que pasan de mano en mano.</span></label>
+          <label class="choice"><input type="radio" name="r-1-1" value="C"><span class="letter">C</span><span class="txt">Sobre todo, un ordenador fijo en el control de enfermería que usan varias personas.</span></label>
+          <label class="choice"><input type="radio" name="r-1-1" value="D"><span class="letter">D</span><span class="txt">Otra cosa (explícala en el comentario).</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="1.2">
+        <div class="q-head"><span class="n">1.2</span><h3 class="q-title" id="t-1-2">En un aparato que usan varias personas (una tablet o el ordenador del control), ¿tras cuántos minutos sin uso debería cerrarse la sesión?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Con menos minutos hay menos riesgo de que otra persona actúe en nombre de quien se olvidó de salir. A cambio, quien deja el aparato un rato para atender a alguien tiene que volver a entrar, y quien tarda en escribir algo largo sin guardar lo pierde: si la sesión se ha cerrado al pulsar «Guardar», hay que volver a escribirlo. Hoy son 30 minutos (a veces menos, como se dice arriba). Mientras la aplicación no sepa qué aparatos son compartidos, la cifra valdría para todos: también para los ordenadores de despacho y para las familias en su portal. Para la pulsera ya se proponen 5 minutos sin uso y 4 horas como máximo; si para ella quieres otras cifras, dilo en el comentario. Si no dices nada, se quedan esas.</p>
+        <fieldset class="choices" aria-labelledby="t-1-2">
+          <label class="choice"><input type="radio" name="r-1-2" value="A"><span class="letter">A</span><span class="txt">5 minutos.</span></label>
+          <label class="choice"><input type="radio" name="r-1-2" value="B"><span class="letter">B</span><span class="txt">10 minutos.</span></label>
+          <label class="choice"><input type="radio" name="r-1-2" value="C"><span class="letter">C</span><span class="txt">15 minutos.</span></label>
+          <label class="choice"><input type="radio" name="r-1-2" value="D"><span class="letter">D</span><span class="txt">30 minutos, como ahora.</span></label>
+          <label class="choice"><input type="radio" name="r-1-2" value="E"><span class="letter">E</span><span class="txt">Que lo elija cada centro.</span></label>
+          <label class="choice"><input type="radio" name="r-1-2" value="F"><span class="letter">F</span><span class="txt">Otra cosa (escríbela en el comentario).</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="1.3">
+        <div class="q-head"><span class="n">1.3</span><h3 class="q-title" id="t-1-3">¿Ponemos siempre arriba, en todas las pantallas, el nombre de quien ha entrado?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Así, quien coge la tablet vería enseguida que no está en su propia sesión. Es lo que ya está previsto para la pulsera. A cambio, el nombre de la profesional quedaría a la vista de residentes y visitas, y ocuparía sitio en las pantallas pequeñas.</p>
+        <fieldset class="choices" aria-labelledby="t-1-3">
+          <label class="choice"><input type="radio" name="r-1-3" value="A"><span class="letter">A</span><span class="txt">Sí.</span></label>
+          <label class="choice"><input type="radio" name="r-1-3" value="B"><span class="letter">B</span><span class="txt">Sí, y también un botón «Soy otra persona» a la vista, que cierre la sesión.</span></label>
+          <label class="choice"><input type="radio" name="r-1-3" value="C"><span class="letter">C</span><span class="txt">No hace falta.</span></label>
+          <label class="choice"><input type="radio" name="r-1-3" value="D"><span class="letter">D</span><span class="txt">Otra cosa (explícala en el comentario).</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="1.4">
+        <div class="q-head"><span class="n">1.4</span><h3 class="q-title" id="t-1-4">Antes de firmar o cerrar algo clínico, ¿sería llevadero volver a escribir el código de 6 cifras del móvil?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Es el código que se escribe al entrar, el de la aplicación de autenticación del móvil (por ejemplo, Microsoft Authenticator). Pedirlo otra vez justo antes de firmar o cerrar aseguraría que quien lo hace es quien figura, aunque la sesión abierta sea de otra persona, porque el móvil lo lleva cada uno. Afectaría sobre todo a Enfermería y Medicina, que son quienes firman (el basal y el informe de derivación) y cierran los episodios, y a Dirección Clínica cuando cierra un episodio con indicaciones sin cumplir. No incluiría el cierre del día que hace el auxiliar en cada residente. La pulsera no sirve para esto: es solo del auxiliar y no sirve para firmar. A cambio, sería un paso más en cada firma.</p>
+        <fieldset class="choices" aria-labelledby="t-1-4">
+          <label class="choice"><input type="radio" name="r-1-4" value="A"><span class="letter">A</span><span class="txt">Sí, en todo lo que se firma o se cierra.</span></label>
+          <label class="choice"><input type="radio" name="r-1-4" value="B"><span class="letter">B</span><span class="txt">Solo en lo más importante. Di qué en el comentario: por ejemplo, firmar el basal o cerrar un episodio.</span></label>
+          <label class="choice"><input type="radio" name="r-1-4" value="C"><span class="letter">C</span><span class="txt">No: frenaría demasiado el trabajo en planta.</span></label>
+          <label class="choice"><input type="radio" name="r-1-4" value="D"><span class="letter">D</span><span class="txt">Otra cosa (explícala en el comentario).</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+    </div>
+  </section>
+
+  <section class="tema" id="tema-2">
+    <h2>Tema 2 · Recuperar una cuenta</h2>
+    <div class="stack prose">
+      <p><strong>Qué pasa hoy.</strong> Cuando alguien olvida la contraseña o pierde el móvil, Administración le entrega una hoja de recuperación, como la del primer acceso: un QR y un enlace que valen 72 horas y una sola vez. La persona usa la hoja para elegir una contraseña nueva y preparar el móvil otra vez, y la contraseña y el móvil de antes dejan de valer.</p>
+      <p><strong>Lo que hay que decidir.</strong> Quien usa la hoja entra como esa persona y actúa en su nombre. Por eso importa quién puede darla. Hoy basta con una sola persona de Administración para darla a cualquier cuenta del personal de su centro (menos la suya y la de quien trabaja también en otro centro), también de Medicina, Enfermería, Dirección Clínica u otra Administración. Queda anotado en la «Auditoría administrativa», pero nadie más tiene que confirmarlo.</p>
+    </div>
+    <div class="qs">
+      <article class="q" data-q="2.1">
+        <div class="q-head"><span class="n">2.1</span><h3 class="q-title" id="t-2-1">En una residencia, ¿por qué suele hacer falta recuperar un acceso?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Cambia lo que cuesta cada opción. Si lo perdido es el móvil, la persona puede seguir entrando un tiempo con su contraseña y uno de sus códigos de recuperación (los 10 códigos de un solo uso que da ResidApp al preparar el móvil), si los guardó, pero para preparar el móvil nuevo también necesita la hoja. Si lo olvidado es la contraseña, no entra hasta tener la hoja, salvo que tenga activada la entrada con la huella o el PIN del aparato (passkey).</p>
+        <fieldset class="choices" aria-labelledby="t-2-1">
+          <label class="choice"><input type="radio" name="r-2-1" value="A"><span class="letter">A</span><span class="txt">Sobre todo, porque se olvida la contraseña.</span></label>
+          <label class="choice"><input type="radio" name="r-2-1" value="B"><span class="letter">B</span><span class="txt">Sobre todo, porque se pierde o se cambia el móvil.</span></label>
+          <label class="choice"><input type="radio" name="r-2-1" value="C"><span class="letter">C</span><span class="txt">Las dos cosas, más o menos igual.</span></label>
+          <label class="choice"><input type="radio" name="r-2-1" value="D"><span class="letter">D</span><span class="txt">No lo sé, u otra cosa (explícala en el comentario).</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="2.2">
+        <div class="q-head"><span class="n">2.2</span><h3 class="q-title" id="t-2-2">¿Suele haber alguien de Administración o de Dirección Clínica disponible de noche y en fin de semana?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Solo sirve para saber si sería viable pedir que una segunda persona confirme la recuperación (pregunta 2.3). Lo confirmaría desde la aplicación, así que no tendría que estar en el centro: lo que importa es si suele haber alguien que pueda hacerlo a esas horas. La aplicación no organizará guardias ni tendrá un acceso de emergencia.</p>
+        <fieldset class="choices" aria-labelledby="t-2-2">
+          <label class="choice"><input type="radio" name="r-2-2" value="A"><span class="letter">A</span><span class="txt">Sí, casi siempre.</span></label>
+          <label class="choice"><input type="radio" name="r-2-2" value="B"><span class="letter">B</span><span class="txt">Solo de día, entre semana.</span></label>
+          <label class="choice"><input type="radio" name="r-2-2" value="C"><span class="letter">C</span><span class="txt">Depende mucho del centro.</span></label>
+          <label class="choice"><input type="radio" name="r-2-2" value="D"><span class="letter">D</span><span class="txt">Otra cosa (explícala en el comentario).</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="2.3">
+        <div class="q-head"><span class="n">2.3</span><h3 class="q-title" id="t-2-3">¿Debería confirmar la recuperación una segunda persona antes de que la hoja sirva?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Así, una sola persona no podría entrar en la cuenta de otra. A cambio, recuperar un acceso tardaría más: quien olvida la contraseña de noche, si no tiene passkey, no entraría hasta que otra persona lo confirmara.</p>
+        <fieldset class="choices" aria-labelledby="t-2-3">
+          <label class="choice"><input type="radio" name="r-2-3" value="A"><span class="letter">A</span><span class="txt">Sí, para todas las cuentas del personal.</span></label>
+          <label class="choice"><input type="radio" name="r-2-3" value="B"><span class="letter">B</span><span class="txt">Sí, para Medicina, Enfermería, Dirección Clínica y Administración (todas menos Auxiliar), que son las que firman o pueden hacer más cosas.</span></label>
+          <label class="choice"><input type="radio" name="r-2-3" value="C"><span class="letter">C</span><span class="txt">Solo para las de Dirección Clínica y Administración.</span></label>
+          <label class="choice"><input type="radio" name="r-2-3" value="D"><span class="letter">D</span><span class="txt">No: basta con una persona, como ahora.</span></label>
+          <label class="choice"><input type="radio" name="r-2-3" value="E"><span class="letter">E</span><span class="txt">Otra cosa (explícala en el comentario).</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="2.4">
+        <div class="q-head"><span class="n">2.4</span><h3 class="q-title" id="t-2-4">Si has dicho que sí, ¿quién debería confirmarla?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Solo si en la 2.3 has contestado A, B o C, o si en la E propones que confirme otra persona. Si la cuenta que se recupera es la de Dirección Clínica, tendría que confirmarla otra persona: si tienes preferencia para ese caso, dilo en el comentario.</p>
+        <fieldset class="choices" aria-labelledby="t-2-4">
+          <label class="choice"><input type="radio" name="r-2-4" value="A"><span class="letter">A</span><span class="txt">Dirección Clínica.</span></label>
+          <label class="choice"><input type="radio" name="r-2-4" value="B"><span class="letter">B</span><span class="txt">Otra persona de Administración.</span></label>
+          <label class="choice"><input type="radio" name="r-2-4" value="C"><span class="letter">C</span><span class="txt">Cualquiera de las dos.</span></label>
+          <label class="choice"><input type="radio" name="r-2-4" value="D"><span class="letter">D</span><span class="txt">No aplica: en la 2.3 he dicho que no.</span></label>
+          <label class="choice"><input type="radio" name="r-2-4" value="E"><span class="letter">E</span><span class="txt">Otra cosa (explícala en el comentario).</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="2.5">
+        <div class="q-head"><span class="n">2.5</span><h3 class="q-title" id="t-2-5">¿Quieres que Dirección Clínica vea los cambios de acceso del personal de su centro: cuentas nuevas, perfiles y permisos concedidos y cuentas recuperadas, con quién lo hizo y cuándo?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">No impide nada, pero hace que se vea, y sirve tanto si se pide una segunda persona como si no. Son datos de los trabajadores: antes de construirlo, lo revisará quien asesora en protección de datos.</p>
+        <fieldset class="choices" aria-labelledby="t-2-5">
+          <label class="choice"><input type="radio" name="r-2-5" value="A"><span class="letter">A</span><span class="txt">Sí, en su inicio.</span></label>
+          <label class="choice"><input type="radio" name="r-2-5" value="B"><span class="letter">B</span><span class="txt">Sí, pero en otra pantalla, no en el inicio.</span></label>
+          <label class="choice"><input type="radio" name="r-2-5" value="C"><span class="letter">C</span><span class="txt">No.</span></label>
+          <label class="choice"><input type="radio" name="r-2-5" value="D"><span class="letter">D</span><span class="txt">Otra cosa (explícala en el comentario).</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+    </div>
+  </section>
+
+  <footer>
+    ResidApp · Documento de trabajo para producto. Tus respuestas se guardan en el servidor de desarrollo, detrás de la clave de estos documentos.
+    Cuando lo que pides esté construido, la pregunta se quitará del documento.
+  </footer>
+</div>
+
+<div class="bar" role="region" aria-label="Estado de las respuestas">
+  <div class="bar-in">
+    <div class="progress"><span id="avance">0 respondidas</span><span class="meter" aria-hidden="true"><span id="medidor"></span></span></div>
+    <p class="estado" id="estado" role="status" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+/* Cuestionario de CJ: el mismo script en todos los documentos de docs/pendientes-cj (ver README.md). Las respuestas se guardan solas en el servidor. */
+(function () {
+  "use strict";
+  var DOC = document.body.dataset.doc;
+  var VERSION = document.body.dataset.version;
+  var API = "api/respuestas/" + DOC;
+  var KEY = "residapp-pendientes-cj:" + DOC;
+  var questions = Array.prototype.slice.call(document.querySelectorAll("[data-q]"));
+  var estado = document.getElementById("estado");
+  var dirty = false;      // hay cambios que aún no están en el servidor
+  var savedAt = null;     // cuándo se guardó por última vez en el servidor
+  var ready = false;      // ya se ha leído lo que hay en el servidor: hasta entonces no se guarda nada (no se pisa lo guardado con una página vacía)
+  var failed = "";        // por qué falló el último guardado ("" si no falló)
+  var rev = 0;            // número de cambio: si cambia mientras se guarda, queda algo por guardar
+  var timer = null;
+  var saving = false;
+
+  function clean(el) { return el ? el.textContent.replace(/\s+/g, " ").trim() : ""; }
+  function fieldsOf(q) { return Array.prototype.slice.call(q.querySelectorAll("[data-field]")); }
+  function valueOf(f) { return f.type === "checkbox" ? f.checked : f.value.trim(); }
+  function when(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
+  }
+
+  function read(q) {
+    var r = { pregunta: q.dataset.pregunta || clean(q.querySelector(".q-title")) };
+    if (q.querySelector("input[type=radio]")) {
+      var c = q.querySelector("input[type=radio]:checked");
+      r.opcion = c ? c.value : "";
+      r.textoOpcion = c ? clean(c.closest(".choice").querySelector(".txt")) : "";
+    }
+    fieldsOf(q).forEach(function (f) { r[f.dataset.field] = valueOf(f); });
+    // Respondida: con una opción elegida o con cualquier campo escrito (CJ puede contestar con sus palabras).
+    r.respondida = !!r.opcion || fieldsOf(q).some(function (f) { var v = valueOf(f); return v !== "" && v !== false; });
+    return r;
+  }
+
+  function collect() {
+    var respuestas = {}, done = 0;
+    questions.forEach(function (q) {
+      var r = read(q);
+      if (r.respondida) done++;
+      respuestas[q.dataset.q] = r;
+    });
+    return { documento: DOC, cuestionario: VERSION, guardado: new Date().toISOString(),
+             respondidas: done, total: questions.length, respuestas: respuestas };
+  }
+
+  function apply(data) {
+    var rs = (data && data.respuestas) || {};
+    questions.forEach(function (q) {
+      var r = rs[q.dataset.q];
+      if (!r) return;
+      q.querySelectorAll("input[type=radio]").forEach(function (i) { i.checked = i.value === r.opcion; });
+      fieldsOf(q).forEach(function (f) {
+        var v = r[f.dataset.field];
+        if (f.type === "checkbox") f.checked = v === true; else f.value = typeof v === "string" ? v : "";
+      });
+    });
+  }
+
+  function say(kind, text) {
+    estado.className = "estado" + (kind ? " " + kind : "");
+    estado.textContent = text;
+  }
+
+  function status() {
+    if (failed) say("error", failed);
+    else if (!ready) say("", "Comprobando lo que ya tienes guardado…");
+    else if (dirty) say("", "Guardando…");
+    else if (savedAt) say("ok", "Guardado en el servidor (" + when(savedAt) + ").");
+    else say("", "Lo que marques se guarda solo.");
+  }
+
+  function store(data) {
+    try { localStorage.setItem(KEY, JSON.stringify({ borrador: data, sinGuardar: dirty, ficheroGuardado: savedAt })); } catch (e) { /* sin almacenamiento local */ }
+  }
+
+  function refresh() {
+    var data = collect();
+    questions.forEach(function (q) {
+      var done = data.respuestas[q.dataset.q].respondida;
+      q.toggleAttribute("data-done", done);
+      var chip = q.querySelector(".chip");
+      if (chip) chip.textContent = done ? "Respondida" : "Pendiente";
+    });
+    document.getElementById("avance").textContent = data.respondidas + " de " + data.total + " respondidas";
+    document.getElementById("medidor").style.width = (data.total ? 100 * data.respondidas / data.total : 0) + "%";
+    var toc = document.getElementById("indice");
+    if (toc) {
+      toc.innerHTML = "";
+      document.querySelectorAll("section.tema").forEach(function (s) {
+        var qs = Array.prototype.slice.call(s.querySelectorAll("[data-q]"));
+        var n = qs.filter(function (q) { return data.respuestas[q.dataset.q].respondida; }).length;
+        var a = document.createElement("a");
+        a.href = "#" + s.id;
+        if (n === qs.length) a.className = "all";
+        a.innerHTML = "<span></span><span class=\"tc\"></span>";
+        a.firstChild.textContent = clean(s.querySelector("h2"));
+        a.lastChild.textContent = (n === qs.length ? "✓ " : "") + n + " de " + qs.length;
+        toc.appendChild(a);
+      });
+    }
+    return data;
+  }
+
+  // Guarda en el servidor lo que hay en pantalla. Si falla, lo marcado sigue en este navegador y se reintenta solo.
+  function save() {
+    clearTimeout(timer);
+    if (!ready) return;
+    if (saving) { timer = setTimeout(save, 1000); return; }
+    var sent = rev;
+    var data = collect();
+    var json = JSON.stringify(data, null, 2) + "\n";
+    saving = true;
+    fetch(API, { method: "PUT", headers: { "Content-Type": "application/json" }, body: json, credentials: "same-origin", keepalive: json.length < 60000 })
+      .then(function (r) {
+        if (!r.ok) throw r.status;
+        failed = "";
+        savedAt = data.guardado;
+        if (rev === sent) dirty = false; else timer = setTimeout(save, 1000);
+      })
+      .catch(function (e) {
+        failed = e === 401
+          ? "Se ha cerrado el acceso a estos documentos. Vuelve a abrirlos con la clave; lo que has marcado sigue en este navegador."
+          : "No se ha podido guardar en el servidor. Lo que marcas sigue en este navegador y se reintentará.";
+        timer = setTimeout(save, 15000);
+      })
+      .finally(function () { saving = false; store(collect()); status(); });
+  }
+
+  function onChange(e) {
+    if (!e.target.closest || !e.target.closest("[data-q]")) return;
+    dirty = true;
+    rev++;
+    store(refresh());
+    status();
+    clearTimeout(timer);
+    timer = setTimeout(save, 2000);
+  }
+  document.addEventListener("input", onChange);
+  document.addEventListener("change", onChange);
+  // Si se cierra o se cambia de pestaña con algo sin guardar, se guarda ya.
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && dirty) save(); });
+
+  // Recupera lo último que se guardó en el servidor. Hasta que lo consigue (200 o 404) no se guarda nada.
+  function load() {
+    fetch(API, { cache: "no-store", credentials: "same-origin" })
+      .then(function (r) {
+        if (r.status === 204) return null;
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
+      .then(function (data) {
+        ready = true;
+        failed = "";
+        if (data && data.documento === DOC && !dirty) {
+          apply(data);
+          savedAt = data.guardado || null;
+          store(refresh());
+          if (data.cuestionario !== VERSION) {
+            say("error", "Tus respuestas son de otra versión de las preguntas (" + data.cuestionario + "): revisa que siguen teniendo sentido.");
+            return;
+          }
+        } else if (!data && !dirty && refresh().respondidas > 0) {
+          dirty = true; // respuestas de este navegador que el servidor todavía no tiene: se suben
+        }
+        if (dirty) save();
+        status();
+      })
+      .catch(function () {
+        failed = "No se han podido leer las respuestas guardadas en el servidor. No se guarda nada hasta conseguirlo; se reintenta solo.";
+        status();
+        setTimeout(load, 10000);
+      });
+  }
+
+  // Notas de ingeniería: lo que ingeniería responde a cada pregunta (<documento>.notas.json, se despliega con la aplicación). Solo lectura; sin nota, no se muestra nada.
+  function notes() {
+    fetch(DOC + ".notas.json", { cache: "no-store", credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var ns = (data && data.documento === DOC && data.notas) || {};
+        questions.forEach(function (q) {
+          var t = ns[q.dataset.q];
+          if (typeof t !== "string" || !t.trim()) return;
+          var box = document.createElement("aside");
+          box.className = "nota-ing";
+          box.setAttribute("aria-label", "Nota de ingeniería");
+          var h = document.createElement("strong");
+          h.textContent = "Nota de ingeniería";
+          var p = document.createElement("p");
+          p.textContent = t.trim(); // texto plano, nunca HTML
+          box.appendChild(h);
+          box.appendChild(p);
+          q.appendChild(box);
+        });
+      })
+      .catch(function () { /* sin notas */ });
+  }
+
+  var local = null;
+  try { local = JSON.parse(localStorage.getItem(KEY)); } catch (e) { local = null; }
+  if (local && local.borrador) {
+    apply(local.borrador);
+    dirty = local.sinGuardar === true;
+    savedAt = local.ficheroGuardado || null;
+  }
+  refresh();
+  status();
+  if (location.protocol.indexOf("http") === 0) { load(); notes(); }
+  else say("error", "Abre este documento desde la web de ResidApp para que se guarden las respuestas.");
+})();
+</script>
+</body>
+</html>
