@@ -44,7 +44,7 @@ public class MistralClientTests
         var request = Assert.Single(handler.Requests);
         Assert.Equal("/v1/audio/transcriptions", request.Path);
         Assert.Contains("name=model", request.Body);
-        Assert.Contains("voxtral-mini-latest", request.Body);
+        Assert.Contains("voxtral-mini-2602", request.Body);
         Assert.Contains("name=language", request.Body);
         Assert.Contains("filename=audio.webm", request.Body);
         Assert.Contains("Content-Type: audio/webm", request.Body);
@@ -61,7 +61,7 @@ public class MistralClientTests
         var area = Assert.Single(output!.Areas!);
         Assert.Equal(("SUENO", "no ha dormido", "INSOMNIO"), (area.Area, area.Texto, area.Opciones!.Single()));
         var body = JsonNode.Parse(Assert.Single(handler.Requests).Body)!;
-        Assert.Equal("mistral-small-latest", body["model"]!.GetValue<string>());
+        Assert.Equal("mistral-small-2603", body["model"]!.GetValue<string>());
         Assert.Equal(0, body["temperature"]!.GetValue<int>());
         Assert.True(body["response_format"]!["json_schema"]!["strict"]!.GetValue<bool>());
         Assert.Equal(schema.ToJsonString(), body["response_format"]!["json_schema"]!["schema"]!.ToJsonString());
@@ -141,8 +141,8 @@ public class MistralClientTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => client.TranscribeAsync(new MemoryStream([1]), "audio/webm", "es", default));
 
         var text = log.Text;
-        Assert.Contains("voxtral-mini-latest", text);
-        Assert.Contains("mistral-small-latest", text);
+        Assert.Contains("voxtral-mini-2602", text);
+        Assert.Contains("mistral-small-2603", text);
         Assert.Contains("3 bytes de audio", text);
         Assert.Contains("120/30", text);
         Assert.DoesNotContain("TEXTO-DICTADO", text);
@@ -178,6 +178,28 @@ public class MistralClientTests
         Assert.False(new IaOptions().Activa);
         Assert.False(new IaOptions { Mistral = { ApiKey = "  " } }.Activa);
         Assert.True(new IaOptions { Mistral = { ApiKey = "clave" } }.Activa);
+    }
+
+    [Fact]
+    public void LosModelosAutorizados_SonUnaListaCerrada_YUnAliasQueSeMueveImpideArrancar()
+    {
+        // Lectura del DPO del 2026-12-23: con un alias como «-latest», Mistral puede cambiar de modelo sin aviso, también a uno en «Public Preview», al que
+        // no aplica la desactivación del entrenamiento. Por eso los nombres son fijos y la aplicación no arranca con otro.
+        Assert.Contains(new IaOptions().Mistral.ModeloVoz, IaOptions.ModelosVozAutorizados);
+        Assert.Contains(new IaOptions().Mistral.ModeloTexto, IaOptions.ModelosTextoAutorizados);
+        Assert.DoesNotContain(IaOptions.ModelosVozAutorizados.Concat(IaOptions.ModelosTextoAutorizados), m => m.EndsWith("-latest", StringComparison.Ordinal));
+
+        foreach (var voz in new[] { "voxtral-mini-latest", "voxtral-mini-transcribe-3-1", "VOXTRAL-MINI-2602", "" })
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => IaOptions.Validate(new IaOptions { Mistral = { ModeloVoz = voz } }));
+            Assert.Contains("IA:Mistral:ModeloVoz", error.Message);
+        }
+
+        foreach (var texto in new[] { "mistral-small-latest", "mistral-large-latest", "" })
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => IaOptions.Validate(new IaOptions { Mistral = { ModeloTexto = texto } }));
+            Assert.Contains("IA:Mistral:ModeloTexto", error.Message);
+        }
     }
 
     private sealed record Seen(string Path, string Body);

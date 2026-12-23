@@ -13,6 +13,7 @@ El Auxiliar dicta de viva voz un cambio de un residente asignado. El servidor en
 ## Quién interviene
 - **Mistral** es el único proveedor autorizado (ADR 0011), subencargado condicional del anexo de subencargados.
 - La clave global `IA__Mistral__ApiKey` es el interruptor maestro: sin ella, ningún centro tiene el dictado, aunque su fila diga ACTIVO.
+- **Modelos fijos:** `voxtral-mini-2602` (transcripción) y `mistral-small-2603` (salida estructurada), comprobados el 2026-12-23 en la lista de modelos de la dirección europea de Mistral; la transcripción, además, con una voz sintética. No se usan alias que cambian de modelo sin aviso (como `-latest`) ni modelos «Labs» o «Public Preview», a los que Mistral no aplica la desactivación del entrenamiento ni la retención cero: la aplicación solo arranca con los de una lista cerrada (`IaOptions`). Sin datos reales, fijarlos no cambia el riesgo; antes de datos reales se valida el modelo de producción y se vuelve a medir la precisión con las muestras de `tools/PruebaDictado` (art. 35.11 RGPD). `voxtral-mini-2602` está en desuso: Mistral lo retira entre febrero y abril de 2027 (`docs/prompts-ia/avisos-abiertos.md`). Lectura: `dictado-modelos-fijos-lectura-dpo.md`.
 
 ## Cómo se enciende y se apaga
 - **Enciende y apaga solo Plataforma**, a petición de la persona autorizada del centro y en el plazo que fije el anexo del contrato. El centro no apaga por sí solo y no hay apagado de emergencia global dentro de la aplicación (decisión de Orlando, 2026-11-16).

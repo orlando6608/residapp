@@ -67,9 +67,16 @@ general se usa solo en un entorno declarado de desarrollo (`ASPNETCORE_ENVIRONME
 en producción o en un entorno sin declarar se usa la europea. `IA__Mistral__SoloUe=true` fuerza la europea también en desarrollo; ningún ajuste
 fuerza la general fuera de él. La aplicación no sigue redirecciones hacia otra dirección, no recurre a la otra si una falla y anota en el registro
 a qué servidor llamó. Fuente: página de inferencia regional de Mistral, leída el 2026-12-03 (documentación, no contrato); según ella, el plano de
-control de Mistral (cuenta, claves, facturación, métricas de uso) no es regional. **Sin comprobar:** que la europea ofrezca `voxtral-mini-latest` y
-`mistral-small-latest`, que su garantía alcance a la transcripción de audio y a la salida estructurada, que la retención cero la cubra y qué dice
-el contrato. Hasta entonces no se afirma que el dictado se trate solo en la UE.
+control de Mistral (cuenta, claves, facturación, métricas de uso) no es regional. **Comprobado el 2026-12-23:** la europea lista `voxtral-mini-2602` y
+`mistral-small-2603` (`GET /v1/models`), y una transcripción de prueba con voz sintética funcionó con el primero. **Sin comprobar:** una salida
+estructurada real con el segundo en la europea, que su garantía alcance a la transcripción de audio y a la salida estructurada, que la retención
+cero la cubra y qué dice el contrato. Hasta entonces no se afirma que el dictado se trate solo en la UE.
+
+**Modelos fijos (decisión de Orlando, 2026-12-23; lectura en `docs/privacidad/dictado-modelos-fijos-lectura-dpo.md`).** El dictado usa
+`voxtral-mini-2602` y `mistral-small-2603`, y la aplicación no arranca con otro modelo (`IaOptions.ModelosVozAutorizados` y
+`ModelosTextoAutorizados`), igual que con otro proveedor. Un modelo entra en la lista con un cambio de código revisado y solo si no es «Labs» ni
+«Public Preview» (Mistral no les aplica la desactivación del entrenamiento ni la retención cero), lo cubre la retención cero, lo ofrece la dirección
+europea y su nombre no es un alias que cambia de modelo sin aviso (como `-latest`, que se usaba hasta entonces).
 
 **Sin proyecto `AI` aparte por ahora.** La IA sigue el patrón de `Pdf/` e `Intercambio/` dentro de `Infrastructure`. Se separará en un
 proyecto propio si llega un segundo caso de uso.

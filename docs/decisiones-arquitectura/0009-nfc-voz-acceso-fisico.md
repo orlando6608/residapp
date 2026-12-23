@@ -4,6 +4,8 @@ Estado: aceptada el 2026-10-13 (decisión del usuario). **Dictado:** prueba de p
 (2026-10-23), probados con proveedores falsos y en un Chrome real con micrófono falso, sin temperatura hasta que CJ fije su rango y con el modo estricto de revisión pendiente de su confirmación. **NFC:** sin implementar. Modelos
 fijados: `voxtral-mini-latest` (transcripción) y `mistral-small-latest` (salida estructurada, esquema estricto).
 
+*Actualizado el 2026-12-23:* los nombres `-latest` pasan a `voxtral-mini-2602` y `mistral-small-2603`, fijos y en una lista cerrada (ADR 0011).
+
 ## Contexto
 
 Se estudia reducir errores de identificación del residente, acelerar el acceso de los auxiliares y facilitar el registro del estado

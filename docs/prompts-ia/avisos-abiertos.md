@@ -5,6 +5,12 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **El modelo de voz del dictado está en desuso (2026-12-23):** `voxtral-mini-2602` (Voxtral Mini Transcribe 2), fijado ese día en `IaOptions.ModelosVozAutorizados`, figura en la tabla de
+  modelos de Mistral en desuso desde el 31-10-2026 y retirado el 30-04-2027; la API europea le pone el 28-02-2027. Tras la retirada, según Mistral, las peticiones fallan o van al modelo de
+  reemplazo, que hoy es Voxtral Mini Transcribe 3, en «Public Preview» (sin la desactivación del entrenamiento ni la retención cero). Lo que pide la lectura del DPO
+  (`docs/privacidad/dictado-modelos-fijos-lectura-dpo.md`): antes del 28-02-2027, elegir un reemplazo que cumpla las condiciones de la lista cerrada y cambiarla con un PR; si solo hay
+  modelos en vista previa, el dictado queda apagado en producción hasta nueva decisión. Recomendable y sin construir: anotar en el registro el modelo que dice la respuesta de Mistral y
+  avisar si no es el pedido. Orlando lo pregunta a Mistral en su petición de retención cero (2026-12-23). El micrófono de «Pregunta a ResidApp» usará el mismo modelo.
 - **La purga diaria de «Pregunta a ResidApp» no deja latido y «Operación técnica» no la vigila (2026-12-22):** el PR #736 añadió una novena tarea en segundo plano,
   `PreguntasGuardadasPurgaWorker` (cada 24 horas, tras 2 minutos de espera al arrancar), a la vez que el #735 creaba el latido de las otras ocho, y ninguno cubrió al otro. La pantalla enseña ocho
   tareas y R1 y R4 no miran esta. Darle latido exige un script SQL nuevo, porque `CK_latidos_tareas_tarea` (script `0143`) solo admite los ocho códigos de hoy. Propuesta: un código nuevo en
