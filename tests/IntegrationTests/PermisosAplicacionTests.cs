@@ -228,6 +228,7 @@ public sealed class PermisosAplicacionTests
     [InlineData("DELETE FROM dbo.invitaciones_acceso WHERE 1 = 0")]
     [InlineData("EXEC dbo.purgar_envios_correo")]
     [InlineData("EXEC dbo.cerrar_envios_correo_sin_resolver")]
+    [InlineData("EXEC dbo.cerrar_sesiones_terminadas @inactividad_minutos = 30")]
     public async Task Modificar_o_borrar_lo_que_no_se_concede_da_permiso_denegado_aunque_sea_db_datawriter(string statement)
     {
         Assert.Equal(PermissionDenied, await ErrorOfAsync(statement));

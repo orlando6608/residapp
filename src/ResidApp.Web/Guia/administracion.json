@@ -548,7 +548,7 @@
         { "texto": "Para el nombre, pulsa **Poner nombre** (o **Cambiar nombre**), escríbelo y pulsa **Guardar nombre**. El identificador de acceso no cambia.", "botones": ["Poner nombre", "Cambiar nombre", "Guardar nombre"] }
       ],
       "despues": [
-        { "para": "Personal del centro", "texto": "Una cuenta suspendida no puede entrar con ningún perfil, aunque los conserve; si tenía una sesión abierta, deja de valer en la siguiente pantalla que abra." },
+        { "para": "Personal del centro", "texto": "Una cuenta suspendida no puede entrar con ningún perfil, aunque los conserve. Sus sesiones abiertas se cierran en ese momento y lo notará en la siguiente pantalla que abra; reactivar la cuenta no las devuelve: tendrá que volver a entrar." },
         { "para": "Administración", "texto": "Si la cuenta tenía una invitación de acceso o de recuperación sin usar y aún vigente, **se anula al suspenderla**, y la «Auditoría administrativa» lo anota como «Invitación de acceso anulada». Al reactivar la cuenta esa hoja **no vuelve a valer**: si la persona la necesita, crea otra (ver ADM-11)." }
       ],
       "dudas": [

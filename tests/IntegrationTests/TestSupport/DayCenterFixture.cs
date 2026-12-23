@@ -44,7 +44,7 @@ internal static class DayCenterFixture
 
         var factory = new SqlConnectionFactory(TestDatabase.ConnectionString, new FixedTenant(new TenantScope(subject, scopeId)));
         var service = new PlatformApplicationService(
-            new SqlProfileScopeDirectoryProvider(factory), new FixedIdentity(subject), new SqlPlatformCenterDirectory(factory), new SqlPlatformCenterRepository(factory),
+            new SqlProfileScopeDirectoryProvider(factory), new FixedIdentity(subject), new SqlPlatformCenterDirectory(factory), new SqlPlatformCenterRepository(factory, TestDatabase.SessionPolicy),
             new SqlAccessInvitationRepository(factory), new SqlCenterModuleRepository(factory), TimeProvider.System, new SqlCenterTimeZones(factory), new SqlCenterTimeZones(factory),
             new SqlCenterServiceTypes(factory));
         var centerId = Guid.NewGuid();

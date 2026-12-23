@@ -445,6 +445,7 @@ Ver apartado 6 (separadas en «código y diseño» y «documentación y validaci
 
 ### 5.3 Sesión
 - Columna con el método de entrada en `sesiones`; inactividad y tope absoluto por método; el cierre al revocar usa un motivo nuevo de ≤ 20 caracteres.
+- [Pendiente de decidir, 2026-12-23] `0144` fecha el cierre por inactividad con un único valor (`Sesion:InactividadMinutos`). Cuando haya inactividad distinta por método de sesión, habrá que guardarla en cada fila de `sesiones` al abrirla y usarla en la regla de fin y en la tarea de cierre; si no, las sesiones de pulsera se fecharían mal. Suspender la cuenta ya cierra todas sus sesiones, también las de pulsera (`0144`).
 - La entrada con pulsera cierra la sesión que hubiera abierta en esa tablet [Hecho: `SessionSignIn.cs:19, 35-43`], algo útil y a tener en cuenta en las pruebas.
 - Un botón visible «Soy otra persona» y el nombre siempre a la vista.
 

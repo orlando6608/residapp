@@ -15,7 +15,7 @@ namespace ResidApp.Infrastructure.Persistence;
 /// designaciones de contacto se cuentan por número (UX_fac_numero, UX_rcu_numero): si el número no es el que tenía la
 /// pantalla, otro cambio se ha adelantado (conflicto).
 /// </summary>
-public sealed class SqlResidentFamilyRepository(SqlConnectionFactory connections) : IResidentFamilyRepository
+public sealed class SqlResidentFamilyRepository(SqlConnectionFactory connections, SessionPolicy sessionPolicy) : IResidentFamilyRepository
 {
     private const string InsertAudit = """
         INSERT INTO dbo.eventos_auditoria
@@ -226,17 +226,17 @@ public sealed class SqlResidentFamilyRepository(SqlConnectionFactory connections
         var previous = current.Email?.Trim();
         var accessEnded = emailGivesAccess && !string.IsNullOrEmpty(previous)
             && !string.Equals(previous, data.Email?.Trim(), StringComparison.OrdinalIgnoreCase)
-            && await EndFamilyAccessAsync(connection, transaction, current.FamilyId, target.CenterId.Value, occurredAt.UtcDateTime, ct);
+            && await EndFamilyAccessAsync(connection, transaction, current.FamilyId, target.CenterId.Value, occurredAt.UtcDateTime, sessionPolicy.IdleTimeout, ct);
 
         transaction.Commit();
         return accessEnded ? new FamilyEmailChanged(current.FamilyId, previous!) : null;
     }
 
     /// <summary>Si el familiar tiene una cuenta que solo es de familia (la que entra con el código), cierra sus sesiones y anula su código sin usar, en la
-    /// transacción del cambio de dirección. Devuelve si la tenía. FORCESEEK: buscar por la cuenta, sin bloquear las filas de otras. El cierre nunca queda antes de la
-    /// apertura (CK_sesiones_cierre): un desfase de relojes entre copias de la aplicación no debe impedir guardar el cambio.</summary>
+    /// transacción del cambio de dirección. Devuelve si la tenía. FORCESEEK: buscar por la cuenta, sin bloquear las filas de otras. Las sesiones se cierran con la
+    /// regla de <see cref="SqlSessionStore.CloseByActionAsync"/>, que tampoco deja el cierre antes de la apertura.</summary>
     private static async Task<bool> EndFamilyAccessAsync(
-        SqlConnection connection, SqlTransaction transaction, Guid familyId, Guid centerId, DateTime now, CancellationToken ct)
+        SqlConnection connection, SqlTransaction transaction, Guid familyId, Guid centerId, DateTime now, TimeSpan idleTimeout, CancellationToken ct)
     {
         var accountId = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition("""
             SELECT f.cuenta_id
@@ -250,14 +250,12 @@ public sealed class SqlResidentFamilyRepository(SqlConnectionFactory connections
             return false;
         }
 
+        await SqlSessionStore.CloseByActionAsync(connection, transaction, AccountId.From(accountId.Value), SessionCloseReason.CambioCorreo, now, idleTimeout, ct);
         await connection.ExecuteAsync(new CommandDefinition("""
-            UPDATE session SET cerrada_en = CASE WHEN session.creada_en > @Now THEN session.creada_en ELSE @Now END, motivo_cierre = @Reason
-              FROM dbo.sesiones session WITH (FORCESEEK)
-             WHERE session.cuenta_id = @AccountId AND session.cerrada_en IS NULL;
             UPDATE code SET resumen = NULL, cerrado_en = @Now, motivo_cierre = N'ANULADO'
               FROM dbo.codigos_acceso_correo code WITH (FORCESEEK)
              WHERE code.cuenta_id = @AccountId AND code.cerrado_en IS NULL;
-            """, new { AccountId = accountId, Now = now, Reason = SessionCloseReason.CambioCorreo.ToCode() }, transaction, cancellationToken: ct));
+            """, new { AccountId = accountId, Now = now }, transaction, cancellationToken: ct));
         return true;
     }
 
@@ -742,7 +740,8 @@ public sealed class SqlResidentFamilyRepository(SqlConnectionFactory connections
                 """, new { AccountId = accountId, CenterId = centerId, OccurredAt = occurredAt, ActorId = target.AccountId.Value }, transaction, cancellationToken: ct));
             if (!context.AccountInOtherCenters)
             {
-                // Suspender basta para cerrar las sesiones abiertas (se rechazan si la cuenta no está activa). El identificador de acceso (sujeto_externo) es inmutable y se queda.
+                // Se suspende la cuenta y se cierran en la misma transacción sus sesiones abiertas, como al suspenderla desde Administración o Plataforma (script 0144); esta
+                // cuenta ya no se puede reactivar. El identificador de acceso (sujeto_externo) es inmutable y se queda.
                 await connection.ExecuteAsync(new CommandDefinition("""
                     UPDATE dbo.cuentas SET estado = 'SUSPENDED', nombre_visible = NULL WHERE id = @AccountId;
                     DELETE FROM dbo.passkeys WHERE cuenta_id = @AccountId;
@@ -751,6 +750,8 @@ public sealed class SqlResidentFamilyRepository(SqlConnectionFactory connections
                       FROM dbo.invitaciones_acceso invitation WITH (FORCESEEK)
                      WHERE invitation.cuenta_id = @AccountId AND invitation.usada_en IS NULL AND invitation.anulada_en IS NULL;
                     """, new { AccountId = accountId, OccurredAt = occurredAt.UtcDateTime }, transaction, cancellationToken: ct));
+                await SqlSessionStore.CloseByActionAsync(
+                    connection, transaction, AccountId.From(accountId), SessionCloseReason.Suspension, occurredAt.UtcDateTime, sessionPolicy.IdleTimeout, ct);
             }
         }
 

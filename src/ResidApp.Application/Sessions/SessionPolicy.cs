@@ -16,6 +16,8 @@ public enum SessionCloseReason
     [Code("CIERRE_PROPIO")] CierrePropio,
     /// <summary>Administración cambió o borró el correo con el que entra el familiar (script 0122).</summary>
     [Code("CAMBIO_CORREO")] CambioCorreo,
+    /// <summary>Se suspendió la cuenta: se cierran sus sesiones, para que reactivarla no las devuelva (script 0144).</summary>
+    [Code("SUSPENSION")] Suspension,
 }
 
 /// <summary>Resultado de comprobar una sesión en una petición.</summary>
@@ -44,4 +46,13 @@ public sealed record SessionPolicy(TimeSpan IdleTimeout, TimeSpan MaxDuration)
         : SessionCheck.Valid;
 
     public bool NeedsTouch(StoredSession session, DateTime now) => now - session.LastActivityAt >= TouchInterval;
+
+    /// <summary>
+    /// Cuándo y por qué dejó de valer una sesión que ya no vale por tiempo: la caducidad, si llegó antes que la inactividad o a la vez (se mira primero, como en
+    /// <see cref="Check"/>), o el último uso más la inactividad. Es la misma regla con la que la tarea cierra las que nadie cerró (dbo.cerrar_sesiones_terminadas, script 0144).
+    /// </summary>
+    public (DateTime At, SessionCloseReason Reason) EndOf(StoredSession session) =>
+        session.ExpiresAt <= session.LastActivityAt + IdleTimeout
+            ? (session.ExpiresAt, SessionCloseReason.Caducidad)
+            : (session.LastActivityAt + IdleTimeout, SessionCloseReason.Inactividad);
 }

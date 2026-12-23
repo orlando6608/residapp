@@ -433,6 +433,10 @@ builder.Services.AddHostedService<AccessCodePurgeWorker>();
 // El cierre de los avisos que quedaron PENDIENTE (script 0089): el rol solo puede ejecutar el procedimiento que los marca FALLIDO / RESULTADO_DESCONOCIDO.
 builder.Services.AddScoped<IUnresolvedNoticeCloser>(_ => new SqlUnresolvedNoticeCloser(new SqlConnectionFactory(tasksConnectionString ?? connectionString)));
 builder.Services.AddHostedService<UnresolvedNoticeWorker>();
+// El cierre de las sesiones que dejaron de valer sin que nadie las cerrara (script 0144): el rol solo puede ejecutar el procedimiento, que las cierra con la hora en que dejaron
+// de valer. La inactividad se la pasa la tarea, de la misma SessionPolicy que valida cada petición.
+builder.Services.AddScoped<IEndedSessionCloser>(_ => new SqlEndedSessionCloser(new SqlConnectionFactory(tasksConnectionString ?? connectionString)));
+builder.Services.AddHostedService<SessionCloseWorker>();
 
 builder.Services.AddScoped<ListScopeResidents>();
 builder.Services.AddScoped<FindScopeResident>();

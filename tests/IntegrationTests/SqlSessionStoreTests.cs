@@ -29,7 +29,7 @@ public class SqlSessionStoreTests
     public async Task AbrirLeerTocarYCerrar_ConLaCuentaYSuEstado()
     {
         var (accountId, subject) = await SeedAccountAsync();
-        var store = new SqlSessionStore(TestDatabase.ConnectionFactory);
+        var store = new SqlSessionStore(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
         var id = Guid.NewGuid();
 
         await store.OpenAsync(id, AccountId.From(accountId), T0, T0.AddHours(12));
@@ -60,7 +60,7 @@ public class SqlSessionStoreTests
     public async Task CuentaSuspendida_LaSesionLoDice()
     {
         var (accountId, _) = await SeedAccountAsync();
-        var store = new SqlSessionStore(TestDatabase.ConnectionFactory);
+        var store = new SqlSessionStore(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
         var id = Guid.NewGuid();
         await store.OpenAsync(id, AccountId.From(accountId), T0, T0.AddHours(12));
         using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
@@ -75,7 +75,7 @@ public class SqlSessionStoreTests
     public async Task LasGuardasDelScript_ImpidenReabrirAmpliarYBorrar()
     {
         var (accountId, _) = await SeedAccountAsync();
-        var store = new SqlSessionStore(TestDatabase.ConnectionFactory);
+        var store = new SqlSessionStore(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
         var id = Guid.NewGuid();
         await store.OpenAsync(id, AccountId.From(accountId), T0, T0.AddHours(12));
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
@@ -99,7 +99,7 @@ public class SqlSessionStoreTests
     {
         var (accountId, _) = await SeedAccountAsync();
         var (otherId, _) = await SeedAccountAsync();
-        var store = new SqlSessionStore(TestDatabase.ConnectionFactory);
+        var store = new SqlSessionStore(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
         var log = new SqlAccessEventLog(TestDatabase.ConnectionFactory);
         var account = AccountId.From(accountId);
         Guid first = Guid.NewGuid(), second = Guid.NewGuid(), closed = Guid.NewGuid(), expired = Guid.NewGuid(), foreign = Guid.NewGuid();

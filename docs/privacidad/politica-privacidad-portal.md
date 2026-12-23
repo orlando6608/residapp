@@ -80,7 +80,7 @@ Una parte de los datos la introduce la Administración del centro a partir de lo
 - **Tus citas:** las solicitudes de cita y las citas que reservas con el centro.
 - Si tu centro lo tiene activado: la marca interna de que el centro **ha confirmado tu dirección de correo contigo** (se la leyó a quien corresponde, y se anota quién y cuándo).
 - **Si pides no recibir avisos por correo** (todos, o solo los de citas fuera del centro): desde cuándo y qué cuenta de Administración lo anotó. No se guarda el motivo ni cómo lo pediste. Los cambios quedan además registrados.
-- **Entradas y sesiones:** cuándo entras, sales o fallas la contraseña o el código, con la **dirección IP** (el número que identifica tu conexión a internet). Puedes ver y cerrar tus sesiones en «Mi cuenta».
+- **Entradas y sesiones:** cuándo entras, cierras una sesión desde «Mi cuenta» o fallas la contraseña o el código, con la **dirección IP** (el número que identifica tu conexión a internet). De cada sesión se guarda también cuándo empezó, cuándo terminó y por qué terminó (por ejemplo, porque pulsaste «Salir» o porque pasó un rato sin usarla). Si termina sola por falta de uso, como hora de fin consta la del último uso más 30 minutos. Puedes ver y cerrar tus sesiones abiertas en «Mi cuenta».
 - **Registro de actividad:** qué consultas en el portal y qué haces en él (por ejemplo, con tus citas), con tu cuenta, la fecha y la hora.
 - **(con código)** **Códigos de acceso:** de cada uno, cuándo se creó, cuándo caduca, cómo terminó, cuántas veces se falló, si el envío salió, el número con el que Microsoft identifica ese envío y el idioma y la versión del texto. Mientras el código puede usarse guardamos una huella suya, calculada con una clave secreta que no está en la base de datos. **No guardamos el código, y en este registro no va tu dirección.** Si fallas demasiadas veces, queda anotado que tu cuenta está bloqueada.
 - **(con código)** **Tu última entrada:** el portal te enseña su fecha y hora, sin la dirección IP, para que veas si alguien más ha entrado.
@@ -97,13 +97,14 @@ Los datos los introduce la Administración del centro. Son:
 
 - **Cuenta:** nombre, identificador de acceso, perfil (Auxiliar, Enfermería, Medicina, Dirección Clínica, Administración), centro y unidades a las que tienes acceso, cargo y equipo o turno, si el centro lo registra.
 - **Credenciales:** la contraseña (transformada), la clave del segundo factor, los códigos de recuperación (transformados) y, si las usas, las llaves de acceso («passkeys»).
-- **Registro de entradas:** cuándo entras, sales, o fallas la contraseña o el código, con la **dirección IP** desde la que lo haces.
+- **Registro de entradas:** cuándo entras, cierras una sesión desde «Mi cuenta» o fallas la contraseña o el código, con la **dirección IP** desde la que lo haces.
+- **Sesiones:** cada sesión que abres guarda cuándo empezó, cuándo terminó y por qué terminó (por ejemplo, porque pulsaste «Salir» o porque pasó un rato sin usarla), y la dirección IP desde la que se abrió. Si termina sola por falta de uso, como hora de fin consta la del último uso más 30 minutos. Puedes ver y cerrar las abiertas desde «Mi cuenta».
 - **Registro de actividad (auditoría):** cuenta, perfil, centro, fecha y hora de las acciones que cambian datos o que consultan datos sensibles. En algunas consultas también se guarda el motivo que escribes.
 - **Tu firma** en los documentos que firmas dentro de la aplicación (por ejemplo, un informe de derivación).
 - **Gestiones con las familias:** si confirmas una dirección de correo o das de baja los avisos de un familiar, queda anotada tu cuenta con la fecha.
 - Si tu centro tiene el dictado por voz y lo usas: tu voz (apartado 6).
 
-**Para qué:** que solo entren las personas autorizadas, que cada una vea solo lo que le corresponde y poder demostrar quién consultó o cambió qué dato de salud. **Este registro sirve para la seguridad y para detectar accesos indebidos. ResidApp no incluye listas ni clasificaciones de personal por rendimiento.**
+**Para qué:** que solo entren las personas autorizadas, que cada una vea solo lo que le corresponde y poder demostrar quién consultó o cambió qué dato de salud. **Este registro sirve para la seguridad y para detectar accesos indebidos. ResidApp no incluye listas ni clasificaciones de personal por rendimiento.** Las horas de inicio y de fin de las sesiones no sirven para controlar el horario ni la jornada de trabajo, y ResidApp no ofrece ninguna pantalla que las reúna por persona. **[PENDIENTE: el centro y su delegado de protección de datos confirman esta limitación de uso, y que los criterios de uso de la aplicación por el personal se han informado a sus representantes (LOPDGDD art. 87.3)]**
 
 **Cifras del servicio:** con el registro de entradas de todas las cuentas, ResidApp cuenta cuántas entradas correctas y cuántos intentos fallidos hay cada día o cada semana en todo el servicio. De las cuentas del personal cuenta además cuántas están bloqueadas en ese momento (en todo el servicio) y cuántas tienen llave de acceso («passkey») (en total y en cada centro). Estas cifras no muestran nombres de personas, cuentas ni direcciones IP. Las ve el perfil de «Plataforma» de ResidApp para vigilar la seguridad y el funcionamiento del servicio. **[PENDIENTE: el delegado de protección de datos confirma este uso y desde qué número se enseña cada cifra: con pocas cuentas, puede ser de una sola persona.]**
 
@@ -496,6 +497,7 @@ Cada punto con su responsable.
 | J9 | **Art. 21 RGPD** (oposición) y **art. 77** (reclamación): contraste del texto literal en EUR-Lex o BOE | Solo he visto reproducciones y un tramo del BOE |
 | J10 | **Fallecidos:** cómo se atiende el acceso de familiares a datos de una persona fallecida (LOPDGDD, artículo a verificar) | Marcador de la sección 12 |
 | J11 | **EIPD** previa a producción: voz y salud, acceso con NFC y pulsera, Portal Familiar | Puerta abierta del proyecto |
+| J12 | **Uso de las horas de sesión** (sección 2, personal): confirmar que no sirven para controlar el horario ni la jornada, y la información a la representación del personal (LOPDGDD art. 87.3) | La residencia con su DPO real |
 
 ### Para CJ
 
@@ -534,3 +536,7 @@ Lectura de `dpo-residapp`, por validar por una persona. La parte A y la vista re
 ## Cambios del PR #622 (2026-12-15)
 
 Lectura de `dpo-residapp`, por validar por una persona. El Manual y la ayuda (Guía por perfil, Flujo de trabajo y Acceso y sesión) piden iniciar sesión. La vista ya lo dice: sin sesión se ven «esta página, el inicio y las pantallas de acceso» (apartados 2.4 y 11). La parte A conserva en esos dos apartados las frases anteriores, que daban por abiertos el Manual y la ayuda: valen las de la vista.
+
+## Cambios del cierre de sesiones (script `0144`, 2026-12-23)
+
+Lectura de `dpo-residapp`, por validar por una persona. Desde `0144` toda sesión que deja de valer queda cerrada con la hora en que dejó de valer y su motivo (antes, las abandonadas quedaban abiertas), y suspender una cuenta cierra sus sesiones. La vista y la parte A dicen ahora que de cada sesión se guarda cuándo empezó, cuándo terminó y por qué, y qué hora de fin consta si termina sola por falta de uso; quitan «sales» del registro de entradas (pulsar «Salir» cierra la sesión, pero no escribe un evento de acceso con la IP; sí lo escribe cerrar sesiones desde «Mi cuenta»); y, en el apartado del personal, añaden que las horas de las sesiones no sirven para controlar el horario ni la jornada, con su pendiente (J12).

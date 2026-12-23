@@ -9,6 +9,8 @@ namespace ResidApp.Web.Security;
 /// Valida la sesión contra dbo.sesiones en cada petición: si está cerrada, caducada, inactiva demasiado tiempo o su cuenta ya no está
 /// activa, se rechaza y se borra la cookie. Así un cierre de sesión o una suspensión se notan en la petición siguiente aunque alguien
 /// reutilice la cookie. La renovación deslizante de la cookie nunca amplía la caducidad absoluta, que está en SQL.
+/// La cookie caduca a la vez que la inactividad, así que una sesión inactiva casi nunca llega aquí: el manejador la rechaza antes. Esas, y
+/// las que nadie vuelve a usar, las cierra la tarea <see cref="Correo.SessionCloseWorker"/> con la hora en que dejaron de valer (script 0144).
 /// </summary>
 public sealed class SessionCookieEvents(ISessionStore sessions, SessionPolicy policy, TimeProvider clock) : CookieAuthenticationEvents
 {
@@ -35,7 +37,9 @@ public sealed class SessionCookieEvents(ISessionStore sessions, SessionPolicy po
 
         if (check is SessionCheck.Idle or SessionCheck.Expired)
         {
-            await sessions.CloseAsync(session!.Id, check == SessionCheck.Idle ? SessionCloseReason.Inactividad : SessionCloseReason.Caducidad, now, ct);
+            // Con la hora en que dejó de valer, no la de esta petición: la misma que anota la tarea que cierra las que nadie cerró.
+            var (endedAt, reason) = policy.EndOf(session!);
+            await sessions.CloseAsync(session!.Id, reason, endedAt, ct);
         }
         context.RejectPrincipal();
         await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);

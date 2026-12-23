@@ -41,8 +41,8 @@ public class CambioCorreoFamiliaTests
         return new AdministracionApplicationService(
             new AdministrationAccessResolver(new SqlProfileScopeDirectoryProvider(factory), session), new SqlProfileScopeDirectoryProvider(factory),
             new SqlAdministracionResidentDirectory(factory), session, new SqlAuthorizationEvidenceProvider(factory),
-            new SqlResidentIdentityRepository(factory), new SqlResidentFamilyRepository(factory), new SqlProfessionalAccountDirectory(factory),
-            new SqlProfessionalAccountRepository(factory), new FamilyAccessPolicy(emailCode),
+            new SqlResidentIdentityRepository(factory), new SqlResidentFamilyRepository(factory, TestDatabase.SessionPolicy), new SqlProfessionalAccountDirectory(factory),
+            new SqlProfessionalAccountRepository(factory, TestDatabase.SessionPolicy), new FamilyAccessPolicy(emailCode),
             new FamilyEmailChangeNoticeService(new SqlFamilyEmailChangeLog(factory), sender ?? new Sender(), settings ?? Open, TimeProvider.System));
     }
 
@@ -92,7 +92,7 @@ public class CambioCorreoFamiliaTests
     {
         var now = DateTime.UtcNow.AddSeconds(-5);
         var sessionId = Guid.NewGuid();
-        await new SqlSessionStore(TestDatabase.ConnectionFactory).OpenAsync(sessionId, account, now, now.AddHours(1));
+        await new SqlSessionStore(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy).OpenAsync(sessionId, account, now, now.AddHours(1));
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         await connection.ExecuteAsync("""
             IF NOT EXISTS (SELECT 1 FROM dbo.credenciales WHERE cuenta_id = @id)
@@ -341,7 +341,7 @@ public class CambioCorreoFamiliaTests
         var (first, _) = await OpenAccessAsync(family.AccountId);
         var second = Guid.NewGuid();
         var now = DateTime.UtcNow.AddSeconds(-5);
-        await new SqlSessionStore(TestDatabase.ConnectionFactory).OpenAsync(second, family.AccountId, now, now.AddHours(1));
+        await new SqlSessionStore(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy).OpenAsync(second, family.AccountId, now, now.AddHours(1));
         var log = new SqlAccessEventLog(TestDatabase.ConnectionFactory);
         var day = new DateTime(2026, 11, 20, 10, 0, 0, DateTimeKind.Utc);
         await log.RecordAsync(AccessEventType.Entrada, family.AccountId, first, "203.0.113.1", day);

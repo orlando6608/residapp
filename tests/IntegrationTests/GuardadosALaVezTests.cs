@@ -157,7 +157,7 @@ public class GuardadosALaVezTests
         var today = CenterModuleRules.TodayInMadrid(DateTimeOffset.UtcNow);
         await AssertNoInterferenceAsync("módulos del centro", [.. all.Select(x => new Func<int, Task<string?>>(async r =>
         {
-            var service = new PlatformApplicationService(Scopes, new Id(subject), new SqlPlatformCenterDirectory(f), new SqlPlatformCenterRepository(f), new SqlAccessInvitationRepository(f),
+            var service = new PlatformApplicationService(Scopes, new Id(subject), new SqlPlatformCenterDirectory(f), new SqlPlatformCenterRepository(f, TestDatabase.SessionPolicy), new SqlAccessInvitationRepository(f),
                 new SqlCenterModuleRepository(f), TimeProvider.System, new SqlCenterTimeZones(f), new SqlCenterTimeZones(f), new SqlCenterServiceTypes(f));
             return E(await service.ChangeCenterModuleAsync(r % 2 == 0
                 ? new(scope, CenterId.From(PlatformCenter.Id), x.CenterId, CenterModules.DictadoVoz, true, today.AddDays(-1), today.AddDays(30), "ANX-2026-A", "1", true, null, DateTimeOffset.UtcNow.AddHours(-2), ModuleRequestChannel.Correo)

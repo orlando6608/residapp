@@ -27,6 +27,7 @@ public sealed record RegisteredTask(BackgroundTask Task, TimeSpan Interval, Time
         AccessCodePurgeWorker => new(BackgroundTask.AccessCodePurge, EmailLogPurgeWorker.Interval, EmailLogPurgeWorker.StartDelay),
         AvisoRespuestasCjWorker => new(BackgroundTask.CjAnswersNotice, AvisoRespuestasCjWorker.Interval, TimeSpan.Zero),
         AvisoNotasCjWorker => new(BackgroundTask.CjNotesNotice, AvisoRespuestasCjWorker.Interval, TimeSpan.Zero),
+        SessionCloseWorker => new(BackgroundTask.SessionClose, SessionCloseWorker.Interval, SessionCloseWorker.StartDelay),
         _ => null,
     };
 }
@@ -59,7 +60,7 @@ public sealed record PlatformOperationsViewModel(
     /// <summary>Umbral provisional de R6 si falta el ajuste <c>Plataforma:UmbralBaseLentaMs</c>: se ajusta tras una semana de datos reales.</summary>
     public const int DefaultSlowDatabaseMs = 1000;
 
-    /// <summary>Las ocho tareas en su orden fijo, con su fila si la tiene y si corre en este proceso.</summary>
+    /// <summary>Las nueve tareas en su orden fijo, con su fila si la tiene y si corre en este proceso.</summary>
     public IReadOnlyList<(BackgroundTask Task, bool Registered, TaskHeartbeat? Row)> Lines =>
         Enum.GetValues<BackgroundTask>().Select(task => (task, Registered.Any(r => r.Task == task), Heartbeats?.FirstOrDefault(b => b.Task == task))).ToList();
 
@@ -213,6 +214,7 @@ public static class OperationRules
         BackgroundTask.AccessCodePurge => "Purga de códigos de acceso",
         BackgroundTask.CjAnswersNotice => "Aviso de respuestas de CJ",
         BackgroundTask.CjNotesNotice => "Aviso de notas a CJ",
+        BackgroundTask.SessionClose => "Cierre de sesiones terminadas",
         _ => throw new ArgumentOutOfRangeException(nameof(task)),
     };
 

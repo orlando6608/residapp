@@ -148,7 +148,7 @@ public class InvitacionesAccesoTests
     public async Task Suspender_AnulaLaInvitacionVigente_ConSuAuditoria_YNoVuelveAlReactivar_PeroNoTocaLaCaducada()
     {
         var (admin, nurse) = await SeedAsync();
-        var accounts = new SqlProfessionalAccountRepository(TestDatabase.ConnectionFactory);
+        var accounts = new SqlProfessionalAccountRepository(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
         var live = AccessInvitation.NewToken();
         var expired = AccessInvitation.NewToken();
         await Repository.IssueAsync(Access(admin), nurse.ExternalSubject, AccessInvitation.Hash(live), Now);
@@ -177,7 +177,7 @@ public class InvitacionesAccesoTests
     public async Task Reactivar_AnulaLaInvitacionQueSeguiaViva_DeUnaSuspensionHechaFueraDeLaAplicacion()
     {
         var (admin, nurse) = await SeedAsync();
-        var accounts = new SqlProfessionalAccountRepository(TestDatabase.ConnectionFactory);
+        var accounts = new SqlProfessionalAccountRepository(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
         var token = AccessInvitation.NewToken();
         await Repository.IssueAsync(Access(admin), nurse.ExternalSubject, AccessInvitation.Hash(token), Now);
         // Como una suspensión de antes de este cambio, o hecha a mano en la base: la hoja sigue sin anular.
@@ -190,12 +190,40 @@ public class InvitacionesAccesoTests
         Assert.Equal(1, await AuditAsync(nurse.AccountId, "ACCOUNT_ACTIVATE"));
     }
 
+
+    /// <summary>Suspender cierra las sesiones abiertas de la cuenta, para que reactivarla no las devuelva; reactivarla cierra también las que quedaran abiertas, como una
+    /// entrada que leyó la cuenta activa justo antes de suspenderla (script 0144).</summary>
+    [Fact]
+    public async Task Suspender_CierraLasSesionesAbiertas_YReactivarNoLasDevuelve()
+    {
+        var (admin, nurse) = await SeedAsync();
+        var accounts = new SqlProfessionalAccountRepository(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
+        var store = new SqlSessionStore(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
+        var (open, slipped) = (Guid.NewGuid(), Guid.NewGuid());
+        await store.OpenAsync(open, nurse.AccountId, Now, Now.AddHours(12));
+
+        await accounts.ChangeStatusAsync(Access(admin), nurse.AccountId, AccountStatus.Suspended);
+        var closedOnSuspend = await ScalarAsync<string?>("SELECT motivo_cierre FROM dbo.sesiones WHERE id = @Id", new { Id = open });
+        await store.OpenAsync(slipped, nurse.AccountId, Now, Now.AddHours(12));
+        await accounts.ChangeStatusAsync(Access(admin), nurse.AccountId, AccountStatus.Active);
+
+        Assert.Equal("SUSPENSION", closedOnSuspend);
+        Assert.Equal("SUSPENSION", await ScalarAsync<string?>("SELECT motivo_cierre FROM dbo.sesiones WHERE id = @Id", new { Id = slipped }));
+        // Con la cuenta otra vez activa, ninguna vale: se rechaza la cookie que lleve cualquiera de las dos.
+        foreach (var id in new[] { open, slipped })
+        {
+            var session = await store.FindAsync(id);
+            Assert.True(session!.AccountActive);
+            Assert.Equal(SessionCheck.Rejected, TestDatabase.SessionPolicy.Check(session, session.ExternalSubject, Now));
+        }
+    }
+
     [Fact]
     public async Task UnCambioDeEstadoRechazado_NoAnulaLaInvitacion_NiLoAnota()
     {
         var (admin, nurse) = await SeedAsync();
         var foreignAdmin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
-        var accounts = new SqlProfessionalAccountRepository(TestDatabase.ConnectionFactory);
+        var accounts = new SqlProfessionalAccountRepository(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
         var token = AccessInvitation.NewToken();
         await Repository.IssueAsync(Access(admin), nurse.ExternalSubject, AccessInvitation.Hash(token), Now);
 
@@ -261,7 +289,7 @@ public class InvitacionesAccesoTests
     public async Task CerrarTodas_CierraLasSesionesAbiertasDeLaCuenta_ConSuMotivo()
     {
         var (_, nurse) = await SeedAsync();
-        var store = new SqlSessionStore(TestDatabase.ConnectionFactory);
+        var store = new SqlSessionStore(TestDatabase.ConnectionFactory, TestDatabase.SessionPolicy);
         var (one, two) = (Guid.NewGuid(), Guid.NewGuid());
         await store.OpenAsync(one, nurse.AccountId, Now, Now.AddHours(12));
         await store.OpenAsync(two, nurse.AccountId, Now, Now.AddHours(12));

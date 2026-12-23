@@ -127,7 +127,7 @@ public class PlataformaOperacionPagesTests(ResidentsFlowTests.WebAppFactory fact
             Assert.Contains(text, page);
         }
 
-        // La tabla: las ocho tareas en su orden fijo, con sus columnas; la lista del móvil, en el mismo orden. Las horas, en la de Madrid.
+        // La tabla: las nueve tareas en su orden fijo, con sus columnas; la lista del móvil, en el mismo orden. Las horas, en la de Madrid.
         static string M(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, CenterTime.Madrid).ToString("dd/MM/yyyy 'a las' HH:mm", CultureInfo.InvariantCulture);
         Assert.Equal(["Tarea", "Estado", "Última vuelta", "Última correcta", "Duración", "Tipo de error"],
             Regex.Matches(page, "<th scope=\"col\">(.*?)</th>").Select(m => m.Groups[1].Value));
@@ -144,6 +144,7 @@ public class PlataformaOperacionPagesTests(ResidentsFlowTests.WebAppFactory fact
                 "Purga de códigos de acceso | No se ejecuta en este entorno | — | — | — | —",
                 $"Aviso de respuestas de CJ | Correcta | {M(now.AddSeconds(-30))} | {M(now.AddSeconds(-30))} | 4 ms | —",
                 "Aviso de notas a CJ | Sin ninguna vuelta todavía | — | — | — | —",
+                "Cierre de sesiones terminadas | No se ejecuta en este entorno | — | — | — | —",
             ],
             lines);
         Assert.Equal(lines.Select(line => line.Split(" | ")[0]), Regex.Matches(page, "<div class=\"fw-semibold\">(.*?)</div>").Select(m => m.Groups[1].Value));

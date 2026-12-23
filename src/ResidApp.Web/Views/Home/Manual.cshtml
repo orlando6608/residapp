@@ -177,7 +177,8 @@
         Toda pantalla, salvo el Inicio, las pantallas de acceso, Privacidad y la página sin conexión, necesita una sesión abierta, también este manual, el Flujo de trabajo, la <a asp-controller="Guia" asp-action="Index">Guía por perfil</a> y Acceso y sesión (el personal tiene sus enlaces al pie cuando ha entrado): sin ella, la app
         te lleva a la pantalla de acceso y, al entrar, te devuelve a donde ibas. La sesión se cierra sola tras <strong>30 minutos sin
         usarla</strong> y, en cualquier caso, a las <strong>12 horas</strong> de abrirla; también al pulsar «Salir» o al entrar con otra
-        cuenta. Si Administración suspende tu cuenta, la sesión deja de valer en la siguiente pantalla que abras. Si la sesión ya había terminado cuando
+        cuenta. Si Administración suspende tu cuenta, la sesión se cierra y lo notas en la siguiente pantalla que abras; reactivarla no te la devuelve: tienes que
+        volver a entrar. Si la sesión ya había terminado cuando
         pulsas «Guardar» en un formulario, lo escrito <strong>no se guarda</strong>: la app te pide entrar de nuevo, te lo avisa y te
         devuelve a esa misma pantalla para que lo vuelvas a escribir. Todo el acceso, con diagramas, está en
         <a href="~/acceso-y-sesion.html">Acceso y sesión</a>.
@@ -1107,7 +1108,8 @@
     </p>
     <p>
         En la <strong>ficha de la cuenta</strong> puedes cambiar el nombre, <strong>suspender</strong> la cuenta (no podrá
-        entrar con ningún perfil aunque los conserve, y la invitación que aún valía se anula) y <strong>reactivarla</strong> (esa invitación no vuelve a valer: crea otra si hace falta). Si la cuenta tiene perfiles vigentes
+        entrar con ningún perfil aunque los conserve, se cierran sus sesiones abiertas y la invitación que aún valía se anula) y <strong>reactivarla</strong> (ni esas
+        sesiones ni esa invitación vuelven a valer: la persona tiene que entrar de nuevo y, si hace falta, crea otra invitación). Si la cuenta tiene perfiles vigentes
         en otro centro, no se suspende desde aquí ni se le cambia el nombre: revoca sus perfiles de tu centro, o pide a Plataforma que la suspenda. Con <strong>Conceder perfil</strong> le
         das un perfil más, con sus unidades; para usarlo tendrá que elegirlo al entrar, porque los permisos de perfiles
         distintos nunca se suman.
@@ -1434,7 +1436,7 @@
         <strong>Cuentas de varios centros</strong> (botón junto a «Nuevo centro») lista a las personas que trabajan en más de un centro con la misma
         cuenta, con sus perfiles en cada uno. Ninguna Administración puede suspenderlas, cambiarles el nombre ni entregarles una invitación, porque
         afectaría a los demás centros: lo hace Plataforma, con <strong>«Invitación de recuperación»</strong> (o de acceso) y
-        <strong>«Suspender»</strong> o <strong>«Reactivar»</strong>, que valen para todos sus centros y quedan en la auditoría de cada uno; al suspender se anula también la invitación que aún valía, y al reactivar no vuelve a valer.
+        <strong>«Suspender»</strong> o <strong>«Reactivar»</strong>, que valen para todos sus centros y quedan en la auditoría de cada uno; al suspender se cierran también sus sesiones abiertas y se anula la invitación que aún valía, y al reactivar ni las sesiones ni la invitación vuelven a valer.
         Si la invitación de una de esas cuentas caducó sin usarse y la cuenta no está suspendida, su fila dice «Su invitación caducó sin usarse el dd/mm/aaaa hh:mm.».
     </p>
     <p>
@@ -1522,7 +1524,7 @@
     <p>
         La pestaña <strong>Operación técnica</strong> (el título sigue siendo «Panel de servicio») dice si la aplicación funciona por dentro. Se comprueba al abrir la pantalla, no
         enseña datos de personas, no tiene botón de imprimir y solo la ve Plataforma. Habla de las <strong>tareas en segundo plano</strong>: los trabajos que la aplicación hace sola,
-        sin que nadie pulse nada, como mandar los recordatorios de las citas o borrar los registros antiguos. Cada tarea da una «vuelta» cada cierto tiempo (cada minuto, cada 10
+        sin que nadie pulse nada, como mandar los recordatorios de las citas, borrar los registros antiguos o cerrar las sesiones que alguien dejó abandonadas. Cada tarea da una «vuelta» cada cierto tiempo (cada minuto, cada 10
         minutos o cada 24 horas). Tiene cuatro bloques:
     </p>
     <ul>
@@ -1540,7 +1542,7 @@
             enviar ningún correo ni enseña ningún valor de la configuración.
         </li>
         <li>
-            <strong>Tareas en segundo plano</strong>: una fila por cada una de las ocho tareas, con su estado («Correcta», «Error», «Apagada por configuración», «Sin identidad
+            <strong>Tareas en segundo plano</strong>: una fila por cada una de las nueve tareas, con su estado («Correcta», «Error», «Apagada por configuración», «Sin identidad
             propia», «Sin ninguna vuelta todavía» o «No se ejecuta en este entorno»), la última vuelta, la última correcta, lo que duró y el tipo de error (solo el tipo, nunca el
             mensaje). En pantallas estrechas sale una lista en lugar de la tabla.
         </li>

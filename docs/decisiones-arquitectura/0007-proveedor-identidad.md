@@ -94,6 +94,25 @@ Desde I1 los cubren además `tests/FunctionalTests/AccesoTests.cs` y `tests/Inte
 `tests/FunctionalTests/AccesoTests.Invitaciones.cs` y `tests/IntegrationTests/InvitacionesAccesoTests.cs`; desde I3, `tests/FunctionalTests/AccesoTests.Cuenta.cs` y `SqlSessionStoreTests`; desde I4, `tests/FunctionalTests/AccesoTests.Passkeys.cs` (con
 `SoftwareAuthenticator`, un autenticador ES256 de pruebas) y las de passkeys de `SqlCredentialStoreTests`.
 
+**Cómo se anotan los cierres de sesión (script `0144`, 2026-12-23; lectura de `dpo-residapp` ese día).** `dbo.sesiones` es el registro de cuándo y por qué terminó
+cada sesión: cada fila acaba con una hora (`cerrada_en`) y un motivo (`motivo_cierre`), y la hora es la del hecho, no la de quien lo anota.
+
+- **Acciones** (`LOGOUT`, `CIERRE_PROPIO`, `CAMBIO_IDENTIDAD`, `RECUPERACION`, `CAMBIO_CORREO`, `SUSPENSION`): llevan la hora de la acción. Si una acción cierra
+  varias sesiones a la vez, las que ya habían dejado de valer conservan su motivo y su hora reales; la acción solo cierra con el suyo las que seguían vivas.
+- **Fin de uso o de vigencia** (`INACTIVIDAD`, `CADUCIDAD`): no es la acción de nadie, la sesión deja de valer. La hora anotada es la última actividad más la
+  inactividad permitida (30 minutos) o la caducidad absoluta de la fila (12 horas desde que se abrió), la que llegue antes; el motivo es `CADUCIDAD` si empata o gana
+  la caducidad. La actividad se guarda como mucho una vez por minuto, así que la hora es aproximada al minuto. La anota la propia aplicación si una petición llega
+  con la sesión ya terminada (en la práctica, la caducidad absoluta: la cookie caduca a la vez que la inactividad) y, si nadie vuelve, una tarea cada 10 minutos
+  (`dbo.cerrar_sesiones_terminadas`, solo `residapp_tareas`), con un margen de 5 minutos para no adelantarse a la aplicación. La regla es una sola
+  (`SessionPolicy.EndOf`) y una prueba comprueba que la aplicación, la tarea y los cierres de varias dan el mismo resultado.
+- **Suspender una cuenta** (Administración o Plataforma, y la anonimización de un familiar cuando suspende su cuenta) cierra en la misma transacción todas sus
+  sesiones abiertas, con `SUSPENSION` las que seguían vivas; reactivarla no las devuelve y cierra las que quedaran abiertas.
+- **Lo que no se escribe:** ni evento de acceso ni fila de auditoría por cada cierre, porque no actúa ninguna persona (ADR 0012) o ya consta la suspensión o la
+  reactivación. El latido de la tarea no lleva el número de cierres.
+- **Finalidad:** la de seguridad. La hora de fin no es un registro de jornada. [Pendiente: el centro y su delegado confirman esta limitación de uso.]
+- **Límite conocido:** la tarea usa una sola inactividad (`Sesion:InactividadMinutos`). El día que haya sesiones con inactividad distinta (pulsera NFC, I5), la
+  inactividad tendrá que guardarse en cada sesión al abrirla.
+
 **Lo que I1 e I2 dejan conscientemente para después (revisar con el DPO):**
 
 - La clave TOTP se guarda en claro en `dbo.credenciales`, como en el almacén por defecto de Identity: quien lea la base puede calcular
@@ -101,7 +120,8 @@ Desde I1 los cubren además `tests/FunctionalTests/AccesoTests.cs` y `tests/Inte
 - ~~Quien conozca la contraseña de una cuenta del personal sin TOTP puede dar de alta su propio segundo factor.~~ Cerrado en I2: el
   segundo factor solo se da de alta desde una invitación.
 - Quien tenga la hoja de una invitación sin usar entra en esa cuenta: es el secreto que se entrega en mano, por eso vale 72 horas, una
-  vez, y se puede anular. Una recuperación no cambia nada hasta que se usa (si hay sospecha, se suspende la cuenta).
+  vez, y se puede anular. Una recuperación no cambia nada hasta que se usa (si hay sospecha, se suspende la cuenta). Suspender cierra además las
+  sesiones abiertas (`0144`); reactivar no las devuelve.
 - Un mismo código TOTP vale durante su ventana (unos 90 segundos a cada lado); Identity no impide reutilizarlo.
 - `eventos_acceso` guarda la IP del intento: el plazo de conservación lo decide el DPO.
 - Las cuentas de Plataforma no se recuperan desde la app: por SQL, como su alta (ADR 0006). Desde I4, si una pierde todas sus passkeys, se

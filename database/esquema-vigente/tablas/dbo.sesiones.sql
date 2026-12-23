@@ -9,7 +9,7 @@ CREATE TABLE dbo.sesiones (
     motivo_cierre NVARCHAR(20) COLLATE Latin1_General_100_BIN2 NULL,
     CONSTRAINT PK_sesiones PRIMARY KEY CLUSTERED (id),
     CONSTRAINT FK_sesiones_cuenta FOREIGN KEY (cuenta_id) REFERENCES dbo.cuentas (id),
-    CONSTRAINT CK_sesiones_cierre CHECK ([cerrada_en] IS NULL AND [motivo_cierre] IS NULL OR [cerrada_en]>=[creada_en] AND ([motivo_cierre]='CAMBIO_CORREO' OR [motivo_cierre]='CIERRE_PROPIO' OR [motivo_cierre]='RECUPERACION' OR [motivo_cierre]='CAMBIO_IDENTIDAD' OR [motivo_cierre]='CADUCIDAD' OR [motivo_cierre]='INACTIVIDAD' OR [motivo_cierre]='LOGOUT')),
+    CONSTRAINT CK_sesiones_cierre CHECK ([cerrada_en] IS NULL AND [motivo_cierre] IS NULL OR [cerrada_en]>=[creada_en] AND ([motivo_cierre]='SUSPENSION' OR [motivo_cierre]='CAMBIO_CORREO' OR [motivo_cierre]='CIERRE_PROPIO' OR [motivo_cierre]='RECUPERACION' OR [motivo_cierre]='CAMBIO_IDENTIDAD' OR [motivo_cierre]='CADUCIDAD' OR [motivo_cierre]='INACTIVIDAD' OR [motivo_cierre]='LOGOUT')),
     CONSTRAINT CK_sesiones_fechas CHECK ([caduca_en]>[creada_en] AND [ultima_actividad_en]>=[creada_en])
 );
 GO

@@ -20,6 +20,7 @@ public enum BackgroundTask
     [Code("PURGA_CODIGOS_ACCESO")] AccessCodePurge,
     [Code("AVISO_RESPUESTAS_CJ")] CjAnswersNotice,
     [Code("AVISO_NOTAS_CJ")] CjNotesNotice,
+    [Code("CIERRE_SESIONES")] SessionClose,
 }
 
 /// <summary>Cómo acabó la última vuelta de una tarea.</summary>

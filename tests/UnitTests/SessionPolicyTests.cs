@@ -45,4 +45,15 @@ public class SessionPolicyTests
         Assert.False(Policy.NeedsTouch(Session(), T0.AddSeconds(59)));
         Assert.True(Policy.NeedsTouch(Session(), T0.AddMinutes(1)));
     }
+
+    /// <summary>Cuándo y por qué dejó de valer (script 0144): lo que llegó antes, la inactividad o la caducidad absoluta; si llegan a la vez, la caducidad, que es
+    /// lo que mira primero <see cref="SessionPolicy.Check"/>.</summary>
+    [Fact]
+    public void ElFin_EsLoQueLlegoAntes_YEnUnEmpateLaCaducidad()
+    {
+        Assert.Equal((T0.AddMinutes(30), SessionCloseReason.Inactividad), Policy.EndOf(Session()));
+        Assert.Equal((T0.AddHours(3).AddMinutes(30), SessionCloseReason.Inactividad), Policy.EndOf(Session(lastActivity: T0.AddHours(3))));
+        Assert.Equal((T0.AddHours(12), SessionCloseReason.Caducidad), Policy.EndOf(Session(lastActivity: T0.AddHours(11).AddMinutes(30))));
+        Assert.Equal((T0.AddHours(12), SessionCloseReason.Caducidad), Policy.EndOf(Session(lastActivity: T0.AddHours(11).AddMinutes(50))));
+    }
 }

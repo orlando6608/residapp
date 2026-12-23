@@ -78,7 +78,7 @@ public class TipoServicioCentroTests
     {
         var factory = FactoryFor(op);
         return new PlatformApplicationService(
-            new SqlProfileScopeDirectoryProvider(factory), new FixedIdentity(op.ExternalSubject), new SqlPlatformCenterDirectory(factory), new SqlPlatformCenterRepository(factory),
+            new SqlProfileScopeDirectoryProvider(factory), new FixedIdentity(op.ExternalSubject), new SqlPlatformCenterDirectory(factory), new SqlPlatformCenterRepository(factory, TestDatabase.SessionPolicy),
             new SqlAccessInvitationRepository(factory), new SqlCenterModuleRepository(factory), TimeProvider.System, new SqlCenterTimeZones(factory), new SqlCenterTimeZones(factory),
             new SqlCenterServiceTypes(factory));
     }

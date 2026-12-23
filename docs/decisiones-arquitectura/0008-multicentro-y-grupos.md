@@ -118,6 +118,8 @@ inmutables eran los disparadores `INSTEAD OF`. Ahora el usuario es `db_datareade
 - **Latido de las tareas** (`latidos_tareas`, script `0143`, 2026-12-22): tabla fuera de la seguridad por filas por diseño, porque no es de ningún centro ni lleva persona. La escribe la conexión principal
   (`residapp_aplicacion`: INSERT, UPDATE solo de las columnas de estado y nunca de `tarea`, DELETE denegado), no `residapp_tareas`, que no recibe nada nuevo y tiene la tabla denegada. Solo la lee la pantalla
   «Operación técnica» de Plataforma, que antes vuelve a comprobar el ámbito `PLATAFORMA`. Lectura de privacidad: `docs/privacidad/operacion-tecnica-plataforma-lectura-dpo.md`.
+- **Cierre de sesiones terminadas** (`dbo.cerrar_sesiones_terminadas`, script `0144`, 2026-12-23): procedimiento `EXECUTE AS OWNER` que solo puede ejecutar `residapp_tareas`, con
+  `dbo.sesiones` denegada a ese rol (SELECT, INSERT, UPDATE y DELETE); solo devuelve cuántas cerró. La aplicación no puede ejecutarlo (`PermisosAplicacionTests`).
 
 ## Consecuencias
 
