@@ -16,7 +16,7 @@ namespace ResidApp.Web.Controllers;
 /// La única IA es la del micrófono (<see cref="Voz"/>, paso 3): pasa a texto una pregunta hablada con su propio cliente de Mistral (<see cref="PreguntaVoz"/>), sin usar
 /// nada del dictado.
 /// Lo que pide la lectura de privacidad y se cumple aquí:
-/// - la pregunta y la etiqueta viajan en el cuerpo de un POST, nunca en la dirección (los registros de peticiones de la Web App guardan la dirección y la IP);
+/// - la pregunta y la etiqueta viajan en el cuerpo de un POST, nunca en la dirección (los registros de peticiones de la Web App, si se encendieran, guardarían la dirección y la IP);
 /// - todo POST valida el token anti-CSRF, como el resto de la aplicación: por eso la página es una vista del servidor (<see cref="Pagina"/>), que lo lleva dentro, y no un
 ///   HTML estático de Documentos de CJ (decisión de Orlando, 2026-12-22, tras las alertas de CodeQL). Además lleva la cabecera <see cref="Cabecera"/>, que otra web no
 ///   puede mandar sin un permiso del navegador que aquí no se concede (y la cookie de la clave es SameSite=Lax);

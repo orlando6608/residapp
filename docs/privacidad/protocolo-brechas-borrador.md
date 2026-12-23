@@ -64,7 +64,7 @@ Un incidente que **no toca datos personales** no es brecha: un error 500 sin dat
 | Quién documenta | El centro **y** ResidApp (su propio registro) | ResidApp (RGPD art. 33.5) |
 | Autoridad | La del **centro**: ver 2.1 | Ver 2.2 |
 
-**Regla práctica:** si los datos los cargó o los usa un centro, es el **caso A**. Si son datos de ResidApp como empresa (vuestros contactos, vuestro personal), es el **caso B**. Si una brecha toca los dos tipos, se aplican **los dos** procedimientos. *[Nota de 2026-12-23: los tratamientos del registro de actividades de Orlando como responsable («Pregunta a ResidApp», las respuestas y el correo de CJ, los contactos de las landings y la entrevista de turno) son caso B, y hoy el responsable es **Orlando, como persona** (decidido ese día), así que es él quien notifica a la autoridad y avisa a las personas afectadas (RGPD arts. 33.1 y 34.1). Es otra decisión que el titular de ResidApp, que sigue abierto (ADR 0014). El procedimiento de «se coló un caso real» (condición 7 del ADR 0022) sigue por escribir.]*
+**Regla práctica:** si los datos los cargó o los usa un centro, es el **caso A**. Si son datos de ResidApp como empresa (vuestros contactos, vuestro personal), es el **caso B**. Si una brecha toca los dos tipos, se aplican **los dos** procedimientos. *[Nota de 2026-12-23: los tratamientos del registro de actividades de Orlando como responsable («Pregunta a ResidApp», las respuestas y el correo de CJ, los contactos de las landings y la entrevista de turno) son caso B, y hoy el responsable es **Orlando, como persona** (decidido ese día), así que es él quien notifica a la autoridad y avisa a las personas afectadas (RGPD arts. 33.1 y 34.1). Es otra decisión que el titular de ResidApp, que sigue abierto (ADR 0014). El procedimiento de «se coló un caso real» (condición 7 del ADR 0022) está en el apartado 3.9, en borrador (2026-12-23).]*
 
 **ResidApp no se pone en contacto por su cuenta con residentes ni familias para contarles una brecha del caso A.** La LOPDGDD (art. 33.2) dice que quien «en su propio nombre y sin que conste que actúa por cuenta de otro, establezca relaciones con los afectados» pasa a ser responsable. Habla el centro.
 
@@ -126,7 +126,7 @@ Usa la tabla del apartado 2. Para el caso A, apunta **qué centros** (la tabla d
 | Una autorización de familia | **Suspender** o revocar (`Manual.cshtml`, línea 513) | Revocar es definitivo |
 | El aviso de cita por correo | Apagar `Correo__Activo` en los ajustes de la Web App (`0012-envio-correos.md`, línea 81) | Comprueba que el ajuste ha quedado aplicado |
 | El dictado por voz | Quitar `IA__Mistral__ApiKey`: sin ella el dictado queda desactivado (`0011-arquitectura-ia.md`, línea 6); pasos en `procedimiento-corte-global-dictado.md` | Anota la hora y si hubo audios enviados |
-| El micrófono de «Pregunta a ResidApp» (Documentos de CJ, solo en desarrollo) | Quitar `PendientesCj__Pregunta__Microfono` o `IA__Pregunta__ApiKey` en los ajustes de la Web App; si se filtró la clave, anularla en su espacio de trabajo de Mistral (`0022-pregunta-a-residapp.md`, apartado 8). Quitar `IA__Mistral__ApiKey` no lo apaga | Lo que se dijo en voz alta ya pasó por Mistral y no se puede retirar desde ResidApp: Orlando pide a Mistral por escrito que lo suprima y anota la hora. El procedimiento de «se coló un caso real» (condición 7 del ADR 0022) está por escribir |
+| El micrófono de «Pregunta a ResidApp» (Documentos de CJ, solo en desarrollo) | Quitar `PendientesCj__Pregunta__Microfono` o `IA__Pregunta__ApiKey` en los ajustes de la Web App; si se filtró la clave, anularla en su espacio de trabajo de Mistral (`0022-pregunta-a-residapp.md`, apartado 8). Quitar `IA__Mistral__ApiKey` no lo apaga | Lo que se dijo en voz alta ya pasó por Mistral y no se puede retirar desde ResidApp: Orlando pide a Mistral por escrito que lo suprima y anota la hora. El procedimiento de «se coló un caso real» (condición 7 del ADR 0022) está en el apartado 3.9 |
 | Un módulo para todos los centros | «Parada de emergencia» de Plataforma (`anexo-modulos-contrato-borrador.md`, línea 296) | **Propuesta: depende del ADR 0015, sin construir** |
 | Una clave o secreto filtrado | Crear uno nuevo y anular el antiguo `[procedimiento por clave: a escribir]` | Anota qué clave y a qué daba acceso, **no su valor** |
 | Las sesiones abiertas | Cerrar todas las sesiones (`entorno-produccion-lectura-dpo.md`, línea 109) | **A verificar** cómo se hace hoy: no consta una pantalla |
@@ -191,6 +191,68 @@ Cierra el incidente cuando: está contenido; el centro ha recibido el aviso y ha
 3. ¿Hay que actualizar la **EIPD**, el **registro de actividades**, el contrato o este protocolo?
 4. ¿Hay que avisar a un subencargado o a un proveedor?
 5. Anota las **lecciones** con responsable y fecha.
+
+### 3.9 Si se cuela un caso real en «Pregunta a ResidApp» *(borrador del 2026-12-23; condición 7 del ADR 0022)*
+
+**Cuándo se usa.** Cuando alguien ve, o sospecha, que en la página «Pregunta a ResidApp» o en las respuestas de CJ a sus documentos hay datos de una persona real que no es CJ ni Orlando. El caso típico es un paciente de su hospital en un caso «inventado» a medias. Una persona es identificable si el texto permite saber quién es (un nombre, unas iniciales, una fecha con una unidad, una combinación de sucesos). Si no permite saberlo, no hay dato personal (RGPD art. 4.1: «toda información sobre una persona física identificada o identificable»): se anota y se cierra. **Ante la duda, trátalo como real.**
+
+**Quién lo detecta.** Lo más probable es que sea CJ, al escribirlo o decirlo. También Orlando, al leer las preguntas guardadas o las respuestas. Y una sesión de Claude, que **para y avisa**: dice solo «hay una pregunta que parece un caso real» y la fecha del fichero, sin repetirla.
+
+**Qué haces, en este orden**
+
+1. Anota la hora (apartado 3.1). Es la hora cero.
+2. **No lo copies ni lo repitas** en un chat, un correo, un documento, una incidencia, un mensaje de commit ni este repositorio (es público).
+3. Avisa a la otra persona: CJ a Orlando, u Orlando a CJ.
+4. Borra lo que se pueda, según la tabla, y apunta qué queda y hasta cuándo. *Aquí sí se borra, aunque el apartado 3.3 diga «no borres»: se borra el dato que se coló, no el registro del incidente.*
+
+| Dónde puede estar | Qué se hace | Qué no se puede borrar |
+|---|---|---|
+| **1. El recuadro de la página** (escrito o transcrito), sin guardar | CJ lo borra del recuadro y recarga la página. No queda en el navegador ni en los registros de la aplicación (ADR 0022, apartados 6 y 7) | Nada de ResidApp. Si se dijo en voz alta, ya pasó por Mistral (fila 3) |
+| **2. Una pregunta guardada** (CJ pulsó «Me ha servido» o «No me ha servido») | CJ, entrando como «Soy CJ», pulsa «Quitar» o «Quitar todas» (también con el guardado apagado). Si no puede, Orlando borra los ficheros `*_cj_*.json` de la subcarpeta `pregunta-a-residapp` | Las copias de seguridad automáticas de Azure: una por hora, 30 días, sin forma de apagarlas. Anota la fecha en que caducan (día del borrado más 30) y no restaures la carpeta antes. Si hay que restaurarla, vuelve a borrar |
+| **3. El audio y la transcripción en Mistral** | ResidApp no guarda el audio. Mistral puede conservar lo que recibe mientras dure el contrato y hasta 30 días después, salvo retención cero. Orlando le pide **por escrito** la supresión, con fecha y hora aproximadas y **sin repetir el contenido**, y anota su respuesta | Lo que Mistral no borre o no pueda localizar. **[A verificar]** si puede borrar una petición suelta |
+| **4. Una respuesta de CJ a un documento** (`<documento>.respuestas.json`) | CJ borra el texto en el documento y guarda. El almacén conserva la versión anterior (`.respuestas.anterior.json`): un segundo guardado la sustituye, o Orlando borra ese fichero | Las copias de Azure (fila 2) |
+| **5. La copia local de Orlando** (`respuestas-cj-local\` y, cuando exista, la de las preguntas guardadas) | Orlando borra el fichero o toda la tanda, y vacía la papelera. **[A verificar]** si el equipo hace copias del historial de ficheros | |
+| **6. Lo que leyó una sesión de Claude** | Orlando no reutiliza esa sesión, borra su copia local de Claude Code y comprueba que no ha pasado a la memoria de Claude. **[A verificar]** cómo se borra cada cosa | Lo que Anthropic conserve según sus condiciones (unos 30 días, o hasta 2 años si marca la conversación como sospechosa). La cuenta es personal y sin contrato de tratamiento de datos: se anota para la persona experta |
+| **7. El repositorio, una incidencia, un PR o un chat** | Si está en el repositorio, se trata como publicado (apartado 1.1, fila «Se publica en el repositorio»): retirarlo no basta. Avisa a la persona experta el mismo día | Las copias que ya hubiera hecho un tercero |
+
+**¿Es una brecha, y de quién?**
+
+- **Es caso B (apartado 2).** No hay residencia ni encargo. El responsable de «Pregunta a ResidApp» es **Orlando, como persona** (decidido el 2026-12-23; nota del apartado 2), y Mistral es su encargado. Solo se añadiría el caso A si el dato resultara ser de un residente de un centro de ResidApp: entonces se aplican los dos procedimientos.
+- **Por qué lo trato como brecha [Opinión].** El RGPD (art. 4.12) incluye «la comunicación o acceso no autorizados» a datos personales. Aquí los datos de un paciente han llegado a Orlando, y quizá a Mistral y a Claude, sin base ni contrato. Es discutible: podría verse como un tratamiento sin base y no como un fallo de seguridad de Orlando. **Lo decide la persona experta.** Mientras tanto se documenta como brecha (art. 33.5) y se valora como tal.
+- **Los datos son del paciente.** Su responsable de origen es el hospital de CJ. Para ese hospital, que su médico los cuente fuera es una posible brecha propia. **Avisar a su hospital es cosa de CJ, no de Orlando** **[A verificar con abogado]**: el alcance de su secreto profesional y de su deber. Orlando no contacta con el hospital ni busca al paciente: sería tratar más datos.
+
+**¿Se notifica? (RGPD arts. 33 y 34).** Lo decide la persona experta. Hasta que la haya, deciden Orlando y CJ juntos y dejan escrito por qué (apartado 3.7).
+
+- **Plazo.** Art. 33.1: «sin dilación indebida y, de ser posible, a más tardar 72 horas después de que haya tenido constancia de ella, a menos que sea improbable que dicha violación de la seguridad constituya un riesgo para los derechos y las libertades de las personas físicas». Las 72 horas corren desde la hora cero.
+- **Qué se mira.** Si el texto identifica a alguien. Si es dato de salud (como en el apartado 3.4, se considera probable el daño). Quién lo vio (CJ, Orlando, Mistral, Claude). Cuánto tardó en borrarse.
+- **Pista [Opinión].** Si no identifica a nadie, se anota y se cierra. Si identifica y es de salud, avisa a la persona experta **el mismo día**.
+- **A las personas afectadas (art. 34.1, «alto riesgo»).** Orlando no sabe quién es y no debe averiguarlo. Lo valora la persona experta, con el hospital.
+- **Si se notifica,** es a la AEPD **[Suposición, lectura de «Pregunta a ResidApp», apartado 2]**, con certificado electrónico o Cl@ve permanente (apartado 2.2; quién notifica en el caso B está por decidir, apartado 8).
+
+**Qué se anota** (registro 4.2, caso B). Nunca el caso. Ni texto, ni edad, ni fechas, ni unidad, ni el nombre del hospital.
+
+- Hora de la primera señal y hora cero.
+- Quién lo detectó y cómo.
+- Por cuáles de los sitios de la tabla pasó (sí, no o no se sabe).
+- Qué se borró, quién y a qué hora.
+- Qué queda y hasta cuándo (por ejemplo, «copias de Azure hasta [fecha]»).
+- Si se pidió la supresión a Mistral (fecha y respuesta).
+- Si lo leyó Claude.
+- Si CJ avisó a su hospital (fecha, sin contenido).
+- La decisión sobre notificar, con quién y por qué.
+- Si se apagó un interruptor.
+
+**Avisar a CJ.** Siempre, el mismo día y sin repetir el caso. Le dices qué se ha borrado y qué queda y hasta cuándo. Le dices que hable con su hospital si procede. Le recuerdas que puede retirar cualquiera de sus aceptaciones y el compromiso de no contar casos reales. No es una sanción, es lo previsto. Si CJ es quien lo coló, lo gestiona Orlando (como en «si Orlando es parte», apartado 5.1).
+
+**Apagar el interruptor.** Apaga el del camino por donde se coló, mientras se limpia, y no lo enciendas hasta cerrar el incidente:
+
+- guardado: `PendientesCj__Pregunta__GuardarPreguntas`;
+- micrófono: `PendientesCj__Pregunta__Microfono` o `IA__Pregunta__ApiKey` (anular la clave en Mistral solo si se filtró; ver apartado 3.3);
+- avance: `PendientesCj__Pregunta__AvanceDeCj`.
+
+«Quitar» sigue funcionando con el guardado apagado. **[Decidir]** Si pasa una segunda vez, no se vuelve a encender sin hablar con la persona experta.
+
+**Cerrar (apartado 3.8).** Se anota la causa y si hace falta cambiar el aviso fijo o el límite de 600 caracteres, y se actualiza el registro de actividades.
 
 ---
 
@@ -361,6 +423,7 @@ El repositorio es público: **aquí solo van los huecos.** La lista real vive en
 8. **APDCAT:** no tiene una guía propia en PDF sobre brechas; publica páginas web (trámite, preguntas frecuentes y «Notificar les violacions de seguretat», con enlace a las WP250) que se han leído (web APDCAT, junio de 2025) y están resumidas en el apartado 2.1. Si el centro es de su ámbito, hay que usar su formulario vigente, que cambia con la sede electrónica.
 9. **Redacción final de la cláusula** del contrato de encargado: plazo de 24 h, horas corridas o hábiles, canal y contactos (`anexo-modulos-contrato-borrador.md`, cláusula 7.4, `[PLAZO MÁXIMO DE AVISO]`).
 10. **Dónde se guarda el registro de incidentes y cuánto tiempo.**
+11. **Apartado 3.9 («Pregunta a ResidApp»):** si un caso real que se cuela es una brecha de Orlando, solo del hospital de CJ o de los dos; el deber de CJ ante su hospital y el alcance de su secreto profesional; y la decisión de notificar.
 
 **Para Orlando (decisión de producto o de organización):**
 
@@ -374,4 +437,4 @@ El repositorio es público: **aquí solo van los huecos.** La lista real vive en
 
 **A verificar (hecho no confirmado):** cómo se cierran todas las sesiones hoy; procedimiento para cambiar cada clave; que los subencargados se comprometen a avisar a ResidApp de sus incidentes (y en cuánto tiempo); quién puede leer la auditoría en cada centro.
 
-**Fuentes:** `normativa-local/`: RGPD arts. 4.12, 33 y 34; LOPDGDD arts. 33.2, 73.q, 73.r, 74.n y disposición adicional 3.ª; Llei 32/2010 art. 3; RGPD art. 36; ENS arts. 2, 13, 25, 33 y 34 (leídos enteros el 2026-11-14); `aepd-guia-brechas.txt` (leída entera); `edpb-directrices-09-2022-brechas.txt` (apartados 31 a 36, 40, 44 y 45; **leída solo en esas partes**) y `edpb-directrices-01-2021-brechas-ejemplos.txt` (**no leída**: solo se ha buscado en ella; los casos prácticos están sin revisar); páginas web de la APDCAT (no están en la base). **Lo que sigue sin estar en la base:** las WP250 originales (las sustituyen las directrices 9/2022, que las actualizan), el RD 43/2021 y las guías del CCN-CERT. El art. 33 de la LOPDGDD trata del encargado; la LOPDGDD no tiene un artículo propio sobre cómo notificar brechas (solo las infracciones).
+**Fuentes:** `normativa-local/`: RGPD arts. 4.1, 4.12, 33 y 34; LOPDGDD arts. 33.2, 73.q, 73.r, 74.n y disposición adicional 3.ª; Llei 32/2010 art. 3; RGPD art. 36; ENS arts. 2, 13, 25, 33 y 34 (leídos enteros el 2026-11-14); `aepd-guia-brechas.txt` (leída entera); `edpb-directrices-09-2022-brechas.txt` (apartados 31 a 36, 40, 44 y 45; **leída solo en esas partes**) y `edpb-directrices-01-2021-brechas-ejemplos.txt` (**no leída**: solo se ha buscado en ella; los casos prácticos están sin revisar); páginas web de la APDCAT (no están en la base). **Lo que sigue sin estar en la base:** las WP250 originales (las sustituyen las directrices 9/2022, que las actualizan), el RD 43/2021 y las guías del CCN-CERT. El art. 33 de la LOPDGDD trata del encargado; la LOPDGDD no tiene un artículo propio sobre cómo notificar brechas (solo las infracciones).
