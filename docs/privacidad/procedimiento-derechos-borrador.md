@@ -124,7 +124,7 @@ Mientras tanto, el centro (con ayuda de ResidApp si hace falta) puede hacer **lo
 
 El personal es del centro (caso A) salvo el de Plataforma (caso B). **No hay función de anonimización**; lo que hay es el procedimiento escrito de `expurgo-y-supresion.md`, apartado 4, que **no está ejecutado nunca** (el script SQL es un borrador sin probar):
 
-1. La Administración del centro **suspende la cuenta** y **revoca los perfiles** (`Manual.cshtml`, 636-639) y anula la invitación pendiente.
+1. La Administración del centro **suspende la cuenta**, lo que anula también su invitación pendiente si aún valía, y **revoca los perfiles** (`Manual.cshtml`, 636-639).
 2. ResidApp, **con instrucción escrita del centro y dos personas**, borra passkeys y credenciales de esa cuenta (4.3 de ese documento).
 3. **No se tocan** el nombre, el identificador de acceso, las sesiones, los accesos con IP ni la auditoría: aparecen en informes firmados y en registros que no se pueden borrar (`expurgo-y-supresion.md`, apartados 4 y 4.4).
 
