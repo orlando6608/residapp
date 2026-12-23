@@ -417,7 +417,7 @@ Las numero para poder citarlas. **«Obligatoria» quiere decir: sin ella no se e
 
 *[Decididas por Orlando el 2026-12-22, de una en una: D1, sí; D2, sí, como condición de la Puerta 2 del ADR 0014; D3, sí, con esas condiciones; D5, como se recomienda; D8, no se lee sola. Quedan D4 (al construir) y D6 y D7 (antes de pedir la aceptación a CJ). Además, Orlando decidió que la IA pase a un proyecto propio como primer paso de la etapa 1.]*
 
-*[Decididas por Orlando el 2026-12-23, de una en una: D7, él como persona, por ahora, también para las otras entradas del registro (si lo asume la sociedad, se cambian los ajustes y se vuelve a informar a CJ); D6, el registro va en el repositorio privado `residapp-empresa` (`registro-actividades.md`), con un apartado para las aceptaciones escritas de CJ. Falta decidir el contacto.]*
+*[Decididas por Orlando el 2026-12-23, de una en una: D7, él como persona, por ahora, también para las otras entradas del registro (si lo asume la sociedad, se cambian los ajustes y se vuelve a informar a CJ); D6, el registro va en el repositorio privado `residapp-empresa` (`registro-actividades.md`), con un apartado para las aceptaciones escritas de CJ. El contacto, que será su correo personal (el que ya usa con CJ), se decidió ese mismo día; la dirección no se escribe en este repositorio. También ese día: la sesión de análisis con Claude corre en una cuenta personal sin contrato de tratamiento de datos, y se le dice a CJ, que lo acepta por separado; antes de datos de más personas, una cuenta con contrato.]*
 
 ### 11.8 Qué valida una persona y qué queda a verificar
 
