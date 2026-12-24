@@ -90,7 +90,7 @@ En el servidor, en este orden **[Condición]**:
 
 ## Condiciones para encender en Azure dev [Condición]
 
-1. **Aceptación escrita nueva de CJ** (mensaje en la lectura, 17.4), anotada en el apartado 9 del registro de actividades. La de la voz no la cubre. Si dice que no, o la retira, la IA se apaga también para Orlando, porque la página es compartida. **Pendiente.**
+1. **Aceptación escrita nueva de CJ** (mensaje en la lectura, 17.4), anotada en el apartado 9 del registro de actividades. La de la voz no la cubre. Si dice que no, o la retira, la IA se apaga también para Orlando, porque la página es compartida. **Cumplida:** CJ dijo que sí el 2026-12-25 (aviso, versión 2).
 2. **Prueba de precisión superada** (`tools/PruebaPregunta`). Preguntas inventadas, con trampas que pidan consejo clínico o cosas que no existen. Se para con un solo botón, pantalla, permiso, plazo o valor clínico inventado. Se hace en local, con la clave de la página y sin nada sacado de CJ. **Hecha en parte** (abajo, «Resultado de la prueba»): falta pasar los 90 casos seguidos con las instrucciones definitivas.
 3. **Las pruebas automáticas:** el cuerpo que se envía, el orden del apartado 4, cada fallo, los registros sin contenido, la lista cerrada de apartados y `AislamientoIaTests` ampliada. **Hechas.**
 4. **Los documentos al día:** registro de actividades, procedimiento de corte, protocolo de brechas (3.9) y `docs/pendientes-cj/README.md`. **Hechos.**
