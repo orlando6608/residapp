@@ -285,11 +285,11 @@
       "palabras": ["olvidé la contraseña", "perdí el móvil", "invitación de recuperación", "cuenta bloqueada", "recuperar acceso"],
       "permisos": [],
       "antes": [
-        "Que la Administración de tu centro te dé una **invitación de recuperación**: nadie puede dártela a sí mismo desde la aplicación, y tampoco hay una opción de «he olvidado mi contraseña» en Iniciar sesión (el enlace «Cómo pedir el acceso», bajo el formulario, explica a quién pedirla).",
+        "Que la Administración de tu centro te dé una **invitación de recuperación**: no puedes dártela tú mismo desde la aplicación, y tampoco hay una opción de «he olvidado mi contraseña» en Iniciar sesión (el enlace «Cómo pedir el acceso», bajo el formulario, explica a quién pedirla).",
         "Si solo estás bloqueado por intentos fallidos, espera 15 minutos: la cuenta se desbloquea sola. En Familia, si la pantalla pide una invitación nueva tras demasiados códigos, no basta con esperar."
       ],
       "pasos": [
-        { "texto": "Pide a la Administración de tu centro una invitación de recuperación. Si te quedan códigos de recuperación y solo has perdido el móvil, antes puedes entrar con uno (ver TOD-02) y generar otros (ver TOD-06)." },
+        { "texto": "Pide a la Administración de tu centro una invitación de recuperación. Si solo has perdido el móvil y te quedan códigos de recuperación, mientras te llega puedes entrar con uno (ver TOD-02)." },
         { "texto": "Te entrega una hoja con un código QR y una dirección. Escanéala o escribe la dirección: se abre **Recuperar el acceso**, con tu usuario.", "campos": ["Recuperar el acceso"] },
         { "texto": "Escribe una «Contraseña nueva», repítela y pulsa **Guardar y continuar**.", "botones": ["Guardar y continuar"], "campos": ["Contraseña nueva"] },
         { "texto": "Personal: prepara de nuevo el código del móvil y apunta los códigos de recuperación nuevos, como la primera vez (pasos 3 a 5 de TOD-01)." },

@@ -4,9 +4,9 @@
 @* El formulario de la pregunta lo envía el script, sin action ni method: el ayudante de Razor le pondría unos y otro token. *@
 @removeTagHelper Microsoft.AspNetCore.Mvc.TagHelpers.FormTagHelper, Microsoft.AspNetCore.Mvc.TagHelpers
 @*
-  «Pregunta a ResidApp» (ADR 0022, etapa 1, paso 2): preguntar a la aplicación por escrito y oír la respuesta con una voz del propio aparato. Contesta sin IA: el
-  buscador de la Guía por perfil y un catálogo cerrado de preguntas (PreguntaResidAppController). El micrófono (paso 3), detrás de su interruptor, es lo único con IA: pasa
-  la pregunta hablada a texto con Voxtral, de Mistral, y la deja en el recuadro para revisarla antes de preguntar. Se graba entre «Hablar» y «Parar y enviar» (o
+  «Pregunta a ResidApp» (ADR 0022, etapa 1, paso 2): preguntar a la aplicación por escrito y oír la respuesta con una voz del propio aparato. Contestan un catálogo
+  cerrado de preguntas (sin IA) y, detrás de su interruptor, una IA que redacta la respuesta a partir de la Guía por perfil (ADR 0023); con ella apagada, el buscador de la
+  Guía, sin IA (PreguntaResidAppController). El micrófono (paso 3), detrás del suyo, pasa la pregunta hablada a texto con Voxtral, de Mistral, y la deja en el recuadro para revisarla antes de preguntar. Se graba entre «Hablar» y «Parar y enviar» (o
   «Descartar»), como mucho un minuto; el audio vive solo en la memoria de la página hasta enviarlo o soltarlo, y nunca va a un <audio> ni a una dirección.
   Es una vista del servidor, no un HTML estático de Documentos de CJ, para llevar el token anti-CSRF que piden sus envíos (decisión de Orlando, 2026-12-22, tras las
   alertas de CodeQL). Se ve como Documentos de CJ, sin el diseño de la aplicación. Fuera de las dos cookies técnicas de sesión que ya pone el acceso a Documentos de CJ
@@ -117,9 +117,11 @@
   <section id="primera-capa" class="caja" aria-labelledby="capa-t" hidden>
     <h2 id="capa-t">Antes de preguntar</h2>
     <div id="informacion" class="informacion">
-      <p>Esta página contesta <strong>sin IA</strong>: busca en la Guía por perfil de ResidApp y responde unas pocas preguntas fijas sobre los documentos de CJ. No da consejo clínico.<span data-si="microfono"> Solo el micrófono usa una IA, para pasar tu voz a texto (lo explica más abajo).</span></p>
+      <p data-si="ia"><strong>Contesta una inteligencia artificial (IA), y puede equivocarse.</strong> Redacta la respuesta una IA de la empresa francesa Mistral, a partir de la documentación de uso de ResidApp. Las preguntas fijas sobre los documentos de CJ se contestan sin IA cuando la página las reconoce. No da consejo clínico.</p>
+      <p data-si="ia"><strong>Al pulsar «Preguntar», tu pregunta se envía a Mistral</strong> junto con partes de la documentación de uso de ResidApp, sin tu nombre, tu etiqueta ni tu IP. Mistral dice que la procesa en la Unión Europea y la AELC, y que algunos datos de la cuenta y de uso pueden tratarse fuera. Con la retención cero que ha concedido a Orlando, no conserva la pregunta ni la respuesta más tiempo del necesario para contestar; y no las usa para entrenar sus modelos porque Orlando ha desactivado esa opción. ResidApp no guarda la respuesta. Si la pregunta parece llevar un DNI, un teléfono, un correo o un número largo, no se envía; un nombre o una edad no se detectan. Se envía porque CJ lo ha aceptado por escrito; puede retirarlo escribiendo a <span data-contacto></span>.</p>
+      <p data-si="no-ia">Esta página contesta <strong>sin IA</strong>: busca en la Guía por perfil de ResidApp y responde unas pocas preguntas fijas sobre los documentos de CJ. No da consejo clínico.<span data-si="microfono"> Solo el micrófono usa una IA, para pasar tu voz a texto (lo explica más abajo).</span></p>
       <p class="aviso-fijo">Pregunta o cuenta un caso inventado: «una residente», sin nombres, iniciales, edades exactas, fechas, habitaciones ni el nombre de tu hospital. Si te viene a la cabeza un paciente real, cambia el caso entero, no solo el nombre. No lo uses con gente cerca ni en el hospital.</p>
-      <p>Lo que escribes va al servidor solo para buscar la respuesta. No se queda en el navegador ni en los registros de la aplicación. Azure (Microsoft), donde está el servidor, recibe tu dirección de internet (IP), como en cualquier visita, y puede anotarla en sus registros técnicos.</p>
+      <p><span data-si="no-ia">Lo que escribes va al servidor solo para buscar la respuesta. No</span><span data-si="ia">Lo que escribes no</span> se queda en el navegador ni en los registros de la aplicación. Azure (Microsoft), donde está el servidor, recibe tu dirección de internet (IP), como en cualquier visita, y puede anotarla en sus registros técnicos.</p>
       <p>La lectura en voz alta la hace tu propio aparato, con una voz que el navegador marca como instalada en él: según el navegador, el texto no sale del aparato. <span data-si="no-microfono">Solo lee cuando pulsas «Escuchar».</span><span data-si="microfono">Si preguntas escribiendo, solo lee cuando pulsas «Escuchar»; si preguntas hablando, lee la respuesta sola y la paras con «Parar». La de «¿Qué ha contestado CJ?» solo la lee al pulsar «Escuchar».</span></p>
       <p data-si="microfono"><strong>Si usas el micrófono (es opcional; puedes escribir).</strong> Al pulsar «Hablar», la página graba; al pulsar «Parar y enviar», el audio sale de tu aparato hacia el servidor de ResidApp, que lo manda a Mistral, una empresa francesa de IA, para pasarlo a texto con su programa Voxtral. Mistral dice que lo procesa en centros de datos de la Unión Europea y de la AELC; dice también que algunos datos de la cuenta y de uso pueden tratarse fuera. ResidApp <strong>no guarda el audio</strong>: solo existe en la memoria del servidor mientras se pasa a texto. Mistral dice que, con la retención cero que le ha pedido Orlando y le ha concedido, <strong>no conserva el audio ni el texto</strong> más tiempo del necesario para contestar, aunque sí datos de uso; y no lo usa para entrenar sus modelos porque Orlando ha desactivado esa opción. Tu voz solo sirve para pasarla a texto: no se usa para reconocerte ni para saber quién habla. Puedes pulsar «Descartar» y no se envía nada. El micrófono puede dejar de estar disponible sin aviso (por ejemplo, si Mistral cambia sus condiciones); la página sigue funcionando por escrito. Lo has aceptado por escrito y puedes retirarlo cuando quieras escribiendo a <span data-contacto></span>.</p>
       <p data-si="no-guardar">Por ahora <strong>no se guarda nada</strong> de lo que preguntas.</p>
@@ -146,7 +148,7 @@
     <details id="informacion-plegada"><summary>Qué se hace con lo que escribes</summary></details>
     <form id="formulario" class="caja" novalidate>
       <label for="pregunta">Escribe tu pregunta</label>
-      <p class="aviso-fijo" id="aviso-fijo">Pregunta o cuenta un caso inventado: «una residente», sin nombres, iniciales, edades exactas, fechas, habitaciones ni el nombre de tu hospital. Si te viene a la cabeza un paciente real, cambia el caso entero, no solo el nombre. No lo uses con gente cerca ni en el hospital.</p>
+      <p class="aviso-fijo" id="aviso-fijo"><strong data-si="ia">Al pulsar «Preguntar», esto se envía a Mistral, una IA.</strong> Pregunta o cuenta un caso inventado: «una residente», sin nombres, iniciales, edades exactas, fechas, habitaciones ni el nombre de tu hospital. Si te viene a la cabeza un paciente real, cambia el caso entero, no solo el nombre. No lo uses con gente cerca ni en el hospital.<span data-si="ia"> Cada pregunta se contesta por separado: di siempre de qué hablas, porque la IA no recuerda las anteriores.</span></p>
       <textarea id="pregunta" rows="3" maxlength="600" autocomplete="off" spellcheck="false" aria-describedby="aviso-fijo cuenta"></textarea>
       <p id="cuenta" class="cuenta">0 de 600 caracteres</p>
       <p id="error-pregunta" class="error" role="alert" hidden></p>
@@ -232,12 +234,14 @@
   const maxSegundos = 60;
   let grabacion = null;
   let hablada = false;
+  // La pregunta que se está contestando, mientras dura: se cancela al cambiar de etiqueta.
+  let espera = null;
 
-  // Con «tipo», el cuerpo va tal cual (el audio del micrófono); sin él, como JSON.
-  async function pedir(ruta, cuerpo, tipo) {
+  // Con «tipo», el cuerpo va tal cual (el audio del micrófono); sin él, como JSON. Con «senal», se puede cancelar.
+  async function pedir(ruta, cuerpo, tipo, senal) {
     const opciones = cuerpo === undefined
       ? { cache: "no-store" }
-      : { method: "POST", cache: "no-store", headers: { "Content-Type": tipo || "application/json", "X-Pregunta-ResidApp": "1", RequestVerificationToken: token }, body: tipo ? cuerpo : JSON.stringify(cuerpo) };
+      : { method: "POST", cache: "no-store", headers: { "Content-Type": tipo || "application/json", "X-Pregunta-ResidApp": "1", RequestVerificationToken: token }, body: tipo ? cuerpo : JSON.stringify(cuerpo), signal: senal };
     const respuesta = await fetch(api + ruta, opciones);
     let datos = null;
     try {
@@ -340,7 +344,8 @@
     estado = r.datos;
     const visible = {
       "guardar": estado.guardar, "no-guardar": !estado.guardar, "avance": estado.avance, "no-avance": !estado.avance,
-      "microfono": estado.microfono, "no-microfono": !estado.microfono, "informar": estado.guardar || estado.avance || estado.microfono,
+      "microfono": estado.microfono, "no-microfono": !estado.microfono, "informar": estado.guardar || estado.avance || estado.microfono || estado.ia,
+      "ia": estado.ia, "no-ia": !estado.ia,
     };
     for (const el of document.querySelectorAll("[data-si]")) el.hidden = !visible[el.dataset.si];
     for (const el of document.querySelectorAll("[data-responsable]")) el.textContent = estado.responsable || "";
@@ -374,6 +379,7 @@
   }
 
   function cambiar() {
+    if (espera) espera.abort();
     parar();
     descartarVoz(false);
     soy = null;
@@ -404,17 +410,33 @@
 
   // «deVoz»: la pregunta salió del micrófono. Entonces la respuesta se lee sola, salvo la de «¿Qué ha contestado CJ?», que habla de la actividad de una persona (ADR 0022, 4).
   async function preguntar(cuerpo, deVoz) {
+    if (espera) return;
+    const esta = espera = new AbortController();
     parar();
-    $("contenido").replaceChildren(nuevo("p", "nota", "Buscando…"));
+    // La IA tarda: se enseña la espera, y mientras tanto no se puede escuchar ni valorar la respuesta anterior, preguntar otra cosa ni ponerse a hablar (la
+    // respuesta se leería encima).
+    const botones = document.querySelectorAll('#formulario [type="submit"], #catalogo button, #hablar');
+    for (const boton of botones) boton.disabled = true;
+    $("contenido").replaceChildren(nuevo("p", "nota", estado.ia && !cuerpo.catalogo ? "Preguntando a la IA. Suele tardar menos de medio minuto, y alguna vez pasa del minuto…" : "Buscando…"));
+    lectura = "";
+    $("escuchar").hidden = true;
+    $("opinion").hidden = true;
+    $("respuesta").hidden = false;
     let r = null;
     try {
-      r = await pedir("preguntar", cuerpo);
+      r = await pedir("preguntar", cuerpo, undefined, esta.signal);
     } catch {
       r = null;
+    } finally {
+      espera = null;
+      for (const boton of botones) boton.disabled = false;
     }
+    // Si entretanto se ha cambiado de etiqueta, esta respuesta ya no es de nadie.
+    if (esta.signal.aborted) return;
     if (r && r.status === 401) return sinAcceso();
     if (!r || !r.ok || !r.datos) return mostrarFallo(mensajeDe(r, "No se ha podido contestar. Vuelve a intentarlo."));
     if (r.datos.tipo === "catalogo") pintarCatalogo(cuerpo, r.datos);
+    else if (r.datos.tipo === "ia") pintarIa(r.datos);
     else pintarFichas(cuerpo, r.datos);
     if (deVoz && !(r.datos.tipo === "catalogo" && r.datos.codigo === "avance")) hablar(lectura);
   }
@@ -468,8 +490,8 @@
     } finally {
       $("hablar").disabled = false;
     }
-    // Si entretanto se ha ocultado la página o se ha cambiado de etiqueta, no se empieza a grabar.
-    if (document.hidden || $("preguntar").hidden) {
+    // Si entretanto se ha ocultado la página, se ha cambiado de etiqueta o se ha preguntado algo, no se empieza a grabar.
+    if (document.hidden || $("preguntar").hidden || espera) {
       for (const pista of flujo.getTracks()) pista.stop();
       return;
     }
@@ -611,11 +633,30 @@
     mostrarRespuesta(nodos, partes.join(" "), !datos.espera);
   }
 
+  // La respuesta redactada por la IA, siempre como texto (marcas() crea los nodos uno a uno), con las fichas y los apartados en los que se apoya debajo. No se ofrece dar la
+  // opinión: guardar una pregunta contestada por la IA pide anotar más cosas (lectura del DPO, 17.6) y está sin construir.
+  function pintarIa(datos) {
+    ultima = null;
+    const caja = nuevo("div", "ficha");
+    caja.dataset.generadoConIa = "true";
+    caja.append(nuevo("h3", "", "Respuesta redactada por una IA"));
+    for (const linea of datos.respuesta.split("\n")) if (linea.trim()) caja.append(conMarcas("p", linea.trim()));
+    const aviso = datos.fichas.length || datos.apartados.length
+      ? "Puede equivocarse: compruébala en las fichas y los apartados de abajo. No es consejo clínico."
+      : "Puede equivocarse. Sale de los resúmenes de los perfiles y del glosario de la Guía, no de una ficha concreta. No es consejo clínico.";
+    caja.append(nuevo("p", "nota", aviso));
+    mostrarRespuesta([caja, ...datos.fichas.map(pintarFicha), ...datos.apartados.map(pintarApartado)], "Respuesta de una inteligencia artificial. " + quitarMarcas(datos.respuesta), false);
+  }
+
   function pintarFichas(cuerpo, datos) {
     ultima = { texto: cuerpo.texto, catalogo: null, fichas: datos.fichas.map((f) => f.codigo) };
     const nodos = [];
     const partes = [];
-    if (datos.encaja) {
+    if (datos.aviso) {
+      // La IA no ha contestado: se dice, y las fichas del buscador, si las hay, van como lo que son.
+      nodos.push(nuevo("p", datos.fallo ? "error" : "", datos.aviso));
+      partes.push(datos.aviso);
+    } else if (datos.encaja) {
       const frase = datos.fichas.length === 1 ? "He encontrado una ficha." : `He encontrado ${datos.fichas.length === 2 ? "dos" : "tres"} fichas.`;
       nodos.push(nuevo("p", "", frase));
       partes.push(frase);
@@ -626,13 +667,14 @@
         nodos.push(nuevo("p", "", "Lo más parecido:"));
         partes.push("Lo más parecido:");
       }
-      nodos.push(nuevo("p", "nota", "Sobre los documentos de CJ, prueba con las preguntas fijas de arriba."));
     }
+    if (!datos.encaja) nodos.push(nuevo("p", "nota", "Sobre los documentos de CJ, prueba con las preguntas fijas de arriba."));
     datos.fichas.forEach((ficha, i) => {
       nodos.push(pintarFicha(ficha));
       partes.push(`${ordinales[i]}: ${quitarMarcas(ficha.pregunta)}`);
     });
-    mostrarRespuesta(nodos, partes.join(" "), true);
+    // Si ha intervenido la IA, no se ofrece dar la opinión, como en pintarIa.
+    mostrarRespuesta(nodos, partes.join(" "), !datos.aviso);
   }
 
   function quitarMarcas(texto) {
@@ -673,6 +715,19 @@
     escuchar.addEventListener("click", () => hablar(quitarMarcas(ficha.pregunta) + ". " + ficha.pasos.map((t, i) => `Paso ${i + 1}: ${quitarMarcas(t)}`).join(" ")));
     pie.append(enlace, escuchar);
     articulo.append(pie);
+    return articulo;
+  }
+
+  // Un apartado del Manual, de «Flujo de trabajo» o de «Acceso y sesión»: son largos, así que solo se enseñan las frases en las que se apoya la respuesta.
+  function pintarApartado(apartado) {
+    const articulo = nuevo("article", "ficha");
+    const lista = nuevo("ul");
+    for (const linea of apartado.lineas) lista.append(conMarcas("li", linea));
+    const pie = nuevo("div", "botones");
+    const enlace = nuevo("a", "", "Abrir el apartado en ResidApp (pide entrar)");
+    enlace.href = apartado.enlace;
+    pie.append(enlace);
+    articulo.append(nuevo("h3", "", apartado.titulo), nuevo("p", "meta", apartado.documento), nuevo("h4", "", "Qué dice"), lista, pie);
     return articulo;
   }
 
@@ -822,7 +877,7 @@
     } else {
       $("aviso-voz").hidden = true;
       // Lo que salió del micrófono vale para esta pregunta; la siguiente, si no se vuelve a hablar, es escrita.
-      preguntar({ texto }, hablada);
+      preguntar({ texto, ia: estado.ia }, hablada);
       hablada = false;
       return;
     }

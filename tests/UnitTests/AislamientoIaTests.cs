@@ -5,9 +5,10 @@ using ResidApp.Application.UseCases;
 namespace ResidApp.UnitTests;
 
 /// <summary>
-/// Quién usa la IA (ADR 0011 y 0022). La IA vive en su propio proyecto, <c>src/ResidApp.IA</c>, y solo llega a Mistral quien recibe uno de sus dos puertos
+/// Quién usa la IA (ADR 0011, 0022 y 0023). La IA vive en su propio proyecto, <c>src/ResidApp.IA</c>, y solo llega a Mistral quien recibe uno de sus dos puertos
 /// (<c>ISpeechTranscriber</c>, que pasa el audio a texto con Voxtral, e <c>IStructuredGenerator</c>, que pide a Mistral Small una respuesta con esquema), el
-/// propio adaptador o el cliente propio del micrófono de «Pregunta a ResidApp» (<c>PreguntaVoz</c>, ADR 0022, paso 3). Esta prueba fija quién es, que el proyecto de IA no llega a la base de datos ni a las pantallas y que la ficha de alergias, enfermedades y
+/// propio adaptador o uno de los dos clientes propios de «Pregunta a ResidApp»: el del micrófono (<c>PreguntaVoz</c>, ADR 0022, paso 3) y el de las respuestas a partir
+/// de la documentación de uso (<c>PreguntaTexto</c>, ADR 0023). Esta prueba fija quién es, que el proyecto de IA no llega a la base de datos ni a las pantallas y que la ficha de alergias, enfermedades y
 /// medicación no llega a la IA (lecturas del DPO de la ficha; apartado 11 de <c>docs/privacidad/antes-de-datos-reales.md</c>). Lee el texto del código, como
 /// <see cref="AtajosDeLecturaTests"/>: ve los usos dentro de los métodos, en las vistas y en los prompts, pero no un alias rebuscado ni algo escondido a
 /// propósito. Obliga a mirar cada uso nuevo; no demuestra que no lo haya. Tampoco vigila lo que alguien diga en voz alta al dictar (puede nombrar una
@@ -23,12 +24,17 @@ public class AislamientoIaTests
     private const string Sender = "ResidApp.IA/MistralEnvio.cs";
     private const string QuestionVoice = "ResidApp.IA/PreguntaVoz.cs";
     private const string QuestionVoiceOptions = "ResidApp.IA/PreguntaVozOptions.cs";
+    private const string QuestionText = "ResidApp.IA/PreguntaTexto.cs";
+    private const string QuestionTextOptions = "ResidApp.IA/PreguntaTextoOptions.cs";
+    private const string QuestionAnswerer = "ResidApp.Web/Pregunta/RespondedorIa.cs";
+    private const string QuestionDocuments = "ResidApp.Web/Pregunta/DocumentosUsuario.cs";
     private const string QuestionPage = "ResidApp.Web/Controllers/PreguntaResidAppController.cs";
 
     /// <summary>Lo que es de la página «Pregunta a ResidApp» y lo que es del dictado: la página no usa nada del dictado (lectura del DPO, 15.2, O3 y cautela 2).</summary>
     private static readonly string[] QuestionFiles =
     [
         QuestionVoice, QuestionVoiceOptions, QuestionPage, "ResidApp.Web/Pregunta/TopeDiarioVoz.cs", "ResidApp.Web/Views/PreguntaResidApp/Index.cshtml",
+        QuestionText, QuestionTextOptions, QuestionAnswerer, QuestionDocuments, "ResidApp.Web/Pregunta/TopeDiario.cs", "ResidApp.Web/Pregunta/TopeIa.cs",
     ];
 
     private static readonly Regex DictationPieces = new(@"\b(?:IaOptions|MistralOptions|MistralClient|ISpeechTranscriber|IStructuredGenerator|SoloUe)\b|IA:Mistral|IA__Mistral");
@@ -39,7 +45,7 @@ public class AislamientoIaTests
     {
         // Voxtral: el dictado de «Registrar cambio» (ADR 0009). El micrófono de «Pregunta a ResidApp» no pasa por este puerto: tiene su propio cliente (PreguntaVoz).
         ["ISpeechTranscriber"] = [Definition, Dictation, Adapter, Registration],
-        // Mistral Small: solo el dictado. El ADR 0022 no lo autoriza para «Pregunta a ResidApp».
+        // Mistral Small para el dictado. Las respuestas de «Pregunta a ResidApp» no pasan por este puerto: tienen su propio cliente (PreguntaTexto).
         ["IStructuredGenerator"] = [Definition, Dictation, Adapter, Registration],
         // El adaptador solo lo crea el registro de la aplicación: los demás llegan a él por los puertos.
         ["MistralClient"] = [Adapter, Registration],
@@ -47,8 +53,13 @@ public class AislamientoIaTests
         ["PreguntaVoz"] = [QuestionVoice, Registration, QuestionPage],
         // Sus ajustes (su clave y su modelo), aparte de los del dictado.
         ["PreguntaVozOptions"] = [QuestionVoiceOptions, QuestionVoice, Registration, QuestionPage],
-        // El envío a Mistral que comparten el adaptador del dictado y el cliente de la página, cada uno con su clave y su dirección.
-        ["MistralEnvio"] = [Sender, Adapter, QuestionVoice],
+        // Las respuestas de «Pregunta a ResidApp» a partir de la documentación de uso (ADR 0023): su cliente lo crea el registro, y solo lo usan la página y quien redacta.
+        ["PreguntaTexto"] = [QuestionText, Registration, QuestionPage, QuestionAnswerer],
+        ["PreguntaTextoOptions"] = [QuestionTextOptions, QuestionText, Registration, QuestionPage],
+        ["RespondedorIa"] = [QuestionAnswerer, Registration, QuestionPage],
+        ["DocumentosUsuario"] = [QuestionDocuments, QuestionAnswerer, Registration],
+        // El envío a Mistral que comparten el adaptador del dictado y los clientes de la página, cada uno con su clave y su dirección.
+        ["MistralEnvio"] = [Sender, Adapter, QuestionVoice, QuestionText],
     };
 
     /// <summary>Quién puede usar el espacio de nombres de la IA fuera de su proyecto. Solo para sus ajustes (<c>IaOptions</c>): los puertos los vigila
@@ -59,8 +70,9 @@ public class AislamientoIaTests
         "ResidApp.Infrastructure/Modules/ModuleOptions.cs",
         // El límite de peticiones del dictado.
         "ResidApp.Web/Controllers/AuxiliarController.Dictado.cs",
-        // El micrófono de «Pregunta a ResidApp»: su cliente y sus ajustes (ADR 0022, paso 3).
+        // El micrófono (ADR 0022, paso 3) y las respuestas (ADR 0023) de «Pregunta a ResidApp»: sus clientes y sus ajustes.
         QuestionPage,
+        QuestionAnswerer,
         Registration,
     ];
 
@@ -96,7 +108,7 @@ public class AislamientoIaTests
         {
             var users = FilesMentioning(new Regex($@"\b{name}\b"));
             problems.AddRange(users.Except(allowed).Select(file =>
-                $"{file} usa {name}: un uso nuevo de la IA necesita antes su caso de uso aprobado (ADR 0011 y 0022)."));
+                $"{file} usa {name}: un uso nuevo de la IA necesita antes su caso de uso aprobado (ADR 0011, 0022 y 0023)."));
             problems.AddRange(allowed.Except(users).Select(file => $"{file} ya no usa {name}: quítalo de la lista de esta prueba."));
         }
 
@@ -125,6 +137,22 @@ public class AislamientoIaTests
         }
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void LasRespuestasDeLaPregunta_SoloSalenDeLaDocumentacionDeUso()
+    {
+        // Lo que se manda a Mistral se monta en un solo fichero, que no conoce ni el catálogo de los documentos de CJ, ni sus respuestas, ni las preguntas guardadas, ni la
+        // petición (la IP, la etiqueta), ni la base de datos (ADR 0023, apartados 3 y 4; lectura del DPO, 17.3, condición 4, y 17.10).
+        var answerer = SourceFiles.Value.Single(source => source.Relative == QuestionAnswerer).Lines.Where(line => !IsComment(line)).ToList();
+        var forbidden = new Regex(@"\b(?:CatalogoDocumentosCj|RespuestasCj\w*|AvisoNotasCj\w*|AvisoRespuestasCj\w*|PreguntasGuardadas\w*|HttpContext|HttpRequest|IConfiguration|ILogger\w*|I\w+Repository|ResidApp\.(?:Application|Domain|Infrastructure)|Path|Directory)\b|\bFile\.");
+
+        Assert.DoesNotContain(answerer, line => forbidden.IsMatch(line));
+        Assert.Contains(answerer, line => line.Contains("GuiaCatalogo", StringComparison.Ordinal));
+
+        // Los demás documentos los lee otro, que tampoco conoce nada de eso: solo anota si no ha podido leerlos. Qué apartados salen lo vigila DocumentosUsuarioTests.
+        var documents = SourceFiles.Value.Single(source => source.Relative == QuestionDocuments).Lines.Where(line => !IsComment(line)).ToList();
+        Assert.DoesNotContain(documents, line => forbidden.IsMatch(line.Replace("ILogger<DocumentosUsuario>", "", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -163,12 +191,13 @@ public class AislamientoIaTests
         Assert.Contains("IHealthBackgroundRepository", types);
         var healthBackgroundType = new Regex($@"\b(?:{string.Join('|', types)})\b");
 
-        // Lo que puede llegar a Mistral: el proyecto de IA entero (código y prompts) y lo que el dictado le manda (el caso de uso y su esquema).
+        // Lo que puede llegar a Mistral: el proyecto de IA entero (código y prompts), lo que el dictado le manda (el caso de uso y su esquema) y quien monta las respuestas de
+        // «Pregunta a ResidApp» con textos de la documentación de uso, que explica la pantalla de la ficha pero no lleva datos de nadie.
         var sentToMistral = Directory.EnumerateFiles(Path.Combine(src, "ResidApp.IA"), "*", SearchOption.AllDirectories)
             .Where(file => Path.GetExtension(file) is ".cs" or ".md")
             .Select(file => Relative(src, file))
             .Where(file => !IsBuildOutput(file))
-            .Concat(new[] { Dictation, DictationSchema });
+            .Concat(new[] { Dictation, DictationSchema, QuestionAnswerer, QuestionDocuments });
         var problems = sentToMistral
             .Where(file => healthBackgroundType.IsMatch(File.ReadAllText(Path.Combine(src, file))))
             .Select(file => $"{file} nombra un tipo de la ficha.")

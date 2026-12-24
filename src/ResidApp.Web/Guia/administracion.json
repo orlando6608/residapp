@@ -22,7 +22,7 @@
     "Ver el basal ni ningún contenido clínico (valoraciones, indicaciones, eventos, ni la nota «Al terminar» de las citas externas).",
     "Cambiar tu propia cuenta (nombre, estado, perfiles): lo hace otra Administración, o Plataforma.",
     "Suspender, renombrar o entregar invitaciones a una cuenta con perfiles vigentes en otros centros: lo hace Plataforma.",
-    "Crear un centro nuevo, ni ver otro centro: eso es de Plataforma.",
+    "Crear un centro nuevo (eso es de Plataforma) ni ver otro centro.",
     "Añadirte unidades a tu ámbito ni marcar a otra cuenta como principal, si no eres la Administración principal del centro."
   ],
   "revisadoPara": "0.5.0",
@@ -279,7 +279,7 @@
       "palabras": ["importar", "CSV", "Excel", "plantilla", "emparejar columnas", "vista previa", "censo"],
       "permisos": [],
       "antes": [
-        "Un fichero **CSV, XLS o XLSX de hasta 5 MB**, con los nombres de las columnas en la primera fila (se lee la primera hoja), o una plantilla vacía de ResidApp. No se importan usuarios, familiares ni datos clínicos.",
+        "Un fichero **CSV, XLS o XLSX de hasta 5 MB, 2.000 filas y 60 columnas**, con los nombres de las columnas en la primera fila (se lee la primera hoja), o una plantilla vacía de ResidApp. No se importan usuarios, familiares ni datos clínicos.",
         "Importa **primero la estructura y después los residentes**; puede ser el mismo fichero.",
         "Un lugar seguro donde guardarlo y borrarlo después: el fichero no se guarda en ResidApp, pero contiene datos personales."
       ],

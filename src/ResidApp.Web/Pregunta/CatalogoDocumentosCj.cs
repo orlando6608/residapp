@@ -39,12 +39,22 @@ public sealed class CatalogoDocumentosCj(RespuestasCjStore respuestas, string ca
         new(Avance, "¿Qué ha contestado CJ?", "orlando"),
     ];
 
+    /// <summary>Las palabras de las preguntas sobre los documentos y las que no dicen de qué se habla («hoy», «por favor»). Con cualquier otra dentro, la pregunta es de otra cosa:
+    /// «¿dónde veo las solicitudes de cita pendientes de respuesta?» también lleva «respue» y «pendie».</summary>
+    private static readonly HashSet<string> Propias =
+        [.. new[]
+        {
+            "contestar", "responder", "respuestas", "queda", "faltan", "pendientes", "terminar", "preguntas", "documentos", "notas", "nuevas", "ingenieria",
+            "hoy", "alguna", "algun", "favor", "dejado", "puesto", "escrito", "sigue", "ultimas",
+        }.Select(Palabras.Raiz)];
+
     private sealed record AvanceDocumento(string Nombre, string Titulo, bool Ilegible, bool Empezado, int Respondidas, int Total, DateOnly? UltimoCambio);
 
     public static PreguntaCatalogo? Pregunta(string? codigo) => Preguntas.FirstOrDefault(p => p.Codigo == codigo);
 
     /// <summary>La pregunta del catálogo que se reconoce en un texto escrito, o null. Por palabras fijas: «¿qué me falta por responder?» es la primera, y cualquier
-    /// pregunta sobre lo que ha contestado o lleva «CJ» es la del avance.</summary>
+    /// pregunta sobre lo que ha contestado o lleva «CJ» es la del avance. Las otras dos solo se reconocen si no hablan de nada más (<see cref="Propias"/>) ni preguntan cómo se hace
+    /// algo: lo demás lo contesta la Guía.</summary>
     public static string? Reconocer(string texto)
     {
         var palabras = Palabras.Normalizadas(texto);
@@ -55,6 +65,12 @@ public sealed class CatalogoDocumentosCj(RespuestasCjStore respuestas, string ca
         if (palabras.Contains("cj") && (contestar || Alguna("llev", "avanc", "avanz", "hech")))
         {
             return Avance;
+        }
+
+        // «Responsable» tiene la misma raíz que «responder», y no es de los documentos.
+        if (!palabras.Contains("cj") && (palabras.Contains("como") || palabras.Any(p => p.StartsWith("responsab", StringComparison.Ordinal)) || !Palabras.Raices(texto).All(Propias.Contains)))
+        {
+            return null;
         }
 
         if (contestar && Alguna("qued", "falt", "pendie"))

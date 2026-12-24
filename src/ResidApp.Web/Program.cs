@@ -370,6 +370,22 @@ builder.Services.AddHttpClient<PreguntaVoz>((services, client) =>
 // Sin seguir redirecciones, como el dictado: una 307 o 308 volvería a mandar el audio a otro sitio.
 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<TopeDiarioVoz>();
+// Las respuestas con IA de «Pregunta a ResidApp» (ADR 0023): otro cliente de la página, con su misma clave y siempre la dirección europea. Las enciende su propio interruptor.
+builder.Services.Configure<PreguntaTextoOptions>(builder.Configuration.GetSection(PreguntaVozOptions.Section));
+builder.Services.AddHttpClient<PreguntaTexto>((services, client) =>
+{
+    var options = services.GetRequiredService<IOptions<PreguntaTextoOptions>>().Value;
+    client.BaseAddress = new Uri(PreguntaVozOptions.Direccion);
+    client.Timeout = TimeSpan.FromSeconds(options.TiempoEsperaSegundos);
+    if (!string.IsNullOrWhiteSpace(options.ApiKey))
+    {
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", options.ApiKey);
+    }
+})
+.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<DocumentosUsuario>();
+builder.Services.AddSingleton<RespondedorIa>();
+builder.Services.AddSingleton<TopeIa>();
 builder.Services.AddScoped<IVoiceDictationAudit, SqlVoiceDictationAudit>();
 
 // Correo (ADR 0012): Azure Communication Services Email detrás de IEmailSender. Apagado por defecto: sin Correo:Activo, la cadena de conexión
