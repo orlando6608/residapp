@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- Usa el mismo cliente, las mismas instrucciones y el mismo motor que la página: lo que se mide es lo que contestará. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ResidApp.Web\ResidApp.Web.csproj" />
+  </ItemGroup>
+
+</Project>

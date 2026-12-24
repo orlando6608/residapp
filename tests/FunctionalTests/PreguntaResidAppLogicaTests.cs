@@ -108,6 +108,22 @@ public sealed class PreguntaResidAppLogicaTests : IDisposable
     [InlineData("¿Cómo registro un cambio?", null)]
     [InlineData("¿Cómo veo los episodios pendientes de una unidad?", null)]
     [InlineData("¿Cómo leo la nota «al terminar» de una cita externa?", null)] // es de la Guía (MED-18), no de las notas de ingeniería
+    // Llevan las mismas palabras, pero preguntan por la aplicación: las contesta la IA o el buscador (ADR 0023).
+    [InlineData("¿Quién es el responsable de una tarea pendiente?", null)]
+    [InlineData("¿Cómo respondo a una propuesta de cita que tengo pendiente?", null)]
+    [InlineData("¿Dónde veo las solicitudes de cita pendientes de respuesta?", null)]
+    [InlineData("¿Qué pasa si falta el médico responsable?", null)]
+    [InlineData("¿Cómo añado una nota nueva a un residente?", null)]
+    [InlineData("¿Cómo veo las notas nuevas?", null)]
+    [InlineData("¿Quién es el responsable pendiente?", null)]
+    // Y estas siguen siendo del catálogo.
+    [InlineData("¿Cuántas preguntas me quedan por contestar?", CatalogoDocumentosCj.Queda)]
+    [InlineData("¿Qué documentos me faltan por terminar de responder?", CatalogoDocumentosCj.Queda)]
+    [InlineData("¿Hay notas nuevas para CJ en el documento de caídas?", CatalogoDocumentosCj.Notas)]
+    [InlineData("¿Qué me queda por contestar hoy?", CatalogoDocumentosCj.Queda)]
+    [InlineData("¿Qué me queda por contestar, por favor?", CatalogoDocumentosCj.Queda)]
+    [InlineData("¿Hay alguna nota de ingeniería nueva?", CatalogoDocumentosCj.Notas)]
+    [InlineData("¿Dónde me has dejado notas de ingeniería?", CatalogoDocumentosCj.Notas)]
     public void ElCatalogo_ReconocePreguntasEscritas(string texto, string? codigo)
     {
         Assert.Equal(codigo, CatalogoDocumentosCj.Reconocer(texto));

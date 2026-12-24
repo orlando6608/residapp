@@ -11,10 +11,11 @@ namespace ResidApp.Web.Controllers;
 
 /// <summary>
 /// La página y la API de «Pregunta a ResidApp» en Documentos de CJ (/pendientes-cj/pregunta y /pendientes-cj/api/pregunta; ADR 0022). Anónimo como
-/// RespuestasCjController: la puerta es la cookie de la clave de CJ, que el middleware de Program.cs exige antes de llegar aquí. Contesta sin IA (<see cref="BuscadorGuia"/>
-/// y <see cref="CatalogoDocumentosCj"/>) y guarda una pregunta solo si quien pregunta da su opinión y el guardado está encendido (<see cref="PreguntasGuardadasStore"/>).
-/// La única IA es la del micrófono (<see cref="Voz"/>, paso 3): pasa a texto una pregunta hablada con su propio cliente de Mistral (<see cref="PreguntaVoz"/>), sin usar
-/// nada del dictado.
+/// RespuestasCjController: la puerta es la cookie de la clave de CJ, que el middleware de Program.cs exige antes de llegar aquí. Contesta el catálogo cerrado
+/// (<see cref="CatalogoDocumentosCj"/>, siempre sin IA) y, si no reconoce la pregunta, la IA a partir de la documentación de uso (<see cref="RespondedorIa"/>, ADR 0023) o, apagada,
+/// el buscador (<see cref="BuscadorGuia"/>). Guarda una pregunta solo si quien pregunta da su opinión y el guardado está encendido (<see cref="PreguntasGuardadasStore"/>).
+/// El micrófono (<see cref="Voz"/>, paso 3) pasa a texto una pregunta hablada. Los dos tienen su propio cliente de Mistral (<see cref="PreguntaTexto"/> y
+/// <see cref="PreguntaVoz"/>), sin usar nada del dictado.
 /// Lo que pide la lectura de privacidad y se cumple aquí:
 /// - la pregunta y la etiqueta viajan en el cuerpo de un POST, nunca en la dirección (los registros de peticiones de la Web App, si se encendieran, guardarían la dirección y la IP);
 /// - todo POST valida el token anti-CSRF, como el resto de la aplicación: por eso la página es una vista del servidor (<see cref="Pagina"/>), que lo lleva dentro, y no un
@@ -22,10 +23,10 @@ namespace ResidApp.Web.Controllers;
 ///   puede mandar sin un permiso del navegador que aquí no se concede (y la cookie de la clave es SameSite=Lax);
 /// - nada de lo escrito ni la etiqueta se anota en ningún registro, y los mensajes de error no repiten el texto;
 /// - las respuestas llevan Cache-Control: no-store.
-/// Tres interruptores de la Web App, apagados por defecto, uno por cada aceptación escrita de CJ (decisión de Orlando, 2026-12-22): <see cref="GuardarClave"/>,
-/// <see cref="AvanceClave"/> (las dos preguntas del avance de CJ) y <see cref="MicrofonoClave"/>. Los tres piden además el responsable y su contacto, que dice la primera
-/// capa: si falta cualquiera, están apagados (lectura de privacidad del código, apartado 14). El micrófono pide también su clave de Mistral y un modelo autorizado
-/// (<see cref="PreguntaVozOptions.Lista"/>).
+/// Cuatro interruptores de la Web App, apagados por defecto, uno por cada aceptación escrita de CJ (decisión de Orlando, 2026-12-22): <see cref="GuardarClave"/>,
+/// <see cref="AvanceClave"/> (las dos preguntas del avance de CJ), <see cref="MicrofonoClave"/> y <see cref="IaClave"/>. Los cuatro piden además el responsable y su contacto, que dice la primera
+/// capa: si falta cualquiera, están apagados (lectura de privacidad del código, apartado 14). El micrófono y la IA piden también la clave de Mistral de la página y un
+/// modelo autorizado (<see cref="PreguntaVozOptions.Lista"/> y <see cref="PreguntaTextoOptions.Lista"/>).
 /// Listar y quitar lo guardado funcionan siempre, también con el guardado apagado: retirar lo dado debe ser tan fácil como darlo (RGPD, art. 7.3).
 /// </summary>
 [AllowAnonymous]
@@ -33,7 +34,8 @@ namespace ResidApp.Web.Controllers;
 [EnableRateLimiting(RateLimitPolicy)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class PreguntaResidAppController(
-    BuscadorGuia buscador, CatalogoDocumentosCj catalogo, PreguntasGuardadasStore guardadas, IConfiguration configuration, IOptions<PreguntaVozOptions> voz) : Controller
+    BuscadorGuia buscador, CatalogoDocumentosCj catalogo, PreguntasGuardadasStore guardadas, IConfiguration configuration, IOptions<PreguntaVozOptions> voz,
+    IOptions<PreguntaTextoOptions> redactor) : Controller
 {
     public const string RateLimitPolicy = "pregunta-residapp";
     public const string VozRateLimitPolicy = "pregunta-residapp-voz";
@@ -43,6 +45,7 @@ public sealed class PreguntaResidAppController(
     public const string ResponsableClave = "PendientesCj:Pregunta:Responsable";
     public const string ContactoClave = "PendientesCj:Pregunta:Contacto";
     public const string MicrofonoClave = "PendientesCj:Pregunta:Microfono";
+    public const string IaClave = "PendientesCj:Pregunta:RespuestasIa";
     public const string VozPorMinutoClave = "PendientesCj:Pregunta:VozPorMinuto";
 
     /// <summary>
@@ -69,8 +72,9 @@ public sealed class PreguntaResidAppController(
         var guardar = Encendido(GuardarClave);
         var avance = Encendido(AvanceClave);
         var microfono = MicrofonoEncendido();
-        var (responsable, contacto) = guardar || avance || microfono ? Responsable() : (null, null);
-        return Ok(new { guardar, avance, microfono, responsable, contacto, maximo = DatosQueIdentifican.Maximo, catalogo = CatalogoDocumentosCj.Preguntas });
+        var ia = IaEncendida();
+        var (responsable, contacto) = guardar || avance || microfono || ia ? Responsable() : (null, null);
+        return Ok(new { guardar, avance, microfono, ia, responsable, contacto, maximo = DatosQueIdentifican.Maximo, catalogo = CatalogoDocumentosCj.Preguntas });
     }
 
     /// <summary>
@@ -145,10 +149,14 @@ public sealed class PreguntaResidAppController(
         return Ok(new { texto, largo = texto.Length > DatosQueIdentifican.Maximo, conDatos = DatosQueIdentifican.Contiene(texto) });
     }
 
-    /// <summary>Contesta <c>{"texto": "…"}</c> (el catálogo si la reconoce, si no las fichas) o <c>{"catalogo": "queda"}</c>. Sin la etiqueta: para contestar no hace falta.</summary>
+    /// <summary>
+    /// Contesta <c>{"texto": "…", "ia": true}</c> (el catálogo si la reconoce; si no, la IA o, con ella apagada, las fichas) o <c>{"catalogo": "queda"}</c>. Sin la etiqueta: para
+    /// contestar no hace falta. El orden es una condición del ADR 0023: la comprobación de datos y el catálogo van antes que Mistral. Con «ia», la página dice que ha avisado de
+    /// que contesta una IA: una pestaña abierta antes de encenderla decía «sin IA», y lo que se pregunta en ella no va a Mistral.
+    /// </summary>
     [HttpPost("preguntar")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Preguntar(CancellationToken ct)
+    public async Task<IActionResult> Preguntar([FromServices] RespondedorIa respondedor, [FromServices] PreguntaTexto cliente, [FromServices] TopeIa tope, CancellationToken ct)
     {
         var (cuerpo, error) = await LeerAsync(ct);
         if (cuerpo is null)
@@ -169,9 +177,15 @@ public sealed class PreguntaResidAppController(
                 return BadRequest();
             }
 
+            var ia = IaEncendida() && raiz.TryGetProperty("ia", out var avisado) && avisado.ValueKind == JsonValueKind.True;
             if (DatosQueIdentifican.Contiene(texto))
             {
-                return UnprocessableEntity(new { mensaje = "No se ha buscado nada: " + ConDatos });
+                return UnprocessableEntity(new
+                {
+                    mensaje = ia
+                        ? "No se ha enviado nada a Mistral: parece que hay un dato que identifica a alguien. Quítalo y vuelve a preguntar."
+                        : "No se ha buscado nada: " + ConDatos,
+                });
             }
 
             if (CatalogoDocumentosCj.Reconocer(texto) is { } reconocida)
@@ -179,9 +193,59 @@ public sealed class PreguntaResidAppController(
                 return await DelCatalogoAsync(reconocida, ct);
             }
 
-            var resultado = buscador.Buscar(texto);
-            return Ok(new { tipo = "fichas", encaja = resultado.Encaja, fichas = resultado.Fichas.Select(Ficha) });
+            return ia ? await DeLaIaAsync(texto, respondedor, cliente, tope, ct) : DelBuscador(texto);
         }
+    }
+
+    /// <summary>
+    /// Las fichas del buscador. Con <paramref name="aviso"/>, la IA no ha contestado y se dice por qué: porque no se le ha podido preguntar o ha fallado (<paramref name="fallo"/>)
+    /// o porque no lo ha encontrado, y entonces solo se enseñan si encajan. Sin ninguna ficha, el aviso no las anuncia.
+    /// </summary>
+    private OkObjectResult DelBuscador(string texto, string? aviso = null, bool fallo = false)
+    {
+        var resultado = buscador.Buscar(texto);
+        var fichas = aviso is null || fallo || resultado.Encaja ? resultado.Fichas : [];
+        if (aviso is not null && fichas.Count > 0)
+        {
+            aviso += resultado.Encaja ? " Estas son las fichas del buscador." : " Esto es lo más parecido que encuentra el buscador.";
+        }
+
+        return Ok(new { tipo = "fichas", aviso, fallo, encaja = resultado.Encaja, fichas = fichas.Select(Ficha) });
+    }
+
+    /// <summary>
+    /// La respuesta de la IA, marcada como tal (<c>generadoConIa</c>; Reglamento de IA, art. 50.2), con las fichas y los apartados en los que se apoya. Si no se le puede
+    /// preguntar, si falla o si no lo encuentra, se dice y contesta el buscador.
+    /// </summary>
+    private async Task<IActionResult> DeLaIaAsync(string texto, RespondedorIa respondedor, PreguntaTexto cliente, TopeIa tope, CancellationToken ct)
+    {
+        if (tope.Reservar(HttpContext.Connection.RemoteIpAddress?.ToString() ?? "sin-ip") is { } lleno)
+        {
+            return DelBuscador(texto, lleno, fallo: true);
+        }
+
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limite.CancelAfter(TimeSpan.FromSeconds(redactor.Value.TiempoTotalSegundos));
+        RespondedorIa.Respuesta respuesta;
+        try
+        {
+            respuesta = await respondedor.ResponderAsync(cliente, texto, limite.Token);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            return DelBuscador(texto, "No se ha podido redactar la respuesta.", fallo: true);
+        }
+
+        return respuesta.Encontrada
+            ? Ok(new
+            {
+                tipo = "ia",
+                generadoConIa = true,
+                respuesta = respuesta.Texto,
+                fichas = respuesta.Fichas.Select(Ficha),
+                apartados = respuesta.Citas.Select(c => new { documento = c.Apartado.Documento.Titulo, titulo = c.Apartado.Titulo, enlace = c.Apartado.Enlace, lineas = c.Lineas }),
+            })
+            : DelBuscador(texto, "La IA no ha encontrado la respuesta en la documentación.");
     }
 
     /// <summary>
@@ -385,6 +449,9 @@ public sealed class PreguntaResidAppController(
 
     /// <summary>El micrófono: su interruptor (con el responsable y su contacto), su clave de Mistral y un modelo autorizado. Si falta cualquiera, está apagado.</summary>
     private bool MicrofonoEncendido() => Encendido(MicrofonoClave) && voz.Value.Lista;
+
+    /// <summary>Las respuestas con IA (ADR 0023): su interruptor (con el responsable y su contacto), la clave de Mistral de la página y un modelo autorizado.</summary>
+    private bool IaEncendida() => Encendido(IaClave) && redactor.Value.Lista;
 
     /// <summary>El responsable y su contacto, los dos o ninguno.</summary>
     private (string? Responsable, string? Contacto) Responsable()

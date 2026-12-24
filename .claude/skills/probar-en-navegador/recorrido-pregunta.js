@@ -14,6 +14,9 @@
 //     micrófono (un dato, un silencio, los fallos, el tope, «¿Qué ha contestado CJ?») las simula el navegador sin llamar a nadie. Tarda unos tres minutos: espera dos veces
 //     a que la grabación se pare sola al minuto. La lectura en voz alta se sustituye por una que solo anota lo que diría, y
 //     cada micrófono que abre la página se vigila para comprobar que al terminar quedan cortadas sus pistas.
+//   - ia (ADR 0023): lo de encendido, más RespuestasIa=true, y la misma clave de la página que el modo microfono. Hace TRES preguntas de verdad a Mistral, inventadas (visto
+//     bueno de Orlando para probar en local, 2026-12-24); las demás respuestas las simula el navegador. No se usa contra Azure dev. El guardado va encendido para ver que
+//     una respuesta de la IA no deja dar la opinión.
 // En Azure dev (BASE_URL=https://dev.residapp.es, con los tres interruptores apagados): MODO=dev (apagado, en claro, oscuro y móvil) y MODO=caducada; CARPETA, una
 // carpeta cualquiera que no exista. La clave de Documentos de CJ, sin verla: CLAVE_CJ="$(cat "$HOME/.residapp/clave-cj.txt")" delante de node. Orlando dio el
 // visto bueno para recorrer esta página así; para otro uso, preguntarle. El informe no la imprime: de una excepción solo enseña la primera línea.
@@ -581,6 +584,117 @@ async function caducada(browser) {
   await ctx.close();
 }
 
+const simularRespuesta = async (page, estado, datos) => {
+  await page.unroute("**/api/pregunta/preguntar");
+  await page.route("**/api/pregunta/preguntar", (ruta) => ruta.fulfill({ status: estado, contentType: "application/json", body: JSON.stringify(datos) }));
+};
+
+async function ia(browser) {
+  const { ctx, page } = await abrir(browser, "claro");
+  comprueba(await page.isVisible('#informacion p[data-si="ia"]'), "con la IA encendida la primera capa lo dice");
+  comprueba(!(await page.isVisible('#informacion p[data-si="no-ia"]')), "con la IA encendida no dice «sin IA»");
+  comprueba(await page.isVisible('[data-si="informar"]'), "con la IA encendida se informa del responsable");
+  comprueba((await page.textContent('#informacion p[data-si="ia"] [data-contacto]')) === "contacto@ejemplo.test", "el párrafo de la IA lleva el contacto");
+  await captura(page, "30-ia-primera-capa");
+  informe["desborde primera capa ia claro"] = await desborde(page);
+  await entrarComo(page, "orlando");
+  comprueba((await page.textContent("#aviso-fijo")).startsWith("Al pulsar «Preguntar», esto se envía a Mistral, una IA."), "el aviso fijo dice adónde va");
+  comprueba(await page.isVisible('#aviso-fijo [data-si="ia"]'), "el aviso de la IA se ve");
+
+  // 1. Una pregunta de verdad: la espera se ve, y la respuesta va marcada.
+  const deVerdad = async (texto) => {
+    const inicio = Date.now();
+    await page.fill("#pregunta", texto);
+    await page.click("#formulario button[type=submit]");
+    await page.waitForFunction(() => document.querySelector("#contenido .nota")?.textContent.startsWith("Preguntando a la IA"), null, { timeout: 5000 });
+    comprueba(!(await page.isVisible("#escuchar")) && !(await page.isVisible("#opinion")), "mientras espera no se puede escuchar ni opinar");
+    comprueba(await page.isDisabled("#formulario button[type=submit]") && await page.isDisabled("#catalogo button"), "mientras espera no se puede preguntar otra cosa");
+    await page.waitForFunction(() => !document.querySelector("#contenido .nota")?.textContent.startsWith("Preguntando a la IA"), null, { timeout: 90000 });
+    comprueba(await page.isEnabled("#formulario button[type=submit]"), "al contestar se puede volver a preguntar");
+    nota(`${texto} (${((Date.now() - inicio) / 1000).toFixed(1)} s)`, (await page.innerText("#contenido")).slice(0, 700));
+  };
+  await deVerdad("¿Cuántos perfiles distintos tiene la app?");
+  const caja = '#contenido [data-generado-con-ia="true"]';
+  comprueba(await page.isVisible(caja), "la respuesta lleva la marca de que la ha generado una IA");
+  comprueba((await page.textContent(`${caja} h3`)) === "Respuesta redactada por una IA", "la respuesta lleva su título");
+  comprueba(/7|siete/.test(await page.textContent(caja)) && (await page.textContent(caja)).includes("Plataforma"), "dice cuántos perfiles hay y cuáles");
+  comprueba((await foco(page)) === "respuesta-t", "tras contestar el foco va a «Respuesta»");
+  comprueba(!(await page.isVisible("#opinion")), "no se pide la opinión de una respuesta de la IA");
+  await captura(page, "31-ia-respuesta");
+  await deVerdad("¿Dónde está el botón para que un auxiliar cierre un episodio?");
+  comprueba(/\bno\b/i.test(await page.textContent(caja)), "la premisa falsa se corrige");
+  await captura(page, "32-ia-premisa");
+  await deVerdad("¿Cuánto cuesta ResidApp al mes?");
+  comprueba((await page.textContent("#contenido > p")).startsWith("La IA no ha encontrado la respuesta en la "), "lo que no está en la documentación lo dice");
+  comprueba(!(await page.$("#contenido .error")) && !(await page.$("#contenido .ficha")), "no encontrarlo no es un fallo, y no enseña fichas que no encajan");
+  await captura(page, "33-ia-no-encontrada");
+
+  // 2. El catálogo sigue sin IA, y con un dato que identifica no se envía nada.
+  await catalogo(page, "¿Qué ha contestado CJ?");
+  comprueba(!(await page.$(caja)), "el catálogo no lleva la marca de la IA");
+  const antes = informe.peticiones;
+  await page.fill("#pregunta", "Mi DNI es 12345678Z");
+  await page.click("#formulario button[type=submit]");
+  comprueba(await page.isVisible("#error-pregunta"), "un DNI se para en la página");
+  comprueba(informe.peticiones === antes, "con un DNI no se envía nada");
+
+  // 3. Con respuestas simuladas: lo que llega se pinta como texto, y un fallo se dice con las fichas del buscador.
+  const simulada = async (p, texto, datos, estado = 200) => {
+    await simularRespuesta(p, estado, datos);
+    await p.fill("#pregunta", texto);
+    await p.click("#formulario button[type=submit]");
+    await p.waitForFunction(() => { const n = document.querySelector("#contenido .nota"); return !document.getElementById("respuesta").hidden && !n?.textContent.startsWith("Preguntando"); });
+  };
+  await page.evaluate(() => { window.__colado = 0; });
+  await simulada(page, "Prueba", { tipo: "fichas", encaja: true, fichas: [] });
+  comprueba(await page.isVisible("#opinion"), "con el guardado encendido, una respuesta del buscador deja dar la opinión");
+  await simulada(page, "Prueba", { tipo: "ia", generadoConIa: true, respuesta: "Pulsa **Guardar** <img src=x onerror=\"window.__colado=1\">\n1. Otro paso.", fichas: [], apartados: [] });
+  await page.waitForTimeout(300);
+  comprueba((await page.evaluate(() => window.__colado)) === 0 && !(await page.$("#contenido img")), "el HTML de una respuesta no se ejecuta ni se pinta");
+  comprueba((await page.textContent(`${caja} strong`)) === "Guardar", "los nombres de botones van en negrita");
+  comprueba(!(await page.isVisible("#opinion")), "una respuesta de la IA no deja dar la opinión");
+  comprueba((await page.textContent(caja)).includes("Sale de los resúmenes de los perfiles y del glosario"), "sin fichas dice de dónde sale");
+  const fallo = "No se ha podido redactar la respuesta. Estas son las fichas del buscador.";
+  await simulada(page, "Prueba", { tipo: "fichas", aviso: fallo, fallo: true, encaja: true, fichas: [] });
+  comprueba((await page.textContent("#contenido .error")) === fallo, "un fallo de la IA se dice");
+  comprueba(!(await page.isVisible("#opinion")), "una respuesta en la que ha fallado la IA tampoco deja dar la opinión");
+  await simulada(page, "Prueba", { mensaje: "Has hecho muchas peticiones seguidas." }, 429);
+  comprueba((await page.textContent("#contenido")).length > 0 && !(await page.$(caja)), "un error del servidor no deja la espera puesta");
+  informe.errores = informe.errores.filter((e) => !e.includes("status of 429"));
+
+  // 4. «Cambiar» a mitad: la pregunta se cancela y su respuesta no aparece con la otra etiqueta.
+  await page.unroute("**/api/pregunta/preguntar");
+  await page.route("**/api/pregunta/preguntar", async (ruta) => {
+    await new Promise((listo) => setTimeout(listo, 1500));
+    await ruta.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ tipo: "ia", generadoConIa: true, respuesta: "TARDÍA", fichas: [], apartados: [] }) }).catch(() => {});
+  });
+  await page.fill("#pregunta", "Prueba");
+  await page.click("#formulario button[type=submit]");
+  await page.click("#cambiar");
+  await page.click('[data-soy="cj"]');
+  comprueba(await page.isEnabled("#formulario button[type=submit]"), "tras «Cambiar» se puede preguntar enseguida");
+  await page.waitForTimeout(2000);
+  comprueba(!(await page.textContent("#contenido")).includes("TARDÍA") && !(await page.isVisible("#respuesta")), "la respuesta de antes de «Cambiar» no aparece");
+  await ctx.close();
+
+  // 5. Oscuro y móvil, con una respuesta larga simulada.
+  const larga = {
+    tipo: "ia", generadoConIa: true, fichas: [],
+    apartados: [{ documento: "Flujo de trabajo", titulo: "Un día cualquiera: el cierre de cada turno", enlace: "/flujo-de-trabajo.html#dia", lineas: ["Al final del turno, el Auxiliar **cierra** a cada residente. <b>HTML</b>"] }],
+    respuesta: "No: el Auxiliar no cierra episodios; cierra el turno de cada residente.\n1. Abre al residente desde **Mis residentes**.\n2. En la tarjeta **Sin cambios**, pulsa **Confirmar sin cambios**.\nEl episodio lo cierra Enfermería o Medicina.",
+  };
+  for (const aspecto of ["oscuro", "movil", "movil-oscuro"]) {
+    const otro = await abrir(browser, aspecto);
+    informe[`desborde primera capa ia ${aspecto}`] = await desborde(otro.page);
+    await captura(otro.page, `34-ia-primera-capa-${aspecto}`);
+    await entrarComo(otro.page, "cj");
+    await simulada(otro.page, "¿Dónde está el botón para que un auxiliar cierre un episodio?", larga);
+    informe[`desborde respuesta ia ${aspecto}`] = await desborde(otro.page);
+    await captura(otro.page, `35-ia-respuesta-${aspecto}`);
+    await otro.ctx.close();
+  }
+}
+
 (async () => {
   const voz = process.env.VOZ;
   if (modo === "microfono" && (!voz || !fs.existsSync(voz))) throw new Error("Falta VOZ (el WAV de la voz sintética).");
@@ -589,7 +703,8 @@ async function caducada(browser) {
     ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${voz}%noloop`] : []);
   try {
     await (modo === "apagado" ? apagado(browser) : modo === "dev" ? dev(browser) : modo === "solo-avance" ? soloAvance(browser)
-      : modo === "limite" ? limite(browser) : modo === "caducada" ? caducada(browser) : modo === "microfono" ? microfono(browser) : encendido(browser));
+      : modo === "limite" ? limite(browser) : modo === "caducada" ? caducada(browser) : modo === "microfono" ? microfono(browser)
+      : modo === "ia" ? ia(browser) : encendido(browser));
   } catch (e) {
     informe.fallos.push("excepción: " + e.message.split("\n")[0]);
   } finally {
