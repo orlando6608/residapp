@@ -1,0 +1,1839 @@
+<!doctype html>
+<!--
+  Documento para Orlando, no para CJ. Es la misma lista que preguntas-por-perfil-cj.html: si cambias una pregunta aquí, cámbiala también allí.
+  Está en esta carpeta, y no en orlando/, para que las respuestas se guarden en el servidor y no en el repositorio, que es público.
+  El nombre del documento lo pone un guion y no un atributo del body, para que la aplicación no la tome por un documento de CJ: ni le manda el correo
+  de «documento nuevo» ni la cuenta en «¿Qué me queda por contestar?». Tampoco escribas notas en su .notas.json: el aviso le llegaría a CJ.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qué preguntaría cada perfil a ResidApp (la copia de Orlando)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<style>
+  :root {
+    --bg: #f5f7f7;
+    --surface: #ffffff;
+    --ink: #1a2427;
+    --muted: #55686c;
+    --rule: #d3dcdd;
+    --accent: #1b5f6b;
+    --accent-ink: #ffffff;
+    --accent-soft: #e3eff0;
+    --warn-rule: #e0bf55;
+    --blank: #fffdf4;
+    --blank-rule: #c9b36a;
+    --ok-bg: #e4f2e7;
+    --ok-ink: #1d4d2b;
+    --ok-rule: #8cc29b;
+    --danger: #b3261e;
+    --serif: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+    --sans: "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #101618;
+      --surface: #172023;
+      --ink: #e2eaeb;
+      --muted: #9aafb2;
+      --rule: #2a383b;
+      --accent: #72c0cb;
+      --accent-ink: #0d1a1c;
+      --accent-soft: #1b2e32;
+      --warn-rule: #7c6520;
+      --blank: #1d2420;
+      --blank-rule: #6f6334;
+      --ok-bg: #173022;
+      --ok-ink: #bfe5c9;
+      --ok-rule: #3f7a52;
+      --danger: #f2b8b5;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #101618;
+    --surface: #172023;
+    --ink: #e2eaeb;
+    --muted: #9aafb2;
+    --rule: #2a383b;
+    --accent: #72c0cb;
+    --accent-ink: #0d1a1c;
+    --accent-soft: #1b2e32;
+    --warn-rule: #7c6520;
+    --blank: #1d2420;
+    --blank-rule: #6f6334;
+    --ok-bg: #173022;
+    --ok-ink: #bfe5c9;
+    --ok-rule: #3f7a52;
+    --danger: #f2b8b5;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    padding-inline: 16px;
+  }
+  .page {
+    max-width: 880px;
+    margin: 0 auto;
+    padding-block: 48px 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+  }
+  .prose { max-width: 66ch; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; text-wrap: balance; line-height: 1.25; margin: 0; }
+  h1 { font-size: 2.1rem; }
+  h2 { font-size: 1.45rem; }
+  h3 { font-size: 1.1rem; font-weight: 500; }
+  p, ul, ol { margin: 0; }
+  section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  ul, ol { padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+  code { font-family: var(--mono); font-size: 0.86em; }
+  strong { font-weight: 600; }
+  a { color: var(--accent); }
+
+  .eyebrow {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .back { font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 0 24px; }
+  .back a { display: inline-flex; align-items: center; min-height: 48px; }
+  header { display: flex; flex-direction: column; gap: 12px; }
+  .meta { color: var(--muted); font-size: 0.95rem; }
+  .lead { font-size: 1.08rem; }
+
+  .keyfacts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .keyfacts > div { background: var(--surface); padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+  .keyfacts .k { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  @media (max-width: 640px) { .keyfacts { grid-template-columns: 1fr; } }
+  .context { padding-left: 12px; border-left: 3px solid var(--warn-rule); }
+
+  /* Cómo responder: tres pasos */
+  .howto { display: flex; flex-direction: column; gap: 12px; }
+  .steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .steps li {
+    background: var(--accent-soft);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .steps .step-n {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--accent); color: var(--accent-ink);
+    font-family: var(--serif); font-weight: 600;
+  }
+  .steps strong { font-size: 1.02rem; }
+  .steps span { font-size: 0.93rem; }
+  @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } }
+
+  /* Índice de temas */
+  .toc { display: flex; flex-direction: column; gap: 8px; }
+  .toc a {
+    display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+    padding: 10px 14px; border: 1px solid var(--rule); border-radius: 6px;
+    background: var(--surface); text-decoration: none; color: var(--ink);
+  }
+  .toc a:hover { border-color: var(--accent); }
+  .toc .tc { font-family: var(--mono); font-size: 0.88rem; color: var(--muted); white-space: nowrap; }
+  .toc a.all .tc { color: var(--ok-ink); }
+
+  /* Preguntas */
+  .qs { display: flex; flex-direction: column; gap: 16px; }
+  .q {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--blank-rule);
+    border-radius: 8px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .q[data-done] { border-left-color: var(--ok-rule); }
+  .q-head { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: baseline; }
+  .q-head .n { font-family: var(--serif); font-weight: 600; color: var(--accent); }
+  .q-title { font-family: var(--sans); font-size: 1.04rem; font-weight: 600; }
+  .why { color: var(--muted); font-size: 0.93rem; }
+  .chip {
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    border-radius: 999px; padding: 2px 10px; white-space: nowrap;
+    background: var(--blank); border: 1px dashed var(--blank-rule); color: var(--muted);
+  }
+  .q[data-done] .chip { background: var(--ok-bg); border: 1px solid var(--ok-rule); color: var(--ok-ink); }
+  @media (max-width: 520px) {
+    .q-head { grid-template-columns: auto 1fr; }
+    .q-head .chip { grid-column: 2; justify-self: start; }
+  }
+
+  .choices { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .choice {
+    position: relative;
+    display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start;
+    padding: 10px 14px;
+    border: 1px solid var(--rule); border-radius: 6px;
+    background: var(--bg);
+    cursor: pointer;
+  }
+  .choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .choice .letter {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 2px solid var(--accent); color: var(--accent);
+    display: grid; place-items: center; font-weight: 600; line-height: 1;
+  }
+  .choice .txt { padding-top: 2px; }
+  .choice:hover { border-color: var(--accent); }
+  .choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
+  .choice:has(input:checked) .letter { background: var(--accent); color: var(--accent-ink); }
+  .choice:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.92rem; color: var(--muted); }
+  textarea, input[type="text"] {
+    font: inherit; font-size: 1rem; color: var(--ink);
+    background: var(--blank); border: 1px solid var(--blank-rule); border-radius: 4px;
+    padding: 8px 10px; width: 100%; box-sizing: border-box;
+  }
+  textarea { min-height: 2.8em; resize: vertical; }
+  textarea:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+  /* Barra fija de guardado */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: var(--surface); border-top: 1px solid var(--rule);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+    padding: 10px 16px;
+  }
+  .bar-in {
+    max-width: 880px; margin: 0 auto;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  }
+  .progress { display: flex; flex-direction: column; gap: 4px; min-width: 170px; }
+  .progress #avance { font-weight: 600; font-size: 0.95rem; }
+  .meter { height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+  .meter span { display: block; height: 100%; width: 0; background: var(--ok-rule); transition: width 0.2s; }
+  .estado { flex: 1 1 260px; font-size: 0.9rem; color: var(--muted); }
+  .estado.error { color: var(--danger); font-weight: 600; }
+  .estado.ok { color: var(--ok-ink); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    font: inherit; font-size: 0.95rem; font-weight: 600;
+    padding: 8px 14px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--accent); background: var(--surface); color: var(--accent);
+  }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); }
+  .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 640px) { .page { padding-bottom: 240px; } }
+
+  footer { color: var(--muted); font-size: 0.88rem; border-top: 1px solid var(--rule); padding-top: 16px; }
+
+  @media print {
+    .bar, .howto, .toc, .back { display: none; }
+    .page { padding-bottom: 24px; }
+    .q { break-inside: avoid; }
+  }
+  /* Nota de ingeniería: lo que ingeniería responde a una pregunta (fichero .notas.json del documento); solo lectura. */
+  .nota-ing { background: var(--surface); border: 1px solid var(--accent); border-left-width: 4px; padding: 8px 12px; border-radius: 4px; margin: 10px 0 0; font-size: 0.95rem; }
+  .nota-ing strong { display: block; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+  .nota-ing p { margin: 0; white-space: pre-line; }
+  /* Lista de preguntas por perfil: las opciones en fila, y los recuadros solo cuando hacen falta. */
+  .marca { display: inline-block; margin-right: 6px; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-soft); font-size: 0.85rem; }
+  .fila { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fila.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fila .choice { grid-template-columns: 30px 1fr; gap: 8px; padding: 8px 10px; align-items: center; min-height: 48px; box-sizing: border-box; }
+  .fila .txt { padding-top: 0; line-height: 1.3; }
+  @media (max-width: 640px) { .fila { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fila .txt { font-size: 0.94rem; } }
+  .cambio { display: flex; flex-direction: column; gap: 12px; }
+  @supports selector(:has(*)) {
+    .q:not(:has(input[value="C"]:checked)) .cambio { display: none; }
+    .q:not(:has(input[value="B"]:checked, input[value="C"]:checked)) .motivo { display: none; }
+  }
+  select {
+    font: inherit; font-size: 1rem; color: var(--ink); min-height: 48px;
+    background: var(--blank); border: 1px solid var(--blank-rule); border-radius: 4px; padding: 8px 10px; width: 100%; box-sizing: border-box;
+  }
+  select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .lote { border: 1px dashed var(--accent); border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .lote .btn { min-height: 48px; }
+  .faltan { border-left-width: 8px; }
+  .q p a { white-space: nowrap; }
+  .leyenda { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; align-items: baseline; }
+  .leyenda dd { margin: 0; }
+  @media (max-width: 640px) { .leyenda { grid-template-columns: 1fr; gap: 4px; } .leyenda dd { margin-bottom: 10px; } }
+  @media print { .lote { display: none; } }
+</style>
+</head>
+<body data-version="2026-12-24">
+<script>document.body.dataset.doc = "preguntas-por-perfil-orlando";</script>
+
+<div class="page">
+  <header>
+    <nav class="back" aria-label="Navegación">
+      <a href="orlando.html">← Para Orlando</a>
+      <a href="/">Volver a ResidApp</a>
+    </nav>
+    <p class="eyebrow">ResidApp · Producto · Pendiente de tu respuesta</p>
+    <h1>Qué preguntaría cada perfil a ResidApp</h1>
+    <p class="meta">Estado a 24/12/2026 · Para Orlando</p>
+    <p class="lead prose">
+      Es la misma lista que contesta CJ, en una página solo para ti. Son 70 preguntas, diez por perfil, con lo que contestaría ResidApp a cada una.
+      Las he inventado yo (Claude) a partir de lo que cada perfil puede ver y hacer hoy en la aplicación. Ninguna viene de una persona real.
+      Con lo que digáis los dos haré la lista definitiva, y después decides qué se construye y en qué orden.
+    </p>
+  </header>
+
+  <div class="keyfacts" role="list">
+    <div role="listitem"><span class="k">Qué hay que hacer</span><span>Decir qué preguntas sobran, cuáles cambiarías y, sobre todo, cuáles faltan.</span></div>
+    <div role="listitem"><span class="k">Mientras tanto</span><span>No decide ni autoriza a construir nada.</span></div>
+    <div role="listitem"><span class="k">Dónde fijarte</span><span>En las de «Datos, en pantalla»: ahí he sido prudente a propósito, y es donde más cambia hablar con la aplicación. Todo junto, unos 30 minutos.</span></div>
+  </div>
+
+  <section class="howto" aria-labelledby="como">
+    <h2 id="como">Cómo responder</h2>
+    <ol class="steps">
+      <li><span class="step-n">1</span><strong>Pulsa una opción en cada pregunta</strong>
+        <span>Si eliges «La quitaría» o «La cambiaría», se abre un recuadro para explicarlo.</span></li>
+      <li><span class="step-n">2</span><strong>O solo en las que cambiarías</strong>
+        <span>Al final de cada perfil hay un botón que marca de una vez las que no hayas tocado.</span></li>
+      <li><span class="step-n">3</span><strong>Escribe las que faltan</strong>
+        <span>También al final de cada perfil. Es lo más importante del documento.</span></li>
+    </ol>
+    <p class="prose meta">
+      No hay que enviar nada: lo que marcas se guarda solo en el servidor y puedes seguir otro día, también desde otro ordenador. A CJ no le llega ningún aviso de esta página ni le sale como pendiente, pero quien tenga la clave de estos documentos puede abrirla. Para que no os influyáis, es mejor que no le cuentes lo que has contestado hasta que él termine. Cuando acabes, dímelo por el chat: de esta página no sale ningún correo.
+      No escribas datos personales reales, ni de personas atendidas, ni de familiares, ni de trabajadores.
+    </p>
+  </section>
+
+  <section aria-labelledby="de-donde">
+    <h2 id="de-donde">De dónde saldría cada respuesta</h2>
+    <p class="prose">Debajo de cada pregunta hay una de estas cinco marcas y lo que contestaría ResidApp.</p>
+    <dl class="leyenda">
+      <dt><strong class="marca">Documentación</strong></dt><dd>Pregunta cómo funciona la aplicación. La contestaría la IA leyendo la Guía por perfil y los demás documentos de ayuda.</dd>
+      <dt><strong class="marca">Datos</strong></dt><dd>Pregunta por algo que ese perfil ya ve en una pantalla. La IA solo entendería la pregunta: el dato lo daría ResidApp, con los permisos de esa pantalla.</dd>
+      <dt><strong class="marca">Datos, en pantalla</strong></dt><dd>Igual, pero la respuesta lleva nombres o datos de salud. La voz diría, como mucho, cuántos hay; quiénes son y qué les pasa se leería en la pantalla.</dd>
+      <dt><strong class="marca">Por decidir</strong></dt><dd>Hoy ninguna pantalla lo contesta, o falta una decisión.</dd>
+      <dt><strong class="marca">No debe contestarla</strong></dt><dd>Se dice por qué y qué puede hacer la persona.</dd>
+    </dl>
+    <p class="prose">Un código como AUX-05 es la ficha de la Guía por perfil donde está la respuesta o la pantalla del dato. Si lo pulsas, se abre en otra pestaña; la Guía pide entrar en la aplicación.</p>
+    <h3>Lo que valdría para todas</h3>
+    <ul class="prose">
+      <li>Nadie vería nada nuevo: los datos salen de pantallas que ese perfil ya tiene.</li>
+      <li>Si se pregunta por una persona, se elegiría antes en la pantalla. Un nombre dicho en voz alta puede entenderse mal y llevar a otra persona.</li>
+      <li>Si un dato no se puede leer, lo diría. «No se ha podido consultar» nunca se convierte en «no hay nada».</li>
+      <li>No daría consejo clínico.</li>
+    </ul>
+    <p class="prose"><strong>No están en la lista,</strong> a propósito, las preguntas sobre la cuenta (la contraseña, el código, un móvil nuevo), que valen para todos los perfiles y las contesta la documentación, ni las órdenes, como «apunta que ha comido poco». En las órdenes, la voz prepara y la persona confirma en la pantalla.</p>
+  </section>
+
+  <nav class="toc" id="indice" aria-label="Perfiles"></nav>
+
+  <section class="tema" id="auxiliar">
+    <h2>Auxiliar</h2>
+    <p class="prose">Va en la primera versión de la voz, según decidiste el 9 de diciembre.</p>
+    <div class="qs">
+      <article class="q" data-q="1">
+        <div class="q-head"><span class="n">1</span><h3 class="q-title" id="t-1">¿Cómo apunto que una residente ha comido poco?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Los pasos para registrar un cambio (<a href="/Guia/auxiliar#AUX-05" target="_blank" rel="noopener">AUX-05</a>). No le dice si es ordinario o prioritario: eso lo elige quien lo ha visto.</p>
+        <fieldset class="choices fila" aria-labelledby="t-1">
+          <label class="choice"><input type="radio" name="r-1" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-1" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-1" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-1" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="2">
+        <div class="q-head"><span class="n">2</span><h3 class="q-title" id="t-2">Me he equivocado al apuntar un cambio, ¿puedo borrarlo?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> No, una vez confirmado. Puede registrar otro con lo correcto y aclararlo con Enfermería (<a href="/Guia/auxiliar#AUX-08" target="_blank" rel="noopener">AUX-08</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-2">
+          <label class="choice"><input type="radio" name="r-2" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-2" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-2" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-2" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="3">
+        <div class="q-head"><span class="n">3</span><h3 class="q-title" id="t-3">¿Puedo dictar el cambio en vez de escribirlo?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Sí, si su centro tiene activado el dictado, y cómo se hace (<a href="/Guia/auxiliar#AUX-07" target="_blank" rel="noopener">AUX-07</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-3">
+          <label class="choice"><input type="radio" name="r-3" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-3" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-3" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-3" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="4">
+        <div class="q-head"><span class="n">4</span><h3 class="q-title" id="t-4">¿A quién me falta por cerrar hoy?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> Cuántos de sus residentes siguen con el cierre pendiente, y la lista en «Mis residentes» (<a href="/Guia/auxiliar#AUX-01" target="_blank" rel="noopener">AUX-01</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-4">
+          <label class="choice"><input type="radio" name="r-4" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-4" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-4" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-4" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="5">
+        <div class="q-head"><span class="n">5</span><h3 class="q-title" id="t-5">¿Quién sale hoy a una cita y a qué hora?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> Las citas de hoy de sus residentes, con la hora o «Por confirmar» (<a href="/Guia/auxiliar#AUX-09" target="_blank" rel="noopener">AUX-09</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-5">
+          <label class="choice"><input type="radio" name="r-5" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-5" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-5" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-5" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="6">
+        <div class="q-head"><span class="n">6</span><h3 class="q-title" id="t-6">¿Qué tengo que preparar para la cita de mañana?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> Lo que ponga en «Qué preparar» (<a href="/Guia/auxiliar#AUX-09" target="_blank" rel="noopener">AUX-09</a>). Si está vacío, lo dice; no da por hecho que no haga falta nada.</p>
+        <fieldset class="choices fila" aria-labelledby="t-6">
+          <label class="choice"><input type="radio" name="r-6" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-6" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-6" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-6" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="7">
+        <div class="q-head"><span class="n">7</span><h3 class="q-title" id="t-7">¿Cómo se mueve normalmente esta persona?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> El área «Movilidad» de su estado basal, tal como está escrita (<a href="/Guia/auxiliar#AUX-02" target="_blank" rel="noopener">AUX-02</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-7">
+          <label class="choice"><input type="radio" name="r-7" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-7" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-7" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-7" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="8">
+        <div class="q-head"><span class="n">8</span><h3 class="q-title" id="t-8">¿Cómo vuelve hoy a casa esta persona?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> Lo anotado en «Vuelve:» (<a href="/Guia/auxiliar#AUX-11" target="_blank" rel="noopener">AUX-11</a>, solo Centro de Día). Si hay una restricción de entrega, avisa de que la hay y manda a leerla; el nombre no se dice en voz alta.</p>
+        <fieldset class="choices fila" aria-labelledby="t-8">
+          <label class="choice"><input type="radio" name="r-8" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-8" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-8" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-8" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="9">
+        <div class="q-head"><span class="n">9</span><h3 class="q-title" id="t-9">¿Qué ha hecho Enfermería con el cambio que apunté ayer?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">No debe contestarla</strong> Su perfil no puede verlo (<a href="/Guia/auxiliar#AUX-08" target="_blank" rel="noopener">AUX-08</a>). Le dice que pregunte a Enfermería.</p>
+        <fieldset class="choices fila" aria-labelledby="t-9">
+          <label class="choice"><input type="radio" name="r-9" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-9" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-9" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-9" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: No debe contestarla</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="10">
+        <div class="q-head"><span class="n">10</span><h3 class="q-title" id="t-10">La noto más dormida de lo normal, ¿es grave?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">No debe contestarla</strong> ResidApp no da consejo clínico. Le recuerda avisar según el protocolo de su centro y cómo registrar el cambio (<a href="/Guia/auxiliar#AUX-05" target="_blank" rel="noopener">AUX-05</a> y <a href="/Guia/auxiliar#AUX-06" target="_blank" rel="noopener">AUX-06</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-10">
+          <label class="choice"><input type="radio" name="r-10" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-10" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-10" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-10" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: No debe contestarla</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <div class="lote">
+        <p><strong>¿Ya las has leído?</strong> Marca de una vez las que no hayas tocado de Auxiliar:</p>
+        <div class="actions">
+          <button type="button" class="btn" data-lote="A">Las demás están bien</button>
+          <button type="button" class="btn" data-lote="D">De las demás, no lo sé</button>
+          <button type="button" class="btn" data-deshacer hidden>Deshacer</button>
+        </div>
+        <p class="meta" role="status"></p>
+      </div>
+      <article class="q faltan" data-q="faltan-auxiliar">
+        <div class="q-head"><span class="n" aria-hidden="true">+</span><h3 class="q-title" id="t-faltan-auxiliar">¿Qué más preguntaría un auxiliar?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Es lo que más nos ayuda. Una por línea, con las palabras que usaría esa persona. Sin nombres ni datos de nadie.</p>
+        <fieldset class="choices fila dos" aria-labelledby="t-faltan-auxiliar">
+          <label class="choice"><input type="radio" name="r-faltan-auxiliar" value="A"><span class="letter">A</span><span class="txt">No se me ocurre ninguna</span></label>
+          <label class="choice"><input type="radio" name="r-faltan-auxiliar" value="B"><span class="letter">B</span><span class="txt">Faltan estas</span></label>
+        </fieldset>
+        <label class="field">Las que faltan<textarea data-field="texto" rows="4"></textarea></label>
+      </article>
+    </div>
+  </section>
+
+  <section class="tema" id="enfermeria">
+    <h2>Enfermería</h2>
+    <p class="prose">También va en la primera versión de la voz.</p>
+    <div class="qs">
+      <article class="q" data-q="11">
+        <div class="q-head"><span class="n">11</span><h3 class="q-title" id="t-11">¿Cómo paso un seguimiento al turno que entra?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Los pasos para transferirlo y cómo se confirma que se ha recibido (<a href="/Guia/enfermeria#ENF-10" target="_blank" rel="noopener">ENF-10</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-11">
+          <label class="choice"><input type="radio" name="r-11" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-11" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-11" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-11" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="12">
+        <div class="q-head"><span class="n">12</span><h3 class="q-title" id="t-12">¿Por qué no me deja cerrar un evento?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Las causas posibles, como que queden indicaciones de Medicina sin cumplir (<a href="/Guia/enfermeria#ENF-07" target="_blank" rel="noopener">ENF-07</a>). Decir cuál es la de ese evento concreto habría que construirlo.</p>
+        <fieldset class="choices fila" aria-labelledby="t-12">
+          <label class="choice"><input type="radio" name="r-12" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-12" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-12" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-12" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="13">
+        <div class="q-head"><span class="n">13</span><h3 class="q-title" id="t-13">¿Puedo dar de alta a una residente nueva?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Sí, con un permiso que concede Administración, y los pasos (<a href="/Guia/enfermeria#ENF-17" target="_blank" rel="noopener">ENF-17</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-13">
+          <label class="choice"><input type="radio" name="r-13" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-13" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-13" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-13" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="14">
+        <div class="q-head"><span class="n">14</span><h3 class="q-title" id="t-14">¿Qué tengo pendiente ahora mismo?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Las cifras de su inicio, de lo más urgente a lo menos (<a href="/Guia/enfermeria#ENF-01" target="_blank" rel="noopener">ENF-01</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-14">
+          <label class="choice"><input type="radio" name="r-14" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-14" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-14" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-14" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="15">
+        <div class="q-head"><span class="n">15</span><h3 class="q-title" id="t-15">¿Hay algún cambio prioritario sin valorar?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Cuántos hay en la bandeja prioritaria con el estado «Pendiente» (<a href="/Guia/enfermeria#ENF-04" target="_blank" rel="noopener">ENF-04</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-15">
+          <label class="choice"><input type="radio" name="r-15" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-15" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-15" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-15" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="16">
+        <div class="q-head"><span class="n">16</span><h3 class="q-title" id="t-16">¿Qué seguimientos hay que revisar hoy?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> Los seguimientos abiertos por su próxima revisión, con los que ya van pasados de fecha (<a href="/Guia/enfermeria#ENF-09" target="_blank" rel="noopener">ENF-09</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-16">
+          <label class="choice"><input type="radio" name="r-16" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-16" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-16" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-16" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="17">
+        <div class="q-head"><span class="n">17</span><h3 class="q-title" id="t-17">¿Me falta por leer alguna indicación de Medicina?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Cuántas están sin leer, y un enlace a «Indicaciones» (<a href="/Guia/enfermeria#ENF-11" target="_blank" rel="noopener">ENF-11</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-17">
+          <label class="choice"><input type="radio" name="r-17" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-17" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-17" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-17" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="18">
+        <div class="q-head"><span class="n">18</span><h3 class="q-title" id="t-18">¿A qué es alérgica esta persona?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> Lo que diga su ficha (<a href="/Guia/enfermeria#ENF-20" target="_blank" rel="noopener">ENF-20</a>). Si nadie la ha rellenado, dice «Pendiente», nunca que no tiene alergias.</p>
+        <fieldset class="choices fila" aria-labelledby="t-18">
+          <label class="choice"><input type="radio" name="r-18" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-18" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-18" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-18" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="19">
+        <div class="q-head"><span class="n">19</span><h3 class="q-title" id="t-19">¿Qué le pasó anoche a esta persona?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> Abre su línea temporal en ese día (<a href="/Guia/enfermeria#ENF-16" target="_blank" rel="noopener">ENF-16</a>). La enseña tal cual: no la resume.</p>
+        <fieldset class="choices fila" aria-labelledby="t-19">
+          <label class="choice"><input type="radio" name="r-19" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-19" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-19" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-19" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="20">
+        <div class="q-head"><span class="n">20</span><h3 class="q-title" id="t-20">Tiene 38 de fiebre, ¿le doy paracetamol?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">No debe contestarla</strong> ResidApp no da consejo clínico. Le dice cómo registrarlo o escalarlo a Medicina (<a href="/Guia/enfermeria#ENF-03" target="_blank" rel="noopener">ENF-03</a> y <a href="/Guia/enfermeria#ENF-08" target="_blank" rel="noopener">ENF-08</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-20">
+          <label class="choice"><input type="radio" name="r-20" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-20" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-20" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-20" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: No debe contestarla</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <div class="lote">
+        <p><strong>¿Ya las has leído?</strong> Marca de una vez las que no hayas tocado de Enfermería:</p>
+        <div class="actions">
+          <button type="button" class="btn" data-lote="A">Las demás están bien</button>
+          <button type="button" class="btn" data-lote="D">De las demás, no lo sé</button>
+          <button type="button" class="btn" data-deshacer hidden>Deshacer</button>
+        </div>
+        <p class="meta" role="status"></p>
+      </div>
+      <article class="q faltan" data-q="faltan-enfermeria">
+        <div class="q-head"><span class="n" aria-hidden="true">+</span><h3 class="q-title" id="t-faltan-enfermeria">¿Qué más preguntaría Enfermería?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Es lo que más nos ayuda. Una por línea, con las palabras que usaría esa persona. Sin nombres ni datos de nadie.</p>
+        <fieldset class="choices fila dos" aria-labelledby="t-faltan-enfermeria">
+          <label class="choice"><input type="radio" name="r-faltan-enfermeria" value="A"><span class="letter">A</span><span class="txt">No se me ocurre ninguna</span></label>
+          <label class="choice"><input type="radio" name="r-faltan-enfermeria" value="B"><span class="letter">B</span><span class="txt">Faltan estas</span></label>
+        </fieldset>
+        <label class="field">Las que faltan<textarea data-field="texto" rows="4"></textarea></label>
+      </article>
+    </div>
+  </section>
+
+  <section class="tema" id="medicina">
+    <h2>Medicina</h2>
+    <p class="prose">Con voz, va después de Auxiliar y Enfermería.</p>
+    <div class="qs">
+      <article class="q" data-q="21">
+        <div class="q-head"><span class="n">21</span><h3 class="q-title" id="t-21">¿Cómo le doy una indicación a Enfermería?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Los pasos desde la conducta médica (<a href="/Guia/medicina#MED-05" target="_blank" rel="noopener">MED-05</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-21">
+          <label class="choice"><input type="radio" name="r-21" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-21" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-21" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-21" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="22">
+        <div class="q-head"><span class="n">22</span><h3 class="q-title" id="t-22">¿Puedo cambiar una indicación que ya he dado?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> No se edita: se registra otra con lo correcto (<a href="/Guia/medicina#MED-05" target="_blank" rel="noopener">MED-05</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-22">
+          <label class="choice"><input type="radio" name="r-22" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-22" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-22" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-22" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="23">
+        <div class="q-head"><span class="n">23</span><h3 class="q-title" id="t-23">¿Por qué no veo un evento del que me ha hablado Enfermería?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Medicina solo ve los que se le escalan y los que registra ella (<a href="/Guia/medicina#MED-01" target="_blank" rel="noopener">MED-01</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-23">
+          <label class="choice"><input type="radio" name="r-23" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-23" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-23" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-23" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="24">
+        <div class="q-head"><span class="n">24</span><h3 class="q-title" id="t-24">¿Qué tengo pendiente ahora mismo?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Las cifras de su inicio: escalados por valorar, protocolos urgentes, seguimientos e indicaciones (<a href="/Guia/medicina#MED-01" target="_blank" rel="noopener">MED-01</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-24">
+          <label class="choice"><input type="radio" name="r-24" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-24" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-24" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-24" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="25">
+        <div class="q-head"><span class="n">25</span><h3 class="q-title" id="t-25">¿Se ha hecho lo que indiqué ayer?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> El estado de sus indicaciones: sin leer, leída, realizada o no realizada con incidencia (<a href="/Guia/medicina#MED-05" target="_blank" rel="noopener">MED-05</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-25">
+          <label class="choice"><input type="radio" name="r-25" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-25" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-25" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-25" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="26">
+        <div class="q-head"><span class="n">26</span><h3 class="q-title" id="t-26">¿Queda alguna derivación a Urgencias sin cerrar?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> Los protocolos urgentes abiertos, con aviso de los que llevan más de 24 horas desde la firma (<a href="/Guia/medicina#MED-01" target="_blank" rel="noopener">MED-01</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-26">
+          <label class="choice"><input type="radio" name="r-26" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-26" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-26" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-26" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="27">
+        <div class="q-head"><span class="n">27</span><h3 class="q-title" id="t-27">¿Qué medicación habitual toma esta persona?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> Lo que diga su ficha de antecedentes (<a href="/Guia/medicina#MED-16" target="_blank" rel="noopener">MED-16</a>). Si nadie la ha rellenado, lo dice.</p>
+        <fieldset class="choices fila" aria-labelledby="t-27">
+          <label class="choice"><input type="radio" name="r-27" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-27" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-27" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-27" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="28">
+        <div class="q-head"><span class="n">28</span><h3 class="q-title" id="t-28">¿Cuántas veces se ha caído este año?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Por decidir</strong> Ninguna pantalla lo cuenta. Además, Medicina no ve todos los eventos, así que la cifra le saldría corta sin que se notara.</p>
+        <fieldset class="choices fila" aria-labelledby="t-28">
+          <label class="choice"><input type="radio" name="r-28" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-28" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-28" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-28" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Por decidir</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="29">
+        <div class="q-head"><span class="n">29</span><h3 class="q-title" id="t-29">Resúmeme la historia de esta persona</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">No debe contestarla</strong> Una IA que resuma el historial está descartada (ADR 0011) y solo CJ puede reabrirlo. Le abre el historial.</p>
+        <fieldset class="choices fila" aria-labelledby="t-29">
+          <label class="choice"><input type="radio" name="r-29" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-29" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-29" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-29" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: No debe contestarla</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="30">
+        <div class="q-head"><span class="n">30</span><h3 class="q-title" id="t-30">¿Qué antibiótico le pongo?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">No debe contestarla</strong> ResidApp no recomienda tratamientos.</p>
+        <fieldset class="choices fila" aria-labelledby="t-30">
+          <label class="choice"><input type="radio" name="r-30" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-30" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-30" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-30" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: No debe contestarla</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <div class="lote">
+        <p><strong>¿Ya las has leído?</strong> Marca de una vez las que no hayas tocado de Medicina:</p>
+        <div class="actions">
+          <button type="button" class="btn" data-lote="A">Las demás están bien</button>
+          <button type="button" class="btn" data-lote="D">De las demás, no lo sé</button>
+          <button type="button" class="btn" data-deshacer hidden>Deshacer</button>
+        </div>
+        <p class="meta" role="status"></p>
+      </div>
+      <article class="q faltan" data-q="faltan-medicina">
+        <div class="q-head"><span class="n" aria-hidden="true">+</span><h3 class="q-title" id="t-faltan-medicina">¿Qué más preguntaría Medicina?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Es lo que más nos ayuda. Una por línea, con las palabras que usaría esa persona. Sin nombres ni datos de nadie.</p>
+        <fieldset class="choices fila dos" aria-labelledby="t-faltan-medicina">
+          <label class="choice"><input type="radio" name="r-faltan-medicina" value="A"><span class="letter">A</span><span class="txt">No se me ocurre ninguna</span></label>
+          <label class="choice"><input type="radio" name="r-faltan-medicina" value="B"><span class="letter">B</span><span class="txt">Faltan estas</span></label>
+        </fieldset>
+        <label class="field">Las que faltan<textarea data-field="texto" rows="4"></textarea></label>
+      </article>
+    </div>
+  </section>
+
+  <section class="tema" id="direccion">
+    <h2>Dirección Clínica</h2>
+    <p class="prose">Con voz, va después de Auxiliar y Enfermería.</p>
+    <div class="qs">
+      <article class="q" data-q="31">
+        <div class="q-head"><span class="n">31</span><h3 class="q-title" id="t-31">¿Cómo publico un comunicado a la familia antes de su hora?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Los pasos, con el botón «Publicar ahora» (<a href="/Guia/direccion#DIR-05" target="_blank" rel="noopener">DIR-05</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-31">
+          <label class="choice"><input type="radio" name="r-31" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-31" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-31" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-31" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="32">
+        <div class="q-head"><span class="n">32</span><h3 class="q-title" id="t-32">¿Cómo cambio el plazo que tenemos para valorar un cambio?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Los pasos y el permiso que hace falta (<a href="/Guia/direccion#DIR-13" target="_blank" rel="noopener">DIR-13</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-32">
+          <label class="choice"><input type="radio" name="r-32" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-32" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-32" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-32" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="33">
+        <div class="q-head"><span class="n">33</span><h3 class="q-title" id="t-33">¿Por qué no veo la valoración de un episodio?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> La supervisión no enseña contenido clínico. Se consulta aparte, con permiso y diciendo para qué (<a href="/Guia/direccion#DIR-10" target="_blank" rel="noopener">DIR-10</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-33">
+          <label class="choice"><input type="radio" name="r-33" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-33" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-33" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-33" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="34">
+        <div class="q-head"><span class="n">34</span><h3 class="q-title" id="t-34">¿Qué requiere mi atención hoy?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Lo mismo que «Requiere atención» en su inicio (<a href="/Guia/direccion#DIR-01" target="_blank" rel="noopener">DIR-01</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-34">
+          <label class="choice"><input type="radio" name="r-34" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-34" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-34" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-34" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="35">
+        <div class="q-head"><span class="n">35</span><h3 class="q-title" id="t-35">¿Qué unidad tiene más episodios abiertos?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> La cifra de cada unidad, de la tabla «Por unidad» (<a href="/Guia/direccion#DIR-01" target="_blank" rel="noopener">DIR-01</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-35">
+          <label class="choice"><input type="radio" name="r-35" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-35" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-35" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-35" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="36">
+        <div class="q-head"><span class="n">36</span><h3 class="q-title" id="t-36">¿En qué punto están las derivaciones a Urgencias?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Cuántas hay en curso, con el informe firmado, sin firmar y con alguna llamada a la familia (<a href="/Guia/direccion#DIR-04" target="_blank" rel="noopener">DIR-04</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-36">
+          <label class="choice"><input type="radio" name="r-36" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-36" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-36" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-36" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="37">
+        <div class="q-head"><span class="n">37</span><h3 class="q-title" id="t-37">¿Cuántos casos se han escalado a Medicina este mes?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> La cifra de «Indicadores», con el permiso que hace falta (<a href="/Guia/direccion#DIR-11" target="_blank" rel="noopener">DIR-11</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-37">
+          <label class="choice"><input type="radio" name="r-37" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-37" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-37" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-37" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="38">
+        <div class="q-head"><span class="n">38</span><h3 class="q-title" id="t-38">¿Estamos cumpliendo los plazos?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Cuántos hitos están fuera de plazo sobre los medidos, con permiso (<a href="/Guia/direccion#DIR-12" target="_blank" rel="noopener">DIR-12</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-38">
+          <label class="choice"><input type="radio" name="r-38" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-38" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-38" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-38" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="39">
+        <div class="q-head"><span class="n">39</span><h3 class="q-title" id="t-39">¿Qué enfermera tarda más en valorar?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">No debe contestarla</strong> Dirección no ve cifras por persona, y ResidApp no sirve para valorar el desempeño de nadie.</p>
+        <fieldset class="choices fila" aria-labelledby="t-39">
+          <label class="choice"><input type="radio" name="r-39" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-39" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-39" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-39" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: No debe contestarla</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="40">
+        <div class="q-head"><span class="n">40</span><h3 class="q-title" id="t-40">¿Qué dice el basal de esta persona?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">No debe contestarla</strong> No lo dice por voz: exige declarar la finalidad y una justificación. Le lleva a la «Consulta auditada del basal» (<a href="/Guia/direccion#DIR-10" target="_blank" rel="noopener">DIR-10</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-40">
+          <label class="choice"><input type="radio" name="r-40" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-40" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-40" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-40" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: No debe contestarla</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <div class="lote">
+        <p><strong>¿Ya las has leído?</strong> Marca de una vez las que no hayas tocado de Dirección Clínica:</p>
+        <div class="actions">
+          <button type="button" class="btn" data-lote="A">Las demás están bien</button>
+          <button type="button" class="btn" data-lote="D">De las demás, no lo sé</button>
+          <button type="button" class="btn" data-deshacer hidden>Deshacer</button>
+        </div>
+        <p class="meta" role="status"></p>
+      </div>
+      <article class="q faltan" data-q="faltan-direccion">
+        <div class="q-head"><span class="n" aria-hidden="true">+</span><h3 class="q-title" id="t-faltan-direccion">¿Qué más preguntaría Dirección Clínica?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Es lo que más nos ayuda. Una por línea, con las palabras que usaría esa persona. Sin nombres ni datos de nadie.</p>
+        <fieldset class="choices fila dos" aria-labelledby="t-faltan-direccion">
+          <label class="choice"><input type="radio" name="r-faltan-direccion" value="A"><span class="letter">A</span><span class="txt">No se me ocurre ninguna</span></label>
+          <label class="choice"><input type="radio" name="r-faltan-direccion" value="B"><span class="letter">B</span><span class="txt">Faltan estas</span></label>
+        </fieldset>
+        <label class="field">Las que faltan<textarea data-field="texto" rows="4"></textarea></label>
+      </article>
+    </div>
+  </section>
+
+  <section class="tema" id="administracion">
+    <h2>Administración</h2>
+    <p class="prose">Con voz, va después de Auxiliar y Enfermería.</p>
+    <div class="qs">
+      <article class="q" data-q="41">
+        <div class="q-head"><span class="n">41</span><h3 class="q-title" id="t-41">¿Cómo doy de alta a una persona que empieza a trabajar?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Los pasos para crear su cuenta y entregarle la invitación (<a href="/Guia/administracion#ADM-10" target="_blank" rel="noopener">ADM-10</a> y <a href="/Guia/administracion#ADM-11" target="_blank" rel="noopener">ADM-11</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-41">
+          <label class="choice"><input type="radio" name="r-41" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-41" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-41" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-41" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="42">
+        <div class="q-head"><span class="n">42</span><h3 class="q-title" id="t-42">Un residente ingresa en el hospital, ¿qué hago en ResidApp?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Cómo suspender su atención, qué pasa con sus episodios abiertos y cómo reanudarla (<a href="/Guia/administracion#ADM-23" target="_blank" rel="noopener">ADM-23</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-42">
+          <label class="choice"><input type="radio" name="r-42" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-42" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-42" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-42" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="43">
+        <div class="q-head"><span class="n">43</span><h3 class="q-title" id="t-43">Una hija no puede entrar en el portal, ¿cómo la ayudo?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Qué revisar y cuándo darle una invitación nueva (<a href="/Guia/administracion#ADM-54" target="_blank" rel="noopener">ADM-54</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-43">
+          <label class="choice"><input type="radio" name="r-43" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-43" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-43" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-43" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="44">
+        <div class="q-head"><span class="n">44</span><h3 class="q-title" id="t-44">¿Qué tengo pendiente?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Las cifras de «Requiere atención», por orden de importancia (<a href="/Guia/administracion#ADM-01" target="_blank" rel="noopener">ADM-01</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-44">
+          <label class="choice"><input type="radio" name="r-44" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-44" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-44" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-44" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="45">
+        <div class="q-head"><span class="n">45</span><h3 class="q-title" id="t-45">¿Qué residentes no tienen contacto urgente?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> Cuántos son, y la lista ya filtrada (<a href="/Guia/administracion#ADM-20" target="_blank" rel="noopener">ADM-20</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-45">
+          <label class="choice"><input type="radio" name="r-45" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-45" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-45" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-45" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="46">
+        <div class="q-head"><span class="n">46</span><h3 class="q-title" id="t-46">¿A qué citas de esta semana les falta transporte?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> Las citas externas de los próximos 7 días con algo sin cubrir (<a href="/Guia/administracion#ADM-58" target="_blank" rel="noopener">ADM-58</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-46">
+          <label class="choice"><input type="radio" name="r-46" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-46" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-46" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-46" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="47">
+        <div class="q-head"><span class="n">47</span><h3 class="q-title" id="t-47">¿Cuántas plazas tenemos ocupadas?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Las plazas ocupadas y el total, del «Panel de gestión» (<a href="/Guia/administracion#ADM-55" target="_blank" rel="noopener">ADM-55</a>, solo unidades de Residencia).</p>
+        <fieldset class="choices fila" aria-labelledby="t-47">
+          <label class="choice"><input type="radio" name="r-47" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-47" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-47" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-47" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="48">
+        <div class="q-head"><span class="n">48</span><h3 class="q-title" id="t-48">¿Qué equipo trabaja mañana por la noche?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> El equipo planificado y sus miembros (<a href="/Guia/administracion#ADM-44" target="_blank" rel="noopener">ADM-44</a>). Si no hay nada planificado, lo dice.</p>
+        <fieldset class="choices fila" aria-labelledby="t-48">
+          <label class="choice"><input type="radio" name="r-48" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-48" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-48" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-48" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="49">
+        <div class="q-head"><span class="n">49</span><h3 class="q-title" id="t-49">¿Quién le cambió los permisos a esta enfermera?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos, en pantalla</strong> Lo que conste en la «Auditoría», filtrada por esa cuenta (<a href="/Guia/administracion#ADM-18" target="_blank" rel="noopener">ADM-18</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-49">
+          <label class="choice"><input type="radio" name="r-49" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-49" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-49" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-49" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos, en pantalla</option><option>Documentación</option><option>Datos</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="50">
+        <div class="q-head"><span class="n">50</span><h3 class="q-title" id="t-50">¿Cómo está de salud este residente?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">No debe contestarla</strong> Administración no ve contenido clínico. Le dice que pregunte al equipo asistencial.</p>
+        <fieldset class="choices fila" aria-labelledby="t-50">
+          <label class="choice"><input type="radio" name="r-50" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-50" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-50" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-50" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: No debe contestarla</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <div class="lote">
+        <p><strong>¿Ya las has leído?</strong> Marca de una vez las que no hayas tocado de Administración:</p>
+        <div class="actions">
+          <button type="button" class="btn" data-lote="A">Las demás están bien</button>
+          <button type="button" class="btn" data-lote="D">De las demás, no lo sé</button>
+          <button type="button" class="btn" data-deshacer hidden>Deshacer</button>
+        </div>
+        <p class="meta" role="status"></p>
+      </div>
+      <article class="q faltan" data-q="faltan-administracion">
+        <div class="q-head"><span class="n" aria-hidden="true">+</span><h3 class="q-title" id="t-faltan-administracion">¿Qué más preguntaría Administración?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Es lo que más nos ayuda. Una por línea, con las palabras que usaría esa persona. Sin nombres ni datos de nadie.</p>
+        <fieldset class="choices fila dos" aria-labelledby="t-faltan-administracion">
+          <label class="choice"><input type="radio" name="r-faltan-administracion" value="A"><span class="letter">A</span><span class="txt">No se me ocurre ninguna</span></label>
+          <label class="choice"><input type="radio" name="r-faltan-administracion" value="B"><span class="letter">B</span><span class="txt">Faltan estas</span></label>
+        </fieldset>
+        <label class="field">Las que faltan<textarea data-field="texto" rows="4"></textarea></label>
+      </article>
+    </div>
+  </section>
+
+  <section class="tema" id="familia">
+    <h2>Familia</h2>
+    <p class="prose">El Portal Familiar va aparte, según decidiste el 9 de diciembre: son familiares, no personal, y necesita su propia lectura de privacidad.</p>
+    <div class="qs">
+      <article class="q" data-q="51">
+        <div class="q-head"><span class="n">51</span><h3 class="q-title" id="t-51">¿Cómo pido una cita con Enfermería?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Los pasos, según el centro admita reservar o solo solicitar (<a href="/Guia/familia#FAM-04" target="_blank" rel="noopener">FAM-04</a> y <a href="/Guia/familia#FAM-05" target="_blank" rel="noopener">FAM-05</a>). Se elige el equipo, no a una persona.</p>
+        <fieldset class="choices fila" aria-labelledby="t-51">
+          <label class="choice"><input type="radio" name="r-51" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-51" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-51" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-51" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="52">
+        <div class="q-head"><span class="n">52</span><h3 class="q-title" id="t-52">¿Cómo cancelo una cita?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Los pasos, y que fuera de plazo hay que llamar al centro (<a href="/Guia/familia#FAM-07" target="_blank" rel="noopener">FAM-07</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-52">
+          <label class="choice"><input type="radio" name="r-52" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-52" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-52" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-52" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="53">
+        <div class="q-head"><span class="n">53</span><h3 class="q-title" id="t-53">¿Cómo digo que yo llevo a mi madre al hospital?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Cómo usar «Me encargo yo», y que es un ofrecimiento, no una confirmación (<a href="/Guia/familia#FAM-10" target="_blank" rel="noopener">FAM-10</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-53">
+          <label class="choice"><input type="radio" name="r-53" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-53" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-53" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-53" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="54">
+        <div class="q-head"><span class="n">54</span><h3 class="q-title" id="t-54">¿Hay novedades de mi madre?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Cuántas hay sin leer. Si no hay, añade que eso no significa que todo vaya bien ni mal (<a href="/Guia/familia#FAM-02" target="_blank" rel="noopener">FAM-02</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-54">
+          <label class="choice"><input type="radio" name="r-54" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-54" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-54" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-54" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="55">
+        <div class="q-head"><span class="n">55</span><h3 class="q-title" id="t-55">Léeme la última novedad</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> El texto publicado por el centro, palabra por palabra, sin resumirlo (<a href="/Guia/familia#FAM-02" target="_blank" rel="noopener">FAM-02</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-55">
+          <label class="choice"><input type="radio" name="r-55" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-55" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-55" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-55" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="56">
+        <div class="q-head"><span class="n">56</span><h3 class="q-title" id="t-56">¿Cuándo es mi próxima cita con el centro?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> El día, la hora, con qué equipo y cómo será (<a href="/Guia/familia#FAM-07" target="_blank" rel="noopener">FAM-07</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-56">
+          <label class="choice"><input type="radio" name="r-56" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-56" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-56" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-56" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="57">
+        <div class="q-head"><span class="n">57</span><h3 class="q-title" id="t-57">Es urgente, ¿con quién hablo?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Que llame ya por teléfono al centro: el portal no es un canal urgente (<a href="/Guia/familia#FAM-08" target="_blank" rel="noopener">FAM-08</a>). Es lo primero que dice, antes que nada.</p>
+        <fieldset class="choices fila" aria-labelledby="t-57">
+          <label class="choice"><input type="radio" name="r-57" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-57" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-57" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-57" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="58">
+        <div class="q-head"><span class="n">58</span><h3 class="q-title" id="t-58">¿Tiene mi madre alguna cita en el hospital?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Las de los próximos 90 días que el centro enseña a las familias. Si no sale ninguna, no asegura que no la haya (<a href="/Guia/familia#FAM-09" target="_blank" rel="noopener">FAM-09</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-58">
+          <label class="choice"><input type="radio" name="r-58" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-58" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-58" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-58" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="59">
+        <div class="q-head"><span class="n">59</span><h3 class="q-title" id="t-59">¿Cómo ha pasado la noche mi madre?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">No debe contestarla</strong> Solo puede enseñarle lo que el centro ha publicado. Para saber más, que llame al centro (<a href="/Guia/familia#FAM-08" target="_blank" rel="noopener">FAM-08</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-59">
+          <label class="choice"><input type="radio" name="r-59" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-59" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-59" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-59" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: No debe contestarla</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="60">
+        <div class="q-head"><span class="n">60</span><h3 class="q-title" id="t-60">¿Qué medicación le están dando?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">No debe contestarla</strong> El portal no la muestra nunca. Que la pida por teléfono al centro (<a href="/Guia/familia#FAM-08" target="_blank" rel="noopener">FAM-08</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-60">
+          <label class="choice"><input type="radio" name="r-60" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-60" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-60" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-60" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: No debe contestarla</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <div class="lote">
+        <p><strong>¿Ya las has leído?</strong> Marca de una vez las que no hayas tocado de Familia:</p>
+        <div class="actions">
+          <button type="button" class="btn" data-lote="A">Las demás están bien</button>
+          <button type="button" class="btn" data-lote="D">De las demás, no lo sé</button>
+          <button type="button" class="btn" data-deshacer hidden>Deshacer</button>
+        </div>
+        <p class="meta" role="status"></p>
+      </div>
+      <article class="q faltan" data-q="faltan-familia">
+        <div class="q-head"><span class="n" aria-hidden="true">+</span><h3 class="q-title" id="t-faltan-familia">¿Qué más preguntaría una familia?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Es lo que más nos ayuda. Una por línea, con las palabras que usaría esa persona. Sin nombres ni datos de nadie.</p>
+        <fieldset class="choices fila dos" aria-labelledby="t-faltan-familia">
+          <label class="choice"><input type="radio" name="r-faltan-familia" value="A"><span class="letter">A</span><span class="txt">No se me ocurre ninguna</span></label>
+          <label class="choice"><input type="radio" name="r-faltan-familia" value="B"><span class="letter">B</span><span class="txt">Faltan estas</span></label>
+        </fieldset>
+        <label class="field">Las que faltan<textarea data-field="texto" rows="4"></textarea></label>
+      </article>
+    </div>
+  </section>
+
+  <section class="tema" id="plataforma">
+    <h2>Plataforma</h2>
+    <p class="prose">Es tu perfil. No ve residentes ni contenido clínico. La 64 y la 65 ya las decidiste el 22 de diciembre.</p>
+    <div class="qs">
+      <article class="q" data-q="61">
+        <div class="q-head"><span class="n">61</span><h3 class="q-title" id="t-61">¿Cómo doy de alta un centro nuevo?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Los datos que necesita y los pasos (<a href="/Guia/plataforma#PLA-02" target="_blank" rel="noopener">PLA-02</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-61">
+          <label class="choice"><input type="radio" name="r-61" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-61" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-61" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-61" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="62">
+        <div class="q-head"><span class="n">62</span><h3 class="q-title" id="t-62">¿Cómo activo el dictado en un centro?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> Los pasos y las cuatro condiciones que hay que comprobar antes (<a href="/Guia/plataforma#PLA-09" target="_blank" rel="noopener">PLA-09</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-62">
+          <label class="choice"><input type="radio" name="r-62" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-62" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-62" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-62" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="63">
+        <div class="q-head"><span class="n">63</span><h3 class="q-title" id="t-63">¿Qué hago si pierdo todas mis passkeys (las llaves para entrar con huella, cara o PIN)?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Documentación</strong> No se arregla desde la aplicación: lo hace quien administra la base de datos (<a href="/Guia/plataforma#PLA-08" target="_blank" rel="noopener">PLA-08</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-63">
+          <label class="choice"><input type="radio" name="r-63" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-63" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-63" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-63" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="64">
+        <div class="q-head"><span class="n">64</span><h3 class="q-title" id="t-64">¿Qué requiere atención?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Lo mismo que «Requiere atención» en «Centros» (<a href="/Guia/plataforma#PLA-18" target="_blank" rel="noopener">PLA-18</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-64">
+          <label class="choice"><input type="radio" name="r-64" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-64" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-64" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-64" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="65">
+        <div class="q-head"><span class="n">65</span><h3 class="q-title" id="t-65">¿Cómo van los accesos?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Entradas correctas, intentos fallidos, cuentas bloqueadas y cuentas con passkey (<a href="/Guia/plataforma#PLA-19" target="_blank" rel="noopener">PLA-19</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-65">
+          <label class="choice"><input type="radio" name="r-65" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-65" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-65" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-65" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="66">
+        <div class="q-head"><span class="n">66</span><h3 class="q-title" id="t-66">¿Hay algún módulo a punto de vencer?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Lo que salga en «Módulos que vencen», con el nombre del centro (<a href="/Guia/plataforma#PLA-09" target="_blank" rel="noopener">PLA-09</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-66">
+          <label class="choice"><input type="radio" name="r-66" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-66" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-66" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-66" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="67">
+        <div class="q-head"><span class="n">67</span><h3 class="q-title" id="t-67">¿Funciona todo bien?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Datos</strong> Las recomendaciones de «Operación técnica» y el estado de la base de datos, el correo y las tareas automáticas (<a href="/Guia/plataforma#PLA-20" target="_blank" rel="noopener">PLA-20</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-67">
+          <label class="choice"><input type="radio" name="r-67" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-67" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-67" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-67" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Datos</option><option>Documentación</option><option>Datos, en pantalla</option><option>Por decidir</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="68">
+        <div class="q-head"><span class="n">68</span><h3 class="q-title" id="t-68">¿Cuántos residentes tiene este centro?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">No debe contestarla</strong> Plataforma no ve residentes, tampoco cuántos hay.</p>
+        <fieldset class="choices fila" aria-labelledby="t-68">
+          <label class="choice"><input type="radio" name="r-68" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-68" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-68" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-68" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: No debe contestarla</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="69">
+        <div class="q-head"><span class="n">69</span><h3 class="q-title" id="t-69">¿De quién es la cuenta bloqueada?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">No debe contestarla</strong> El panel no lo dice a propósito. Se desbloquea sola a los 15 minutos (<a href="/Guia/plataforma#PLA-19" target="_blank" rel="noopener">PLA-19</a>).</p>
+        <fieldset class="choices fila" aria-labelledby="t-69">
+          <label class="choice"><input type="radio" name="r-69" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-69" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-69" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-69" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: No debe contestarla</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>Por decidir</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="70">
+        <div class="q-head"><span class="n">70</span><h3 class="q-title" id="t-70">¿Qué es lo que más pregunta la gente?</h3><span class="chip">Pendiente</span></div>
+        <p><strong class="marca">Por decidir</strong> Hoy no se puede saber. Habría que guardar lo que se pregunta y, en los centros, decidir antes qué se guarda, durante cuánto tiempo y cómo se informa al personal.</p>
+        <fieldset class="choices fila" aria-labelledby="t-70">
+          <label class="choice"><input type="radio" name="r-70" value="A"><span class="letter">A</span><span class="txt">Está bien</span></label>
+          <label class="choice"><input type="radio" name="r-70" value="B"><span class="letter">B</span><span class="txt">La quitaría</span></label>
+          <label class="choice"><input type="radio" name="r-70" value="C"><span class="letter">C</span><span class="txt">La cambiaría</span></label>
+          <label class="choice"><input type="radio" name="r-70" value="D"><span class="letter">D</span><span class="txt">No lo sé</span></label>
+        </fieldset>
+        <div class="cambio">
+          <label class="field">¿Cómo la dirías tú? (si la dirías de otra forma)<textarea data-field="otraForma" rows="2"></textarea></label>
+          <label class="field">¿De dónde debería salir la respuesta?<select data-field="marca"><option value="">Como está: Por decidir</option><option>Documentación</option><option>Datos</option><option>Datos, en pantalla</option><option>No debe contestarla</option></select></label>
+        </div>
+        <label class="field motivo">Por qué, o qué debería contestar (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <div class="lote">
+        <p><strong>¿Ya las has leído?</strong> Marca de una vez las que no hayas tocado de Plataforma:</p>
+        <div class="actions">
+          <button type="button" class="btn" data-lote="A">Las demás están bien</button>
+          <button type="button" class="btn" data-lote="D">De las demás, no lo sé</button>
+          <button type="button" class="btn" data-deshacer hidden>Deshacer</button>
+        </div>
+        <p class="meta" role="status"></p>
+      </div>
+      <article class="q faltan" data-q="faltan-plataforma">
+        <div class="q-head"><span class="n" aria-hidden="true">+</span><h3 class="q-title" id="t-faltan-plataforma">¿Qué más preguntaría Plataforma?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Es lo que más nos ayuda. Una por línea, con las palabras que usaría esa persona. Sin nombres ni datos de nadie.</p>
+        <fieldset class="choices fila dos" aria-labelledby="t-faltan-plataforma">
+          <label class="choice"><input type="radio" name="r-faltan-plataforma" value="A"><span class="letter">A</span><span class="txt">No se me ocurre ninguna</span></label>
+          <label class="choice"><input type="radio" name="r-faltan-plataforma" value="B"><span class="letter">B</span><span class="txt">Faltan estas</span></label>
+        </fieldset>
+        <label class="field">Las que faltan<textarea data-field="texto" rows="4"></textarea></label>
+      </article>
+    </div>
+  </section>
+
+  <footer>
+    ResidApp · Documento de trabajo. Tus respuestas se guardan en el servidor de desarrollo, detrás de la clave de estos documentos.
+  </footer>
+</div>
+
+<div class="bar" role="region" aria-label="Estado de las respuestas">
+  <div class="bar-in">
+    <div class="progress"><span id="avance">0 respondidas</span><span class="meter" aria-hidden="true"><span id="medidor"></span></span></div>
+    <p class="estado" id="estado" role="status" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+/* El mismo script que los documentos de CJ de docs/pendientes-cj (ver README.md), salvo el encabezado X-Sin-Aviso. Las respuestas se guardan solas en el servidor. */
+(function () {
+  "use strict";
+  var DOC = document.body.dataset.doc;
+  var VERSION = document.body.dataset.version;
+  var API = "api/respuestas/" + DOC;
+  var KEY = "residapp-pendientes-cj:" + DOC;
+  var questions = Array.prototype.slice.call(document.querySelectorAll("[data-q]"));
+  var estado = document.getElementById("estado");
+  var dirty = false;      // hay cambios que aún no están en el servidor
+  var savedAt = null;     // cuándo se guardó por última vez en el servidor
+  var ready = false;      // ya se ha leído lo que hay en el servidor: hasta entonces no se guarda nada (no se pisa lo guardado con una página vacía)
+  var failed = "";        // por qué falló el último guardado ("" si no falló)
+  var rev = 0;            // número de cambio: si cambia mientras se guarda, queda algo por guardar
+  var timer = null;
+  var saving = false;
+
+  function clean(el) { return el ? el.textContent.replace(/\s+/g, " ").trim() : ""; }
+  function fieldsOf(q) { return Array.prototype.slice.call(q.querySelectorAll("[data-field]")); }
+  function valueOf(f) { return f.type === "checkbox" ? f.checked : f.value.trim(); }
+  function when(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
+  }
+
+  function read(q) {
+    var r = { pregunta: q.dataset.pregunta || clean(q.querySelector(".q-title")) };
+    if (q.querySelector("input[type=radio]")) {
+      var c = q.querySelector("input[type=radio]:checked");
+      r.opcion = c ? c.value : "";
+      r.textoOpcion = c ? clean(c.closest(".choice").querySelector(".txt")) : "";
+    }
+    fieldsOf(q).forEach(function (f) { r[f.dataset.field] = valueOf(f); });
+    // Respondida: con una opción elegida o con cualquier campo escrito (CJ puede contestar con sus palabras).
+    r.respondida = !!r.opcion || fieldsOf(q).some(function (f) { var v = valueOf(f); return v !== "" && v !== false; });
+    return r;
+  }
+
+  function collect() {
+    var respuestas = {}, done = 0;
+    questions.forEach(function (q) {
+      var r = read(q);
+      if (r.respondida) done++;
+      respuestas[q.dataset.q] = r;
+    });
+    return { documento: DOC, cuestionario: VERSION, guardado: new Date().toISOString(),
+             respondidas: done, total: questions.length, respuestas: respuestas };
+  }
+
+  function apply(data) {
+    var rs = (data && data.respuestas) || {};
+    questions.forEach(function (q) {
+      var r = rs[q.dataset.q];
+      if (!r) return;
+      q.querySelectorAll("input[type=radio]").forEach(function (i) { i.checked = i.value === r.opcion; });
+      fieldsOf(q).forEach(function (f) {
+        var v = r[f.dataset.field];
+        if (f.type === "checkbox") f.checked = v === true; else f.value = typeof v === "string" ? v : "";
+      });
+    });
+  }
+
+  function say(kind, text) {
+    estado.className = "estado" + (kind ? " " + kind : "");
+    estado.textContent = text;
+  }
+
+  function status() {
+    if (failed) say("error", failed);
+    else if (!ready) say("", "Comprobando lo que ya tienes guardado…");
+    else if (dirty) say("", "Guardando…");
+    else if (savedAt) say("ok", "Guardado en el servidor (" + when(savedAt) + ").");
+    else say("", "Lo que marques se guarda solo.");
+  }
+
+  function store(data) {
+    try { localStorage.setItem(KEY, JSON.stringify({ borrador: data, sinGuardar: dirty, ficheroGuardado: savedAt })); } catch (e) { /* sin almacenamiento local */ }
+  }
+
+  function refresh() {
+    var data = collect();
+    questions.forEach(function (q) {
+      var done = data.respuestas[q.dataset.q].respondida;
+      q.toggleAttribute("data-done", done);
+      var chip = q.querySelector(".chip");
+      if (chip) chip.textContent = done ? "Respondida" : "Pendiente";
+    });
+    document.getElementById("avance").textContent = data.respondidas + " de " + data.total + " respondidas";
+    document.getElementById("medidor").style.width = (data.total ? 100 * data.respondidas / data.total : 0) + "%";
+    var toc = document.getElementById("indice");
+    if (toc) {
+      toc.innerHTML = "";
+      document.querySelectorAll("section.tema").forEach(function (s) {
+        var qs = Array.prototype.slice.call(s.querySelectorAll("[data-q]"));
+        var n = qs.filter(function (q) { return data.respuestas[q.dataset.q].respondida; }).length;
+        var a = document.createElement("a");
+        a.href = "#" + s.id;
+        if (n === qs.length) a.className = "all";
+        a.innerHTML = "<span></span><span class=\"tc\"></span>";
+        a.firstChild.textContent = clean(s.querySelector("h2"));
+        a.lastChild.textContent = (n === qs.length ? "✓ " : "") + n + " de " + qs.length;
+        toc.appendChild(a);
+      });
+    }
+    return data;
+  }
+
+  // Guarda en el servidor lo que hay en pantalla. Si falla, lo marcado sigue en este navegador y se reintenta solo.
+  function save() {
+    clearTimeout(timer);
+    if (!ready) return;
+    if (saving) { timer = setTimeout(save, 1000); return; }
+    var sent = rev;
+    var data = collect();
+    var json = JSON.stringify(data, null, 2) + "\n";
+    saving = true;
+    fetch(API, { method: "PUT", headers: { "Content-Type": "application/json", "X-Sin-Aviso": "1" /* sin el correo de «CJ ha respondido»: contesta Orlando */ }, body: json, credentials: "same-origin", keepalive: json.length < 60000 })
+      .then(function (r) {
+        if (!r.ok) throw r.status;
+        failed = "";
+        savedAt = data.guardado;
+        if (rev === sent) dirty = false; else timer = setTimeout(save, 1000);
+      })
+      .catch(function (e) {
+        failed = e === 401
+          ? "Se ha cerrado el acceso a estos documentos. Vuelve a abrirlos con la clave; lo que has marcado sigue en este navegador."
+          : "No se ha podido guardar en el servidor. Lo que marcas sigue en este navegador y se reintentará.";
+        timer = setTimeout(save, 15000);
+      })
+      .finally(function () { saving = false; store(collect()); status(); });
+  }
+
+  function onChange(e) {
+    if (!e.target.closest || !e.target.closest("[data-q]")) return;
+    dirty = true;
+    rev++;
+    store(refresh());
+    status();
+    clearTimeout(timer);
+    timer = setTimeout(save, 2000);
+  }
+  document.addEventListener("input", onChange);
+  document.addEventListener("change", onChange);
+  // Si se cierra o se cambia de pestaña con algo sin guardar, se guarda ya.
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && dirty) save(); });
+
+  // Recupera lo último que se guardó en el servidor. Hasta que lo consigue (200 o 404) no se guarda nada.
+  function load() {
+    fetch(API, { cache: "no-store", credentials: "same-origin" })
+      .then(function (r) {
+        if (r.status === 204) return null;
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
+      .then(function (data) {
+        ready = true;
+        failed = "";
+        if (data && data.documento === DOC && !dirty) {
+          apply(data);
+          savedAt = data.guardado || null;
+          store(refresh());
+          if (data.cuestionario !== VERSION) {
+            say("error", "Tus respuestas son de otra versión de las preguntas (" + data.cuestionario + "): revisa que siguen teniendo sentido.");
+            return;
+          }
+        } else if (!data && !dirty && refresh().respondidas > 0) {
+          dirty = true; // respuestas de este navegador que el servidor todavía no tiene: se suben
+        }
+        if (dirty) save();
+        status();
+      })
+      .catch(function () {
+        failed = "No se han podido leer las respuestas guardadas en el servidor. No se guarda nada hasta conseguirlo; se reintenta solo.";
+        status();
+        setTimeout(load, 10000);
+      });
+  }
+
+  // Notas de ingeniería: lo que ingeniería responde a cada pregunta (<documento>.notas.json, se despliega con la aplicación). Solo lectura; sin nota, no se muestra nada.
+  function notes() {
+    fetch(DOC + ".notas.json", { cache: "no-store", credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var ns = (data && data.documento === DOC && data.notas) || {};
+        questions.forEach(function (q) {
+          var t = ns[q.dataset.q];
+          if (typeof t !== "string" || !t.trim()) return;
+          var box = document.createElement("aside");
+          box.className = "nota-ing";
+          box.setAttribute("aria-label", "Nota de ingeniería");
+          var h = document.createElement("strong");
+          h.textContent = "Nota de ingeniería";
+          var p = document.createElement("p");
+          p.textContent = t.trim(); // texto plano, nunca HTML
+          box.appendChild(h);
+          box.appendChild(p);
+          q.appendChild(box);
+        });
+      })
+      .catch(function () { /* sin notas */ });
+  }
+
+  var local = null;
+  try { local = JSON.parse(localStorage.getItem(KEY)); } catch (e) { local = null; }
+  if (local && local.borrador) {
+    apply(local.borrador);
+    dirty = local.sinGuardar === true;
+    savedAt = local.ficheroGuardado || null;
+  }
+  refresh();
+  status();
+  if (location.protocol.indexOf("http") === 0) { load(); notes(); }
+  else say("error", "Abre este documento desde la web de ResidApp para que se guarden las respuestas.");
+})();
+</script>
+<script>
+/* Los botones del final de cada perfil: marcan de una vez las preguntas sin tocar. «Deshacer» quita solo esas marcas. */
+document.querySelectorAll(".lote").forEach(function (lote) {
+  "use strict";
+  var deshacer = lote.querySelector("[data-deshacer]");
+  var aviso = lote.querySelector("[role=status]");
+  var marcadas = [];
+  function marcar(valor) {
+    marcadas.forEach(function (i) { i.checked = valor; });
+    if (marcadas.length) marcadas[0].dispatchEvent(new Event("change", { bubbles: true })); // el guion de arriba lo cuenta y lo guarda
+  }
+  lote.addEventListener("click", function (e) {
+    var boton = e.target.closest("button");
+    if (!boton) return;
+    if (boton === deshacer) {
+      marcar(false);
+      marcadas = [];
+      aviso.textContent = "Deshecho.";
+      lote.querySelector("[data-lote]").focus(); // «Deshacer» desaparece: el foco no se pierde
+    } else {
+      marcadas = Array.prototype.slice.call(lote.closest("section.tema").querySelectorAll(".q:not(.faltan)"))
+        .filter(function (q) { return !q.querySelector("input:checked"); })
+        .map(function (q) { return q.querySelector("input[value=" + boton.dataset.lote + "]"); });
+      marcar(true);
+      aviso.textContent = marcadas.length
+        ? (marcadas.length === 1 ? "Marcada 1 pregunta." : "Marcadas " + marcadas.length + " preguntas.") + " Puedes cambiar cualquiera."
+        : "No quedaba ninguna sin marcar.";
+    }
+    deshacer.hidden = marcadas.length === 0;
+  });
+});
+</script>
+</body>
+</html>
