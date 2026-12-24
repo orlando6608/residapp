@@ -639,7 +639,7 @@ public sealed class PreguntaResidAppVozTests(ResidentsFlowTests.WebAppFactory fa
 
         // La primera capa, con el micrófono encendido (lectura del DPO, 15.4), y que ya no dice solo «sin IA».
         Assert.Contains("<p data-si=\"microfono\"><strong>Si usas el micrófono (es opcional; puedes escribir).</strong>", html);
-        Assert.Contains("<strong>puede conservar lo que recibe (el audio y el texto) mientras dure su contrato con Orlando y hasta 30 días después de que termine</strong>", html);
+        Assert.Contains("<strong>no conserva el audio ni el texto</strong> más tiempo del necesario para contestar", html);
         Assert.Contains("Puedes pulsar «Descartar» y no se envía nada.", html);
         // El audio sale al pulsar «Parar y enviar», no al empezar a grabar (lectura del DPO, 16.3).
         Assert.Contains("Al pulsar «Hablar», la página graba; al pulsar «Parar y enviar», el audio sale de tu aparato", html);

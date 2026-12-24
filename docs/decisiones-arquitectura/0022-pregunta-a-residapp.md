@@ -256,13 +256,13 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
    Con el compromiso de no contar casos de su práctica, ni cambiando los datos, y cómo retirar cada aceptación. Retirar la de la voz no rompe la página escrita (RGPD art. 7.3: «Será tan fácil retirar el consentimiento como darlo»). Se anota en el mismo apartado del registro que las del guardado y el avance.
 2. **El entrenamiento desactivado** en la cuenta de Mistral, y comprobado.
 3. **La dirección europea de Mistral,** fija en el código del cliente de la página, sin ningún ajuste que la cambie y con una prueba que lo vigila, según anuncia Mistral (no es un compromiso del contrato). La transcripción está probada contra ella con voz sintética, no con la de una persona, y después de desactivar el entrenamiento (lectura, 15.2). *2026-12-23:* la dirección europea ofrece `voxtral-mini-2602`, y la pregunta «¿Cómo se registra una caída de una residente?», en voz sintética, se transcribió exacta con él, primero con un script y después desde la página en local, con el micrófono falso del navegador.
-4. **La retención cero** (que Mistral no guarde lo que recibe) pedida a Mistral, y su respuesta anotada. Si la niega, el micrófono se enciende igualmente en desarrollo con la aceptación del punto 1 [Decidido]. El entrenamiento desactivado y la dirección europea no se negocian.
+4. **La retención cero** (que Mistral no guarde lo que recibe) pedida a Mistral, y su respuesta anotada. Si la niega, el micrófono se enciende igualmente en desarrollo con la aceptación del punto 1 [Decidido]. El entrenamiento desactivado y la dirección europea no se negocian. *2026-12-24:* **concedida** por escrito y comprobada activada en la consola, para toda la organización [Hecho]. Según su documentación cubre la transcripción de audio (`/v1/audio/transcriptions`) y excluye los modelos «Labs» y «Public Preview».
 5. **La clave propia,** con su tope de gasto en Mistral. *2026-12-23:* un espacio de trabajo propio con un tope de 5 € al mes y su clave, anotados en `residapp-empresa`; en Azure no se pone hasta fusionar el código.
 6. **El aviso fijo y la primera capa informativa** de la página. Dice siempre quién es el responsable y que la voz la pasa a texto una IA (Voxtral, de Mistral). Y, de lo que esté encendido (cada aceptación enciende solo lo suyo, punto 1):
    - con el guardado: qué se guarda, cuánto tiempo y cómo borrarlo; que el fichero no es privado entre CJ y Orlando; y quién lo analiza;
    - con el avance: qué puede ver Orlando.
 
-   El párrafo del micrófono (lectura, 15.4, la variante sin retención cero) está construido y solo se ve con el micrófono encendido; la página ya no dice solo «sin IA» [Hecho]. Lo valida una persona.
+   El párrafo del micrófono (lectura, 15.4; desde el 2026-12-24, con la frase de la variante con retención cero) está construido y solo se ve con el micrófono encendido; la página ya no dice solo «sin IA» [Hecho]. Lo valida una persona.
 7. **El procedimiento de «se coló un caso real»** añadido al protocolo de brechas (lectura, apartado 4). *2026-12-23:* añadido, en borrador sin validar, al protocolo de brechas (apartado 3.9); lo valida una persona.
 8. **El responsable decidido,** Orlando o la sociedad, y la entrada en su registro de actividades, con el porqué de no hacer una evaluación de impacto. *2026-12-23:* Orlando, por ahora; la entrada está en su registro, en borrador sin validar (condiciones para encender el guardado y el avance, punto 2).
 
@@ -310,7 +310,7 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 - **Decisiones de Orlando:** las decisiones 11 a 14 de la propuesta, antes de la etapa 2, y la 15, antes de la etapa 3.
 - **A verificar:**
   - a nombre de quién está la cuenta de Mistral, qué tipo de cuenta es y qué versión de su anexo de tratamiento se aceptó;
-  - si la retención cero y el entrenamiento valen para toda la organización o por espacio de trabajo, y si Mistral concederá la retención cero;
+  - *resuelto el 2026-12-24:* la retención cero (concedida) y el entrenamiento apagado valen para toda la organización, también para el espacio de trabajo de la página;
   - que el tope de 2 MiB no corta un audio legítimo de 60 segundos en Safari e iOS (en Chrome sobra), y que Mistral acepta su `audio/mp4`;
   - cuántas instancias tiene la Web App de desarrollo (cada una cuenta su propio tope diario) y que el tope de gasto del espacio de trabajo cubre la transcripción;
   - qué voces locales trae cada navegador;
