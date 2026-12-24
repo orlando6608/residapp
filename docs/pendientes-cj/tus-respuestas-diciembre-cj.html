@@ -487,6 +487,7 @@
   var rev = 0;            // número de cambio: si cambia mientras se guarda, queda algo por guardar
   var timer = null;
   var saving = false;
+  var focused = null;     // dónde estaba el cursor al volver a la página
 
   function clean(el) { return el ? el.textContent.replace(/\s+/g, " ").trim() : ""; }
   function fieldsOf(q) { return Array.prototype.slice.call(q.querySelectorAll("[data-field]")); }
@@ -578,6 +579,11 @@
     return data;
   }
 
+  // Mientras se lee lo que hay en el servidor no se puede marcar nada: cada guardado sustituye el fichero entero, así que lo marcado antes de tenerlo borraría lo demás.
+  function lock(on) {
+    document.querySelectorAll("[data-q] input, [data-q] textarea, [data-q] select, [data-lote], [data-deshacer]").forEach(function (el) { el.disabled = on; });
+  }
+
   // Guarda en el servidor lo que hay en pantalla. Si falla, lo marcado sigue en este navegador y se reintenta solo.
   function save() {
     clearTimeout(timer);
@@ -614,8 +620,17 @@
   }
   document.addEventListener("input", onChange);
   document.addEventListener("change", onChange);
-  // Si se cierra o se cambia de pestaña con algo sin guardar, se guarda ya.
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && dirty) save(); });
+  // Si se cierra o se cambia de pestaña con algo sin guardar, se guarda ya. Al volver se lee otra vez: mientras tanto se ha podido contestar en otro ordenador.
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") { if (dirty) save(); }
+    else if (ready && !dirty && !saving) {
+      focused = document.activeElement;
+      ready = false;
+      lock(true);
+      status();
+      load();
+    }
+  });
 
   // Recupera lo último que se guardó en el servidor. Hasta que lo consigue (200 o 404) no se guarda nada.
   function load() {
@@ -628,6 +643,9 @@
       .then(function (data) {
         ready = true;
         failed = "";
+        lock(false);
+        if (focused && document.activeElement === document.body) focused.focus({ preventScroll: true });
+        focused = null;
         if (data && data.documento === DOC && !dirty) {
           apply(data);
           savedAt = data.guardado || null;
@@ -643,7 +661,7 @@
         status();
       })
       .catch(function () {
-        failed = "No se han podido leer las respuestas guardadas en el servidor. No se guarda nada hasta conseguirlo; se reintenta solo.";
+        failed = "No se han podido leer las respuestas guardadas en el servidor. Hasta conseguirlo no se puede marcar nada; se reintenta solo.";
         status();
         setTimeout(load, 10000);
       });
@@ -682,7 +700,7 @@
   }
   refresh();
   status();
-  if (location.protocol.indexOf("http") === 0) { load(); notes(); }
+  if (location.protocol.indexOf("http") === 0) { lock(true); load(); notes(); }
   else say("error", "Abre este documento desde la web de ResidApp para que se guarden las respuestas.");
 })();
 </script>

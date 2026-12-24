@@ -197,6 +197,19 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     }
 
     [Fact]
+    public void NingunDocumento_DejaMarcarAntesDeLeerLoGuardado()
+    {
+        // Cada guardado sustituye el fichero entero: marcar antes de tener lo del servidor borraba lo contestado en otro ordenador.
+        var documentos = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "pendientes-cj"), "*.html")
+            .Select(f => (Nombre: Path.GetFileName(f), Html: File.ReadAllText(f)))
+            .Where(d => d.Html.Contains("\"api/respuestas/\"", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.NotEmpty(documentos);
+        Assert.All(documentos, d => Assert.True(d.Html.Contains("lock(true); load();", StringComparison.Ordinal), $"{d.Nombre} lleva el guion antiguo."));
+    }
+
+    [Fact]
     public async Task ElLimiteDeTamano_EsExacto_EnBytes()
     {
         var client = await LoggedInAsync();
