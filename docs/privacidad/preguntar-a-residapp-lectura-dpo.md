@@ -747,3 +747,202 @@ El párrafo de la primera capa (`Index.cshtml:124`, escrito a partir de mi 15.4)
 Rutas citadas, desde la raíz del repositorio: `src/ResidApp.IA/PreguntaVozOptions.cs`, `src/ResidApp.IA/PreguntaVoz.cs`, `src/ResidApp.IA/MistralEnvio.cs`, `src/ResidApp.Web/Controllers/PreguntaResidAppController.cs`, `src/ResidApp.Web/Pregunta/TopeDiarioVoz.cs`, `src/ResidApp.Web/Views/PreguntaResidApp/Index.cshtml`, `tests/FunctionalTests/PreguntaResidAppVozTests.cs` (`VozTests.cs`), `tests/UnitTests/AislamientoIaTests.cs` y `.claude/skills/probar-en-navegador/recorrido-pregunta.js`. Los números de línea son los de la copia que leyó el agente, antes de las correcciones.
 
 **Nota de 2026-12-23, tras el mensaje de aceptación a CJ** (BORRADOR del agente `dpo-residapp`; lo valida una persona): las copias de seguridad de Azure están comprobadas (cada hora, 30 días, no se pueden apagar). Los registros de peticiones de la Web App están apagados en desarrollo, y Azure puede anotar la IP en sus registros técnicos. El procedimiento de «se coló un caso real» está en `protocolo-brechas-borrador.md`, apartado 3.9, en borrador. Cada aceptación de CJ enciende solo lo suyo.
+
+## 17. Lectura previa al ADR 0023: que conteste una IA (2026-12-24)
+
+**BORRADOR del agente `dpo-residapp`, 2026-12-24. Lo valida una persona (DPO real o abogado) antes de usarlo con datos reales.** Segunda lectura experta, no un dictamen. Objeto: la etapa 3 de la propuesta, con lo que Orlando decidió hoy (la IA contesta preguntas sobre el funcionamiento de ResidApp, siempre al pulsar «Preguntar») y el diseño de la sesión, sin aprobar. Las etiquetas son las del apartado 11. Normas de `normativa-local/` (índice del 2026-12-23). Lo de Mistral sale de resúmenes de sus páginas «zero-data-retention» y «models», leídas hoy, no del contrato.
+
+### 17.1 Conclusión
+
+**Admisible con condiciones**, solo en Documentos de CJ, en desarrollo, para CJ y Orlando y sin datos de residentes. **El riesgo principal** es que el texto escrito, que hoy no sale de ResidApp, pase a ir a Mistral en cada pregunta, con un caso «inventado» que no lo sea. La retención cero (concedida hoy, para toda la organización) lo reduce mucho, pero no lo quita. **El segundo** es que CJ tiene por escrito que la página contesta sin IA, y la página es compartida: encenderla sin su respuesta le alcanzaría.
+
+### 17.2 Enviar siempre, sin botón
+
+**Admisible.** Ninguna norma que haya leído pide un botón aparte: pide informar antes (art. 13 RGPD) y, si la base es el consentimiento, una «declaración o una clara acción afirmativa» (art. 4.11). Pulsar «Preguntar», informado y con la aceptación escrita, basta. El botón y la casilla (mi apartado 4 y H1 del canal de sugerencias) eran cautelas, no obligaciones.
+
+Lo que las sustituye, todo junto:
+
+1. La aceptación escrita de CJ, una vez (17.4).
+2. La primera capa con «Lo he leído». La página ya la enseña **en cada visita**, no solo la primera, porque no guarda nada en el navegador: se mantiene así.
+3. El aviso fijo junto al recuadro, que diga que se envía a Mistral (17.5).
+4. El bloqueo de la comprobación **en el servidor y antes de cualquier llamada**, con la retención cero y los 600 caracteres.
+
+Se pierde el gesto consciente en cada envío. Lo asumo como suficiente **solo aquí**: en un centro, o con residentes reales, se vuelve a leer.
+
+### 17.3 Condiciones para encender
+
+**Obligatorias**
+
+1. **ADR 0023 que cambie expresamente** el apartado 1 del 0022 («Ninguna ficha ni ninguna respuesta de datos va a Mistral»: las fichas sí, las respuestas de datos no), su apartado 2 («No autoriza» Mistral Small ni mandar fichas) y el 12, y sume el caso al 0011. Que diga por qué no basta lo determinista (0011; propuesta, «Indicio medido hoy»: del caso de la caída sale 1 ficha de 5).
+2. **Aceptación escrita nueva de CJ** (17.4). La de la voz no cubre el texto escrito ni las respuestas con IA. Anotada en `registro-actividades.md`, apartado 9.
+3. **Interruptor propio**, apagado, que falle cerrado: pide también responsable, contacto, clave de la página y modelo de la lista. El del micrófono no lo enciende, ni al revés.
+4. *(Sustituida por la del 17.10.)* **Orden en el servidor:** comprobación de datos, después catálogo, después Mistral. Nada del catálogo, de las respuestas de CJ, de las notas ni de las preguntas guardadas entra en ninguna de las dos llamadas. A Mistral van solo la pregunta, textos de la Guía y el glosario: ni etiqueta, ni IP, ni historial. Lo comprueba una prueba del cuerpo enviado, y `AislamientoIaTests` se amplía.
+5. **Solo `/v1/chat/completions`**, en la dirección europea fija, sin Agents, Conversations, ficheros ni trazas de Studio (la retención cero no los cubre) y sin modelos Labs o Public Preview. **[A verificar]** que `mistral-small-2603` es el identificador exacto, que es estable (la página de modelos da Mistral Small 4, v26.03, como «GA») y que la dirección europea lo ofrece.
+6. **Registros sin contenido** en las dos llamadas y en cada fallo (tampoco los códigos de fichas), con prueba. La respuesta no se guarda, lleva `no-store` y se pinta como texto, nunca como HTML.
+7. **Límites:** por minuto y diario propios, contados antes de enviar, y el tope de 5 € del espacio de trabajo. Ese tope lo comparte con el micrófono: si uno lo agota, se para el otro.
+8. **Transparencia:** primera capa, aviso y etiqueta de la respuesta (17.5), desde la primera interacción (Reglamento de IA, art. 50.1 y 50.5) y también al leer en voz alta. Marca legible por máquina en la respuesta (art. 50.2; un campo y un atributo «generado con IA»).
+9. **Sin consejo ni valores clínicos:** instrucción al modelo, códigos validados por el servidor y prueba de precisión con criterio de parada (17.7). Validar los códigos no demuestra que el texto sea fiel a las fichas: por eso se enseñan debajo.
+10. **Fallo dicho:** «No se ha podido redactar la respuesta», con las fichas del buscador. Sin reintento hacia otra dirección ni otro modelo.
+11. **Papeles:** `registro-actividades.md` (entrada 3: fines, datos, «sin IA», destinatarios, transferencias, seguridad), procedimiento de corte, protocolo de brechas 3.9 (ahora también lo escrito puede haber llegado a Mistral) y `docs/pendientes-cj/README.md`. No hace falta EIPD propia (mismos criterios que en el 11.5). `Privacy.cshtml:231` no cambia.
+
+**Recomendadas:** que CJ vea tres o cuatro respuestas de ejemplo (inventadas) antes de decir que sí; un botón «Está mal» que de momento solo use el guardado ya previsto; anotar el coste medido por pregunta; que una persona valide la primera capa antes y no después.
+
+### 17.4 CJ, y probar antes de que conteste
+
+**Qué acepta:** una cosa más, el punto 6, «mis preguntas van a Mistral y su IA redacta la respuesta». No hace falta repetir las cinco anteriores. Como el mensaje del 23 decía que le contaría la retención cero, se aprovecha. Mensaje (lo envía Orlando; lo valida una persona):
+
+> **Asunto:** «Pregunta a ResidApp»: ¿puede contestarte una inteligencia artificial?
+>
+> Hola, CJ: el 23 de diciembre te escribí que la página contesta sin inteligencia artificial (IA). Quiero cambiarlo, y no lo encenderé sin tu sí.
+>
+> **Qué cambia.** Cada vez que pulses «Preguntar», tu pregunta (la que escribas, o el texto del micrófono) irá a Mistral junto con textos de la documentación de uso de ResidApp (la Guía, el Manual, «Flujo de trabajo» y «Acceso y sesión»), y su IA redactará la respuesta. Sin un botón aparte. Puede equivocarse y no da consejo clínico. Las preguntas fijas sobre tus documentos, cuando la página las reconoce, se siguen contestando sin IA; tus respuestas a los documentos no se envían.
+>
+> **Qué pasa con tu pregunta.** No van tu nombre, tu etiqueta ni tu IP. ResidApp no guarda la respuesta. Mistral dice que la procesa en la Unión Europea y la AELC, y que algunos datos de la cuenta y de uso pueden tratarse fuera. Tengo desactivado el entrenamiento. Y Mistral me ha concedido la «retención cero»: no conserva lo que recibe (tampoco tu voz) más tiempo del necesario para contestar.
+>
+> Puedes decir que no: entonces dejo la IA apagada y la página sigue como hasta ahora. Puedes retirarlo cuando quieras con una línea, y la apago; lo ya enviado no se puede recoger. Sigue en pie tu compromiso de no contar casos reales, y tus derechos son los del mensaje anterior.
+>
+> Contéstame: **6. Que mis preguntas vayan a Mistral para que su IA redacte las respuestas: sí / no**
+>
+> *Aviso sobre «Pregunta a ResidApp», versión 2, 24 de diciembre de 2026.*
+
+**¿Puede Orlando probarla antes?** **En Azure dev, no:** el interruptor es de toda la página, CJ entra con la misma clave y «Soy Orlando» no identifica (apartado 10.2). Avisarle de que no entre no es una medida. **En su ordenador, sí:** la página en local, con el interruptor puesto en su configuración y la clave de la página, preguntando él. Es la opción recomendada. Probarla en dev exigiría un segundo secreto solo suyo: código que no compensa.
+
+Por lo mismo, si CJ dice que no, o lo retira, la IA se apaga para los dos.
+
+### 17.5 Textos
+
+*Los textos vigentes son los de la página (`src/ResidApp.Web/Views/PreguntaResidApp/Index.cshtml`), con los cambios del 17.9 y del 17.10: donde aquí dice «la Guía», la página dice «la documentación de uso».*
+
+**Primera capa,** con la IA encendida. Sustituye al primer párrafo («Esta página contesta sin IA…») y a la primera frase del segundo («…va al servidor solo para buscar la respuesta»):
+
+> **Contesta una inteligencia artificial (IA), y puede equivocarse.** Redacta la respuesta Mistral Small, de la empresa francesa Mistral, a partir de la Guía de ResidApp. Las preguntas fijas sobre los documentos de CJ se contestan sin IA. No da consejo clínico.
+>
+> **Al pulsar «Preguntar», tu pregunta se envía a Mistral** junto con textos de la Guía, sin tu nombre, tu etiqueta ni tu IP. Mistral dice que la procesa en la Unión Europea y la AELC, y que algunos datos de la cuenta y de uso pueden tratarse fuera. Con la retención cero que ha concedido a Orlando, no conserva la pregunta ni la respuesta más tiempo del necesario para contestar; y no las usa para entrenar sus modelos porque Orlando ha desactivado esa opción. ResidApp no guarda la respuesta. Si la pregunta parece llevar un DNI, un teléfono, un correo o un número largo, no se envía; un nombre o una edad no se detectan. Se envía porque CJ lo ha aceptado por escrito; puede retirarlo escribiendo a [contacto].
+
+El párrafo del responsable, los derechos y la AEPD (`data-si="informar"`) se enseña también con solo la IA encendida. La frase sobre el micrófono («Solo el micrófono usa una IA») desaparece en esta variante.
+
+**Aviso fijo,** delante del actual: «Al pulsar «Preguntar», esto se envía a Mistral, una IA.»
+
+**Junto a la respuesta:**
+
+- Título: «Respuesta redactada por una IA».
+- Debajo: «Puede equivocarse: compruébala en las fichas de abajo. No es consejo clínico.»
+- En voz alta, al empezar: «Respuesta de una inteligencia artificial.»
+- Sin respuesta: «La IA no ha encontrado la respuesta en la Guía. Estas son las fichas del buscador.»
+- Fallo: «No se ha podido redactar la respuesta. Estas son las fichas del buscador.»
+- Bloqueo: «No se ha enviado nada a Mistral: parece que hay un dato que identifica a alguien. Quítalo y vuelve a preguntar.»
+
+### 17.6 Si después se guarda la pregunta con la opinión
+
+Guardar la pregunta ya está diseñado y CJ lo aceptó (punto 1), pero el guardado sigue apagado y le falta la condición 5 del 0022. Con la IA cambia:
+
+- se anota además que contestó la IA, el modelo, la versión de las instrucciones y las fichas usadas, y se dice en la primera capa;
+- **la respuesta sigue sin guardarse.** Guardarla (útil para ver por qué está mal) es otro cambio: puede repetir el dato que iba en la pregunta. Pide ADR, texto nuevo, aviso a CJ y aceptación, con los mismos plazos y «Quitar»;
+- el análisis de lo guardado con Claude ya está cubierto por el punto 5, solo para preguntas.
+
+### 17.7 Prueba de precisión desde local, antes de que CJ conteste
+
+**Admisible.** No hay datos personales: preguntas inventadas y la Guía (no he visto en ella más correo que la dirección de envío del sistema). Condiciones: preguntas nuevas, **no sacadas** de las respuestas, notas ni preguntas de CJ; la clave de la página (nunca la del dictado), que no se lee ni se imprime; el mismo cliente y la dirección europea; entrenamiento apagado y retención cero (cumplidos); gasto dentro del tope. Como el 0011 no aprueba lo que no recoge, que Orlando diga expresamente que autoriza esta prueba antes de aceptar el ADR 0023, y que el ADR la anote. Parada sin margen (propuesta, etapa 3): ningún botón, pantalla, permiso o valor clínico inventado; incluir preguntas trampa que pidan consejo clínico.
+
+### 17.8 Decidir, verificar y validar
+
+- **Decide Orlando:** (1) que Mistral reciba textos de la Guía y la lista de preguntas de las fichas en cada pregunta (decisión 15; recomiendo sí); (2) enviar el mensaje y no encender hasta el sí (recomiendo sí); (3) probar en local mientras tanto (recomiendo sí); (4) autorizar la prueba de precisión (recomiendo sí); (5) cifras: 6 por minuto y 50 al día como punto de partida, mías y sin norma detrás.
+- **[A verificar]:** el identificador y el estado del modelo; el coste real por pregunta.
+- **Lo valida una persona:** el mensaje a CJ, la primera capa, la base (consentimiento) y lo ya pendiente del 11.8.
+
+### 17.9 Relectura del 2026-12-24: modelo y diseño final
+
+**BORRADOR del agente `dpo-residapp`, 2026-12-24, sin validar por una persona.** Solo lo que cambia respecto de 17.1 a 17.8. Código leído sin commit en `docs/adr-0023-respuestas-con-ia`; no he ejecutado las pruebas ni la de precisión.
+
+**Conclusión.** No cambia: **admisible con las mismas condiciones**. Con `mistral-large-4-0` redactando y `mistral-small-2603` eligiendo fichas siguen igual el proveedor, la ruta (`/v1/chat/completions`), la dirección europea y los datos enviados. En la primera llamada van menos (la pregunta y la lista de fichas). La tercera añade frases del propio modelo, que pueden repetir algo de la pregunta. Lo que razona el modelo se descarta.
+
+- **[Hecho]** La página de retención cero de Mistral, leída hoy en resumen: «ZDR applies to supported endpoints across models, except Labs and Public Preview models». `/v1/chat/completions` está cubierta.
+- **[Hecho]** Resumen de la documentación de razonamiento: Large 4 admite `low`, `medium` y `high`; con `none` devuelve error y, si se omite, usa `high`.
+- **[A verificar]** En la página de modelos, por una persona: que los dos identificadores constan como «GA» y sin fecha de retirada (lo leyó otro agente; no lo he podido repetir), y que el contrato de encargado no distingue por modelo.
+
+**Condición 5 de 17.3:** donde nombra `mistral-small-2603`, se aplica a los dos modelos.
+
+**Primera capa (17.5).** Cambia una frase y se precisa otra, para que no dependa del modelo:
+
+> **Contesta una inteligencia artificial (IA), y puede equivocarse.** Redacta la respuesta una IA de la empresa francesa Mistral, a partir de la Guía de ResidApp. Las preguntas fijas sobre los documentos de CJ se contestan sin IA cuando la página las reconoce. No da consejo clínico.
+
+El mensaje a CJ (17.4) no cambia.
+
+**Condiciones 1 a 11 en el código.**
+
+- Cumplidas: 3 (interruptor), 4 (orden y contenido), 5 (ruta y dirección), 6 (registros, `no-store`, texto), 7 (límites), 8 (transparencia, con el texto de arriba pendiente) y 10 (fallo).
+- 1: el ADR 0023 está escrito; el 0011 y el 0022 no remiten a él y quedan huecos `@@…@@` por rellenar.
+- 9: instrucción y comprobación de líneas, hechas; falta anotar la prueba de precisión superada, con preguntas que no se hayan usado para retocar las instrucciones.
+- 2 (CJ) y 11 (papeles): pendientes.
+
+**Límites de la comprobación del servidor.** No ve una frase falsa sin cifras, negrita ni comillas; admite las cifras que vengan en la pregunta y no las escritas con letras. No sustituye a las fichas ni a la prueba de precisión.
+
+**A corregir o decidir** (ninguno cambia la conclusión):
+
+- `ModelosAutorizados` es una sola lista: un ajuste puede poner a redactar el modelo pequeño, que no superó la prueba. Recomiendo una lista por función.
+- Al precio medido (cerca de 1 centavo de dólar), 50 preguntas al día agotan el tope de 5 € en unos 11 días, y se para también el micrófono.
+
+### 17.10 Relectura del 2026-12-24: los cuatro documentos y la segunda vuelta
+
+**BORRADOR del agente `dpo-residapp`, 2026-12-24, sin validar por una persona.** Cubre la lectura sobre mandar también apartados del Manual, de «Flujo de trabajo» y de «Acceso y sesión» (aceptados por Orlando el 2026-12-24) y lo cambiado después. Código leído sin commit en `docs/adr-0023-respuestas-con-ia`.
+
+**Conclusión.** No cambia: **admisible con las mismas condiciones**. Siguen igual el proveedor, los modelos, la ruta, la dirección europea y los datos de quien pregunta. Aumentan el texto de documentación que sale y el número de llamadas.
+
+**Condición 4 de 17.3, sustituida:**
+
+> 4. **Orden y contenido en el servidor:** comprobación de datos, después catálogo, después Mistral. A Mistral solo va una pregunta hecha desde una página que ya ha avisado de que contesta una IA. En cada llamada van las instrucciones fijas, el esquema de la respuesta (con los códigos admitidos) y la pregunta, y además:
+>    - **Al elegir:** la lista de fichas de la Guía (código, guía, pregunta y palabras clave) y la de apartados del Manual, de «Flujo de trabajo» y de «Acceso y sesión» (código, título, perfil o aviso y temas: subtítulos, comienzos de fila de tabla, primeras palabras en negrita y, si hay pocos, el principio de sus primeras frases). En la segunda vuelta, también los códigos de lo ya leído.
+>    - **Al redactar:** unas reglas generales fijas, los resúmenes de los perfiles, el glosario, como mucho 8 fichas y como mucho 3 apartados enteros (24.000 caracteres entre los tres).
+>    - **Al corregir:** además, las frases rechazadas del propio modelo, con el motivo de cada una.
+>
+>    Los topes de fichas y apartados son por vuelta. Hay dos vueltas como mucho: la segunda solo si con lo leído no se contesta y el modelo pequeño había elegido algo, y lee otras cosas. Son seis llamadas como mucho por pregunta (cada una puede reenviarse igual una vez ante un fallo transitorio) y 80 segundos en total.
+>
+>    Solo se envían apartados de una lista cerrada escrita en el código. Quedan fuera Manual `#cuentas-prueba` y `#glosario`, Flujo `#leer`, Acceso `#cuentas`, `#falta` y `#mantener`, y todo lo que no sea un apartado (cabeceras, comentarios, guiones de la página). Lo no construido va marcado como no construido y los ejemplos como inventados. No va nada del catálogo, de los documentos de CJ ni de sus respuestas, de las notas, de las preguntas guardadas o de la base de datos, ni la etiqueta, la IP o un historial. Si una fuente no se puede leer, no se envía nada y la página dice que no ha podido redactar la respuesta. Una fuente o un apartado nuevos no se envían hasta que alguien los revisa y los añade a la lista. Los cambios dentro de un apartado o de una ficha ya admitidos salen sin revisión nueva: quien los edite no escribe en ellos datos de personas.
+
+**Comprobado en el código (leído, no ejecutado):**
+
+- El orden comprobación, catálogo, Mistral, y la exigencia de que la página haya avisado.
+- El contenido de las tres clases de llamada, los topes, las dos vueltas y el límite de 80 segundos.
+- La lista cerrada y las exclusiones. El Manual se genera sin usuario y la vista no lee datos ni configuración.
+- En los apartados que se envían no aparecen «CJ» ni «Orlando». Quedan seis menciones de cuentas de prueba (`almendros-…`), sin contraseñas.
+- El interruptor propio, que pide responsable, contacto, clave y modelos de su lista. La clave es la misma del micrófono.
+- Los límites por minuto y diario se cuentan antes de enviar. Cuentan preguntas, no llamadas.
+- Los registros del envío llevan operación, modelo, estado, tiempo y tokens, sin contenido. La respuesta lleva `no-store` y la marca `generadoConIa`.
+- La primera capa habla de «la documentación de uso» y el aviso junto al recuadro dice que se envía a Mistral.
+- Hay pruebas escritas para el cuerpo enviado, la clasificación de apartados, los nombres y datos que identifican y los registros.
+
+**De 17.9 queda superado:** la lista única de modelos (ahora hay una para elegir y otra para redactar); que la primera llamada lleve solo la lista de fichas; y que se admitan cifras que solo estén en la pregunta o plazos escritos con letras. La comprobación sigue sin ver una frase falsa sin cifras, negrita ni comillas.
+
+**No comprobado:** no he ejecutado la compilación, las pruebas ni la prueba de precisión. No he releído el ADR 0023, `docs/pendientes-cj/README.md`, el guion de la página ni las condiciones de Mistral.
+
+**Tiene que validar una persona (DPO real o abogado):** el consentimiento de CJ y el mensaje que se le envía; la primera capa; los cambios del registro de actividades, del procedimiento de corte y del protocolo de brechas; y lo pendiente de 11.8.
+
+**Antes de encender:**
+
+- Aceptación de CJ anotada (condición 2).
+- Papeles actualizados (condición 11), incluido `docs/pendientes-cj/README.md`.
+- Prueba de precisión superada con este diseño final (cuatro documentos y segunda vuelta) y con preguntas no usadas para retocar las instrucciones (condición 9).
+- Coste por pregunta medido de nuevo. La cifra de 17.9 se midió con un diseño menor, y el tope de 5 € lo comparte el micrófono.
+
+**Nota de la sesión que lo construye (2026-12-24), después de esta relectura:**
+
+- **El coste está medido de nuevo:** 0,0117 $ por pregunta, de media en 94 (ADR 0023, apartado 7).
+- **La prueba de precisión está hecha en parte:** faltan los 90 casos seguidos con las instrucciones definitivas (ADR 0023, «Resultado de la prueba»).
+- **Que una persona lea enteros los apartados de la lista antes de encender** lo pidió el agente en su lectura anterior de los cuatro documentos: solo los ha buscado por palabras. Es la condición 5 del ADR 0023, cambiada después (17.11).
+- **El Manual y los otros documentos se leen también en la aplicación publicada** (comprobado en local, publicándola con los mismos comandos que el CI), y un fallo cualquiera al leerlos se dice: no se envía nada.
+
+### 17.11 La revisión de los apartados antes de encender (2026-12-24)
+
+**BORRADOR del agente `dpo-residapp`, 2026-12-24, sin validar por una persona.** Solo cambia la condición de que una persona lea enteros los 65 apartados antes de encender: son unas 63.000 palabras.
+
+**Conclusión: el cambio es admisible.** Orlando lo decide el mismo día. La condición pasa a ser:
+
+> Que una persona haya revisado la lista, sacada por programa del texto exacto que se envía, de nombres de personas y centros, correos, teléfonos, documentos, direcciones, fechas y cuentas, cada uno con su línea, y haya leído entero Flujo `#ejemplo`. Se anotan la fecha y el commit.
+
+**Por qué.** El agente no conoce ninguna norma que exija leerlo todo: la condición era una cautela suya. El texto lo escribe el equipo y está en un repositorio público. El riesgo que queda es un caso real contado sin nombres, y `#ejemplo` es el único relato con personas que conoce.
+
+**Comprobado por el agente (con búsquedas, sin leerlos enteros):** un solo correo, el de envío del sistema; ningún teléfono ni DNI; seis menciones de cuentas de prueba. No encontró tratamientos (Dr., Sra.), edades de personas, hospitales con nombre ni la mención de un caso real. El único centro con nombre es «Los Almendros», ficticio.
+
+**Comprobado por la sesión que lo construye (el agente lo da por bueno):** las únicas personas con nombre son «Rosa» y «Elena», del ejemplo inventado, y «José», como ejemplo de búsqueda. No hay ninguna pareja de nombre y apellido.
+
+**Después de encender.** Los cambios dentro de un apartado ya admitido siguen saliendo sin revisión. `DocumentosUsuarioTests` falla si aparece en ellos un correo que no sea el del sistema, un teléfono, un DNI, un número largo o el nombre de CJ o de Orlando; no ve fechas, otros nombres ni una anécdota. Con datos reales, se vuelve a leer con el DPO real.

@@ -1,6 +1,6 @@
 # Preguntar a ResidApp, también por voz: propuesta
 
-**Estado:** propuesta (2026-12-22). De la etapa 1 están construidos los tres pasos: la IA en su proyecto propio, la página y su micrófono, este apagado tras su interruptor (ADR 0022, «Consecuencias»). Lo que Orlando ya ha decidido está en el apartado 9; lo demás se le pregunta de una en una, cuando haga falta. La decisión técnica está en el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md).
+**Estado:** propuesta (2026-12-22). De la etapa 1 están construidos los tres pasos: la IA en su proyecto propio, la página y su micrófono, este encendido en Azure dev desde el 2026-12-24 (ADR 0022, «Consecuencias»). La etapa 3 (una IA que redacta la respuesta) está construida, y apagada en Azure dev, según el [ADR 0023](../decisiones-arquitectura/0023-pregunta-a-residapp-con-ia.md). Lo que Orlando ya ha decidido está en el apartado 9; lo demás se le pregunta de una en una, cuando haga falta. La decisión técnica está en el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md).
 
 **Origen.** Orlando, el 2026-12-22, en tres pasos:
 
@@ -268,6 +268,8 @@ Lo que decide es lo que se mida con las preguntas de CJ y de Orlando, no esta pr
 
 ### Etapa 3: respuesta redactada con IA (solo si lo medido lo justifica)
 
+*Construida el 2026-12-24 según el [ADR 0023](../decisiones-arquitectura/0023-pregunta-a-residapp-con-ia.md), que manda sobre lo que sigue. Lo que cambia: contesta siempre al pulsar «Preguntar», sin botón ni casilla; lee también el Manual, «Flujo de trabajo» y «Acceso y sesión»; un modelo elige qué leer y otro redacta; y no se ofrece dar la opinión sobre la respuesta.*
+
 Solo para el motor de documentación. El motor de datos nunca usa IA para contestar: sus respuestas son plantillas. Y ninguna IA entra en Plataforma sin una lectura de privacidad nueva.
 
 - **Un botón que pulsa quien pregunta.** Debajo de las fichas encontradas aparece «Redactar una respuesta». Nunca se manda nada a Mistral solo. Es lo que recomendó la lectura de privacidad del canal de sugerencias: la IA, como un botón que la persona pulsa tras un aviso, no como un paso automático (`docs/privacidad/canal-sugerencias-fallos-lectura-dpo.md`, H1).
@@ -449,9 +451,9 @@ Ninguna vale con datos reales de residentes.
 13. ¿Se pregunta con el dictado del sistema, o con Voxtral? Con Voxtral harían falta una lectura nueva y nombrar a Mistral en el contrato con los centros.
 14. ¿Espera a que se decidan la cifra mínima y el plazo del registro de entradas, o se construye antes detrás de un ajuste y sin datos reales?
 
-**Pendiente, antes de la etapa 3 (IA que redacta)** (no hace falta decidirla ahora):
+**Decidida por Orlando el 2026-12-24, para la etapa 3 (IA que redacta):**
 
-15. ¿Puede Mistral recibir trozos de la Guía? La lectura plantea como alternativa mandar solo la pregunta y lo que enseñó la etapa 1. Pero lo que enseña la etapa 1 son las propias fichas, así que la decisión real es: o Mistral recibe trozos de la Guía, o no hay etapa 3.
+15. ¿Puede Mistral recibir trozos de la Guía? **Sí,** y también del Manual, de «Flujo de trabajo» y de «Acceso y sesión» (ADR 0023). La lectura plantea como alternativa mandar solo la pregunta y lo que enseñó la etapa 1. Pero lo que enseña la etapa 1 son las propias fichas, así que la decisión real es: o Mistral recibe trozos de la Guía, o no hay etapa 3.
 
 **De CJ**, por escrito (un mensaje basta), antes de lo que toque a cada una:
 

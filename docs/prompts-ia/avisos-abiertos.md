@@ -5,6 +5,18 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **«Sin conexión» afirma lo que la aplicación no puede saber (2026-12-24; importancia media):** `Views/Home/Offline.cshtml` dice «Si no has visto una pantalla de confirmación, ningún dato se ha
+  enviado todavía — no se ha perdido nada». `sw.js` solo enseña esa página al abrir una pantalla (`GET`), no al enviar un formulario, así que no sabe si había algo escrito o enviado: quien pierde
+  la conexión a mitad de un formulario y ve ese texto puede dar por guardado o por no enviado lo que no es. Ningún documento de uso explica qué pasa con lo escrito si se corta internet. Propuesta:
+  que diga «Comprueba en la ficha del residente si lo último que registraste ha quedado guardado: sin conexión, la aplicación no lo sabe», y una ficha en «Para todos». Antes, probar en Chrome qué
+  se ve al enviar sin conexión.
+- **La pantalla de importar no dice cuántas filas y columnas admite (2026-12-24; importancia baja):** en `Views/Administracion/Importar.cshtml`, la ayuda del fichero solo dice «de hasta 5 MB». El
+  límite de 2.000 filas y 60 columnas (`ExchangeLimits`) solo se ve al fallar, en el Manual y, desde hoy, en la ficha `ADM-08`. Propuesta: «de hasta 5 MB, 2.000 filas y 60 columnas».
+- **«Pregunta a ResidApp» con IA: lo que se deja como está (2026-12-24, `qa-revisor-residapp`; importancia baja; apagada en Azure dev):**
+  - La comprobación del servidor no ve un plazo en letra en singular («una hora», «un mes»): rechazarlo tiraría respuestas buenas, porque la documentación escribe «1 h».
+  - En `tools/PruebaPregunta/casos.json`, los casos de premisa falsa se dan por buenos con cualquier «no» de la respuesta: hay que leerlas, como pide su `README.md`.
+  - Seis líneas de los apartados que se envían nombran cuentas de prueba (`almendros-…`), sin contraseñas: la IA podría contestar «entra con almendros-enfermeria». Son frases del Manual y de
+    «Acceso y sesión» sobre el entorno de pruebas; al preparar la documentación para un centro real, se quitan.
 - **Referencias a líneas de código desfasadas en los documentos (2026-12-23; importancia baja):** muchos documentos citan el código como `Fichero.cs:120-131`, y cada cambio
   las desplaza. El bloque del cierre de sesiones (`0144`) desplazó 20, sobre todo en lecturas del DPO con fecha (`docs/privacidad/`) y en `expurgo-y-supresion.md`; alguna
   ya apuntaba antes a otro sitio (la de `ACCOUNT_SUSPEND` señalaba la comprobación de otros centros; corregida). Propuesta: en un bloque solo de documentación, cambiar

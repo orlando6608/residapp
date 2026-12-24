@@ -2,6 +2,7 @@
 
 Estado: **aceptada** (2026-12-22, decisión de Orlando; propuesta el mismo día). Recoge las decisiones que Orlando tomó ese día, de una en una (las de la propuesta y las de este ADR), y las condiciones obligatorias de la lectura de privacidad. Aceptarla autoriza a construir la etapa 1 en el orden de «Consecuencias», pero no enciende nada: el micrófono no se enciende hasta cumplir todas las condiciones del apartado «Condiciones para encender el micrófono», y el 2026-12-24 Orlando lo encendió en Azure dev (ese apartado lo cuenta). **Construido:** los pasos 1, 2 y 3. El 1, la IA en su proyecto propio (`src/ResidApp.IA`), con la prueba `AislamientoIaTests`, que vigila quién usa la IA. El 2, la página sin micrófono (la vista `src/ResidApp.Web/Views/PreguntaResidApp/Index.cshtml`, servida en `/pendientes-cj/pregunta` detrás de la clave), con el buscador, el catálogo y la voz que contesta; el guardado y las preguntas que leen el avance de CJ están construidos, pero detrás de dos interruptores apagados (apartado «Condiciones para encender el guardado y el avance»). El 3 (2026-12-23), el micrófono, detrás de su propio interruptor, apagado: su cliente de Mistral (`PreguntaVoz`), su clave (`IA__Pregunta__ApiKey`) y la dirección europea fija en el código (apartados 2 y 8). No se guarda nada: la excepción a «Ni el audio ni la transcripción se guardan» del 0011 no se usa hasta encender el guardado. Siguen abiertas las decisiones de «Asuntos abiertos» (no el responsable, su registro de actividades ni su contacto, que se decidieron el 2026-12-23; del contacto solo falta poner la dirección en el ajuste al encender), y la lectura de privacidad que recoge es un borrador que todavía no ha validado una persona (su apartado 11.8).
 
+- **Cambiado por el [ADR 0023](0023-pregunta-a-residapp-con-ia.md) (2026-12-24):** una IA contesta las preguntas sobre el funcionamiento de la aplicación. Cambian los apartados 1, 2 y 12. Donde este ADR dice que la página contesta sin IA, vale mientras el interruptor de esa IA (`PendientesCj__Pregunta__RespuestasIa`) esté apagado; el catálogo sobre los documentos de CJ contesta siempre sin IA.
 - **Propuesta de producto:** [preguntar-a-residapp-propuesta.md](../producto/preguntar-a-residapp-propuesta.md). Explica para qué sirve, por etapas y con ejemplos.
 - **Lectura de protección de datos** que este ADR recoge: [preguntar-a-residapp-lectura-dpo.md](../privacidad/preguntar-a-residapp-lectura-dpo.md), apartados 1 a 11; del 12 al 14 leen los pasos 1 y 2 de la construcción, el 15, el diseño del paso 3, y el 16, su código. Es un borrador del agente `dpo-residapp`, sin validar: lo valida una persona antes de usarlo con datos reales.
 - **Amplía el [ADR 0011](0011-arquitectura-ia.md)** (arquitectura de la IA).
@@ -43,7 +44,7 @@ Etiquetas:
   - **Plataforma (etapa 2):** «¿Qué requiere atención?» y «¿Cómo van los accesos?».
   - La etiqueta «Soy CJ» o «Soy Orlando» la elige cualquiera que tenga la clave. Por eso ninguna respuesta del catálogo de Documentos de CJ puede ser más sensible que lo que ya cuenta el aviso por correo a Orlando **[Condición]**.
   - Por lo mismo, «¿Qué me queda por contestar?» también enseña el avance de CJ a quien entre como «Soy Orlando». Las dos preguntas que leen las respuestas de CJ dependen de un mismo interruptor, apagado mientras CJ no lo acepte por escrito [Decidido, 2026-12-22, tras la lectura del paso 2]. Apagado, ninguna lee nada y las dos dicen que esperan su aceptación. «¿Dónde hay notas de ingeniería?» solo lee las notas, que son públicas, y funciona siempre.
-- **Ninguna ficha ni ninguna respuesta de datos va a Mistral** **[Condición]**. Una prueba vigila que ni el buscador ni el motor de datos usen la IA: solo el punto de entrada de la voz la usa, con su propio cliente de transcripción (apartado 2).
+- **Ninguna ficha ni ninguna respuesta de datos va a Mistral** **[Condición]**. *(Cambiado por el ADR 0023: las fichas y los apartados de su lista sí van; las respuestas de datos, no.)* Una prueba vigila que ni el buscador ni el motor de datos usen la IA: solo el punto de entrada de la voz la usa, con su propio cliente de transcripción (apartado 2).
 - **No da consejo clínico** ni dice un valor clínico que no esté en una ficha: dice dónde se fija. Esto es también lo que la mantiene lejos de ser un producto sanitario.
 
 ### 2. Segundo caso de uso de IA: pasar a texto las preguntas habladas [Decidido]
@@ -51,7 +52,7 @@ Etiquetas:
 - **Amplía el 0011** con el caso «transcribir preguntas habladas, sin datos de residentes»:
   - con Voxtral, el modelo de Mistral que pasa la voz a texto, con su nombre fijo y de una lista cerrada (`IA:Pregunta:Modelo`; hoy solo `voxtral-mini-2602`) [Decidido, 2026-12-23]. Es la versión estable: `voxtral-mini-transcribe-3` y la 3.1 son de vista previa («Public Preview»), y la retención cero de Mistral no cubre esos modelos (lectura, 15.7). Mistral la marca en desuso el 2027-02-28 en la dirección europea y la retira el 2027-04-30: **hay que cambiarla antes del 2027-02-28**, por un modelo que cumpla las cuatro condiciones del 15.7, y volver a leer este ADR. *2026-12-23:* la 2602 cumple tres (no es de vista previa, la ofrece la dirección europea y su nombre no se mueve); la cuarta, que la cubra la retención cero, depende de la respuesta de Mistral (condición 4 para encender);
   - con su **propio cliente** (`PreguntaVoz`, en `src/ResidApp.IA`), sus ajustes (`IA:Pregunta`), su clave y la dirección europea fija en el código [Decidido, 2026-12-23]. No usa el puerto `ISpeechTranscriber` ni el adaptador del dictado (`MistralClient`), ni sus ajustes: así no puede heredar por descuido su clave o su dirección, que en desarrollo es la general (lectura, 15.1 y 15.2). Solo comparten el código que envía y registra (`MistralEnvio`). `AislamientoIaTests` lo vigila.
-- **Al principio, solo en Documentos de CJ,** para CJ y Orlando. **No autoriza:**
+- **Al principio, solo en Documentos de CJ,** para CJ y Orlando. **No autoriza** *(los dos primeros puntos los autoriza después el ADR 0023, solo para esta página)*:
   - la salida estructurada (`IStructuredGenerator`) ni Mistral Small para esta página;
   - mandar a Mistral el texto de las fichas;
   - la voz de Plataforma (decisión 13 de la propuesta, abierta). Necesitaría un ADR y una lectura nuevos, y nombrar a Mistral en el anexo de subencargados de los centros.
@@ -215,6 +216,8 @@ Si falla una búsqueda, una consulta, una transcripción o la lectura del ficher
 
 ### 12. La etapa 3 (IA que redacta) no se aprueba aquí
 
+*Aprobada el 2026-12-24 en el [ADR 0023](0023-pregunta-a-residapp-con-ia.md), y con ella la decisión 15.*
+
 - Necesita su propio caso de uso, el visto bueno de CJ, una lectura nueva y otro ADR.
 - Sigue abierta la decisión 15 de la propuesta: si Mistral puede recibir trozos de la Guía.
 - Cuando una IA redacte, se dirá desde la primera vez.
@@ -294,7 +297,7 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 
 ## Consecuencias
 
-- **Hay dos casos de uso de IA aprobados:** el dictado y la transcripción de preguntas, esta construida y, desde el 2026-12-24, encendida en Azure dev. Lo dice una nota en la cabecera del 0011.
+- **Hay dos casos de uso de IA aprobados:** el dictado y la transcripción de preguntas, esta construida y, desde el 2026-12-24, encendida en Azure dev. Lo dice una nota en la cabecera del 0011. *(El ADR 0023 añade el tercero.)*
 - **Construcción de la etapa 1, en este orden y cada paso con sus pruebas:**
   1. la IA, a su proyecto propio (hecho el 2026-12-22);
   2. la página, con el buscador, el catálogo y la voz que contesta, sin micrófono (hecho el 2026-12-22, con el guardado y el avance apagados);
@@ -309,7 +312,7 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 
 ## Asuntos abiertos
 
-- **Decisiones de Orlando:** las decisiones 11 a 14 de la propuesta, antes de la etapa 2, y la 15, antes de la etapa 3.
+- **Decisiones de Orlando:** las decisiones 11 a 14 de la propuesta, antes de la etapa 2. *(La 15, tomada el 2026-12-24: ADR 0023.)*
 - **A verificar:**
   - a nombre de quién está la cuenta de Mistral, qué tipo de cuenta es y qué versión de su anexo de tratamiento se aceptó;
   - *resuelto el 2026-12-24:* la retención cero (concedida) y el entrenamiento apagado valen para toda la organización, también para el espacio de trabajo de la página;
