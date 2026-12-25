@@ -1,0 +1,139 @@
+@using ResidApp.Application.Ports
+@using ResidApp.Web.Models
+@model TimelineListModel
+@* Pestaña «Semana» de la línea temporal: los siete días con su número de registros y, debajo, cada registro en su hora, plegado. linea-temporal.js cambia de semana y
+   lleva al día elegido. Sin DetailAction (lectura auditada de Dirección) no hay enlaces, como en la lista. *@
+@{
+    var today = CenterTime.Today;
+    var weeks = TimelineWeek.From(Model.Entries, today);
+    var byEvent = Model.Entries.ToLookup(e => e.EventId);
+    string DayTitle(DateOnly day)
+    {
+        var text = day.ToString("dddd, d 'de' MMMM");
+        return char.ToUpper(text[0]) + text[1..];
+    }
+    // Varios días vacíos seguidos van en una línea: «Del lunes 7 al viernes 11 de diciembre».
+    string EmptyDays(DateOnly first, DateOnly last) => first == last
+        ? DayTitle(first)
+        : $"Del {first.ToString(first.Month == last.Month ? "dddd d" : "dddd d 'de' MMMM")} al {last.ToString("dddd d 'de' MMMM")}";
+}
+<p class="text-muted">Pulsa un día para ir a él y una anotación para ampliarla. El rombo rojo marca lo prioritario o urgente.</p>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <button type="button" class="btn btn-outline-secondary" data-pasar="1" disabled="@(weeks.Count < 2)">‹ Semana anterior</button>
+    <h2 class="h5 mb-0 col-12 col-md order-first order-md-0 text-center" id="semana-titulo" aria-live="polite" tabindex="-1">@ExternalAppointmentCalendarDisplay.WeekTitle(weeks[0].Monday)</h2>
+    <button type="button" class="btn btn-outline-secondary" data-pasar="-1" disabled>Semana siguiente ›</button>
+</div>
+
+@for (var i = 0; i < weeks.Count; i++)
+{
+    var week = weeks[i];
+    var most = week.Days.Max(d => d.Entries.Count);
+    var days = week.Days.Where(d => d.Date <= today || d.Entries.Count > 0).Reverse().ToList();
+    <div data-semana="@week.Monday.ToString("yyyy-MM-dd")" data-titulo="@ExternalAppointmentCalendarDisplay.WeekTitle(week.Monday)" hidden="@(i > 0)">
+        <div class="semana-dias mb-2" role="group" aria-label="Días de la semana">
+            @foreach (var day in week.Days)
+            {
+                var count = day.Entries.Count;
+                var bar = count == 0 ? 0 : 6 + 22 * count / most;
+                <button type="button" class="semana-dia" data-ir="dia-@day.Date.ToString("yyyy-MM-dd")" disabled="@(count == 0)" aria-current="@(day.Date == today ? "date" : null)"
+                        aria-label="@DayTitle(day.Date): @(count == 0 ? "sin registros" : count == 1 ? "1 registro" : $"{count} registros")@(day.Urgent ? ", con algo prioritario o urgente" : "")">
+                    <span>@ExternalAppointmentCalendarDisplay.DayShort(day.Date)</span>
+                    <strong>@day.Date.Day</strong>
+                    @if (day.Urgent)
+                    {
+                        <svg class="semana-rombo mt-1" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 0l6 6-6 6-6-6z" /></svg>
+                    }
+                    @if (count > 0)
+                    {
+                        <svg class="mt-auto" width="20" height="@bar" aria-hidden="true" focusable="false"><rect width="20" height="@bar" rx="3" /></svg>
+                        <span>@count<span class="d-none d-md-inline">@(count == 1 ? " registro" : " registros")</span></span>
+                    }
+                </button>
+            }
+        </div>
+        <p class="text-muted small">
+            La hora es la del registro, no la de lo ocurrido. Un día sin registros no significa que no pasara nada: aquí solo salen los eventos, el basal y los cambios de
+            ubicación.
+        </p>
+        @if (Model.Missing is not null)
+        {
+            <p class="small fw-semibold">@Model.Missing</p>
+        }
+        @if (week.NothingSince)
+        {
+            <p class="text-muted">Aquí no hay registros posteriores a esta semana.</p>
+        }
+        @for (var d = 0; d < days.Count; d++)
+        {
+            var day = days[d];
+            if (day.Entries.Count == 0)
+            {
+                while (d + 1 < days.Count && days[d + 1].Entries.Count == 0)
+                {
+                    d++;
+                }
+                <p class="text-muted my-2">@EmptyDays(days[d].Date, day.Date) · sin registros</p>
+                continue;
+            }
+            <h3 class="h6 semana-fecha" id="dia-@day.Date.ToString("yyyy-MM-dd")" tabindex="-1">@DayTitle(day.Date)</h3>
+            <ul class="semana-eje">
+                @for (var n = 0; n < day.Entries.Count; n++)
+                {
+                    var entry = day.Entries[n];
+                    var eventEntries = byEvent[entry.EventId];
+                    var urgency = TimelineDisplay.Urgency(entry);
+                    var registered = entry.EventId is null ? null : eventEntries.OfType<TimelineEntry.EventRegistered>().FirstOrDefault();
+                    var eventName = registered is null ? null
+                        : $"{ResidentHistoryDisplay.Summary(registered.Origin, registered.Areas, registered.Observation)} ({CenterTime.Local(registered.At):dd/MM/yyyy})";
+                    <li class="@(urgency is not null ? "semana-urgente" : entry.EventId is null ? "semana-residente" : null)">
+                        <span class="semana-punto" aria-hidden="true"></span>
+                        <details class="semana-nota">
+                            <summary>
+                                <span class="semana-hora">@CenterTime.Local(entry.At).ToString("HH:mm")</span>
+                                <span class="flex-grow-1 overflow-hidden">
+                                    <span class="d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
+                                        <span class="fw-semibold">@TimelineDisplay.Title(entry)</span>
+                                        @if (urgency is not null)
+                                        {
+                                            <span class="badge text-bg-danger">@urgency</span>
+                                        }
+                                        @foreach (var change in TimelineDisplay.LaterChanges(entry, eventEntries))
+                                        {
+                                            <span class="badge text-bg-warning">@change</span>
+                                        }
+                                        @if (entry.Profile is { } profile)
+                                        {
+                                            <span class="badge text-bg-light">@SystemProfileDisplay.Label(profile)</span>
+                                        }
+                                        @if (entry.FromPreviousUnit)
+                                        {
+                                            <span class="badge text-bg-secondary">De una unidad anterior</span>
+                                        }
+                                    </span>
+                                    <span class="semana-adelanto text-truncate text-muted">@(TimelineDisplay.Preview(entry) ?? eventName)</span>
+                                </span>
+                            </summary>
+                            <div class="px-2 pb-2">
+                                <partial name="_CamposHito" model="entry" />
+                                @if (eventName is not null && entry != registered)
+                                {
+                                    <p class="small mb-2"><span class="text-muted">Evento:</span> @eventName</p>
+                                }
+                                <partial name="_AccionesHito" model="new TimelineEntryActionsModel(entry, Model.DetailAction)" />
+                            </div>
+                        </details>
+                    </li>
+                    if (n + 1 < day.Entries.Count && (entry.At - day.Entries[n + 1].At).TotalHours >= 3)
+                    {
+                        <li class="semana-hueco">@((int)(entry.At - day.Entries[n + 1].At).TotalHours) h sin registros</li>
+                    }
+                }
+            </ul>
+        }
+        @if (week.EmptyWeeksBefore > 0)
+        {
+            <p class="text-muted mt-3">@(week.EmptyWeeksBefore == 1 ? "La semana de antes no tiene registros; «Semana anterior» la salta." : $"Las {week.EmptyWeeksBefore} semanas de antes no tienen registros; «Semana anterior» las salta.")</p>
+        }
+    </div>
+}

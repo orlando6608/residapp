@@ -51,5 +51,9 @@ else if (Model.Entries.Count == 0)
 }
 else
 {
-    <partial name="_LineaTemporalLista" model="new TimelineListModel(Model.Entries, Model.DetailAction)" />
+    <partial name="_LineaTemporalVistas" model="new TimelineListModel(Model.Entries, Model.DetailAction, Model.Missing)" />
+}
+
+@section Scripts {
+    <script src="~/js/linea-temporal.js" asp-append-version="true"></script>
 }

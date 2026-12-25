@@ -1,0 +1,20 @@
+@using ResidApp.Web.Models
+@model TimelineListModel
+@* Las dos vistas de la línea temporal: «Lista», con todo el texto, y «Semana», un eje de tiempo. Van en la misma página, sin volver a pedir los datos: la lectura de
+   Dirección Clínica y la de los episodios de una unidad anterior quedan en la auditoría, y mirar las dos pestañas es un solo acceso. Al imprimir sale la lista. *@
+<ul class="nav nav-pills mb-3 d-print-none" role="tablist" aria-label="Vista de la línea temporal">
+    <li class="nav-item" role="presentation">
+        <button type="button" class="nav-link active" id="pestana-lista" role="tab" data-bs-toggle="pill" data-bs-target="#vista-lista" aria-controls="vista-lista" aria-selected="true">Lista</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button type="button" class="nav-link" id="pestana-semana" role="tab" data-bs-toggle="pill" data-bs-target="#vista-semana" aria-controls="vista-semana" aria-selected="false" tabindex="-1">Semana</button>
+    </li>
+</ul>
+<div class="tab-content">
+    <div class="tab-pane active d-print-block" id="vista-lista" role="tabpanel" aria-labelledby="pestana-lista">
+        <partial name="_LineaTemporalLista" model="Model" />
+    </div>
+    <div class="tab-pane d-print-none" id="vista-semana" role="tabpanel" aria-labelledby="pestana-semana" data-recordar="@(Model.DetailAction is null ? "no" : "si")">
+        <partial name="_LineaTemporalSemana" model="Model" />
+    </div>
+</div>
