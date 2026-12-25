@@ -39,8 +39,10 @@ public sealed record AssessmentCorrectionSummary(string Reason, DateTimeOffset C
 public sealed record AssessmentRectificationSummary(string Text, string Reason, DateTimeOffset RecordedAt);
 
 /// <summary>ENF-15: comunicación familiar preparada al cerrar; quien la prepara la aprueba al guardarla. Ante la
-/// familia se firma siempre como FamilyCommunicationChoice.VisibleAuthor, nunca con el profesional.</summary>
-public sealed record PreparedFamilyCommunication(FamilyCommunicationType Type, string Text, DateTimeOffset PreparedAt);
+/// familia se firma siempre como FamilyCommunicationChoice.VisibleAuthor, nunca con el profesional. ScheduledAt es
+/// cuándo se publica sola y PublishedEarlyAt, cuándo la publicaron antes Administración o Dirección Clínica.</summary>
+public sealed record PreparedFamilyCommunication(
+    FamilyCommunicationType Type, string Text, DateTimeOffset PreparedAt, DateTimeOffset ScheduledAt, DateTimeOffset? PublishedEarlyAt);
 
 /// <summary>ENF-07A: cierre de un evento, con quién lo cerró (solo si fue la cuenta del ámbito que consulta;
 /// el nombre de otros profesionales no se expone) y la decisión de comunicación familiar. ClosedBySystem: lo cerró el sistema (fallecimiento o suspensión),
@@ -57,10 +59,15 @@ public sealed record ClinicalEventClosure(
 }
 
 /// <summary>Una comunicación familiar de los últimos 30 días en el ámbito (tarjeta "Comunicaciones" de
-/// ENF-01), con el evento del que procede. Aprobada al guardarla; Version es el número de correcciones (0 es el original) y PublishedEarlyAt cuando Administración la publicó antes de su hora.</summary>
+/// ENF-01), con el evento del que procede. Aprobada al guardarla; Version es el número de correcciones (0 es el original).</summary>
 public sealed record PendingFamilyCommunicationSummary(
     Guid CommunicationId, Guid EventId, ResidentId ResidentId, string ResidentDisplayName, string? UnitName, PreparedFamilyCommunication Communication,
-    int Version, DateTimeOffset? PublishedEarlyAt, DateTimeOffset ScheduledAt, bool ResidentDischarged = false);
+    int Version, bool ResidentDischarged = false)
+{
+    public DateTimeOffset? PublishedEarlyAt => Communication.PublishedEarlyAt;
+
+    public DateTimeOffset ScheduledAt => Communication.ScheduledAt;
+}
 
 /// <summary>ENF-08/ENF-09: una acción sobre un seguimiento, con su autoría (solo si fue la cuenta del ámbito
 /// que consulta). Según el tipo trae el texto, el plan reprogramado, el equipo entrante o la transferencia

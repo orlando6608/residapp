@@ -7,7 +7,8 @@ usuario cuando encajen:
 
 - **La línea temporal no dice qué pasó con una comunicación a la familia después de publicarse (2026-12-25; visto en el código, sin reproducir; importancia baja):** desde ese día dice si se corrigió
   antes de publicarse, pero no que Administración o Dirección Clínica la publicaran antes de su hora, publicaran una corrección o la retiraran (`comunicaciones_familiares_publicacion_anticipada`,
-  `_correctoras` y `_retiradas`): Enfermería y Medicina pueden creer que la familia sigue viendo ese texto. Propuesta: un registro por cada una, con su hora y su perfil. Antes hay que decidir si el motivo
+  `_correctoras` y `_retiradas`): Enfermería y Medicina pueden creer que la familia sigue viendo ese texto. «Comunicaciones» y el detalle del evento tampoco lo dicen: enseñan «Publicada el…»
+  aunque después se corrigiera o se retirara. Propuesta para la línea temporal: un registro por cada una, con su hora y su perfil. Antes hay que decidir si el motivo
   de la retirada, que hoy es solo interno, se enseña.
 - **«Sin conexión» afirma lo que la aplicación no puede saber (2026-12-24; importancia media):** `Views/Home/Offline.cshtml` dice «Si no has visto una pantalla de confirmación, ningún dato se ha
   enviado todavía — no se ha perdido nada». `sw.js` solo enseña esa página al abrir una pantalla (`GET`), no al enviar un formulario, así que no sabe si había algo escrito o enviado: quien pierde
@@ -97,9 +98,6 @@ usuario cuando encajen:
   `TipoServicioCentroTests.Con_la_correccion_parada_antes_de_cambiar_la_lista_un_alta_de_residente_no_se_cuela` falló una vez en la CI (el alta terminó antes de 1,5 s) y pasó al
   relanzarla, y en local pasó las 15 veces. Ninguna toca lo cambiado en el PR #697. Si vuelven a salir, relanzar y guardar el mensaje de error antes de proponer un arreglo.
   **2026-12-23:** la de `ListasGrandesTests` volvió a agotar los 30 s en la línea 224, en una pasada completa sin separar el grupo; el grupo aparte, como en el CI, pasó entero.
-- **La comunicación familiar de un cierre dice «aprobada» en el formulario y «Pendiente de aprobación» en el detalle (2026-12-20):** la ayuda de `_ComunicacionFamiliarFormulario.cshtml`
-  dice «Se guarda aprobada y se publica a la hora que tenga fijada tu centro», y `_CierreEvento.cshtml` enseña «Pendiente de aprobación · se mostrará como…» (la base solo admite
-  `PENDIENTE_APROBACION`, `CK_cf_estado`). Pasa en cualquier cierre, no solo en el cierre por baja; se vio al recorrerlo en el navegador. Decidir cuál de los dos textos manda.
 - **Tras un error del servidor en «Cerrar» o «Cerrar por baja», el foco se queda en la página (2026-12-20):** si el navegador no detecta el fallo (por ejemplo, preparar la
   comunicación sin elegir el tipo), la pantalla vuelve con el resumen «Revisa los datos…» arriba, sin el foco en él ni un error junto al campo que falta. Pasa igual en el cierre
   normal de Enfermería y de Medicina. WCAG 2.2 AA pide que el error se anuncie: llevar el foco al resumen, como en los avisos con `data-foco-aviso`.

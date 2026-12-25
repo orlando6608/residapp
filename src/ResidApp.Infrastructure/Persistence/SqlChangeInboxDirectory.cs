@@ -256,7 +256,9 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                    ea.cerrado_en AS ClosedAt, ea.cierre_sistema_codigo AS SystemClosureCode, ea.comunicacion_familiar_codigo AS FamilyCommunicationDecisionCode,
                    {ClosedByProfileSql} AS ClosedByProfileCode,
                    {FamilyCommunicationSql.CurrentType} AS FamilyCommunicationTypeCode, {FamilyCommunicationSql.CurrentText} AS FamilyCommunicationText,
-                   family.preparado_en AS FamilyCommunicationPreparedAt, escalation.motivo AS EscalationReason,
+                   family.preparado_en AS FamilyCommunicationPreparedAt, family.publicacion_programada_en AS FamilyCommunicationScheduledAt,
+                   (SELECT early.publicada_en FROM dbo.comunicaciones_familiares_publicacion_anticipada early
+                     WHERE early.comunicacion_id = family.id) AS FamilyCommunicationPublishedEarlyAt, escalation.motivo AS EscalationReason,
                    CAST(CASE WHEN escalation.escalado_por_cuenta_id = profile.cuenta_id THEN 1 ELSE 0 END AS BIT) AS EscalatedByCurrentAccount,
                    escalation.escalado_en AS EscalatedAt,
                    CASE WHEN ea.valoracion_medica_iniciada_por_cuenta_id IS NULL THEN NULL
@@ -372,7 +374,9 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                 EnumCode.ParseCode<FamilyCommunicationDecision>(row.FamilyCommunicationDecisionCode!),
                 row.FamilyCommunicationTypeCode is null ? null : new PreparedFamilyCommunication(
                     EnumCode.ParseCode<FamilyCommunicationType>(row.FamilyCommunicationTypeCode), row.FamilyCommunicationText!,
-                    new DateTimeOffset(row.FamilyCommunicationPreparedAt!.Value, TimeSpan.Zero)),
+                    new DateTimeOffset(row.FamilyCommunicationPreparedAt!.Value, TimeSpan.Zero),
+                    FamilyCommunicationSql.ScheduledAt(row.FamilyCommunicationPreparedAt.Value, row.FamilyCommunicationScheduledAt),
+                    row.FamilyCommunicationPublishedEarlyAt is { } early ? new DateTimeOffset(early, TimeSpan.Zero) : null),
                 SystemClosure(row.SystemClosureCode),
                 row.ClosedByProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(row.ClosedByProfileCode),
                 row.DischargeClosureReason),
@@ -1059,9 +1063,9 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         return rows.Select(r => new PendingFamilyCommunicationSummary(
             r.CommunicationId, r.EventId, ResidentId.From(r.ResidentId), r.ResidentDisplayName, r.UnitName,
             new PreparedFamilyCommunication(
-                EnumCode.ParseCode<FamilyCommunicationType>(r.TypeCode), r.Text, new DateTimeOffset(r.PreparedAt, TimeSpan.Zero)),
-            r.Version, r.PublishedEarlyAt is { } early ? new DateTimeOffset(early, TimeSpan.Zero) : null,
-            FamilyCommunicationSql.ScheduledAt(r.PreparedAt, r.ScheduledAt), r.ResidentDischarged)).ToList();
+                EnumCode.ParseCode<FamilyCommunicationType>(r.TypeCode), r.Text, new DateTimeOffset(r.PreparedAt, TimeSpan.Zero),
+                FamilyCommunicationSql.ScheduledAt(r.PreparedAt, r.ScheduledAt), r.PublishedEarlyAt is { } early ? new DateTimeOffset(early, TimeSpan.Zero) : null),
+            r.Version, r.ResidentDischarged)).ToList();
     }
 
     private sealed record FamilyCommunicationRow(
@@ -1084,6 +1088,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         string? DirectNoticeNotes, DateTime OccurredAt, string StatusCode, int Revision, bool? AssessmentStartedByCurrentAccount,
         DateTime? AssessmentStartedAt, bool ClosedByCurrentAccount, DateTime? ClosedAt, string? SystemClosureCode, string? FamilyCommunicationDecisionCode,
         string? ClosedByProfileCode, string? FamilyCommunicationTypeCode, string? FamilyCommunicationText, DateTime? FamilyCommunicationPreparedAt,
+        DateTime? FamilyCommunicationScheduledAt, DateTime? FamilyCommunicationPublishedEarlyAt,
         string? EscalationReason, bool EscalatedByCurrentAccount, DateTime? EscalatedAt, bool? MedicalStartedByCurrentAccount,
         DateTime? MedicalStartedAt, bool ResidentSuspended, bool ResidentDeceased, string? DischargeClosureReason, bool MedicineCanReceiveEscalation);
 

@@ -81,6 +81,31 @@ public class AdministracionComunicadosTests
             new { c = item.Communication.Id, a = admin.AccountId.Value }));
     }
 
+    /// <summary>El detalle del evento da el mismo estado de publicación que «Comunicaciones», antes y después de que se publique antes de su hora.</summary>
+    [Fact]
+    public async Task ElDetalleDelEvento_DaElMismoEstadoDePublicacionQueComunicaciones()
+    {
+        var (enfermera, admin, eventId) = await SeedCommunicationAsync();
+        var nurse = EnfermeriaApplicationServiceTests.BuildService(enfermera.ExternalSubject);
+        async Task<(PreparedFamilyCommunication Detail, PendingFamilyCommunicationSummary Listed)> ReadAsync() => (
+            (await nurse.FindPendingChangeDetailAsync(new FindPendingChangeDetailCommand(enfermera.ProfileScopeId, enfermera.CenterId, eventId))).Value!.Closure!.Communication!,
+            (await nurse.ListPendingFamilyCommunicationsAsync(new ListPendingFamilyCommunicationsCommand(enfermera.ProfileScopeId, enfermera.CenterId))).Value!.Single());
+
+        var before = await ReadAsync();
+        var published = await Build(admin.ExternalSubject).PublishNowAsync(
+            new PublishFamilyCommunicationCommand(admin.ProfileScopeId, admin.CenterId, before.Listed.CommunicationId));
+        var after = await ReadAsync();
+        var asAdmin = (await Build(admin.ExternalSubject).ListAsync(admin.ProfileScopeId, admin.CenterId)).Value!.Single();
+
+        Assert.True(published.Ok, published.Error?.Message);
+        Assert.Equal(before.Listed.Communication, before.Detail);
+        Assert.Null(before.Detail.PublishedEarlyAt);
+        Assert.True(before.Detail.ScheduledAt >= before.Detail.PreparedAt + FamilyCommunicationSchedule.Margin);
+        Assert.Equal(after.Listed.Communication, after.Detail);
+        Assert.Equal(before.Detail with { PublishedEarlyAt = asAdmin.Communication.PublishedEarlyAt!.Value }, after.Detail);
+        Assert.Equal(asAdmin.ScheduledAt, after.Detail.ScheduledAt);
+    }
+
     /// <summary>CJ, 2026-10-10 (5.3): además de Administración, la Dirección Clínica publica un comunicado antes de su hora; queda en la
     /// auditoría con su perfil, y solo en su centro.</summary>
     [Fact]
