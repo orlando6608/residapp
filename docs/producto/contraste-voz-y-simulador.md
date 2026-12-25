@@ -54,7 +54,7 @@
 
 ### 2.4 Orden que propongo (sin construir nada todavía)
 
-0. **Lo pendiente de antes, que esta propuesta da por hecho:** (a) probar con la clave de Orlando que `api.eu.mistral.ai` ofrece los modelos y cubre la retención cero (`avisos-abiertos.md`); (b) la prueba de la página guiada con el auricular (`tools/prueba-voz/RELEVO.md`; hay un recordatorio abierto a Orlando); (c) el dictado real con voz (`guia-pruebas-dictado.html`). Ampliar la voz sin esto es construir sobre lo no verificado.
+0. **Lo pendiente de antes, que esta propuesta da por hecho:** (a) probar con la clave de Orlando que `api.eu.mistral.ai` ofrece los modelos y cubre la retención cero (`avisos-abiertos.md`); (b) la prueba de la página guiada con el auricular (`tools/prueba-voz/RELEVO.md`; hay un recordatorio abierto a Orlando); (c) el dictado real con voz (`guia-pruebas-dictado-orlando.html`). Ampliar la voz sin esto es construir sobre lo no verificado.
 1. **Decisiones de Orlando, de una en una:** perfiles de la primera versión (propongo Auxiliar y Enfermería, como el dictado), idiomas, base u opcional, Portal Familiar.
 2. **`dpo-residapp`** con la propuesta y este contraste: segundo caso de uso, audio de consulta con nombres posibles, TTS (local frente a servidor), clips fijos, familias. **[A verificar]** lo que la propuesta afirma de Azure Speech (voces `ca-ES` en región europea): el análisis del DPO sobre Azure del 2026-11-15 es provisional, no se pudo leer el contrato de Microsoft y Spain Central no admitía Azure Speech entonces.
 3. **CJ:** el matiz del ADR 0009 (lectura de un valor solo con la prueba del auricular superada, y siempre confirmación en pantalla). Es seguridad del flujo clínico.
