@@ -1,0 +1,14 @@
+@using ResidApp.Application.Ports
+@using ResidApp.Web.Models
+@model TimelineEntryActionsModel
+@* Los enlaces de un hito de la línea temporal, los mismos en la lista y en la semana. Sin DetailAction (lectura auditada de Dirección) no hay: son pantallas de otros perfiles. *@
+<div class="d-flex gap-2">
+    @if (Model.DetailAction is not null && Model.Entry is TimelineEntry.ReferralSigned && !Model.Entry.FromPreviousUnit)
+    {
+        <a asp-action="InformeDerivacion" asp-route-eventoId="@Model.Entry.EventId" class="btn btn-outline-secondary btn-sm" data-descarga>Descargar PDF</a>
+    }
+    @if (Model.DetailAction is not null && Model.Entry.EventId is { } eventId)
+    {
+        <a asp-action="@Model.DetailAction" asp-route-eventoId="@eventId" class="btn btn-outline-primary btn-sm">Ver evento</a>
+    }
+</div>

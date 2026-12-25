@@ -169,6 +169,14 @@ Flujos: [`valoracion-escalado-enfermeria.md`](../../flujos-clinicos/valoracion-e
 
   Tests en `MedicinaApplicationServiceTests` (recorrido completo y visibilidad de Medicina) y `HistorialTests`
   (versiones del basal y acceso denegado).
+  - **Pestaña «Semana» (2026-12-25, sin script; pedida por Orlando):** segunda pestaña junto a «Lista», que no cambia y sale primero. Vale para
+    Enfermería, Medicina y Dirección (`_LineaTemporalVistas`, `_LineaTemporalSemana`, `TimelineWeek`, `linea-temporal.js`).
+    - Muestra los siete días con su número de registros y cada registro a su hora, plegado. Las semanas sin registros se saltan y se dice cuántas son.
+    - Las dos pestañas salen de una sola lectura: cambiar de una a otra no es otro acceso en la auditoría. Al imprimir sale siempre la lista.
+    - Plegado se sigue viendo lo prioritario, lo urgente, si una valoración se corrigió o rectificó después y si es de una unidad anterior.
+    - Si faltan episodios de una unidad anterior, o no se ha podido comprobar, cada semana lo dice.
+    - **Por confirmar con CJ:** qué pestaña sale primero, si se entiende que la hora es la del registro y qué se marca en rojo como «Urgente». Hoy
+      son la activación del protocolo urgente y el informe de derivación, no las anotaciones posteriores del protocolo.
 - **Historia 11, bloque 3 (corrección y rectificación, COR-01/COR-02)** — 2026-09-30, común con Medicina
   (historia 9, MED-23).
   - **Decisiones del usuario (2026-09-30), política provisional:** el prototipo no concreta qué objetos se

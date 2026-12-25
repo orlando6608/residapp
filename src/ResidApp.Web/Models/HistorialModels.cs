@@ -50,8 +50,35 @@ public sealed class PedirHistorialAnteriorFormModel
 /// enlace al detalle (la lectura auditada de Dirección no ofrece las pantallas de otros perfiles).</summary>
 public sealed record ClosedEventsListModel(IReadOnlyList<ClosedEventSummary> Events, string? DetailAction);
 
-/// <summary>Hitos de la línea temporal (parcial _LineaTemporalLista), con la misma convención de DetailAction.</summary>
-public sealed record TimelineListModel(IReadOnlyList<TimelineEntry> Entries, string? DetailAction);
+/// <summary>Hitos de la línea temporal (parciales _LineaTemporalLista y _LineaTemporalSemana), con la misma convención de DetailAction. Missing: lo que falta en ellos,
+/// para que la semana, que dice qué días no tienen registros, no lo dé por inexistente.</summary>
+public sealed record TimelineListModel(IReadOnlyList<TimelineEntry> Entries, string? DetailAction, string? Missing = null);
+
+/// <summary>Los enlaces de un hito (parcial _AccionesHito), con la misma convención de DetailAction.</summary>
+public sealed record TimelineEntryActionsModel(TimelineEntry Entry, string? DetailAction);
+
+/// <summary>Un día de la pestaña «Semana» de la línea temporal, con sus registros del más reciente al más antiguo.</summary>
+public sealed record TimelineDay(DateOnly Date, IReadOnlyList<TimelineEntry> Entries)
+{
+    public bool Urgent => Entries.Any(e => TimelineDisplay.Urgency(e) is not null);
+}
+
+/// <summary>Una semana de la pestaña «Semana» (parcial _LineaTemporalSemana), de lunes a domingo. Solo hay semanas con registros: las vacías que se saltan hasta la
+/// anterior se cuentan en EmptyWeeksBefore, para decirlo. NothingSince: es la última y ya ha pasado.</summary>
+public sealed record TimelineWeek(DateOnly Monday, IReadOnlyList<TimelineDay> Days, int EmptyWeeksBefore, bool NothingSince)
+{
+    /// <summary>De la más reciente a la más antigua, con los días de la hora del centro.</summary>
+    public static IReadOnlyList<TimelineWeek> From(IReadOnlyList<TimelineEntry> entries, DateOnly today)
+    {
+        var byDay = entries.ToLookup(e => DateOnly.FromDateTime(CenterTime.Local(e.At).DateTime));
+        var mondays = byDay.Select(day => ExternalAppointmentCalendarDisplay.MondayOf(day.Key)).Distinct().OrderDescending().ToList();
+        return [.. mondays.Select((monday, i) => new TimelineWeek(
+            monday,
+            [.. Enumerable.Range(0, 7).Select(monday.AddDays).Select(day => new TimelineDay(day, [.. byDay[day]]))],
+            i + 1 < mondays.Count ? (monday.DayNumber - mondays[i + 1].DayNumber) / 7 - 1 : 0,
+            i == 0 && monday.AddDays(7) <= today))];
+    }
+}
 
 /// <summary>ENF-24 (historia 11 de Enfermería, 9 de Medicina): una versión firmada del basal, vista común a
 /// Enfermería y Medicina.</summary>
@@ -88,7 +115,7 @@ public static class ResidentHistoryDisplay
     /// <summary>ENF-18/MED-20: el mismo resumen para un evento abierto de la ficha del residente.</summary>
     public static string Summary(OpenEventSummary item) => Summary(item.Origin, item.Areas, item.Observation);
 
-    private static string Summary(ClinicalEventOrigin origin, IReadOnlyList<DailyChangeAreaCode> areas, string? observation) => origin switch
+    public static string Summary(ClinicalEventOrigin origin, IReadOnlyList<DailyChangeAreaCode> areas, string? observation) => origin switch
     {
         ClinicalEventOrigin.CambioAuxiliar => string.Join(", ", areas.Select(DailyChangeAreaDisplay.Label)),
         _ => observation is null ? "—" : observation.Length <= 120 ? observation : observation[..120] + "…",
@@ -126,6 +153,10 @@ public sealed record ResidentTimelineViewModel(
 {
     public PreviousUnitHistoryModel? PreviousUnit =>
         PreviousUnitHistoryModel.For(Resident, PreviousUnitCount, Entries?.Any(e => e.FromPreviousUnit) == true, "LineaTemporal");
+
+    public string? Missing => PreviousUnitUnread ? "Aquí pueden faltar episodios cerrados de una unidad anterior: no se ha podido comprobar si los hay."
+        : PreviousUnit is { Requested: false } ? "Aquí faltan los episodios cerrados de la unidad anterior: no se ven si no los pides."
+        : null;
 }
 
 /// <summary>Textos en español de cada hito de la línea temporal: su título y sus campos, sin los vacíos.</summary>
@@ -167,6 +198,49 @@ public static class TimelineDisplay
         TimelineEntry.BaselineSigned b => $"Basal firmado (versión {b.VersionNumber})",
         TimelineEntry.LocationStarted => "Ubicación",
         _ => entry.GetType().Name,
+    };
+
+    /// <summary>La etiqueta roja de lo prioritario o urgente en la pestaña «Semana»; null si no lo es.</summary>
+    public static string? Urgency(TimelineEntry entry) => entry switch
+    {
+        TimelineEntry.EventRegistered { Classification: DailyChangeClassification.Prioritario } => "Prioritario",
+        TimelineEntry.UrgentProtocolActivated or TimelineEntry.ReferralSigned => "Urgente",
+        _ => null,
+    };
+
+    /// <summary>Si una valoración se corrigió o se rectificó después: en la pestaña «Semana» el texto está plegado y, al abrir la versión antigua, tiene que verse que no es
+    /// la última palabra. eventEntries son los hitos de su mismo evento.</summary>
+    public static IReadOnlyList<string> LaterChanges(TimelineEntry entry, IEnumerable<TimelineEntry> eventEntries)
+    {
+        if (entry is not (TimelineEntry.NursingAssessmentSaved or TimelineEntry.MedicalAssessmentSaved
+            or TimelineEntry.NursingAssessmentCorrected or TimelineEntry.MedicalAssessmentCorrected))
+        {
+            return [];
+        }
+        var later = eventEntries.Where(e => e.Profile == entry.Profile && e.At > entry.At).ToList();
+        var labels = new List<string>();
+        if (later.Any(e => e is TimelineEntry.NursingAssessmentCorrected or TimelineEntry.MedicalAssessmentCorrected))
+        {
+            labels.Add("Corregida después");
+        }
+        if (later.Any(e => e is TimelineEntry.AssessmentRectified))
+        {
+            labels.Add("Rectificada después");
+        }
+        return labels;
+    }
+
+    /// <summary>La línea que se ve con el hito plegado en la pestaña «Semana»: lo que mejor lo distingue, sin repetir el título. Null si no tiene texto propio.</summary>
+    public static string? Preview(TimelineEntry entry) => entry switch
+    {
+        TimelineEntry.EventRegistered e => ResidentHistoryDisplay.Summary(e.Origin, e.Areas, e.Observation),
+        TimelineEntry.NursingAssessmentCorrected or TimelineEntry.MedicalAssessmentCorrected => Fields(entry).Skip(1).Select(f => f.Value).FirstOrDefault(),
+        TimelineEntry.IndicationResolved { Incident: { Length: > 0 } incident } => incident,
+        TimelineEntry.UrgentProtocolEntryRecorded p => p.Text ?? p.Service,
+        TimelineEntry.FamilyCallAttempted c => ReferralDisplay.Label(c.Result),
+        TimelineEntry.FamilyCommunicationPrepared c => c.Text,
+        TimelineEntry.EventClosed c => $"Comunicación familiar: {FamilyCommunicationDisplay.Label(c.Decision)}",
+        _ => Fields(entry).Select(f => f.Value).FirstOrDefault(),
     };
 
     public static IReadOnlyList<(string Label, string Value)> Fields(TimelineEntry entry)

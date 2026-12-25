@@ -63,6 +63,8 @@ Tendría además falsos pendientes. La consulta no mira si hay una suspensión a
 
 Es correcto: existe, reúne todo y respeta los permisos de cada perfil. Tampoco hace falta el filtro por tipo mientras nadie diga que se pierde en ella.
 
+**Actualización del 2026-12-25:** Orlando la encuentra detallada pero difícil de leer. La lista sigue igual y se le añade al lado una segunda pestaña, «Semana», con los días y cada registro a su hora. Falta que CJ la pruebe y diga cuál debe salir primero.
+
 ### 4. Acceso directo a la línea temporal: aplazar
 
 El ahorro es real (de dos pulsaciones a una), pero en una consulta ocasional. La ficha de Enfermería ya tiene hasta tres botones grandes sobre los eventos abiertos, y en el móvil van apilados: un cuarto baja lo que más se usa. Las notas de las guías 1 y 2 no recogen ningún problema con este recorrido.

@@ -307,6 +307,41 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task BaselineDirection_LaLineaTemporal_TraeLaListaYLaSemana_EnUnSoloAcceso_SinEnlacesAEventos()
+    {
+        var seed = await SeedAsync();
+        var residentId = await CreateResidentAsync(await LoginAsync(seed.ExternalSubject), seed, "Residente Semana Direccion");
+        // Registros con evento y con informe de derivación: los que en Enfermería y Medicina llevan enlaces.
+        var direccion = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddScoped(provider =>
+            LineaTemporalSemanaTests.Fake<IChangeInboxDirectory>(ActivatorUtilities.CreateInstance<SqlChangeInboxDirectory>(provider),
+                (nameof(IChangeInboxDirectory.ListDirectionTimelineAsync), () => Task.FromResult(LineaTemporalSemanaTests.Entries)))))).CreateClient();
+        (await SesionTests.PostLoginAsync(direccion, await GrantDirectionAsync(seed))).EnsureSuccessStatusCode();
+
+        var page = WebUtility.HtmlDecode(await (await direccion.PostAsync("/Baseline/Direction", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(await direccion.GetStringAsync("/Baseline/Direction"), "__RequestVerificationToken"),
+            ["OperacionId"] = Guid.NewGuid().ToString(), ["ResidenteId"] = residentId, ["TipoRecurso"] = "RESIDENT_TIMELINE",
+            ["Proposito"] = "CONTINUIDAD_ASISTENCIAL", ["Justificacion"] = "Revisión de continuidad de un caso (prueba funcional).",
+        }))).Content.ReadAsStringAsync());
+
+        Assert.Contains("Línea temporal auditada", page);
+        Assert.Contains(">Lista</button>", page);
+        Assert.Contains(">Semana</button>", page);
+        Assert.Contains("src=\"/js/linea-temporal.js", page);
+        // Los registros salen en las dos; sin enlaces a pantallas de otros perfiles ni marca en la dirección.
+        Assert.All(LineaTemporalSemanaTests.Entries, e => Assert.True(Regex.Matches(page, $">{TimelineDisplay.Title(e)}</span>").Count >= 2));
+        Assert.DoesNotContain("Ver evento", page);
+        Assert.DoesNotContain("Descargar PDF", page);
+        Assert.DoesNotContain("eventoId=", page);
+        Assert.Contains("data-recordar=\"no\"", page);
+        // Las dos vistas llegan con la misma lectura: cambiar de pestaña no es otro acceso.
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE residente_id = @residentId AND accion_codigo = 'CLINICAL_DETAIL_READ' AND tipo_recurso = 'RESIDENT_TIMELINE'",
+            new { residentId = Guid.Parse(residentId) }));
+    }
+
+    [Fact]
     public async Task EnfermeriaBasal_CreaYCancelaUnBorrador_ConLaAppEntera()
     {
         // Recorrido por la app real con cookie y ámbito: con la app conectada como usuario limitado
