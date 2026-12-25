@@ -924,10 +924,11 @@ El mensaje a CJ (17.4) no cambia.
 - Prueba de precisión superada con este diseño final (cuatro documentos y segunda vuelta) y con preguntas no usadas para retocar las instrucciones (condición 9).
 - Coste por pregunta medido de nuevo. La cifra de 17.9 se midió con un diseño menor, y el tope de 5 € lo comparte el micrófono.
 
-**Nota de la sesión que lo construye (2026-12-24), después de esta relectura:**
+**Notas de las sesiones (2026-12-24 y 2026-12-25), después de esta relectura:**
 
 - **El coste está medido de nuevo:** 0,0117 $ por pregunta, de media en 94 (ADR 0023, apartado 7).
-- **La prueba de precisión está hecha en parte:** faltan los 90 casos seguidos con las instrucciones definitivas (ADR 0023, «Resultado de la prueba»).
+- **La prueba de precisión se pasó entera el 2026-12-25:** los 90 casos seguidos, con las instrucciones y los documentos definitivos, sin ningún botón, pantalla, permiso, plazo ni valor clínico inventado (ADR 0023, «Resultado de la prueba»). **Falta** la otra mitad de la condición 9: no quedó anotado qué casos sirvieron para retocar las instrucciones, y git no permite saberlo. El agente, consultado el 2026-12-25, propone entre 15 y 20 preguntas inventadas nuevas, pasadas sin tocar las instrucciones y leídas, con la fecha, el commit y el resultado anotados. Es una cautela suya, no una exigencia de una norma que conozca: la alternativa es que Orlando renuncie a ella y quede escrito en el ADR 0023.
+- **El tope de gasto es de 10 € al mes desde el 2026-12-25.** Lo subió Orlando para poder pasar la prueba. Donde esta lectura dice 5 €, era el tope de entonces.
 - **Que una persona lea enteros los apartados de la lista antes de encender** lo pidió el agente en su lectura anterior de los cuatro documentos: solo los ha buscado por palabras. Es la condición 5 del ADR 0023, cambiada después (17.11).
 - **El Manual y los otros documentos se leen también en la aplicación publicada** (comprobado en local, publicándola con los mismos comandos que el CI), y un fallo cualquiera al leerlos se dice: no se envía nada.
 
