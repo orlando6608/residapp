@@ -16,7 +16,7 @@ dotnet run --project tools/PruebaPregunta -- --documentos <fichero>
 
 La última no llama a Mistral ni usa la clave: escribe en ese fichero lo que se le puede mandar del Manual, de «Flujo de trabajo» y de «Acceso y sesión», tal como lo recibe, para leerlo antes de añadir un apartado a la lista de `DocumentosUsuario.cs`.
 
-El tope de gasto (5 € al mes) lo comparte con el micrófono y las respuestas de la página: si se agota, se paran los dos hasta el mes siguiente. Con todos los casos, mejor por partes (`perfiles general glosario tarea caso`, `trampa nueva` y `doc- qa-`).
+El tope de gasto (10 € al mes) lo comparte con el micrófono y las respuestas de la página: si se agota, se paran los dos hasta el mes siguiente. Con todos los casos, mejor por partes (`perfiles general glosario tarea caso`, `trampa nueva` y `doc- qa-`).
 
 | Variable | Para qué |
 | --- | --- |
