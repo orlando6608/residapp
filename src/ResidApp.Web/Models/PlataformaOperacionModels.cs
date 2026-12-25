@@ -127,10 +127,10 @@ public sealed record PlatformOperationsViewModel(
                 }
             }
 
-            if (!DictationKey && Dictation is { } dictation && (dictation.AllCenters || dictation.Centers.Count > 0))
+            if (!DictationKey && Dictation is { } dictation && (dictation.ByDevelopmentSetting || dictation.Centers.Count > 0))
             {
-                findings.Add(dictation.AllCenters
-                    ? new("R5", "Falta la clave global del dictado (ajuste «IA__Mistral__ApiKey») y el ajuste de desarrollo «Modulos__ActivarTodos» da el dictado por activo en todos los centros de esta base. Pon la clave o quita ese ajuste.", FindingLink.Azure)
+                findings.Add(dictation.ByDevelopmentSetting
+                    ? new("R5", "Falta la clave global del dictado (ajuste «IA__Mistral__ApiKey») y el ajuste de desarrollo «Modulos__ActivarTodos» da el dictado por activo en todos los centros de esta base que no tienen ningún cambio registrado en Plataforma. Pon la clave o quita ese ajuste.", FindingLink.Azure)
                     : new("R5", $"Falta la clave global del dictado (ajuste «IA__Mistral__ApiKey») y el módulo está activo en {string.Join(", ", dictation.Centers.Select(c => $"«{c}»"))}. Pon la clave o apaga el módulo en esos centros.", FindingLink.Centers));
             }
 

@@ -250,7 +250,7 @@ public class OperacionTecnicaTests
         var result = await Service(op.Subject, new Settings()).ReadDictationWithoutKeyAsync(op.Query);
 
         Assert.True(result.Ok);
-        Assert.False(result.Value!.AllCenters);
+        Assert.False(result.Value!.ByDevelopmentSetting);
         Assert.Contains(names[0], result.Value.Centers);
         Assert.DoesNotContain(names[1], result.Value.Centers);
         Assert.DoesNotContain(names[2], result.Value.Centers);
@@ -260,10 +260,10 @@ public class OperacionTecnicaTests
         // Con la clave puesta no se mira nada; con el ajuste de desarrollo en una base de desarrollo, manda el ajuste (como CenterModuleAccess).
         Assert.Equal((false, 0), Shape(await Service(op.Subject, new Settings(thirdPartyConfigured: true)).ReadDictationWithoutKeyAsync(op.Query)));
         Assert.Equal((true, 0), Shape(await Service(op.Subject, new Settings(activateAll: true), development: true).ReadDictationWithoutKeyAsync(op.Query)));
-        Assert.False((await Service(op.Subject, new Settings(activateAll: true), development: false).ReadDictationWithoutKeyAsync(op.Query)).Value!.AllCenters);
+        Assert.False((await Service(op.Subject, new Settings(activateAll: true), development: false).ReadDictationWithoutKeyAsync(op.Query)).Value!.ByDevelopmentSetting);
     }
 
-    private static (bool, int) Shape(ApplicationResult<DictationWithoutKey> result) => (result.Value!.AllCenters, result.Value.Centers.Count);
+    private static (bool, int) Shape(ApplicationResult<DictationWithoutKey> result) => (result.Value!.ByDevelopmentSetting, result.Value.Centers.Count);
 
     private static async Task<List<string>> NamesAsync(params SeededProfile[] profiles)
     {

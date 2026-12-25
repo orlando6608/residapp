@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Dapper;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using ResidApp.Domain.Modules;
 using ResidApp.Infrastructure.Persistence;
 using static ResidApp.FunctionalTests.ResidentsFlowTests;
@@ -45,9 +47,9 @@ public class ModulosPlataformaPageTests(WebAppFactory factory) : IClassFixture<W
         return (id, name);
     }
 
-    private async Task<HttpClient> LoginAsync(string subject)
+    private async Task<HttpClient> LoginAsync(string subject, WebApplicationFactory<Program>? app = null)
     {
-        var client = factory.CreateClient();
+        var client = (app ?? factory).CreateClient();
         (await SesionTests.PostLoginAsync(client, subject)).EnsureSuccessStatusCode();
         return client;
     }
@@ -113,6 +115,33 @@ public class ModulosPlataformaPageTests(WebAppFactory factory) : IClassFixture<W
         Assert.Contains("Teléfono", disabled);
         Assert.Equal(3, await RowsAsync(center));
         Assert.Equal(3, await CountAsync("SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE centro_id = @center AND tipo_recurso = 'CENTER_MODULE'", new { center }));
+    }
+
+    /// <summary>Decidido por Orlando el 2026-12-25: la pantalla no contradice a lo que hace el servidor (appsettings.Development.json lleva el ajuste con todo activo).</summary>
+    [Fact]
+    public async Task En_un_entorno_de_pruebas_con_todo_activo_la_pantalla_lo_dice_y_desde_el_primer_cambio_enseña_lo_registrado()
+    {
+        var (center, _) = await SeedCenterAsync();
+        var subject = await SeedOperatorAsync();
+        using var withKey = factory.WithWebHostBuilder(builder => builder.UseSetting("IA:Mistral:ApiKey", "clave-de-prueba"));
+        var client = await LoginAsync(subject, withKey);
+        var page = $"/Plataforma/Centro?centroId={center}";
+
+        var before = WebUtility.HtmlDecode(await client.GetStringAsync(page));
+        // Sin la clave global el módulo no funciona en ningún centro: no puede decir que está activo.
+        var withoutKey = WebUtility.HtmlDecode(await (await LoginAsync(subject)).GetStringAsync(page));
+        var activated = await PostAsync(client, page, "ActivarModulo", Activation(center, Today.AddDays(-1), Today.AddDays(60)));
+        var disabled = await PostAsync(client, page, "ApagarModulo", [
+            new("CentroId", center.ToString()), new("ModuloCodigo", CenterModules.DictadoVoz), new("MotivoBaja", "PeticionCentro"), .. Request()]);
+
+        Assert.Contains(">Activo por ser un entorno de pruebas<", before);
+        Assert.Contains("Para probar el apagado, actívalo antes.", before);
+        Assert.DoesNotContain("Nunca activado", before);
+        Assert.Contains("Falta la clave global del proveedor", withoutKey);
+        Assert.Contains(">Nunca activado<", withoutKey);
+        Assert.Contains($">Activo hasta el {Today.AddDays(60):dd/MM/yyyy}<", activated);
+        Assert.Contains(">Apagado<", disabled);
+        Assert.All([withoutKey, activated, disabled], html => Assert.DoesNotContain("entorno de pruebas", html));
     }
 
     [Fact]

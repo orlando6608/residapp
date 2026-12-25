@@ -290,6 +290,32 @@ public class DictadoCambioTests(WebAppFactory factory) : IClassFixture<WebAppFac
         Assert.Equal(1, await AuditRowsAsync(seed.AuxiliarAccount));
     }
 
+    /// <summary>Decidido por Orlando el 2026-12-25: con el ajuste de desarrollo, el dictado funciona en un centro sin cambios registrados, pero lo que registra Plataforma manda: vencido o apagado, no funciona.</summary>
+    [Fact]
+    public async Task ConTodoActivoEnDesarrollo_LoRegistradoEnPlataformaManda_YVencidoOApagadoResponde404()
+    {
+        var seed = await SeedAsync();
+        var voice = Voice();
+        using var app = AppWith(voice, allModules: true);
+        var auxiliar = await LoginAsync(app, seed.Auxiliar);
+        var page = $"/Auxiliar/RegistrarCambio?residenteId={seed.Resident}";
+        var token = await TokenAsync(auxiliar, page);
+
+        Assert.Contains("id=\"dictado\"", await auxiliar.GetStringAsync(page));
+
+        await InsertModuleAsync(seed, 1, true, fromDays: -30, untilDays: -1);
+        Assert.Equal(HttpStatusCode.NotFound, (await DictarAsync(auxiliar, seed.Resident, token)).StatusCode);
+        Assert.DoesNotContain("id=\"dictado\"", await auxiliar.GetStringAsync(page));
+
+        await InsertModuleAsync(seed, 2, true);
+        Assert.Contains("id=\"dictado\"", await auxiliar.GetStringAsync(page));
+
+        await InsertModuleAsync(seed, 3, false);
+        Assert.Equal(HttpStatusCode.NotFound, (await DictarAsync(auxiliar, seed.Resident, token)).StatusCode);
+        Assert.DoesNotContain("id=\"dictado\"", await auxiliar.GetStringAsync(page));
+        Assert.Empty(voice.Calls);
+    }
+
     [Fact]
     public async Task ConElModuloActivoEnElCentro_LaPantallaLoOfreceYElDictadoFunciona_PeroOtroCentroSinModuloNo()
     {

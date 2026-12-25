@@ -6,7 +6,7 @@ using ResidApp.IA;
 namespace ResidApp.Infrastructure.Modules;
 
 /// <summary>
-/// Ajustes de los módulos opcionales por centro (ADR 0015). <see cref="ActivarTodos"/> (<c>Modulos__ActivarTodos</c>) enciende todos los módulos sin filas, para desarrollo y pruebas:
+/// Ajustes de los módulos opcionales por centro (ADR 0015). <see cref="ActivarTodos"/> (<c>Modulos__ActivarTodos</c>) enciende todos los módulos en los centros sin filas (con alguna, manda la última), para desarrollo y pruebas:
 /// solo vale si el entorno DECLARA que no es producción (<c>ASPNETCORE_ENVIRONMENT=Development</c>, o <c>Entorno__Tipo=Desarrollo</c> en la Web App de dev). Un entorno sin declarar o
 /// desconocido cuenta como producción, y en producción la aplicación no arranca con el ajuste puesto (<see cref="Validate"/>), igual que <see cref="IaOptions.Validate"/> con un proveedor
 /// no autorizado.

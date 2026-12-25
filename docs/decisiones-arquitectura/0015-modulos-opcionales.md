@@ -101,7 +101,11 @@ interruptor, sin que alguien tenga que acordarse de ponerlo en cada pantalla.
    ausente, la consulta de estados trata los módulos con tercero como «no funcionan» aunque la fila diga ACTIVO, y cada módulo con tercero declara en su ficha **cómo se corta para todos y quién lo hace**
    (un módulo sin corte documentado no se activa). El procedimiento escrito está redactado en borrador (2026-11-17, `docs/privacidad/procedimiento-corte-global-dictado.md`: lo hace Orlando en menos de 4 horas en horario laborable); **falta el suplente** y su validación por una persona experta. Condición bloqueante de su ficha (DPO): como la clave es única para todos los centros, Mistral no puede borrar por centro; hace
    falta la **retención cero por escrito** antes de activarlo en un centro real. ResidApp no guarda audio ni transcripción, así que al apagarlo no queda nada propio en solo lectura.
-7. **Desarrollo con todo activo:** un ajuste de ejecución (por ejemplo `Modulos__ActivarTodos`), no filas sembradas. Solo vale si el entorno **declara no ser producción** y **un entorno desconocido se trata como producción**.
+7. **[Decidido por Orlando, 2026-12-25] Lo registrado en Plataforma manda también en desarrollo.** El estado de un módulo se decide en este orden: (a) la clave global del proveedor, sin la que no funciona en ningún centro;
+   (b) el último cambio registrado del centro y su vigencia; (c) solo si el centro no tiene ningún cambio de ese módulo, el ajuste de desarrollo que se describe debajo. Hasta ese día el ajuste iba antes que las filas, y Plataforma podía
+   decir «Apagado» o «Vencido» con el dictado funcionando. La pantalla de Plataforma dice «Activo por ser un entorno de pruebas» en los centros del caso (c). Si no se puede leer lo registrado, no se recurre al ajuste.
+   **Límite conocido:** para apagar en desarrollo un módulo en un centro sin cambios hay que activarlo antes (la base exige que el primer cambio sea un alta, `TR_mc_valid`). Esas altas de prueba no acreditan que se cumplan las condiciones de la ficha de privacidad.
+   **Desarrollo con todo activo:** un ajuste de ejecución (por ejemplo `Modulos__ActivarTodos`), no filas sembradas. Solo vale si el entorno **declara no ser producción** y **un entorno desconocido se trata como producción**.
    **[Hecho 2026-11-16]** La marca es `ASPNETCORE_ENVIRONMENT=Development` o, en la Web App de dev, `Entorno__Tipo=Desarrollo` (`ModuleOptions.Validate`); sin ninguna de las dos, la aplicación **no arranca** con el ajuste puesto,
    igual que `IaOptions.Validate` rechaza una configuración inválida. **[Hecho 2026-11-17]** La marca de entorno «también en la base de datos» (script `0100`, tabla `dbo.entorno_bd`, una sola fila): nace **vacía** en el script de esquema, así que toda base, incluida
    producción, cuenta como producción; la fila `Desarrollo` solo la pone `database/seed/entorno_desarrollo.sql` (con `APLICAR_SEED=1`: Azure dev, la base local y las bases de pruebas, también en el CI). La aplicación solo respeta
@@ -136,7 +140,7 @@ interruptor, sin que alguien tenga que acordarse de ponerlo en cada pantalla.
 - Activar un módulo en un centro real puede ser un cambio de tratamiento (nueva finalidad, nuevo encargado, nueva evaluación de impacto). La ficha del catálogo lo recuerda, pero **lo decide una persona**
   (DPO real o abogado) antes de la primera activación en producción, y el centro (responsable) es quien da la instrucción.
 - Plataforma gana una pantalla y un repositorio nuevos, y amplía lo que escribe (no lo que ve): sigue sin ver residentes ni contenido clínico.
-- El entorno de pruebas ya no refleja un centro con módulos apagados salvo que se desactive el ajuste. Las guías de CJ se prueban con todo activo y conviene decírselo.
+- El entorno de pruebas tiene todo activo en los centros sin cambios registrados; para ver un centro con un módulo apagado o vencido basta registrarlo desde Plataforma (punto 7), sin tocar el ajuste. Las guías de CJ se prueban con todo activo y conviene decírselo.
 
 ## Puertas abiertas
 

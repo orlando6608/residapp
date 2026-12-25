@@ -208,6 +208,20 @@ public class CenterModuleAccessTests
 
         Assert.Equal(expected, await access.StateAsync(CenterId.From(Guid.NewGuid()), "CON_DATOS"));
     }
+
+    [Theory]
+    [InlineData(true, 10, ResidApp.Domain.Modules.ModuleState.Active)]
+    [InlineData(true, -1, ResidApp.Domain.Modules.ModuleState.ReadOnly)]
+    [InlineData(false, null, ResidApp.Domain.Modules.ModuleState.ReadOnly)]
+    public async Task ActivarTodos_ConAlgunCambioRegistrado_MandaElUltimoCambio(bool enabled, int? endsInDays, ResidApp.Domain.Modules.ModuleState expected)
+    {
+        DateOnly? until = endsInDays is { } days ? Today.AddDays(days) : null;
+        var last = new ResidApp.Domain.Modules.CenterModuleChange(1, enabled, enabled ? Today.AddDays(-10) : null, until);
+        var access = new ResidApp.Application.UseCases.CenterModuleAccess(
+            new Repository(last), new ActivateAllSettings(), new FakeEnvironmentMarker(development: true), null!, null!, TimeProvider.System, [WithData]);
+
+        Assert.Equal(expected, await access.StateAsync(CenterId.From(Guid.NewGuid()), "CON_DATOS"));
+    }
 }
 
 /// <summary>El día de Madrid (decidido por Orlando, 2026-11-16): la vigencia cambia a medianoche en España, no en UTC.</summary>
