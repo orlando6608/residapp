@@ -123,6 +123,14 @@ public sealed class PreguntaResidAppIaTests(ResidentsFlowTests.WebAppFactory fac
         return await JsonAsync(response);
     }
 
+    /// <summary>Pregunta como la página de ahora, que sabe leer la respuesta por partes: lo que elige la IA y, la última, la respuesta.</summary>
+    private static async Task<List<JsonElement>> PartesAsync(HttpClient client, string texto = Pregunta)
+    {
+        var response = await PostAsync(client, new { texto, ia = true, porPartes = true });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return [.. (await response.Content.ReadAsStringAsync()).Split('\n').Select(l => JsonDocument.Parse(l).RootElement.Clone())];
+    }
+
     private static List<string> Codigos(JsonElement respuesta) => [.. respuesta.GetProperty("fichas").EnumerateArray().Select(f => f.GetProperty("codigo").GetString()!)];
 
     // ---- Falla cerrada ----
@@ -467,6 +475,87 @@ public sealed class PreguntaResidAppIaTests(ResidentsFlowTests.WebAppFactory fac
         Assert.Equal(["TOD-05"], Codigos(cuerpo));
         Assert.Empty(cuerpo.GetProperty("apartados").EnumerateArray());
         Assert.DoesNotContain(MistralFalso.Pensado, cuerpo.ToString());
+    }
+
+    // ---- Lo que elige la IA, antes de la respuesta ----
+
+    [Fact]
+    public async Task LoQueEligeLaIa_LlegaAntesDeRedactar_SinLoQueAnadeElBuscador()
+    {
+        var redactar = new TaskCompletionSource();
+        var mistral = MistralFalso.Normal(["MED-04"], ["acceso/passkeys"]);
+        mistral.AntesDeRedactar = redactar.Task;
+        var client = await ConClaveAsync(App(mistral, Encendida));
+        using var request = new HttpRequestMessage(HttpMethod.Post, Api + "preguntar") { Content = JsonContent.Create(new { texto = Pregunta, ia = true, porPartes = true }) };
+        request.Headers.Add(PreguntaResidAppController.Cabecera, "1");
+
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).WaitAsync(TimeSpan.FromSeconds(30));
+        using var lector = new StreamReader(await response.Content.ReadAsStreamAsync());
+        var primera = JsonDocument.Parse((await lector.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(30)))!).RootElement;
+
+        Assert.False(redactar.Task.IsCompleted);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/x-ndjson", response.Content.Headers.ContentType?.MediaType);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.Equal("elegidas", primera.GetProperty("tipo").GetString());
+        // La TOD-05 la encuentra el buscador: se lee, pero no la ha elegido la IA.
+        Assert.Equal(["MED-04"], Codigos(primera));
+        Assert.NotEmpty(primera.GetProperty("fichas")[0].GetProperty("pasos").EnumerateArray());
+        var apartado = Assert.Single(primera.GetProperty("apartados").EnumerateArray().ToList());
+        Assert.Equal("Acceso y sesión", apartado.GetProperty("documento").GetString());
+        Assert.Equal("/acceso-y-sesion.html#passkeys", apartado.GetProperty("enlace").GetString());
+        Assert.False(primera.TryGetProperty("generadoConIa", out _));
+
+        redactar.SetResult();
+        var resto = await lector.ReadToEndAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.DoesNotContain("\n", resto); // sin salto de línea: así la página sabe que es la respuesta, y que ha llegado entera
+        var ultima = JsonDocument.Parse(resto).RootElement;
+        Assert.Equal("ia", ultima.GetProperty("tipo").GetString());
+        Assert.True(ultima.GetProperty("generadoConIa").GetBoolean());
+        Assert.Contains("TOD-05", mistral.Llamadas[^1].Sistema, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SiVuelveABuscar_MandaTambienLoNuevo_YDespuesLaRespuesta()
+    {
+        var mistral = new MistralFalso((l, vez) => l.Operacion == "pregunta_elegir"
+            ? Elige(vez == 1 ? ["MED-04"] : ["ENF-04"])
+            : vez == 1 ? Contesta([], encontrada: false) : Contesta([("ResidApp es para residencias y centros de día.", [1])]));
+
+        var partes = await PartesAsync(await ConClaveAsync(App(mistral, Encendida)));
+
+        Assert.Equal(["elegidas", "elegidas", "ia"], partes.Select(p => p.GetProperty("tipo").GetString()));
+        Assert.Equal(["MED-04"], Codigos(partes[0]));
+        Assert.Equal(["ENF-04"], Codigos(partes[1]));
+    }
+
+    [Fact]
+    public async Task SiFallaDespuesDeElegir_LaUltimaParteLoDice_YContestaElBuscador()
+    {
+        var mistral = new MistralFalso((l, _) => l.Operacion == "pregunta_elegir" ? Elige(["MED-04"]) : Estado(HttpStatusCode.InternalServerError));
+
+        var partes = await PartesAsync(await ConClaveAsync(App(mistral, Encendida)));
+
+        Assert.Equal(["elegidas", "fichas"], partes.Select(p => p.GetProperty("tipo").GetString()));
+        Assert.Equal(NoRedactada, partes[1].GetProperty("aviso").GetString());
+        Assert.True(partes[1].GetProperty("fallo").GetBoolean());
+        Assert.Contains("TOD-05", Codigos(partes[1]));
+    }
+
+    /// <summary>Sin nada elegido (o sin poder preguntar) no hay primera parte: la respuesta es la de siempre, con su tipo de siempre.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SiNoEligeNada_OFallaAlElegir_ContestaDeUnaVez(bool contesta)
+    {
+        var mistral = new MistralFalso((l, _) => !contesta ? Estado(HttpStatusCode.PaymentRequired)
+            : l.Operacion == "pregunta_elegir" ? Elige([]) : Contesta([("ResidApp es para residencias y centros de día.", [1])]));
+        var client = await ConClaveAsync(App(mistral, Encendida));
+
+        var response = await PostAsync(client, new { texto = Pregunta, ia = true, porPartes = true });
+
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(contesta ? "ia" : "fichas", (await JsonAsync(response)).GetProperty("tipo").GetString());
     }
 
     [Fact]
@@ -835,8 +924,10 @@ public sealed class PreguntaResidAppIaTests(ResidentsFlowTests.WebAppFactory fac
 
     // ---- Los registros ----
 
-    [Fact]
-    public async Task LosRegistros_NoLlevanLaPregunta_NiLaRespuesta_NiLasFichas_NiLaIp_NiLaClave_EnNingunCamino()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // con lo que elige la IA por delante
+    public async Task LosRegistros_NoLlevanLaPregunta_NiLaRespuesta_NiLasFichas_NiLaIp_NiLaClave_EnNingunCamino(bool porPartes)
     {
         var registro = new Registro();
         var ip = IPAddress.Parse("203.0.113.77");
@@ -861,7 +952,7 @@ public sealed class PreguntaResidAppIaTests(ResidentsFlowTests.WebAppFactory fac
         var tipos = new List<string>();
         for (var i = 0; i < 8; i++) // la octava, con el tope del día agotado
         {
-            var cuerpo = await PreguntarAsync(client, pregunta);
+            var cuerpo = porPartes ? (await PartesAsync(client, pregunta))[^1] : await PreguntarAsync(client, pregunta);
             tipos.Add(cuerpo.GetProperty("tipo").GetString() + ": " + (cuerpo.TryGetProperty("aviso", out var aviso) ? aviso.GetString() : ""));
         }
 
@@ -902,12 +993,16 @@ public sealed class PreguntaResidAppIaTests(ResidentsFlowTests.WebAppFactory fac
         // Quién es el responsable, cómo escribirle y los derechos, también con solo la IA encendida.
         Assert.Contains("\"informar\": estado.guardar || estado.avance || estado.microfono || estado.ia,", html);
         Assert.Contains("preguntar({ texto, ia: estado.ia }", html);
+        // Lo que elige la IA mientras redacta va dicho como tal, no como la respuesta (ADR 0023, 4).
+        Assert.Contains("pedir(\"preguntar\", { ...cuerpo, porPartes: true }", html);
+        Assert.Contains("Mientras tanto, esto es lo que la IA ha elegido para leer. Puede que no todo venga al caso.", html);
         // La respuesta: su título, su marca legible por máquina, el aviso y la voz.
         Assert.Contains("caja.dataset.generadoConIa = \"true\";", html);
         Assert.Contains("\"Respuesta redactada por una IA\"", html);
         Assert.Contains("Puede equivocarse: compruébala en las fichas y los apartados de abajo. No es consejo clínico.", html);
         // No se ofrece dar la opinión (el «false» del final), ni en una respuesta de la IA ni en una en la que ha intervenido (17.6).
-        Assert.Contains("\"Respuesta de una inteligencia artificial. \" + quitarMarcas(datos.respuesta), false);", html);
+        // La voz lee solo la respuesta, sin anunciar la IA: el título se ve a la vez (Orlando, 2026-12-25; lectura del DPO, 17.5).
+        Assert.Contains("datos.apartados.map(pintarApartado)], quitarMarcas(datos.respuesta), false);", html);
         Assert.Contains("mostrarRespuesta(nodos, partes.join(\" \"), !datos.aviso);", html);
         // Se pinta como texto, nunca como HTML.
         Assert.DoesNotContain("innerHTML", html);
@@ -979,6 +1074,9 @@ public sealed class PreguntaResidAppIaTests(ResidentsFlowTests.WebAppFactory fac
 
         public TimeSpan Retraso { get; set; }
 
+        /// <summary>Lo que espera antes de contestar al que redacta.</summary>
+        public Task AntesDeRedactar { get; set; } = Task.CompletedTask;
+
         /// <summary>Elige esas fichas (por defecto, la de la contraseña) y esos apartados, y contesta con una frase apoyada en la primera línea que lee.</summary>
         public static MistralFalso Normal(string[]? fichas = null, string[]? apartados = null) =>
             new((l, _) => l.Operacion == "pregunta_elegir" ? Elige(fichas ?? ["TOD-05"], apartados) : Contesta([("ResidApp es para residencias y centros de día.", [1])]));
@@ -989,6 +1087,7 @@ public sealed class PreguntaResidAppIaTests(ResidentsFlowTests.WebAppFactory fac
                 await request.Content.ReadAsStringAsync(cancellationToken));
             _cola.Enqueue(llamada);
             await Task.Delay(Retraso, cancellationToken);
+            await (llamada.Operacion == "pregunta_responder" ? AntesDeRedactar.WaitAsync(cancellationToken) : Task.CompletedTask);
             return responde(llamada, _cola.Count(l => l.Operacion == llamada.Operacion));
         }
     }

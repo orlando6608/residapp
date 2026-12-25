@@ -172,8 +172,8 @@ no llegan los datos de esas cuentas: para un botón concreto, mételo en una pan
 
 ## Recorridos de «Pregunta a ResidApp» y del dictado
 
-- `recorrido-pregunta.js` recorre la página de Documentos de CJ (ADR 0022 y 0023) en ocho modos: en local, con los interruptores apagados, encendidos y solo el del
-  avance, con el micrófono y con las respuestas de IA (los dos llaman de verdad a Mistral, por la dirección europea), el límite de peticiones y el token caducado; en
+- `recorrido-pregunta.js` recorre la página de Documentos de CJ (ADR 0022 y 0023) en nueve modos: en local, con los interruptores apagados, encendidos y solo el del
+  avance, con el micrófono y con las respuestas de IA (los dos llaman de verdad a Mistral, por la dirección europea), las señales de grabar y de esperar (sin llamar a nadie), el límite de peticiones y el token caducado; en
   Azure dev, con los interruptores apagados. Su cabecera dice qué ajustes lleva la app en cada modo y cómo
   entra en dev con la clave de los documentos de CJ sin verla.
 - `recorrido-dictado-dev.js` dicta en Azure dev con un micrófono falso: Chrome lee un WAV hecho con la voz de Windows como si fuera el micrófono. Su cabecera

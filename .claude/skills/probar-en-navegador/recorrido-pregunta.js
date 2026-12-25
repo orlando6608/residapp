@@ -17,6 +17,8 @@
 //   - ia (ADR 0023): lo de encendido, más RespuestasIa=true, y la misma clave de la página que el modo microfono. Hace TRES preguntas de verdad a Mistral, inventadas (visto
 //     bueno de Orlando para probar en local, 2026-12-24); las demás respuestas las simula el navegador. No se usa contra Azure dev. El guardado va encendido para ver que
 //     una respuesta de la IA no deja dar la opinión.
+//   - senales: lo del modo ia, pero con cualquier valor en IA__Pregunta__ApiKey: no llama a Mistral, todas las respuestas las simula el navegador. Comprueba lo que se ve
+//     mientras se abre el micrófono, se graba, se envía y se espera la respuesta, y lo que ha elegido la IA mientras redacta (que se mande antes lo miran las pruebas funcionales).
 // En Azure dev (BASE_URL=https://dev.residapp.es, con los tres interruptores apagados): MODO=dev (apagado, en claro, oscuro y móvil) y MODO=caducada; CARPETA, una
 // carpeta cualquiera que no exista. La clave de Documentos de CJ, sin verla: CLAVE_CJ="$(cat "$HOME/.residapp/clave-cj.txt")" delante de node. Orlando dio el
 // visto bueno para recorrer esta página así; para otro uso, preguntarle. El informe no la imprime: de una excepción solo enseña la primera línea.
@@ -498,7 +500,7 @@ async function microfono(browser) {
   }]);
   await entrarComo(p3, "cj");
   await p3.click("#hablar");
-  await p3.waitForFunction(() => !document.getElementById("estado-voz").hidden);
+  await p3.waitForSelector("#estado-voz.error");
   comprueba((await estadoVoz(p3)) === "No se ha podido usar el micrófono. Revisa el permiso del navegador o escribe tu pregunta.", "sin permiso lo dice: " + (await estadoVoz(p3)));
   comprueba(JSON.stringify(await botonesVisibles(p3)) === JSON.stringify(["Hablar"]) && !(await p3.isDisabled("#hablar")), "sin permiso se puede volver a intentar");
   await c3.close();
@@ -695,16 +697,206 @@ async function ia(browser) {
   }
 }
 
+// Lo que se ve mientras la página trabaja: el punto rojo, solo mientras el micrófono graba, y la espera junto al botón «Preguntar». Sin llamar a Mistral.
+// Las respuestas por partes no se pueden simular con page.route, que las da de una vez: con __porPartes, la página recibe lo que se le mande con __manda.
+function respuestaPorPartes() {
+  const real = window.fetch.bind(window);
+  window.fetch = (url, opciones) => {
+    if (!window.__porPartes || !String(url).endsWith("/preguntar")) return real(url, opciones);
+    const flujo = new ReadableStream({
+      start(c) {
+        window.__manda = (bytes) => c.enqueue(new Uint8Array(bytes));
+        window.__cierra = () => c.close();
+        opciones.signal.addEventListener("abort", () => c.error(opciones.signal.reason));
+      },
+    });
+    return Promise.resolve(new Response(flujo, { status: 200, headers: { "Content-Type": "application/x-ndjson; charset=utf-8" } }));
+  };
+}
+
+// Manda un trozo de texto partido en dos por donde caiga, también en medio de una letra con tilde: la red no respeta las líneas.
+async function mandar(page, texto) {
+  const bytes = [...Buffer.from(texto, "utf8")];
+  const corte = bytes.findIndex((b) => b > 0xc0) + 1;
+  await page.evaluate((b) => window.__manda(b), bytes.slice(0, corte));
+  await page.waitForTimeout(50);
+  await page.evaluate((b) => window.__manda(b), bytes.slice(corte));
+}
+
+async function senales(browser) {
+  informe.voz = 0;
+  informe.simuladas = 0;
+  const clase = (page) => page.evaluate(() => document.getElementById("estado-voz").className);
+  const punto = (page) => page.evaluate(() => getComputedStyle(document.getElementById("estado-voz"), "::before").backgroundColor);
+  for (const aspecto of ["claro", "oscuro", "movil", "movil-oscuro"]) {
+    // El micrófono y las respuestas tardan un poco, para ver lo que se dice entre tanto.
+    const { ctx, page } = await abrirConMicrofono(browser, aspecto, [() => {
+      const abrir = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async (o) => { await new Promise((r) => setTimeout(r, 600)); return abrir(o); };
+    }, respuestaPorPartes]);
+    let soltar = null;
+    const retener = (ruta, estado, cuerpo) => page.route(ruta, async (r) => {
+      await new Promise((ok) => { soltar = ok; });
+      await r.fulfill({ status: estado, contentType: "application/json", body: JSON.stringify(cuerpo) }).catch(() => {});
+    });
+    await retener("**/api/pregunta/voz", 200, { texto: "¿Cómo registro un cambio?", largo: false, conDatos: false });
+    await retener("**/api/pregunta/preguntar", 200, { tipo: "ia", generadoConIa: true, respuesta: "Pulsa **Registrar cambio**.", fichas: [], apartados: [] });
+    await entrarComo(page, "orlando");
+
+    await page.click("#hablar");
+    comprueba((await estadoVoz(page)).startsWith("Abriendo el micrófono…") && (await clase(page)) === "girando", `${aspecto}: mientras se abre el micrófono lo dice, sin punto rojo`);
+    await page.waitForSelector("#estado-voz.grabando");
+    comprueba((await estadoVoz(page)).startsWith("Grabando: te escucho."), `${aspecto}: al grabar dice que escucha`);
+    comprueba((await punto(page)) !== "rgba(0, 0, 0, 0)", `${aspecto}: al grabar se ve el punto rojo`);
+    await page.waitForTimeout(1100);
+    await page.locator("#microfono").scrollIntoViewIfNeeded();
+    comprueba(await page.locator("#estado-voz").evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), `${aspecto}: la señal de grabar cabe en la pantalla`);
+    await captura(page, `40-grabando-${aspecto}`);
+    informe[`desborde grabando ${aspecto}`] = await desborde(page);
+
+    await page.click("#enviar-voz");
+    await page.waitForSelector("#estado-voz.girando");
+    comprueba((await estadoVoz(page)).startsWith("Enviando…") && (await punto(page)) === "rgba(0, 0, 0, 0)", `${aspecto}: al enviar ya no hay punto rojo`);
+    await captura(page, `41-enviando-${aspecto}`);
+    while (!soltar) await page.waitForTimeout(50);
+    soltar(); soltar = null;
+    await page.waitForFunction(() => document.getElementById("pregunta").value === "¿Cómo registro un cambio?");
+
+    const boton = "#enviar-pregunta";
+    await page.click(boton);
+    comprueba((await page.textContent(boton)) === "Preguntando…" && await page.isDisabled(boton), `${aspecto}: el botón dice que ya se ha pulsado`);
+    comprueba((await estadoVoz(page)) === "", `${aspecto}: deja de pedir que se pulse «Preguntar»`);
+    await page.waitForFunction(() => /: [1-9]\ss\.$/.test(document.getElementById("espera-pregunta").textContent));
+    comprueba(await page.locator("#espera-pregunta").evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), `${aspecto}: la espera se ve sin desplazarse`);
+    await captura(page, `42-esperando-${aspecto}`);
+    informe[`desborde esperando ${aspecto}`] = await desborde(page);
+    while (!soltar) await page.waitForTimeout(50);
+    soltar(); soltar = null;
+    await page.waitForSelector('#contenido [data-generado-con-ia="true"]');
+    comprueba((await page.textContent(boton)) === "Preguntar" && await page.isEnabled(boton) && !(await page.isVisible("#espera-pregunta")), `${aspecto}: al contestar, el botón y la espera vuelven a su sitio`);
+    comprueba(JSON.stringify(await page.evaluate(() => window.__leido)) === '["Pulsa Registrar cambio."]', `${aspecto}: la voz lee solo la respuesta, sin anunciar la IA`);
+    comprueba((await page.textContent('#contenido [data-generado-con-ia="true"] h3')) === "Respuesta redactada por una IA", `${aspecto}: el título dice que es de una IA`);
+
+    // Por partes: lo que elige la IA se enseña plegado mientras redacta. Las fichas son de verdad, las del buscador.
+    const fichas = await page.evaluate(async () => {
+      const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+      const r = await fetch("/pendientes-cj/api/pregunta/preguntar?real", { method: "POST", headers: { "Content-Type": "application/json", "X-Pregunta-ResidApp": "1", RequestVerificationToken: token }, body: JSON.stringify({ texto: "¿Cómo cambio mi contraseña?" }) });
+      return (await r.json()).fichas;
+    });
+    comprueba(fichas.length > 1, `${aspecto}: hay fichas para la prueba: ${fichas.length}`);
+    const elegidas = (f, apartados = []) => JSON.stringify({ tipo: "elegidas", fichas: f, apartados }) + "\n";
+    const manual = [{ documento: "Manual de usuario", titulo: "Entrar y salir de la aplicación", enlace: "/Manual#entrar" }];
+    const final = JSON.stringify({ tipo: "ia", generadoConIa: true, respuesta: "Se cambia en **Mi cuenta**.", fichas: [fichas[0]], apartados: [] });
+    const plegadas = page.locator("#elegidas > details");
+    const preguntarPorPartes = async (texto) => {
+      await page.evaluate(() => { window.__porPartes = true; window.__leido = []; });
+      await page.fill("#pregunta", texto);
+      await page.click(boton);
+      await page.waitForFunction(() => document.getElementById("enviar-pregunta").disabled);
+    };
+    const enPantalla = (sel) => page.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+
+    await preguntarPorPartes("¿Cómo cambio mi contraseña?");
+    await mandar(page, elegidas(fichas, manual));
+    await page.waitForSelector("#elegidas > details");
+    comprueba((await page.textContent("#elegidas > p")) === "Mientras tanto, esto es lo que la IA ha elegido para leer. Puede que no todo venga al caso.", `${aspecto}: dice que es lo que ha elegido la IA, no la respuesta`);
+    comprueba((await plegadas.count()) === fichas.length && (await page.locator("#elegidas > details[open]").count()) === 0, `${aspecto}: salen todas las elegidas, plegadas`);
+    comprueba((await page.textContent("#elegidas > details summary")) === fichas[0].codigo + fichas[0].pregunta, `${aspecto}: cada una con su código y su pregunta`);
+    comprueba((await foco(page)) !== "respuesta-t" && await page.isVisible("#espera-pregunta") && await page.isDisabled(boton), `${aspecto}: no mueve el foco y sigue esperando`);
+    comprueba((await page.textContent("#contenido .nota")).startsWith("Preguntando a la IA."), `${aspecto}: en «Respuesta» sigue diciendo que pregunta`);
+    comprueba(await enPantalla("#elegidas > details"), `${aspecto}: la primera elegida se ve sin desplazarse`);
+    await captura(page, `43-elegidas-${aspecto}`);
+    informe[`desborde elegidas ${aspecto}`] = await desborde(page);
+    // Otra vuelta: se añade lo nuevo, sin repetir la frase.
+    await mandar(page, elegidas([{ ...fichas[0], codigo: "OTR-01", pregunta: "¿Y si aún no la sé?" }]));
+    await page.waitForFunction((n) => document.querySelectorAll("#elegidas > details").length === n, fichas.length + 1);
+    comprueba((await page.locator("#elegidas > p").count()) === 1 + manual.length, `${aspecto}: en la segunda vuelta no repite la frase`);
+    // Nadie lee ninguna: la respuesta llega como siempre.
+    await mandar(page, final);
+    await page.evaluate(() => window.__cierra());
+    await page.waitForSelector('#contenido [data-generado-con-ia="true"]');
+    await page.waitForFunction(() => document.activeElement?.id === "respuesta-t");
+    comprueba((await page.locator("#elegidas > *").count()) === 0, `${aspecto}: con la respuesta se quitan las elegidas`);
+
+    // Con una ficha abierta, no se le quita de delante, y la voz de una pregunta hablada espera.
+    await page.evaluate(() => { window.__porPartes = false; });
+    await page.fill("#pregunta", "");
+    await page.click("#hablar");
+    await page.waitForSelector("#estado-voz.grabando");
+    await page.waitForTimeout(300);
+    await page.click("#enviar-voz");
+    while (!soltar) await page.waitForTimeout(50);
+    soltar(); soltar = null;
+    await page.waitForFunction(() => document.getElementById("pregunta").value === "¿Cómo registro un cambio?");
+    await page.evaluate(() => { window.__porPartes = true; window.__leido = []; });
+    await page.click(boton);
+    await page.waitForFunction(() => document.getElementById("enviar-pregunta").disabled);
+    await mandar(page, elegidas(fichas));
+    await page.click("#elegidas > details summary");
+    comprueba(await page.isVisible("#elegidas > details[open] ol li"), `${aspecto}: al abrirla se ven los pasos`);
+    comprueba((await page.locator("#elegidas .botones").count()) === 0, `${aspecto}: sin el enlace que se llevaría la página`);
+    informe[`desborde leyendo ${aspecto}`] = await desborde(page);
+    await mandar(page, final);
+    await page.evaluate(() => window.__cierra());
+    await page.waitForSelector("#elegidas > .terminada");
+    comprueba((await page.textContent("#elegidas > .terminada span")) === "La respuesta ya está.", `${aspecto}: avisa de que ya está`);
+    comprueba((await foco(page)) !== "respuesta-t" && await page.isVisible("#elegidas > details[open] ol li") && (await page.evaluate(() => window.__leido.length)) === 0, `${aspecto}: no le quita la ficha, ni el foco, ni se pone a leer`);
+    comprueba(await enPantalla("#elegidas > .terminada"), `${aspecto}: el aviso se ve aunque la ficha sea larga`);
+    comprueba(await page.isEnabled(boton) && !(await page.isVisible("#espera-pregunta")), `${aspecto}: deja de esperar`);
+    await captura(page, `44-leyendo-y-ya-esta-${aspecto}`);
+    await page.click("#elegidas > .terminada button");
+    comprueba((await foco(page)) === "respuesta-t" && (await page.locator("#elegidas > *").count()) === 0, `${aspecto}: «Ver la respuesta» lleva a ella`);
+    comprueba(JSON.stringify(await page.evaluate(() => window.__leido)) === '["Se cambia en Mi cuenta."]', `${aspecto}: y entonces la lee`);
+
+    // La conexión se corta después de elegir: ni se queda esperando ni pasan por buenas las elegidas.
+    for (const abierta of [false, true]) {
+      await preguntarPorPartes("¿Cómo cambio mi contraseña?");
+      await mandar(page, elegidas(fichas));
+      if (abierta) await page.click("#elegidas > details summary");
+      else await page.waitForSelector("#elegidas > details");
+      await page.evaluate(() => window.__cierra());
+      if (abierta) {
+        await page.waitForSelector("#elegidas > .terminada");
+        comprueba((await page.textContent("#elegidas > .terminada")) === "La IA no ha podido contestar.Ver qué ha pasado", `${aspecto}: leyendo una ficha, dice que no ha podido contestar`);
+        await page.click("#elegidas > .terminada button");
+      }
+      await page.waitForFunction(() => document.activeElement?.id === "respuesta-t");
+      comprueba((await page.textContent("#contenido")) === "No se ha podido contestar. Vuelve a intentarlo." && (await page.locator("#elegidas > *").count()) === 0, `${aspecto}: si se corta a medias lo dice (${abierta ? "leyendo" : "sin leer"})`);
+    }
+    await page.evaluate(() => { window.__porPartes = false; });
+
+    // Cambiar de etiqueta con la pregunta en el aire no deja el botón a medias.
+    if (aspecto === "claro") {
+      await preguntarPorPartes("¿Cómo cambio mi contraseña?");
+      await mandar(page, elegidas(fichas));
+      await page.click("#elegidas > details summary");
+      await page.click("#cambiar");
+      await entrarComo(page, "orlando");
+      comprueba((await page.locator("#elegidas > *").count()) === 0 && !(await page.isVisible("#respuesta")), "tras «Cambiar» no quedan las elegidas");
+      await page.evaluate(() => { window.__porPartes = false; });
+      await page.fill("#pregunta", "¿Cómo registro un cambio?");
+      await page.click(boton);
+      while (!soltar) await page.waitForTimeout(50);
+      await page.click("#cambiar");
+      soltar(); soltar = null;
+      await entrarComo(page, "cj");
+      comprueba((await page.textContent(boton)) === "Preguntar" && await page.isEnabled(boton) && !(await page.isVisible("#espera-pregunta")), "tras «Cambiar» el botón queda listo");
+    }
+    await ctx.close();
+  }
+}
+
 (async () => {
   const voz = process.env.VOZ;
   if (modo === "microfono" && (!voz || !fs.existsSync(voz))) throw new Error("Falta VOZ (el WAV de la voz sintética).");
   // El micrófono falso: Chrome lee el WAV como si fuera el micrófono, sin repetirlo, y concede el permiso sin preguntar.
   const browser = await abrirChrome(modo === "microfono"
-    ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${voz}%noloop`] : []);
+    ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${voz}%noloop`]
+    : modo === "senales" ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] : []);
   try {
     await (modo === "apagado" ? apagado(browser) : modo === "dev" ? dev(browser) : modo === "solo-avance" ? soloAvance(browser)
       : modo === "limite" ? limite(browser) : modo === "caducada" ? caducada(browser) : modo === "microfono" ? microfono(browser)
-      : modo === "ia" ? ia(browser) : encendido(browser));
+      : modo === "ia" ? ia(browser) : modo === "senales" ? senales(browser) : encendido(browser));
   } catch (e) {
     informe.fallos.push("excepción: " + e.message.split("\n")[0]);
   } finally {

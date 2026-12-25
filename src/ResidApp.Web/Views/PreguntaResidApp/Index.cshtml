@@ -91,7 +91,25 @@
   code { font-size: 0.92em; }
   .back { font-size: 0.95rem; display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .voz { display: flex; flex-direction: column; gap: 8px; }
-  .grabando { font-weight: 600; }
+  button:disabled { cursor: default; }
+  button:disabled:not(.girando) { opacity: 0.6; }
+  /* Señales de que la página trabaja. El punto rojo sale solo mientras el micrófono graba de verdad; el círculo que gira, mientras se espera algo. */
+  .grabando { display: flex; align-items: center; gap: 12px; background: var(--accent-soft); border: 2px solid var(--accent); border-radius: 6px; padding: 12px 14px; font-weight: 600; }
+  .grabando::before { content: ""; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--error); }
+  .parado, .girando, .esperando { font-weight: 600; }
+  .girando::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.5em; vertical-align: -0.1em; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+  /* Lo que la IA ha elegido para leer, mientras redacta. El aviso de que ha terminado sigue a la vista aunque se esté leyendo una ficha larga. */
+  .elegidas { display: flex; flex-direction: column; gap: 8px; }
+  .elegidas:empty { margin-top: -12px; } /* vacía no se oculta, para que el lector de pantalla la anuncie al llenarse: solo se quita su separación */
+  .elegidas > details > summary { padding: 6px 0; }
+  .elegidas summary, .elegidas a { scroll-margin-bottom: 120px; } /* al llegar con el teclado, que no quede debajo del aviso */
+  .elegidas > .terminada { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: var(--accent-soft); border: 2px solid var(--accent); border-radius: 6px; padding: 10px 14px; font-weight: 600; }
+  @@media (prefers-reduced-motion: no-preference) {
+    .grabando::before { animation: latido 1.2s ease-in-out infinite; }
+    .girando::before { animation: giro 0.9s linear infinite; }
+  }
+  @@keyframes latido { 50% { transform: scale(0.55); opacity: 0.5; } }
+  @@keyframes giro { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -163,8 +181,11 @@
       </div>
       <p id="estado-voz" role="status" hidden></p>
       <p id="aviso-voz" class="error" role="alert" hidden></p>
-      <div class="botones"><button type="submit">Preguntar</button></div>
+      <div class="botones"><button type="submit" id="enviar-pregunta">Preguntar</button></div>
+      @* Para quien mira: con lector de pantalla, la espera ya la anuncia #contenido. *@
+      <p id="espera-pregunta" class="esperando" aria-hidden="true" hidden></p>
     </form>
+    <div id="elegidas" class="elegidas" aria-live="polite"></div>
     <div class="caja">
       <h3>Preguntas sobre los documentos</h3>
       <div id="catalogo" class="botones"></div>
@@ -237,19 +258,33 @@
   // La pregunta que se está contestando, mientras dura: se cancela al cambiar de etiqueta.
   let espera = null;
 
-  // Con «tipo», el cuerpo va tal cual (el audio del micrófono); sin él, como JSON. Con «senal», se puede cancelar.
-  async function pedir(ruta, cuerpo, tipo, senal) {
+  // Con «tipo», el cuerpo va tal cual (el audio del micrófono); sin él, como JSON. Con «senal», se puede cancelar. Con «alElegir», la respuesta puede llegar por partes.
+  async function pedir(ruta, cuerpo, tipo, senal, alElegir) {
     const opciones = cuerpo === undefined
       ? { cache: "no-store" }
       : { method: "POST", cache: "no-store", headers: { "Content-Type": tipo || "application/json", "X-Pregunta-ResidApp": "1", RequestVerificationToken: token }, body: tipo ? cuerpo : JSON.stringify(cuerpo), signal: senal };
     const respuesta = await fetch(api + ruta, opciones);
     let datos = null;
     try {
-      datos = await respuesta.json();
+      datos = alElegir ? await porPartes(respuesta, alElegir) : await respuesta.json();
     } catch {
       datos = null;
     }
     return { ok: respuesta.ok, status: respuesta.status, datos };
+  }
+
+  // Un JSON por línea: lo que elige la IA, según llega, y al final la respuesta, sin salto de línea (si no hay nada elegido, es la única). Si la conexión se corta antes de la
+  // respuesta, lo que queda no es un JSON y da error, como cualquier otra respuesta a medias.
+  async function porPartes(respuesta, alElegir) {
+    const lector = respuesta.body.pipeThrough(new TextDecoderStream()).getReader();
+    let resto = "";
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) return JSON.parse(resto);
+      const lineas = (resto + value).split("\n");
+      resto = lineas.pop();
+      for (const linea of lineas) alElegir(JSON.parse(linea));
+    }
   }
 
   function mensajeDe(r, porDefecto) {
@@ -383,6 +418,7 @@
     parar();
     descartarVoz(false);
     soy = null;
+    $("elegidas").replaceChildren();
     $("primera-capa").insertBefore($("informacion"), $("primera-capa").querySelector(".casilla"));
     for (const id of ["preguntar", "respuesta", "guardadas"]) $(id).hidden = true;
     $("primera-capa").hidden = false;
@@ -400,7 +436,6 @@
     for (const boton of $("opinion").querySelectorAll("button")) boton.disabled = false;
     $("respuesta").hidden = false;
     prepararVoz();
-    $("respuesta-t").focus();
   }
 
   function mostrarFallo(mensaje) {
@@ -408,7 +443,26 @@
     mostrarRespuesta([nuevo("p", "error", mensaje)], mensaje, false);
   }
 
-  // «deVoz»: la pregunta salió del micrófono. Entonces la respuesta se lee sola, salvo la de «¿Qué ha contestado CJ?», que habla de la actividad de una persona (ADR 0022, 4).
+  // La espera junto al botón «Preguntar», que es donde se está mirando: en el móvil, «Respuesta» queda más abajo. Devuelve cómo quitarla.
+  function enseñarEspera() {
+    const boton = $("enviar-pregunta");
+    const inicio = Date.now();
+    const contarSegundos = () => { $("espera-pregunta").textContent = `Pregunta enviada. Esperando la respuesta: ${Math.floor((Date.now() - inicio) / 1000)}\u00a0s.`; };
+    boton.textContent = "Preguntando…";
+    boton.classList.add("girando");
+    contarSegundos();
+    $("espera-pregunta").hidden = false;
+    const reloj = setInterval(contarSegundos, 1000);
+    return () => {
+      clearInterval(reloj);
+      boton.textContent = "Preguntar";
+      boton.classList.remove("girando");
+      $("espera-pregunta").hidden = true;
+    };
+  }
+
+  // «deVoz»: la pregunta salió del micrófono. Entonces la respuesta se lee sola, salvo la de «¿Qué ha contestado CJ?», que habla de la actividad de una persona (ADR 0022, 4), o si
+  // la página no está a la vista.
   async function preguntar(cuerpo, deVoz) {
     if (espera) return;
     const esta = espera = new AbortController();
@@ -419,26 +473,70 @@
     for (const boton of botones) boton.disabled = true;
     $("contenido").replaceChildren(nuevo("p", "nota", estado.ia && !cuerpo.catalogo ? "Preguntando a la IA. Suele tardar menos de medio minuto, y alguna vez pasa del minuto…" : "Buscando…"));
     lectura = "";
+    $("elegidas").replaceChildren();
     $("escuchar").hidden = true;
     $("opinion").hidden = true;
     $("respuesta").hidden = false;
+    const dejarDeEsperar = cuerpo.catalogo ? () => {} : enseñarEspera();
     let r = null;
     try {
-      r = await pedir("preguntar", cuerpo, undefined, esta.signal);
+      r = await pedir("preguntar", { ...cuerpo, porPartes: true }, undefined, esta.signal, pintarElegidas);
     } catch {
       r = null;
     } finally {
       espera = null;
+      dejarDeEsperar();
       for (const boton of botones) boton.disabled = false;
     }
     // Si entretanto se ha cambiado de etiqueta, esta respuesta ya no es de nadie.
     if (esta.signal.aborted) return;
     if (r && r.status === 401) return sinAcceso();
-    if (!r || !r.ok || !r.datos) return mostrarFallo(mensajeDe(r, "No se ha podido contestar. Vuelve a intentarlo."));
-    if (r.datos.tipo === "catalogo") pintarCatalogo(cuerpo, r.datos);
+    const contestada = !!(r && r.ok && r.datos);
+    if (!contestada) mostrarFallo(mensajeDe(r, "No se ha podido contestar. Vuelve a intentarlo."));
+    else if (r.datos.tipo === "catalogo") pintarCatalogo(cuerpo, r.datos);
     else if (r.datos.tipo === "ia") pintarIa(r.datos);
     else pintarFichas(cuerpo, r.datos);
-    if (deVoz && !(r.datos.tipo === "catalogo" && r.datos.codigo === "avance")) hablar(lectura);
+    const irALaRespuesta = () => {
+      $("elegidas").replaceChildren();
+      $("respuesta-t").focus();
+      if (contestada && deVoz && !document.hidden && !(r.datos.tipo === "catalogo" && r.datos.codigo === "avance")) hablar(lectura);
+    };
+    // Si está leyendo algo de lo que ha elegido la IA, no se le quita de delante: se le avisa y va cuando quiera. La voz espera también.
+    if (!$("elegidas").querySelector(":scope > details[open]")) return irALaRespuesta();
+    const bien = contestada && r.datos.tipo === "ia";
+    const terminada = nuevo("div", "terminada");
+    const ver = nuevo("button", "", bien ? "Ver la respuesta" : "Ver qué ha pasado");
+    ver.type = "button";
+    ver.addEventListener("click", irALaRespuesta);
+    terminada.append(nuevo("span", "", bien ? "La respuesta ya está." : "La IA no ha podido contestar."), ver);
+    $("elegidas").append(terminada);
+  }
+
+  // Lo que la IA ha elegido para leer: está en un segundo y redactar tarda bastante más. Va junto al botón, como la espera, y plegado: no es la respuesta. Si busca otra vez, se
+  // añade lo nuevo. Sin los botones de la ficha: el enlace se llevaría la página, y con ella la pregunta que se está contestando.
+  function pintarElegidas(datos) {
+    const caja = $("elegidas");
+    if (!caja.childElementCount) caja.append(nuevo("p", "", "Mientras tanto, esto es lo que la IA ha elegido para leer. Puede que no todo venga al caso."));
+    for (const ficha of datos.fichas) {
+      const articulo = pintarFicha(ficha);
+      const titulo = articulo.querySelector("h3");
+      const resumen = nuevo("summary");
+      resumen.append(...titulo.childNodes);
+      titulo.remove();
+      articulo.querySelector(".botones").remove();
+      const plegada = nuevo("details");
+      plegada.append(resumen, articulo);
+      caja.append(plegada);
+    }
+    for (const apartado of datos.apartados) {
+      const linea = nuevo("p", "", apartado.documento + ": ");
+      const enlace = nuevo("a", "", apartado.titulo);
+      enlace.href = apartado.enlace;
+      enlace.target = "_blank";
+      enlace.rel = "noopener";
+      linea.append(enlace, " (pide entrar; se abre en otra pestaña)");
+      caja.append(linea);
+    }
   }
 
   // ---- El micrófono ----
@@ -447,7 +545,7 @@
     return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   }
 
-  // «clase»: "error" para un fallo, "grabando" mientras el micrófono graba o se envía (se ve en negrita).
+  // «clase»: "error" para un fallo, "grabando" solo mientras el micrófono graba (punto rojo), "girando" mientras se abre o se envía y "parado" al llegar al minuto.
   function estadoVoz(texto, clase) {
     $("estado-voz").textContent = texto;
     $("estado-voz").className = clase || "";
@@ -479,7 +577,7 @@
     parar();
     // Lo que decían los avisos era de la pregunta anterior.
     $("aviso-voz").hidden = $("error-pregunta").hidden = true;
-    estadoVoz("");
+    estadoVoz("Abriendo el micrófono… Espera a que ponga «Grabando» para hablar.", "girando");
     // Mientras el navegador pide el permiso, el botón no admite otra pulsación (no se abren dos micrófonos).
     $("hablar").disabled = true;
     let flujo = null;
@@ -493,7 +591,7 @@
     // Si entretanto se ha ocultado la página, se ha cambiado de etiqueta o se ha preguntado algo, no se empieza a grabar.
     if (document.hidden || $("preguntar").hidden || espera) {
       for (const pista of flujo.getTracks()) pista.stop();
-      return;
+      return estadoVoz("");
     }
     const tipo = tiposAudio.find((t) => MediaRecorder.isTypeSupported(t));
     let grabador = null;
@@ -514,7 +612,7 @@
       return estadoVoz("Este navegador no puede grabar audio. Escribe tu pregunta.", "error");
     }
     botonesVoz("grabando");
-    estadoVoz("Grabando. Pulsa «Parar y enviar» al terminar o «Descartar» para no enviar nada.", "grabando");
+    estadoVoz("Grabando: te escucho. Pulsa «Parar y enviar» al terminar o «Descartar» para no enviar nada.", "grabando");
     $("tiempo-voz").textContent = "0:00 de 1:00";
     g.reloj = setInterval(() => {
       const segundos = Math.min(maxSegundos, Math.floor((Date.now() - g.inicio) / 1000));
@@ -535,7 +633,7 @@
     if (g.fin === "limite" && grabacion === g) {
       g.parada = true;
       botonesVoz("parado");
-      estadoVoz("Ha pasado un minuto y se ha parado la grabación. ¿La envías?", "grabando");
+      estadoVoz("Ha pasado un minuto y se ha parado la grabación. ¿La envías?", "parado");
       $("enviar-voz").focus();
       return;
     }
@@ -556,7 +654,7 @@
       g.fin = "enviar";
       g.grabador.stop();
       botonesVoz("enviando");
-      estadoVoz("Enviando…", "grabando");
+      estadoVoz("Enviando… Se está pasando a texto.", "girando");
     } else if (g.parada) {
       g.fin = "enviar";
       enviarVoz(g);
@@ -580,7 +678,7 @@
     const audio = new Blob(g.trozos, { type: tipo });
     soltar(g);
     botonesVoz("enviando");
-    estadoVoz("Enviando…", "grabando");
+    estadoVoz("Enviando… Se está pasando a texto.", "girando");
     let r = null;
     try {
       r = await pedir("voz", audio, tipo);
@@ -634,7 +732,8 @@
   }
 
   // La respuesta redactada por la IA, siempre como texto (marcas() crea los nodos uno a uno), con las fichas y los apartados en los que se apoya debajo. No se ofrece dar la
-  // opinión: guardar una pregunta contestada por la IA pide anotar más cosas (lectura del DPO, 17.6) y está sin construir.
+  // opinión: guardar una pregunta contestada por la IA pide anotar más cosas (lectura del DPO, 17.6) y está sin construir. La voz no dice que es de una IA: el título se ve a
+  // la vez (lectura del DPO, 17.5, cambio del 2026-12-25).
   function pintarIa(datos) {
     ultima = null;
     const caja = nuevo("div", "ficha");
@@ -645,7 +744,7 @@
       ? "Puede equivocarse: compruébala en las fichas y los apartados de abajo. No es consejo clínico."
       : "Puede equivocarse. Sale de los resúmenes de los perfiles y del glosario de la Guía, no de una ficha concreta. No es consejo clínico.";
     caja.append(nuevo("p", "nota", aviso));
-    mostrarRespuesta([caja, ...datos.fichas.map(pintarFicha), ...datos.apartados.map(pintarApartado)], "Respuesta de una inteligencia artificial. " + quitarMarcas(datos.respuesta), false);
+    mostrarRespuesta([caja, ...datos.fichas.map(pintarFicha), ...datos.apartados.map(pintarApartado)], quitarMarcas(datos.respuesta), false);
   }
 
   function pintarFichas(cuerpo, datos) {
@@ -876,6 +975,8 @@
       error.textContent = "No se ha enviado nada: " + conDatos;
     } else {
       $("aviso-voz").hidden = true;
+      // «Revisa el texto… y pulsa «Preguntar»» ya está hecho. Con el micrófono en marcha («Hablar» no se ve) se deja lo que diga.
+      if (!$("hablar").hidden) estadoVoz("");
       // Lo que salió del micrófono vale para esta pregunta; la siguiente, si no se vuelve a hablar, es escrita.
       preguntar({ texto, ia: estado.ia }, hablada);
       hablada = false;

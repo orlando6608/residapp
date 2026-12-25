@@ -152,7 +152,8 @@ public sealed class PreguntaResidAppController(
     /// <summary>
     /// Contesta <c>{"texto": "…", "ia": true}</c> (el catálogo si la reconoce; si no, la IA o, con ella apagada, las fichas) o <c>{"catalogo": "queda"}</c>. Sin la etiqueta: para
     /// contestar no hace falta. El orden es una condición del ADR 0023: la comprobación de datos y el catálogo van antes que Mistral. Con «ia», la página dice que ha avisado de
-    /// que contesta una IA: una pestaña abierta antes de encenderla decía «sin IA», y lo que se pregunta en ella no va a Mistral.
+    /// que contesta una IA: una pestaña abierta antes de encenderla decía «sin IA», y lo que se pregunta en ella no va a Mistral. Con «porPartes», la página sabe leer la
+    /// respuesta de la IA en varias líneas (<see cref="DeLaIaAsync"/>): una pestaña abierta antes de que existieran la recibe entera, como siempre.
     /// </summary>
     [HttpPost("preguntar")]
     [ValidateAntiForgeryToken]
@@ -177,7 +178,7 @@ public sealed class PreguntaResidAppController(
                 return BadRequest();
             }
 
-            var ia = IaEncendida() && raiz.TryGetProperty("ia", out var avisado) && avisado.ValueKind == JsonValueKind.True;
+            var ia = IaEncendida() && Marcado(raiz, "ia");
             if (DatosQueIdentifican.Contiene(texto))
             {
                 return UnprocessableEntity(new
@@ -193,7 +194,7 @@ public sealed class PreguntaResidAppController(
                 return await DelCatalogoAsync(reconocida, ct);
             }
 
-            return ia ? await DeLaIaAsync(texto, respondedor, cliente, tope, ct) : DelBuscador(texto);
+            return ia ? await DeLaIaAsync(texto, Marcado(raiz, "porPartes"), respondedor, cliente, tope, ct) : DelBuscador(texto);
         }
     }
 
@@ -216,12 +217,43 @@ public sealed class PreguntaResidAppController(
     /// <summary>
     /// La respuesta de la IA, marcada como tal (<c>generadoConIa</c>; Reglamento de IA, art. 50.2), con las fichas y los apartados en los que se apoya. Si no se le puede
     /// preguntar, si falla o si no lo encuentra, se dice y contesta el buscador.
+    /// Con <paramref name="porPartes"/>, antes de esa respuesta sale lo que ha elegido el modelo pequeño (<c>elegidas</c>), que está en un segundo; redactar tarda unos trece
+    /// (ADR 0023, 4). Cada parte es un JSON en su línea, y la respuesta va la última y sin salto de línea: si la conexión se corta antes, la página ve que falta.
     /// </summary>
-    private async Task<IActionResult> DeLaIaAsync(string texto, RespondedorIa respondedor, PreguntaTexto cliente, TopeIa tope, CancellationToken ct)
+    private async Task<IActionResult> DeLaIaAsync(string texto, bool porPartes, RespondedorIa respondedor, PreguntaTexto cliente, TopeIa tope, CancellationToken ct)
     {
         if (tope.Reservar(HttpContext.Connection.RemoteIpAddress?.ToString() ?? "sin-ip") is { } lleno)
         {
             return DelBuscador(texto, lleno, fallo: true);
+        }
+
+        var resultado = await RedactadaAsync(texto, porPartes, respondedor, cliente, ct);
+        if (!Response.HasStarted)
+        {
+            return resultado;
+        }
+
+        await Response.Body.WriteAsync(JsonSerializer.SerializeToUtf8Bytes(resultado.Value, JsonSerializerOptions.Web), ct);
+        return new EmptyResult();
+    }
+
+    private async Task<OkObjectResult> RedactadaAsync(string texto, bool porPartes, RespondedorIa respondedor, PreguntaTexto cliente, CancellationToken ct)
+    {
+        async Task MandarElegidasAsync(RespondedorIa.Elegidas elegidas)
+        {
+            if (!Response.HasStarted)
+            {
+                Response.ContentType = "application/x-ndjson; charset=utf-8";
+            }
+
+            var parte = new
+            {
+                tipo = "elegidas",
+                fichas = elegidas.Fichas.Select(Ficha),
+                apartados = elegidas.Apartados.Select(a => new { documento = a.Documento.Titulo, titulo = a.Titulo, enlace = a.Enlace }),
+            };
+            await Response.Body.WriteAsync((byte[])[.. JsonSerializer.SerializeToUtf8Bytes(parte, JsonSerializerOptions.Web), (byte)'\n'], ct);
+            await Response.Body.FlushAsync(ct);
         }
 
         using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -229,7 +261,7 @@ public sealed class PreguntaResidAppController(
         RespondedorIa.Respuesta respuesta;
         try
         {
-            respuesta = await respondedor.ResponderAsync(cliente, texto, limite.Token);
+            respuesta = await respondedor.ResponderAsync(cliente, texto, porPartes ? MandarElegidasAsync : null, limite.Token);
         }
         catch (Exception ex) when (ex is InvalidOperationException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
@@ -504,6 +536,9 @@ public sealed class PreguntaResidAppController(
 
         return (null, BadRequest());
     }
+
+    /// <summary>Si está y es <c>true</c>.</summary>
+    private static bool Marcado(JsonElement raiz, string nombre) => raiz.TryGetProperty(nombre, out var valor) && valor.ValueKind == JsonValueKind.True;
 
     /// <summary>Un texto no vacío (sin los espacios de los extremos), o null si falta o no es un texto.</summary>
     private static string? Texto(JsonElement raiz, string nombre) =>
