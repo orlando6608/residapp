@@ -29,7 +29,7 @@ public interface ICenterModuleRepository
 /// <summary>Interruptores globales de entorno: el ajuste de desarrollo con todo activo y la clave del proveedor de cada módulo con tercero.</summary>
 public interface IModuleSettings
 {
-    /// <summary>Ajuste <c>Modulos__ActivarTodos</c>: en desarrollo y pruebas, todos los módulos activos sin filas. En producción impide arrancar.</summary>
+    /// <summary>Ajuste <c>Modulos__ActivarTodos</c>: en desarrollo y pruebas, todos los módulos activos en los centros sin filas (con alguna, manda la última). En producción impide arrancar.</summary>
     bool ActivateAll { get; }
 
     /// <summary>Un módulo con tercero solo funciona si su interruptor global está puesto (el dictado, con la clave de Mistral). Sin él, para todos los centros, no funciona aunque la fila diga ACTIVO.</summary>

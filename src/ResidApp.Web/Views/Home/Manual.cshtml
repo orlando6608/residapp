@@ -1533,7 +1533,7 @@
             ninguna vuelta. R2: el recordatorio de cita o los avisos de citas externas no han dado ninguna vuelta correcta en su franja, de 10:00 a 18:59 (hora de Madrid), que es
             cuando envían. R3: la conexión de una tarea a la base de datos no tiene los permisos que le tocan, y la tarea no hace nada. R4: la última vuelta de una tarea terminó con un error. R5: falta la clave
             global del dictado por voz y el módulo está activo en algún centro. R6: la base de datos no responde o tarda más de lo previsto (1 segundo, de momento). El aviso R5
-            lleva a «Ir a Centros», donde se apaga el módulo; los demás, a «Abrir el panel de Azure» (la herramienta de Microsoft donde se ve el estado técnico), si está configurado.
+            lleva a «Ir a Centros», donde se apaga el módulo (en el entorno de pruebas, al panel de Azure); los demás, a «Abrir el panel de Azure» (la herramienta de Microsoft donde se ve el estado técnico), si está configurado.
             Si no hay nada, dice «Ninguna: todo lo que se comprueba aquí está en orden.». Si una lectura falla, lo dice en rojo («No se han podido comprobar las reglas R1 a R4…») y
             no da esas reglas por cumplidas.
         </li>
@@ -1585,6 +1585,10 @@
     </p>
     <p>
         Si falta la clave global del proveedor, la pantalla lo avisa: el módulo <strong>no funciona en ningún centro</strong> aunque figure activo. Es el corte para todos los centros a la vez.
+    </p>
+    <p>
+        <strong>Solo en el entorno de pruebas</strong>, un centro sin ningún cambio registrado tiene los módulos activos, y la pantalla dice <strong>Activo por ser un entorno de pruebas</strong>. Desde el primer
+        cambio que registras manda lo registrado: si lo apagas o vence, deja de funcionar en ese centro. Para probar el apagado, actívalo antes.
     </p>
     <p>
         Si ResidApp no puede leer los módulos del centro, bajo <strong>Módulos opcionales</strong> dice <strong>No se han podido cargar los módulos opcionales. Vuelve a intentarlo.</strong> y no salen

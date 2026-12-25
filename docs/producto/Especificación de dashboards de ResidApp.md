@@ -195,7 +195,7 @@ Estado: **fase 1 construida el 2026-12-22** (ver «Construido», más abajo), so
 - **R1.** Una tarea que aún no tiene fila cuenta desde el arranque de la aplicación más su espera inicial. Una tarea que no se ejecuta en este entorno no se evalúa, y la pantalla lo dice («No se ejecuta en este entorno»).
 - **R2** vigila también los avisos de citas externas, que tienen la misma franja. Mira la franja de hoy cuando han pasado tres intervalos desde las 10:00; antes de eso, la de ayer. Tras el primer despliegue puede saltar hasta que pase una franja entera con la aplicación en marcha. La hora es la de Madrid: en un centro de Canarias, la última hora de su franja no se vigila. Una vuelta cuenta en la franja según la hora a la que empieza, que es cuando la tarea decide si envía.
 - **R3** dice si a las tareas les falta su cadena de conexión propia («ResidAppTareas») o si su usuario no tiene el rol.
-- **R5** también salta en desarrollo cuando «Modulos__ActivarTodos» da el dictado por activo en todos los centros y falta la clave.
+- **R5** también salta en desarrollo cuando «Modulos__ActivarTodos» da el dictado por activo en los centros sin ningún cambio registrado en Plataforma y falta la clave.
 - **R6** también salta si la base no responde. El umbral es el ajuste `Plataforma__UmbralBaseLentaMs`, provisional en 1000 ms hasta ver una semana de datos reales.
 - Si no se puede leer el latido o los módulos de los centros, la pantalla lo dice y no da por cumplidas las reglas que dependen de ellos.
 - En los dos avisos de CJ, una dirección que no está entre las permitidas cuenta como «apagada por configuración».

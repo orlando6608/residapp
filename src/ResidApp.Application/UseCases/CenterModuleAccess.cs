@@ -9,8 +9,9 @@ namespace ResidApp.Application.UseCases;
 /// «¿Tiene este centro este módulo?» (ADR 0015): una sola consulta con tres estados, que se hace en cada petición, sin caché (un apagado se nota en la petición siguiente).
 /// La comprobación real va en el caso de uso, con el centro VERIFICADO (el del ámbito de la cuenta de la sesión, no el que dice la cookie), antes de auditar y antes de llamar a un
 /// tercero; el atributo <c>[RequiereModulo]</c> del controlador solo oculta y orienta.
-/// Orden: sin el interruptor global del proveedor (la clave de Mistral), un módulo con tercero no funciona para nadie aunque la fila diga ACTIVO; después, el ajuste de desarrollo con
-/// todo activo (solo si la base de datos declara ser de desarrollo, <see cref="IEnvironmentMarker"/>; si no, se ignora y manda la fila del centro); después, el último cambio del centro y su vigencia.
+/// Orden: sin el interruptor global del proveedor (la clave de Mistral), un módulo con tercero no funciona para nadie aunque la fila diga ACTIVO; después manda el último cambio del centro y su
+/// vigencia, también en desarrollo (decidido por Orlando, 2026-12-25). El ajuste de desarrollo con todo activo solo cubre al centro sin ningún cambio registrado, y solo si la base de datos
+/// declara ser de desarrollo (<see cref="IEnvironmentMarker"/>).
 /// </summary>
 public sealed class CenterModuleAccess(
     ICenterModuleRepository modules, IModuleSettings settings, IEnvironmentMarker environment, IProfileScopeDirectoryProvider scopes, ISessionIdentityProvider session, TimeProvider clock,
@@ -28,12 +29,12 @@ public sealed class CenterModuleAccess(
             return ModuleState.NotAvailable;
         }
 
-        if (settings.ActivateAll && await environment.IsDevelopmentDatabaseAsync(ct))
+        var last = await modules.FindLastAsync(verifiedCenterId, module.Code, ct);
+        if (last is null && settings.ActivateAll && await environment.IsDevelopmentDatabaseAsync(ct))
         {
             return ModuleState.Active;
         }
 
-        var last = await modules.FindLastAsync(verifiedCenterId, module.Code, ct);
         return CenterModuleRules.Resolve(module, last, CenterModuleRules.TodayInMadrid(clock.GetUtcNow()));
     }
 

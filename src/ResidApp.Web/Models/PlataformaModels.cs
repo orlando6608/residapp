@@ -83,7 +83,7 @@ public sealed class ModuleChangeFormModel
 /// <summary>Los módulos de un centro para la sección de Plataforma, con si la clave global del proveedor de cada uno está puesta.</summary>
 public sealed record PlatformCenterModulesViewModel(
     Guid CenterId, IReadOnlyList<ResidApp.Application.UseCases.PlatformApplicationService.CenterModuleView>? Modules, IReadOnlySet<string> ProviderKeyMissing,
-    DateOnly Today);
+    DateOnly Today, bool ActiveWithoutChanges);
 
 /// <summary>Los vencimientos próximos y los vencidos sin renovar de todos los centros; Modules es null si no se han podido leer.</summary>
 public sealed record PlatformExpiringModulesViewModel(IReadOnlyList<ResidApp.Application.Ports.PlatformExpiringModule>? Modules, DateOnly Today);
@@ -119,8 +119,10 @@ public static class ModuleDisplay
         _ => code,
     };
 
-    public static string Status(ResidApp.Application.UseCases.PlatformApplicationService.CenterModuleView view, DateOnly today) => view switch
+    /// <param name="byEnvironment">Entorno de pruebas con todo activo, centro sin ningún cambio registrado y clave global puesta: el módulo funciona (la misma regla que <c>CenterModuleAccess</c>).</param>
+    public static string Status(ResidApp.Application.UseCases.PlatformApplicationService.CenterModuleView view, DateOnly today, bool byEnvironment) => view switch
     {
+        { Last: null } when byEnvironment => "Activo por ser un entorno de pruebas",
         { Last: null } => "Nunca activado",
         { Last.Enabled: false } => "Apagado",
         { State: ResidApp.Domain.Modules.ModuleState.Active } => $"Activo hasta el {view.Last!.ValidUntil:dd/MM/yyyy}",

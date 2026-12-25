@@ -108,7 +108,7 @@ public sealed class PlatformApplicationService(
             return await modules.AppendAsync(access, change, CenterModuleRules.TodayInMadrid(now), ct);
         });
 
-    /// <summary>Un módulo del catálogo en un centro, tal como lo ve Plataforma: su estado contractual hoy (día de Madrid, sin contar la clave global ni el ajuste de desarrollo) y su historial, el más reciente primero.</summary>
+    /// <summary>Un módulo del catálogo en un centro, tal como lo ve Plataforma: su estado contractual hoy (día de Madrid, sin contar la clave global ni el ajuste de desarrollo, que la pantalla dice aparte) y su historial, el más reciente primero.</summary>
     public sealed record CenterModuleView(CenterModule Module, ModuleState State, PlatformModuleChange? Last, IReadOnlyList<PlatformModuleChange> History);
 
     /// <summary>ADR 0015: los módulos del catálogo de un centro, con su estado y su historial. Sin la cuenta de quien los cambió y sin datos de residentes.</summary>

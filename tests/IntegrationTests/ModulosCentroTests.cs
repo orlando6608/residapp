@@ -239,14 +239,17 @@ public class ModulosCentroTests
     }
 
     [Fact]
-    public async Task El_ajuste_de_desarrollo_manda_sobre_una_baja_y_ModuleSettings_usa_la_clave_real_de_Mistral()
+    public async Task Con_el_ajuste_de_desarrollo_una_baja_registrada_manda_y_ModuleSettings_usa_la_clave_real_de_Mistral()
     {
         var op = await CreateOperatorAsync();
         var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
         var service = BuildPlatform(op.ExternalSubject);
         Assert.True((await service.ChangeCenterModuleAsync(Enable(op, admin.CenterId))).Ok);
+        var development = BuildAccess(admin.ExternalSubject, new Settings(activateAll: true));
+        Assert.Equal(ModuleState.Active, await development.StateAsync(admin.CenterId, CenterModules.DictadoVoz));
+        // Decidido por Orlando el 2026-12-25 (antes mandaba el ajuste): lo registrado en Plataforma vale también en desarrollo.
         Assert.True((await service.ChangeCenterModuleAsync(Disable(op, admin.CenterId))).Ok);
-        Assert.Equal(ModuleState.Active, await BuildAccess(admin.ExternalSubject, new Settings(activateAll: true)).StateAsync(admin.CenterId, CenterModules.DictadoVoz));
+        Assert.Equal(ModuleState.NotAvailable, await development.StateAsync(admin.CenterId, CenterModules.DictadoVoz));
 
         var withKey = new ResidApp.IA.IaOptions { Mistral = new ResidApp.IA.MistralOptions { ApiKey = "clave-de-prueba" } };
         var withoutKey = new ResidApp.IA.IaOptions();

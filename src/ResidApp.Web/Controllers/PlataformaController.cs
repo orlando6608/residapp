@@ -124,7 +124,7 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
 
     /// <summary>CJ, 2026-10-07 (administracion-ambito-familiares-cargos, 1.1): un centro con sus unidades y sus Administraciones, para marcar la
     /// principal y añadir unidades a una Administración. Sin residentes ni contenido clínico.</summary>
-    public async Task<IActionResult> Centro(Guid centroId, CancellationToken ct)
+    public async Task<IActionResult> Centro(Guid centroId, [FromServices] IEnvironmentMarker environment, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
         if (activeScope is null)
@@ -173,7 +173,7 @@ public sealed partial class PlataformaController(PlatformApplicationService serv
 
         ViewData["Modulos"] = new PlatformCenterModulesViewModel(
             centroId, modules.Ok ? modules.Value : null, CenterModules.All.Where(m => m.UsesThirdParty && !moduleSettings.IsThirdPartyConfigured(m.Code)).Select(m => m.Code).ToHashSet(),
-            CenterModuleRules.TodayInMadrid(clock.GetUtcNow()));
+            CenterModuleRules.TodayInMadrid(clock.GetUtcNow()), moduleSettings.ActivateAll && await environment.IsDevelopmentDatabaseAsync(ct));
         return View(result.Value);
     }
 
