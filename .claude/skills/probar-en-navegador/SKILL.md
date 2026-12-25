@@ -179,6 +179,10 @@ no llegan los datos de esas cuentas: para un botón concreto, mételo en una pan
 - `recorrido-dictado-dev.js` dicta en Azure dev con un micrófono falso: Chrome lee un WAV hecho con la voz de Windows como si fuera el micrófono. Su cabecera
   explica cómo hacer el WAV; el modo `microfono` de `recorrido-pregunta.js` usa el mismo micrófono falso. Llama de verdad a Mistral: solo con el visto
   bueno de Orlando.
+- `recorrido-esperas.js` comprueba en local las señales de espera de toda la aplicación (sección «Señales de lo que está pasando» de la guía de diseño):
+  dictado, importar, exportar, passkeys y descarga de un PDF. Retiene cada petición, mira que el botón diga lo que está pasando y que algo se mueva, y corta
+  la conexión. No llama a Mistral. Su cabecera dice cómo se lanza; con `PARTES=dictado`, `administracion` o `pdf` va solo una parte. Las peticiones GET las
+  hace el service worker y `page.route` no las ve: para retenerlas, contexto con `serviceWorkers: "block"`.
 
 ## Lo que queda en la BD
 

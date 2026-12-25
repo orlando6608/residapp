@@ -46,12 +46,17 @@
     ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
 
   const ponerBoton = (modo) => {
-    // «Procesando» no usa disabled: el foco se mantiene y el lector de pantalla lo anuncia.
     boton.setAttribute("aria-pressed", modo === "grabando" ? "true" : "false");
-    boton.setAttribute("aria-disabled", modo === "procesando" ? "true" : "false");
     boton.classList.toggle("btn-outline-primary", modo !== "grabando");
     boton.classList.toggle("btn-danger", modo === "grabando");
-    textoBoton.textContent = modo === "grabando" ? "Parar" : modo === "procesando" ? "Procesando…" : "Grabar";
+    estado.classList.toggle("senal-grabando", modo === "grabando");
+    // Mientras se abre el micrófono o se procesa, el botón no usa disabled: el foco se mantiene. Lo que pasa ya lo anuncia «dictado-estado».
+    if (modo === "abriendo" || modo === "procesando") {
+      window.indicarEspera(boton, modo === "abriendo" ? "Abriendo…" : "Procesando…", false);
+      return;
+    }
+    window.quitarEspera(boton);
+    textoBoton.textContent = modo === "grabando" ? "Parar" : "Grabar";
   };
 
   const formatoTiempo = (segundos) => `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
@@ -65,9 +70,12 @@
   };
 
   const empezar = async () => {
+    ponerBoton("abriendo");
+    decir("Abriendo el micrófono… Espera a que ponga «Grabando» para hablar.");
     try {
       flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (error) {
+      ponerBoton("reposo");
       decir(error?.name === "NotFoundError"
         ? "No se encuentra ningún micrófono. Puedes rellenar el formulario a mano."
         : "No hay permiso para usar el micrófono. Puedes rellenarlo a mano o dar el permiso en el navegador.");
@@ -75,10 +83,17 @@
     }
     const tipo = tipoDeAudio();
     trozos = [];
-    grabadora = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
-    grabadora.addEventListener("dataavailable", (e) => e.data.size > 0 && trozos.push(e.data));
-    grabadora.addEventListener("stop", () => enviar(new Blob(trozos, { type: grabadora.mimeType || tipo })));
-    grabadora.start();
+    try {
+      grabadora = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
+      grabadora.addEventListener("dataavailable", (e) => e.data.size > 0 && trozos.push(e.data));
+      grabadora.addEventListener("stop", () => enviar(new Blob(trozos, { type: grabadora.mimeType || tipo })));
+      grabadora.start();
+    } catch {
+      soltarMicro();
+      ponerBoton("reposo");
+      decir("No se ha podido empezar a grabar. Puedes rellenar el formulario a mano.");
+      return;
+    }
     inicio = Date.now();
     ponerBoton("grabando");
     decir("Grabando. Cuenta lo que ha pasado y pulsa Parar. No digas nombres.");
@@ -93,6 +108,8 @@
     soltarMicro();
     ponerBoton("procesando");
     decir(motivo ? `${motivo} Procesando el dictado…` : "Procesando el dictado…");
+    inicio = Date.now();
+    reloj = setInterval(() => { tiempo.textContent = `${Math.floor((Date.now() - inicio) / 1000)} s`; }, 1000);
     grabadora.stop();
   };
 
@@ -120,9 +137,15 @@
     }
   };
 
+  const terminar = () => {
+    clearInterval(reloj);
+    tiempo.textContent = "";
+    ponerBoton("reposo");
+  };
+
   const enviar = async (audio) => {
     if (audio.size === 0) {
-      ponerBoton("reposo");
+      terminar();
       decir("No se ha grabado nada. Vuelve a intentarlo.");
       return;
     }
@@ -142,7 +165,7 @@
     } catch {
       decir("No se ha podido enviar el dictado. Comprueba la conexión o rellena el formulario a mano.");
     } finally {
-      ponerBoton("reposo");
+      terminar();
     }
   };
 

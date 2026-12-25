@@ -12,7 +12,8 @@
     const estado = formulario.querySelector("[data-intercambio-estado]");
     let enCurso = false;
 
-    const enviar = async (url, destino, foco) => {
+    // «origen» es el botón pulsado o el campo cambiado: la señal de espera sale ahí, que es donde se está mirando.
+    const enviar = async (url, destino, foco, origen) => {
       if (enCurso) {
         return;
       }
@@ -23,6 +24,14 @@
       formulario.inert = true;
       formulario.setAttribute("aria-busy", "true");
       estado.textContent = "Procesando el fichero…";
+      const giro = document.createElement("span");
+      if (origen instanceof HTMLButtonElement) {
+        window.indicarEspera(origen, "Procesando…", false);
+      } else {
+        giro.className = "spinner-border spinner-border-sm mt-2";
+        giro.setAttribute("aria-hidden", "true");
+        origen?.after(giro);
+      }
       try {
         const respuesta = await fetch(url, { method: "POST", body: datos });
         if (respuesta.redirected) {
@@ -38,6 +47,10 @@
         enCurso = false;
         formulario.inert = false;
         formulario.removeAttribute("aria-busy");
+        giro.remove();
+        if (origen instanceof HTMLButtonElement) {
+          window.quitarEspera(origen);
+        }
       }
 
       // Tras un botón, el foco va al título (o al aviso) de lo pintado; tras cambiar un desplegable, vuelve al mismo desplegable.
@@ -52,7 +65,7 @@
         informe.innerHTML = "";
       }
 
-      enviar(boton?.hasAttribute("formaction") ? boton.formAction : formulario.action, aInforme ? informe : emparejamiento, null);
+      enviar(boton?.hasAttribute("formaction") ? boton.formAction : formulario.action, aInforme ? informe : emparejamiento, null, boton);
     });
 
     formulario.addEventListener("change", (evento) => {
@@ -64,13 +77,13 @@
         // «Importar de todos modos» de un posible duplicado: la vista previa se recalcula con la fila confirmada (o no) y el foco vuelve a la casilla.
         // Cada fila tiene dos casillas (la lista del móvil y la tabla; una está oculta y el formulario envía las dos): se igualan antes de enviar.
         formulario.querySelectorAll(`[data-confirmar][value="${campo.value}"]`).forEach((otra) => (otra.checked = campo.checked));
-        enviar(campo.dataset.vistaPrevia, informe, campo.id);
+        enviar(campo.dataset.vistaPrevia, informe, campo.id, campo);
       } else if (emparejamiento.contains(campo) && campo instanceof HTMLSelectElement) {
         // Solo los desplegables cambian lo que se importa. El nombre de la plantilla no: su «change» llega al pulsar «Importar» y
         // borraría el botón antes del clic.
         informe.innerHTML = "";
         if (campo.hasAttribute("data-reanaliza")) {
-          enviar(formulario.action, emparejamiento, campo.id);
+          enviar(formulario.action, emparejamiento, campo.id, campo);
         }
       }
     });

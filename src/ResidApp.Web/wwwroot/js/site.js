@@ -2,15 +2,50 @@
 // válido, el botón que lo envía muestra un spinner y se anuncia «Enviando…». Es mejora progresiva: sin JavaScript el
 // formulario se envía igual. No usa `disabled` (el valor del botón, p. ej. Accion=Firmar, no viajaría en el POST): un segundo
 // envío mientras el primero está en curso se descarta aquí; la defensa real contra el duplicado sigue siendo el operationId
-// en el servidor. Un formulario que no navega (descarga de archivo) se excluye con data-sin-carga.
+// en el servidor. Lo que no es un envío normal (el dictado, las passkeys, importar, las descargas) lo pide con indicarEspera, y el
+// botón dice con palabras qué está haciendo.
 (() => {
   const estado = document.createElement("div");
   estado.className = "visually-hidden";
   estado.setAttribute("role", "status");
   document.body.append(estado);
 
+  const nuevoSpinner = () => {
+    const spinner = document.createElement("span");
+    spinner.className = "spinner-border spinner-border-sm me-2";
+    spinner.setAttribute("aria-hidden", "true");
+    return spinner;
+  };
+
+  // Mientras dura, el botón enseña el spinner y «texto» en lugar de lo suyo. Llamarla otra vez cambia el texto. Con anunciar = false no se
+  // anuncia: ya lo hace otra región de la pantalla. Quien la llama descarta las pulsaciones mientras el botón lleve data-enviando.
+  const esperas = new Map(); // botón -> lo que tenía dentro
+  window.indicarEspera = (boton, texto, anunciar = true) => {
+    if (!esperas.has(boton)) {
+      esperas.set(boton, [...boton.childNodes]);
+    }
+    boton.setAttribute("data-enviando", "con-texto");
+    boton.setAttribute("aria-disabled", "true");
+    boton.replaceChildren(nuevoSpinner(), texto);
+    if (anunciar) {
+      estado.textContent = texto;
+    }
+  };
+
+  window.quitarEspera = (boton) => {
+    if (!esperas.has(boton)) {
+      return;
+    }
+    boton.replaceChildren(...esperas.get(boton));
+    esperas.delete(boton);
+    boton.removeAttribute("data-enviando");
+    boton.removeAttribute("aria-disabled");
+    estado.textContent = "";
+  };
+
   const limpiar = () => {
     estado.textContent = "";
+    [...esperas.keys()].forEach(window.quitarEspera);
     document.querySelectorAll("form[aria-busy]").forEach((formulario) => formulario.removeAttribute("aria-busy"));
     document.querySelectorAll("[data-enviando]").forEach((boton) => {
       boton.removeAttribute("data-enviando");
@@ -19,11 +54,62 @@
     });
   };
 
+  // Descargas que prepara el servidor (data-descarga, en el enlace o en el formulario). Se piden con fetch, que es la forma de saber cuándo llega el
+  // fichero. Si no llega uno (la sesión ha caducado, el servidor vuelve a la pantalla con el motivo), se repite como siempre y el navegador enseña lo
+  // que conteste el servidor: con «manual», la primera vez no se sigue la redirección.
+  const descargar = async (boton, url, opciones, comoSiempre) => {
+    if (boton.hasAttribute("data-enviando")) {
+      return;
+    }
+    if (boton.nextElementSibling?.hasAttribute("data-descarga-fallo")) {
+      boton.nextElementSibling.remove();
+    }
+    window.indicarEspera(boton, "Preparando el fichero…");
+    try {
+      const respuesta = await fetch(url, { ...opciones, credentials: "same-origin", redirect: "manual" });
+      const nombre = /filename\*=UTF-8''([^;]+)/i.exec(respuesta.headers.get("Content-Disposition") ?? "");
+      if (!respuesta.ok || !nombre) {
+        comoSiempre();
+        return;
+      }
+      const enlace = document.createElement("a");
+      enlace.href = URL.createObjectURL(await respuesta.blob());
+      enlace.download = decodeURIComponent(nombre[1]);
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(enlace.href), 60000);
+    } catch {
+      const fallo = document.createElement("p");
+      fallo.className = "text-danger mb-0 mt-2";
+      fallo.setAttribute("role", "alert");
+      fallo.setAttribute("data-descarga-fallo", "");
+      fallo.textContent = "No se ha podido descargar. Comprueba la conexión y vuelve a intentarlo.";
+      boton.after(fallo);
+    } finally {
+      window.quitarEspera(boton);
+    }
+  };
+
+  document.addEventListener("click", (evento) => {
+    const enlace = evento.target instanceof Element ? evento.target.closest("a[data-descarga]") : null;
+    // Abrirlo en otra pestaña (Ctrl, Mayús…) sigue siendo cosa del navegador.
+    if (!enlace || evento.defaultPrevented || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) {
+      return;
+    }
+    evento.preventDefault();
+    descargar(enlace, enlace.href, {}, () => window.location.assign(enlace.href));
+  });
+
   // Escucha en document y en fase de burbuja: la validación de jquery-validate ya ha actuado sobre el formulario y, si
   // es inválido, ha cancelado el envío (defaultPrevented).
   document.addEventListener("submit", (evento) => {
     const formulario = evento.target;
-    if (!(formulario instanceof HTMLFormElement) || formulario.hasAttribute("data-sin-carga")) {
+    if (!(formulario instanceof HTMLFormElement)) {
+      return;
+    }
+    if (formulario.hasAttribute("data-descarga")) {
+      evento.preventDefault();
+      descargar(evento.submitter ?? formulario.querySelector("button"), formulario.action,
+        { method: "POST", body: new URLSearchParams(new FormData(formulario)) }, () => formulario.submit());
       return;
     }
     if (formulario.getAttribute("aria-busy") === "true") {
@@ -41,10 +127,7 @@
     if (boton instanceof HTMLButtonElement) {
       boton.setAttribute("data-enviando", "");
       boton.setAttribute("aria-disabled", "true");
-      const spinner = document.createElement("span");
-      spinner.className = "spinner-border spinner-border-sm me-2";
-      spinner.setAttribute("aria-hidden", "true");
-      boton.prepend(spinner);
+      boton.prepend(nuevoSpinner());
     }
   });
 

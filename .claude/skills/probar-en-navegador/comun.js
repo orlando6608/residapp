@@ -121,4 +121,4 @@ const captura = (page, nombre) => page.screenshot({ path: path.join(salida, `${n
 // Píxeles de desplazamiento lateral: 0 si la página cabe en el ancho.
 const desborde = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-module.exports = { base, salida, abrirChrome, aspectos, contexto, errores, entrar, darDeAlta, leerCredenciales, guardarCredencial, captura, desborde };
+module.exports = { base, salida, abrirChrome, aspectos, contexto, errores, entrar, darDeAlta, leerCredenciales, guardarCredencial, codigoTotp, captura, desborde };
