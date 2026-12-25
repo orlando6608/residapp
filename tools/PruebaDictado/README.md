@@ -30,7 +30,7 @@ Los audios (`audios/`) no se suben a git: se regeneran con los comandos de arrib
 
 ## Los casos
 
-`casos/ejemplo.json` (2 casos) y `casos/jerga-es.json` (31 casos de habla de planta con jerga: UPP, Mepentol, dieta túrmix, absorbente,
+`casos/ejemplo.json` (3 casos, sin validar por CJ) y `casos/jerga-es.json` (31 casos de habla de planta con jerga: UPP, Mepentol, dieta túrmix, absorbente,
 decul, cambios posturales…). Cada caso: `texto` (lo que se dice y, con `generar`, lo que se sintetiza), `esperado` (áreas, opciones rápidas y
 temperatura), `jerga` (términos que no deben perderse al transcribir), `dudoso` y `nota` (mapeo clínico que CJ debe confirmar) y
 `noDebeAparecer` (nombres que no deben salir en el resultado). **CJ validó los 31 de `jerga-es.json` el 2026-10-25**
@@ -52,10 +52,16 @@ libre no se puntúa: se revisa a ojo en `salida.json`.
 - La voz puede pronunciar mal la jerga; ante un fallo hay que mirar si falla la transcripción (columna de jerga perdida) o la estructuración.
 
 El prompt (las instrucciones que recibe el modelo) está en `Prompts/`, versionado como el código (ADR 0011). Por defecto se usa
-`registrar-cambio-v3` con **esquema por área** (cada área admite solo sus opciones): es el mismo texto que usa la aplicación
+`registrar-cambio-v4` con **esquema por área** (cada área admite solo sus opciones): es el mismo texto que usa la aplicación
 (`src/ResidApp.IA/Prompts/registrar-cambio.md`) y lleva las reglas de CJ del 2026-10-25 («que proponga menos», jerga de piel y
-comida, somnolencia, ánimo sin deducir). Si cambias uno, cambia el otro. `registrar-cambio-v2` y `registrar-cambio` (el v1) se conservan para comparar
+comida, somnolencia, ánimo sin deducir). Si cambias uno, cambia el otro. `registrar-cambio-v3`, `registrar-cambio-v2` y `registrar-cambio` (el v1) se conservan para comparar
 (`Mistral__Prompt=registrar-cambio-v2`; el v1 con `Mistral__EsquemaPorArea=false`).
+
+**Resultado del v4 (2026-12-25, solo texto, `mistral-small-2603`, frente al v3 el mismo día).** Sale de la primera prueba real de Orlando: «Ha comido muy poco hoy y ha rechazado
+el agua» marcaba «Rechaza ingesta». El v4 separa la bebida de la comida en la regla 9 y añade un ejemplo. En 56 repeticiones de 14 frases inventadas sobre comer y beber, las casillas
+exactas pasan de 24 a 56. En los 31 casos de CJ (8 pasadas, 248), 242 con el v3 y 240 con el v4; los que variaban (c07, c15 y c31), repetidos 12 veces más cada uno, salen 28 y 31 de 36:
+la diferencia es la variación del propio modelo, que con la misma frase no contesta siempre lo mismo. Con una o dos pasadas no se ve. **Fallo que ya estaba y sigue:** c31 (la caída sin consecuencias) se queda sin
+anotar 10 de 20 veces con el v3 y 13 de 20 con el v4. Es esa frase dicha sola: otras cuatro con una caída (sola, sin heridas o junto con la comida) se anotan 40 de 40 veces con los dos. Que rechazar una bebida sea «Disminución de ingesta de líquidos» sale del ejemplo que ya llevaba el v3; CJ no lo ha confirmado expresamente.
 
 **Resultado del v3 (2026-10-25, solo texto, `mistral-small-latest`, dos pasadas):** 27 de 31 casos exactos en áreas y opciones, las 5 temperaturas
 bien, ninguna sugerencia inválida, ninguna fuga de nombre y **ninguna casilla marcada de más**: los fallos son notas de más (por ejemplo, la orina

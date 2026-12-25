@@ -309,7 +309,7 @@
     <p>Vuelve a «Registrar cambio» y repite con estas frases inventadas. <strong>Lo que sale puede variar</strong>: el dictado está pensado para <strong>proponer de menos</strong>. Si duda, deja la frase como nota y no marca nada. Eso es correcto. Lo grave sería que marcara algo que no dijiste.</p>
     <article class="q" data-q="frase-1" id="frase-1">
       <div class="q-head"><span class="n" aria-hidden="true">1</span><h3 class="q-title" id="t-frase-1">«Ha comido muy poco hoy y ha rechazado el agua. Tiene treinta y siete con ocho de temperatura.»</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debería proponer, más o menos:</strong> Alimentación / hidratación: algo como «Rechaza ingesta», «Come menos de lo habitual» o «Disminución de ingesta de líquidos». Temperatura 37,8 °C.</p>
+      <p><strong>Debería proponer, más o menos:</strong> Alimentación / hidratación: «Come menos de lo habitual» y «Disminución de ingesta de líquidos». «Rechaza ingesta» no: es para quien no quiere comer. Temperatura 37,8 °C.</p>
       <fieldset class="choices" aria-labelledby="t-frase-1">
         <label class="choice"><input type="radio" name="r-frase-1" value="A"><span class="letter">A</span><span class="txt">Propuso lo que tocaba</span></label>
         <label class="choice"><input type="radio" name="r-frase-1" value="B"><span class="letter">B</span><span class="txt">Se quedó corto: dejó algo sin marcar</span></label>
@@ -407,7 +407,7 @@
     </article>
     <article class="q" data-q="temperatura-rara" id="temperatura-rara">
       <div class="q-head"><span class="n" aria-hidden="true">3</span><h3 class="q-title" id="t-temperatura-rara">Dices una temperatura rara («cuarenta y cinco grados»).</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debe pasar:</strong> No debe proponer una temperatura fuera de 34,0 a 42,0 °C.</p>
+      <p><strong>Debe pasar:</strong> No debe proponer una temperatura fuera de 34,0 a 42,0 °C. Si solo dices eso, sale el aviso de «No se ha entendido nada que se pueda anotar…».</p>
       <fieldset class="choices" aria-labelledby="t-temperatura-rara">
         <label class="choice"><input type="radio" name="r-temperatura-rara" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
         <label class="choice"><input type="radio" name="r-temperatura-rara" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
@@ -451,7 +451,7 @@
     </article>
     <article class="q" data-q="muchas-seguidas" id="muchas-seguidas">
       <div class="q-head"><span class="n" aria-hidden="true">7</span><h3 class="q-title" id="t-muchas-seguidas">Dictas muchas veces seguidas (más de 6 en un minuto).</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debe pasar:</strong> «Has usado el dictado muchas veces seguidas. Espera un minuto o rellena el formulario a mano.»</p>
+      <p><strong>Debe pasar:</strong> «Has usado el dictado muchas veces seguidas. Espera un minuto o rellena el formulario a mano.» El contador vuelve a cero cada minuto, así que 7 u 8 seguidas pueden pasar sin aviso si caen entre dos cuentas. Lo comprueba una prueba automática: no hace falta que insistas.</p>
       <fieldset class="choices" aria-labelledby="t-muchas-seguidas">
         <label class="choice"><input type="radio" name="r-muchas-seguidas" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
         <label class="choice"><input type="radio" name="r-muchas-seguidas" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
@@ -461,8 +461,8 @@
       <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
     </article>
     <article class="q" data-q="modo-avion" id="modo-avion">
-      <div class="q-head"><span class="n" aria-hidden="true">8</span><h3 class="q-title" id="t-modo-avion">Activas el modo avión antes de pulsar Parar.</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debe pasar:</strong> «No se ha podido enviar el dictado. Comprueba la conexión o rellena el formulario a mano.» Quita el modo avión antes de apuntar aquí el resultado.</p>
+      <div class="q-head"><span class="n" aria-hidden="true">8</span><h3 class="q-title" id="t-modo-avion">Activas el modo avión y apagas el wifi antes de pulsar Parar.</h3><span class="chip">Pendiente</span></div>
+      <p><strong>Debe pasar:</strong> «No se ha podido enviar el dictado. Comprueba la conexión o rellena el formulario a mano.» Si sale el resultado, es que quedaba conexión: el modo avión puede dejar el wifi encendido. Quítalo antes de apuntar aquí.</p>
       <fieldset class="choices" aria-labelledby="t-modo-avion">
         <label class="choice"><input type="radio" name="r-modo-avion" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
         <label class="choice"><input type="radio" name="r-modo-avion" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
