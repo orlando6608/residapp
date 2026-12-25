@@ -1,6 +1,6 @@
 # Preguntar a ResidApp, también por voz: propuesta
 
-**Estado:** propuesta (2026-12-22). De la etapa 1 están construidos los tres pasos: la IA en su proyecto propio, la página y su micrófono, este encendido en Azure dev desde el 2026-12-24 (ADR 0022, «Consecuencias»). La etapa 3 (una IA que redacta la respuesta) está construida, y apagada en Azure dev, según el [ADR 0023](../decisiones-arquitectura/0023-pregunta-a-residapp-con-ia.md). Lo que Orlando ya ha decidido está en el apartado 9; lo demás se le pregunta de una en una, cuando haga falta. La decisión técnica está en el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md).
+**Estado:** propuesta (2026-12-22). De la etapa 1 están construidos los tres pasos: la IA en su proyecto propio, la página y su micrófono, este encendido en Azure dev desde el 2026-12-24 (ADR 0022, «Consecuencias»). La etapa 3 (una IA que redacta la respuesta) está construida, y encendida en Azure dev desde el 2026-12-25, según el [ADR 0023](../decisiones-arquitectura/0023-pregunta-a-residapp-con-ia.md). Lo que Orlando ya ha decidido está en el apartado 9; lo demás se le pregunta de una en una, cuando haga falta. La decisión técnica está en el [ADR 0022](../decisiones-arquitectura/0022-pregunta-a-residapp.md).
 
 **Origen.** Orlando, el 2026-12-22, en tres pasos:
 
