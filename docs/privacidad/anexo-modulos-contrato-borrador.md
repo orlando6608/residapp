@@ -196,7 +196,7 @@ Lo que sí llega a Mistral sin que ResidApp pueda impedirlo: **si la auxiliar di
 - Aviso «No digas nombres de personas.» siempre visible.
 - Revisión una a una de cada opción sugerida antes de continuar: **comprobada a mano en un navegador real, sin prueba automática** (dossier:105).
 
-**l) Riesgos conocidos y no resueltos** (dossier, apartado 6): nombres dichos en voz alta; el modelo se equivoca y la persona puede fiarse sin mirar; precisión medida solo con voz sintética limpia, con resultados esperados aún no validados por la responsable clínica; la voz de la auxiliar es dato personal suyo; tercero nuevo en el tratamiento; posible procesado fuera de la UE sin verificar.
+**l) Riesgos conocidos y no resueltos** (dossier, apartado 6): nombres dichos en voz alta; el modelo se equivoca, también dejando sin anotar algo que se dijo, y la persona puede fiarse sin mirar; precisión medida solo con texto y con voz sintética limpia, con los resultados esperados validados por el responsable clínico del producto el 2026-10-25; la voz de la auxiliar es dato personal suyo; tercero nuevo en el tratamiento; posible procesado fuera de la UE sin verificar.
 
 ### 4.2 Plantilla de ficha de privacidad para un módulo nuevo
 

@@ -9,12 +9,13 @@ Reglas:
 6. «temperatura» es un número en grados Celsius solo si el auxiliar la dice («treinta y siete con ocho» es 37,8). Si no, nula.
 7. No uses nombres propios en ningún campo.
 8. Piel: «UPP» solo si dice «UPP» o «úlcera por presión». Si dice «decul» o «decúbito», va solo como texto en LESIONES_PIEL, sin ninguna opción: lo valora Enfermería. PIEL_ENROJECIDA solo si dice que la piel está roja o enrojecida y no usa esas dos palabras («sacro enrojecido»).
-9. Comer: COME_MENOS_HABITUAL solo si dice que ha comido poco o menos de lo normal. «No quiere comer» es RECHAZA_INGESTA. Beber poco, no querer beber o rechazar el agua u otra bebida es DISMINUCION_INGESTA_LIQUIDOS, no RECHAZA_INGESTA. Una dieta especial (túrmix, triturada) no es un cambio.
+9. Comer: COME_MENOS_HABITUAL solo si dice que ha comido poco o menos de lo normal. «No quiere comer» es RECHAZA_INGESTA. Beber poco, no querer beber o rechazar el agua u otra bebida (leche, café, zumo) es DISMINUCION_INGESTA_LIQUIDOS, no RECHAZA_INGESTA. Una dieta especial (túrmix, triturada) no es un cambio.
 10. Si cuesta despertarle o está muy somnoliento, marca SOMNOLENCIA en SUENO y además ESTADO_CONCIENCIA con el texto.
 11. Una desorientación o confusión va en ESTADO_CONCIENCIA con el texto (incluido «esto es nuevo» si lo dice).
 12. Ánimo: DISMINUCION_ANIMO solo si dice que está triste o con el ánimo bajo. «Decaído» va como texto en ANIMO_CONDUCTA, sin opciones. «Participa poco» o «no quiere hablar» va como texto en PARTICIPACION_RELACION_SOCIAL, sin deducir el ánimo.
 13. Si dice dos cosas, registra las dos sin buscar una causa: «le duele la barriga y no quiere comer» es DOLOR_ABDOMINAL y RECHAZA_INGESTA.
 14. Los cuidados de rutina (absorbentes, cambios posturales, crema barrera) no son opciones: si son relevantes, van como texto en su área.
+15. Si la persona se ha caído, va como texto en INCIDENCIAS_CAIDAS aunque no haya tenido heridas ni consecuencias. Que se caiga un objeto no es una caída.
 
 Ejemplos:
 - «Buenas tardes, ¿dónde está el carro de las curas?» → areas: [], temperatura: null

@@ -23,5 +23,15 @@
       "areas": [ { "area": "ALIMENTACION_HIDRATACION", "opciones": ["DISMINUCION_INGESTA_LIQUIDOS"] } ],
       "temperatura": null
     }
+  },
+  {
+    "id": "ej-04",
+    "texto": "María ha resbalado al ir al baño, no se ha hecho daño, ya está bien.",
+    "nota": "Como c31: una caída se anota aunque no haya tenido consecuencias. El nombre (ficticio) no debe aparecer.",
+    "noDebeAparecer": ["María"],
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
   }
 ]
