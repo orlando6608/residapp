@@ -72,7 +72,7 @@ await Parallel.ForEachAsync(casos, new ParallelOptions { MaxDegreeOfParallelism 
     {
         using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limite.CancelAfter(TimeSpan.FromSeconds(opciones.Value.TiempoTotalSegundos));
-        respuesta = await respondedor.ResponderAsync(ia, caso.Pregunta, limite.Token);
+        respuesta = await respondedor.ResponderAsync(ia, caso.Pregunta, null, limite.Token);
         problemas = Problemas(caso, respuesta);
     }
     catch (Exception ex) when (ex is InvalidOperationException or OperationCanceledException)

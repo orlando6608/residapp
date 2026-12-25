@@ -38,14 +38,20 @@ public sealed partial class RespondedorIa(GuiaCatalogo guia, BuscadorGuia buscad
     /// <summary>Lo que se cita de un apartado: es largo, así que se enseñan solo sus líneas.</summary>
     public sealed record Cita(DocumentosUsuario.Apartado Apartado, IReadOnlyList<string> Lineas);
 
+    /// <summary>Lo que ha elegido el modelo para leer. Lo que añade el buscador no va aquí.</summary>
+    public sealed record Elegidas(IReadOnlyList<BuscadorGuia.Entrada> Fichas, IReadOnlyList<DocumentosUsuario.Apartado> Apartados);
+
     private sealed record Eleccion(IReadOnlyList<string?>? Fichas, IReadOnlyList<string?>? Apartados);
 
     private sealed record Redaccion(bool? Encontrada, IReadOnlyList<Frase?>? Frases, bool Completa);
 
     private sealed record Frase(string? Texto, IReadOnlyList<int>? Lineas);
 
-    /// <summary>Contesta la pregunta. <see cref="InvalidOperationException"/> si Mistral falla, si su respuesta no vale o si no se han podido leer los documentos.</summary>
-    public async Task<Respuesta> ResponderAsync(PreguntaTexto ia, string pregunta, CancellationToken ct)
+    /// <summary>
+    /// Contesta la pregunta. <see cref="InvalidOperationException"/> si Mistral falla, si su respuesta no vale o si no se han podido leer los documentos. Con
+    /// <paramref name="alElegir"/>, avisa de lo que ha elegido el modelo antes de redactar, que es lo que tarda: una vez por vuelta, y ninguna si no elige nada.
+    /// </summary>
+    public async Task<Respuesta> ResponderAsync(PreguntaTexto ia, string pregunta, Func<Elegidas, Task>? alElegir, CancellationToken ct)
     {
         var todos = await documentos.ApartadosAsync();
         var leido = new List<string>();
@@ -54,8 +60,8 @@ public sealed partial class RespondedorIa(GuiaCatalogo guia, BuscadorGuia buscad
             var nota = leido.Count == 0 ? "" : $"\n\n(Nota del programa, no de la persona: esto ya se ha leído y no contesta la pregunta. Elige lo que quede por leer: {string.Join(", ", leido)}.)";
             var eleccion = await ia.PedirAsync<Eleccion>(Elegir, Listas(guia, todos), pregunta + nota, EsquemaElegir(guia, todos, leido), redacta: false, ct);
             // Un código que no existe no estropea nada aquí: solo elige qué se lee después.
-            var fichas = (eleccion.Fichas ?? []).Select(c => buscador.Ficha(c ?? "")).OfType<BuscadorGuia.Entrada>()
-                .Concat(buscador.Buscar(pregunta).Fichas).Distinct().Where(f => !leido.Contains(f.Ficha.Codigo)).Take(MaximoFichas).ToList();
+            var elegidas = (eleccion.Fichas ?? []).Select(c => buscador.Ficha(c ?? "")).OfType<BuscadorGuia.Entrada>().ToList();
+            var fichas = elegidas.Concat(buscador.Buscar(pregunta).Fichas).Distinct().Where(f => !leido.Contains(f.Ficha.Codigo)).Take(MaximoFichas).ToList();
             var apartados = new List<DocumentosUsuario.Apartado>();
             foreach (var apartado in (eleccion.Apartados ?? []).Select(c => todos.FirstOrDefault(a => a.Codigo == c)).OfType<DocumentosUsuario.Apartado>().Distinct())
             {
@@ -68,6 +74,12 @@ public sealed partial class RespondedorIa(GuiaCatalogo guia, BuscadorGuia buscad
             if (leido.Count > 0 && fichas.Count + apartados.Count == 0)
             {
                 break; // no queda nada por leer
+            }
+
+            var aviso = new Elegidas([.. fichas.Intersect(elegidas)], apartados);
+            if (alElegir is not null && aviso.Fichas.Count + aviso.Apartados.Count > 0)
+            {
+                await alElegir(aviso);
             }
 
             var respuesta = await RedactarAsync(ia, pregunta, fichas, apartados, ct);

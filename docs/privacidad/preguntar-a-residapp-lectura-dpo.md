@@ -780,7 +780,7 @@ Se pierde el gesto consciente en cada envío. Lo asumo como suficiente **solo aq
 5. **Solo `/v1/chat/completions`**, en la dirección europea fija, sin Agents, Conversations, ficheros ni trazas de Studio (la retención cero no los cubre) y sin modelos Labs o Public Preview. **[A verificar]** que `mistral-small-2603` es el identificador exacto, que es estable (la página de modelos da Mistral Small 4, v26.03, como «GA») y que la dirección europea lo ofrece.
 6. **Registros sin contenido** en las dos llamadas y en cada fallo (tampoco los códigos de fichas), con prueba. La respuesta no se guarda, lleva `no-store` y se pinta como texto, nunca como HTML.
 7. **Límites:** por minuto y diario propios, contados antes de enviar, y el tope de 5 € del espacio de trabajo. Ese tope lo comparte con el micrófono: si uno lo agota, se para el otro.
-8. **Transparencia:** primera capa, aviso y etiqueta de la respuesta (17.5), desde la primera interacción (Reglamento de IA, art. 50.1 y 50.5) y también al leer en voz alta. Marca legible por máquina en la respuesta (art. 50.2; un campo y un atributo «generado con IA»).
+8. **Transparencia:** primera capa, aviso y etiqueta de la respuesta (17.5), desde la primera interacción (Reglamento de IA, art. 50.1 y 50.5). La voz no repite el aviso mientras la respuesta esté a la vista con su título (17.5, cambio del 2026-12-25). Marca legible por máquina en la respuesta (art. 50.2; un campo y un atributo «generado con IA»).
 9. **Sin consejo ni valores clínicos:** instrucción al modelo, códigos validados por el servidor y prueba de precisión con criterio de parada (17.7). Validar los códigos no demuestra que el texto sea fiel a las fichas: por eso se enseñan debajo.
 10. **Fallo dicho:** «No se ha podido redactar la respuesta», con las fichas del buscador. Sin reintento hacia otra dirección ni otro modelo.
 11. **Papeles:** `registro-actividades.md` (entrada 3: fines, datos, «sin IA», destinatarios, transferencias, seguridad), procedimiento de corte, protocolo de brechas 3.9 (ahora también lo escrito puede haber llegado a Mistral) y `docs/pendientes-cj/README.md`. No hace falta EIPD propia (mismos criterios que en el 11.5). `Privacy.cshtml:231` no cambia.
@@ -827,7 +827,7 @@ El párrafo del responsable, los derechos y la AEPD (`data-si="informar"`) se en
 
 - Título: «Respuesta redactada por una IA».
 - Debajo: «Puede equivocarse: compruébala en las fichas de abajo. No es consejo clínico.»
-- En voz alta, al empezar: «Respuesta de una inteligencia artificial.»
+- En voz alta: solo la respuesta, sin anunciar la IA (cambio del 2026-12-25, a petición de Orlando). Vale porque las dos personas están informadas y el título se ve a la vez; si la página no está a la vista, no se lee sola. Se revisa antes de llevar la voz a un centro o a más personas: allí la voz puede ser lo primero que se recibe, y haría falta un anuncio hablado corto.
 - Sin respuesta: «La IA no ha encontrado la respuesta en la Guía. Estas son las fichas del buscador.»
 - Fallo: «No se ha podido redactar la respuesta. Estas son las fichas del buscador.»
 - Bloqueo: «No se ha enviado nada a Mistral: parece que hay un dato que identifica a alguien. Quítalo y vuelve a preguntar.»
@@ -932,6 +932,8 @@ El mensaje a CJ (17.4) no cambia.
 - **El tope de gasto es de 10 € al mes desde el 2026-12-25.** Lo subió Orlando para poder pasar la prueba. Donde esta lectura dice 5 €, era el tope de entonces.
 - **Que una persona lea enteros los apartados de la lista antes de encender** lo pidió el agente en su lectura anterior de los cuatro documentos: solo los ha buscado por palabras. Es la condición 5 del ADR 0023, cambiada después (17.11).
 - **El Manual y los otros documentos se leen también en la aplicación publicada** (comprobado en local, publicándola con los mismos comandos que el CI), y un fallo cualquiera al leerlos se dice: no se envía nada.
+
+**Fichas mientras se redacta (`dpo-residapp`, 2026-12-25).** Admisible: no cambia lo que se envía a Mistral, ni cuántas llamadas se hacen, ni los topes. Lo elegido sale solo después de la comprobación de datos y del catálogo, sin registrar códigos ni contenido. Se enseña plegado, con «Mientras tanto, esto es lo que la IA ha elegido para leer. Puede que no todo venga al caso.», sin mover el foco y anunciado a los lectores de pantalla. No pasa por «fichas de la respuesta» ni «del buscador»: si la respuesta no llega, se dice.
 
 ### 17.11 La revisión de los apartados antes de encender (2026-12-24)
 
