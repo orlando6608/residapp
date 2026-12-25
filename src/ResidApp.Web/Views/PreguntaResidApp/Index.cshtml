@@ -95,20 +95,22 @@
   button:disabled:not(.girando) { opacity: 0.6; }
   /* Señales de que la página trabaja. El punto rojo sale solo mientras el micrófono graba de verdad; el círculo que gira, mientras se espera algo. */
   .grabando { display: flex; align-items: center; gap: 12px; background: var(--accent-soft); border: 2px solid var(--accent); border-radius: 6px; padding: 12px 14px; font-weight: 600; }
-  .grabando::before { content: ""; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--error); }
+  .grabando::before { content: ""; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--error); animation: latido 1.2s ease-in-out infinite; }
   .parado, .girando, .esperando { font-weight: 600; }
-  .girando::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.5em; vertical-align: -0.1em; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+  .girando::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.5em; vertical-align: -0.1em; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: giro 0.9s linear infinite; }
   /* Lo que la IA ha elegido para leer, mientras redacta. El aviso de que ha terminado sigue a la vista aunque se esté leyendo una ficha larga. */
   .elegidas { display: flex; flex-direction: column; gap: 8px; }
   .elegidas:empty { margin-top: -12px; } /* vacía no se oculta, para que el lector de pantalla la anuncie al llenarse: solo se quita su separación */
   .elegidas > details > summary { padding: 6px 0; }
   .elegidas summary, .elegidas a { scroll-margin-bottom: 120px; } /* al llegar con el teclado, que no quede debajo del aviso */
   .elegidas > .terminada { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: var(--accent-soft); border: 2px solid var(--accent); border-radius: 6px; padding: 10px 14px; font-weight: 600; }
-  @@media (prefers-reduced-motion: no-preference) {
-    .grabando::before { animation: latido 1.2s ease-in-out infinite; }
-    .girando::before { animation: giro 0.9s linear infinite; }
+  /* Si el aparato pide menos movimiento, no se paran, porque parecería que la página se ha quedado colgada: el círculo gira más despacio, como el de Bootstrap en el resto de la aplicación, y el punto parpadea sin cambiar de tamaño. */
+  @@media (prefers-reduced-motion: reduce) {
+    .grabando::before { animation-name: parpadeo; }
+    .girando::before { animation-duration: 1.5s; }
   }
   @@keyframes latido { 50% { transform: scale(0.55); opacity: 0.5; } }
+  @@keyframes parpadeo { 50% { opacity: 0.25; } }
   @@keyframes giro { to { transform: rotate(360deg); } }
 </style>
 </head>

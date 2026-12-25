@@ -723,6 +723,17 @@ async function mandar(page, texto) {
   await page.evaluate((b) => window.__manda(b), bytes.slice(corte));
 }
 
+// La señal (el ::before) cambia de un momento a otro: no basta con que se vea.
+const seMueve = (page, sel) => page.locator(sel).evaluate(async (e) => {
+  const vistos = new Set();
+  for (let i = 0; i < 5; i++) {
+    const s = getComputedStyle(e, "::before");
+    vistos.add(s.transform + s.opacity);
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  return vistos.size > 1;
+});
+
 async function senales(browser) {
   informe.voz = 0;
   informe.simuladas = 0;
@@ -734,6 +745,8 @@ async function senales(browser) {
       const abrir = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia = async (o) => { await new Promise((r) => setTimeout(r, 600)); return abrir(o); };
     }, respuestaPorPartes]);
+    // En el móvil, además, con «menos movimiento»: no deben quedarse quietas.
+    if (aspecto.startsWith("movil")) await page.emulateMedia({ reducedMotion: "reduce" });
     let soltar = null;
     const retener = (ruta, estado, cuerpo) => page.route(ruta, async (r) => {
       await new Promise((ok) => { soltar = ok; });
@@ -748,6 +761,7 @@ async function senales(browser) {
     await page.waitForSelector("#estado-voz.grabando");
     comprueba((await estadoVoz(page)).startsWith("Grabando: te escucho."), `${aspecto}: al grabar dice que escucha`);
     comprueba((await punto(page)) !== "rgba(0, 0, 0, 0)", `${aspecto}: al grabar se ve el punto rojo`);
+    comprueba(await seMueve(page, "#estado-voz"), `${aspecto}: el punto rojo parpadea`);
     await page.waitForTimeout(1100);
     await page.locator("#microfono").scrollIntoViewIfNeeded();
     comprueba(await page.locator("#estado-voz").evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), `${aspecto}: la señal de grabar cabe en la pantalla`);
@@ -757,6 +771,7 @@ async function senales(browser) {
     await page.click("#enviar-voz");
     await page.waitForSelector("#estado-voz.girando");
     comprueba((await estadoVoz(page)).startsWith("Enviando…") && (await punto(page)) === "rgba(0, 0, 0, 0)", `${aspecto}: al enviar ya no hay punto rojo`);
+    comprueba(await seMueve(page, "#estado-voz"), `${aspecto}: el círculo gira mientras se pasa a texto`);
     await captura(page, `41-enviando-${aspecto}`);
     while (!soltar) await page.waitForTimeout(50);
     soltar(); soltar = null;
@@ -765,6 +780,7 @@ async function senales(browser) {
     const boton = "#enviar-pregunta";
     await page.click(boton);
     comprueba((await page.textContent(boton)) === "Preguntando…" && await page.isDisabled(boton), `${aspecto}: el botón dice que ya se ha pulsado`);
+    comprueba(await seMueve(page, boton), `${aspecto}: el círculo del botón gira`);
     comprueba((await estadoVoz(page)) === "", `${aspecto}: deja de pedir que se pulse «Preguntar»`);
     await page.waitForFunction(() => /: [1-9]\ss\.$/.test(document.getElementById("espera-pregunta").textContent));
     comprueba(await page.locator("#espera-pregunta").evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), `${aspecto}: la espera se ve sin desplazarse`);
