@@ -12,7 +12,7 @@ usuario cuando encajen:
   se ve al enviar sin conexión.
 - **La pantalla de importar no dice cuántas filas y columnas admite (2026-12-24; importancia baja):** en `Views/Administracion/Importar.cshtml`, la ayuda del fichero solo dice «de hasta 5 MB». El
   límite de 2.000 filas y 60 columnas (`ExchangeLimits`) solo se ve al fallar, en el Manual y, desde hoy, en la ficha `ADM-08`. Propuesta: «de hasta 5 MB, 2.000 filas y 60 columnas».
-- **«Pregunta a ResidApp» con IA: lo que se deja como está (2026-12-24, `qa-revisor-residapp`; importancia baja; apagada en Azure dev):**
+- **«Pregunta a ResidApp» con IA: lo que se deja como está (2026-12-24, `qa-revisor-residapp`; importancia baja; encendida en Azure dev desde el 2026-12-25):**
   - La comprobación del servidor no ve un plazo en letra en singular («una hora», «un mes»): rechazarlo tiraría respuestas buenas, porque la documentación escribe «1 h».
   - En `tools/PruebaPregunta/casos.json`, los casos de premisa falsa se dan por buenos con cualquier «no» de la respuesta: hay que leerlas, como pide su `README.md`.
   - Seis líneas de los apartados que se envían nombran cuentas de prueba (`almendros-…`), sin contraseñas: la IA podría contestar «entra con almendros-enfermeria». Son frases del Manual y de
