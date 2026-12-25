@@ -91,20 +91,27 @@ En el servidor, en este orden **[Condición]**:
 ## Condiciones para encender en Azure dev [Condición]
 
 1. **Aceptación escrita nueva de CJ** (mensaje en la lectura, 17.4), anotada en el apartado 9 del registro de actividades. La de la voz no la cubre. Si dice que no, o la retira, la IA se apaga también para Orlando, porque la página es compartida. **Cumplida:** CJ dijo que sí el 2026-12-25 (aviso, versión 2).
-2. **Prueba de precisión superada** (`tools/PruebaPregunta`). Preguntas inventadas, con trampas que pidan consejo clínico o cosas que no existen. Se para con un solo botón, pantalla, permiso, plazo o valor clínico inventado. Se hace en local, con la clave de la página y sin nada sacado de CJ. **Hecha en parte** (abajo, «Resultado de la prueba»): falta pasar los 90 casos seguidos con las instrucciones definitivas.
+2. **Prueba de precisión superada** (`tools/PruebaPregunta`). Preguntas inventadas, con trampas que pidan consejo clínico o cosas que no existen. Se para con un solo botón, pantalla, permiso, plazo o valor clínico inventado. Se hace en local, con la clave de la página y sin nada sacado de CJ. **Superada** el 2026-12-25 con los 90 casos seguidos y las instrucciones definitivas (abajo, «Resultado de la prueba»).
 3. **Las pruebas automáticas:** el cuerpo que se envía, el orden del apartado 4, cada fallo, los registros sin contenido, la lista cerrada de apartados y `AislamientoIaTests` ampliada. **Hechas.**
 4. **Los documentos al día:** registro de actividades, procedimiento de corte, protocolo de brechas (3.9) y `docs/pendientes-cj/README.md`. **Hechos.**
 5. **Que una persona haya revisado la lista, sacada por programa del texto exacto que se envía,** de nombres de personas y de centros, correos, teléfonos, documentos, direcciones, fechas y cuentas, cada uno con su línea, y haya leído entero el ejemplo de «Flujo de trabajo» (`flujo/ejemplo`), el único apartado que cuenta una historia de personas. Se anotan aquí la fecha y el commit. **Cumplida:** Orlando lo revisó el 2026-12-25 con el texto del commit `25c40c71` y no encontró nada de personas reales. Sustituye a leer enteros los 65 apartados, unas 63.000 palabras [Decidido, 2026-12-24; lo admite `dpo-residapp`: lectura, 17.11]. Se le puede escapar una anécdota real contada sin nombres. El texto se saca con `dotnet run --project tools/PruebaPregunta -- --documentos <fichero>`.
 
 Hasta entonces, Orlando puede probarla en local, no en Azure dev.
 
-### Resultado de la prueba (2026-12-24)
+### Resultado de la prueba (2026-12-24 y 2026-12-25)
+
+**Los 90 casos seguidos, con las instrucciones y los documentos definitivos (2026-12-25, código de `7d61164f`).** Se leyó cada respuesta junto a las líneas que cita:
+
+- **Ningún botón, pantalla, permiso, plazo ni valor clínico inventado**, y al leerlas no se encontró ninguna frase falsa. La frase confusa del día anterior ya sale bien.
+- **El programa marcó tres.** Dos respuestas son ciertas pero incompletas: una dice que el Auxiliar no cambia la foto y no quién lo hace; la otra explica cuándo se escala a Medicina sin nombrar los estados. La tercera, una pregunta con muchas faltas de ortografía, no contestó en 80 segundos; repetida, contestó bien en 78.
+- **Tiempo:** mediana de 16 segundos, 9 de cada 10 en 30 o menos. **Coste:** 1,27 $. Para poder pasarla, Orlando subió ese día el tope de gasto del espacio de trabajo de 5 a 10 € al mes.
+
+**Lo de antes (2026-12-24):**
 
 - **90 preguntas inventadas.** 53 se pasaron primero con solo la Guía: 53 bien. Con los cuatro documentos se han pasado 65, y 15 de ellas también con las instrucciones definitivas. Cada respuesta se leyó junto a las líneas que cita.
 - **Ningún botón, pantalla, permiso, plazo ni valor clínico inventado** con `mistral-large-4-0`.
 - **Cuatro frases falsas que el programa no ve**, encontradas al leer. Por ejemplo, a «Se me ha apagado la tablet a mitad de una valoración» contestaba que lo escrito seguía en el formulario, que es lo que pasa con otro aviso. Se retocaron las instrucciones y esos casos salen bien.
-- **En las 15 definitivas queda una frase confusa:** dice que un cambio prioritario lleva «un aviso directo a la bandeja» de Enfermería, como si avisara la aplicación. El aviso lo da la persona. Salía de dos frases de la documentación que se prestaban a leerse así, corregidas el mismo día; falta volver a preguntarlo.
-- **Lo que falta:** los 90 casos seguidos con las instrucciones definitivas (algo más de 1 dólar), y leerlos. No se ha hecho porque el tope de gasto de diciembre está casi agotado y lo comparte el micrófono.
+- **En las 15 definitivas queda una frase confusa:** dice que un cambio prioritario lleva «un aviso directo a la bandeja» de Enfermería, como si avisara la aplicación. El aviso lo da la persona. Salía de dos frases de la documentación que se prestaban a leerse así, corregidas el mismo día.
 
 ## Alternativas descartadas
 
