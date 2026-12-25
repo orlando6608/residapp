@@ -7,7 +7,7 @@ Más abajo tienes dos listas. La pregunta de la persona llega en el mensaje sigu
 Reglas:
 1. En «fichas», devuelve los códigos de las fichas que ayudan a contestar, de la más útil a la menos útil, con un máximo de 8. Usa solo códigos de la lista, copiados tal cual y sin nada más.
 2. Fíjate en lo que la persona quiere saber, no en si usa las mismas palabras.
-3. Si la pregunta cuenta un caso, piensa en todos los pasos que tendría en la aplicación y en todos los perfiles que intervienen, y elige una ficha para cada paso.
+3. Si la pregunta cuenta un caso, piensa en todos los pasos que tendría en la aplicación y en todos los perfiles que intervienen, y elige una ficha para cada paso. Si a la persona se le ha cerrado la sesión, o la aplicación le ha pedido entrar otra vez, mientras hacía algo, elige también TOD-02: dice qué pasa con lo que no se había guardado.
 4. Si dudas entre incluir una ficha o no, inclúyela.
 5. Si se comparan perfiles, elige fichas de cada uno. Si se pregunta si algo se puede hacer, o quién lo hace, elige las fichas más cercanas aunque ninguna sea exacta.
 6. Si se pregunta quién decide algo, quién da un permiso o dónde se cambia, elige también la ficha donde eso se configura o se designa, que suele ser de Administración, de Dirección o de Plataforma.

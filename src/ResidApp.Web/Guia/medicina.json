@@ -142,7 +142,7 @@
         { "texto": "En el detalle lee el «Motivo del escalado» y la información reunida (solo lectura).", "campos": ["Motivo del escalado"] },
         { "texto": "Pulsa **Iniciar valoración médica**: queda registrado quién y a qué hora, y se abre el formulario de la valoración. Si sales sin guardar, al volver al detalle verás **Completar valoración médica** (o **Continuar valoración médica** si ya hay un borrador).", "botones": ["Iniciar valoración médica", "Completar valoración médica", "Continuar valoración médica"] },
         { "texto": "Escribe «Hallazgos y exploración», «Valoración» y «Actuaciones», y las constantes que quieras: bajo cada campo ves el rango de referencia del centro, si Dirección lo ha fijado, solo como orientación.", "campos": ["Hallazgos y exploración", "Valoración", "Actuaciones"] },
-        { "texto": "Pulsa **Guardar borrador**. Cada guardado queda como una versión que no se puede modificar.", "botones": ["Guardar borrador"] },
+        { "texto": "Pulsa **Guardar borrador**. Cada guardado queda como una versión que no se puede modificar. Lo que ya has guardado se conserva aunque salgas, se cierre la sesión o se apague el aparato; lo que estabas escribiendo sin guardar, no.", "botones": ["Guardar borrador"] },
         { "texto": "Si ya sabes qué quieres indicar a Enfermería, pulsa en su lugar **Guardar e indicar a Enfermería**: guarda igual y abre el formulario de la indicación, sin pasar por el detalle ni por la conducta médica (ver MED-05). Solo está mientras el evento sigue «En valoración médica», es decir, antes de registrar la primera indicación.", "botones": ["Guardar e indicar a Enfermería"] }
       ],
       "despues": [
@@ -487,7 +487,7 @@
       "pasos": [
         { "texto": "En la ficha del residente, pulsa **Crear borrador de basal** (si ya tiene uno vigente, sale **Iniciar reevaluación**).", "botones": ["Crear borrador de basal", "Iniciar reevaluación"] },
         { "texto": "En «Crear borrador» elige el «Motivo», la «Fuente de la información» y la «Fecha de la información», y pulsa **Crear borrador**.", "botones": ["Crear borrador"], "campos": ["Motivo", "Fuente de la información", "Fecha de la información"] },
-        { "texto": "Completa las nueve áreas, una a una: en cada una pulsa **Guardar área** y queda «Completada». En una reevaluación vienen copiadas del basal vigente («Copiada»): abre y guarda solo las que hayan variado.", "botones": ["Guardar área"], "campos": ["Completada", "Copiada"] },
+        { "texto": "Completa las nueve áreas, una a una: en cada una pulsa **Guardar área** y queda «Completada». En una reevaluación vienen copiadas del basal vigente («Copiada»): abre y guarda solo las que hayan variado. Lo que ya has guardado se conserva aunque salgas, se cierre la sesión o se apague el aparato; lo que estabas escribiendo sin guardar, no.", "botones": ["Guardar área"], "campos": ["Completada", "Copiada"] },
         { "texto": "Completa el **Índice de Barthel** (diez ítems; el total sale sobre 100) y pulsa **Guardar Barthel**. En una reevaluación también viene copiado: ábrelo solo si ha variado.", "botones": ["Guardar Barthel"], "campos": ["Índice de Barthel"] },
         { "texto": "Con las nueve áreas y el Barthel completos (en una reevaluación lo están desde el principio), pulsa **Confirmar y firmar**, revisa el resumen y pulsa **Firmar estado basal**.", "botones": ["Confirmar y firmar", "Firmar estado basal"] }
       ],
