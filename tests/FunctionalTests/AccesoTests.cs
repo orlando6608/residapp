@@ -18,9 +18,11 @@ namespace ResidApp.FunctionalTests;
 /// familiares; el paso entre la contraseña y el segundo factor no abre la aplicación; el registro de accesos; y, de I0, que guardar un
 /// formulario con la sesión terminada vuelve a la pantalla del formulario en vez de a una acción solo POST.
 /// </summary>
-public partial class AccesoTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixture<ResidentsFlowTests.WebAppFactory>
+public partial class AccesoTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixture<ResidentsFlowTests.WebAppFactory>, IDisposable
 {
     private const string Password = "contraseña de prueba larga";
+
+    public void Dispose() => factory.DisposeCopies();
 
     private HttpClient Client(WebApplicationFactory<Program>? app = null) =>
         (app ?? factory).CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });

@@ -14,8 +14,10 @@ namespace ResidApp.FunctionalTests;
 /// dpo-residapp, 2026-12-22): Administración ve cuántos episodios se cierran, sin su contenido, y lo confirma con una casilla; Enfermería y Medicina lo ven en
 /// su Inicio y en cada episodio, cerrado por el sistema y no por quien suspendió. Cada lectura nueva, fallando, lo dice en vez de enseñarse como «no hay». Y
 /// quién cerró se dice igual en el detalle, el historial y la línea temporal, también en el cierre por fallecimiento y en el excepcional de Dirección Clínica.</summary>
-public class CierreAlSuspenderPagesTests(WebAppFactory factory) : IClassFixture<WebAppFactory>
+public class CierreAlSuspenderPagesTests(WebAppFactory factory) : IClassFixture<WebAppFactory>, IDisposable
 {
+    public void Dispose() => factory.DisposeCopies();
+
     private const string Observation = "Tos desde la mañana (cierre al suspender funcional).";
     private const string IndicationText = "Control de SpO2 cada 4 horas (cierre al suspender funcional).";
     private const string Notice = "Episodios cerrados al suspender por un ingreso hospitalario";

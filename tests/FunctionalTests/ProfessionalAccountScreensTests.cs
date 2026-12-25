@@ -15,11 +15,13 @@ namespace ResidApp.FunctionalTests;
 
 /// <summary>ADM-12/ADM-13 (0023) a través de ResidApp.Web de verdad: alta de usuario, ficha y lista, en español, y la
 /// propia cuenta sin acciones.</summary>
-public class ProfessionalAccountScreensTests : IClassFixture<ResidentsFlowTests.WebAppFactory>
+public class ProfessionalAccountScreensTests : IClassFixture<ResidentsFlowTests.WebAppFactory>, IDisposable
 {
     private readonly ResidentsFlowTests.WebAppFactory _factory;
 
     public ProfessionalAccountScreensTests(ResidentsFlowTests.WebAppFactory factory) => _factory = factory;
+
+    public void Dispose() => _factory.DisposeCopies();
 
     [Fact]
     public void Estado_SeMuestraEnEspañol()

@@ -16,8 +16,10 @@ namespace ResidApp.FunctionalTests;
 /// Regreso a casa del Centro de Día (ADR 0021), pantallas por HTTP y con SQL real: los ajustes, el indicador en la lista del día sin nombres, la pantalla de la persona, quién entra, lo que se dice
 /// cuando una lectura falla, el aviso del traslado y el apagado al inactivar la última unidad de día. Las reglas de los casos de uso tienen sus pruebas de integración.
 /// </summary>
-public class RegresoPaginasTests(WebAppFactory factory) : IClassFixture<WebAppFactory>
+public class RegresoPaginasTests(WebAppFactory factory) : IClassFixture<WebAppFactory>, IDisposable
 {
+    public void Dispose() => factory.DisposeCopies();
+
     private const string Token = "__RequestVerificationToken";
     private const string PlatformCenterId = "5F3A1C00-0000-4000-8000-000000000001";
     private const string Resident = "Persona que vuelve (ficticia)";

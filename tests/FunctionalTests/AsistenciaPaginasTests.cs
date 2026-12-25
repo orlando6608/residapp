@@ -18,8 +18,10 @@ namespace ResidApp.FunctionalTests;
 /// Asistencia diaria del Centro de Día (ADR 0019, script 0115), pantallas por HTTP y con SQL real: solo existe en un Centro de Día, está apagada hasta que Administración la activa con las dos
 /// confirmaciones y, una vez activa, enseña la lista del día. Los casos de uso y el almacén tienen sus propias pruebas de integración.
 /// </summary>
-public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAppFactory>
+public class AsistenciaPaginasTests(WebAppFactory factory) : IClassFixture<WebAppFactory>, IDisposable
 {
+    public void Dispose() => factory.DisposeCopies();
+
     private const string Token = "__RequestVerificationToken";
     private const string PlatformCenterId = "5F3A1C00-0000-4000-8000-000000000001";
 
