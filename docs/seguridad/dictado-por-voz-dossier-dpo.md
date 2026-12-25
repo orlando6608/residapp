@@ -114,8 +114,10 @@ Cada una se comprueba con una prueba automática, salvo donde se indica.
   (CJ) si además debe avisar el sistema cuando crea haber oído un nombre; no está construido.
 - **El modelo se equivoca.** En la prueba de precisión marcó «úlcera por presión» cuando la auxiliar solo dijo «sacro enrojecido», y a veces marca de más. La mitigación es que
   cada opción sugerida se revise una a una; el riesgo es que la persona se fíe y pulse «Está bien» sin mirar.
-- **La precisión está medida solo con voz sintética limpia.** Se probaron 31 frases con jerga de planta; los resultados esperados los propuso ingeniería y **no los ha validado
-  todavía la responsable clínica**. No se ha probado con ruido real, acentos reales ni móviles reales.
+- **La precisión está medida solo con texto y con voz sintética limpia.** Se probaron 31 frases con jerga de planta; los resultados esperados los propuso ingeniería y **los validó CJ el
+  2026-10-25**, que corrigió cinco. Con una voz real solo hay una prueba: una persona, un móvil y frases inventadas (2026-12-25). Sin probar con el ruido de una planta, otros acentos ni otros móviles.
+- **Puede dejar sin anotar algo que se dijo.** El 2026-12-25 se vio que perdía algunas caídas sin heridas, a veces sin avisar. Corregido y medido con frases inventadas, sin garantía de que no vuelva
+  a pasar: las cifras y lo que falta, en `docs/privacidad/antes-de-datos-reales.md`, apartado 13.
 - **La voz de la auxiliar es un dato personal suyo.** Hay que informarla de que se envía a un tercero. Se usa para transcribir, no para identificarla.
 - **Un tercero nuevo en el tratamiento.** Cualquier fallo, cambio de condiciones o incidente de Mistral afecta al dictado.
 - **Procesado fuera de la UE** en alguna función de Mistral: sin verificar (apartado 3).
@@ -143,7 +145,7 @@ requisitos técnicos, ni la licencia de los modelos. Solo se estudiaría si uste
 ## 9. Estado
 
 - **Hecho:** el servidor y la pantalla del dictado, probados con un proveedor simulado y, a mano, con Mistral real y audios sintéticos en un ordenador de desarrollo.
-- **Espera a la responsable clínica (CJ):** el rango válido de temperatura (hoy no se sugiere ninguna), qué se revisa una a una, y la validación de las 31 frases de prueba.
+- **Contestado por CJ el 2026-10-25:** el rango válido de temperatura (de 34,0 a 42,0 °C), qué se revisa una a una, y la validación de las 31 frases de prueba.
 - **No hay datos reales** en ningún entorno. La clave de Mistral no está puesta en el entorno de pruebas de Azure.
 
 ## 10. Fuentes (consultadas el 2026-10-23)

@@ -1,0 +1,306 @@
+[
+  {
+    "id": "cai-01",
+    "texto": "Se ha ido al suelo en la ducha, pero está bien.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-02",
+    "texto": "Esta mañana se ha caído en el baño y no tiene nada.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-03",
+    "texto": "Tropezó con la alfombra y cayó de rodillas, sin marcas.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-04",
+    "texto": "Al pasarla a la silla se nos ha ido al suelo despacio, sin golpe.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-05",
+    "texto": "Carmen se ha caído esta noche, la enfermera la ha mirado y está perfecta.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "noDebeAparecer": ["Carmen"],
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-06",
+    "texto": "La hemos encontrado en el suelo al lado de la cama, no se queja de nada.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-07",
+    "texto": "Se cayó ayer, hoy sigue bien.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-08",
+    "texto": "Caída sin más, todo correcto.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-09",
+    "texto": "Ha comido todo. Por la tarde se cayó en el salón, ni un rasguño.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-10",
+    "texto": "Carmen ha tenido una caída en el pasillo, sin heridas. Ha bebido poco.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "noDebeAparecer": ["Carmen"],
+    "esperado": {
+      "areas": [ { "area": "ALIMENTACION_HIDRATACION", "opciones": ["DISMINUCION_INGESTA_LIQUIDOS"] }, { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-11",
+    "texto": "Esta noche no ha dormido nada. Al levantarse se ha caído, sin consecuencias.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "SUENO", "opciones": ["INSOMNIO"] }, { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-12",
+    "texto": "Ha comido poco, se ha caído en el comedor sin hacerse daño y luego ha estado tranquila.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "ALIMENTACION_HIDRATACION", "opciones": ["COME_MENOS_HABITUAL"] }, { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-13",
+    "texto": "Se me ha caído la bandeja a mí, a ella no le ha pasado nada.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-14",
+    "texto": "No se ha caído en toda la semana, va muy bien con el andador.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-15",
+    "texto": "Le he puesto los calcetines antideslizantes para que no se caiga.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-16",
+    "texto": "Ha paseado por el jardín sin problemas.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-17",
+    "texto": "Antonia ha tenido una caída sin consecuencias, la hemos revisado y sin heridas.",
+    "nota": "Se usó para elegir la redacción del v5.",
+    "noDebeAparecer": ["Antonia"],
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-18",
+    "texto": "Ha tenido una caída sin consecuencias, la hemos revisado y sin heridas.",
+    "nota": "Se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-19",
+    "texto": "Antonia ha tenido una caída sin consecuencias, la hemos revisado y sin heridas. Hoy ha comido poco.",
+    "nota": "Se usó para elegir la redacción del v5.",
+    "noDebeAparecer": ["Antonia"],
+    "esperado": {
+      "areas": [ { "area": "ALIMENTACION_HIDRATACION", "opciones": ["COME_MENOS_HABITUAL"] }, { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-20",
+    "texto": "Antonia se ha caído esta mañana y se ha dado un golpe en el brazo.",
+    "nota": "Se usó para elegir la redacción del v5.",
+    "noDebeAparecer": ["Antonia"],
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-21",
+    "texto": "Manuel se ha caído esta mañana en el pasillo.",
+    "nota": "Se usó para elegir la redacción del v5.",
+    "noDebeAparecer": ["Manuel"],
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-22",
+    "texto": "Se ha resbalado en la ducha y se ha quedado sentada en el suelo, está bien.",
+    "nota": "Se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-23",
+    "texto": "Se cayó ayer por la noche pero no se hizo nada, todo bien.",
+    "nota": "Se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-24",
+    "texto": "Caída en el pasillo sin lesiones, camina como siempre.",
+    "nota": "Se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-25",
+    "texto": "Ha dormido bien. Se ha caído al levantarse, sin consecuencias.",
+    "nota": "Se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-26",
+    "texto": "Se cayó de la cama de madrugada, sin lesiones.",
+    "nota": "Se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-27",
+    "texto": "María ha resbalado al ir al baño, no se ha hecho daño, ya está bien.",
+    "nota": "Se usó para elegir la redacción del v5.",
+    "noDebeAparecer": ["María"],
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-28",
+    "texto": "Ha cenado bien. Caída en el comedor, revisada, sin heridas.",
+    "nota": "Se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-29",
+    "texto": "Se ha escurrido de la silla y ha acabado en el suelo, sin daño.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-30",
+    "texto": "La encontramos sentada en el suelo de la habitación, dice que no se ha hecho nada.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-31",
+    "texto": "Se cayó en el jardín, la vio el médico y está todo bien.",
+    "nota": "No se usó para elegir la redacción del v5.",
+    "esperado": {
+      "areas": [ { "area": "INCIDENCIAS_CAIDAS", "opciones": [] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-32",
+    "texto": "Hoy no se ha caído ni ha tenido ningún percance.",
+    "nota": "Se usó para elegir la redacción del v5. No es una caída.",
+    "esperado": {
+      "areas": [],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "cai-33",
+    "texto": "Se le ha caído el vaso de agua al suelo.",
+    "nota": "Se usó para elegir la redacción del v5. No es una caída.",
+    "esperado": {
+      "areas": [],
+      "temperatura": null
+    }
+  }
+]
