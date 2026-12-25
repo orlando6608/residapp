@@ -49,7 +49,7 @@ public class PendientesCjPagesTests : IClassFixture<ResidentsFlowTests.WebAppFac
         "pruebas-4-direccion-flujo", "pruebas-5-administracion-flujo", "pruebas-6-comunicados-portal-flujo", "pruebas-7-citas-flujo",
         "pruebas-8-aislamiento-flujo", "pruebas-9-citas-externas-flujo",
         "portal-familiar-dos-idiomas-cj",
-        "guia-cumplimiento-datos-cj", "app-catalan-castellano-cj", "centro-de-dia-pendiente-cj", "medicacion-modulo-propuesta-cj", "tus-respuestas-diciembre-cj", "vuelta-de-urgencias-cj", "avisos-direccion-clinica-cj", "cierre-al-suspender-cj", "sad-ayuda-a-domicilio-cj", "preguntas-por-perfil-cj", "preguntas-por-perfil-orlando", "orlando","orlando/dominio-y-correo", "orlando/aviso-correo-decisiones", "guia-pruebas-dictado-orlando", "orlando/repositorio-y-actions", "orlando/alta-juego-demo", "orlando/traslado-organizacion-github",
+        "guia-cumplimiento-datos-cj", "app-catalan-castellano-cj", "centro-de-dia-pendiente-cj", "medicacion-modulo-propuesta-cj", "tus-respuestas-diciembre-cj", "vuelta-de-urgencias-cj", "avisos-direccion-clinica-cj", "cierre-al-suspender-cj", "linea-temporal-semana-cj", "sad-ayuda-a-domicilio-cj", "preguntas-por-perfil-cj", "preguntas-por-perfil-orlando", "orlando","orlando/dominio-y-correo", "orlando/aviso-correo-decisiones", "guia-pruebas-dictado-orlando", "orlando/repositorio-y-actions", "orlando/alta-juego-demo", "orlando/traslado-organizacion-github",
     ];
 
     [Theory]

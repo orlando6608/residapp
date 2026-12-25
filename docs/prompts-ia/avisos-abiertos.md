@@ -5,6 +5,9 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **Una comunicación a la familia corregida antes de publicarse sale en la línea temporal como si siempre hubiera sido así (2026-12-25, `qa-revisor-residapp`; visto en el código, sin reproducir;
+  importancia baja):** `SqlChangeInboxDirectory.Timeline.cs` toma el texto vigente (`FamilyCommunicationSql.CurrentText`) con la hora en que se preparó el primero (`preparado_en`), y nada dice que se
+  corrigió. Afecta a «Lista» y a «Semana», y a los tres perfiles. Propuesta: un registro propio para la corrección, con su hora, y dejar en el primero el texto original, como en las valoraciones.
 - **«Sin conexión» afirma lo que la aplicación no puede saber (2026-12-24; importancia media):** `Views/Home/Offline.cshtml` dice «Si no has visto una pantalla de confirmación, ningún dato se ha
   enviado todavía — no se ha perdido nada». `sw.js` solo enseña esa página al abrir una pantalla (`GET`), no al enviar un formulario, así que no sabe si había algo escrito o enviado: quien pierde
   la conexión a mitad de un formulario y ve ese texto puede dar por guardado o por no enviado lo que no es. Ningún documento de uso explica qué pasa con lo escrito si se corta internet. Propuesta:
