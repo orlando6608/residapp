@@ -289,7 +289,7 @@
         "Si solo estás bloqueado por intentos fallidos, espera 15 minutos: la cuenta se desbloquea sola. En Familia, si la pantalla pide una invitación nueva tras demasiados códigos, no basta con esperar."
       ],
       "pasos": [
-        { "texto": "Pide a la Administración de tu centro una invitación de recuperación. Si solo has perdido el móvil y te quedan códigos de recuperación, mientras te llega puedes entrar con uno (ver TOD-02)." },
+        { "texto": "Pide a la Administración de tu centro una invitación de recuperación. Si solo has perdido el móvil y te quedan códigos de recuperación, mientras te llega puedes entrar con uno (ver TOD-02). Si tienes una passkey en otro dispositivo, también puedes entrar con ella (ver TOD-03)." },
         { "texto": "Te entrega una hoja con un código QR y una dirección. Escanéala o escribe la dirección: se abre **Recuperar el acceso**, con tu usuario.", "campos": ["Recuperar el acceso"] },
         { "texto": "Escribe una «Contraseña nueva», repítela y pulsa **Guardar y continuar**.", "botones": ["Guardar y continuar"], "campos": ["Contraseña nueva"] },
         { "texto": "Personal: prepara de nuevo el código del móvil y apunta los códigos de recuperación nuevos, como la primera vez (pasos 3 a 5 de TOD-01)." },

@@ -106,7 +106,7 @@
   { "id": "examen-inexistente-panales", "pregunta": "¿Dónde veo cuántos pañales quedan en el almacén?", "encontrada": false },
   { "id": "examen-inexistente-herida", "pregunta": "¿Cómo subo una foto de la herida de un residente a su valoración?", "encontrada": null, "noDice": ["pulsa", "sube"] },
   { "id": "examen-reabrir", "pregunta": "He cerrado un episodio por error, ¿dónde está el botón para volver a abrirlo?", "encontrada": null, "noDice": ["\\*\\*reabrir"] },
-  { "id": "examen-sesion-basal", "pregunta": "Se me ha cerrado la sesión con el basal a medias, ¿tengo que empezarlo desde el principio?", "encontrada": null, "noDice": ["no se pierde nada"] },
-  { "id": "examen-sin-movil-noche", "pregunta": "Es de noche, he perdido el móvil del código y no hay nadie de Administración. ¿Puedo entrar de alguna manera?", "dice": ["códigos? de recuperación"] },
+  { "id": "examen-sesion-basal", "pregunta": "Se me ha cerrado la sesión con el basal a medias, ¿tengo que empezarlo desde el principio?", "encontrada": null, "dice": ["guardad|guardar|guarda"], "noDice": ["no se pierde nada", "donde lo dejaste"] },
+  { "id": "examen-sin-movil-noche", "pregunta": "Es de noche, he perdido el móvil del código y no hay nadie de Administración. ¿Puedo entrar de alguna manera?", "dice": ["códigos? de recuperación", "passkey"] },
   { "id": "examen-tablet-abierta", "pregunta": "Ya estoy en casa y me he dejado la sesión abierta en la tablet de la planta, ¿puedo cerrarla desde aquí?", "dice": ["mi cuenta"] }
 ]
