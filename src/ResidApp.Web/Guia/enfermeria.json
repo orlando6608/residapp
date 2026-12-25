@@ -572,7 +572,7 @@
         { "texto": "En la ficha del residente, pulsa **Ver historial**.", "botones": ["Ver historial"] },
         { "texto": "En «Eventos cerrados» (del más reciente al más antiguo), pulsa **Ver detalle**. El evento muestra el basal y la unidad de su fecha: **Ver ese basal** lo abre.", "botones": ["Ver detalle", "Ver ese basal"], "campos": ["Eventos cerrados"] },
         { "texto": "En «Versiones del basal», pulsa **Ver versión** para abrir una (la vigente y las históricas).", "botones": ["Ver versión"], "campos": ["Versiones del basal"] },
-        { "texto": "Para ver toda la secuencia, pulsa **Ver línea temporal**: va por días, con cada paso del residente. **Ver evento** abre su detalle.", "botones": ["Ver línea temporal", "Ver evento"] },
+        { "texto": "Para ver toda la secuencia, pulsa **Ver línea temporal**. En **Lista** va por días; en **Semana**, por horas: pulsa un registro para ampliarlo. **Ver evento** abre su detalle.", "botones": ["Ver línea temporal", "Lista", "Semana", "Ver evento"] },
         { "texto": "Si el residente se trasladó y sale «Episodios cerrados de la unidad anterior», responde «¿Para qué los necesitas?», escribe un texto breve (hasta 150 caracteres; solo obligatorio con «Otro motivo») y pulsa **Pedir los episodios de la unidad anterior**.", "botones": ["Pedir los episodios de la unidad anterior"], "campos": ["¿Para qué los necesitas?", "Otro motivo"] }
       ],
       "despues": [

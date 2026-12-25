@@ -23,16 +23,7 @@
                                     <span class="badge text-bg-secondary ms-2">De una unidad anterior</span>
                                 }
                             </div>
-                            <div class="d-flex gap-2">
-                                @if (Model.DetailAction is not null && entry is TimelineEntry.ReferralSigned && !entry.FromPreviousUnit)
-                                {
-                                    <a asp-action="InformeDerivacion" asp-route-eventoId="@entry.EventId" class="btn btn-outline-secondary btn-sm" data-descarga>Descargar PDF</a>
-                                }
-                                @if (Model.DetailAction is not null && entry.EventId is { } eventId)
-                                {
-                                    <a asp-action="@Model.DetailAction" asp-route-eventoId="@eventId" class="btn btn-outline-primary btn-sm">Ver evento</a>
-                                }
-                            </div>
+                            <partial name="_AccionesHito" model="new TimelineEntryActionsModel(entry, Model.DetailAction)" />
                         </div>
                         @{ var fields = TimelineDisplay.Fields(entry); }
                         @if (fields.Count > 0)

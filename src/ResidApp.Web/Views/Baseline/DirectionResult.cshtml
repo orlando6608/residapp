@@ -81,7 +81,7 @@ else if (linea is not null)
     }
     else
     {
-        <partial name="_LineaTemporalLista" model="new TimelineListModel(linea, null)" />
+        <partial name="_LineaTemporalVistas" model="new TimelineListModel(linea, null)" />
     }
 }
 else if (cerrados is not null)
@@ -165,3 +165,10 @@ else
     }
     <a asp-controller="Baseline" asp-action="Direction" class="btn btn-secondary btn-lg">Nueva consulta</a>
 </div>
+
+@section Scripts {
+    @if (linea is not null)
+    {
+        <script src="~/js/linea-temporal.js" asp-append-version="true"></script>
+    }
+}
