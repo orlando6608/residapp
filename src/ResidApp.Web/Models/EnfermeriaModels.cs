@@ -127,7 +127,7 @@ public sealed record EnfermeriaResidentDetailViewModel(
     bool BaselineUnread = false, bool DraftNoticeUnread = false);
 
 /// <summary>ENF-01: contadores de las bandejas ya construidas (ordinarios, prioritarios y seguimientos,
-/// con cuántos de estos están vencidos), de las comunicaciones familiares pendientes de aprobación y de las
+/// con cuántos de estos están vencidos), de las comunicaciones familiares de los últimos 30 días y de las
 /// indicaciones de Medicina pendientes (con cuántas faltan por leer), de los protocolos urgentes activos y de los
 /// escalados a Medicina que siguen abiertos. Un contador o Avisos a null es que no se ha podido leer: no se enseña como cero.
 /// DerivacionesSinCerrar: los protocolos con la derivación firmada hace más de 24 horas (null si no se han podido leer). CierresAlSuspender: los residentes a los
@@ -491,6 +491,13 @@ public static class FamilyCommunicationDisplay
         FamilyCommunicationType.Relevante => "Relevante",
         _ => type.ToString(),
     };
+
+    /// <summary>Si ya está publicada o cuándo se publica: lo mismo en «Comunicaciones» y en el detalle del evento. Quien la prepara la aprueba al guardarla
+    /// (CJ, 2026-10-07; script 0048), así que nunca está pendiente de aprobación.</summary>
+    public static string Publication(PreparedFamilyCommunication communication, DateTimeOffset now) =>
+        communication.PublishedEarlyAt is { } early ? $"Publicada antes de su hora, el {CenterTime.Local(early):g}"
+        : FamilyCommunicationSchedule.IsPublished(communication.ScheduledAt, null, now) ? $"Publicada el {CenterTime.Local(communication.ScheduledAt):g}"
+        : $"Se publica el {CenterTime.Local(communication.ScheduledAt):g}";
 }
 
 /// <summary>ENF-07A "cerrar el evento" con la decisión de comunicación familiar (ENF-14/ENF-15). Sin

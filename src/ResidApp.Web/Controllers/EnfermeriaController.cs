@@ -17,7 +17,7 @@ namespace ResidApp.Web.Controllers;
 /// basal vigente que AUX-03); grupo E3: ENF-16 (registrar evento propio); grupo E4: ENF-02/ENF-03/ENF-04
 /// (bandejas de ordinarios/prioritarios con los cambios de Auxiliar y los eventos propios, y su detalle);
 /// grupo E5: ENF-03 a ENF-05 (empezar y guardar la valoración); historia 3: ENF-06/ENF-07A (decisión
-/// asistencial y cierre) con la comunicación familiar pendiente de aprobación (ENF-14/ENF-15); historia 4:
+/// asistencial y cierre) con la comunicación familiar (ENF-14/ENF-15); historia 4:
 /// ENF-07B a ENF-09 (seguimiento, su bandeja y la transferencia de turno); historia 6: ENF-11 (protocolo urgente,
 /// sin la derivación todavía). Traduce a EnfermeriaApplicationService; la
 /// autorización y las reglas de negocio no viven aquí.
@@ -196,8 +196,7 @@ public sealed partial class EnfermeriaController(
         return View(result.Value);
     }
 
-    /// <summary>Comunicaciones familiares preparadas al cerrar un evento y pendientes de aprobación. Su
-    /// aprobación y publicación llegan con el Portal Familiar.</summary>
+    /// <summary>Comunicaciones familiares preparadas al cerrar un evento en los últimos 30 días, con su estado de publicación.</summary>
     public async Task<IActionResult> Comunicaciones(CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
