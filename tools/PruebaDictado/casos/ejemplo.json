@@ -3,7 +3,7 @@
     "id": "ej-01",
     "texto": "Ha comido muy poco hoy y ha rechazado el agua. Tiene treinta y siete con ocho de temperatura.",
     "esperado": {
-      "areas": [ { "area": "ALIMENTACION_HIDRATACION", "opciones": ["DISMINUCION_INGESTA_LIQUIDOS"] } ],
+      "areas": [ { "area": "ALIMENTACION_HIDRATACION", "opciones": ["COME_MENOS_HABITUAL", "DISMINUCION_INGESTA_LIQUIDOS"] } ],
       "temperatura": 37.8
     }
   },
@@ -12,6 +12,15 @@
     "texto": "Se queja de dolor en la pierna izquierda y por la noche no ha dormido nada.",
     "esperado": {
       "areas": [ { "area": "DOLOR_MALESTAR", "opciones": ["DOLOR_MMII"] }, { "area": "SUENO", "opciones": ["INSOMNIO"] } ],
+      "temperatura": null
+    }
+  },
+  {
+    "id": "ej-03",
+    "texto": "Le he ofrecido agua tres veces y la ha rechazado.",
+    "nota": "Rechazar una bebida no es «Rechaza ingesta», que es de la comida. Sin confirmar por CJ.",
+    "esperado": {
+      "areas": [ { "area": "ALIMENTACION_HIDRATACION", "opciones": ["DISMINUCION_INGESTA_LIQUIDOS"] } ],
       "temperatura": null
     }
   }
