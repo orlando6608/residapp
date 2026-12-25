@@ -195,8 +195,20 @@ Al tratar con perfiles que van desde auxiliares con turnos nocturnos hasta **Fam
 ### Indicador de envío
 `site.js` marca todo formulario válido al enviarse: el botón que lo envía muestra un `spinner-border spinner-border-sm` (hereda `currentColor`, vale en claro y oscuro; Bootstrap ya lo ralentiza con `prefers-reduced-motion`), una región `role="status"` anuncia «Enviando…» y un segundo envío se descarta. Reglas al maquetar:
 * **No deshabilites el botón de envío con `disabled`:** su `name`/`value` (p. ej. `Accion=Firmar`) no viajaría en el POST. El estado se marca con `data-enviando` y `aria-disabled`.
-* Un formulario que no navega (descarga de archivo) lleva `data-sin-carga`. Los enlaces `<a>` de descarga de PDF no pasan por este indicador (es solo de `submit`).
+* Una descarga que prepara el servidor, en un enlace o en un formulario, lleva `data-descarga` (abajo).
 * Nada de `<script>` ni `style=""` en línea para esto: va en `site.js` y `site.css` (CSP futura). El spinner no se imprime.
+
+### Señales de lo que está pasando (norma para toda la aplicación)
+Decidido por Orlando el 2026-12-25: **todo lo que puede tardar unos segundos dice siempre en pantalla qué está haciendo**: grabar, escuchar, enviar, procesar, esperar una respuesta, al dispositivo o un fichero. Sin esa señal no se sabe si se ha pulsado bien ni si la pantalla se ha quedado colgada.
+1. **Al momento y donde se mira:** en el propio botón o campo que se ha tocado, no solo en otra parte de la pantalla.
+2. **Con palabras, además del movimiento:** «Abriendo…», «Procesando…», «Preparando el fichero…». Un botón que solo se queda gris no vale.
+3. **Cada estado, el suyo:** abrir el micrófono no es grabar. La señal de grabar (punto rojo, `.senal-grabando`) sale solo mientras el micrófono graba de verdad, junto a cómo pararlo y al tiempo que lleva.
+4. **Si puede pasar de unos segundos** (una IA, por ejemplo), se cuentan los segundos.
+5. **Siempre acaba:** con el resultado o con el motivo del fallo, y el botón vuelve a servir. Mientras dura, una segunda pulsación no repite la acción.
+6. **Se mueve también con «menos movimiento»** (`prefers-reduced-motion`): más despacio o sin cambiar de tamaño, pero nunca quieta, porque parecería colgada.
+7. **Se anuncia a los lectores de pantalla** en una región `role="status"`, una sola vez y sin mover el foco.
+
+Cómo se hace: un formulario normal ya lo tiene («Indicador de envío»). Lo que usa `fetch`, el micrófono o el dispositivo llama a `indicarEspera(boton, texto)` y a `quitarEspera(boton)`, de `site.js`; una descarga, basta con `data-descarga`. «Pregunta a ResidApp», que no usa el `_Layout`, tiene las suyas con el mismo criterio. Lo vigila `SenalesDeEsperaTests`; que se vean y se muevan, los recorridos en Chrome.
 
 ---
 

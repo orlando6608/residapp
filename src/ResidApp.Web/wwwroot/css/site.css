@@ -17,6 +17,49 @@
   opacity: 0.65;
 }
 
+/* Con indicarEspera, el botón dice qué está haciendo: ese texto hay que poder leerlo, así que no se atenúa. */
+.btn[data-enviando="con-texto"] {
+  opacity: 1;
+}
+
+/* Señal de que el micrófono está grabando (dictado.js): un punto rojo que late. Si el aparato pide menos movimiento, no se para, porque
+   parecería que se ha quedado colgado: parpadea sin cambiar de tamaño. */
+.senal-grabando {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 600;
+}
+
+.senal-grabando::before {
+  content: "";
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  background-color: var(--bs-danger);
+  animation: senal-latido 1.2s ease-in-out infinite;
+}
+
+@keyframes senal-latido {
+  50% {
+    transform: scale(0.55);
+    opacity: 0.5;
+  }
+}
+
+@keyframes senal-parpadeo {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .senal-grabando::before {
+    animation-name: senal-parpadeo;
+  }
+}
+
 /* «Continuar» de Registrar cambio mientras queden sugerencias del dictado sin revisar (dictado.js): sigue enfocable (no usa `disabled`,
    que además lo sacaría del orden de tabulación), se atenúa y el cursor indica que no se puede. */
 .btn[data-bloqueado-dictado] {

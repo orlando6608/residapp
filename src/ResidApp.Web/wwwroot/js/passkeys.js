@@ -35,16 +35,21 @@
     }
 
     botonEntrar.addEventListener("click", async () => {
+      if (botonEntrar.hasAttribute("data-enviando")) {
+        return;
+      }
       caja.hidden = true;
-      botonEntrar.disabled = true;
+      let entra = false;
+      window.indicarEspera(botonEntrar, "Un momento…");
       try {
         const opciones = await enviar(botonEntrar.dataset.urlOpciones);
         if (!opciones.ok) {
           throw new Error("opciones");
         }
-        const credencial = await navigator.credentials.get({
-          publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(await opciones.json()),
-        });
+        const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(await opciones.json());
+        window.indicarEspera(botonEntrar, "Confírmalo en tu dispositivo…");
+        const credencial = await navigator.credentials.get({ publicKey });
+        window.indicarEspera(botonEntrar, "Entrando…");
         const respuesta = await enviar(botonEntrar.dataset.urlEntrar, {
           credentialJson: JSON.stringify(credencial.toJSON()),
           returnUrl: botonEntrar.dataset.returnUrl || null,
@@ -54,11 +59,14 @@
           mostrarError(caja, datos.error || "No se ha podido entrar con esa passkey.");
           return;
         }
+        entra = true; // la espera sigue hasta que se abre la pantalla siguiente
         window.location.assign(datos.redirect);
       } catch (error) {
         mostrarError(caja, textoDeError(error, "No se ha podido entrar con una passkey. Entra con tu usuario y contraseña."));
       } finally {
-        botonEntrar.disabled = false;
+        if (!entra) {
+          window.quitarEspera(botonEntrar);
+        }
       }
     });
   }
@@ -73,9 +81,13 @@
 
     formularioAlta.addEventListener("submit", async (evento) => {
       evento.preventDefault();
-      caja.hidden = true;
       const boton = formularioAlta.querySelector('button[type="submit"]');
-      boton.disabled = true;
+      if (boton.hasAttribute("data-enviando")) {
+        return;
+      }
+      caja.hidden = true;
+      let guardada = false;
+      window.indicarEspera(boton, "Un momento…");
       try {
         const opciones = await enviar(formularioAlta.action, new FormData(formularioAlta));
         if (!opciones.ok) {
@@ -83,9 +95,10 @@
           mostrarError(caja, datos.error || "No se ha podido empezar el registro.");
           return;
         }
-        const credencial = await navigator.credentials.create({
-          publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(await opciones.json()),
-        });
+        const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(await opciones.json());
+        window.indicarEspera(boton, "Confírmalo en tu dispositivo…");
+        const credencial = await navigator.credentials.create({ publicKey });
+        window.indicarEspera(boton, "Guardando la passkey…");
         const respuesta = await enviar(formularioAlta.dataset.urlAlta, {
           credentialJson: JSON.stringify(credencial.toJSON()),
           nombre: formularioAlta.elements.nombre.value,
@@ -95,11 +108,14 @@
           mostrarError(caja, datos.error || "No se ha podido registrar la passkey.");
           return;
         }
+        guardada = true;
         window.location.reload();
       } catch (error) {
         mostrarError(caja, textoDeError(error, "No se ha podido crear la passkey en este dispositivo."));
       } finally {
-        boton.disabled = false;
+        if (!guardada) {
+          window.quitarEspera(boton);
+        }
       }
     });
   }
