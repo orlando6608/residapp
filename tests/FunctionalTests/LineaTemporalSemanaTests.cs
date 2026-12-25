@@ -246,6 +246,38 @@ public class LineaTemporalSemanaTests(ResidentsFlowTests.WebAppFactory factory) 
         Assert.Equal(2, Regex.Matches(week, Regex.Escape(missing)).Count); // una por semana
     }
 
+    /// <summary>Una comunicación a la familia corregida antes de publicarse: las dos pestañas lo dicen, y el texto que se sustituyó no sale (llega sin él).</summary>
+    [Fact]
+    public async Task UnaComunicacionCorregida_LoDiceEnLasDosPestañas_YSoloEnseñaElTextoVigente()
+    {
+        TimelineEntry[] entries =
+        [
+            new TimelineEntry.FamilyCommunicationCorrected(At("2026-12-12T12:00"), Fall, SystemProfile.Medicina, FamilyCommunicationType.Relevante, "Está mejor; la vigilamos."),
+            new TimelineEntry.FamilyCommunicationCorrected(At("2026-12-12T11:30"), Fall, SystemProfile.Enfermeria, FamilyCommunicationType.Ordinaria, null),
+            new TimelineEntry.FamilyCommunicationPrepared(At("2026-12-12T11:00"), Fall, SystemProfile.Enfermeria, FamilyCommunicationType.Ordinaria, null),
+            Registered("2026-12-12T09:05", Fall, DailyChangeClassification.Ordinario, DailyChangeAreaCode.IncidenciasCaidas),
+        ];
+        const string superseded = "El texto se corrigió después, antes de publicarse: la familia no leyó este.";
+        Assert.Equal([[], ["Corregida después"], ["Corregida después"], []], entries.Select(e => TimelineDisplay.LaterChanges(e, entries)));
+        Assert.Equal([("Tipo", FamilyCommunicationDisplay.Label(FamilyCommunicationType.Relevante)), ("Texto", "Está mejor; la vigilamos.")], TimelineDisplay.Fields(entries[0]));
+        Assert.All(entries[1..3], e => Assert.Equal([("Texto", superseded)], TimelineDisplay.Fields(e)));
+
+        var page = await PageAsync("ENFERMERIA", "Enfermeria", entries);
+        var (list, week) = (Panel(page, "vista-lista"), Panel(page, "vista-semana"));
+
+        foreach (var panel in new[] { list, week })
+        {
+            Assert.Equal(2, Regex.Matches(panel, ">Comunicación familiar corregida</span>").Count);
+            Assert.Single(Regex.Matches(panel, ">Comunicación familiar preparada</span>"));
+            Assert.Equal(2, Regex.Matches(panel, Regex.Escape(superseded)).Count);
+            Assert.Contains(">Está mejor; la vigilamos.</dd>", panel);
+        }
+        Assert.Equal(2, Regex.Matches(week, ">Corregida después</span>").Count);
+        // Plegada, la vigente enseña su texto; las otras, de qué evento son.
+        Assert.Equal(["Está mejor; la vigilamos.", "Incidencias / caídas (12/12/2026)", "Incidencias / caídas (12/12/2026)", "Incidencias / caídas"],
+            Regex.Matches(week, "<span class=\"semana-adelanto [^\"]*\">([^<]*)</span>").Select(m => m.Groups[1].Value));
+    }
+
     [Theory]
     [InlineData("2026-12-12T10:00", "2026-12-12T12:59", null)]
     [InlineData("2026-12-12T10:00", "2026-12-12T13:00", "3")]

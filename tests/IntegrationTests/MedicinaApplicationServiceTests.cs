@@ -682,6 +682,55 @@ public class MedicinaApplicationServiceTests
             new { a = medica.AccountId.Value, c = seen.CommunicationId }));
     }
 
+    /// <summary>La línea temporal dice que la comunicación a la familia se corrigió, a qué hora y con qué perfil, y solo enseña el texto vigente: el que se sustituyó antes de
+    /// publicarse no lo leyó la familia (decisión de Orlando, 2026-12-25).</summary>
+    [Fact]
+    public async Task LineaTemporal_UnaComunicacionCorregida_DiceCadaCorreccionConSuPerfil_YSoloEnseñaElTextoVigente()
+    {
+        var (enfermera, _, medica, eventId) = await SeedEscalatedAsync();
+        var direccion = await SeedFixture.AddProfileToCenterAsync(SystemProfile.DireccionClinica, medica.CenterId, medica.UnitId);
+        var revision = await StartAndSaveMedicalAsync(medica, eventId);
+        Assert.True((await BuildMedicina(medica.ExternalSubject).CloseMedicalEventAsync(Close(
+            medica, eventId, revision, decision: FamilyCommunicationDecision.Preparar, type: FamilyCommunicationType.Ordinaria, text: "Texto original."))).Ok);
+        var directory = new SqlChangeInboxDirectory(TestDatabase.ConnectionFactory);
+        var residentId = (await FindAsync(medica, eventId))!.ResidentId;
+        Task<IReadOnlyList<TimelineEntry>> TimelineAsync(SeededProfile profile) => directory.ListTimelineAsync(profile.ProfileScopeId, profile.CenterId, residentId);
+        async Task CorrectAsync(SeededProfile profile, int version, string text)
+        {
+            using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+            var id = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.comunicaciones_familiares WHERE evento_id = @eventId", new { eventId });
+            var result = await new CorrectFamilyCommunication(
+                new SqlProfileScopeDirectoryProvider(TestDatabase.ConnectionFactory), new FixedMedicinaSessionIdentityProvider(profile.ExternalSubject),
+                new SqlFamilyCommunicationCorrection(TestDatabase.ConnectionFactory)).ExecuteAsync(new CorrectFamilyCommunicationCommand(
+                    profile.ProfileScopeId, profile.CenterId, id, version, FamilyCommunicationType.Relevante, text));
+            Assert.True(result.Ok, result.Error?.Message);
+        }
+
+        // Sin corregir, el texto original, sin más.
+        var before = await TimelineAsync(enfermera);
+        Assert.Equal("Texto original.", Assert.Single(before.OfType<TimelineEntry.FamilyCommunicationPrepared>()).Text);
+        Assert.Empty(before.OfType<TimelineEntry.FamilyCommunicationCorrected>());
+
+        await CorrectAsync(enfermera, 0, "Primera corrección.");
+        await CorrectAsync(medica, 1, "Segunda corrección.");
+
+        // Lo mismo para los tres perfiles que leen la línea temporal.
+        foreach (var timeline in new[]
+                 {
+                     await TimelineAsync(enfermera), await TimelineAsync(medica),
+                     await directory.ListDirectionTimelineAsync(direccion.ProfileScopeId, direccion.CenterId, residentId),
+                 })
+        {
+            var prepared = Assert.Single(timeline.OfType<TimelineEntry.FamilyCommunicationPrepared>());
+            Assert.Equal((SystemProfile.Medicina, FamilyCommunicationType.Ordinaria, null), (prepared.Profile, prepared.Type, prepared.Text));
+            var corrections = timeline.OfType<TimelineEntry.FamilyCommunicationCorrected>().OrderBy(c => c.At).ToList();
+            Assert.Equal<(Guid?, SystemProfile?, FamilyCommunicationType, string?)>(
+                [(eventId, SystemProfile.Enfermeria, FamilyCommunicationType.Relevante, null), (eventId, SystemProfile.Medicina, FamilyCommunicationType.Relevante, "Segunda corrección.")],
+                corrections.Select(c => (c.EventId, c.Profile, c.Type, c.Text)));
+            Assert.All(corrections, c => Assert.True(c.At > prepared.At));
+        }
+    }
+
     private static async Task<IReadOnlyList<ReadyToCloseEvent>> ReadyToCloseAsync(SeededProfile enfermera)
     {
         var result = await new ListEventsReadyToClose(

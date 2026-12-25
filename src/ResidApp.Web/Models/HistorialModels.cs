@@ -192,6 +192,7 @@ public static class TimelineDisplay
         TimelineEntry.ReferralSigned => "Informe de derivación a Urgencias firmado",
         TimelineEntry.FamilyCallAttempted => "Llamada a la familia",
         TimelineEntry.FamilyCommunicationPrepared => "Comunicación familiar preparada",
+        TimelineEntry.FamilyCommunicationCorrected => "Comunicación familiar corregida",
         TimelineEntry.EventClosed { ClosedBySystem: SystemClosureReason.Fallecimiento } => "Evento cerrado por el sistema al dar de baja al residente por fallecimiento",
         TimelineEntry.EventClosed { ClosedBySystem: SystemClosureReason.Suspension } => "Evento cerrado por el sistema al suspender su atención por un ingreso hospitalario",
         TimelineEntry.EventClosed => "Evento cerrado",
@@ -208,10 +209,14 @@ public static class TimelineDisplay
         _ => null,
     };
 
-    /// <summary>Si una valoración se corrigió o se rectificó después: en la pestaña «Semana» el texto está plegado y, al abrir la versión antigua, tiene que verse que no es
-    /// la última palabra. eventEntries son los hitos de su mismo evento.</summary>
+    /// <summary>Si una valoración se corrigió o se rectificó después, o si se corrigió una comunicación a la familia: en la pestaña «Semana» el texto está
+    /// plegado y, al abrir la versión antigua, tiene que verse que no es la última palabra. eventEntries son los hitos de su mismo evento.</summary>
     public static IReadOnlyList<string> LaterChanges(TimelineEntry entry, IEnumerable<TimelineEntry> eventEntries)
     {
+        if (entry is TimelineEntry.FamilyCommunicationPrepared { Text: null } or TimelineEntry.FamilyCommunicationCorrected { Text: null })
+        {
+            return ["Corregida después"];
+        }
         if (entry is not (TimelineEntry.NursingAssessmentSaved or TimelineEntry.MedicalAssessmentSaved
             or TimelineEntry.NursingAssessmentCorrected or TimelineEntry.MedicalAssessmentCorrected))
         {
@@ -239,6 +244,7 @@ public static class TimelineDisplay
         TimelineEntry.UrgentProtocolEntryRecorded p => p.Text ?? p.Service,
         TimelineEntry.FamilyCallAttempted c => ReferralDisplay.Label(c.Result),
         TimelineEntry.FamilyCommunicationPrepared c => c.Text,
+        TimelineEntry.FamilyCommunicationCorrected c => c.Text,
         TimelineEntry.EventClosed c => $"Comunicación familiar: {FamilyCommunicationDisplay.Label(c.Decision)}",
         _ => Fields(entry).Select(f => f.Value).FirstOrDefault(),
     };
@@ -330,8 +336,10 @@ public static class TimelineDisplay
                 fields.Add(("Nota", c.Note));
                 break;
             case TimelineEntry.FamilyCommunicationPrepared c:
-                fields.Add(("Tipo", FamilyCommunicationDisplay.Label(c.Type)));
-                fields.Add(("Texto", c.Text));
+                fields.AddRange(FamilyCommunicationFields(c.Type, c.Text));
+                break;
+            case TimelineEntry.FamilyCommunicationCorrected c:
+                fields.AddRange(FamilyCommunicationFields(c.Type, c.Text));
                 break;
             case TimelineEntry.EventClosed c:
                 fields.Add(("Comunicación familiar", FamilyCommunicationDisplay.Label(c.Decision)));
@@ -346,6 +354,10 @@ public static class TimelineDisplay
         }
         return fields.Where(f => !string.IsNullOrWhiteSpace(f.Value)).Select(f => (f.Label, f.Value!)).ToList();
     }
+
+    private static IEnumerable<(string Label, string? Value)> FamilyCommunicationFields(FamilyCommunicationType type, string? text) => text is null
+        ? [("Texto", "El texto se corrigió después, antes de publicarse: la familia no leyó este.")]
+        : [("Tipo", FamilyCommunicationDisplay.Label(type)), ("Texto", text)];
 }
 
 public static class BaselineReasonDisplay

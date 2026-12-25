@@ -40,7 +40,7 @@ public sealed partial class SqlChangeInboxDirectory
                    ea.recibido_en AS OccurredAt, ea.cerrado_en AS ClosedAt, ea.comunicacion_familiar_codigo AS DecisionCode,
                    escalation.motivo AS EscalationReason, escalation.escalado_en AS EscalatedAt, {ClosedByProfileSql} AS ClosedByProfileCode,
                    ea.cierre_sistema_codigo AS SystemClosureCode,
-                   {FamilyCommunicationSql.CurrentType} AS FamilyTypeCode, {FamilyCommunicationSql.CurrentText} AS FamilyText, family.preparado_en AS FamilyPreparedAt
+                   family.tipo_codigo AS FamilyTypeCode, family.texto AS FamilyText, family.preparado_en AS FamilyPreparedAt
             {from}
                AND ea.residente_id = @ResidentId
             """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value, ResidentId = residentId.Value, DeclarationId = transferDeclarationId },
@@ -68,6 +68,17 @@ public sealed partial class SqlChangeInboxDirectory
                 .GroupBy(a => a.ClosureId)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<DailyChangeAreaCode>)g.Select(a => EnumCode.ParseCode<DailyChangeAreaCode>(a.AreaCode)).ToList());
 
+            // El perfil de cada corrección de la comunicación a la familia consta en su auditoría, guardada en la misma transacción y con la misma hora.
+            var familyCorrections = (await connection.QueryAsync<TimelineFamilyCorrectionRow>(new CommandDefinition("""
+                SELECT family.evento_id AS EventId, fc.numero AS Number, fc.tipo_codigo AS TypeCode, fc.texto AS [Text], fc.corregida_en AS CorrectedAt,
+                       (SELECT TOP (1) correction_audit.perfil_activo FROM dbo.eventos_auditoria correction_audit
+                         WHERE correction_audit.recurso_id = fc.comunicacion_id AND correction_audit.accion_codigo = 'FAMILY_COMMUNICATION_CORRECT'
+                           AND correction_audit.cuenta_id = fc.corregida_por_cuenta_id AND correction_audit.ocurrido_en = fc.corregida_en) AS ProfileCode
+                  FROM dbo.comunicaciones_familiares_correcciones fc
+                  JOIN dbo.comunicaciones_familiares family ON family.id = fc.comunicacion_id
+                 WHERE family.evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
+                """, new { EventIds = SqlIdList.Json(ids) }, cancellationToken: ct))).ToLookup(c => c.EventId);
+
             foreach (var e in events)
             {
                 entries.Add(new TimelineEntry.EventRegistered(
@@ -87,8 +98,13 @@ public sealed partial class SqlChangeInboxDirectory
                 }
                 if (e.FamilyPreparedAt is { } preparedAt)
                 {
+                    // Solo sale el texto vigente: el que se sustituyó antes de publicarse no lo leyó la familia.
+                    var corrections = familyCorrections[e.EventId].ToList();
                     entries.Add(new TimelineEntry.FamilyCommunicationPrepared(
-                        Utc(preparedAt), e.EventId, closedBy, EnumCode.ParseCode<FamilyCommunicationType>(e.FamilyTypeCode!), e.FamilyText!));
+                        Utc(preparedAt), e.EventId, closedBy, EnumCode.ParseCode<FamilyCommunicationType>(e.FamilyTypeCode!), corrections.Count > 0 ? null : e.FamilyText));
+                    entries.AddRange(corrections.Select(c => new TimelineEntry.FamilyCommunicationCorrected(
+                        Utc(c.CorrectedAt), e.EventId, c.ProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(c.ProfileCode),
+                        EnumCode.ParseCode<FamilyCommunicationType>(c.TypeCode), c.Number == corrections.Max(x => x.Number) ? c.Text : null)));
                 }
                 if (e.ClosedAt is { } closedAt)
                 {
@@ -300,6 +316,8 @@ public sealed partial class SqlChangeInboxDirectory
         Guid ProtocolId, string TypeCode, string? Text, string? Service, DateTime? ContactedAt, DateTime RecordedAt);
 
     private sealed record TimelineReferralRow(Guid EventId, string ProfileCode, string Reason, DateTime SignedAt, string? AuthorName);
+
+    private sealed record TimelineFamilyCorrectionRow(Guid EventId, int Number, string TypeCode, string Text, DateTime CorrectedAt, string? ProfileCode);
 
     private sealed record TimelineCallRow(Guid EventId, string Contact, DateTime CalledAt, string ResultCode, string? Note, DateTime RecordedAt);
 

@@ -175,6 +175,8 @@ Flujos: [`valoracion-escalado-enfermeria.md`](../../flujos-clinicos/valoracion-e
     - Las dos pestañas salen de una sola lectura: cambiar de una a otra no es otro acceso en la auditoría. Al imprimir sale siempre la lista.
     - Plegado se sigue viendo lo prioritario, lo urgente, si una valoración se corrigió o rectificó después y si es de una unidad anterior.
     - Si faltan episodios de una unidad anterior, o no se ha podido comprobar, cada semana lo dice.
+    - **Comunicación a la familia corregida antes de publicarse (2026-12-25, sin script):** cada corrección es un registro propio, con su hora y el perfil que la hizo
+      (`TimelineEntry.FamilyCommunicationCorrected`). Orlando decidió enseñar solo el texto vigente: el sustituido puede llevar el error que se corrigió y la familia no lo leyó.
     - **Preguntado a CJ el 2026-12-25** (`docs/pendientes-cj/linea-temporal-semana-cj.html`): qué pestaña sale primero, si se entiende que la hora es la del registro y qué se marca en rojo como «Urgente». Hoy
       son la activación del protocolo urgente y el informe de derivación, no las anotaciones posteriores del protocolo.
 - **Historia 11, bloque 3 (corrección y rectificación, COR-01/COR-02)** — 2026-09-30, común con Medicina

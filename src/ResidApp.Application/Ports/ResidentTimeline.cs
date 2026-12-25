@@ -75,8 +75,14 @@ public abstract record TimelineEntry(DateTimeOffset At, Guid? EventId, SystemPro
         DateTimeOffset At, Guid? EventId, SystemProfile? Profile, string Contact, DateTimeOffset CalledAt, FamilyCallResult Result,
         string? Note) : TimelineEntry(At, EventId, Profile);
 
+    /// <summary>Text null: se corrigió después, antes de publicarse. La familia no lo leyó, y no se enseña (decisión de Orlando, 2026-12-25): puede llevar el error que se corrigió.</summary>
     public sealed record FamilyCommunicationPrepared(
-        DateTimeOffset At, Guid? EventId, SystemProfile? Profile, FamilyCommunicationType Type, string Text)
+        DateTimeOffset At, Guid? EventId, SystemProfile? Profile, FamilyCommunicationType Type, string? Text)
+        : TimelineEntry(At, EventId, Profile);
+
+    /// <summary>Una corrección de la comunicación antes de publicarse (0049). Text null: hubo otra corrección después.</summary>
+    public sealed record FamilyCommunicationCorrected(
+        DateTimeOffset At, Guid? EventId, SystemProfile? Profile, FamilyCommunicationType Type, string? Text)
         : TimelineEntry(At, EventId, Profile);
 
     /// <summary>Un cierre que hizo el sistema (ClosedBySystem) no lleva perfil: no lo cerró Enfermería ni Medicina.</summary>
