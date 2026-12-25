@@ -5,9 +5,10 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
-- **Una comunicación a la familia corregida antes de publicarse sale en la línea temporal como si siempre hubiera sido así (2026-12-25, `qa-revisor-residapp`; visto en el código, sin reproducir;
-  importancia baja):** `SqlChangeInboxDirectory.Timeline.cs` toma el texto vigente (`FamilyCommunicationSql.CurrentText`) con la hora en que se preparó el primero (`preparado_en`), y nada dice que se
-  corrigió. Afecta a «Lista» y a «Semana», y a los tres perfiles. Propuesta: un registro propio para la corrección, con su hora, y dejar en el primero el texto original, como en las valoraciones.
+- **La línea temporal no dice qué pasó con una comunicación a la familia después de publicarse (2026-12-25; visto en el código, sin reproducir; importancia baja):** desde ese día dice si se corrigió
+  antes de publicarse, pero no que Administración o Dirección Clínica la publicaran antes de su hora, publicaran una corrección o la retiraran (`comunicaciones_familiares_publicacion_anticipada`,
+  `_correctoras` y `_retiradas`): Enfermería y Medicina pueden creer que la familia sigue viendo ese texto. Propuesta: un registro por cada una, con su hora y su perfil. Antes hay que decidir si el motivo
+  de la retirada, que hoy es solo interno, se enseña.
 - **«Sin conexión» afirma lo que la aplicación no puede saber (2026-12-24; importancia media):** `Views/Home/Offline.cshtml` dice «Si no has visto una pantalla de confirmación, ningún dato se ha
   enviado todavía — no se ha perdido nada». `sw.js` solo enseña esa página al abrir una pantalla (`GET`), no al enviar un formulario, así que no sabe si había algo escrito o enviado: quien pierde
   la conexión a mitad de un formulario y ve ese texto puede dar por guardado o por no enviado lo que no es. Ningún documento de uso explica qué pasa con lo escrito si se corta internet. Propuesta:
