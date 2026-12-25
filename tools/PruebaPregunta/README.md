@@ -1,6 +1,6 @@
 # Prueba de precisión de «Pregunta a ResidApp»
 
-Comprueba lo que contesta de verdad la IA de «Pregunta a ResidApp» ([ADR 0023](../../docs/decisiones-arquitectura/0023-pregunta-a-residapp-con-ia.md)): le hace las preguntas inventadas de `casos.json` con el mismo código que la página y los documentos de uso de este repositorio (la Guía por perfil, el Manual, «Flujo de trabajo» y «Acceso y sesión»). No es una prueba automática: llama a Mistral, cuesta dinero (algo más de 1 céntimo de dólar por pregunta; los 110 casos, alrededor de 1,50 dólares) y alguien tiene que leer las respuestas.
+Comprueba lo que contesta de verdad la IA de «Pregunta a ResidApp» ([ADR 0023](../../docs/decisiones-arquitectura/0023-pregunta-a-residapp-con-ia.md)): le hace las preguntas inventadas de `casos.json` con el mismo código que la página y los documentos de uso de este repositorio (la Guía por perfil, el Manual, «Flujo de trabajo» y «Acceso y sesión»). No es una prueba automática: llama a Mistral, cuesta dinero (algo más de 1 céntimo de dólar por pregunta; los 130 casos, alrededor de 1,80 dólares) y alguien tiene que leer las respuestas.
 
 **Cuándo se pasa entera:** al cambiar un modelo, las instrucciones (`src/ResidApp.IA/Prompts/pregunta-*.md`) o lo que se le manda (`RespondedorIa.cs`, `DocumentosUsuario.cs`). Un cambio pequeño de los documentos no la pide.
 
@@ -16,7 +16,7 @@ dotnet run --project tools/PruebaPregunta -- --documentos <fichero>
 
 La última no llama a Mistral ni usa la clave: escribe en ese fichero lo que se le puede mandar del Manual, de «Flujo de trabajo» y de «Acceso y sesión», tal como lo recibe, para leerlo antes de añadir un apartado a la lista de `DocumentosUsuario.cs`.
 
-El tope de gasto (10 € al mes) lo comparte con el micrófono y las respuestas de la página: si se agota, se paran los dos hasta el mes siguiente. Con todos los casos, mejor por partes (`perfiles general glosario tarea caso`, `trampa nueva`, `doc- qa-` y `examen-`).
+El tope de gasto (10 € al mes) lo comparte con el micrófono y las respuestas de la página: si se agota, se paran los dos hasta el mes siguiente. Con todos los casos, mejor por partes (`perfiles general glosario tarea caso`, `trampa nueva`, `doc- qa-`, `examen-` y `control-`), y una detrás de otra: varias a la vez agotan el tiempo de espera.
 
 | Variable | Para qué |
 | --- | --- |
