@@ -47,15 +47,10 @@ public sealed class PreguntaResidAppVozTests(ResidentsFlowTests.WebAppFactory fa
     ];
 
     private readonly string _raiz = Path.Combine(Path.GetTempPath(), "residapp-pregunta-voz-" + Guid.NewGuid().ToString("N"));
-    private readonly List<WebApplicationFactory<Program>> _apps = [];
 
     public void Dispose()
     {
-        foreach (var app in _apps)
-        {
-            app.Dispose();
-        }
-
+        factory.DisposeCopies();
         if (Directory.Exists(_raiz))
         {
             Directory.Delete(_raiz, recursive: true);
@@ -64,7 +59,7 @@ public sealed class PreguntaResidAppVozTests(ResidentsFlowTests.WebAppFactory fa
 
     private WebApplicationFactory<Program> App(MistralFalso mistral, IEnumerable<(string Clave, string Valor)>? ajustes = null, Action<IWebHostBuilder>? mas = null)
     {
-        var app = factory.WithWebHostBuilder(builder =>
+        return factory.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("PendientesCj:CarpetaRespuestas", Path.Combine(_raiz, "respuestas"));
             foreach (var (clave, valor) in ajustes ?? [])
@@ -76,8 +71,6 @@ public sealed class PreguntaResidAppVozTests(ResidentsFlowTests.WebAppFactory fa
             builder.ConfigureTestServices(services => services.AddHttpClient<PreguntaVoz>().ConfigurePrimaryHttpMessageHandler(() => mistral));
             mas?.Invoke(builder);
         });
-        _apps.Add(app);
-        return app;
     }
 
     private static async Task<HttpClient> ConClaveAsync(WebApplicationFactory<Program> app)

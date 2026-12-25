@@ -16,8 +16,10 @@ namespace ResidApp.FunctionalTests;
 /// Servicios y unidades de un centro en la ficha de Plataforma (ADR 0020, B2), por HTTP y con SQL real: añadir y dar de baja un servicio y crear una unidad con la petición del centro, el reenvío que no crea otra,
 /// la corrección del tipo de una unidad, lo que ve la Administración en su auditoría y, con cada lectura fallando, que la pantalla lo dice y no ofrece sus acciones.
 /// </summary>
-public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : IClassFixture<WebAppFactory>
+public partial class ServiciosYUnidadesPaginasTests(WebAppFactory factory) : IClassFixture<WebAppFactory>, IDisposable
 {
+    public void Dispose() => factory.DisposeCopies();
+
     private const string Token = "__RequestVerificationToken";
     private const string PlatformCenterId = "5F3A1C00-0000-4000-8000-000000000001";
 

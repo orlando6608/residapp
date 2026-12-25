@@ -31,11 +31,13 @@ public sealed class CambiaLaBaseSinParalelismo
     public const string Name = "CambiaLaBaseSinParalelismo";
 }
 
-public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory>
+public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory>, IDisposable
 {
     private readonly WebAppFactory _factory;
 
     public ResidentsFlowTests(WebAppFactory factory) => _factory = factory;
+
+    public void Dispose() => _factory.DisposeCopies();
 
     [Fact]
     public async Task LoginAndCreateResident_GoldenPath_Succeeds()
@@ -8025,12 +8027,41 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         public WebAppFactory() =>
             Environment.SetEnvironmentVariable("ConnectionStrings__ResidApp", AppConnectionString);
 
+        private static int _disposals;
+
+        /// <summary>Suelta las copias de la aplicación creadas con WithWebHostBuilder: cada clase que las crea lo llama en su Dispose, que xUnit ejecuta tras cada prueba.
+        /// También vacía la lista donde ASP.NET las guarda, que las sujetaría hasta el final de la clase (<see cref="SoltarAlParar"/>).</summary>
+        public void DisposeCopies()
+        {
+            if (Factories.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var copy in Factories)
+            {
+                copy.Dispose();
+            }
+
+            ((List<WebApplicationFactory<Program>>)typeof(WebApplicationFactory<Program>)
+                .GetField("_derivedFactories", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(this)!).Clear();
+
+            // Mientras quede memoria en el equipo, .NET aplaza la recogida completa: pidiendo una cada 25 veces, el pico de la suite baja de 5,6 a 3,2 GB y tarda lo mismo.
+            if (Interlocked.Increment(ref _disposals) % 25 == 0)
+            {
+                GC.Collect();
+            }
+        }
+
         // En CreateHost y no en ConfigureWebHost, que sobrescriben las fábricas derivadas; WithWebHostBuilder también pasa por aquí.
         protected override IHost CreateHost(IHostBuilder builder)
         {
             builder.ConfigureServices(services =>
             {
                 services.AddTransient<IStartupFilter, EntradaDePruebas>();
+                services.AddTransient<IStartupFilter, SoltarAlParar>();
+                // Sin caducidad no hay temporizador: el de HttpClient, de dos minutos, sujetaría la copia en memoria después de parada (SoltarAlParar).
+                services.ConfigureHttpClientDefaults(client => client.SetHandlerLifetime(Timeout.InfiniteTimeSpan));
                 // Estas cuatro tareas limpian toda la base con la hora real: a los 2 minutos de arrancar cerraban avisos, códigos y sesiones que las pruebas de integración, a la vez, crean
                 // con una hora simulada. Single: si una deja de estar registrada en Program.cs, las pruebas no arrancan.
                 foreach (var task in new[] { typeof(UnresolvedNoticeWorker), typeof(AccessCodePurgeWorker), typeof(EmailLogPurgeWorker), typeof(SessionCloseWorker) })

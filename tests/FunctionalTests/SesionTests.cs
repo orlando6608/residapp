@@ -23,8 +23,10 @@ namespace ResidApp.FunctionalTests;
 /// T06 del legado: identidad solo por el puerto, revocación en la petición siguiente, renovación sin ampliar la caducidad absoluta,
 /// inactividad y caducidad que fallan cerradas, y cuenta suspendida denegada con sesión válida.
 /// </summary>
-public class SesionTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixture<ResidentsFlowTests.WebAppFactory>
+public class SesionTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixture<ResidentsFlowTests.WebAppFactory>, IDisposable
 {
+    public void Dispose() => factory.DisposeCopies();
+
     private static readonly string[] AnonymousControllers = ["Acceso", "AccesoCj", "AccesoEntrevista", "EntrevistaTurno", "Home", "Passkey", "PreguntaResidApp", "RespuestasCj"];
 
     internal static string ExtractValue(string html, string inputName) =>

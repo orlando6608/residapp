@@ -18,8 +18,10 @@ namespace ResidApp.FunctionalTests;
 
 /// <summary>Portal Familiar de punta a punta por HTTP (script 0052): Administración da el acceso y activa la autorización, la familia entra y lee lo
 /// publicado, y no ve nada más. Con el usuario limitado (RESIDAPP_TEST_APP_CONNECTION_STRING) pasa por la seguridad por filas.</summary>
-public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebAppFactory>
+public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebAppFactory>, IDisposable
 {
+    public void Dispose() => factory.DisposeCopies();
+
     private const string Observation = "Observación clínica confidencial del barrido.";
 
     private static string ExtractValue(string html, string inputName) =>

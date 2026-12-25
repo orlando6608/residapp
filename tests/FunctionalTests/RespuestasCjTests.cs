@@ -15,16 +15,20 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     private const string Url = "/pendientes-cj/api/respuestas/" + Documento;
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "residapp-respuestas-cj-" + Guid.NewGuid().ToString("N"));
+    private readonly ResidentsFlowTests.WebAppFactory _baseFactory;
     private readonly WebApplicationFactory<Program> _factory;
 
-    public RespuestasCjTests(ResidentsFlowTests.WebAppFactory factory) =>
+    public RespuestasCjTests(ResidentsFlowTests.WebAppFactory factory)
+    {
+        _baseFactory = factory;
         _factory = factory.WithWebHostBuilder(builder => builder.UseSetting("PendientesCj:CarpetaRespuestas", _folder));
+    }
 
     public void Dispose()
     {
         // Cada prueba levanta su propio servidor (WithWebHostBuilder): sin liberarlo, las 14 pruebas de esta clase dejan sus vigilantes de ficheros abiertos y el CI de Linux llega al límite de
         // instancias de inotify (128 por usuario), con un 500 en la primera petición de la prueba que ya no cabe.
-        _factory.Dispose();
+        _baseFactory.DisposeCopies();
         if (Directory.Exists(_folder))
         {
             Directory.Delete(_folder, recursive: true);

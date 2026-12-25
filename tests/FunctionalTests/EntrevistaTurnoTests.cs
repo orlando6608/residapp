@@ -20,7 +20,6 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "residapp-entrevista-" + Guid.NewGuid().ToString("N"));
     private readonly ResidentsFlowTests.WebAppFactory _baseFactory;
-    private readonly List<WebApplicationFactory<Program>> _factories = [];
     private readonly WebApplicationFactory<Program> _factory;
 
     public EntrevistaTurnoTests(ResidentsFlowTests.WebAppFactory factory)
@@ -32,7 +31,7 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
     public void Dispose()
     {
         // Cada servidor de WithWebHostBuilder deja vigilantes de ficheros abiertos: sin liberarlos, el CI de Linux se queda sin instancias de inotify (ver RespuestasCjTests).
-        _factories.ForEach(f => f.Dispose());
+        _baseFactory.DisposeCopies();
         if (Directory.Exists(_folder))
         {
             Directory.Delete(_folder, recursive: true);
@@ -41,12 +40,10 @@ public sealed class EntrevistaTurnoTests : IClassFixture<ResidentsFlowTests.WebA
 
     private WebApplicationFactory<Program> Factory(string clave, string claveOrlando)
     {
-        var factory = _baseFactory.WithWebHostBuilder(builder => builder
+        return _baseFactory.WithWebHostBuilder(builder => builder
             .UseSetting("EntrevistaTurno:Carpeta", _folder)
             .UseSetting("EntrevistaTurno:Clave", clave)
             .UseSetting("EntrevistaTurno:ClaveOrlando", claveOrlando));
-        _factories.Add(factory);
-        return factory;
     }
 
     private HttpClient NewClient(WebApplicationFactory<Program>? factory = null) =>

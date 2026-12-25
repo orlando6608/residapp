@@ -41,7 +41,6 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
     private static readonly (string, string)[] Avance = [(PreguntaResidAppController.AvanceClave, "true"), .. Responsable];
 
     private readonly string _raiz = Path.Combine(Path.GetTempPath(), "residapp-pregunta-api-" + Guid.NewGuid().ToString("N"));
-    private readonly List<WebApplicationFactory<Program>> _apps = [];
 
     private string Respuestas => Path.Combine(_raiz, "respuestas");
 
@@ -52,11 +51,7 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
     public void Dispose()
     {
         // Cada servidor de prueba se libera: en el CI de Linux, los vigilantes de ficheros abiertos agotan el límite de inotify (ver RespuestasCjTests).
-        foreach (var app in _apps)
-        {
-            app.Dispose();
-        }
-
+        factory.DisposeCopies();
         if (Directory.Exists(_raiz))
         {
             Directory.Delete(_raiz, recursive: true);
@@ -65,7 +60,7 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
 
     private WebApplicationFactory<Program> App(IEnumerable<(string Clave, string Valor)>? ajustes = null, Action<IWebHostBuilder>? mas = null)
     {
-        var app = factory.WithWebHostBuilder(builder =>
+        return factory.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("PendientesCj:CarpetaRespuestas", Respuestas);
             foreach (var (clave, valor) in ajustes ?? [])
@@ -77,8 +72,6 @@ public sealed class PreguntaResidAppApiTests(ResidentsFlowTests.WebAppFactory fa
                 services.AddSingleton(sp => new CatalogoDocumentosCj(sp.GetRequiredService<RespuestasCjStore>(), Documentos)));
             mas?.Invoke(builder);
         });
-        _apps.Add(app);
-        return app;
     }
 
     private static async Task<HttpClient> ConClaveAsync(WebApplicationFactory<Program> app)

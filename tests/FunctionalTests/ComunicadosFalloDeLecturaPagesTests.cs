@@ -10,8 +10,10 @@ namespace ResidApp.FunctionalTests;
 
 /// <summary>«Comunicados a la familia» de Dirección Clínica y de Administración cuando la lectura falla: la lista no puede decir que no haya comunicados, ni la corrección o
 /// la retirada que el comunicado no las admite, y no se pierde lo escrito.</summary>
-public class ComunicadosFalloDeLecturaPagesTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixture<ResidentsFlowTests.WebAppFactory>
+public class ComunicadosFalloDeLecturaPagesTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixture<ResidentsFlowTests.WebAppFactory>, IDisposable
 {
+    public void Dispose() => factory.DisposeCopies();
+
     private const string Failure = "Ahora mismo no se pueden mostrar los comunicados a la familia.";
     private const string Empty = "No hay comunicados a la familia en los últimos";
 
