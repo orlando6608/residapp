@@ -5,6 +5,10 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
+- **El dossier del dictado para el delegado de protección de datos está anticuado (2026-12-25; revisarlo entero antes de enviarlo):** `docs/seguridad/dictado-por-voz-dossier-dpo.md` dice todavía que es la
+  única función de IA aprobada (el ADR 0022 aprobó otra), que los modelos son «latest» (son fijos desde el 2026-12-23), que no se sugiere temperatura (sí, de 34,0 a 42,0 °C) y que la clave de Mistral
+  no está en Azure dev (sí está, y Orlando lo probó allí). Además le falta la activación por centro (ADR 0015), cita una prueba con un nombre que ya no existe y llama a CJ «la responsable». Lo de la
+  validación de las frases y el riesgo de omisiones ya está corregido.
 - **La línea temporal no dice qué pasó con una comunicación a la familia después de publicarse (2026-12-25; visto en el código, sin reproducir; importancia baja):** desde ese día dice si se corrigió
   antes de publicarse, pero no que Administración o Dirección Clínica la publicaran antes de su hora, publicaran una corrección o la retiraran (`comunicaciones_familiares_publicacion_anticipada`,
   `_correctoras` y `_retiradas`): Enfermería y Medicina pueden creer que la familia sigue viendo ese texto. «Comunicaciones» y el detalle del evento tampoco lo dicen: enseñan «Publicada el…»
