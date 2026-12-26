@@ -478,6 +478,157 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Equal(3, await ReadsAsync());
     }
 
+    /// <summary>El envío manda al resultado, que tiene su propia dirección: recargar o volver con «Atrás» no reenvía el formulario. Esa dirección solo repite una consulta ya
+    /// hecha por esa cuenta y con su declaración vigente; ni inventada ni abierta por otra persona enseña nada o deja una fila (dpo-residapp, 2026-12-26).</summary>
+    [Fact]
+    public async Task BaselineDirection_ElResultadoTieneSuDireccion_QueSoloRepiteEsaConsulta()
+    {
+        const string title = "Línea temporal auditada", repeat = "No se ha podido repetir esta consulta. Pulsa «Consultar» para hacerla de nuevo.",
+            ended = "La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.";
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Resultado Direccion");
+        var otherResidentId = await CreateResidentAsync(admin, seed, "Residente Resultado Otro");
+        var subject = await GrantDirectionAsync(seed);
+        var (direccion, otherDirection) = (await LoginAsync(subject), await LoginAsync(await GrantDirectionAsync(seed)));
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Task<int> ReadsAsync() => connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE residente_id = @residentId AND accion_codigo = 'CLINICAL_DETAIL_READ'", new { residentId = Guid.Parse(residentId) });
+        static async Task<(string Url, string Page)> QueryAsync(HttpClient client, string resident, string justification)
+        {
+            var response = await client.PostAsync("/Baseline/Direction", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractValue(await client.GetStringAsync("/Baseline/Direction"), "__RequestVerificationToken"),
+                ["OperacionId"] = Guid.NewGuid().ToString(), ["ResidenteId"] = resident, ["TipoRecurso"] = "RESIDENT_TIMELINE",
+                ["Proposito"] = "CONTINUIDAD_ASISTENCIAL", ["Justificacion"] = justification,
+            }));
+            return (response.RequestMessage!.RequestUri!.PathAndQuery, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
+        }
+        static async Task<string> OpenAsync(HttpClient client, string url) => WebUtility.HtmlDecode(await client.GetStringAsync(url));
+
+        var (url, page) = await QueryAsync(direccion, residentId, "Motivo primero (prueba funcional).");
+        Assert.Contains(title, page);
+        Assert.Contains("Finalidad declarada:", page);
+        Assert.Matches($"^/Baseline/Direction\\?residenteId={residentId}&tipoRecurso=RESIDENT_TIMELINE&operacionId=[0-9a-f-]{{36}}$", url);
+        Assert.True((await direccion.GetAsync(url)).Headers.CacheControl!.NoStore);
+        Assert.Contains(title, await OpenAsync(direccion, url));
+        Assert.Equal(1, await ReadsAsync());
+
+        // Una dirección inventada o cambiada a mano, aun con la declaración vigente; el formulario no vuelve a pedirla.
+        foreach (var changed in new[] { Regex.Replace(url, "operacionId=.*", $"operacionId={Guid.NewGuid()}"), url + "&semana=2026-10-05", url + "&todo=true", url.Replace("RESIDENT_TIMELINE", "CLINICAL_TRACEABILITY") })
+        {
+            var refused = await OpenAsync(direccion, changed);
+            Assert.Contains(repeat, refused);
+            Assert.Contains("Ya has declarado la finalidad del acceso para este residente", refused);
+            Assert.DoesNotContain("auditada</h1>", refused);
+            Assert.DoesNotContain(url[^36..], refused);
+        }
+
+        // Otra persona de Dirección, sin declaración y con la suya.
+        Assert.Contains(ended, await OpenAsync(otherDirection, url));
+        await QueryAsync(otherDirection, residentId, "Motivo de otra persona (prueba funcional).");
+        var foreign = await OpenAsync(otherDirection, url);
+        Assert.Contains(repeat, foreign);
+        Assert.DoesNotContain(title, foreign);
+        Assert.Equal(2, await ReadsAsync());
+
+        // Su declaración terminó al declarar para otro residente; una nueva para este, aun con el mismo motivo, no la resucita.
+        await QueryAsync(direccion, otherResidentId, "Motivo de otro residente (prueba funcional).");
+        var closed = await OpenAsync(direccion, url);
+        Assert.Contains(ended, closed);
+        Assert.Contains("name=\"Justificacion\"", closed);
+        Assert.DoesNotContain("Elige la finalidad del acceso.", closed);
+        Assert.DoesNotContain(title, closed);
+        await QueryAsync(direccion, residentId, "Motivo primero (prueba funcional).");
+        var old = await OpenAsync(direccion, url);
+        Assert.Contains(repeat, old);
+        Assert.DoesNotContain(title, old);
+        Assert.Equal(3, await ReadsAsync());
+
+        // Sin poder leer la declaración no se enseña nada ni se da por terminada.
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IBaselineRepository>(services, nameof(IBaselineRepository.FindActiveAccessDeclarationAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, subject)).EnsureSuccessStatusCode();
+        // La que crea la declaración se enseña sin pasar por su dirección, que no podría comprobarla.
+        Assert.Contains(title, (await QueryAsync(failing, residentId, "Motivo sin leer (prueba funcional).")).Page);
+        var unread = await OpenAsync(failing, url);
+        Assert.Contains("No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo.", unread);
+        Assert.DoesNotContain(ended, unread);
+        Assert.DoesNotContain(title, unread);
+        Assert.DoesNotContain(">Consultar</button>", unread);
+
+        // Sin el permiso clínico, tampoco la suya con la declaración vigente.
+        var (mine, _) = await QueryAsync(direccion, residentId, "Motivo de antes de perder el permiso (prueba funcional).");
+        Assert.Contains(title, await OpenAsync(direccion, mine));
+        Assert.Equal(1, await connection.ExecuteAsync("""
+            UPDATE permission SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = account.id FROM dbo.permisos_perfil permission
+              JOIN dbo.ambitos_perfil scope ON scope.id = permission.ambito_perfil_id JOIN dbo.cuentas account ON account.id = scope.cuenta_id
+             WHERE account.sujeto_externo = @subject AND permission.permiso_codigo = 'CLINICAL_DETAIL_READ'
+            """, new { subject }));
+        var reads = await ReadsAsync();
+        var revoked = await OpenAsync(direccion, mine);
+        Assert.Contains("No se puede acceder a esta operación.", revoked);
+        Assert.DoesNotContain(title, revoked);
+        Assert.Equal(reads, await ReadsAsync());
+    }
+
+    /// <summary>Cada parte de una línea temporal larga tiene también su dirección. Si al abrirla falla la lectura, la declaración sigue vigente: no se pide otra, y el
+    /// formulario que sale sirve a la primera.</summary>
+    [Fact]
+    public async Task BaselineDirection_CadaTramo_TieneSuDireccion_QueRepiteEsaParte()
+    {
+        const string title = "Línea temporal auditada";
+        var seed = await SeedAsync();
+        var residentId = await CreateResidentAsync(await LoginAsync(seed.ExternalSubject), seed, "Residente Tramos Con Direccion");
+        var fails = false;
+        var direccion = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddScoped(provider =>
+            LineaTemporalSemanaTests.Fake<IChangeInboxDirectory>(ActivatorUtilities.CreateInstance<SqlChangeInboxDirectory>(provider),
+                (nameof(IChangeInboxDirectory.ListDirectionTimelineAsync),
+                    () => fails ? throw new InvalidOperationException("Fallo de prueba.") : Task.FromResult(LineaTemporalSemanaTests.Long)))))).CreateClient();
+        (await SesionTests.PostLoginAsync(direccion, await GrantDirectionAsync(seed))).EnsureSuccessStatusCode();
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Task<int> ReadsAsync() => connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE residente_id = @residentId AND accion_codigo = 'CLINICAL_DETAIL_READ'", new { residentId = Guid.Parse(residentId) });
+        async Task<(string Url, string Page)> QueryAsync(string page, params (string Key, string Value)[] more)
+        {
+            var fields = new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken"), ["OperacionId"] = ExtractValue(page, "OperacionId"),
+                ["ResidenteId"] = residentId, ["TipoRecurso"] = "RESIDENT_TIMELINE",
+            };
+            foreach (var (key, value) in more) fields[key] = value;
+            var response = await direccion.PostAsync("/Baseline/Direction", new FormUrlEncodedContent(fields));
+            return (response.RequestMessage!.RequestUri!.PathAndQuery, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
+        }
+
+        var (_, first) = await QueryAsync(await direccion.GetStringAsync("/Baseline/Direction"),
+            ("Proposito", "CONTINUIDAD_ASISTENCIAL"), ("Justificacion", "Revisión de continuidad de un caso (prueba funcional)."));
+        Assert.Contains("Se ven 100 de 300 registros", first);
+        var (week, second) = await QueryAsync(first, ("OperacionId", Guid.NewGuid().ToString()), ("Semana", "2026-10-05"));
+        Assert.EndsWith("&semana=2026-10-05", week);
+        Assert.Contains("Unidad 10-01", second);
+        var (whole, all) = await QueryAsync(first, ("OperacionId", Guid.NewGuid().ToString()), ("Todo", "true"));
+        Assert.EndsWith("&todo=true", whole);
+        Assert.Contains("Se ven los 300 registros", all);
+        Assert.Equal(3, await ReadsAsync());
+
+        var reloaded = WebUtility.HtmlDecode(await direccion.GetStringAsync(week));
+        Assert.Contains("Unidad 10-01", reloaded);
+        Assert.DoesNotContain("Unidad 09-", reloaded);
+        Assert.Equal(3, await ReadsAsync());
+
+        fails = true;
+        var unread = WebUtility.HtmlDecode(await direccion.GetStringAsync(week));
+        fails = false;
+        Assert.Contains("No se ha podido completar la operación.", unread);
+        Assert.Contains("Ya has declarado la finalidad del acceso para este residente", unread);
+        Assert.DoesNotContain("name=\"Justificacion\"", unread);
+        Assert.DoesNotContain(title, unread);
+        var (_, retried) = await QueryAsync(unread);
+        Assert.Contains(title, retried);
+        Assert.Equal(4, await ReadsAsync());
+    }
+
     [Fact]
     public async Task EnfermeriaBasal_CreaYCancelaUnBorrador_ConLaAppEntera()
     {

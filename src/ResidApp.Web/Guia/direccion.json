@@ -339,7 +339,8 @@
       ],
       "dudas": [
         { "p": "«Elige la finalidad del acceso.» / «Escribe una justificación breve del acceso.»", "r": "Falta la finalidad o la justificación: son obligatorias (salvo que ya hayas declarado la finalidad para ese residente en la última hora)." },
-        { "p": "«La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.»", "r": "Pasó la hora o cambiaste de residente, perfil o ámbito. Declárala de nuevo. También puede salir al recargar un resultado o al pasar a otra parte de una línea temporal larga: declárala, comprueba el «Tipo de recurso» y pulsa **Consultar**." },
+        { "p": "«La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.»", "r": "Pasó la hora o cambiaste de residente, perfil o ámbito. Declárala de nuevo. También puede salir al recargar un resultado, al volver a él con «Atrás» o al pasar a otra parte de una línea temporal larga: declárala, comprueba el «Tipo de recurso» y pulsa **Consultar**." },
+        { "p": "«No se ha podido repetir esta consulta. Pulsa «Consultar» para hacerla de nuevo.»", "r": "Has vuelto (recargando o con «Atrás») a un resultado que ya no se puede repetir: después hiciste otra declaración para ese residente, el residente cambió de unidad o la dirección se cambió a mano. El residente y el «Tipo de recurso» salen puestos y no se te pide la finalidad: pulsa **Consultar**." },
         { "p": "«No se puede acceder a esta operación.» al pulsar **Consultar**.", "r": "Tu cuenta no tiene el permiso de lectura clínica en este ámbito: pídeselo a Administración." },
         { "p": "El residente no tiene basal.", "r": "El resultado te lo indica: todavía no hay ningún basal firmado." },
         { "p": "«No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo.»", "r": "No se ha podido leer si ya habías declarado la finalidad de este residente, así que no se sabe si tienes una vigente y no se te pide otra. No salen la finalidad, la justificación ni **Consultar**. No significa que la declaración haya caducado. Vuelve a abrir la consulta de ese residente; si te las pide, tendrás que escribirlas de nuevo." },
@@ -353,6 +354,7 @@
         "Elige la finalidad del acceso.",
         "Escribe una justificación breve del acceso.",
         "La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.",
+        "No se ha podido repetir esta consulta. Pulsa «Consultar» para hacerla de nuevo.",
         "No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo.",
         "No se ha podido comprobar la declaración de acceso de este residente, así que no se ha hecho la consulta. Vuelve a intentarlo.",
         "No se ha podido cargar la finalidad declarada de esta consulta. Vuelve a intentarlo.",
