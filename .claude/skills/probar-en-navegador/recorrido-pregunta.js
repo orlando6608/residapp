@@ -6,8 +6,8 @@
 //   - apagado, limite (agota las 30 peticiones por minuto) y caducada (token anti-CSRF caducado y clave perdida): ninguno;
 //   - solo-avance: AvanceDeCj=true, Responsable="Responsable de prueba" y Contacto="contacto@ejemplo.test";
 //   - encendido: lo de solo-avance, más GuardarPreguntas=true y PeticionesPorMinuto=1000.
-//   solo-avance y encendido esperan en CARPETA el avance simulado de CJ, tus-respuestas-diciembre-cj.respuestas.json, con este contenido:
-//   {"documento":"tus-respuestas-diciembre-cj","cuestionario":"2026-12-20","guardado":"2026-12-20T10:00:00.000Z","respondidas":3,"total":7,"respuestas":{}}
+//   solo-avance y encendido esperan en CARPETA el avance simulado de CJ, vuelta-de-urgencias-cj.respuestas.json, con este contenido:
+//   {"documento":"vuelta-de-urgencias-cj","cuestionario":"2026-12-21","guardado":"2026-12-20T10:00:00.000Z","respondidas":3,"total":7,"respuestas":{}}
 //   - microfono (paso 3): lo de solo-avance, más Microfono=true, y la clave de la página sin verla: IA__Pregunta__ApiKey="$(cat "$HOME/.residapp/clave-mistral-pregunta.txt")"
 //     al arrancar la app. Necesita VOZ, un WAV con voz sintética (nunca la de una persona) que diga «¿Cómo se registra una caída de una residente?» (cómo se hace:
 //     recorrido-dictado-dev.js). Hace UNA llamada de verdad a Mistral, por la dirección europea (visto bueno de Orlando, 2026-12-23); el resto de respuestas del
