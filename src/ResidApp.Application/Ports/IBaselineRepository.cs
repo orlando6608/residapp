@@ -22,11 +22,12 @@ public sealed record SignBaselineDraftResult(BaselineVersionId BaselineVersionId
 /// docs/decisiones-arquitectura/directrices-pwa-movil.md, punto 4. ProfileScopeId es el ámbito activo del que lee (la
 /// declaración vale solo para él). Con ReuseDeclarationId la lectura se ampara en esa declaración vigente (su finalidad y su
 /// justificación son las que se auditan); sin ella se crea una declaración nueva con Purpose y Justification, cuyo id es el
-/// OperationId, y DeclarationMinutes es lo que dura.</summary>
+/// OperationId, y DeclarationMinutes es lo que dura. Repetir una operación exige que su declaración siga vigente; durante RetryMinutes es un
+/// reintento y no deja otra fila, y después es otro acceso (Orlando, 2026-12-26).</summary>
 public sealed record ClinicalDirectionReadInput(
     AccountId AccountId, CenterId CenterId, UnitId UnitId, ResidentId ResidentId,
     ClinicalResourceType ResourceType, ClinicalDetailAccessPurpose Purpose, Guid OperationId,
-    Guid ProfileScopeId, string Justification, Guid? ReuseDeclarationId, int DeclarationMinutes);
+    Guid ProfileScopeId, string Justification, Guid? ReuseDeclarationId, int DeclarationMinutes, int RetryMinutes = 2);
 
 /// <summary>Declaración de acceso clínico vigente de una cuenta para un residente (CJ, 2026-10-06): finalidad y
 /// justificación declaradas una vez y válidas hasta ExpiresAt para todas las pantallas clínicas de ese residente.</summary>

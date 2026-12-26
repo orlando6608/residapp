@@ -112,6 +112,7 @@ public sealed class BaselineController(
 
         if (!ModelState.IsValid)
         {
+            NewOperation(form);
             await ShowResidentsAsync(activeScope, ct);
             ViewBag.Declaracion = declaration;
             return View(form);
@@ -124,9 +125,14 @@ public sealed class BaselineController(
         var result = await service.ReadDirectionBaselineAsync(command, ct);
         if (!result.Ok)
         {
-            ModelState.AddModelError(string.Empty, result.Error!.Code switch
+            // Conflicto: la declaración terminó mientras tanto, o se ha reenviado una consulta (al recargar la página) cuya declaración ya no vale.
+            if (result.Error!.Code == ApplicationFailureCode.Conflict)
             {
-                ApplicationFailureCode.Conflict when declaration is not null =>
+                NewOperation(form);
+            }
+            ModelState.AddModelError(string.Empty, result.Error.Code switch
+            {
+                ApplicationFailureCode.Conflict =>
                     "La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.",
                 ApplicationFailureCode.InvalidInput =>
                     "Revisa la justificación: es obligatoria y admite hasta 300 caracteres.",
@@ -198,6 +204,13 @@ public sealed class BaselineController(
         }
         var result = await declarations.FindActiveAsync(activeScope.ProfileScopeId, ResidentId.From(residentId), id.Value, ct);
         return (result.Ok ? result.Value : null, !result.Ok);
+    }
+
+    /// <summary>El formulario que vuelve a salir es otra operación: la suya puede haberse usado ya (al recargar una consulta).</summary>
+    private void NewOperation(DirectionBaselineQueryModel form)
+    {
+        ModelState.Remove(nameof(form.OperacionId));
+        form.OperacionId = Guid.NewGuid();
     }
 
     private void DeclarationUnread(string message = "No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo.")
