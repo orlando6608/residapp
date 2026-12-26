@@ -44,7 +44,7 @@ public class GuiaPruebasDictadoTests(ResidentsFlowTests.WebAppFactory factory) :
     {
         var pruebas = Regex.Matches(Leer(), "<article class=\"q\" data-q=\"([^\"]+)\"[^>]*>(.*?)</article>", RegexOptions.Singleline);
 
-        Assert.Equal(19, pruebas.Count); // 5 frases, 8 cosas que salen mal y 6 sueltas
+        Assert.Equal(7, pruebas.Count); // segunda vuelta: 5 pruebas y 2 opcionales
         Assert.Equal(pruebas.Count, pruebas.Select(p => p.Groups[1].Value).Distinct().Count());
         Assert.All(pruebas, p => Assert.Contains("data-field=", p.Groups[2].Value));
     }
