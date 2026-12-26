@@ -72,6 +72,7 @@ public class FamiliaDuranteIngresoTests
         Assert.Empty(beforePublication.Home!.Communications);
         Assert.Null(beforePublication.Detail);
         Assert.True(lastMoment.Listed!.OnlyNews);
+        Assert.Equal(1, lastMoment.Listed.NewCommunications);
         Assert.True(lastMoment.Home!.Resident.OnlyNews);
         Assert.Equal("Preparada antes del ingreso.", Assert.Single(lastMoment.Home.Communications).Text);
         Assert.True(lastMoment.Detail!.Resident.OnlyNews);
@@ -156,15 +157,18 @@ public class FamiliaDuranteIngresoTests
         Assert.True((await appointments.ReadHomeAsync(query, link)).Ok);
     }
 
-    /// <summary>Lo que se publicó y deja de ser cierto con el ingreso se puede corregir o retirar sin esperar a que vuelva, y la familia lo ve.</summary>
+    /// <summary>Lo que se publicó y deja de ser cierto con el ingreso se puede corregir o retirar sin esperar a que vuelva, y la familia lo ve. También lo que se
+    /// preparó antes y no puede esperar a su hora, como la actualización de una derivación (CJ, 2026-12-19, 3.2).</summary>
     [Fact]
-    public async Task DuranteElIngreso_LaCorreccionYLaRetiradaDeLoPublicado_LleganALaFamilia()
+    public async Task DuranteElIngreso_LaPublicacionAnticipada_LaCorreccionYLaRetirada_LleganALaFamilia()
     {
         var setup = await SetupAsync("Residente Ingreso Corregido");
         Task<Guid> PublishedAsync(string text) => AddCommunicationAsync(
             setup, text, FamilyCommunicationType.Ordinaria, DateTime.UtcNow.AddDays(-2), DateTime.UtcNow.AddDays(-1));
         var corrected = await PublishedAsync("El jueves come con su grupo.");
         var withdrawn = await PublishedAsync("El viernes sale de excursión.");
+        var prepared = await AddCommunicationAsync(
+            setup, "La familia puede llamar al centro.", FamilyCommunicationType.Relevante, DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(5));
         await SuspendAsync(setup);
         var publication = new SqlFamilyCommunicationPublication(TestDatabase.ConnectionFactory);
         var staff = new FamilyCommunicationPublicationApplicationService(
@@ -175,13 +179,70 @@ public class FamiliaDuranteIngresoTests
             setup.Admin.ProfileScopeId, setup.Admin.CenterId, corrected, FamilyCommunicationType.Ordinaria, "Corrección: este jueves no come con su grupo."));
         var withdrawal = await staff.WithdrawAsync(new WithdrawFamilyCommunicationCommand(
             setup.Admin.ProfileScopeId, setup.Admin.CenterId, withdrawn, "Ya no es cierto."));
+        var beforePublishing = await ListAsync(setup);
+        var early = await staff.PublishNowAsync(new PublishFamilyCommunicationCommand(setup.Admin.ProfileScopeId, setup.Admin.CenterId, prepared));
 
         Assert.True(correction.Ok, correction.Error?.Message);
         Assert.True(withdrawal.Ok, withdrawal.Error?.Message);
+        Assert.True(early.Ok, early.Error?.Message);
+        Assert.DoesNotContain(beforePublishing, c => c.Id == prepared);
         var seen = await ListAsync(setup);
+        Assert.Equal("La familia puede llamar al centro.", Assert.Single(seen, c => c.Id == prepared).Text);
         Assert.Equal("Corrección: este jueves no come con su grupo.", Assert.Single(seen, c => c.Kind == FamilyPortalCommunicationKind.Corrective).Text);
         Assert.Equal(withdrawn, Assert.Single(seen, c => c.Kind == FamilyPortalCommunicationKind.Withdrawn).Id);
         Assert.DoesNotContain(seen, c => c.Text?.Contains("excursión", StringComparison.Ordinal) == true);
+    }
+
+    [Fact]
+    public async Task ConDosResidentes_ElIngresoDeUno_NoCambiaLoQueLaMismaFamiliaVeDelOtro()
+    {
+        var admitted = await SetupAsync("Residente Ingreso Uno");
+        await ConfigureAsync(admitted);
+        var otherId = await AdministracionResidentesTests.CreateResidentAsync(admitted.Admin, "Residente Sin Ingreso Dos");
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        var familyMember = await connection.ExecuteScalarAsync<Guid>("SELECT familiar_id FROM dbo.residentes_familiares WHERE id = @LinkId", new { admitted.LinkId });
+        var linked = await AdministracionResidentesTests.Build(admitted.Admin.ExternalSubject).LinkFamilyMemberAsync(new LinkFamilyMemberCommand(
+            admitted.Admin.ProfileScopeId, admitted.Admin.CenterId, otherId, Guid.NewGuid(), familyMember, "Sobrina"));
+        Assert.True(linked.Ok, linked.Error?.Message);
+        await ChangeAsync(admitted.Admin, otherId, linked.Value, FamilyAuthorizationChange.Abrir, 0);
+        await ChangeAsync(admitted.Admin, otherId, linked.Value, FamilyAuthorizationChange.Activar, 1);
+        foreach (var resident in new[] { admitted, admitted with { ResidentId = otherId, LinkId = linked.Value } })
+        {
+            var request = await SentAsync(resident.Subject, resident.LinkId, AppointmentTeam.Enfermeria);
+            Assert.True((await ProposeAsync(resident, request.Id, await FarSlotAsync(resident, request.Id))).Ok);
+        }
+
+        await SuspendAsync(admitted);
+
+        var query = await QueryAsync(admitted.Subject);
+        var appointments = new FamilyAppointmentsApplicationService(
+            new SqlProfileScopeDirectoryProvider(TestDatabase.ConnectionFactory), new FixedFamilySessionIdentityProvider(admitted.Subject),
+            new SqlFamilyAppointments(TestDatabase.ConnectionFactory));
+        Assert.Equal(
+            [("Residente Ingreso Uno", true, false), ("Residente Sin Ingreso Dos", false, true)],
+            (await Portal(admitted.Subject).ListResidentsAsync(query)).Value!.Select(r => (r.ResidentName, r.OnlyNews, r.ProposalAwaitingAnswer)));
+        Assert.Equal(ApplicationFailureCode.AccessDenied, (await appointments.ReadHomeAsync(query, admitted.LinkId)).Error?.Code);
+        Assert.True((await appointments.ReadHomeAsync(query, linked.Value)).Ok);
+
+        // Pasado el plazo desaparece solo el ingresado.
+        var later = DateTimeOffset.UtcNow + Limit;
+        var remaining = await new SqlFamilyPortalReader(TestDatabase.ConnectionFactory).ListResidentsAsync(await AccessAsync(admitted), CenterTime.TodayAt(later), later);
+        Assert.Equal("Residente Sin Ingreso Dos", Assert.Single(remaining).ResidentName);
+    }
+
+    [Fact]
+    public async Task UnSegundoIngreso_VuelveAContarLosDias_YElAnteriorYaTerminadoNoCuenta()
+    {
+        var setup = await SetupAsync("Residente Ingreso Repetido");
+        await InsertSuspensionAsync(setup, DateTime.UtcNow.AddDays(-45));
+        var query = await QueryAsync(setup.Subject);
+        Assert.Empty((await Portal(setup.Subject).ListResidentsAsync(query)).Value!);
+
+        await ResumeAsync(setup);
+        await SuspendAsync(setup);
+
+        Assert.True(Assert.Single((await Portal(setup.Subject).ListResidentsAsync(query)).Value!).OnlyNews);
+        Assert.True((await Portal(setup.Subject).ReadResidentAsync(query, setup.LinkId)).Ok);
     }
 
     [Theory]
@@ -240,6 +301,9 @@ public class FamiliaDuranteIngresoTests
         var otherUnit = await LongAsync(otherUnitAdmin);
         await ResumeAsync(setup);
         var resumed = await LongAsync(setup.Admin);
+        await SuspendAsync(setup);
+        var secondStay = await LongAsync(setup.Admin);
+        await ResumeAsync(setup);
         await InsertSuspensionAsync(setup, DateTime.UtcNow.AddDays(-45));
         var again = await LongAsync(setup.Admin);
         Assert.True((await Status(setup).DischargeAsync(new DischargeResidentCommand(
@@ -253,6 +317,8 @@ public class FamiliaDuranteIngresoTests
         Assert.Equal(0, otherUnit.Count);
         Assert.Empty(otherUnit.Residents);
         Assert.Equal(0, resumed.Count);
+        Assert.Equal(0, secondStay.Count);
+        Assert.Empty(secondStay.Residents);
         Assert.Equal(1, again.Count);
         Assert.Equal(0, discharged.Count);
         Assert.Empty(discharged.Residents);

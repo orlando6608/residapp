@@ -1206,20 +1206,25 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
         // La comprobación de citas fuera del centro falla a propósito: durante el ingreso ni se pregunta, así que no sale su aviso.
         var family = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             FailMethod<IFamilyExternalAppointments>(services, nameof(IFamilyExternalAppointments.IsAvailableAsync)))).CreateClient();
-        (await SesionTests.PostLoginAsync(family, recent.Subject)).EnsureSuccessStatusCode();
         var url = $"/Familia/Residente/{recent.LinkId}";
-        await family.GetAsync(url);
+        // Con un solo residente, entrar lleva directamente a su pantalla: es la primera visita.
+        var first = await BodyAsync(await SesionTests.PostLoginAsync(family, recent.Subject));
+        const string noAppointments = "En este momento no puedes ver ni pedir citas en el portal, ni te llegan avisos por correo sobre ellas. Si tenías alguna cita o necesitas algo, llama por teléfono al centro.";
         var page = await BodyAsync(await family.GetAsync(url));
         var list = await BodyAsync(await family.GetAsync("/Familia?elegir=true"));
         var detail = await BodyAsync(await family.GetAsync($"{url}/Comunicado/{recent.Communication}"));
 
+        // La primera vez hay una novedad nueva; la segunda, ya leída, la frase dice además que no hay ninguna.
+        Assert.Contains("Hay 1 novedad nueva", first);
+        Assert.Contains(noAppointments, first);
+        Assert.DoesNotContain("Sin novedades nuevas", first);
         Assert.Contains("Ha merendado con su grupo.", page);
-        Assert.Contains("Sin novedades nuevas por ahora. En este momento no puedes ver ni pedir citas en el portal, ni te llegan avisos por correo sobre ellas. Si tenías alguna cita o necesitas algo, llama por teléfono al centro.", page);
+        Assert.Contains("Sin novedades nuevas por ahora. " + noAppointments, page);
         Assert.DoesNotContain("Citas con el equipo asistencial", page);
         Assert.DoesNotContain("No se ha podido comprobar", page);
         Assert.Contains("Residente Reciente Portal", list);
         Assert.Contains("Ha merendado con su grupo.", detail);
-        foreach (var body in new[] { page, list, detail })
+        foreach (var body in new[] { first, page, list, detail })
         {
             // El motivo es un dato de salud: ni una palabra que lo dé a entender.
             Assert.DoesNotMatch("(?i)hospital|ingres[oa]|suspen", Regex.Match(body, "<main.*?</main>", RegexOptions.Singleline).Value);
