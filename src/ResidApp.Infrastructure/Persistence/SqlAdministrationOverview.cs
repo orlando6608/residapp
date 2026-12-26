@@ -1,5 +1,6 @@
 using Dapper;
 using ResidApp.Application.Ports;
+using ResidApp.Domain.Families;
 using ResidApp.Domain.Residents;
 
 namespace ResidApp.Infrastructure.Persistence;
@@ -90,6 +91,13 @@ public sealed class SqlAdministrationOverview(SqlConnectionFactory connections) 
                      WHERE open_event.residente_id = scoped.ResidentId AND open_event.centro_id = @CenterId AND open_event.estado_codigo <> 'CERRADO')
         """;
 
+    /// <summary>Suspendido por un ingreso hospitalario desde hace 30 días o más, con la hora de la base de datos: su familia ya no lee el portal. Alias scoped.</summary>
+    internal static readonly string LongSuspension = $"""
+        EXISTS (SELECT 1 FROM dbo.suspensiones_residente suspension
+                 WHERE suspension.residente_id = scoped.ResidentId AND suspension.centro_id = @CenterId AND suspension.finalizada_en IS NULL
+                   AND suspension.iniciada_en <= DATEADD(DAY, -{FamilyPortalVisibility.SuspensionReadDays}, SYSUTCDATETIME()))
+        """;
+
     public async Task<AdministrationOverview> ReadAsync(
         AccountAdministrationAccess access, AdministrationOverviewPeriod period, CancellationToken ct = default)
     {
@@ -116,7 +124,8 @@ public sealed class SqlAdministrationOverview(SqlConnectionFactory connections) 
                     AND inicio_en <= @Now) AS AppointmentsPastUnclosed,
                 (SELECT COUNT(*) FROM @scoped scoped WHERE {PhotoToRenew}) AS PhotosToRenew,
                 (SELECT COUNT(*) FROM @scoped scoped WHERE {DischargeReady}) AS DischargesReady,
-                (SELECT COUNT(*) FROM @scoped scoped WHERE {DischargeNoticeExpired}) AS DischargeNoticesExpired
+                (SELECT COUNT(*) FROM @scoped scoped WHERE {DischargeNoticeExpired}) AS DischargeNoticesExpired,
+                (SELECT COUNT(*) FROM @scoped scoped WHERE {LongSuspension}) AS LongSuspensions
             """,
             new
             {

@@ -1161,6 +1161,108 @@ public class PortalFamiliarFlowTests(WebAppFactory factory) : IClassFixture<WebA
         Assert.DoesNotContain("Requiere atención", await BodyAsync(nurseHome));
     }
 
+    /// <summary>Un ingreso hospitalario (CJ, 2026-12-19 y 2026-12-26): la familia sigue leyendo lo publicado, sin citas y sin que el portal diga por qué, y a los 30
+    /// días deja de verlo y lo avisa el Inicio de Administración.</summary>
+    [Fact]
+    public async Task DuranteUnIngreso_LaFamiliaLeeSinCitasYSinSaberElMotivo_YALos30DiasSeCortaYLoVeAdministracion_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.Admin);
+        var nurse = await LoginAsync(seed.Nurse);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+
+        async Task<(string ResidentId, Guid LinkId, string Subject, Guid Communication)> WithFamilyAsync(string name)
+        {
+            var residentId = await CreateResidentAsync(admin, seed, name, "Hija de " + name);
+            var linkId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.residentes_familiares WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+            var subject = $"familia-{Guid.NewGuid():N}"[..20];
+            var authorizationUrl = $"/Administracion/AutorizacionFamiliar?residenteId={residentId}&vinculoId={linkId}";
+            await PostAsync(admin, "/Administracion/AccesoPortalFamiliar", authorizationUrl, new() { ["residenteId"] = residentId, ["vinculoId"] = linkId.ToString(), ["usuario"] = subject });
+            foreach (var (change, expected) in new[] { ("Abrir", 0), ("Activar", 1) })
+            {
+                await PostAsync(admin, "/Administracion/AutorizacionFamiliar", authorizationUrl, new()
+                {
+                    ["Form.ResidenteId"] = residentId, ["Form.VinculoId"] = linkId.ToString(), ["Form.CambiosEsperados"] = expected.ToString(), ["Form.Cambio"] = change,
+                });
+            }
+
+            var now = DateTime.UtcNow;
+            return (residentId, linkId, subject, await AddCommunicationAsync(nurse, seed.Nurse, residentId, "Ha merendado con su grupo.", now.AddHours(-30), now.AddHours(-5)));
+        }
+
+        // La fecha de una suspensión no se puede cambiar después: se inserta ya con la que toca.
+        Task SuspendAsync(string residentId, int daysAgo) => connection.ExecuteAsync("""
+            INSERT INTO dbo.suspensiones_residente (id, residente_id, centro_id, unidad_id, iniciada_por_cuenta_id, iniciada_en)
+            SELECT NEWID(), @residentId, @CenterId, @UnitId, cuenta_id, DATEADD(MINUTE, -1, DATEADD(DAY, -@daysAgo, SYSUTCDATETIME())) FROM dbo.ambitos_perfil WHERE id = @ScopeId
+            """, new { residentId = Guid.Parse(residentId), daysAgo, seed.CenterId, seed.UnitId, seed.ScopeId });
+
+        var recent = await WithFamilyAsync("Residente Reciente Portal");
+        var longer = await WithFamilyAsync("Residente Treinta Portal");
+        const string longLink = "Residentes?atencion=IngresoLargo";
+        await SuspendAsync(recent.ResidentId, 5);
+        var adminBefore = await BodyAsync(await admin.GetAsync("/Administracion"));
+        await SuspendAsync(longer.ResidentId, 30);
+
+        // La comprobación de citas fuera del centro falla a propósito: durante el ingreso ni se pregunta, así que no sale su aviso.
+        var family = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<IFamilyExternalAppointments>(services, nameof(IFamilyExternalAppointments.IsAvailableAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(family, recent.Subject)).EnsureSuccessStatusCode();
+        var url = $"/Familia/Residente/{recent.LinkId}";
+        await family.GetAsync(url);
+        var page = await BodyAsync(await family.GetAsync(url));
+        var list = await BodyAsync(await family.GetAsync("/Familia?elegir=true"));
+        var detail = await BodyAsync(await family.GetAsync($"{url}/Comunicado/{recent.Communication}"));
+
+        Assert.Contains("Ha merendado con su grupo.", page);
+        Assert.Contains("Sin novedades nuevas por ahora. En este momento no puedes ver ni pedir citas en el portal, ni te llegan avisos por correo sobre ellas. Si tenías alguna cita o necesitas algo, llama por teléfono al centro.", page);
+        Assert.DoesNotContain("Citas con el equipo asistencial", page);
+        Assert.DoesNotContain("No se ha podido comprobar", page);
+        Assert.Contains("Residente Reciente Portal", list);
+        Assert.Contains("Ha merendado con su grupo.", detail);
+        foreach (var body in new[] { page, list, detail })
+        {
+            // El motivo es un dato de salud: ni una palabra que lo dé a entender.
+            Assert.DoesNotMatch("(?i)hospital|ingres[oa]|suspen", Regex.Match(body, "<main.*?</main>", RegexOptions.Singleline).Value);
+        }
+
+        // Las citas tampoco se abren por su dirección directa.
+        foreach (var address in new[] { "Citas", "Citas/Nueva", "Solicitudes/Nueva" })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await family.GetAsync($"{url}/{address}")).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await family.GetAsync($"{url}/CitasFuera")).StatusCode);
+
+        // A los 30 días, la familia deja de verlo y Administración lo encuentra en su Inicio y en la lista.
+        var cut = await LoginAsync(longer.Subject);
+        Assert.Contains("Ahora no tienes acceso a ningún residente", await BodyAsync(await cut.GetAsync("/Familia")));
+        Assert.Equal(HttpStatusCode.Forbidden, (await cut.GetAsync($"/Familia/Residente/{longer.LinkId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await cut.GetAsync($"/Familia/Residente/{longer.LinkId}/Comunicado/{longer.Communication}")).StatusCode);
+        Assert.DoesNotContain(longLink, adminBefore);
+        var adminHome = await BodyAsync(await admin.GetAsync("/Administracion"));
+        Assert.Contains(longLink, adminHome);
+        Assert.Contains("1 residente suspendido por un ingreso desde hace 30 días o más: comprueba si sigue en el hospital (si su familia tenía acceso al portal, ya no lo ve)", adminHome);
+        var longList = await BodyAsync(await admin.GetAsync($"/Administracion/{longLink}"));
+        Assert.Contains("Suspendido por un ingreso desde hace 30 días o más", longList);
+        Assert.Contains("Residente Treinta Portal", longList);
+        Assert.DoesNotContain("Residente Reciente Portal", longList);
+    }
+
+    /// <summary>Antes de suspender, Administración lee qué verá la familia.</summary>
+    [Fact]
+    public async Task SuspenderResidente_DiceQueLaFamiliaSigueLeyendo30Dias_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.Admin);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Suspender Familia", "Hija Suspender Familia");
+
+        var page = Regex.Replace(await BodyAsync(await admin.GetAsync($"/Administracion/Suspender?residenteId={residentId}")), "\\s+", " ");
+
+        Assert.Contains("La familia con acceso al Portal Familiar sigue leyendo las novedades durante 30 días, sin citas ni avisos por correo sobre ellas.", page);
+        Assert.Contains("El portal no le dice que está ingresado. Después deja de verlo hasta que lo reanudes.", page);
+        Assert.Contains("si alguno deja de ser cierto, Administración o Dirección Clínica pueden corregirlo o retirarlo cuando esté publicado.", page);
+    }
+
     [Fact]
     public async Task PortalFamiliar_ConUnPerfilProfesional_NoEntraEnBucleDeRedirecciones_ConLaAppEntera()
     {

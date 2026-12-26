@@ -104,6 +104,7 @@ public sealed class SqlAdministracionResidentDirectory(SqlConnectionFactory conn
                    CAST(CASE WHEN {SqlAdministrationOverview.PhotoToRenew} THEN 1 ELSE 0 END AS bit) AS PhotoToRenew,
                    CAST(CASE WHEN {SqlAdministrationOverview.DischargeReady} THEN 1 ELSE 0 END AS bit) AS DischargeReady,
                    CAST(CASE WHEN {SqlAdministrationOverview.DischargeNoticeExpired} THEN 1 ELSE 0 END AS bit) AS DischargeNoticeExpired,
+                   CAST(CASE WHEN {SqlAdministrationOverview.LongSuspension} THEN 1 ELSE 0 END AS bit) AS LongSuspension,
                    CAST(CASE WHEN EXISTS (SELECT 1 FROM @latest latest WHERE latest.ResidentId = scoped.ResidentId
                                              AND (latest.StatusCode IS NULL OR latest.StatusCode = 'PENDIENTE')) THEN 1 ELSE 0 END AS bit) AS AuthorizationPending,
                    CAST(CASE WHEN EXISTS (SELECT 1 FROM @latest latest WHERE latest.ResidentId = scoped.ResidentId
@@ -119,7 +120,7 @@ public sealed class SqlAdministracionResidentDirectory(SqlConnectionFactory conn
             }, cancellationToken: ct));
         return rows.Select(r => new ResidentAttention(
             ResidentId.From(r.ResidentId), r.LocationPending, r.AuthorizationPending, r.AuthorizationExpired, r.AuthorizationExpiringSoon,
-            r.WithoutEmergencyContact, r.PhotoToRenew, r.DischargeReady, r.DischargeNoticeExpired)).ToList();
+            r.WithoutEmergencyContact, r.PhotoToRenew, r.DischargeReady, r.DischargeNoticeExpired, r.LongSuspension)).ToList();
     }
 
     public async Task<AdministrativeResidentDetail?> FindAsync(
@@ -225,7 +226,7 @@ public sealed class SqlAdministracionResidentDirectory(SqlConnectionFactory conn
     private static DateTimeOffset Utc(DateTime value) => new(value, TimeSpan.Zero);
 
     private sealed record AttentionRow(
-        Guid ResidentId, bool WithoutEmergencyContact, bool LocationPending, bool PhotoToRenew, bool DischargeReady, bool DischargeNoticeExpired,
+        Guid ResidentId, bool WithoutEmergencyContact, bool LocationPending, bool PhotoToRenew, bool DischargeReady, bool DischargeNoticeExpired, bool LongSuspension,
         bool AuthorizationPending, bool AuthorizationExpired, bool AuthorizationExpiringSoon);
 
     private sealed record ResidentRow(

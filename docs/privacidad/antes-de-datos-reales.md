@@ -491,6 +491,18 @@ A los 12 meses de firmarse un basal o de su última confirmación (y nunca antes
 5. Una línea en la evaluación de impacto: «Tabla clínica nueva, a la que solo se añade, con la misma seguridad por centro que el basal. Riesgos: una confirmación dada sin revisar el basal (se contesta con el basal entero delante y queda a nombre de quien contesta) y su uso para medir al personal (excluido: finalidad cerrada)».
 6. El plazo de la fila de auditoría que la acompaña, sin decidir, como el de las de los apartados 23 a 26 (art. 5.1.e del RGPD).
 
+## 31. Lectura de la familia durante un ingreso hospitalario (sin script; decisiones de CJ del 2026-12-19 y del 2026-12-26 y de Orlando de esos mismos días; lecturas de `dpo-residapp` del 2026-12-19 y del 2026-12-26 en `acceso-familia-durante-ingreso-lectura-dpo.md`, borrador)
+
+Con la atención suspendida por un ingreso, la familia con autorización activa sigue leyendo las novedades publicadas, sin citas, solicitudes ni avisos por correo sobre ellas, durante 30 días desde que Administración registra el ingreso. El portal no dice el motivo. Pasado el plazo deja de verlo hasta que se reanude, y el Inicio de Administración lo avisa. La baja corta en el acto. **Con datos de prueba sí; con datos reales no hasta cerrar estos puntos:**
+
+1. Que una persona experta valide que la autorización actual de la familia cubre este uso o hay que reformularla, el plazo de 30 días (igual en todos los centros), que las citas queden fuera, la frase del portal y el caso de un fallecimiento en el hospital que el centro anota tarde.
+2. Que la residencia, como responsable, lo adopte por escrito e informe al residente, o a su representante, y a la familia.
+3. Un procedimiento para Administración: registrar el ingreso el mismo día; revisar los comunicados pendientes de publicar y corregir o retirar, cuando estén publicados, los que dejen de ser ciertos; mirar los avisos de ingresos de 30 días o más; reanudar solo cuando el residente haya vuelto, porque reanudar y suspender otra vez empieza a contar otros 30 días; y, si el residente o su representante no quiere que la familia siga leyendo, suspender su autorización.
+4. Una línea en el registro de actividades de la residencia (art. 30.1) y en el de ResidApp como encargada (art. 30.2): «Información a la familia durante un ingreso hospitalario. Finalidad: mantener informadas a las personas autorizadas. Datos: novedades ya publicadas, que pueden incluir datos de salud. Acceden: familiares con autorización activa, solo lectura. Plazo de acceso: 30 días desde que se registra el ingreso. Encargado: ResidApp».
+5. Una línea en la evaluación de impacto: «Lectura de la familia durante un ingreso. Riesgos: un fallecimiento en el hospital que el centro anota tarde (lo acotan el plazo y el aviso) y un comunicado preparado antes del ingreso que ya no es cierto (se corrige o se retira cuando está publicado)».
+
+No cambia qué se guarda ni cuánto tiempo, solo quién lee y hasta cuándo: `expurgo-y-supresion.md` se queda igual.
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)

@@ -9,9 +9,10 @@ public sealed record FamilyPortalAccess(Guid ProfileScopeId, AccountId AccountId
 
 /// <summary>Un residente al que el familiar tiene acceso hoy. LinkId es el identificador del vínculo y es el único que viaja en las
 /// direcciones del portal; no dice nada del residente. En la lista de residentes, NewCommunications son las novedades publicadas desde la última
-/// visita de esta cuenta y ProposalAwaitingAnswer, si tiene una propuesta de cita viva que responder (CJ, tercera 6.3).</summary>
+/// visita de esta cuenta y ProposalAwaitingAnswer, si tiene una propuesta de cita viva que responder (CJ, tercera 6.3). OnlyNews: por ahora solo puede leer las
+/// novedades, sin citas (un ingreso hospitalario de menos de 30 días). El motivo es un dato de salud: el portal nunca lo dice.</summary>
 public sealed record FamilyPortalResident(
-    Guid LinkId, string ResidentName, string Relationship, int NewCommunications = 0, bool ProposalAwaitingAnswer = false);
+    Guid LinkId, string ResidentName, string Relationship, int NewCommunications = 0, bool ProposalAwaitingAnswer = false, bool OnlyNews = false);
 
 /// <summary>Lo que es una novedad para la familia (portal-familiar.md, historia 3): un comunicado publicado, una publicación correctora vinculada a
 /// otro, o un comunicado retirado, del que solo se sabe que ya no está disponible.</summary>
@@ -61,8 +62,8 @@ public sealed record FamilyPortalResidentHome(
 
 /// <summary>
 /// Lecturas del Portal Familiar (script 0052). Todo sale de un solo criterio de acceso: la cuenta es la del familiar, su vínculo con el
-/// residente no está desvinculado y su autorización es Activa y vigente hoy. Si no se cumple, no hay nada: sin distinguir un vínculo ajeno,
-/// suspendido, revocado o inexistente. Cada lectura de un residente o de un comunicado se audita en la misma transacción.
+/// residente no está desvinculado, su autorización es Activa y vigente hoy y el residente no está de baja ni ingresado desde hace 30 días o más
+/// (FamilyPortalVisibility.SuspensionReadDays). Si no se cumple, no hay nada: sin distinguir un vínculo ajeno, suspendido, revocado o inexistente. Cada lectura de un residente o de un comunicado se audita en la misma transacción.
 /// </summary>
 public interface IFamilyPortalReader
 {
