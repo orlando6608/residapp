@@ -5,9 +5,6 @@
 Se detectaron durante otros bloques. No se han corregido porque quedaban fuera de su alcance; propónselos al
 usuario cuando encajen:
 
-- **Si no se puede leer el residente, la línea temporal devuelve a «Residentes» sin decir nada (2026-12-26, `qa-revisor-residapp`, por lectura del código; importancia baja):** en Enfermería y Medicina,
-  `LineaTemporal` trata igual «no es de tu ámbito» y «no se ha podido leer», y vuelve a la lista sin aviso, también al pasar de un tramo a otro. No enseña nada falso, pero la regla de los fallos
-  de lectura pide decirlo. Propuesta: que esa vuelta lleve «No se ha podido cargar el residente. Vuelve a intentarlo.», y mirar las demás pantallas que hacen lo mismo.
 - **El dossier del dictado para el delegado de protección de datos está anticuado (2026-12-25; revisarlo entero antes de enviarlo):** `docs/seguridad/dictado-por-voz-dossier-dpo.md` dice todavía que es la
   única función de IA aprobada (el ADR 0022 aprobó otra), que los modelos son «latest» (son fijos desde el 2026-12-23), que no se sugiere temperatura (sí, de 34,0 a 42,0 °C) y que la clave de Mistral
   no está en Azure dev (sí está, y Orlando lo probó allí). Además le falta la activación por centro (ADR 0015), cita una prueba con un nombre que ya no existe y llama a CJ «la responsable». Lo de la
