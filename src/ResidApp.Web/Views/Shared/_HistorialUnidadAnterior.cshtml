@@ -6,7 +6,8 @@
     @if (Model.Requested)
     {
         <div class="alert alert-info" role="status">
-            Estás viendo también @(Model.Count == 1 ? "el episodio cerrado" : $"los {Model.Count} episodios cerrados") de la unidad anterior del residente, marcados como «De una unidad anterior».
+            @(Model.Partial ? "La línea temporal incluye" : "Estás viendo") también @(Model.Count == 1 ? "el episodio cerrado" : $"los {Model.Count} episodios cerrados") de la unidad anterior del residente, marcados como «De una unidad anterior».
+            @(Model.Partial ? "Pueden estar entre los registros que ahora no se ven." : null)
             Tu petición vale 1 hora, y se registra con tu motivo cada vez que los abres.
         </div>
     }

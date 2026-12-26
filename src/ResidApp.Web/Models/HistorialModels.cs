@@ -25,8 +25,8 @@ public sealed record ResidentHistoryViewModel(
 
 /// <summary>Historial tras un traslado (CJ, tercera tanda 5.2 C; script 0077), parcial _HistorialUnidadAnterior: cuántos episodios cerrados de una unidad
 /// anterior se podrían pedir (Count) y si ya hay una petición vigente (Requested: entonces salen en la lista). ReturnAction es la pantalla a la que volver
-/// tras pedir (Historial o LineaTemporal). Null si no hay nada que ofrecer.</summary>
-public sealed record PreviousUnitHistoryModel(Guid ResidentId, int Count, bool Requested, string ReturnAction)
+/// tras pedir (Historial o LineaTemporal). Partial: la línea temporal va por tramos y pueden estar en otro. Null si no hay nada que ofrecer.</summary>
+public sealed record PreviousUnitHistoryModel(Guid ResidentId, int Count, bool Requested, string ReturnAction, bool Partial = false)
 {
     public static PreviousUnitHistoryModel? For(ScopeResidentSummary resident, int count, bool requested, string returnAction) =>
         count > 0 ? new(resident.ResidentId.Value, count, requested, returnAction) : null;
@@ -50,9 +50,14 @@ public sealed class PedirHistorialAnteriorFormModel
 /// enlace al detalle (la lectura auditada de Dirección no ofrece las pantallas de otros perfiles).</summary>
 public sealed record ClosedEventsListModel(IReadOnlyList<ClosedEventSummary> Events, string? DetailAction);
 
-/// <summary>Hitos de la línea temporal (parciales _LineaTemporalLista y _LineaTemporalSemana), con la misma convención de DetailAction. Missing: lo que falta en ellos,
-/// para que la semana, que dice qué días no tienen registros, no lo dé por inexistente.</summary>
-public sealed record TimelineListModel(IReadOnlyList<TimelineEntry> Entries, string? DetailAction, string? Missing = null);
+/// <summary>Hitos de la línea temporal (parciales _LineaTemporalLista y _LineaTemporalSemana), con la misma convención de DetailAction. Entries son todos los del residente:
+/// solo se enseñan los de Chunk, pero un hito puede necesitar otro de su evento que está en otro tramo. Missing: lo que falta en ellos, para que la semana, que dice qué días
+/// no tienen registros, no lo dé por inexistente.</summary>
+public sealed record TimelineListModel(IReadOnlyList<TimelineEntry> Entries, Guid ResidentId, string? DetailAction, TimelineChunk Chunk, string? Missing = null);
+
+/// <summary>El botón que abre otro tramo de la línea temporal (parcial _LineaTemporalIrATramo): el que contiene Week o, con All, el historial entero. Step, solo en la pestaña
+/// «Semana»: el botón de semana al que sustituye en el borde del tramo (1, anterior; -1, siguiente); entonces abre esa semana en esa pestaña.</summary>
+public sealed record TimelineJumpModel(TimelineListModel List, string Text, DateOnly? Week = null, bool All = false, int? Step = null, bool Hidden = false);
 
 /// <summary>Los enlaces de un hito (parcial _AccionesHito), con la misma convención de DetailAction.</summary>
 public sealed record TimelineEntryActionsModel(TimelineEntry Entry, string? DetailAction);
@@ -77,6 +82,45 @@ public sealed record TimelineWeek(DateOnly Monday, IReadOnlyList<TimelineDay> Da
             [.. Enumerable.Range(0, 7).Select(monday.AddDays).Select(day => new TimelineDay(day, [.. byDay[day]]))],
             i + 1 < mondays.Count ? (monday.DayNumber - mondays[i + 1].DayNumber) / 7 - 1 : 0,
             i == 0 && monday.AddDays(7) <= today))];
+    }
+}
+
+/// <summary>El tramo de la línea temporal que lleva la página (Orlando, 2026-12-26): semanas completas, de la más reciente a la más antigua, hasta reunir MinEntries registros,
+/// porque un historial de un año pesa varios megas. OlderWeek y NewerWeek son la semana por la que se entra en los tramos de al lado; null si no hay. WholeRequested: se
+/// ha pedido entero un historial que se reparte en tramos.</summary>
+public sealed record TimelineChunk(IReadOnlyList<TimelineWeek> Weeks, DateOnly? OlderWeek, DateOnly? NewerWeek, bool WholeRequested)
+{
+    public const int MinEntries = 100;
+
+    public IReadOnlyList<TimelineEntry> Entries { get; } = [.. Weeks.SelectMany(w => w.Days.Reverse()).SelectMany(d => d.Entries)];
+
+    public bool Partial => OlderWeek is not null || NewerWeek is not null;
+
+    /// <summary>El tramo que contiene la semana pedida (sin ella, el más reciente). Se busca por fecha, no por número de tramo: un registro nuevo entre dos pulsaciones cambia el
+    /// reparto, pero no puede dejar semanas sin enseñar.</summary>
+    public static TimelineChunk From(IReadOnlyList<TimelineEntry> entries, DateOnly today, DateOnly? week, bool whole)
+    {
+        var weeks = TimelineWeek.From(entries, today);
+        var chunks = new List<List<TimelineWeek>>();
+        foreach (var next in weeks)
+        {
+            if (chunks.Count == 0 || chunks[^1].Sum(w => w.Days.Sum(d => d.Entries.Count)) >= MinEntries)
+            {
+                chunks.Add([]);
+            }
+            chunks[^1].Add(next);
+        }
+        if (whole || chunks.Count < 2)
+        {
+            return new(weeks, null, null, WholeRequested: chunks.Count > 1);
+        }
+        var index = week is null ? 0 : chunks.FindIndex(c => c[^1].Monday <= week);
+        index = index < 0 ? chunks.Count - 1 : index;
+        return new(
+            chunks[index],
+            index + 1 < chunks.Count ? chunks[index + 1][0].Monday : null,
+            index > 0 ? chunks[index - 1][^1].Monday : null,
+            WholeRequested: false);
     }
 }
 
@@ -147,9 +191,10 @@ public static class ResidentHistoryDisplay
 }
 
 /// <summary>Línea temporal del residente (HIS-02, MED-24), vista común a Enfermería y Medicina. Entries null
-/// significa que no se pudo cargar.</summary>
+/// significa que no se pudo cargar. Week y Whole: el tramo pedido (TimelineChunk).</summary>
 public sealed record ResidentTimelineViewModel(
-    ScopeResidentSummary Resident, IReadOnlyList<TimelineEntry>? Entries, string DetailAction, int PreviousUnitCount = 0, bool PreviousUnitUnread = false)
+    ScopeResidentSummary Resident, IReadOnlyList<TimelineEntry>? Entries, string DetailAction, int PreviousUnitCount = 0, bool PreviousUnitUnread = false,
+    DateOnly? Week = null, bool Whole = false)
 {
     public PreviousUnitHistoryModel? PreviousUnit =>
         PreviousUnitHistoryModel.For(Resident, PreviousUnitCount, Entries?.Any(e => e.FromPreviousUnit) == true, "LineaTemporal");

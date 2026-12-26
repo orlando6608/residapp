@@ -1,8 +1,12 @@
 @using ResidApp.Application.Ports
 @using ResidApp.Web.Models
 @model TimelineListModel
-@* Hitos agrupados por día. Sin DetailAction (lectura auditada de Dirección) no hay enlaces a eventos ni al PDF: son pantallas de otros perfiles. *@
-    @foreach (var day in Model.Entries.GroupBy(e => CenterTime.Local(e.At).Date))
+@* Hitos del tramo agrupados por día. Sin DetailAction (lectura auditada de Dirección) no hay enlaces a eventos ni al PDF: son pantallas de otros perfiles. *@
+    @if (Model.Chunk.NewerWeek is { } newer)
+    {
+        <div class="d-grid d-md-block mb-3"><partial name="_LineaTemporalIrATramo" model="@(new TimelineJumpModel(Model, "Ver registros más recientes", newer))" /></div>
+    }
+    @foreach (var day in Model.Chunk.Entries.GroupBy(e => CenterTime.Local(e.At).Date))
     {
         <section class="mb-4" aria-label="@day.Key.ToString("dddd, d 'de' MMMM 'de' yyyy")">
             <h2 class="h6 text-uppercase text-muted border-bottom pb-1">@day.Key.ToString("dddd, d 'de' MMMM 'de' yyyy")</h2>
@@ -40,4 +44,8 @@
                 }
             </ul>
         </section>
+    }
+    @if (Model.Chunk.OlderWeek is { } older)
+    {
+        <div class="d-grid d-md-block mb-3"><partial name="_LineaTemporalIrATramo" model="@(new TimelineJumpModel(Model, "Ver registros anteriores", older))" /></div>
     }

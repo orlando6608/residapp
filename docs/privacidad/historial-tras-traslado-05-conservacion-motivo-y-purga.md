@@ -16,7 +16,7 @@ Hoy **no hay plazo ni vía de purga**, y el motivo (texto libre) está copiado e
 |---|---|---|
 | `dbo.declaraciones_historial_traslado.motivo` (`0077`, línea 19, `NOT NULL` y con comprobación de que no esté vacío, línea 25) | 1 por petición | Disparador `TR_dht_guard`: solo permite terminar la petición; todo lo demás da el error 50570 (`0077`, líneas 33 a 50) |
 | `dbo.eventos_auditoria.justificacion` de la fila de la petición, tipo de recurso `RESIDENT_TRANSFER_HISTORY` | 1 por petición | `TR_audit_immutable`: ningún cambio ni borrado, error 50200 (`0002_renombrado_espanol_sqlserver.sql`, líneas 727 y 728; columna añadida en `0038`, línea 14) (`SqlTransferHistoryAccess.cs`, líneas 43 a 49) |
-| `dbo.eventos_auditoria.justificacion` de **cada lectura** (Historial, Línea temporal, Detalle de cada episodio) | 1 por apertura, con el mismo motivo | Igual (`SqlChangeInboxDirectory.cs`, líneas 117 a 140) |
+| `dbo.eventos_auditoria.justificacion` de **cada lectura** (Historial, Línea temporal, Detalle de cada episodio) | 1 por apertura, con el mismo motivo; en una línea temporal larga, 1 por cada tramo que se abre (desde el 2026-12-26) | Igual (`SqlChangeInboxDirectory.cs`, líneas 117 a 140) |
 | Copias de seguridad de Azure SQL | Según la retención de la copia | No se purgan con la tabla; salen cuando caduca la copia (`docs/seguridad/hallazgos.md`, línea 428 habla de definir la retención de las copias) |
 
 - **[Hecho]** Esa misma columna `justificacion` la comparten las lecturas de Dirección (`0038`) y el cierre excepcional (`0075`), así que lo que se decida vale para las tres.

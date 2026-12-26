@@ -94,7 +94,12 @@ public sealed class BaselineController(
         var declaration = found.Declaration;
         if (declaration is null)
         {
-            // Sin declaración vigente para este residente hay que declarar finalidad y justificación (CJ, 2026-10-06).
+            // Sin declaración vigente para este residente hay que declarar finalidad y justificación (CJ, 2026-10-06). Los botones de tramo de la línea temporal no las
+            // reenvían: si la declaración caducó con la página abierta, se dice y se declara de nuevo.
+            if (form.Semana is not null || form.Todo)
+            {
+                ModelState.AddModelError(string.Empty, "La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.");
+            }
             if (!EnumCode.TryParseCode<ClinicalDetailAccessPurpose>(form.Proposito ?? string.Empty, out _))
             {
                 ModelState.AddModelError(nameof(form.Proposito), "Elige la finalidad del acceso.");

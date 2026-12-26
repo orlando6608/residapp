@@ -16,7 +16,7 @@ namespace ResidApp.FunctionalTests;
 
 /// <summary>Pestaña «Semana» de la línea temporal (HIS-02): cómo se reparten los registros en semanas y días, qué se ve con cada uno plegado y que las dos pestañas
 /// llevan lo mismo. El cambio de semana y de pestaña es JavaScript: se mira con la skill probar-en-navegador.</summary>
-public class LineaTemporalSemanaTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixture<ResidentsFlowTests.WebAppFactory>
+public partial class LineaTemporalSemanaTests(ResidentsFlowTests.WebAppFactory factory) : IClassFixture<ResidentsFlowTests.WebAppFactory>
 {
     private static readonly Guid Fall = Guid.NewGuid();
     private static readonly Guid Sleep = Guid.NewGuid();
@@ -394,7 +394,8 @@ public class LineaTemporalSemanaTests(ResidentsFlowTests.WebAppFactory factory) 
     }
 
     /// <summary>La pantalla entera, con un residente y una línea temporal inventados: las fechas fijas no se pueden conseguir registrando por la aplicación.</summary>
-    private async Task<string> PageAsync(string profile, string area, IReadOnlyList<TimelineEntry>? entries = null, bool fails = false, Func<int>? previousUnit = null)
+    private async Task<string> PageAsync(
+        string profile, string area, IReadOnlyList<TimelineEntry>? entries = null, bool fails = false, Func<int>? previousUnit = null, string query = "")
     {
         var resident = new ScopeResidentSummary(ResidentId.From(Guid.NewGuid()), "Residente Semana", UnitId.From(Guid.NewGuid()), "Unidad Jardín", false);
         var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
@@ -410,7 +411,7 @@ public class LineaTemporalSemanaTests(ResidentsFlowTests.WebAppFactory factory) 
         var (subject, _) = await SesionTests.SeedAccountAsync(profile);
         var client = await SesionTests.LoginAsync(app, subject);
         Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/ProfileScope/Select")).StatusCode);
-        return WebUtility.HtmlDecode(await client.GetStringAsync($"/{area}/LineaTemporal?residenteId={resident.ResidentId.Value}"));
+        return WebUtility.HtmlDecode(await client.GetStringAsync($"/{area}/LineaTemporal?residenteId={resident.ResidentId.Value}{query}"));
     }
 
     internal static T Fake<T>(T inner, params (string Method, Func<object> Result)[] results) where T : class

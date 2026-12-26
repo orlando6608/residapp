@@ -250,7 +250,7 @@
         { "texto": "Cada fila indica cuándo, quién, de qué residente, su unidad actual, para qué y cuántas lecturas hizo.", "campos": ["Cuándo", "Quién", "Unidad actual", "Para qué", "Lecturas"] }
       ],
       "despues": [
-        { "para": "Dirección / Coordinación Clínica", "texto": "Solo salen residentes que ahora están en una unidad de tu ámbito. Si hay más peticiones de las que caben, se enseñan las más recientes: acorta el periodo para ver el resto. «Sin dato» son las peticiones anteriores al registro de lecturas, que no se pueden contar." }
+        { "para": "Dirección / Coordinación Clínica", "texto": "Solo salen residentes que ahora están en una unidad de tu ámbito. Si hay más peticiones de las que caben, se enseñan las más recientes: acorta el periodo para ver el resto. «Sin dato» son las peticiones anteriores al registro de lecturas, que no se pueden contar. En una línea temporal larga, cada tramo abierto cuenta como una lectura más." }
       ],
       "dudas": [
         { "p": "«Ninguna petición en este periodo.»", "r": "Nadie ha pedido episodios de unidades anteriores en ese periodo." },
@@ -332,13 +332,14 @@
       ],
       "despues": [
         { "para": "Dirección / Coordinación Clínica", "texto": "La declaración vale **una hora** para todas las pantallas clínicas de ese residente y termina antes si cambias de residente, de perfil o de ámbito, o cierras sesión. Mientras vale, la pantalla te lo dice y no vuelve a pedirte la finalidad. Todo es de solo lectura." },
+        { "para": "Dirección / Coordinación Clínica", "texto": "Una línea temporal larga sale por partes. Abrir otra parte o pulsar «Ver todo en una página» es otra consulta, que queda registrada con la finalidad que ya declaraste. Para imprimir el historial completo, pulsa antes «Ver todo en una página»." },
         { "para": "Dirección / Coordinación Clínica", "texto": "En la trazabilidad clínica, «Borrador de basal de otra persona cancelado» quiere decir que alguien canceló un borrador de basal que otra persona había dejado abierto y ya no podía firmar. Sale quién lo hizo (persona, perfil, unidad y hora), no el motivo." },
         { "para": "Dirección / Coordinación Clínica", "texto": "También salen «Aviso de Administración: la baja espera a que se cierren los episodios», «Aviso de baja retirado por Administración» y, por cada episodio que Enfermería o Medicina cerraron así, «Evento cerrado por baja, sin valoración», con quién lo hizo y sin el motivo." },
         { "para": "Dirección / Coordinación Clínica", "texto": "Por cada episodio que cierra el sistema salen «Evento cerrado por el sistema al suspender la atención por un ingreso hospitalario» o «Evento cerrado por el sistema al dar de baja al residente por fallecimiento», con la cuenta de Administración que suspendió o dio la baja. Como la consulta solo ofrece residentes activos, tras un fallecimiento esa fila solo se ve si Administración reactiva al residente. En las bajas anteriores al 22/12/2026 no sale: solo consta la baja." }
       ],
       "dudas": [
         { "p": "«Elige la finalidad del acceso.» / «Escribe una justificación breve del acceso.»", "r": "Falta la finalidad o la justificación: son obligatorias (salvo que ya hayas declarado la finalidad para ese residente en la última hora)." },
-        { "p": "«La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.»", "r": "Pasó la hora o cambiaste de residente, perfil o ámbito. Declárala de nuevo." },
+        { "p": "«La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.»", "r": "Pasó la hora o cambiaste de residente, perfil o ámbito. Declárala de nuevo. También puede salir al pasar a otra parte de una línea temporal larga: declárala, elige «Línea temporal» y pulsa **Consultar**." },
         { "p": "«No se puede acceder a esta operación.» al pulsar **Consultar**.", "r": "Tu cuenta no tiene el permiso de lectura clínica en este ámbito: pídeselo a Administración." },
         { "p": "El residente no tiene basal.", "r": "El resultado te lo indica: todavía no hay ningún basal firmado." },
         { "p": "«No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo.»", "r": "No se ha podido leer si ya habías declarado la finalidad de este residente, así que no se sabe si tienes una vigente y no se te pide otra. No salen la finalidad, la justificación ni **Consultar**. No significa que la declaración haya caducado. Vuelve a abrir la consulta de ese residente; si te las pide, tendrás que escribirlas de nuevo." },
