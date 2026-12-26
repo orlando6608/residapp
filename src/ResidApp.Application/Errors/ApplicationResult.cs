@@ -308,6 +308,11 @@ public static class ApplicationResultRunner
     public const string ResidentSuspendedMessage =
         "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.";
 
+    /// <summary>Anotar, al volver, una indicación de un episodio que cerró la suspensión (CJ, 2026-12-26): la pantalla lo reconoce por este texto.</summary>
+    public const string IndicationClosedAtSuspensionMessage =
+        "No se ha guardado: el episodio de esta indicación se cerró al suspender al residente por un ingreso hospitalario. " +
+        "Si hace falta, Medicina la vuelve a indicar en un evento nuevo.";
+
     /// <summary>Una baja que no es por fallecimiento con episodios abiertos (CJ, 2026-12-08): la pantalla lo reconoce por este texto.</summary>
     public const string DischargeOpenEventsMessage =
         "No se puede dar la baja: tiene episodios abiertos. Salvo por fallecimiento, antes tienen que cerrarlos Enfermería o Medicina: " +
@@ -445,6 +450,11 @@ public static class ApplicationResultRunner
         {
             // Script 0041: la base de datos impide escribir sobre un residente suspendido por un ingreso hospitalario prolongado.
             return new ApplicationFailure(ApplicationFailureCode.Conflict, ResidentSuspendedMessage);
+        }
+
+        if (message == "MEDICAL_INDICATION_CLOSED_AT_SUSPENSION")
+        {
+            return new ApplicationFailure(ApplicationFailureCode.Conflict, IndicationClosedAtSuspensionMessage);
         }
 
         if (FamilyAnonymizationFailures.TryGetValue(message, out var anonymization))

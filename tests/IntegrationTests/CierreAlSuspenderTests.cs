@@ -166,6 +166,59 @@ public class CierreAlSuspenderTests
             new ListPendingIndicationsCommand(s.Nurse.ProfileScopeId, s.Nurse.CenterId))).Value!, i => i.EventId == s.EventId);
     }
 
+    /// <summary>CJ, 2026-12-26 (1.3): con una lista abierta desde antes de suspender, lo que quedó sin cumplir ya no se puede anotar al volver, y se dice por qué.
+    /// Tras un fallecimiento sí se guarda (CJ, 2026-12-19; IndicacionesDeFallecidosTests).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UnaIndicacionDeUnEpisodioQueCerroLaSuspension_NoSePuedeAnotarAlVolver_YDicePorQue(bool readBefore)
+    {
+        var s = await SeedAsync();
+        var nursing = BuildService(s.Nurse.ExternalSubject);
+        async Task<Guid> IndicateAsync(Guid eventId)
+        {
+            Assert.True((await nursing.EscalateClinicalEventAsync(EscalateCommand(s.Nurse, eventId, await StartAndSaveAsync(s.Nurse, eventId)))).Ok);
+            var saved = await StartAndSaveMedicalAsync(s.Doctor, eventId);
+            Assert.True((await BuildMedicina(s.Doctor.ExternalSubject).RegisterMedicalIndicationAsync(Indication(s.Doctor, eventId, saved))).Ok);
+            return await ScalarAsync<Guid>("SELECT id FROM dbo.indicaciones_medicas WHERE evento_id = @eventId", new { eventId });
+        }
+        Task<ApplicationResult<int>> RecordAsync(Guid eventId, Guid id, int revision, bool? done, string? incident = null) =>
+            nursing.RecordIndicationProgressAsync(new RecordIndicationProgressCommand(s.Nurse.ProfileScopeId, s.Nurse.CenterId, eventId, id, revision, done, incident));
+        var indication = await IndicateAsync(s.EventId);
+        if (readBefore)
+        {
+            Assert.True((await RecordAsync(s.EventId, indication, 1, null)).Ok);
+        }
+        var (revision, state) = readBefore ? (2, "LEIDA") : (1, "PENDIENTE_LECTURA");
+        Task<ApplicationResult<int>[]> TryAsync() => readBefore
+            ? Task.WhenAll(RecordAsync(s.EventId, indication, revision, true), RecordAsync(s.EventId, indication, revision, false, "No estaba en el centro."))
+            : Task.WhenAll(RecordAsync(s.EventId, indication, revision, null));
+        Assert.Equal(1, (await SuspendAsync(s)).Value);
+
+        // Mientras dura la suspensión, el motivo es la suspensión, como antes.
+        Assert.All(await TryAsync(), r => Assert.Equal(ApplicationResultRunner.ResidentSuspendedMessage, r.Error?.Message));
+
+        Assert.True((await ResumeAsync(s)).Ok);
+        Assert.All(await TryAsync(), r => Assert.Equal(
+            (ApplicationFailureCode.Conflict, ApplicationResultRunner.IndicationClosedAtSuspensionMessage), (r.Error?.Code, r.Error?.Message)));
+        Assert.Equal((state, revision), await ReadIndicationAsync(indication));
+        Assert.Equal(readBefore ? 1 : 0, await ScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WITH (NOLOCK) WHERE recurso_id = @indication AND accion_codigo <> 'MEDICAL_INDICATION_ISSUE'", new { indication }));
+
+        // En un episodio nuevo, registrado ya de vuelta, se anota como siempre.
+        var newEvent = await RegisterEventAsync(s);
+        var newIndication = await IndicateAsync(newEvent);
+        Assert.True((await RecordAsync(newEvent, newIndication, 1, null)).Ok);
+        Assert.True((await RecordAsync(newEvent, newIndication, 2, true)).Ok);
+        Assert.Equal(("REALIZADA", 3), await ReadIndicationAsync(newIndication));
+    }
+
+    private static async Task<(string State, int Revision)> ReadIndicationAsync(Guid id)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        return await connection.QuerySingleAsync<(string, int)>("SELECT estado_codigo, revision FROM dbo.indicaciones_medicas WHERE id = @id", new { id });
+    }
+
     [Fact]
     public async Task UnComunicadoPreparadoAntesDeSuspender_NoCambia_YLaSuspensionNoCreaNinguno()
     {

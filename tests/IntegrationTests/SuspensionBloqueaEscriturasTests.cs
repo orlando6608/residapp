@@ -22,7 +22,7 @@ namespace ResidApp.IntegrationTests;
 /// Con un residente suspendido por un ingreso hospitalario no se escribe nada clínico (guía de Administración; script 0041, ampliado por el 0129 con lo que
 /// todavía se admitía: corregir y rectificar valoraciones, confirmar la lectura de una indicación y tocar el borrador del basal). Decisión de Orlando,
 /// 2026-12-11. La ficha de alergias, enfermedades y medicación sigue pudiéndose actualizar. Al reanudar al residente, lo mismo ya se guarda: queda pendiente,
-/// no perdido.
+/// no perdido. Menos una indicación de un episodio que cerró la suspensión: al volver no se anota, y si hace falta Medicina la vuelve a indicar (CJ, 2026-12-26).
 /// </summary>
 public class SuspensionBloqueaEscriturasTests
 {
@@ -34,7 +34,7 @@ public class SuspensionBloqueaEscriturasTests
     [InlineData("leer indicación")]
     [InlineData("indicación realizada")]
     [InlineData("indicación no realizada")]
-    public async Task Con_el_residente_suspendido_no_se_guarda_y_al_reanudar_si(string operation)
+    public async Task Con_el_residente_suspendido_no_se_guarda_y_al_reanudar_si_salvo_las_indicaciones(string operation)
     {
         var (enfermera, _, eventId) = await SeedOwnEventAsync();
         var revision = await StartAndSaveAsync(enfermera, eventId);
@@ -97,6 +97,12 @@ public class SuspensionBloqueaEscriturasTests
 
         Assert.True((await status.ResumeAsync(admin.ProfileScopeId, admin.CenterId, resident)).Ok);
         var afterResuming = await Attempt();
+        if (operation is "leer indicación" or "indicación realizada" or "indicación no realizada")
+        {
+            Assert.Equal(ApplicationResultRunner.IndicationClosedAtSuspensionMessage, afterResuming.Error?.Message);
+            return;
+        }
+
         Assert.True(afterResuming.Ok, $"«{operation}» no se admite ni al reanudar: {afterResuming.Error?.Message}");
     }
 

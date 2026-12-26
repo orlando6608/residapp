@@ -35,6 +35,7 @@ Si la familia debe conservar el acceso al Portal Familiar mientras el residente 
 - **Se construye la lectura durante el ingreso, con las seis condiciones.** El fallecimiento y las demás bajas cortan como ahora.
 - **El tope es una cifra que da CJ, igual para todos los centros** (sin ajuste por centro ni script SQL). Si la persona experta dice que la tiene que fijar cada centro, se añade el ajuste después.
 - Se le cuenta a CJ en una nota, con la petición de la cifra. Sin construir.
+- **2026-12-26: el tope son 30 días desde que Administración registra el ingreso.** CJ contestó que lo mismo que con cualquier residente, y dio esa cifra. Los comunicados ordinarios se ven 30 días de todos modos; los relevantes (6 meses) se dejan de ver al pasar el tope y vuelven al reanudar, si siguen en su ventana.
 
 ## Qué cambia en los documentos (al construirlo)
 

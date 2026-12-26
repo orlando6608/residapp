@@ -143,7 +143,8 @@ public sealed partial class EnfermeriaController(
             TempData["Error"] = result.Error!.Code switch
             {
                 ApplicationFailureCode.Conflict when result.Error.Message
-                    is not (ApplicationResultRunner.ResidentChangedMessage or ApplicationResultRunner.ResidentSuspendedMessage) =>
+                    is not (ApplicationResultRunner.ResidentChangedMessage or ApplicationResultRunner.ResidentSuspendedMessage
+                        or ApplicationResultRunner.IndicationClosedAtSuspensionMessage) =>
                     "Esta indicación ha cambiado desde que abriste la bandeja (otro profesional, u otra pestaña o pulsación tuya). Revisa su estado actual.",
                 ApplicationFailureCode.InvalidInput => "Para registrarla como no realizada, describe la incidencia.",
                 // La indicación ya no está a su alcance: lo normal es que trasladaran al residente con esta lista abierta.

@@ -260,6 +260,33 @@ public class CierreAlSuspenderPagesTests(WebAppFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task ConLaListaDeIndicacionesAbiertaDesdeAntesDeSuspender_AlVolverNoSeAnota_YDiceQueElEpisodioSeCerro()
+    {
+        // CJ, 2026-12-26 (1.3): si hace falta, Medicina la vuelve a indicar en un evento nuevo.
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(factory, seed.Admin);
+        var nurse = await LoginAsync(factory, seed.Nurse);
+        var residentId = await CreateResidentAsync(admin, seed, "Residente Indicacion Al Volver");
+        var eventId = await EscalatedWithIndicationAsync(nurse, await LoginAsync(factory, seed.Doctor), residentId);
+        var openList = await nurse.GetStringAsync("/Enfermeria/Indicaciones");
+        Assert.Contains(IndicationText, WebUtility.HtmlDecode(openList));
+        await SuspendAsync(admin, residentId, confirm: true);
+        await ResumeAsync(admin, residentId);
+
+        var refused = await BodyAsync(await nurse.PostAsync("/Enfermeria/ProgresoIndicacion", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(openList, "__RequestVerificationToken"), ["eventoId"] = eventId.ToString(),
+            ["indicacionId"] = ExtractValue(openList, "indicacionId"), ["revision"] = ExtractValue(openList, "revision"),
+        })));
+
+        Assert.Contains("No se ha guardado: el episodio de esta indicación se cerró al suspender al residente por un ingreso hospitalario. "
+            + "Si hace falta, Medicina la vuelve a indicar en un evento nuevo.", refused);
+        Assert.DoesNotContain("Esta indicación ha cambiado", refused);
+        Assert.DoesNotContain("Lectura confirmada", refused);
+        Assert.Equal("PENDIENTE_LECTURA", await ScalarAsync<string>("SELECT estado_codigo FROM dbo.indicaciones_medicas WHERE evento_id = @eventId", new { eventId }));
+    }
+
+    [Fact]
     public async Task Suspender_SinEpisodiosAbiertos_NoPideLaCasilla_NiDiceQueSeCerroNada()
     {
         var seed = await SeedAsync();
