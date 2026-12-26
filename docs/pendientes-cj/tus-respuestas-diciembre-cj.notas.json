@@ -1,4 +1,6 @@
 {
   "documento": "tus-respuestas-diciembre-cj",
-  "notas": {}
+  "notas": {
+    "1.1": "Lo haremos así, con 30 días contados desde que Administración registra el ingreso, iguales en todos los centros. Todavía no está construido.\n• Las novedades ordinarias se verán lo mismo que siempre: 30 días desde que se publican.\n• Las relevantes (por ejemplo, la de una derivación a Urgencias) se ven normalmente 6 meses. Durante un ingreso dejarán de verse a los 30 días de registrarlo, y volverán a verse cuando el residente vuelva si no han pasado sus 6 meses.\n• A los 30 días, Administración recibirá un aviso para comprobar si sigue ingresado.\nSi no te parece bien, cambia tu respuesta y dinos por qué."
+  }
 }

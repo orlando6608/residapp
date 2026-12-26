@@ -68,9 +68,6 @@ usuario cuando encajen:
   tareas con latido solo usan la base. R4 lo explica con el texto de un tipo desconocido («Busca ese tipo de error en el registro técnico de la Web App, a la hora de la última vuelta.»,
   `OperationRules.Explanation` en `PlataformaOperacionModels.cs`), pero el registro técnico solo anota el tipo, sin la causa. Propuesta: darle el mismo texto que a `TimeoutException` («Se agotó
   el tiempo de espera: mira en el panel de Azure si la base de datos o el correo van lentos.»), con su prueba, y preguntar a `doc-usuario-residapp` si la Guía o el Manual citan los textos de R4.
-- **Tras reanudar, una lista de indicaciones abierta antes deja anotar una indicación de un episodio que cerró la suspensión (2026-12-22):** como tras un fallecimiento (CJ, 4.1: se guarda), anotar una indicación
-  no mira el estado del episodio (`SqlMedicalIndicationRepository`); mientras dura la suspensión lo para `TR_im_suspension_guard`. **Preguntado a CJ el 2026-12-22** (`cierre-al-suspender-cj`, 1.3,
-  versión `2026-12-22b`; decisión de Orlando): no se toca hasta que conteste.
 - **Dos envíos a la vez de la misma baja o de la misma reactivación (2026-12-22; sin reproducir; Orlando lo deja para un bloque aparte):** como pasaba con «Suspender» hasta el 2026-12-22, el reenvío de la misma operación se comprueba antes de bloquear la ficha
   (`SqlResidentStatusRepository.DischargeAsync`). Si el segundo envío pasa esa comprobación antes de que se guarde el primero, encuentra al residente ya de baja y dice «El estado del residente ha
   cambiado mientras preparabas la baja. Revisa su ficha.» aunque la baja se guardó bien y una sola vez. Aquí no basta con mover la comprobación, como en la suspensión: el bloqueo exige que el residente
