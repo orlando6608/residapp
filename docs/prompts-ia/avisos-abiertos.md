@@ -99,6 +99,8 @@ usuario cuando encajen:
   `TipoServicioCentroTests.Con_la_correccion_parada_antes_de_cambiar_la_lista_un_alta_de_residente_no_se_cuela` falló una vez en la CI (el alta terminó antes de 1,5 s) y pasó al
   relanzarla, y en local pasó las 15 veces. Ninguna toca lo cambiado en el PR #697. Si vuelven a salir, relanzar y guardar el mensaje de error antes de proponer un arreglo.
   **2026-12-23:** la de `ListasGrandesTests` volvió a agotar los 30 s en la línea 224, en una pasada completa sin separar el grupo; el grupo aparte, como en el CI, pasó entero.
+  **2026-12-26:** falló una vez otra de la misma clase, `Comunicados_ConMasDe2100_SeLeenTodosConSuCorreccionYSuRetirada`, a los 47 s de empezar la integración y con las funcionales a la vez. No se guardó el motivo; pasó
+  repetida sola y en las tres pasadas completas siguientes (dos en local y la de la CI). Para no perderlo otra vez: `--logger "trx;LogFileName=…"`.
 - **Tras un error del servidor en «Cerrar» o «Cerrar por baja», el foco se queda en la página (2026-12-20):** si el navegador no detecta el fallo (por ejemplo, preparar la
   comunicación sin elegir el tipo), la pantalla vuelve con el resumen «Revisa los datos…» arriba, sin el foco en él ni un error junto al campo que falta. Pasa igual en el cierre
   normal de Enfermería y de Medicina. WCAG 2.2 AA pide que el error se anuncie: llevar el foco al resumen, como en los avisos con `data-foco-aviso`.
