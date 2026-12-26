@@ -2,6 +2,8 @@
 
 **BORRADOR de `dpo-residapp` (2026-12-20). Es una segunda lectura, no un DPO designado ni un abogado: lo valida una persona (DPO real o abogado) antes de usarlo con datos reales.** Las citas de la ley salen de `normativa-local\` (textos consolidados, no la versión oficial; índice comprobado el 2026-12-14): RGPD (consolidado a 2016-05-04), LOPDGDD (BOE act. 2026-10-08), Ley 41/2002 (BOE act. 2026-11-27), Llei 21/2000 (BOE act. 2026-02-16, en castellano) y el cuadro de plazos de la Comissió Tècnica de Documentació Clínica (CTMDC, 07-04-2017). No se ha leído código de la aplicación: solo el esquema vigente y los documentos citados. No contiene datos de personas.
 
+**Construida el 2026-12-26 (script `0145`).** `dpo-residapp` repasó ese día el código: las condiciones 1 a 8 y 12 se cumplen, y la 9 se cumplió al actualizar los documentos con sus textos. Las 10 y 11 (persona experta y plazo de la auditoría) siguen abiertas, en `antes-de-datos-reales.md`, apartado 30. CJ decidió ese día lo que quedaba: esperar 2 meses desde la vuelta del hospital, el botón «Sigue igual» y la línea con la fecha en el historial del basal. Lo que sigue es la lectura anterior a construirla.
+
 Etiquetas: **[Hecho]** verificado en el repositorio o en el texto de la ley, **[Suposición]** mía, **[Decidir]** lo fija Orlando o CJ, **[A verificar]** necesita una persona experta o una fuente.
 
 ## La pregunta

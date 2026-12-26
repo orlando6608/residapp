@@ -146,10 +146,10 @@ public sealed class RlsCentroTests
     [
         "basales_borrador", "basales_borrador_areas", "basales_borrador_barthel", "basales_borrador_barthel_items",
         "basales_version", "basales_version_areas", "basales_version_barthel", "basales_version_barthel_items",
-        "basales_vigentes_residente", "basales_sustituciones",
+        "basales_vigentes_residente", "basales_sustituciones", "basales_confirmaciones",
     ];
 
-    /// <summary>Un residente con un basal firmado y otro firmado después (la reevaluación genera la sustitución): todas las tablas
+    /// <summary>Un residente con un basal firmado y otro firmado después (la reevaluación genera la sustitución), confirmado al año: todas las tablas
     /// del basal reciben filas del centro.</summary>
     private static async Task<SeededProfile> SeedCenterWithSignedBaselinesAsync()
     {
@@ -175,6 +175,8 @@ public sealed class RlsCentroTests
                 nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, resident.ResidentId,
                 created.DraftId, (await repository.LoadOwnedDraftAsync(owner))!.DraftRevision, Guid.NewGuid()));
         }
+        await repository.ConfirmCurrentAsync(new ConfirmBaselineInput(
+            nurse.AccountId, nurse.CenterId, nurse.UnitId, resident.ResidentId, 2, DateTimeOffset.UtcNow.AddMonths(13)));
         return nurse;
     }
 

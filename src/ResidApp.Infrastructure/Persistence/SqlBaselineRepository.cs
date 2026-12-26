@@ -18,7 +18,7 @@ namespace ResidApp.Infrastructure.Persistence;
 /// (db/repositories/audit-repository.ts). Tablas/columnas en español desde
 /// database/scripts/0002_renombrado_espanol_sqlserver.sql.
 /// </summary>
-public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IBaselineRepository
+public sealed partial class SqlBaselineRepository(SqlConnectionFactory connections) : IBaselineRepository
 {
     private const string BarthelInstrument = "BARTHEL_COMUN_V0_1";
 
@@ -534,9 +534,16 @@ public sealed class SqlBaselineRepository(SqlConnectionFactory connections) : IB
              WHERE v.residente_id = @ResidentId AND v.centro_id = @CenterId
              ORDER BY v.numero_version DESC
             """, new { ResidentId = input.ResidentId.Value, CenterId = input.CenterId.Value }, cancellationToken: ct));
+        var confirmations = (await connection.QueryAsync<(int VersionNumber, DateTime At)>(new CommandDefinition("""
+                SELECT v.numero_version, c.confirmado_en
+                  FROM dbo.basales_confirmaciones c JOIN dbo.basales_version v ON v.id = c.version_basal_id
+                 WHERE c.residente_id = @ResidentId AND c.centro_id = @CenterId
+                 ORDER BY c.confirmado_en DESC
+                """, new { ResidentId = input.ResidentId.Value, CenterId = input.CenterId.Value }, cancellationToken: ct)))
+            .ToLookup(c => c.VersionNumber, c => new DateTimeOffset(c.At, TimeSpan.Zero));
         return rows.Select(r => new BaselineHistoryEntry(
             r.VersionNumber, EnumCode.ParseCode<BaselineReason>(r.ReasonCode), EnumCode.ParseCode<SystemProfile>(r.SignedByProfile),
-            new DateTimeOffset(r.SignedAt, TimeSpan.Zero), r.BarthelTotal, r.IsCurrent, r.ReplacesVersionNumber)).ToList();
+            new DateTimeOffset(r.SignedAt, TimeSpan.Zero), r.BarthelTotal, r.IsCurrent, r.ReplacesVersionNumber, [.. confirmations[r.VersionNumber]])).ToList();
     }
 
     /// <summary>ENF-24: el contenido de una versión firmada (vigente o histórica) por su número, con la misma cabecera

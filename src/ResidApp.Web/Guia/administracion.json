@@ -26,7 +26,7 @@
     "Añadirte unidades a tu ámbito ni marcar a otra cuenta como principal, si no eres la Administración principal del centro."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-12-22",
+  "revisado": "2026-12-26",
   "fichas": [
     {
       "codigo": "ADM-01",
@@ -490,7 +490,7 @@
         { "texto": "Pulsa **Conceder** para darlo o **Revocar** para quitarlo.", "botones": ["Conceder", "Revocar"] }
       ],
       "despues": [
-        { "para": "Enfermería", "texto": "Con «Dar de alta residentes» aparece **Alta de residente** en su inicio; con los dos permisos de basal puede crear, completar y firmar el basal; con el de la foto, ponerla o cambiarla; con el de antecedentes, rellenar o cambiar las alergias, las enfermedades e intervenciones y la medicación habitual; con el de citas externas, registrar y cambiar las citas externas de los residentes, confirmarlas y cerrarlas (ver ADM-47 y ADM-58); con el de trasladar, ve el botón **Trasladar** en la ficha del residente (ver ENF-26)." },
+        { "para": "Enfermería", "texto": "Con «Dar de alta residentes» aparece **Alta de residente** en su inicio; con los dos permisos de basal puede crear, completar y firmar el basal (y, con «Reevaluar el basal», contestar una vez al año si sigue igual, ver ENF-32); con el de la foto, ponerla o cambiarla; con el de antecedentes, rellenar o cambiar las alergias, las enfermedades e intervenciones y la medicación habitual; con el de citas externas, registrar y cambiar las citas externas de los residentes, confirmarlas y cerrarlas (ver ADM-47 y ADM-58); con el de trasladar, ve el botón **Trasladar** en la ficha del residente (ver ENF-26)." },
         { "para": "Medicina", "texto": "Con los permisos de basal puede crear, completar y firmar el basal; con el de antecedentes, rellenar o cambiar las alergias, las enfermedades e intervenciones y la medicación habitual." },
         { "para": "Dirección / Coordinación Clínica", "texto": "Con cada permiso se le abren la lectura clínica con finalidad declarada, los rangos, los plazos o los indicadores y la calidad de proceso." }
       ],

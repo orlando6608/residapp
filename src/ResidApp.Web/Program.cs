@@ -482,6 +482,7 @@ builder.Services.AddScoped<EscalateClinicalEvent>();
 builder.Services.AddScoped<ListPendingIndications>();
 builder.Services.AddScoped<ListEventsReadyToClose>();
 builder.Services.AddScoped<ListSuspensionClosures>();
+builder.Services.AddScoped<ReviewBaselineYearly>();
 builder.Services.AddScoped<RecordIndicationProgress>();
 builder.Services.AddScoped<ListClosedEvents>();
 builder.Services.AddScoped<ReadBaselineHistory>();

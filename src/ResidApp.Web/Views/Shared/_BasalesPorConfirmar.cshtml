@@ -1,0 +1,25 @@
+@using ResidApp.Web.Models
+@model BasalesPorConfirmarModel
+@* Pregunta anual del basal (CJ, 2026-12-19 y 2026-12-26; script 0145): a los 12 meses, Enfermería dice si sigue igual. No es urgente ni obligatoria: va en azul,
+   detrás de los avisos, y con muchos a la vez queda plegada para no empujar las bandejas. Se contesta en la pantalla del basal, no aquí (Orlando, 2026-12-26). *@
+@if (Model.Items is null)
+{
+    <p class="alert alert-warning mt-3" data-basales-por-confirmar-sin-leer>No se ha podido comprobar qué basales cumplen un año y hay que confirmar. Vuelve a intentarlo.</p>
+}
+else if (Model.Items is { Count: > 0 } items)
+{
+    <section class="alert alert-info mt-3" aria-label="Basales por confirmar">
+        <details open="@(items.Count <= BasalesPorConfirmarModel.OpenUpTo)">
+            <summary class="fw-semibold">@(items.Count == 1 ? "1 basal lleva un año o más sin revisar: ¿sigue igual?" : $"{items.Count} basales llevan un año o más sin revisar: ¿siguen igual?")</summary>
+            <ul class="list-unstyled mb-0 mt-2">
+                @foreach (var item in items)
+                {
+                    <li class="py-1">
+                        <a asp-controller="Enfermeria" asp-action="VersionBasal" asp-route-residenteId="@item.ResidentId.Value" asp-route-version="@item.VersionNumber">@item.ResidentDisplayName</a>
+                        · @item.UnitName · @BaselineReviewDisplay.Since(item)
+                    </li>
+                }
+            </ul>
+        </details>
+    </section>
+}

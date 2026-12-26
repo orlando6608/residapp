@@ -480,6 +480,17 @@ La tabla del latido de las tareas (`latidos_tareas`) no lleva centro, persona ni
 1. Que una persona (DPO real o abogado) confirme que la tabla no es un dato personal.
 2. Que valide la cláusula del encargo y la frase del registro de actividades de ResidApp (`operacion-tecnica-plataforma-lectura-dpo.md`, «Fase 1 construida»).
 
+## 30. Pregunta anual del basal, «¿Sigue igual?» (script `0145`; decisiones de CJ del 2026-12-19 y del 2026-12-26 y de Orlando del 2026-12-24 y del 2026-12-26; lectura de `dpo-residapp` del 2026-12-20 en `pregunta-anual-basal-lectura-dpo.md`, borrador)
+
+A los 12 meses de firmarse un basal o de su última confirmación (y nunca antes de 2 meses desde que el residente vuelve de un ingreso), Enfermería con el permiso de reevaluar lo ve en su Inicio y contesta desde el basal. Cada «Sigue igual» guarda la versión, la cuenta, el perfil y la hora, sin texto, en una tabla que no se puede cambiar ni borrar, con su fila de auditoría. El historial del basal enseña la fecha sin nombre a Enfermería y Medicina; Dirección Clínica ve quién y cuándo en su trazabilidad. No sale en la ficha, la línea temporal, los PDF ni el Portal Familiar. **Con datos de prueba sí; con datos reales no hasta cerrar estos puntos:**
+
+1. Que una persona experta valide que la confirmación es documentación clínica, con el plazo de 15 años desde la última baja, quién es la «dirección médica» que decide su conservación (Llei 21/2000, art. 12.8) y si una residencia cuenta como centro sanitario a efectos del art. 12.
+2. Que valide la base jurídica (arts. 6 y 9.2.h del RGPD y disposición adicional 17.ª de la LOPDGDD, la misma que el resto del basal) y que no mostrarla en la ficha ni en la cronología, pero sí en el historial del basal, en la trazabilidad y en cualquier copia que se entregue, cumple el derecho de acceso.
+3. Que la información al personal lo diga. Por ejemplo: «Si contestas "Sigue igual" sobre el basal de un residente, queda registrado con tu nombre, tu perfil y la fecha, como parte de su documentación clínica. En el historial del basal se ve la fecha sin tu nombre; Dirección Clínica puede ver quién lo confirmó».
+4. Una línea en el registro de actividades de la residencia (art. 30.1) y en el de ResidApp como encargada (art. 30.2): «Confirmación periódica del estado funcional de base. Finalidad: asistencia y documentación clínica. Datos: de salud del residente; cuenta, perfil y hora del profesional. Acceden: Enfermería y Medicina del ámbito (la fecha) y Dirección Clínica (quién y cuándo). Conservación: 15 años desde la última baja, por validar. Encargado: ResidApp».
+5. Una línea en la evaluación de impacto: «Tabla clínica nueva, a la que solo se añade, con la misma seguridad por centro que el basal. Riesgos: una confirmación dada sin revisar el basal (se contesta con el basal entero delante y queda a nombre de quien contesta) y su uso para medir al personal (excluido: finalidad cerrada)».
+6. El plazo de la fila de auditoría que la acompaña, sin decidir, como el de las de los apartados 23 a 26 (art. 5.1.e del RGPD).
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)
