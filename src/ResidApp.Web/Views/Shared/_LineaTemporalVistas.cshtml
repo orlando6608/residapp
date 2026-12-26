@@ -1,7 +1,28 @@
 @using ResidApp.Web.Models
 @model TimelineListModel
 @* Las dos vistas de la línea temporal: «Lista», con todo el texto, y «Semana», un eje de tiempo. Van en la misma página, sin volver a pedir los datos: la lectura de
-   Dirección Clínica y la de los episodios de una unidad anterior quedan en la auditoría, y mirar las dos pestañas es un solo acceso. Al imprimir sale la lista. *@
+   Dirección Clínica y la de los episodios de una unidad anterior quedan en la auditoría, y mirar las dos pestañas es un solo acceso. Al imprimir sale la lista.
+   Un historial largo se reparte en tramos (TimelineChunk): cada uno es otra página y otra lectura. Que se ve solo una parte se dice también en el papel. *@
+@{
+    var tramo = Model.Chunk;
+    var fechas = $"del {CenterTime.Local(tramo.Entries[^1].At):dd/MM/yyyy} al {CenterTime.Local(tramo.Entries[0].At):dd/MM/yyyy}";
+}
+@if (tramo.Partial || tramo.WholeRequested)
+{
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <p class="mb-0">
+            @if (tramo.Partial)
+            {
+                <strong>Se ven @tramo.Entries.Count de @Model.Entries.Count registros</strong><text>, @fechas.</text>
+            }
+            else
+            {
+                <strong>Se ven los @Model.Entries.Count registros</strong><text>, @fechas.</text>
+            }
+        </p>
+        <partial name="_LineaTemporalIrATramo" model="@(tramo.Partial ? new TimelineJumpModel(Model, "Ver todo en una página", All: true) : new TimelineJumpModel(Model, "Ver por tramos"))" />
+    </div>
+}
 <ul class="nav nav-pills mb-3 d-print-none" role="tablist" aria-label="Vista de la línea temporal">
     <li class="nav-item" role="presentation">
         <button type="button" class="nav-link active" id="pestana-lista" role="tab" data-bs-toggle="pill" data-bs-target="#vista-lista" aria-controls="vista-lista" aria-selected="true">Lista</button>

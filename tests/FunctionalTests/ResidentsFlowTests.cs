@@ -341,6 +341,143 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             new { residentId = Guid.Parse(residentId) }));
     }
 
+    /// <summary>Un historial largo se reparte en tramos (TimelineChunk). Para Dirección cada uno es otra lectura: deja su fila en la auditoría y vale la declaración vigente.
+    /// Los botones no llevan finalidad ni justificación, así que una declaración terminada no se renueva sola (dpo-residapp, 2026-12-26).</summary>
+    [Fact]
+    public async Task BaselineDirection_CadaTramoDeLaLineaTemporal_EsOtraLecturaAuditada_YNoRenuevaUnaDeclaracionTerminada()
+    {
+        var seed = await SeedAsync();
+        var residentId = await CreateResidentAsync(await LoginAsync(seed.ExternalSubject), seed, "Residente Tramos Direccion");
+        var fails = false;
+        var direccion = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => services.AddScoped(provider =>
+            LineaTemporalSemanaTests.Fake<IChangeInboxDirectory>(ActivatorUtilities.CreateInstance<SqlChangeInboxDirectory>(provider),
+                (nameof(IChangeInboxDirectory.ListDirectionTimelineAsync),
+                    () => fails ? throw new InvalidOperationException("Fallo de prueba.") : Task.FromResult(LineaTemporalSemanaTests.Long)))))).CreateClient();
+        (await SesionTests.PostLoginAsync(direccion, await GrantDirectionAsync(seed))).EnsureSuccessStatusCode();
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Task<int> ReadsAsync() => connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE residente_id = @residentId AND accion_codigo = 'CLINICAL_DETAIL_READ' AND tipo_recurso = 'RESIDENT_TIMELINE'",
+            new { residentId = Guid.Parse(residentId) });
+        Task<int> DeclarationsAsync() => connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.declaraciones_acceso_clinico WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        async Task<string> PostAsync(Dictionary<string, string> fields) =>
+            WebUtility.HtmlDecode(await (await direccion.PostAsync("/Baseline/Direction", new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        // El formulario que envía el botón con ese texto: su dirección y sus campos, tal como los manda el navegador.
+        static (string Action, Dictionary<string, string> Fields) Form(string page, string button)
+        {
+            var form = Regex.Matches(page, "<form (?:(?!</form>).)*</form>", RegexOptions.Singleline).Select(m => m.Value).Single(f => f.Contains($">{button}</button>"));
+            return (Regex.Match(form, "action=\"([^\"]+)\"").Groups[1].Value,
+                Regex.Matches(form, "<input name=\"([^\"]+)\" type=\"hidden\" value=\"([^\"]*)\"|<input type=\"hidden\" name=\"([^\"]+)\" value=\"([^\"]*)\"")
+                    .ToDictionary(m => m.Groups[1].Value + m.Groups[3].Value, m => m.Groups[2].Value + m.Groups[4].Value));
+        }
+
+        var first = await PostAsync(new()
+        {
+            ["__RequestVerificationToken"] = ExtractValue(await direccion.GetStringAsync("/Baseline/Direction"), "__RequestVerificationToken"),
+            ["OperacionId"] = Guid.NewGuid().ToString(), ["ResidenteId"] = residentId, ["TipoRecurso"] = "RESIDENT_TIMELINE",
+            ["Proposito"] = "CONTINUIDAD_ASISTENCIAL", ["Justificacion"] = "Revisión de continuidad de un caso (prueba funcional).",
+        });
+        Assert.Contains("Se ven 100 de 300 registros", first);
+        Assert.DoesNotContain("Unidad 10-", first);
+        Assert.Equal(1, await ReadsAsync());
+
+        var older = Form(first, "Ver registros anteriores");
+        Assert.Equal(["OperacionId", "ResidenteId", "Semana", "TipoRecurso", "__RequestVerificationToken"], older.Fields.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal("2026-10-05", older.Fields["Semana"]);
+        // Desde «Semana», el mismo tramo, abierto en su semana.
+        Assert.Equal("/Baseline/Direction#semana-2026-10-05", Form(first, "‹ Semana anterior").Action);
+        var operations = Regex.Matches(first, "name=\"OperacionId\" value=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(3, operations.Distinct().Count());
+
+        var second = await PostAsync(older.Fields);
+        Assert.Contains("Línea temporal auditada", second);
+        Assert.Contains("Se ven 100 de 300 registros", second);
+        Assert.Contains("Unidad 10-01", second);
+        Assert.DoesNotContain("Unidad 09-", second);
+        Assert.Equal((2, 1), (await ReadsAsync(), await DeclarationsAsync()));
+
+        var whole = await PostAsync(Form(second, "Ver todo en una página").Fields);
+        Assert.Contains("Se ven los 300 registros", whole);
+        Assert.Equal((3, 1), (await ReadsAsync(), await DeclarationsAsync()));
+
+        // Un tramo que no se puede leer no se da por vacío.
+        fails = true;
+        var unread = await PostAsync(Form(first, "‹ Semana anterior").Fields);
+        Assert.Contains("No se ha podido completar la operación.", unread);
+        Assert.DoesNotContain("Línea temporal auditada", unread);
+        Assert.DoesNotContain("registros en la línea temporal", unread);
+        fails = false;
+        var reads = await ReadsAsync();
+
+        // Con la declaración terminada, el botón de una página ya abierta no enseña nada ni la vuelve a declarar.
+        await connection.ExecuteAsync("UPDATE dbo.declaraciones_acceso_clinico SET terminada_en = SYSUTCDATETIME() WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        foreach (var button in new[] { "Ver registros anteriores", "Ver todo en una página" })
+        {
+            var ended = await PostAsync(Form(second, button).Fields);
+            Assert.Contains("La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.", ended);
+            Assert.DoesNotContain("Línea temporal auditada", ended);
+            Assert.DoesNotContain("Unidad 20-", ended);
+        }
+        Assert.Equal((reads, 1), (await ReadsAsync(), await DeclarationsAsync()));
+    }
+
+    /// <summary>Recargar la primera consulta reenvía también la finalidad y la justificación: con la declaración terminada no vuelve a enseñar nada, y el formulario que sale
+    /// sirve para declarar de nuevo (lleva otra operación).</summary>
+    [Theory]
+    [InlineData("RESIDENT_TIMELINE", "Línea temporal auditada")]
+    [InlineData("CLOSED_EVENTS_HISTORY", "Eventos cerrados auditados")]
+    [InlineData("CLINICAL_TRACEABILITY", "Trazabilidad clínica auditada")]
+    public async Task BaselineDirection_RecargarUnaConsulta_ConLaDeclaracionTerminada_PideDeclararDeNuevo(string resource, string title)
+    {
+        var seed = await SeedAsync();
+        var residentId = await CreateResidentAsync(await LoginAsync(seed.ExternalSubject), seed, "Residente Recarga Direccion");
+        var direccion = await LoginAsync(await GrantDirectionAsync(seed));
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Task<int> ReadsAsync() => connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE residente_id = @residentId AND accion_codigo = 'CLINICAL_DETAIL_READ'", new { residentId = Guid.Parse(residentId) });
+        async Task<string> PostAsync(Dictionary<string, string> fields) =>
+            WebUtility.HtmlDecode(await (await direccion.PostAsync("/Baseline/Direction", new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        Dictionary<string, string> Query(string page) => new()
+        {
+            ["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken"), ["OperacionId"] = ExtractValue(page, "OperacionId"),
+            ["ResidenteId"] = residentId, ["TipoRecurso"] = resource,
+            ["Proposito"] = "CONTINUIDAD_ASISTENCIAL", ["Justificacion"] = "Revisión de continuidad de un caso (prueba funcional).",
+        };
+        var query = Query(await direccion.GetStringAsync("/Baseline/Direction"));
+        Assert.Contains(title, await PostAsync(query));
+        // La segunda, con la declaración vigente: el formulario ya no pide la finalidad ni la justificación.
+        var second = Query(await direccion.GetStringAsync($"/Baseline/Direction?residenteId={residentId}"));
+        second.Remove("Proposito");
+        second.Remove("Justificacion");
+        Assert.Contains(title, await PostAsync(second));
+        Assert.Equal(2, await ReadsAsync());
+
+        // Recargar enseguida es un reintento: se ve lo mismo y no cuenta dos veces.
+        Assert.Contains(title, await PostAsync(query));
+        Assert.Contains(title, await PostAsync(second));
+        Assert.Equal(2, await ReadsAsync());
+
+        await connection.ExecuteAsync("UPDATE dbo.declaraciones_acceso_clinico SET terminada_en = SYSUTCDATETIME() WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        foreach (var (used, notice) in new[]
+        {
+            (query, "La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación."),
+            (second, "Elige la finalidad del acceso."),
+        })
+        {
+            var reloaded = await PostAsync(used);
+            Assert.Contains(notice, reloaded);
+            Assert.DoesNotContain(title, reloaded);
+            Assert.Equal(2, await ReadsAsync());
+            Assert.Contains("name=\"Proposito\"", reloaded);
+            Assert.Contains("name=\"Justificacion\"", reloaded);
+            Assert.NotEqual(used["OperacionId"], ExtractValue(reloaded, "OperacionId"));
+        }
+
+        // Y con ese formulario se declara de nuevo a la primera.
+        Assert.Contains(title, await PostAsync(Query(await PostAsync(second))));
+        Assert.Equal(3, await ReadsAsync());
+    }
+
     [Fact]
     public async Task EnfermeriaBasal_CreaYCancelaUnBorrador_ConLaAppEntera()
     {

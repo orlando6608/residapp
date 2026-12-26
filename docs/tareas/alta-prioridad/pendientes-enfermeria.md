@@ -172,13 +172,21 @@ Flujos: [`valoracion-escalado-enfermeria.md`](../../flujos-clinicos/valoracion-e
   - **Pestaña «Semana» (2026-12-25, sin script; pedida por Orlando):** segunda pestaña junto a «Lista», que no cambia y sale primero. Vale para
     Enfermería, Medicina y Dirección (`_LineaTemporalVistas`, `_LineaTemporalSemana`, `TimelineWeek`, `linea-temporal.js`).
     - Muestra los siete días con su número de registros y cada registro a su hora, plegado. Las semanas sin registros se saltan y se dice cuántas son.
-    - Las dos pestañas salen de una sola lectura: cambiar de una a otra no es otro acceso en la auditoría. Al imprimir sale siempre la lista.
+    - Las dos pestañas salen de una sola lectura: cambiar de una a otra no es otro acceso en la auditoría. Al imprimir sale siempre la lista (con un historial largo, la del tramo que se ve).
     - Plegado se sigue viendo lo prioritario, lo urgente, si una valoración se guardó de nuevo (desde el 2026-12-26), se corrigió o se rectificó después y si es de una unidad anterior.
     - Si faltan episodios de una unidad anterior, o no se ha podido comprobar, cada semana lo dice.
     - **Comunicación a la familia corregida antes de publicarse (2026-12-25, sin script):** cada corrección es un registro propio, con su hora y el perfil que la hizo
       (`TimelineEntry.FamilyCommunicationCorrected`). Orlando decidió enseñar solo el texto vigente: el sustituido puede llevar el error que se corrigió y la familia no lo leyó.
     - **Preguntado a CJ el 2026-12-25** (`docs/pendientes-cj/linea-temporal-semana-cj.html`): qué pestaña sale primero, si se entiende que la hora es la del registro y qué se marca en rojo como «Urgente». Hoy
       son la activación del protocolo urgente y el informe de derivación, no las anotaciones posteriores del protocolo.
+  - **Por tramos (2026-12-26, sin script; decidido por Orlando):** un historial largo se reparte en semanas completas, del más reciente al más antiguo, hasta reunir al menos 100
+    registros (`TimelineChunk`). Motivo: con un año de historial la página pesaba de 1,4 a 3,8 MB y tardaba de 10 a 23 segundos en un móvil con mala cobertura.
+    - Cada tramo es otra página: «Ver registros anteriores» y «Ver registros más recientes» en «Lista»; en «Semana», los botones de semana siguen solos al tramo de al lado.
+    - Siempre se dice qué parte se ve, también en papel. «Ver todo en una página» carga el historial entero, para leerlo seguido o imprimirlo.
+    - Se corta **solo en la web**, con la lista entera ya leída: las etiquetas («Corregida después»…), el nombre del evento y el aviso de episodios de la unidad anterior no dependen
+      del tramo. La consulta no cambia, así que con historiales muy largos sigue tardando lo mismo (1,1 s con 468 eventos en local).
+    - Condiciones de `dpo-residapp`: en Dirección cada tramo es otra lectura auditada, con su `OperacionId`, y su botón no reenvía la finalidad ni la justificación, para que una
+      declaración caducada no se renueve sola. Con la petición de la unidad anterior, cada tramo cuenta como otra lectura.
 - **Historia 11, bloque 3 (corrección y rectificación, COR-01/COR-02)** — 2026-09-30, común con Medicina
   (historia 9, MED-23).
   - **Decisiones del usuario (2026-09-30), política provisional:** el prototipo no concreta qué objetos se

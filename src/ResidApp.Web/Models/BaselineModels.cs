@@ -60,6 +60,12 @@ public sealed class DirectionBaselineQueryModel
 
     [Required]
     public Guid OperacionId { get; set; }
+
+    /// <summary>El tramo de la línea temporal que se pide (TimelineChunk): el que contiene esta semana o, con Todo, el historial entero. Solo los envían los botones de su
+    /// resultado, sin finalidad ni justificación: valen las de la declaración vigente.</summary>
+    public DateOnly? Semana { get; set; }
+
+    public bool Todo { get; set; }
 }
 
 /// <summary>Qué significa cada finalidad que puede declarar Dirección, con las frases de CJ (2026-10-06).</summary>

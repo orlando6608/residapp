@@ -5,6 +5,7 @@
     ViewData["Title"] = "Línea temporal del residente";
     // Vista común: asp-action sin asp-controller apunta al controlador en curso (Enfermería o Medicina).
     var perfil = ViewContext.RouteData.Values["controller"] as string == "Medicina" ? "Medicina" : "Enfermería";
+    var tramo = Model.Entries is { Count: > 0 } entries ? TimelineChunk.From(entries, CenterTime.Today, Model.Week, Model.Whole) : null;
 }
 
 <nav aria-label="breadcrumb">
@@ -36,22 +37,22 @@
 {
     <div class="alert alert-danger" role="alert">No se ha podido comprobar si hay episodios cerrados de una unidad anterior. Vuelve a intentarlo.</div>
 }
-@if (Model.PreviousUnit is not null)
+@if (Model.PreviousUnit is { } previousUnit)
 {
-    <partial name="_HistorialUnidadAnterior" model="Model.PreviousUnit" />
+    <partial name="_HistorialUnidadAnterior" model="previousUnit with { Partial = tramo?.Partial == true }" />
 }
 
 @if (Model.Entries is null)
 {
     <div class="alert alert-danger">No se ha podido cargar la línea temporal. Vuelve a intentarlo.</div>
 }
-else if (Model.Entries.Count == 0)
+else if (tramo is null)
 {
     <p class="text-muted">Este residente todavía no tiene registros en la línea temporal.</p>
 }
 else
 {
-    <partial name="_LineaTemporalVistas" model="new TimelineListModel(Model.Entries, Model.DetailAction, Model.Missing)" />
+    <partial name="_LineaTemporalVistas" model="new TimelineListModel(Model.Entries, Model.Resident.ResidentId.Value, Model.DetailAction, tramo, Model.Missing)" />
 }
 
 @section Scripts {

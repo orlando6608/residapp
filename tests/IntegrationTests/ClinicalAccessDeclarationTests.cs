@@ -119,6 +119,102 @@ public class ClinicalAccessDeclarationTests
         Assert.Single(await AuditAsync(s.Resident));
     }
 
+    /// <summary>Repetir una lectura solo vale con su declaración vigente: terminada (también al declarar para otro residente), hay que declarar de nuevo.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RepetirUnaLectura_ConSuDeclaracionTerminada_NoDevuelveNada_NiAudita(bool byAnotherResident)
+    {
+        var s = await ScenarioAsync();
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        await _repository.ReadAsClinicalDirectionAsync(Read(s, first));
+        await _repository.ReadAsClinicalDirectionAsync(Read(s, second, reuse: first));
+        if (byAnotherResident)
+        {
+            var other = await _residents.CreateWithInitialLocationAsync(new CreateResidentInput(
+                s.Admin.AccountId, SystemProfile.Administracion, s.Admin.CenterId, s.Admin.UnitId,
+                "Otro Residente Repetición", new DateOnly(1941, 1, 1), DocumentedSexCode.Hombre, null, null, null, null, null, Guid.NewGuid()));
+            await _repository.ReadAsClinicalDirectionAsync(Read(s, Guid.NewGuid(), resident: other.ResidentId));
+        }
+        else
+        {
+            await _repository.EndAccessDeclarationsAsync(s.Direction.ExternalSubject);
+        }
+
+        // La primera, que trae finalidad y justificación, y la segunda, amparada en ella; dentro y fuera del margen de reintento.
+        foreach (var input in new[] { Read(s, first), Read(s, first, reuse: first), Read(s, second, reuse: first), Read(s, first) with { RetryMinutes = 0 } })
+        {
+            var ex = await Assert.ThrowsAsync<DomainValidationException>(() => _repository.ReadAsClinicalDirectionAsync(input));
+            Assert.Equal("CLINICAL_ACCESS_DECLARATION_INVALID", ex.Message);
+        }
+        Assert.Equal(2, (await AuditAsync(s.Resident)).Count);
+    }
+
+    [Fact]
+    public async Task RepetirUnaLectura_ConSuDeclaracionCaducada_NoDevuelveNada_NiAudita()
+    {
+        var s = await ScenarioAsync();
+        var (declarationId, operationId) = (Guid.NewGuid(), Guid.NewGuid());
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            // Le quedan tres segundos (la aplicación solo las crea de minutos enteros).
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.declaraciones_acceso_clinico
+                    (id, centro_id, cuenta_id, ambito_perfil_id, residente_id, proposito_codigo, justificacion, creada_en, caduca_en)
+                VALUES (@declarationId, @centerId, @accountId, @scopeId, @residentId, 'CONTINUIDAD_ASISTENCIAL', @justification,
+                        DATEADD(MINUTE, -59, SYSUTCDATETIME()), DATEADD(SECOND, 3, SYSUTCDATETIME()))
+                """, new
+            {
+                declarationId, centerId = s.Admin.CenterId.Value, accountId = s.Direction.AccountId.Value,
+                scopeId = s.Direction.ProfileScopeId, residentId = s.Resident.Value, justification = DirectionReadTestData.Justification,
+            });
+        }
+        await _repository.ReadAsClinicalDirectionAsync(Read(s, operationId, reuse: declarationId));
+        await Task.Delay(TimeSpan.FromSeconds(3.5));
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => _repository.ReadAsClinicalDirectionAsync(Read(s, operationId, reuse: declarationId)));
+        Assert.Single(await AuditAsync(s.Resident));
+    }
+
+    /// <summary>Pasado el margen de reintento, volver a ver lo mismo es otro acceso: deja su fila con la finalidad ya declarada, sin declarar otra vez.</summary>
+    [Fact]
+    public async Task RepetirUnaLectura_PasadoElMargenDeReintento_DejaOtraFila_ConLaMismaDeclaracion()
+    {
+        var s = await ScenarioAsync();
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        var headers = await _repository.ReadAsClinicalDirectionAsync(Read(s, first, purpose: ClinicalDetailAccessPurpose.IncidenciaReclamacion));
+        await _repository.ReadAsClinicalDirectionAsync(Read(s, second, first, ClinicalDetailAccessPurpose.IncidenciaReclamacion));
+
+        foreach (var input in new[]
+                 {
+                     Read(s, first, purpose: ClinicalDetailAccessPurpose.IncidenciaReclamacion), // sin la cookie de la declaración
+                     Read(s, first, first, ClinicalDetailAccessPurpose.IncidenciaReclamacion),
+                     Read(s, second, first, ClinicalDetailAccessPurpose.IncidenciaReclamacion),
+                 })
+        {
+            Assert.Equal(headers, await _repository.ReadAsClinicalDirectionAsync(input with { RetryMinutes = 0 }));
+        }
+
+        var audit = await AuditAsync(s.Resident);
+        Assert.Equal(5, audit.Count);
+        Assert.All(audit, a => Assert.Equal(("INCIDENCIA_RECLAMACION", DirectionReadTestData.Justification), a));
+        Assert.Equal((1, 1), (await DeclarationCountAsync(s.Direction.AccountId, onlyOpen: false), await DeclarationCountAsync(s.Direction.AccountId, onlyOpen: true)));
+        // El margen que usa la aplicación (Orlando, 2026-12-26).
+        Assert.Equal(2, Read(s, first).RetryMinutes);
+    }
+
+    [Fact]
+    public async Task DosEnviosALaVez_DeLaMismaLectura_DejanUnaSolaFila()
+    {
+        var s = await ScenarioAsync();
+        var operationId = Guid.NewGuid();
+
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => _repository.ReadAsClinicalDirectionAsync(Read(s, operationId)))));
+
+        Assert.Single(await AuditAsync(s.Resident));
+        Assert.Equal(1, await DeclarationCountAsync(s.Direction.AccountId, onlyOpen: false));
+    }
+
     [Fact]
     public async Task DeclaracionDeOtroResidenteOAmbito_OInexistente_NoSirve_YNoAuditaNada()
     {

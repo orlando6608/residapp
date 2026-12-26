@@ -1,6 +1,19 @@
-// Pestaña «Semana» de la línea temporal (_LineaTemporalSemana.cshtml). El servidor ya trae todas las semanas con registros en la página; aquí solo se enseña una
-// cada vez y se lleva al día elegido. No se pide nada al servidor: volver a leer contaría como otro acceso en la auditoría.
+// Pestaña «Semana» de la línea temporal (_LineaTemporalSemana.cshtml). El servidor ya trae en la página todas las semanas con registros del tramo; aquí solo se enseña
+// una cada vez y se lleva al día elegido. Dentro del tramo no se pide nada al servidor: volver a leer contaría como otro acceso en la auditoría.
 (() => {
+  // Los enlaces a otro tramo tardan lo que tarde la página. Los de Dirección son formularios: su espera la pone site.js.
+  document.addEventListener("click", (evento) => {
+    const enlace = evento.target.closest("a[data-cargar]");
+    if (!enlace || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) {
+      return;
+    }
+    if (enlace.hasAttribute("data-enviando")) {
+      evento.preventDefault();
+      return;
+    }
+    window.indicarEspera(enlace, "Cargando…");
+  });
+
   const vista = document.getElementById("vista-semana");
   if (!vista) {
     return;
@@ -18,7 +31,13 @@
     });
     titulo.textContent = semanas[indice].dataset.titulo;
     vista.querySelectorAll("[data-pasar]").forEach((boton) => {
-      boton.disabled = !semanas[indice + Number(boton.dataset.pasar)];
+      const hay = !!semanas[indice + Number(boton.dataset.pasar)];
+      const tramo = vista.querySelector(`[data-tramo="${boton.dataset.pasar}"]`);
+      boton.disabled = !hay;
+      boton.hidden = !hay && !!tramo;
+      if (tramo) {
+        tramo.hidden = hay;
+      }
     });
   };
 

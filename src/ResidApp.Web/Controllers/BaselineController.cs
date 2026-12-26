@@ -94,7 +94,12 @@ public sealed class BaselineController(
         var declaration = found.Declaration;
         if (declaration is null)
         {
-            // Sin declaración vigente para este residente hay que declarar finalidad y justificación (CJ, 2026-10-06).
+            // Sin declaración vigente para este residente hay que declarar finalidad y justificación (CJ, 2026-10-06). Los botones de tramo de la línea temporal no las
+            // reenvían: si la declaración caducó con la página abierta, se dice y se declara de nuevo.
+            if (form.Semana is not null || form.Todo)
+            {
+                ModelState.AddModelError(string.Empty, "La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.");
+            }
             if (!EnumCode.TryParseCode<ClinicalDetailAccessPurpose>(form.Proposito ?? string.Empty, out _))
             {
                 ModelState.AddModelError(nameof(form.Proposito), "Elige la finalidad del acceso.");
@@ -107,6 +112,7 @@ public sealed class BaselineController(
 
         if (!ModelState.IsValid)
         {
+            NewOperation(form);
             await ShowResidentsAsync(activeScope, ct);
             ViewBag.Declaracion = declaration;
             return View(form);
@@ -119,9 +125,14 @@ public sealed class BaselineController(
         var result = await service.ReadDirectionBaselineAsync(command, ct);
         if (!result.Ok)
         {
-            ModelState.AddModelError(string.Empty, result.Error!.Code switch
+            // Conflicto: la declaración terminó mientras tanto, o se ha reenviado una consulta (al recargar la página) cuya declaración ya no vale.
+            if (result.Error!.Code == ApplicationFailureCode.Conflict)
             {
-                ApplicationFailureCode.Conflict when declaration is not null =>
+                NewOperation(form);
+            }
+            ModelState.AddModelError(string.Empty, result.Error.Code switch
+            {
+                ApplicationFailureCode.Conflict =>
                     "La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.",
                 ApplicationFailureCode.InvalidInput =>
                     "Revisa la justificación: es obligatoria y admite hasta 300 caracteres.",
@@ -193,6 +204,13 @@ public sealed class BaselineController(
         }
         var result = await declarations.FindActiveAsync(activeScope.ProfileScopeId, ResidentId.From(residentId), id.Value, ct);
         return (result.Ok ? result.Value : null, !result.Ok);
+    }
+
+    /// <summary>El formulario que vuelve a salir es otra operación: la suya puede haberse usado ya (al recargar una consulta).</summary>
+    private void NewOperation(DirectionBaselineQueryModel form)
+    {
+        ModelState.Remove(nameof(form.OperacionId));
+        form.OperacionId = Guid.NewGuid();
     }
 
     private void DeclarationUnread(string message = "No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo.")
