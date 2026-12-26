@@ -421,6 +421,63 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Equal((reads, 1), (await ReadsAsync(), await DeclarationsAsync()));
     }
 
+    /// <summary>Recargar la primera consulta reenvía también la finalidad y la justificación: con la declaración terminada no vuelve a enseñar nada, y el formulario que sale
+    /// sirve para declarar de nuevo (lleva otra operación).</summary>
+    [Theory]
+    [InlineData("RESIDENT_TIMELINE", "Línea temporal auditada")]
+    [InlineData("CLOSED_EVENTS_HISTORY", "Eventos cerrados auditados")]
+    [InlineData("CLINICAL_TRACEABILITY", "Trazabilidad clínica auditada")]
+    public async Task BaselineDirection_RecargarUnaConsulta_ConLaDeclaracionTerminada_PideDeclararDeNuevo(string resource, string title)
+    {
+        var seed = await SeedAsync();
+        var residentId = await CreateResidentAsync(await LoginAsync(seed.ExternalSubject), seed, "Residente Recarga Direccion");
+        var direccion = await LoginAsync(await GrantDirectionAsync(seed));
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Task<int> ReadsAsync() => connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE residente_id = @residentId AND accion_codigo = 'CLINICAL_DETAIL_READ'", new { residentId = Guid.Parse(residentId) });
+        async Task<string> PostAsync(Dictionary<string, string> fields) =>
+            WebUtility.HtmlDecode(await (await direccion.PostAsync("/Baseline/Direction", new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+        Dictionary<string, string> Query(string page) => new()
+        {
+            ["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken"), ["OperacionId"] = ExtractValue(page, "OperacionId"),
+            ["ResidenteId"] = residentId, ["TipoRecurso"] = resource,
+            ["Proposito"] = "CONTINUIDAD_ASISTENCIAL", ["Justificacion"] = "Revisión de continuidad de un caso (prueba funcional).",
+        };
+        var query = Query(await direccion.GetStringAsync("/Baseline/Direction"));
+        Assert.Contains(title, await PostAsync(query));
+        // La segunda, con la declaración vigente: el formulario ya no pide la finalidad ni la justificación.
+        var second = Query(await direccion.GetStringAsync($"/Baseline/Direction?residenteId={residentId}"));
+        second.Remove("Proposito");
+        second.Remove("Justificacion");
+        Assert.Contains(title, await PostAsync(second));
+        Assert.Equal(2, await ReadsAsync());
+
+        // Recargar enseguida es un reintento: se ve lo mismo y no cuenta dos veces.
+        Assert.Contains(title, await PostAsync(query));
+        Assert.Contains(title, await PostAsync(second));
+        Assert.Equal(2, await ReadsAsync());
+
+        await connection.ExecuteAsync("UPDATE dbo.declaraciones_acceso_clinico SET terminada_en = SYSUTCDATETIME() WHERE residente_id = @residentId", new { residentId = Guid.Parse(residentId) });
+        foreach (var (used, notice) in new[]
+        {
+            (query, "La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación."),
+            (second, "Elige la finalidad del acceso."),
+        })
+        {
+            var reloaded = await PostAsync(used);
+            Assert.Contains(notice, reloaded);
+            Assert.DoesNotContain(title, reloaded);
+            Assert.Equal(2, await ReadsAsync());
+            Assert.Contains("name=\"Proposito\"", reloaded);
+            Assert.Contains("name=\"Justificacion\"", reloaded);
+            Assert.NotEqual(used["OperacionId"], ExtractValue(reloaded, "OperacionId"));
+        }
+
+        // Y con ese formulario se declara de nuevo a la primera.
+        Assert.Contains(title, await PostAsync(Query(await PostAsync(second))));
+        Assert.Equal(3, await ReadsAsync());
+    }
+
     [Fact]
     public async Task EnfermeriaBasal_CreaYCancelaUnBorrador_ConLaAppEntera()
     {

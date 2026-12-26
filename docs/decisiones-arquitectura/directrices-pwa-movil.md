@@ -74,6 +74,10 @@ Residente/Basal y se formaliza aquí como regla general:
 - Un reenvío con el mismo `operationId` debe ser un no-op seguro (devuelve el resultado ya obtenido, no
   duplica el registro clínico) — ver `SqlResidentRepositoryTests`/`SqlBaselineRepositoryTests` en
   `tests/IntegrationTests/` para el patrón de test esperado.
+- **Las lecturas auditadas de Dirección Clínica son la excepción** (Orlando, 2026-12-26): repetir una consulta vuelve a leer el
+  contenido de ese momento, así que solo vale mientras su declaración de acceso siga vigente. Durante los 2 minutos siguientes es un
+  reintento y no deja otra fila; después es otro acceso y deja la suya, con la finalidad ya declarada. Los 2 minutos son un criterio
+  de `dpo-residapp`, no de una norma: los valida una persona experta antes de usar datos reales.
 - **Límite explícito:** esto es resiliencia de reintento sobre un envío que sí llegó a completarse (o
   que se reintenta antes de tener éxito), no una cola de trabajo offline. No habilita capturar ni
   almacenar datos clínicos mientras el dispositivo está desconectado.
