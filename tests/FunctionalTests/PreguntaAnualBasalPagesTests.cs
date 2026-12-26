@@ -166,7 +166,7 @@ public class PreguntaAnualBasalPagesTests(WebAppFactory factory) : IClassFixture
         var history = await ConfirmAsync(nurse, page, residentId);
 
         Assert.Contains("Anotado: el basal sigue igual. Se volverá a preguntar dentro de un año.", history);
-        var line = $"Confirmado por Enfermería el {confirmedOn:d}";
+        var line = $"Confirmado por Enfermería el {confirmedOn.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)}";
         Assert.Equal(2, Regex.Matches(history, Regex.Escape(line)).Count); // La tarjeta del móvil y la fila de la tabla.
         Assert.DoesNotContain("Enfermera Que Confirma", history[history.IndexOf("Versiones del basal", StringComparison.Ordinal)..]);
         Assert.Contains(line, await GetAsync(doctor, $"/Medicina/Historial?residenteId={residentId}"));
