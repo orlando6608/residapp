@@ -61,6 +61,25 @@ public class DictadoCambioTests
         Assert.Null(SuggestDailyChangeFromVoice.SanitizeTemperature(null));
     }
 
+    [Theory]
+    [InlineData("73.84", "73.8")]
+    [InlineData("378", "378")]
+    [InlineData("33.94", "33.9")]
+    [InlineData("42.1", "42.1")]
+    [InlineData("33.96", null)] // Redondeada es 34,0: se sugiere, así que no se avisa.
+    [InlineData("34.0", null)]
+    [InlineData("42.0", null)]
+    public void Saneado_LaTemperaturaFueraDelRangoSeDevuelveAparte_YLaQueSeSugiereNo(string dicha, string? descartada)
+    {
+        var celsius = decimal.Parse(dicha, System.Globalization.CultureInfo.InvariantCulture);
+
+        var resultado = SuggestDailyChangeFromVoice.RejectedTemperature(celsius);
+
+        Assert.Equal(descartada is null ? null : decimal.Parse(descartada, System.Globalization.CultureInfo.InvariantCulture), resultado);
+        Assert.NotEqual(resultado is null, SuggestDailyChangeFromVoice.SanitizeTemperature(celsius) is null);
+        Assert.Null(SuggestDailyChangeFromVoice.RejectedTemperature(null));
+    }
+
     // ---- saneado ----
 
     private static VoiceModelOutput Output(params VoiceModelArea[] areas) => new([.. areas]);

@@ -64,6 +64,7 @@ public sealed partial class AuxiliarController
                 texto = a.Text,
             }).ToList(),
             temperatura = result.Value.Temperature,
+            temperaturaDescartada = result.Value.RejectedTemperature,
         });
     }
 }
