@@ -42,7 +42,7 @@
   };
 
   // La semana que se mira queda en la dirección para que «Atrás», desde «Ver evento», vuelva a ella y no a la lista. Se sustituye la entrada del historial, no se añade
-  // otra. En la lectura de Dirección no se toca: no tiene enlaces a eventos y su página es la respuesta a un formulario.
+  // otra. En la lectura de Dirección no se toca: no tiene enlaces a eventos.
   const recordar = (marca) => {
     if (vista.dataset.recordar === "si") {
       history.replaceState(history.state, "", location.pathname + location.search + marca);

@@ -77,6 +77,41 @@ public class AvisoSinCargarPagesTests(ResidentsFlowTests.WebAppFactory factory) 
         Assert.Contains(Sending, sent);
     }
 
+    /// <summary>Todas las pantallas que buscan al residente antes de abrirse; en la línea temporal, también al pasar a otro tramo.</summary>
+    [Theory]
+    [InlineData("ENFERMERIA", "/Enfermeria/LineaTemporal?")]
+    [InlineData("ENFERMERIA", "/Enfermeria/LineaTemporal?semana=2026-01-05&")]
+    [InlineData("ENFERMERIA", "/Enfermeria/LineaTemporal?todo=true&")]
+    [InlineData("ENFERMERIA", "/Enfermeria/Residente?")]
+    [InlineData("ENFERMERIA", "/Enfermeria/Historial?")]
+    [InlineData("ENFERMERIA", "/Enfermeria/VersionBasal?version=1&")]
+    [InlineData("ENFERMERIA", "/Enfermeria/RegistrarEvento?")]
+    [InlineData("ENFERMERIA", "/Enfermeria/Trasladar?")]
+    [InlineData("MEDICINA", "/Medicina/LineaTemporal?")]
+    [InlineData("MEDICINA", "/Medicina/LineaTemporal?semana=2026-01-05&")]
+    [InlineData("MEDICINA", "/Medicina/LineaTemporal?todo=true&")]
+    [InlineData("MEDICINA", "/Medicina/Residente?")]
+    [InlineData("MEDICINA", "/Medicina/Historial?")]
+    [InlineData("MEDICINA", "/Medicina/VersionBasal?version=1&")]
+    [InlineData("MEDICINA", "/Medicina/RegistrarEvento?")]
+    public async Task UnaPantallaDelResidente_SiNoPuedeLeerlo_LoDiceEnLaLista(string profile, string path)
+    {
+        var url = $"{path}residenteId={Guid.NewGuid()}";
+        var (subject, _) = await SesionTests.SeedAccountAsync(profile);
+
+        // Todo se lee y el residente no es de su ámbito: se vuelve sin explicarlo.
+        var working = await ClientAsync(factory, subject);
+        var (quietTarget, quiet) = await FollowAsync(working, await working.GetAsync(url));
+        Assert.EndsWith("/Residentes", quietTarget);
+        Assert.DoesNotContain(Opening, quiet);
+
+        var failing = await ClientAsync(Failing(services =>
+            services.AddScoped(_ => System.Reflection.DispatchProxy.Create<IEnfermeriaResidentDirectory, ClinicoFalloDeLecturaPagesTests.FailingPort>())), subject);
+        var (target, page) = await FollowAsync(failing, await failing.GetAsync(url));
+        Assert.EndsWith("/Residentes", target);
+        Assert.Contains(Opening, page);
+    }
+
     [Theory]
     [InlineData("Views", "Home", "Manual.cshtml")]
     [InlineData("Guia", "comun.json")]

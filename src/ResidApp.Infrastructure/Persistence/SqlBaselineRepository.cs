@@ -233,7 +233,7 @@ public sealed partial class SqlBaselineRepository(SqlConnectionFactory connectio
     public async Task<IReadOnlyList<AuditedBaselineHeader>> ReadAsClinicalDirectionAsync(
         ClinicalDirectionReadInput input, CancellationToken ct = default)
     {
-        var requestHash = ReadRequestHash.Of(input);
+        var requestHash = ReadRequestHash.Of(input, DeclarationOf(input));
         using var connection = await connections.OpenAsync(ct);
 
         var previous = await FindReadIdempotencyAsync(connection, input, requestHash, ct);
@@ -248,6 +248,10 @@ public sealed partial class SqlBaselineRepository(SqlConnectionFactory connectio
                 return previous.Headers;
             }
             input = input with { ReuseDeclarationId = DeclarationOf(input) };
+        }
+        else if (input.RepeatOnly)
+        {
+            throw new DomainValidationException("CLINICAL_DETAIL_READ_NOT_FOUND");
         }
 
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
@@ -1403,15 +1407,16 @@ file static class CreateDraftRequestHash
 
 file static class ReadRequestHash
 {
-    // No incluye ReuseDeclarationId: reintentar la misma operación con la cookie ya escrita (la primera ya creó la
-    // declaración) es la misma petición, y su finalidad y justificación son las de la declaración.
-    public static string Of(ClinicalDirectionReadInput input)
+    // La declaración que ampara la lectura (DeclarationOf), no ReuseDeclarationId: reintentar la primera con la cookie ya escrita es la misma petición. Con otra declaración,
+    // aunque repita finalidad y justificación, es otra.
+    public static string Of(ClinicalDirectionReadInput input, Guid declarationId)
     {
-        var canonical = JsonSerializer.Serialize(new object[]
-        {
+        object[] fields =
+        [
             input.AccountId.Value, input.CenterId.Value, input.UnitId.Value, input.ResidentId.Value,
-            input.ResourceType.ToCode(), input.Purpose.ToCode(), input.OperationId, input.ProfileScopeId, input.Justification,
-        });
+            input.ResourceType.ToCode(), input.Purpose.ToCode(), input.OperationId, input.ProfileScopeId, input.Justification, declarationId,
+        ];
+        var canonical = JsonSerializer.Serialize(input.Part is null ? fields : [.. fields, input.Part]);
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }
 }

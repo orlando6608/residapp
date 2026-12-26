@@ -132,6 +132,10 @@ En el orden propuesto:
      cookie `residapp_clinical_access` (solo el id; SQL revalida todo), `ClinicalAccessDeclarations` (consultar la vigente y terminarlas).
      **Recargar una consulta (Orlando, 2026-12-26):** con la declaración vigente, en los 2 primeros minutos es el mismo acceso y después otro, con su fila; con ella terminada
      no se enseña nada y se declara de nuevo. Los 2 minutos los propuso `dpo-residapp`: los valida una persona experta antes de datos reales (`directrices-pwa-movil.md`, punto 4).
+     **El resultado tiene su propia dirección (Orlando, 2026-12-26):** el envío registra la lectura y redirige, así que recargar o volver con «Atrás» no pide confirmar el
+     reenvío. Condiciones de `dpo-residapp`: esa dirección lleva residente, tipo de recurso, operación y parte de la línea temporal, nunca la finalidad ni la justificación, y
+     solo repite una lectura ya hecha por esa cuenta (`RepeatOnly`), sin empezar otra. **Antes de datos reales:** si se activan los registros HTTP de Azure, guardarían esas
+     direcciones; mantenerlos apagados o que una persona experta acepte su plazo y su acceso.
    - **DIR-05 hecho el 2026-10-07 (sin script):** `/Baseline/Direction` con «Basal vigente» muestra ahora el contenido de la versión vigente (nueve áreas y Barthel por
      ítem), con el parcial `_ContenidoVersionBasal` (el mismo de Enfermería/Medicina, `VersionBasal`). `ReadDirectionBaseline` devuelve `DirectionBaselineRead(Headers, Content)`: primero
      la lectura auditada («auditoría o nada», sin cambios en `ReadAsClinicalDirectionAsync`) y solo después `ReadVersionAsync` de la versión que acaba de auditar; «Historial de basal» sigue

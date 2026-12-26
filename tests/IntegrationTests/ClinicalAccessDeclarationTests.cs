@@ -2,9 +2,11 @@ using Dapper;
 using Microsoft.Data.SqlClient;
 using ResidApp.Application.Authorization;
 using ResidApp.Application.Ports;
+using ResidApp.Application.UseCases;
 using ResidApp.Domain.Baseline;
 using ResidApp.Domain.Baseline.Catalogs;
 using ResidApp.Domain.Residents;
+using ResidApp.Infrastructure.Authorization;
 using ResidApp.Infrastructure.Persistence;
 using ResidApp.IntegrationTests.TestSupport;
 using ResidApp.Shared;
@@ -201,6 +203,104 @@ public class ClinicalAccessDeclarationTests
         Assert.Equal((1, 1), (await DeclarationCountAsync(s.Direction.AccountId, onlyOpen: false), await DeclarationCountAsync(s.Direction.AccountId, onlyOpen: true)));
         // El margen que usa la aplicación (Orlando, 2026-12-26).
         Assert.Equal(2, Read(s, first).RetryMinutes);
+    }
+
+    /// <summary>La dirección de un resultado (RepeatOnly) solo repite una lectura ya hecha por esa cuenta, con sus mismos datos: nunca empieza otra (dpo-residapp, 2026-12-26).</summary>
+    [Fact]
+    public async Task SoloRepetir_ValeParaUnaLecturaHecha_YNuncaEmpiezaOtra()
+    {
+        var s = await ScenarioAsync();
+        var (declarationId, week) = (Guid.NewGuid(), Guid.NewGuid());
+        var first = Read(s, declarationId, type: ClinicalResourceType.ResidentTimeline);
+        var part = Read(s, week, declarationId, type: ClinicalResourceType.ResidentTimeline) with { Part = "2026-10-05" };
+        await _repository.ReadAsClinicalDirectionAsync(first);
+        await _repository.ReadAsClinicalDirectionAsync(part);
+
+        await _repository.ReadAsClinicalDirectionAsync(first with { RepeatOnly = true, ReuseDeclarationId = declarationId });
+        await _repository.ReadAsClinicalDirectionAsync(part with { RepeatOnly = true });
+        Assert.Equal(2, (await AuditAsync(s.Resident)).Count);
+
+        foreach (var (input, code) in new[]
+                 {
+                     (part with { OperationId = Guid.NewGuid() }, "CLINICAL_DETAIL_READ_NOT_FOUND"),
+                     (part with { Part = "2026-09-07" }, "IDEMPOTENCY_KEY_REUSED"),
+                     (part with { Part = null }, "IDEMPOTENCY_KEY_REUSED"),
+                     (part with { ResourceType = ClinicalResourceType.ClosedEventsHistory }, "IDEMPOTENCY_KEY_REUSED"),
+                 })
+        {
+            var ex = await Assert.ThrowsAsync<DomainValidationException>(() => _repository.ReadAsClinicalDirectionAsync(input with { RepeatOnly = true }));
+            Assert.Equal(code, ex.Message);
+        }
+        Assert.Equal(2, (await AuditAsync(s.Resident)).Count);
+    }
+
+    /// <summary>El envío del formulario solo registra (SoloRegistrar) y no trae contenido; lo enseña, y cuenta los accesos, la dirección del resultado (SoloRepetir). Por eso
+    /// reenviar una consulta vieja no deja una fila por el envío y otra por enseñarla.</summary>
+    [Fact]
+    public async Task SoloRegistrar_NoDevuelveContenido_YReenviarlaTardeNoEsOtroAcceso()
+    {
+        var s = await ScenarioAsync();
+        var inputs = new List<ClinicalDirectionReadInput>();
+        var repository = System.Reflection.DispatchProxy.Create<IBaselineRepository, RecordingRepository>();
+        ((RecordingRepository)(object)repository).Setup(_repository, inputs);
+        var useCase = new ReadDirectionBaseline(
+            new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new FixedSession(s.Direction.ExternalSubject),
+            repository, new SqlChangeInboxDirectory(TestDatabase.ConnectionFactory));
+        var command = new ReadDirectionBaselineCommand(
+            s.Direction.ProfileScopeId, s.Admin.CenterId, s.Resident, "BASELINE_CURRENT", "CONTINUIDAD_ASISTENCIAL", Guid.NewGuid(), "Revisión de continuidad (prueba).");
+
+        var registered = await useCase.ExecuteAsync(command with { SoloRegistrar = true });
+        Assert.True(registered.Ok, registered.Error?.Message);
+        Assert.Empty(registered.Value!.Headers);
+        Assert.Null(registered.Value.Content);
+        var shown = await useCase.ExecuteAsync(command with { SoloRepetir = true });
+        Assert.NotNull(shown.Value!.Content);
+        Assert.Single(await AuditAsync(s.Resident));
+
+        // Pasado el margen de reintento de quien enseña, el envío sigue sin dejar otra fila.
+        Assert.Equal([int.MaxValue, 2], inputs.Select(i => i.RetryMinutes));
+        await _repository.ReadAsClinicalDirectionAsync(inputs[0]);
+        Assert.Single(await AuditAsync(s.Resident));
+        await _repository.ReadAsClinicalDirectionAsync(inputs[1] with { RetryMinutes = 0 });
+        Assert.Equal(2, (await AuditAsync(s.Resident)).Count);
+    }
+
+    /// <summary>Una consulta es de su declaración: otra posterior del mismo residente no la reabre, aunque repita la finalidad y la justificación.</summary>
+    [Fact]
+    public async Task RepetirUnaLectura_ConOtraDeclaracionIgual_NoDevuelveNada()
+    {
+        var s = await ScenarioAsync();
+        var (first, second, later) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        await _repository.ReadAsClinicalDirectionAsync(Read(s, first));
+        await _repository.ReadAsClinicalDirectionAsync(Read(s, second, reuse: first));
+        await _repository.EndAccessDeclarationsAsync(s.Direction.ExternalSubject);
+        await _repository.ReadAsClinicalDirectionAsync(Read(s, later));
+
+        foreach (var operation in new[] { first, second })
+        {
+            var ex = await Assert.ThrowsAsync<DomainValidationException>(() => _repository.ReadAsClinicalDirectionAsync(Read(s, operation, reuse: later)));
+            Assert.Equal("IDEMPOTENCY_KEY_REUSED", ex.Message);
+        }
+        Assert.Equal(3, (await AuditAsync(s.Resident)).Count);
+    }
+
+    private sealed class FixedSession(string externalSubject) : ISessionIdentityProvider
+    {
+        public Task<VerifiedIdentity?> GetVerifiedIdentityAsync(CancellationToken ct = default) => Task.FromResult<VerifiedIdentity?>(new(externalSubject));
+    }
+
+    public class RecordingRepository : System.Reflection.DispatchProxy
+    {
+        private IBaselineRepository _inner = null!;
+        private List<ClinicalDirectionReadInput> _inputs = null!;
+
+        public void Setup(IBaselineRepository inner, List<ClinicalDirectionReadInput> inputs) => (_inner, _inputs) = (inner, inputs);
+
+        protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args)
+        {
+            _inputs.AddRange(args!.OfType<ClinicalDirectionReadInput>());
+            return targetMethod!.Invoke(_inner, args);
+        }
     }
 
     [Fact]

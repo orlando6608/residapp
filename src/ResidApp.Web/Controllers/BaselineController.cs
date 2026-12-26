@@ -50,9 +50,16 @@ public sealed class BaselineController(
     }
 
     /// <summary>Con <paramref name="residenteId"/> (el enlace «Consultar otro recurso de este residente») la pantalla sabe si
-    /// ya hay una declaración vigente para él y, entonces, no vuelve a pedir finalidad ni justificación.</summary>
-    public async Task<IActionResult> Direction(Guid? residenteId, CancellationToken ct)
+    /// ya hay una declaración vigente para él y, entonces, no vuelve a pedir finalidad ni justificación. Con <paramref name="operacionId"/>, el resultado
+    /// de una consulta ya enviada.</summary>
+    public async Task<IActionResult> Direction(Guid? residenteId, string? tipoRecurso, Guid? operacionId, DateOnly? semana, bool todo, CancellationToken ct)
     {
+        if (operacionId is { } operation)
+        {
+            return await ReadDirectionAsync(
+                new() { ResidenteId = residenteId, TipoRecurso = tipoRecurso ?? string.Empty, OperacionId = operation, Semana = semana, Todo = todo }, showing: true, ct);
+        }
+
         var activeScope = ActiveProfileScopeCookie.Read(Request);
         if (activeScope is null)
         {
@@ -73,7 +80,12 @@ public sealed class BaselineController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Direction(DirectionBaselineQueryModel form, CancellationToken ct)
+    public Task<IActionResult> Direction(DirectionBaselineQueryModel form, CancellationToken ct) => ReadDirectionAsync(form, showing: false, ct);
+
+    /// <summary>La lectura auditada. El envío del formulario la registra y manda al resultado, que tiene su propia dirección (sin finalidad ni justificación): así,
+    /// recargar o volver con «Atrás» no pide confirmar el reenvío. Con <paramref name="showing"/> es esa dirección: solo repite esa operación (que dentro del margen de
+    /// reintento no deja otra fila), con la declaración vigente; nunca empieza una lectura (dpo-residapp, 2026-12-26).</summary>
+    private async Task<IActionResult> ReadDirectionAsync(DirectionBaselineQueryModel form, bool showing, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
         if (activeScope is null)
@@ -85,7 +97,9 @@ public sealed class BaselineController(
         if (found.Unread)
         {
             // Sin poder leer la declaración no se sabe si hay una vigente: pedir otra y registrarla sustituiría lo que no se ha podido leer.
-            DeclarationUnread("No se ha podido comprobar la declaración de acceso de este residente, así que no se ha hecho la consulta. Vuelve a intentarlo.");
+            DeclarationUnread(showing
+                ? "No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo."
+                : "No se ha podido comprobar la declaración de acceso de este residente, así que no se ha hecho la consulta. Vuelve a intentarlo.");
             await ShowResidentsAsync(activeScope, ct);
             ViewBag.Declaracion = null;
             return View(form);
@@ -94,19 +108,22 @@ public sealed class BaselineController(
         var declaration = found.Declaration;
         if (declaration is null)
         {
-            // Sin declaración vigente para este residente hay que declarar finalidad y justificación (CJ, 2026-10-06). Los botones de tramo de la línea temporal no las
-            // reenvían: si la declaración caducó con la página abierta, se dice y se declara de nuevo.
-            if (form.Semana is not null || form.Todo)
+            // Sin declaración vigente para este residente hay que declarar finalidad y justificación (CJ, 2026-10-06). Ni la dirección del resultado ni los botones de tramo
+            // de la línea temporal las llevan: si la declaración caducó con la página abierta, se dice y se declara de nuevo.
+            if (showing || form.Semana is not null || form.Todo)
             {
                 ModelState.AddModelError(string.Empty, "La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.");
             }
-            if (!EnumCode.TryParseCode<ClinicalDetailAccessPurpose>(form.Proposito ?? string.Empty, out _))
+            else
             {
-                ModelState.AddModelError(nameof(form.Proposito), "Elige la finalidad del acceso.");
-            }
-            if (string.IsNullOrWhiteSpace(form.Justificacion))
-            {
-                ModelState.AddModelError(nameof(form.Justificacion), "Escribe una justificación breve del acceso.");
+                if (!EnumCode.TryParseCode<ClinicalDetailAccessPurpose>(form.Proposito ?? string.Empty, out _))
+                {
+                    ModelState.AddModelError(nameof(form.Proposito), "Elige la finalidad del acceso.");
+                }
+                if (string.IsNullOrWhiteSpace(form.Justificacion))
+                {
+                    ModelState.AddModelError(nameof(form.Justificacion), "Escribe una justificación breve del acceso.");
+                }
             }
         }
 
@@ -120,34 +137,66 @@ public sealed class BaselineController(
 
         var command = new ReadDirectionBaselineCommand(
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(form.ResidenteId!.Value),
-            form.TipoRecurso, form.Proposito, form.OperacionId, form.Justificacion, declaration?.Id);
+            form.TipoRecurso, form.Proposito, form.OperacionId, form.Justificacion, declaration?.Id,
+            SoloRepetir: showing, SoloRegistrar: !showing, Parte: form.Todo ? "todo" : form.Semana?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
         var result = await service.ReadDirectionBaselineAsync(command, ct);
+        if (result.Ok && !showing)
+        {
+            if (declaration is null)
+            {
+                // La declaración nueva se identifica con el OperacionId de esta lectura: se recuerda para el resto de pantallas del residente.
+                ClinicalAccessDeclarationCookie.Write(Response, form.OperacionId);
+                found = await FindDeclarationAsync(activeScope, form.ResidenteId!.Value, ct, form.OperacionId);
+            }
+            if (!found.Unread)
+            {
+                return RedirectToAction(nameof(Direction), new
+                {
+                    residenteId = form.ResidenteId, tipoRecurso = form.TipoRecurso, operacionId = form.OperacionId,
+                    semana = form.Semana?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), todo = form.Todo ? "true" : null,
+                });
+            }
+            // No se puede leer la declaración que acaba de crear: el resultado se enseña aquí, porque su dirección no podría comprobarla.
+            result = await service.ReadDirectionBaselineAsync(command with { SoloRepetir = true, SoloRegistrar = false }, ct);
+        }
         if (!result.Ok)
         {
-            // Conflicto: la declaración terminó mientras tanto, o se ha reenviado una consulta (al recargar la página) cuya declaración ya no vale.
-            if (result.Error!.Code == ApplicationFailureCode.Conflict)
+            // Conflicto: la declaración terminó mientras tanto, o la consulta que se repite ya no es la que se hizo (otra declaración u otra unidad del residente).
+            var conflict = result.Error!.Code == ApplicationFailureCode.Conflict;
+            if (conflict)
+            {
+                found = await FindDeclarationAsync(activeScope, form.ResidenteId!.Value, ct);
+            }
+            // El formulario que sale no lleva la parte de la línea temporal: con la misma operación sería otra petición.
+            if (conflict || form.Semana is not null || form.Todo)
             {
                 NewOperation(form);
             }
-            ModelState.AddModelError(string.Empty, result.Error.Code switch
+            if (found.Unread)
             {
-                ApplicationFailureCode.Conflict =>
-                    "La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.",
-                ApplicationFailureCode.InvalidInput =>
-                    "Revisa la justificación: es obligatoria y admite hasta 300 caracteres.",
-                _ => result.Error.Message,
-            });
+                DeclarationUnread();
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, result.Error.Code switch
+                {
+                    ApplicationFailureCode.Conflict when found.Declaration is not null =>
+                        "No se ha podido repetir esta consulta. Pulsa «Consultar» para hacerla de nuevo.",
+                    ApplicationFailureCode.Conflict =>
+                        "La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.",
+                    ApplicationFailureCode.InvalidInput =>
+                        "Revisa la justificación: es obligatoria y admite hasta 300 caracteres.",
+                    _ => result.Error.Message,
+                });
+            }
             await ShowResidentsAsync(activeScope, ct);
-            ViewBag.Declaracion = null;
+            ViewBag.Declaracion = found.Declaration;
             return View(form);
         }
 
-        // La declaración nueva se identifica con el OperacionId de esta lectura: se recuerda para el resto de pantallas del residente.
-        if (declaration is null)
-        {
-            ClinicalAccessDeclarationCookie.Write(Response, form.OperacionId);
-        }
+        ViewBag.Declaracion = found.Declaration;
+        ViewBag.DeclaracionSinLeer = found.Unread;
         ViewBag.Headers = result.Value!.Headers;
         ViewBag.Content = result.Value.Content;
         ViewBag.Timeline = result.Value.Timeline;
@@ -155,17 +204,6 @@ public sealed class BaselineController(
         ViewBag.Amendments = result.Value.Amendments;
         ViewBag.Traceability = result.Value.Traceability;
         ViewBag.ReferralReports = result.Value.ReferralReports;
-        if (declaration is null)
-        {
-            var created = await FindDeclarationAsync(activeScope, form.ResidenteId!.Value, ct, form.OperacionId);
-            ViewBag.Declaracion = created.Declaration;
-            ViewBag.DeclaracionSinLeer = created.Unread;
-        }
-        else
-        {
-            ViewBag.Declaracion = declaration;
-        }
-
         return View("DirectionResult", form);
     }
 
