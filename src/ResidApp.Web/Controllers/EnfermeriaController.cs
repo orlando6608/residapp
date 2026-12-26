@@ -1333,8 +1333,8 @@ public sealed partial class EnfermeriaController(
     }
 
     /// <summary>ENF-04/HIS-02: línea temporal completa del residente, bajo demanda y en solo lectura, dentro del
-    /// ámbito (decisión del usuario, 2026-09-30). Vista común con Medicina.</summary>
-    public async Task<IActionResult> LineaTemporal(Guid residenteId, CancellationToken ct)
+    /// ámbito (decisión del usuario, 2026-09-30). Vista común con Medicina. Por tramos: el que contiene la semana pedida o, con todo, entera.</summary>
+    public async Task<IActionResult> LineaTemporal(Guid residenteId, DateOnly? semana, bool todo, CancellationToken ct)
     {
         if (residenteId == Guid.Empty)
         {
@@ -1359,7 +1359,7 @@ public sealed partial class EnfermeriaController(
         var previousUnit = await transferHistory.CountAsync(
             new CountTransferHistoryCommand(activeScope.ProfileScopeId, centroId, findResult.Value.ResidentId, SystemProfile.Enfermeria), ct);
         return View("~/Views/Shared/LineaTemporal.cshtml",
-            new ResidentTimelineViewModel(findResult.Value, timeline.Ok ? timeline.Value : null, nameof(DetalleCambio), previousUnit.Ok ? previousUnit.Value : 0, !previousUnit.Ok));
+            new ResidentTimelineViewModel(findResult.Value, timeline.Ok ? timeline.Value : null, nameof(DetalleCambio), previousUnit.Ok ? previousUnit.Value : 0, !previousUnit.Ok, semana, todo));
     }
 
     /// <summary>ENF-16: formulario de alta. Al guardar se continúa en el detalle del evento, desde donde

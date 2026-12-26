@@ -1,0 +1,31 @@
+@using ResidApp.Web.Models
+@model TimelineJumpModel
+@* Abre otro tramo de la línea temporal en otra página. En Enfermería y Medicina es un enlace. En la lectura auditada de Dirección (sin DetailAction) es otra consulta: un
+   envío con su propia operación, que deja su fila en la auditoría, y sin finalidad ni justificación, para que una declaración caducada no se renueve sola. *@
+@{
+    var semana = Model.Week?.ToString("yyyy-MM-dd");
+    var ancla = Model.Step is null ? "" : $"#semana-{semana}";
+    var clase = Model.Step is null ? "btn btn-outline-primary btn-lg" : "btn btn-outline-secondary";
+}
+@if (Model.List.DetailAction is not null)
+{
+    <a href="@Url.Action("LineaTemporal", new { residenteId = Model.List.ResidentId, semana, todo = Model.All ? "true" : null })@ancla"
+       class="@clase d-print-none" data-cargar data-tramo="@Model.Step" hidden="@Model.Hidden">@Model.Text</a>
+}
+else
+{
+    <form action="@Url.Action("Direction", "Baseline")@ancla" asp-antiforgery="true" method="post" class="d-print-none" data-tramo="@Model.Step" hidden="@Model.Hidden">
+        <input type="hidden" name="OperacionId" value="@Guid.NewGuid()" />
+        <input type="hidden" name="ResidenteId" value="@Model.List.ResidentId" />
+        <input type="hidden" name="TipoRecurso" value="RESIDENT_TIMELINE" />
+        @if (semana is not null)
+        {
+            <input type="hidden" name="Semana" value="@semana" />
+        }
+        @if (Model.All)
+        {
+            <input type="hidden" name="Todo" value="true" />
+        }
+        <button type="submit" class="@clase w-100">@Model.Text</button>
+    </form>
+}

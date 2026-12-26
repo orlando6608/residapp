@@ -36,6 +36,8 @@ Etiquetas: **[Hecho]** verificado en el repositorio, **[Suposición]** mía, **[
 - Peticiones sobre residentes **conocidos** (personas allegadas al personal, familiares de compañeros o personas públicas). **[Decidir]** La residencia debe tener una regla de conflicto de interés para el personal, y el sistema no la conoce.
 - Peticiones tras el traslado con mucho retraso (meses) sin motivo asistencial que lo explique.
 
+No es una señal por sí sola: varias lecturas seguidas de la línea temporal del mismo residente. Una línea temporal larga sale por tramos (desde el 2026-12-26) y cada tramo que se abre es una lectura más.
+
 **5. Qué se hace con un caso dudoso.**
 1. Dirección Clínica lo anota (fecha, cuenta, residente, qué vio, por qué lo considera dudoso). **[Decidir]** dónde: hoy el sistema no tiene un registro de revisiones; mientras tanto, un documento interno controlado de la residencia.
 2. Pide una explicación escrita a la persona. Si hay una razón asistencial razonable, se cierra y se le recuerda cómo redactar el motivo.

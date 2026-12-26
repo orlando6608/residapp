@@ -81,7 +81,7 @@ else if (linea is not null)
     }
     else
     {
-        <partial name="_LineaTemporalVistas" model="new TimelineListModel(linea, null)" />
+        <partial name="_LineaTemporalVistas" model="new TimelineListModel(linea, Model.ResidenteId!.Value, null, TimelineChunk.From(linea, CenterTime.Today, Model.Semana, Model.Todo))" />
     }
 }
 else if (cerrados is not null)

@@ -1135,7 +1135,7 @@ public sealed partial class MedicinaController(
 
     /// <summary>MED-03/MED-24 (HIS-02): línea temporal completa del residente, bajo demanda y en solo lectura,
     /// dentro del ámbito; de los eventos, solo los que ve Medicina. Vista común con Enfermería.</summary>
-    public async Task<IActionResult> LineaTemporal(Guid residenteId, CancellationToken ct)
+    public async Task<IActionResult> LineaTemporal(Guid residenteId, DateOnly? semana, bool todo, CancellationToken ct)
     {
         var resolved = await ResolveScopeResidentAsync(residenteId, ct);
         if (resolved is null)
@@ -1149,7 +1149,7 @@ public sealed partial class MedicinaController(
         var previousUnit = await transferHistory.CountAsync(
             new CountTransferHistoryCommand(scope.ProfileScopeId, CenterId.From(scope.CenterId), resident.ResidentId, SystemProfile.Medicina), ct);
         return View("~/Views/Shared/LineaTemporal.cshtml",
-            new ResidentTimelineViewModel(resident, timeline.Ok ? timeline.Value : null, nameof(Escalado), previousUnit.Ok ? previousUnit.Value : 0, !previousUnit.Ok));
+            new ResidentTimelineViewModel(resident, timeline.Ok ? timeline.Value : null, nameof(Escalado), previousUnit.Ok ? previousUnit.Value : 0, !previousUnit.Ok, semana, todo));
     }
 
     /// <summary>MED-18: evento propio de Medicina. Al guardar nace ya en valoración médica, iniciada por quien

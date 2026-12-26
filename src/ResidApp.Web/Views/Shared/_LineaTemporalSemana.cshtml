@@ -2,10 +2,11 @@
 @using ResidApp.Web.Models
 @model TimelineListModel
 @* Pestaña «Semana» de la línea temporal: los siete días con su número de registros y, debajo, cada registro en su hora, plegado. linea-temporal.js cambia de semana y
-   lleva al día elegido. Sin DetailAction (lectura auditada de Dirección) no hay enlaces, como en la lista. *@
+   lleva al día elegido. Sin DetailAction (lectura auditada de Dirección) no hay enlaces, como en la lista. En el borde del tramo, el botón de semana deja su sitio al que
+   abre el tramo de al lado en esa semana. *@
 @{
     var today = CenterTime.Today;
-    var weeks = TimelineWeek.From(Model.Entries, today);
+    var weeks = Model.Chunk.Weeks;
     var byEvent = Model.Entries.ToLookup(e => e.EventId);
     string DayTitle(DateOnly day)
     {
@@ -20,9 +21,17 @@
 <p class="text-muted">Pulsa un día para ir a él y una anotación para ampliarla. El rombo rojo marca lo prioritario o urgente.</p>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-    <button type="button" class="btn btn-outline-secondary" data-pasar="1" disabled="@(weeks.Count < 2)">‹ Semana anterior</button>
+    <button type="button" class="btn btn-outline-secondary" data-pasar="1" disabled="@(weeks.Count < 2)" hidden="@(weeks.Count < 2 && Model.Chunk.OlderWeek is not null)">‹ Semana anterior</button>
+    @if (Model.Chunk.OlderWeek is { } older)
+    {
+        <partial name="_LineaTemporalIrATramo" model="@(new TimelineJumpModel(Model, "‹ Semana anterior", older, Step: 1, Hidden: weeks.Count > 1))" />
+    }
     <h2 class="h5 mb-0 col-12 col-md order-first order-md-0 text-center" id="semana-titulo" aria-live="polite" tabindex="-1">@ExternalAppointmentCalendarDisplay.WeekTitle(weeks[0].Monday)</h2>
-    <button type="button" class="btn btn-outline-secondary" data-pasar="-1" disabled>Semana siguiente ›</button>
+    <button type="button" class="btn btn-outline-secondary" data-pasar="-1" disabled hidden="@(Model.Chunk.NewerWeek is not null)">Semana siguiente ›</button>
+    @if (Model.Chunk.NewerWeek is { } newer)
+    {
+        <partial name="_LineaTemporalIrATramo" model="@(new TimelineJumpModel(Model, "Semana siguiente ›", newer, Step: -1))" />
+    }
 </div>
 
 @for (var i = 0; i < weeks.Count; i++)

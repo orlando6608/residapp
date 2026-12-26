@@ -1744,7 +1744,7 @@
         que suspendió, y por cada episodio que cierra una baja por fallecimiento, <strong>Evento cerrado por el sistema al dar de baja al residente por
         fallecimiento</strong>, con la cuenta de Administración que dio la baja (en las bajas anteriores al 22/12/2026 no sale: solo consta la baja). Como la consulta solo ofrece residentes activos, tras un fallecimiento esta fila solo se ve si Administración reactiva al residente, por ejemplo porque la baja fue un error. También «Informes de derivación firmados»: la lista de los informes del residente con quién los firmó y cuándo, y un botón
         «Abrir PDF» para cada uno; cada PDF que abres queda registrado aparte en la auditoría, con tu finalidad y justificación (si la declaración caducó, la pantalla te pide declararla de nuevo). Si un PDF no se puede abrir, vuelves a la consulta de ese residente con el aviso en rojo <strong>No se ha podido abrir el informe. Si la declaración de acceso de este residente ha caducado, indica de nuevo la finalidad y la justificación.</strong> El aviso no dice el motivo exacto. Si la pantalla te pide otra vez la finalidad y la justificación, la declaración había terminado: escríbelas, elige de nuevo «Informes de derivación firmados», pulsa «Consultar» y abre el PDF otra vez. Si no te las pide, vuelve a pulsar «Consultar» con ese recurso y «Abrir PDF»; si sigue sin abrirse, avisa a quien da soporte a ResidApp.
-        Dirección no genera ni firma informes. La línea temporal tiene las pestañas <strong>Lista</strong> y <strong>Semana</strong> (ver «Historial y línea temporal del residente»), sin enlaces; cambiar de pestaña o de semana no es otra consulta en la auditoría. Son pantallas de lectura: no llevan enlaces a las pantallas de Enfermería ni de Medicina.
+        Dirección no genera ni firma informes. La línea temporal tiene las pestañas <strong>Lista</strong> y <strong>Semana</strong> (ver «Historial y línea temporal del residente»), sin enlaces; cambiar de pestaña, o de semana dentro de lo que ya está cargado, no es otra consulta en la auditoría. Si el historial es largo, sale por tramos: abrir otro tramo, o pulsar <strong>Ver todo en una página</strong> o <strong>Ver por tramos</strong>, sí es otra consulta, que queda registrada con la finalidad ya declarada. Si la declaración ha caducado, sale <strong>La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.</strong> Son pantallas de lectura: no llevan enlaces a las pantallas de Enfermería ni de Medicina.
     </p>
     <p>
         Para ver contenido clínico declaras <strong>para qué</strong> lo necesitas: eliges una <strong>finalidad</strong> («Revisión de
@@ -2655,7 +2655,7 @@
     </ul>
     <p>
         <strong>Ver línea temporal</strong>, desde el historial o desde el detalle de cualquier evento, abre la
-        secuencia completa del residente, agrupada por días y del registro más reciente al más antiguo. Recoge
+        secuencia del residente, agrupada por días y del registro más reciente al más antiguo. Recoge
         cada evento, abierto o cerrado, con cada paso de su atención y su texto: el registro, cada versión
         guardada de las valoraciones de Enfermería y de Medicina con sus correcciones y rectificaciones, el
         escalado, las indicaciones y su lectura o
@@ -2676,7 +2676,15 @@
         terminarla, cada versión anterior a la última lleva <strong>Guardada de nuevo después</strong>. Un registro puede llevar varias de
         estas etiquetas. <strong>‹ Semana anterior</strong> y
         <strong>Semana siguiente ›</strong> saltan las semanas sin registros. Un día sin registros no significa que no pasara nada. Al
-        imprimir sale siempre la lista.
+        imprimir sale siempre la lista, y solo la del tramo que estás viendo, con la línea que dice cuántos registros son. Para imprimir el historial
+        completo, pulsa antes <strong>Ver todo en una página</strong>.
+    </p>
+    <p>
+        <strong>Si el historial es largo</strong>, la línea temporal sale por tramos (partes) de semanas completas, empezando por el más reciente, con al menos
+        100 registros cada uno (el más antiguo puede tener menos). Encima de las pestañas lo dice, por ejemplo: «Se ven 100 de 300 registros, del 12/10/2026 al
+        14/12/2026.» En <strong>Lista</strong>, <strong>Ver registros anteriores</strong> (abajo) y <strong>Ver registros más recientes</strong> (arriba) abren los
+        otros tramos. En <strong>Semana</strong>, <strong>‹ Semana anterior</strong> y <strong>Semana siguiente ›</strong> pasan solos al tramo de al lado, y tardan
+        lo que tarde en cargar la página. <strong>Ver todo en una página</strong> enseña el historial completo y <strong>Ver por tramos</strong> vuelve a repartirlo.
     </p>
     <p>
         <strong>Si el residente se ha trasladado de unidad.</strong> Sus episodios cerrados se quedan en la unidad donde se cerraron, así que la unidad de destino
@@ -2687,7 +2695,7 @@
         en solo lectura (sin corregir ni rectificar). La petición vale <strong>1 hora</strong>, es tuya y de ese residente, y termina antes si cambias de residente, de
         perfil o de ámbito o cierras sesión; para seguir después hay que pedirlos otra vez con un motivo. Tu petición y <strong>cada vez que abres</strong> esos
         episodios quedan en la auditoría con tu motivo, y Dirección los ve en la trazabilidad clínica del residente y en su lista de <strong>Peticiones de historial tras un traslado</strong> (quién, de qué residente, cuándo,
-        para qué y cuántas lecturas, sin contenido clínico; solo de residentes de su ámbito). Ese registro sirve para detectar accesos indebidos, no para valorar el desempeño de nadie. El informe de derivación en PDF no se abre por aquí.
+        para qué y cuántas lecturas, sin contenido clínico; solo de residentes de su ámbito). Ese registro sirve para detectar accesos indebidos, no para valorar el desempeño de nadie. En una línea temporal larga, cada tramo que abres cuenta como otra lectura. El informe de derivación en PDF no se abre por aquí.
         Medicina sigue viendo solo los episodios que se le escalaron y los suyos propios. Si no se puede comprobar si hay episodios de una unidad anterior, el historial y la línea temporal dicen <strong>No se ha podido comprobar si hay episodios cerrados de una unidad anterior. Vuelve a intentarlo.</strong> y mientras tanto no sale el bloque para pedirlos: no significa que no los haya.
     </p>
     <p class="mb-0">
