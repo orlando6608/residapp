@@ -14,7 +14,8 @@ public sealed record ResolveMedicalIndicationInput(
 /// <summary>ENF-10: Enfermería confirma la lectura de una indicación y, después, registra si fue realizada o
 /// no realizada con incidencia. Cada paso exige la revisión de la indicación y la avanza en 1 (no la del
 /// evento); con una revisión desactualizada o un paso fuera de orden, MEDICAL_INDICATION_REVISION_CONFLICT;
-/// si el episodio ha cambiado de unidad desde la autorización, RESIDENT_CHANGED_WHILE_REGISTERING.</summary>
+/// si el episodio ha cambiado de unidad desde la autorización, RESIDENT_CHANGED_WHILE_REGISTERING; y si lo cerró una
+/// suspensión que ya terminó, MEDICAL_INDICATION_CLOSED_AT_SUSPENSION.</summary>
 public interface IMedicalIndicationRepository
 {
     Task<int> AcknowledgeAsync(AcknowledgeMedicalIndicationInput input, CancellationToken ct = default);

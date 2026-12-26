@@ -54,20 +54,30 @@ public sealed class SqlMedicalIndicationRepository(SqlConnectionFactory connecti
     }
 
     /// <summary>La unidad se autoriza al empezar la petición. Se bloquea la ficha del residente, como el traslado, y se exige que el episodio siga en esa
-    /// unidad. Se mira la del episodio y no la del residente: un fallecido ya no tiene ubicación y sus indicaciones se siguen registrando.</summary>
+    /// unidad. Se mira la del episodio y no la del residente: un fallecido ya no tiene ubicación y sus indicaciones se siguen registrando. Las de un episodio
+    /// que cerró la suspensión, no (CJ, 2026-12-26): mientras dura, lo dice TR_im_suspension_guard; al volver, se dice que el episodio se cerró.</summary>
     private static async Task LockInAuthorizedUnitAsync(
         SqlConnection connection, SqlTransaction transaction, ResidentId residentId, CenterId centerId, UnitId unitId, Guid indicationId,
         CancellationToken ct)
     {
         await ResidentRegistrationLock.LockResidentAsync(connection, transaction, residentId.Value, centerId.Value, ct);
-        var currentUnit = await connection.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition("""
-            SELECT ea.unidad_id
+        var episode = await connection.QuerySingleOrDefaultAsync<EpisodeRow>(new CommandDefinition("""
+            SELECT ea.unidad_id AS UnitId,
+                   CAST(CASE WHEN ea.cierre_sistema_codigo = 'SUSPENSION' AND NOT EXISTS (
+                       SELECT 1 FROM dbo.suspensiones_residente s WITH (FORCESEEK)
+                        WHERE s.residente_id = ea.residente_id AND s.centro_id = ea.centro_id AND s.finalizada_en IS NULL)
+                     THEN 1 ELSE 0 END AS BIT) AS ClosedAtPastSuspension
               FROM dbo.indicaciones_medicas i JOIN dbo.eventos_asistenciales ea ON ea.id = i.evento_id
              WHERE i.id = @IndicationId
             """, new { IndicationId = indicationId }, transaction, cancellationToken: ct));
-        if (currentUnit is { } current && current != unitId.Value)
+        if (episode is not null && episode.UnitId != unitId.Value)
         {
             throw new DomainValidationException(ResidentRegistrationLock.ChangedCode);
+        }
+
+        if (episode is { ClosedAtPastSuspension: true })
+        {
+            throw new DomainValidationException("MEDICAL_INDICATION_CLOSED_AT_SUSPENSION");
         }
     }
 
@@ -90,4 +100,6 @@ public sealed class SqlMedicalIndicationRepository(SqlConnectionFactory connecti
     }
 
     private sealed record IndicationRow(Guid EventId, int Revision);
+
+    private sealed record EpisodeRow(Guid UnitId, bool ClosedAtPastSuspension);
 }
