@@ -23,6 +23,7 @@
   const plantillaFila = document.getElementById("dictado-revision-fila");
   const continuar = document.getElementById("registrar-continuar");
   const temperatura = document.getElementById("Temperatura");
+  const temperaturaDescartada = document.getElementById("dictado-temperatura-descartada");
   const aviso = document.getElementById("dictado-bloqueo");
   const maxSegundos = Number(tarjeta.dataset.maxSegundos) || 120;
 
@@ -302,8 +303,21 @@
       anadirOpcion(temperatura, `Temperatura ${String(respuesta.temperatura).replace(".", ",")} °C`);
       cambios += 1;
     }
+    // La que se ha entendido pero no se puede anotar se dice en un aviso aparte: «dictado-estado» cambia con cada sugerencia revisada y se perdería.
+    // Se queda hasta que alguien escribe una temperatura o dicta una que sí vale; otro dictado que no hable de ella no lo quita. No bloquea «Continuar».
+    const descartada = typeof respuesta.temperaturaDescartada === "number";
+    if (descartada) {
+      temperaturaDescartada.querySelector("[data-valor]").textContent = String(respuesta.temperaturaDescartada).replace(".", ",");
+      temperaturaDescartada.hidden = false;
+    } else if (typeof respuesta.temperatura === "number") {
+      temperaturaDescartada.hidden = true;
+    }
 
     actualizarBloqueo();
+    if (cambios === 0 && descartada) {
+      decir(""); // El aviso ya dice lo que se ha entendido.
+      return;
+    }
     if (cambios === 0) {
       decir("No se ha entendido nada que se pueda anotar. Puedes volver a grabar o rellenar el formulario a mano.");
       return;
@@ -335,6 +349,12 @@
       parar();
     } else {
       empezar();
+    }
+  });
+
+  temperatura.addEventListener("input", () => {
+    if (temperatura.value) {
+      temperaturaDescartada.hidden = true;
     }
   });
 

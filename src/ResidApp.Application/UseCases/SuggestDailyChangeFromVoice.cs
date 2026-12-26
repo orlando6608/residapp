@@ -13,8 +13,9 @@ public sealed record SuggestDailyChangeFromVoiceCommand(
 public sealed record VoiceSuggestedArea(DailyChangeAreaCode Area, IReadOnlyList<DailyChangeAreaOptionCode> Options, string? Text);
 
 /// <summary>Lo entendido (la transcripción, que no se guarda) y lo sugerido para el formulario «Registrar cambio»: áreas y, si se dijo, la
-/// temperatura.</summary>
-public sealed record VoiceSuggestion(string Transcript, IReadOnlyList<VoiceSuggestedArea> Areas, decimal? Temperature = null);
+/// temperatura. <paramref name="RejectedTemperature"/> es la que se entendió y no se puede anotar: solo se enseña, para que no se pierda sin decirlo.</summary>
+public sealed record VoiceSuggestion(
+    string Transcript, IReadOnlyList<VoiceSuggestedArea> Areas, decimal? Temperature = null, decimal? RejectedTemperature = null);
 
 /// <summary>Lo que contesta el modelo, tal cual, antes de validarlo. Los nombres coinciden con el esquema de <see cref="DailyChangeDictationSchema"/>.</summary>
 public sealed record VoiceModelArea(string? Area, string? Texto, List<string>? Opciones);
@@ -91,7 +92,7 @@ public sealed class SuggestDailyChangeFromVoice(
             var output = await generator.GenerateAsync<VoiceModelOutput>(PromptName, transcript, DailyChangeDictationSchema.Build(), ct)
                 ?? throw new InvalidOperationException("VOICE_DICTATION_UNAVAILABLE");
 
-            return new VoiceSuggestion(transcript, Sanitize(output), SanitizeTemperature(output.Temperatura));
+            return new VoiceSuggestion(transcript, Sanitize(output), SanitizeTemperature(output.Temperatura), RejectedTemperature(output.Temperatura));
         });
 
     /// <summary>
@@ -141,6 +142,11 @@ public sealed class SuggestDailyChangeFromVoice(
     /// casi siempre es un error de transcripción y el formulario no la dejaría guardar, así que no se sugiere.</summary>
     public static decimal? SanitizeTemperature(decimal? celsius) =>
         celsius is { } value && DailyChangeTemperature.IsValid(Math.Round(value, 1)) ? Math.Round(value, 1) : null;
+
+    /// <summary>La temperatura entendida que <see cref="SanitizeTemperature"/> no sugiere por estar fuera del rango, redondeada igual. La pantalla la
+    /// enseña en un aviso (Orlando, 2026-12-26) y no rellena el campo.</summary>
+    public static decimal? RejectedTemperature(decimal? celsius) =>
+        celsius is { } value && SanitizeTemperature(value) is null ? Math.Round(value, 1) : null;
 
     private static string? JoinTexts(string? first, string? second) =>
         first is null ? second : second is null || second == first ? first : $"{first} {second}";

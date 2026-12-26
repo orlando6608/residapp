@@ -3,7 +3,7 @@
 **Estado:** borrador (2026-11-16), a partir de la lectura de `dpo-residapp` para el PR 1 del ADR 0015. **Lo valida una persona** (DPO real o abogado) **antes de activar el módulo en un centro con datos reales.** Esta es la versión que guarda `modulos_centro.version_ficha` al activarlo (`PrivacySheetVersion` del catálogo en `src/ResidApp.Domain/Modules/CenterModules.cs`). Si cambia de forma sustancial, se sube la versión y el centro vuelve a aceptarla.
 
 ## Qué hace el módulo
-El Auxiliar dicta de viva voz un cambio de un residente asignado. El servidor envía el audio a Mistral, que lo transcribe y devuelve una **sugerencia** de áreas y opciones; la persona la revisa antes de confirmar nada (ADR 0009 y 0011).
+El Auxiliar dicta de viva voz un cambio de un residente asignado. El servidor envía el audio a Mistral, que lo transcribe y devuelve una **sugerencia** de áreas y opciones; la persona la revisa antes de confirmar nada (ADR 0009 y 0011). Una temperatura fuera de 34,0 a 42,0 °C no se anota: se enseña en un aviso.
 
 ## Qué datos trata y qué conserva ResidApp
 - Trata el audio y su transcripción, que pueden incluir datos de salud del residente, solo mientras dura la petición.

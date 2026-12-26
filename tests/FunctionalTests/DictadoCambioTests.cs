@@ -190,15 +190,40 @@ public class DictadoCambioTests(WebAppFactory factory) : IClassFixture<WebAppFac
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var json = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
-        Assert.Equal(["areas", "temperatura", "transcripcion"], json.Select(p => p.Key).Order().ToList());
+        Assert.Equal(["areas", "temperatura", "temperaturaDescartada", "transcripcion"], json.Select(p => p.Key).Order().ToList());
         Assert.Equal("hoy no ha querido comer nada", json["transcripcion"]!.GetValue<string>());
         Assert.Equal(38.5m, json["temperatura"]!.GetValue<decimal>());
+        Assert.Null(json["temperaturaDescartada"]);
         var area = Assert.Single(json["areas"]!.AsArray())!.AsObject();
         Assert.Equal(["area", "opciones", "texto"], area.Select(p => p.Key).Order().ToList());
         Assert.Equal("ALIMENTACION_HIDRATACION", area["area"]!.GetValue<string>());
         Assert.Equal(DailyChangeAreaOptionCode.NulaIngesta.ToCode(), area["opciones"]![0]!.GetValue<string>());
         Assert.Equal(["transcribir", "estructurar"], voice.Calls);
         Assert.Equal(1, await AuditRowsAsync(seed.AuxiliarAccount));
+    }
+
+    [Fact]
+    public async Task ConUnaTemperaturaFueraDelRango_NoLaSugiere_PeroLaDevuelveAparteConElRestoDeLaSugerencia()
+    {
+        var seed = await SeedAsync();
+        var voice = Voice();
+        voice.Output = (VoiceModelOutput)voice.Output! with { Temperatura = 73.8m };
+        using var app = AppWith(voice);
+        var auxiliar = await LoginAsync(app, seed.Auxiliar);
+        var pagina = $"/Auxiliar/RegistrarCambio?residenteId={seed.Resident}";
+        var token = await TokenAsync(auxiliar, pagina);
+
+        var response = await DictarAsync(auxiliar, seed.Resident, token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
+        Assert.Null(json["temperatura"]);
+        Assert.Equal(73.8m, json["temperaturaDescartada"]!.GetValue<decimal>());
+        Assert.Single(json["areas"]!.AsArray());
+        // El aviso que rellena dictado.js: está en la pantalla, oculto hasta que haga falta.
+        var html = WebUtility.HtmlDecode(await auxiliar.GetStringAsync(pagina));
+        Assert.Matches("<div[^>]*id=\"dictado-temperatura-descartada\"[^>]*role=\"alert\"[^>]*hidden", html);
+        Assert.Contains("°C, pero solo se puede anotar de 34,0 a 42,0 °C. Compruébala y escríbela a mano.", html);
     }
 
     [Fact]

@@ -165,7 +165,7 @@
       ],
       "dudas": [
         { "p": "«Selecciona al menos un área con contenido o anota la temperatura.»", "r": "No has marcado ni escrito nada. Completa al menos un área o la temperatura." },
-        { "p": "«La temperatura tiene que estar entre 34,0 y 42,0 °C. Revísala…»", "r": "Fuera de ese rango la app no te deja seguir: suele ser un error al escribirla o al dictarla." },
+        { "p": "«La temperatura tiene que estar entre 34,0 y 42,0 °C. Revísala…»", "r": "Fuera de ese rango la app no te deja seguir: suele ser un error al escribirla." },
         { "p": "Aviso amarillo: «Solo has anotado la temperatura…»", "r": "Si no hay ningún cambio en el residente, vuelve atrás y usa «Sin cambios» (ver AUX-03)." }
       ],
       "rutas": ["Auxiliar/Registro", "Auxiliar/RegistrarCambio", "Auxiliar/ConfirmarCambio"],
@@ -234,13 +234,15 @@
         { "p": "«No se encuentra ningún micrófono. Puedes rellenar el formulario a mano.»", "r": "Tu dispositivo no tiene micrófono: rellena el formulario a mano." },
         { "p": "«No hay permiso para usar el micrófono…»", "r": "Da el permiso al micrófono en el navegador, o rellena el formulario a mano." },
         { "p": "«Has usado el dictado muchas veces seguidas. Espera un minuto o rellena el formulario a mano.»", "r": "Hay un límite de 6 dictados por minuto." },
-        { "p": "«No se ha entendido nada que se pueda anotar.»", "r": "Vuelve a grabar o rellena el formulario a mano." }
+        { "p": "«No se ha entendido nada que se pueda anotar.»", "r": "Vuelve a grabar o rellena el formulario a mano." },
+        { "p": "«Se ha entendido … °C, pero solo se puede anotar de 34,0 a 42,0 °C. Compruébala y escríbela a mano.»", "r": "La temperatura no se ha rellenado. Compruébala y escríbela en su campo. No te impide continuar." }
       ],
       "rutas": ["Auxiliar/RegistrarCambio", "Auxiliar/DictarCambio"],
       "mensajes": [
         "No se encuentra ningún micrófono. Puedes rellenar el formulario a mano.",
         "Has usado el dictado muchas veces seguidas. Espera un minuto o rellena el formulario a mano.",
-        "No se ha entendido nada que se pueda anotar."
+        "No se ha entendido nada que se pueda anotar.",
+        "pero solo se puede anotar de 34,0 a 42,0 °C. Compruébala y escríbela a mano."
       ],
       "manual": { "id": "mis-residentes-auxiliar", "titulo": "Mis residentes" },
       "flujo": { "id": "dia", "titulo": "Un día cualquiera: el cierre de cada turno" }

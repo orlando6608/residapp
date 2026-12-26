@@ -57,6 +57,11 @@ El prompt (las instrucciones que recibe el modelo) está en `Prompts/`, versiona
 comida, somnolencia, ánimo sin deducir). Si cambias uno, cambia el otro. Las versiones anteriores (`-v4`, `-v3`, `-v2` y `registrar-cambio`, el v1) se conservan para comparar
 (`Mistral__Prompt=registrar-cambio-v2`; el v1 con `Mistral__EsquemaPorArea=false`).
 
+**Temperaturas imposibles con el v5 (2026-12-26, solo texto, `mistral-small-2603`, 7 frases inventadas y una de control, 5 veces cada una, siempre con el mismo resultado).** El modelo devuelve el número tal
+cual en 5 de las 7, y entonces la pantalla avisa: «Cuarenta y cinco grados», «Tiene cuarenta y cinco grados de temperatura», «Hoy ha comido poco y tiene setenta y tres con ocho de temperatura», «Tiene treinta
+y tres con cinco de temperatura» y «Está fría, treinta y tres con dos». En «Temperatura setenta y tres con ocho» lo calla: no hay aviso y sale «No se ha entendido nada…». En «Le he puesto el termómetro y marca
+378» devuelve 37,8, que se sugiere y se revisa como cualquier otra. Las dos cosas las decide el modelo; cambiarlas pide otra versión de las instrucciones y volver a medir.
+
 **Resultado del v5 (2026-12-25, solo texto, `mistral-small-2603`, frente al v4 el mismo día).** El v4 dejaba sin anotar algunas caídas sin heridas (c31 y «ha resbalado al ir al baño, no se ha hecho daño»),
 seguramente por la regla 3, «lo que va bien no lo anotes». El v5 añade la regla 15 y aclara en la 9 qué es una bebida. Las frases están en `casos/caidas.json`; la nota de cada una dice si se usó para elegir la redacción.
 
