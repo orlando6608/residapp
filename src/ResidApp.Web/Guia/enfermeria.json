@@ -21,7 +21,7 @@
   ],
   "conPermiso": [
     "**Dar de alta residentes** (ver ENF-17).",
-    "Crear, completar y firmar el **estado basal**: **Basal inicial (al alta)** para el basal del alta y **Reevaluar el basal** para cualquier otro motivo (ver ENF-18).",
+    "Crear, completar y firmar el **estado basal**: **Basal inicial (al alta)** para el basal del alta y **Reevaluar el basal** para cualquier otro motivo (ver ENF-18). Con **Reevaluar el basal**, además, contestar una vez al año si cada basal sigue igual (ver ENF-32).",
     "**Poner, cambiar y quitar la foto del residente** (ver ENF-19).",
     "**Rellenar y cambiar la ficha de antecedentes de salud** (alergias e intolerancias a medicamentos, ver ENF-20; enfermedades e intervenciones, ver ENF-21; medicación habitual, ver ENF-22).",
     "**Registrar y cambiar las citas externas de los residentes** (ver ENF-23), confirmarlas y cerrarlas (ver ENF-30).",
@@ -37,7 +37,7 @@
     "Cambiar los rangos de referencia de las constantes: los fija Dirección Clínica. Tú los ves en la valoración, como aviso."
   ],
   "revisadoPara": "0.5.0",
-  "revisado": "2026-12-22",
+  "revisado": "2026-12-26",
   "fichas": [
     {
       "codigo": "ENF-01",
@@ -53,6 +53,7 @@
         { "texto": "Si algún hito de tu perfil está a punto de vencer o ya ha pasado de plazo, arriba, antes de las tarjetas, ves un aviso **Hitos fuera de plazo o a punto de vencer** (o «Hitos a punto de vencer»): cada línea trae el residente, el hito y la unidad, con «Vence a las…» o «Plazo pasado desde las…». Pulsa el residente y el hito, que son un solo enlace, para abrir la pantalla donde se hace esa tarea." },
         { "texto": "Si Administración ha avisado de que va a dar de baja a un residente al que te quedan episodios abiertos, arriba sale también el aviso «Bajas que esperan a que cierres episodios» (ver ENF-31)." },
         { "texto": "Si al suspender a un residente por un ingreso hospitalario se cerraron episodios de tus unidades, arriba sale también **Episodios cerrados al suspender por un ingreso hospitalario**, 7 días desde la suspensión y otros 7 desde que se reanuda: cuántos se cerraron y cuántos no se habían llegado a valorar, sin su contenido. El nombre abre su historial, donde se ven cerrados con lo que tenían anotado; cuando dice «ha vuelto», revisa si hace falta registrar un evento nuevo." },
+        { "texto": "Si tienes el permiso de reevaluar el basal y alguno lleva un año o más sin revisar, arriba, antes de las tarjetas, sale también un aviso azul que pregunta si sigue igual (ver ENF-32)." },
         { "texto": "Lee las tarjetas, de lo más urgente a lo menos: **Bandeja prioritaria**, **Protocolos urgentes**, **Seguimientos**, **Indicaciones** (con las «sin leer»), **Para cerrar**, **Cambios ordinarios**, **Escalados a Medicina**, **Comunicaciones** (por publicar), **Residentes** y **Citas externas**.", "campos": ["Bandeja prioritaria", "Protocolos urgentes", "Seguimientos", "Indicaciones", "Para cerrar", "Cambios ordinarios", "Escalados a Medicina", "Comunicaciones", "Residentes", "Citas externas"] },
         { "texto": "Pulsa una tarjeta para abrir su bandeja." }
       ],
@@ -65,10 +66,11 @@
         { "p": "«Ahora mismo no se puede mostrar la cifra.»", "r": "No se ha podido leer lo de esa tarjeta: no significa que esté a cero. Mientras tanto la tarjeta no se resalta en color aunque haya algo pendiente. Vuelve a abrir el Inicio." },
         { "p": "«Ahora mismo no se pueden mostrar los avisos de hitos fuera de plazo o a punto de vencer.»", "r": "No se han podido leer los avisos, así que puede haber hitos que no estás viendo. Vuelve a abrir el Inicio." },
         { "p": "«No se ha podido comprobar si hay derivaciones de más de 24 horas sin cerrar. Vuelve a intentarlo.»", "r": "No se han podido leer los protocolos urgentes, así que puede haber derivaciones sin cerrar que no estás viendo. Vuelve a abrir el Inicio." },
-        { "p": "«No se ha podido comprobar si al suspender a algún residente se cerraron episodios tuyos. Vuelve a intentarlo.»", "r": "No se ha podido leer el aviso: no significa que no se haya cerrado ninguno. Vuelve a abrir el Inicio." }
+        { "p": "«No se ha podido comprobar si al suspender a algún residente se cerraron episodios tuyos. Vuelve a intentarlo.»", "r": "No se ha podido leer el aviso: no significa que no se haya cerrado ninguno. Vuelve a abrir el Inicio." },
+        { "p": "«No se ha podido comprobar qué basales cumplen un año y hay que confirmar. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya ninguno. Vuelve a abrir el Inicio." }
       ],
       "rutas": ["Enfermeria/Index"],
-      "mensajes": ["Episodios cerrados al suspender por un ingreso hospitalario", "No se ha podido comprobar si al suspender a algún residente se cerraron episodios tuyos. Vuelve a intentarlo.", "Hitos fuera de plazo o a punto de vencer", "Hitos a punto de vencer", "Ahora mismo no se puede mostrar la cifra.", "Ahora mismo no se pueden mostrar los avisos de hitos fuera de plazo o a punto de vencer.", "Una derivación lleva más de 24 horas sin cerrar", "derivaciones llevan más de 24 horas sin cerrar", "No se ha podido comprobar si hay derivaciones de más de 24 horas sin cerrar. Vuelve a intentarlo."],
+      "mensajes": ["No se ha podido comprobar qué basales cumplen un año y hay que confirmar. Vuelve a intentarlo.", "Episodios cerrados al suspender por un ingreso hospitalario", "No se ha podido comprobar si al suspender a algún residente se cerraron episodios tuyos. Vuelve a intentarlo.", "Hitos fuera de plazo o a punto de vencer", "Hitos a punto de vencer", "Ahora mismo no se puede mostrar la cifra.", "Ahora mismo no se pueden mostrar los avisos de hitos fuera de plazo o a punto de vencer.", "Una derivación lleva más de 24 horas sin cerrar", "derivaciones llevan más de 24 horas sin cerrar", "No se ha podido comprobar si hay derivaciones de más de 24 horas sin cerrar. Vuelve a intentarlo."],
       "manual": { "id": "bandejas-enfermeria", "titulo": "Bandejas, valoración y cierre de eventos" },
       "flujo": { "id": "episodio", "titulo": "Cuando algo cambia: el episodio" }
     },
@@ -573,7 +575,7 @@
       "pasos": [
         { "texto": "En la ficha del residente, pulsa **Ver historial**.", "botones": ["Ver historial"] },
         { "texto": "En «Eventos cerrados» (del más reciente al más antiguo), pulsa **Ver detalle**. El evento muestra el basal y la unidad de su fecha: **Ver ese basal** lo abre.", "botones": ["Ver detalle", "Ver ese basal"], "campos": ["Eventos cerrados"] },
-        { "texto": "En «Versiones del basal», pulsa **Ver versión** para abrir una (la vigente y las históricas).", "botones": ["Ver versión"], "campos": ["Versiones del basal"] },
+        { "texto": "En «Versiones del basal», pulsa **Ver versión** para abrir una (la vigente y las históricas). Si Enfermería ha confirmado que una versión sigue igual, dice «Confirmado por Enfermería el…» con la fecha.", "botones": ["Ver versión"], "campos": ["Versiones del basal"] },
         { "texto": "Para ver toda la secuencia, pulsa **Ver línea temporal**. En **Lista** va por días; en **Semana**, por horas: pulsa un registro para ampliarlo. **Ver evento** abre su detalle.", "botones": ["Ver línea temporal", "Lista", "Semana", "Ver evento"] },
         { "texto": "Si el historial es largo, solo sale una parte (arriba dice «Se ven … de … registros»). Pasa a otra con **Ver registros anteriores** o **‹ Semana anterior**, o pulsa **Ver todo en una página**; hazlo antes de imprimir si quieres el historial completo.", "botones": ["Ver registros anteriores", "‹ Semana anterior", "Ver todo en una página"] },
         { "texto": "Si el residente se trasladó y sale «Episodios cerrados de la unidad anterior», responde «¿Para qué los necesitas?», escribe un texto breve (hasta 150 caracteres; solo obligatorio con «Otro motivo») y pulsa **Pedir los episodios de la unidad anterior**.", "botones": ["Pedir los episodios de la unidad anterior"], "campos": ["¿Para qué los necesitas?", "Otro motivo"] }
@@ -1251,6 +1253,46 @@
         "Está suspendido: no se puede cerrar ningún episodio hasta que se reanude su atención."
       ],
       "manual": { "id": "bandejas-enfermeria", "titulo": "Bandejas, valoración y cierre de eventos" }
+    },
+    {
+      "codigo": "ENF-32",
+      "pregunta": "¿Cómo contesto a la pregunta anual de si el basal sigue igual?",
+      "palabras": ["sigue igual", "pregunta anual", "confirmar basal", "basal", "un año", "reevaluación"],
+      "permisos": ["BASELINE_REEVALUATE"],
+      "concede": "Administración",
+      "antes": [
+        "Tener el permiso **Reevaluar el basal** en tu ámbito. Sin él no ves el aviso ni la pregunta.",
+        "Saber cuándo se pregunta: a los 12 meses de firmar el basal o de la última vez que se confirmó. Si el residente ha vuelto de un ingreso hospitalario, nunca antes de 2 meses desde que volvió. No sale si está suspendido o de baja, ni mientras haya un borrador de basal abierto.",
+        "No es urgente ni obligatorio contestar: el basal vigente sigue valiendo mientras tanto."
+      ],
+      "pasos": [
+        { "texto": "En el **Inicio de Enfermería**, en el aviso azul «… basales llevan un año o más sin revisar: ¿siguen igual?», pulsa el nombre del residente. Con más de 3, el aviso sale plegado: púlsalo para ver la lista.", "campos": ["Inicio de Enfermería"] },
+        { "texto": "Lee entero el basal que aparece debajo de la pregunta «¿Sigue igual el basal de…?»." },
+        { "texto": "Si todo lo que dice sigue siendo así, pulsa **Sigue igual**.", "botones": ["Sigue igual"] },
+        { "texto": "Si algo ha cambiado, pulsa **Ha cambiado: iniciar reevaluación** y sigue como en ENF-18.", "botones": ["Ha cambiado: iniciar reevaluación"] }
+      ],
+      "despues": [
+        { "para": "Enfermería", "texto": "Con «Sigue igual» verás «Anotado: el basal sigue igual. Se volverá a preguntar dentro de un año.». No se crea una versión nueva: queda anotado con tu nombre, tu perfil y la fecha. «Ha cambiado» no anota nada por sí solo." },
+        { "para": "Medicina", "texto": "En el historial, la versión dice «Confirmado por Enfermería el…» con la fecha, sin el nombre. A Medicina no se le hace la pregunta." },
+        { "para": "Dirección / Coordinación Clínica", "texto": "En la trazabilidad clínica ve quién lo confirmó y cuándo (ver DIR-10)." }
+      ],
+      "dudas": [
+        { "p": "«No se ha podido comprobar qué basales cumplen un año y hay que confirmar. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya ninguno. Vuelve a abrir el Inicio." },
+        { "p": "«No se ha podido comprobar si a este basal le toca la pregunta anual de si sigue igual. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no le toque. Vuelve a abrir la versión del basal." },
+        { "p": "«Ya no hace falta contestar: este basal ya se ha confirmado…»", "r": "Mientras tenías la pantalla abierta, alguien lo confirmó, firmó uno nuevo o empezó a reevaluarlo, o el residente acaba de volver de un ingreso. No se ha anotado nada más." },
+        { "p": "«No se ha guardado: ya no puedes confirmar el basal de este residente…»", "r": "Puede que se haya dado de baja, que haya cambiado de unidad o que ya no tengas el permiso de reevaluar. Si crees que deberías tenerlo, pídeselo a Administración." }
+      ],
+      "rutas": ["Enfermeria/Index", "Enfermeria/VersionBasal", "Enfermeria/ConfirmarBasal", "EnfermeriaBasal/Draft"],
+      "mensajes": [
+        "basales llevan un año o más sin revisar: ¿siguen igual?",
+        "No se ha podido comprobar qué basales cumplen un año y hay que confirmar. Vuelve a intentarlo.",
+        "No se ha podido comprobar si a este basal le toca la pregunta anual de si sigue igual. Vuelve a intentarlo.",
+        "Anotado: el basal sigue igual. Se volverá a preguntar dentro de un año.",
+        "Ya no hace falta contestar: este basal ya se ha confirmado, se ha firmado uno nuevo o se está reevaluando, o el residente acaba de volver de un ingreso.",
+        "No se ha guardado: ya no puedes confirmar el basal de este residente. Puede que se haya dado de baja, que haya cambiado de unidad o que ya no tengas el permiso de reevaluar."
+      ],
+      "manual": { "id": "firmar-basal", "titulo": "Crear, completar y firmar el estado basal" },
+      "flujo": { "id": "llegada", "titulo": "Llega un residente: alta, familia y basal" }
     }
   ]
 }

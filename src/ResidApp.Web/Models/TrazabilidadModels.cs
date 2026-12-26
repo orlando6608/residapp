@@ -57,6 +57,7 @@ public static class ClinicalTraceabilityDisplay
         ["BASELINE_DRAFT_CREATE"] = "Borrador de basal creado",
         ["BASELINE_DRAFT_CANCEL_ABSENT"] = "Borrador de basal de otra persona cancelado",
         ["BASELINE_SIGN"] = "Basal firmado",
+        ["BASELINE_CONFIRM"] = "Basal confirmado: sigue igual (pregunta anual)",
         ["CLINICAL_DETAIL_READ"] = "Lectura clínica de Dirección Clínica",
         ["HEALTH_BACKGROUND_SAVE"] = "Ficha de antecedentes de salud guardada",
         ["HEALTH_BACKGROUND_CORRECT"] = "Ficha de antecedentes de salud corregida",

@@ -24,6 +24,10 @@
     </a>
 </p>
 
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <div class="alert alert-success" role="status">@mensaje</div>
+}
 @if (TempData["Error"] is string error)
 {
     <div class="alert alert-danger" role="alert">@error</div>
@@ -90,6 +94,10 @@
                                 {
                                     <span>· sustituye a la versión @anterior</span>
                                 }
+                                @foreach (var confirmed in version.Confirmations ?? [])
+                                {
+                                    <span class="d-block">Confirmado por Enfermería el @CenterTime.Local(confirmed).ToString("d")</span>
+                                }
                             </p>
                         </div>
                         <span class="fs-3 text-body-secondary" aria-hidden="true">›</span>
@@ -126,7 +134,13 @@
                                 }
                             </td>
                             <td>@BaselineReasonDisplay.Label(version.ReasonCode)</td>
-                            <td>@CenterTime.Local(version.SignedAt).ToString("g") por @SystemProfileDisplay.Label(version.SignedByProfile)</td>
+                            <td>
+                                @CenterTime.Local(version.SignedAt).ToString("g") por @SystemProfileDisplay.Label(version.SignedByProfile)
+                                @foreach (var confirmed in version.Confirmations ?? [])
+                                {
+                                    <div class="small text-body-secondary">Confirmado por Enfermería el @CenterTime.Local(confirmed).ToString("d")</div>
+                                }
+                            </td>
                             <td>@version.BarthelTotal / 100</td>
                             <td>@(version.ReplacesVersionNumber is { } previous ? $"Versión {previous}" : "—")</td>
                             <td>

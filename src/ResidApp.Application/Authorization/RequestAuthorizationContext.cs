@@ -345,6 +345,20 @@ public static class RequestAuthorizationContextResolver
         return await repository.CreateDraftAsync(input, ct);
     }
 
+    /// <summary>Pregunta anual del basal (script 0145): guardar que sigue igual exige lo mismo que empezar a reevaluarlo (BASELINE_REEVALUATE, comprobado en
+    /// ResolveAsync) y, además, el perfil de Enfermería, que es a quien se pregunta.</summary>
+    public static async Task ExecuteBaselineConfirmAsync(
+        RequestAuthorizationContext context, IBaselineRepository repository, int versionNumber, DateTimeOffset at, CancellationToken ct = default)
+    {
+        var operation = RequireTarget<AuthorizationTarget.Draft>(context);
+        if (operation.Action != ResidentBaselineAction.BaselineReevaluate || operation.Subject.ActiveProfile != SystemProfile.Enfermeria)
+        {
+            throw new AccessDeniedException();
+        }
+        await repository.ConfirmCurrentAsync(new ConfirmBaselineInput(
+            operation.Subject.AccountId!.Value, operation.CenterId, operation.UnitId, operation.ResidentId!.Value, versionNumber, at), ct);
+    }
+
     private static AuthorizedOperation RequireTarget<TTarget>(RequestAuthorizationContext context) where TTarget : AuthorizationTarget =>
         Operations.TryGetValue(context, out var operation) && operation.Target is TTarget
             ? operation

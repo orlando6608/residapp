@@ -336,6 +336,11 @@ public static class ApplicationResultRunner
         "No se puede suspender: tiene sin cerrar un episodio con protocolo urgente o derivación a Urgencias. " +
         "Antes tiene que cerrarlo Enfermería o Medicina; después podrás suspenderlo.";
 
+    /// <summary>«Sigue igual» sobre un basal al que ya no le toca la pregunta anual, también al pulsar dos veces (script 0145).</summary>
+    public const string BaselineConfirmationNotApplicableMessage =
+        "Ya no hace falta contestar: este basal ya se ha confirmado, se ha firmado uno nuevo o se está reevaluando, o el residente acaba de volver de un ingreso. " +
+        "No se ha anotado nada más.";
+
     /// <summary>Un motivo que no encaja con que haya o no un basal firmado (Orlando, 2026-12-17): la pantalla vuelve a ofrecer solo los que valen.</summary>
     public const string BaselineReasonMismatchMessage =
         "No se ha creado el borrador: «Alta» es el motivo del primer basal, y los otros son para cuando el residente ya tiene uno firmado. " +
@@ -439,6 +444,11 @@ public static class ApplicationResultRunner
         {
             return new ApplicationFailure(ApplicationFailureCode.InvalidInput,
                 $"No se ha cancelado: el motivo puede tener como mucho {CancelBaselineDraftInput.AbsentCreatorReasonMaxLength} caracteres.");
+        }
+
+        if (message == "BASELINE_CONFIRMATION_NOT_APPLICABLE")
+        {
+            return new ApplicationFailure(ApplicationFailureCode.Conflict, BaselineConfirmationNotApplicableMessage);
         }
 
         if (message == "BASELINE_DRAFT_REASON_MISMATCH")

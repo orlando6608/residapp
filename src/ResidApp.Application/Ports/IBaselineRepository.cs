@@ -180,7 +180,22 @@ public interface IBaselineRepository
     Task<IReadOnlyList<BaselineHistoryEntry>> ReadHistoryAsync(ReadCurrentBaselineSummaryInput input, CancellationToken ct = default);
 
     Task<BaselineVersionDetail?> ReadVersionAsync(ReadCurrentBaselineSummaryInput input, int versionNumber, CancellationToken ct = default);
+
+    /// <summary>Los basales vigentes del ámbito de Enfermería a los que les toca la pregunta anual (BaselineAnnualReview), si ese ámbito puede reevaluar.</summary>
+    Task<IReadOnlyList<BaselineReviewDue>> ListReviewsDueAsync(Guid profileScopeId, CenterId centerId, DateTimeOffset now, CancellationToken ct = default);
+
+    /// <summary>Guarda que el basal vigente sigue igual, ya autorizado. Si ya no le toca la pregunta, BASELINE_CONFIRMATION_NOT_APPLICABLE.</summary>
+    Task ConfirmCurrentAsync(ConfirmBaselineInput input, CancellationToken ct = default);
 }
+
+/// <summary>Un basal vigente que espera la pregunta anual «¿Sigue igual?» (script 0145): de quién es, dónde está y desde cuándo vale. LastConfirmedAt es null si
+/// nadie lo ha confirmado desde que se firmó. No lleva quién lo confirmó.</summary>
+public sealed record BaselineReviewDue(
+    ResidentId ResidentId, string ResidentDisplayName, string UnitName, int VersionNumber, DateTimeOffset SignedAt, DateTimeOffset? LastConfirmedAt);
+
+/// <summary>«Sigue igual» sobre la versión que tenía delante Enfermería. At es la hora del servidor, no la del navegador.</summary>
+public sealed record ConfirmBaselineInput(
+    AccountId AccountId, CenterId CenterId, UnitId UnitId, ResidentId ResidentId, int VersionNumber, DateTimeOffset At);
 
 /// <summary>ENF-24 (historia 11 de Enfermería, 9 de Medicina): el contenido de una versión firmada del basal, vigente
 /// o histórica: su cabecera del historial, la información común, las nueve áreas y el Barthel con sus diez ítems.</summary>
@@ -189,7 +204,8 @@ public sealed record BaselineVersionDetail(
     DateOnly InformationDate, IReadOnlyList<BaselineAreaSummary> Areas, DateOnly BarthelDate, IReadOnlyList<BarthelItem> BarthelItems, BaselineRecordedBy BarthelRecordedBy);
 
 /// <summary>ENF-24: una versión firmada del basal en el historial de Enfermería y Medicina, sin sus nueve áreas.
-/// ReplacesVersionNumber es la versión a la que sustituyó (basales_sustituciones), null en la primera.</summary>
+/// ReplacesVersionNumber es la versión a la que sustituyó (basales_sustituciones), null en la primera. Confirmations: cuándo confirmó Enfermería que seguía
+/// igual, de la más reciente a la más antigua y sin quién (CJ, 2026-12-26, 2.3; script 0145); solo la rellena la lista del historial.</summary>
 public sealed record BaselineHistoryEntry(
     int VersionNumber, BaselineReason ReasonCode, SystemProfile SignedByProfile, DateTimeOffset SignedAt, int BarthelTotal,
-    bool IsCurrent, int? ReplacesVersionNumber);
+    bool IsCurrent, int? ReplacesVersionNumber, IReadOnlyList<DateTimeOffset>? Confirmations = null);

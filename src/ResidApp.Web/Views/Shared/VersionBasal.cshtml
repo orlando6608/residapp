@@ -22,6 +22,34 @@
 <h1 class="h3">Basal versión @header.VersionNumber — @Model.Resident.DisplayName</h1>
 <p class="text-muted">Solo lectura. Una versión firmada no se edita; un error se corrige con una versión nueva.</p>
 
+@if (Model.ReviewUnread)
+{
+    <div class="alert alert-danger" role="alert">No se ha podido comprobar si a este basal le toca la pregunta anual de si sigue igual. Vuelve a intentarlo.</div>
+}
+else if (Model.Review is { } review)
+{
+    @* Pregunta anual (CJ, 2026-12-26; script 0145): solo Enfermería con el permiso de reevaluar, y con el basal entero debajo. *@
+    <section class="card border-start border-4 border-info mb-3" aria-labelledby="pregunta-anual">
+        <div class="card-body">
+            <h2 id="pregunta-anual" class="h5 card-title">¿Sigue igual el basal de @Model.Resident.DisplayName?</h2>
+            <p>
+                @BaselineReviewDisplay.Since(review) Léelo entero, aquí debajo, antes de contestar. «Sigue igual» quiere decir que todo lo que dice este basal sigue
+                siendo así, y queda anotado con tu nombre, tu perfil y la fecha.
+            </p>
+            <div class="d-grid d-sm-flex flex-wrap gap-2">
+                <form asp-action="ConfirmarBasal" method="post" class="d-grid">
+                    <input type="hidden" name="residenteId" value="@Model.Resident.ResidentId.Value" />
+                    <input type="hidden" name="version" value="@header.VersionNumber" />
+                    <button type="submit" class="btn btn-primary btn-lg">Sigue igual</button>
+                </form>
+                <a asp-controller="EnfermeriaBasal" asp-action="Draft" asp-route-residenteId="@Model.Resident.ResidentId.Value" class="btn btn-outline-primary btn-lg">
+                    Ha cambiado: iniciar reevaluación
+                </a>
+            </div>
+        </div>
+    </section>
+}
+
 <partial name="_ContenidoVersionBasal" model="version" />
 
 <a asp-action="Historial" asp-route-residenteId="@Model.Resident.ResidentId.Value" class="btn btn-outline-secondary btn-lg">

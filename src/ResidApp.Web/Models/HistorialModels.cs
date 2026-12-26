@@ -125,8 +125,10 @@ public sealed record TimelineChunk(IReadOnlyList<TimelineWeek> Weeks, DateOnly? 
 }
 
 /// <summary>ENF-24 (historia 11 de Enfermería, 9 de Medicina): una versión firmada del basal, vista común a
-/// Enfermería y Medicina.</summary>
-public sealed record BaselineVersionViewModel(ScopeResidentSummary Resident, BaselineVersionDetail Version);
+/// Enfermería y Medicina. Review: a esta versión, que es la vigente, le toca la pregunta anual y quien mira puede contestarla (script 0145); ReviewUnread: no se
+/// ha podido comprobar, que no es lo mismo que no tocarle.</summary>
+public sealed record BaselineVersionViewModel(
+    ScopeResidentSummary Resident, BaselineVersionDetail Version, BaselineReviewDue? Review = null, bool ReviewUnread = false);
 
 public static class BaselineVersionDisplay
 {

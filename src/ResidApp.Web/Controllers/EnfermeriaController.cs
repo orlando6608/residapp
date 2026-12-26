@@ -28,7 +28,8 @@ public sealed partial class EnfermeriaController(
     HealthBackgroundApplicationService healthBackground,
     TransferHistoryAccess transferHistory, ResidentTransferApplicationService transfers, ListActiveScopeUnits listUnits,
     ListActiveScopeLocations listLocations, ListActiveScopePermissions listPermissions, ReadDraftCancelledNotice draftCancelledNotice, ReturnHomeApplicationService returnHome,
-    ResidentBaselineApplicationService baselineService, DischargeClosures dischargeClosures, ListSuspensionClosures suspensionClosures, TimeProvider clock) : Controller
+    ResidentBaselineApplicationService baselineService, DischargeClosures dischargeClosures, ListSuspensionClosures suspensionClosures,
+    ReviewBaselineYearly baselineReviews, TimeProvider clock) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -53,6 +54,7 @@ public sealed partial class EnfermeriaController(
         var paraCerrar = await readyToClose.ExecuteAsync(new ListEventsReadyToCloseCommand(activeScope.ProfileScopeId, centroId), ct);
         var bajas = await dischargeClosures.ListAsync(activeScope.ProfileScopeId, centroId, ct);
         var suspensiones = await suspensionClosures.ExecuteAsync(activeScope.ProfileScopeId, centroId, clock.GetUtcNow(), ct);
+        var basales = await baselineReviews.ListAsync(activeScope.ProfileScopeId, centroId, clock.GetUtcNow(), ct);
         return View(new EnfermeriaInicioViewModel(
             ordinarios.Ok ? ordinarios.Value!.Count : null, prioritarios.Ok ? prioritarios.Value!.Count : null,
             seguimientos.Ok ? seguimientos.Value!.Count : null,
@@ -64,7 +66,7 @@ public sealed partial class EnfermeriaController(
             escalados.Ok ? escalados.Value!.Count : null, avisos.Ok ? avisos.Value : null, paraCerrar.Ok ? paraCerrar.Value!.Count : null,
             bajas.Ok ? bajas.Value : null,
             protocolos.Ok ? DerivacionesSinCerrarModel.Overdue(protocolos.Value!, clock.GetUtcNow()) : null,
-            suspensiones.Ok ? suspensiones.Value : null));
+            suspensiones.Ok ? suspensiones.Value : null, basales.Ok ? basales.Value : null));
     }
 
     /// <summary>CJ, 4.2: episodios con las indicaciones de Medicina ya cumplidas, que cierra Enfermería.</summary>
@@ -1330,7 +1332,38 @@ public sealed partial class EnfermeriaController(
         {
             return RedirectToAction(nameof(Historial), new { residenteId });
         }
-        return View("~/Views/Shared/VersionBasal.cshtml", new BaselineVersionViewModel(findResult.Value, result.Value));
+        // La pregunta anual (script 0145) se contesta aquí, con el basal delante (Orlando, 2026-12-26), y solo sobre la versión vigente.
+        var reviews = result.Value.Header.IsCurrent
+            ? await baselineReviews.ListAsync(activeScope.ProfileScopeId, centroId, clock.GetUtcNow(), ct)
+            : null;
+        return View("~/Views/Shared/VersionBasal.cshtml", new BaselineVersionViewModel(findResult.Value, result.Value,
+            reviews?.Value?.FirstOrDefault(r => r.ResidentId == findResult.Value.ResidentId && r.VersionNumber == version), ReviewUnread: reviews?.Ok == false));
+    }
+
+    /// <summary>Pregunta anual del basal (CJ, 2026-12-19 y 2026-12-26; script 0145): Enfermería contesta «Sigue igual» sobre la versión que tiene delante.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmarBasal(Guid residenteId, int version, CancellationToken ct)
+    {
+        var activeScope = ActiveProfileScopeCookie.Read(Request);
+        if (activeScope is null || residenteId == Guid.Empty)
+        {
+            return RedirectToAction(nameof(Index));
+        }
+
+        var result = await baselineReviews.ConfirmAsync(
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(residenteId), version, clock.GetUtcNow(), ct);
+        if (result.Ok)
+        {
+            TempData["Mensaje"] = "Anotado: el basal sigue igual. Se volverá a preguntar dentro de un año.";
+        }
+        else
+        {
+            TempData["Error"] = result.Error!.Code == ApplicationFailureCode.AccessDenied
+                ? "No se ha guardado: ya no puedes confirmar el basal de este residente. Puede que se haya dado de baja, que haya cambiado de unidad o que ya no tengas el permiso de reevaluar."
+                : result.Error.Message;
+        }
+        return RedirectToAction(nameof(Historial), new { residenteId });
     }
 
     /// <summary>ENF-04/HIS-02: línea temporal completa del residente, bajo demanda y en solo lectura, dentro del
