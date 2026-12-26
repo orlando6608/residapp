@@ -71,6 +71,7 @@
   };
 
   const empezar = async () => {
+    entendido.hidden = true; // Lo entendido la vez anterior: si este dictado falla, no debe verse junto al error.
     ponerBoton("abriendo");
     decir("Abriendo el micrófono… Espera a que ponga «Grabando» para hablar.");
     try {
