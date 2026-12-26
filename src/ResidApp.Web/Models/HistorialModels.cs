@@ -209,7 +209,7 @@ public static class TimelineDisplay
         _ => null,
     };
 
-    /// <summary>Si una valoración se corrigió o se rectificó después, o si se corrigió una comunicación a la familia: en la pestaña «Semana» el texto está
+    /// <summary>Si una valoración se guardó de nuevo, se corrigió o se rectificó después, o si se corrigió una comunicación a la familia: en la pestaña «Semana» el texto está
     /// plegado y, al abrir la versión antigua, tiene que verse que no es la última palabra. eventEntries son los hitos de su mismo evento.</summary>
     public static IReadOnlyList<string> LaterChanges(TimelineEntry entry, IEnumerable<TimelineEntry> eventEntries)
     {
@@ -224,6 +224,10 @@ public static class TimelineDisplay
         }
         var later = eventEntries.Where(e => e.Profile == entry.Profile && e.At > entry.At).ToList();
         var labels = new List<string>();
+        if (later.Any(e => e is TimelineEntry.NursingAssessmentSaved or TimelineEntry.MedicalAssessmentSaved))
+        {
+            labels.Add("Guardada de nuevo después");
+        }
         if (later.Any(e => e is TimelineEntry.NursingAssessmentCorrected or TimelineEntry.MedicalAssessmentCorrected))
         {
             labels.Add("Corregida después");
