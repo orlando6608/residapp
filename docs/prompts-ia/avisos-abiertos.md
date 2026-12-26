@@ -154,7 +154,10 @@ usuario cuando encajen:
   `/Plataforma/Cuentas` con la lectura fallando.
 - **Consultas que tardan en prepararse, no en ejecutarse (2026-12-15):** la primera vez tras reiniciar la base o perder el plan guardado. En la suite completa en local alguna pasa de 30 s y falla una prueba suelta. El Inicio de
   Administración y «requiere atención» ya están partidos (ver `lecciones-tecnicas.md`), y las citas externas de la familia, resueltas. Queda la asistencia del Centro de Día, 4,1 s en Azure dev (una sola muestra del
-  Almacén de consultas). Azure dev es Basic (5 DTU) y alarga unas 12 veces el trabajo de procesador; el ADR 0014 descarta ese nivel para producción.
+  Almacén de consultas). Azure dev es Basic (5 DTU) y alarga unas 12 veces el trabajo de procesador; el ADR 0014 descarta ese nivel para producción. El 2026-12-26 volvió a verse allí: la primera línea temporal de
+  Dirección tras los despliegues del #790 (script `0145`) y del #793, unos 30 s (las 60 consultas de ese recorrido suman 15 s de preparación y 0,5 s de ejecución; el servidor web, además, al 97-99 % de procesador), y el
+  Inicio de Administración tras el del #795, 20,9 s. Tras un despliegue solo de documentación, la línea temporal tardó 2,4 s, y diez minutos después, 0,8 s: la preparación aguanta mientras no cambien la consulta o sus tablas ni se reinicie la
+  base (ese día arrancó a las 18:37). Orlando decidió avisarlo en la guía del juego «demo» (abrir antes las pantallas) y no tocar nada más.
 - **Citas externas: las pantallas del personal y los botones de la familia aún recorren todos los familiares (2026-12-15).** La ficha y la lista de citas del personal, y los botones de la familia («Me encargo yo», «Ya no puedo» y
   «No puedo»), llaman a `fn_citas_externas_encargos_vigentes` sin dar el vínculo: unos 300–340 ms con 23.000 familiares en la base. La lista y la ficha que lee la familia ya no
   (`docs/tareas/alta-prioridad/citas-externas-familia-rendimiento.md` explica la causa, lo que sirve y lo descartado).
