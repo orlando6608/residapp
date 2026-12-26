@@ -56,7 +56,7 @@ else if (trazabilidad is not null)
 {
     <p class="text-muted">
         Solo lectura. Quién hizo qué sobre este residente, según la auditoría: la persona, su perfil, la unidad, la acción, el recurso y la hora. No incluye
-        texto clínico ni valores. Esta consulta ha quedado registrada en la auditoría y aparece la primera.
+        texto clínico ni valores. Esta consulta ha quedado registrada en la auditoría y también sale aquí.
     </p>
     <partial name="_TrazabilidadClinica" model="trazabilidad" />
 }
@@ -81,7 +81,7 @@ else if (linea is not null)
     }
     else
     {
-        <partial name="_LineaTemporalVistas" model="new TimelineListModel(linea, Model.ResidenteId!.Value, null, TimelineChunk.From(linea, CenterTime.Today, Model.Semana, Model.Todo))" />
+        <partial name="_LineaTemporalVistas" model="new TimelineListModel(linea, Model.ResidenteId!.Value, null, TimelineChunk.From(linea, CenterTime.Today, Model.Semana, Model.Todo), OperationId: Model.OperacionId)" />
     }
 }
 else if (cerrados is not null)

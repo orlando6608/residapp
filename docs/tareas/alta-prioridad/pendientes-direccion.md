@@ -127,15 +127,18 @@ En el orden propuesto:
      se guarda en la declaración y en cada fila de auditoría (`eventos_auditoria.justificacion`).
    - **Una declaración por residente, 1 hora** (`AccesoClinico:DuracionMinutos` en `appsettings.json`, ajustable más adelante por centro): vale para
      todas las pantallas clínicas autorizadas de ese residente; termina al cambiar de residente, de perfil activo o de ámbito (`ProfileScopeController`),
-     al cerrar sesión (`DevAuthController.Logout`) o al cumplirse la hora. Cada apertura sigue comprobando permiso y ámbito en SQL y escribiendo su propia
-     fila de auditoría antes de entregar el contenido. Tabla `declaraciones_acceso_clinico` (solo se crea y se termina; con seguridad por filas),
+     al cerrar sesión (`DevAuthController.Logout`) o al cumplirse la hora. Cada consulta escribe su propia fila de auditoría antes de entregar el
+     contenido, y en cada petición se vuelven a comprobar el permiso y el ámbito. Tabla `declaraciones_acceso_clinico` (solo se crea y se termina; con seguridad por filas),
      cookie `residapp_clinical_access` (solo el id; SQL revalida todo), `ClinicalAccessDeclarations` (consultar la vigente y terminarlas).
-     **Recargar una consulta (Orlando, 2026-12-26):** con la declaración vigente, en los 2 primeros minutos es el mismo acceso y después otro, con su fila; con ella terminada
-     no se enseña nada y se declara de nuevo. Los 2 minutos los propuso `dpo-residapp`: los valida una persona experta antes de datos reales (`directrices-pwa-movil.md`, punto 4).
+     **Una fila por consulta (Orlando, 2026-12-26):** la deja pulsar «Consultar». Recargar, volver con «Atrás» o abrir otra parte de una línea temporal larga es la misma consulta
+     y no deja otra, mientras su declaración siga vigente; con ella terminada no se enseña nada y se declara de nuevo. Cada consulta es de su declaración: otra posterior no la
+     reabre. El basal se audita por versión: si después se firma otro, hay que consultar de nuevo. «Consultar» deja siempre su fila, también en el formulario que el navegador
+     recupera tal como estaba al volver con «Atrás» (`Direction.cshtml` le da otra operación). Sustituye a la fila por cada parte y al margen de 2 minutos del mismo día.
+     Motivo: esas filas eran iguales salvo la hora, no decían qué parte se vio y quitaban sitio en la trazabilidad (500 movimientos como máximo). Lo valida una persona experta
+     antes de datos reales (`docs/privacidad/antes-de-datos-reales.md`, apartado 32).
      **El resultado tiene su propia dirección (Orlando, 2026-12-26):** el envío registra la lectura y redirige, así que recargar o volver con «Atrás» no pide confirmar el
      reenvío. Condiciones de `dpo-residapp`: esa dirección lleva residente, tipo de recurso, operación y parte de la línea temporal, nunca la finalidad ni la justificación, y
-     solo repite una lectura ya hecha por esa cuenta (`RepeatOnly`), sin empezar otra. **Antes de datos reales:** si se activan los registros HTTP de Azure, guardarían esas
-     direcciones; mantenerlos apagados o que una persona experta acepte su plazo y su acceso.
+     solo repite una lectura ya hecha por esa cuenta (`RepeatOnly`), sin empezar otra. Los registros HTTP de Azure guardarían esas direcciones: están apagados (mismo apartado).
    - **DIR-05 hecho el 2026-10-07 (sin script):** `/Baseline/Direction` con «Basal vigente» muestra ahora el contenido de la versión vigente (nueve áreas y Barthel por
      ítem), con el parcial `_ContenidoVersionBasal` (el mismo de Enfermería/Medicina, `VersionBasal`). `ReadDirectionBaseline` devuelve `DirectionBaselineRead(Headers, Content)`: primero
      la lectura auditada («auditoría o nada», sin cambios en `ReadAsClinicalDirectionAsync`) y solo después `ReadVersionAsync` de la versión que acaba de auditar; «Historial de basal» sigue

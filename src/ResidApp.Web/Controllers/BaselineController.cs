@@ -83,8 +83,8 @@ public sealed class BaselineController(
     public Task<IActionResult> Direction(DirectionBaselineQueryModel form, CancellationToken ct) => ReadDirectionAsync(form, showing: false, ct);
 
     /// <summary>La lectura auditada. El envío del formulario la registra y manda al resultado, que tiene su propia dirección (sin finalidad ni justificación): así,
-    /// recargar o volver con «Atrás» no pide confirmar el reenvío. Con <paramref name="showing"/> es esa dirección: solo repite esa operación (que dentro del margen de
-    /// reintento no deja otra fila), con la declaración vigente; nunca empieza una lectura (dpo-residapp, 2026-12-26).</summary>
+    /// recargar o volver con «Atrás» no pide confirmar el reenvío. Con <paramref name="showing"/> es esa dirección, la de todas las partes de una línea temporal larga: solo
+    /// repite esa operación, que no deja otra fila, con la declaración vigente; nunca empieza una lectura (Orlando y dpo-residapp, 2026-12-26).</summary>
     private async Task<IActionResult> ReadDirectionAsync(DirectionBaselineQueryModel form, bool showing, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
@@ -108,9 +108,9 @@ public sealed class BaselineController(
         var declaration = found.Declaration;
         if (declaration is null)
         {
-            // Sin declaración vigente para este residente hay que declarar finalidad y justificación (CJ, 2026-10-06). Ni la dirección del resultado ni los botones de tramo
-            // de la línea temporal las llevan: si la declaración caducó con la página abierta, se dice y se declara de nuevo.
-            if (showing || form.Semana is not null || form.Todo)
+            // Sin declaración vigente para este residente hay que declarar finalidad y justificación (CJ, 2026-10-06). La dirección del resultado no las lleva: si la
+            // declaración caducó con la página abierta, se dice y se declara de nuevo.
+            if (showing)
             {
                 ModelState.AddModelError(string.Empty, "La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.");
             }
@@ -138,7 +138,7 @@ public sealed class BaselineController(
         var command = new ReadDirectionBaselineCommand(
             activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ResidentId.From(form.ResidenteId!.Value),
             form.TipoRecurso, form.Proposito, form.OperacionId, form.Justificacion, declaration?.Id,
-            SoloRepetir: showing, SoloRegistrar: !showing, Parte: form.Todo ? "todo" : form.Semana?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            SoloRepetir: showing, SoloRegistrar: !showing);
 
         var result = await service.ReadDirectionBaselineAsync(command, ct);
         if (result.Ok && !showing)
@@ -151,25 +151,21 @@ public sealed class BaselineController(
             }
             if (!found.Unread)
             {
-                return RedirectToAction(nameof(Direction), new
-                {
-                    residenteId = form.ResidenteId, tipoRecurso = form.TipoRecurso, operacionId = form.OperacionId,
-                    semana = form.Semana?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), todo = form.Todo ? "true" : null,
-                });
+                return RedirectToAction(nameof(Direction), new { residenteId = form.ResidenteId, tipoRecurso = form.TipoRecurso, operacionId = form.OperacionId });
             }
             // No se puede leer la declaración que acaba de crear: el resultado se enseña aquí, porque su dirección no podría comprobarla.
             result = await service.ReadDirectionBaselineAsync(command with { SoloRepetir = true, SoloRegistrar = false }, ct);
         }
         if (!result.Ok)
         {
-            // Conflicto: la declaración terminó mientras tanto, o la consulta que se repite ya no es la que se hizo (otra declaración u otra unidad del residente).
+            // Conflicto: la declaración terminó mientras tanto, o la consulta que se repite ya no es la que se hizo (otra declaración, otra unidad del residente u otro basal).
             var conflict = result.Error!.Code == ApplicationFailureCode.Conflict;
             if (conflict)
             {
                 found = await FindDeclarationAsync(activeScope, form.ResidenteId!.Value, ct);
             }
-            // El formulario que sale no lleva la parte de la línea temporal: con la misma operación sería otra petición.
-            if (conflict || form.Semana is not null || form.Todo)
+            // La consulta que no se ha podido enseñar ya está registrada: pulsar «Consultar» hace otra.
+            if (conflict || showing)
             {
                 NewOperation(form);
             }

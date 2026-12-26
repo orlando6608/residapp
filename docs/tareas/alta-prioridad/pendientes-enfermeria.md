@@ -185,8 +185,10 @@ Flujos: [`valoracion-escalado-enfermeria.md`](../../flujos-clinicos/valoracion-e
     - Siempre se dice qué parte se ve, también en papel. «Ver todo en una página» carga el historial entero, para leerlo seguido o imprimirlo.
     - Se corta **solo en la web**, con la lista entera ya leída: las etiquetas («Corregida después»…), el nombre del evento y el aviso de episodios de la unidad anterior no dependen
       del tramo. La consulta no cambia, así que con historiales muy largos sigue tardando lo mismo (1,1 s con 468 eventos en local).
-    - Condiciones de `dpo-residapp`: en Dirección cada tramo es otra lectura auditada, con su `OperacionId`, y su botón no reenvía la finalidad ni la justificación, para que una
-      declaración caducada no se renueve sola. Con la petición de la unidad anterior, cada tramo cuenta como otra lectura.
+    - En Dirección todos los tramos son la misma consulta y dejan una sola fila en la auditoría (Orlando, 2026-12-26; al principio, una por tramo). Sus enlaces no llevan la finalidad
+      ni la justificación, para que una declaración caducada no se renueve sola (condición de `dpo-residapp`).
+    - En Enfermería y Medicina, con la petición de la unidad anterior, cada tramo cuenta como otra lectura. Se queda así (Orlando, 2026-12-26): es un acceso excepcional que vigila
+      Dirección, y `dpo-residapp` no lo cambiaría.
 - **Historia 11, bloque 3 (corrección y rectificación, COR-01/COR-02)** — 2026-09-30, común con Medicina
   (historia 9, MED-23).
   - **Decisiones del usuario (2026-09-30), política provisional:** el prototipo no concreta qué objetos se

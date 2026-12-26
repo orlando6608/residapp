@@ -503,6 +503,13 @@ Con la atención suspendida por un ingreso, la familia con autorización activa 
 
 No cambia qué se guarda ni cuánto tiempo, solo quién lee y hasta cuándo: `expurgo-y-supresion.md` se queda igual.
 
+## 32. Registro de las consultas clínicas de Dirección (sin script; decisiones de Orlando y lecturas de `dpo-residapp` del 2026-12-26, borradores)
+
+Pulsar «Consultar» deja una fila `CLINICAL_DETAIL_READ` en la auditoría (el historial de basal, una por versión; un residente sin basal, ninguna). Recargar esa consulta, volver a ella o abrir otras partes de una línea temporal larga no deja otra, mientras dure su declaración de acceso (una hora como máximo). El resultado tiene su propia dirección, que lleva el identificador del residente pero no la finalidad ni la justificación. **Con datos de prueba sí; con datos reales, antes:**
+
+1. Que una persona experta (DPO real o abogado) valide que una fila por consulta basta para la trazabilidad exigible, incluidos el Esquema Nacional de Seguridad y la normativa catalana según el tipo de centro, y escriba ese criterio en la política de registro. Debe saber que no queda constancia de cuándo se volvió a mirar dentro de esa hora y que lo que se enseña puede incluir registros añadidos después de la hora anotada. `dpo-residapp` lo ve defendible, aunque preferiría una fila nueva pasados unos 15 minutos.
+2. Que sigan apagados los registros HTTP de Azure, que guardarían esas direcciones. En Azure dev lo estaban el 2026-12-26, y la aplicación tampoco las escribe en la salida de consola, que sí se guarda. Si se activan, que esa persona acepte cuánto se conservan y quién los ve.
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)

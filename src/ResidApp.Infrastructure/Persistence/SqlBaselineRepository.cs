@@ -228,28 +228,30 @@ public sealed partial class SqlBaselineRepository(SqlConnectionFactory connectio
     /// CreateWithInitialLocationAsync/SignDraftAsync: sin esto, un reintento desde una tablet con
     /// cobertura inestable duplicaba la fila de auditoría (dbo.operaciones_idempotencia ya reservaba
     /// 'CLINICAL_DETAIL_READ' como accion_codigo válido sin que nada lo usara). Ver
-    /// docs/decisiones-arquitectura/directrices-pwa-movil.md, punto 4. Quien llama vuelve a leer el contenido de ahora, así que repetir la
-    /// operación solo vale con su declaración vigente y, pasado el margen de reintento, es otro acceso y deja otra fila.</summary>
+    /// docs/decisiones-arquitectura/directrices-pwa-movil.md, punto 4. Repetirla (recargar, volver, otra parte de una línea temporal
+    /// larga) es la misma consulta y no deja otra fila; como quien llama vuelve a leer el contenido de ahora, solo vale con su declaración vigente.</summary>
     public async Task<IReadOnlyList<AuditedBaselineHeader>> ReadAsClinicalDirectionAsync(
         ClinicalDirectionReadInput input, CancellationToken ct = default)
     {
         var requestHash = ReadRequestHash.Of(input, DeclarationOf(input));
         using var connection = await connections.OpenAsync(ct);
 
-        var previous = await FindReadIdempotencyAsync(connection, input, requestHash, ct);
-        if (previous is not null)
+        if (await FindReadIdempotencyAsync(connection, input, requestHash, ct) is { } previous)
         {
             if (!previous.DeclarationActive)
             {
                 throw new DomainValidationException("CLINICAL_ACCESS_DECLARATION_INVALID");
             }
-            if (DateTime.UtcNow - previous.CompletedAt <= TimeSpan.FromMinutes(input.RetryMinutes))
+            // La fila de un basal es la de su versión. Si el vigente no está entre las que dejó esta consulta, se ha firmado después: ni se enseña sin su fila
+            // ni se da por vigente el de antes, o por no firmado. Hay que consultar de nuevo.
+            if (input.ResourceType is ClinicalResourceType.BaselineCurrent or ClinicalResourceType.BaselineHistory
+                && previous.CurrentBaselineId is { } currentId && previous.Headers.All(header => header.Id.Value != currentId))
             {
-                return previous.Headers;
+                throw new DomainValidationException("CLINICAL_DETAIL_READ_NOT_FOUND");
             }
-            input = input with { ReuseDeclarationId = DeclarationOf(input) };
+            return previous.Headers;
         }
-        else if (input.RepeatOnly)
+        if (input.RepeatOnly)
         {
             throw new DomainValidationException("CLINICAL_DETAIL_READ_NOT_FOUND");
         }
@@ -259,16 +261,13 @@ public sealed partial class SqlBaselineRepository(SqlConnectionFactory connectio
         {
             var occurredAt = DateTimeOffset.UtcNow;
 
-            if (previous is null)
+            await connection.ExecuteAsync(new CommandDefinition("""
+                INSERT INTO dbo.operaciones_idempotencia (id, cuenta_id, centro_id, accion_codigo, operacion_id, hash_solicitud, estado, creado_en)
+                VALUES (@Id, @AccountId, @CenterId, 'CLINICAL_DETAIL_READ', @OperationId, @RequestHash, 'IN_PROGRESS', @OccurredAt)
+                """, new
             {
-                await connection.ExecuteAsync(new CommandDefinition("""
-                    INSERT INTO dbo.operaciones_idempotencia (id, cuenta_id, centro_id, accion_codigo, operacion_id, hash_solicitud, estado, creado_en)
-                    VALUES (@Id, @AccountId, @CenterId, 'CLINICAL_DETAIL_READ', @OperationId, @RequestHash, 'IN_PROGRESS', @OccurredAt)
-                    """, new
-                {
-                    Id = Guid.NewGuid(), AccountId = input.AccountId.Value, CenterId = input.CenterId.Value, input.OperationId, RequestHash = requestHash, OccurredAt = occurredAt,
-                }, transaction, cancellationToken: ct));
-            }
+                Id = Guid.NewGuid(), AccountId = input.AccountId.Value, CenterId = input.CenterId.Value, input.OperationId, RequestHash = requestHash, OccurredAt = occurredAt,
+            }, transaction, cancellationToken: ct));
 
             var isCurrent = input.ResourceType == ClinicalResourceType.BaselineCurrent;
             // DIR-06/DIR-07: la línea temporal y el historial de eventos cerrados son del residente entero. Se audita el residente
@@ -386,20 +385,17 @@ public sealed partial class SqlBaselineRepository(SqlConnectionFactory connectio
                     new DateTimeOffset(row.SignedAt, TimeSpan.Zero)))
                 .ToList();
 
-            if (previous is null)
+            var resultJson = JsonSerializer.Serialize(headers, ResidAppJson.Options);
+            await connection.ExecuteAsync(new CommandDefinition("""
+                UPDATE dbo.operaciones_idempotencia
+                   SET estado = 'SUCCEEDED', recurso_resultado_id = @ResidentId, resultado_json = @ResultJson, completado_en = @OccurredAt
+                 WHERE cuenta_id = @AccountId AND accion_codigo = 'CLINICAL_DETAIL_READ'
+                   AND operacion_id = @OperationId AND hash_solicitud = @RequestHash AND estado = 'IN_PROGRESS'
+                """, new
             {
-                var resultJson = JsonSerializer.Serialize(headers, ResidAppJson.Options);
-                await connection.ExecuteAsync(new CommandDefinition("""
-                    UPDATE dbo.operaciones_idempotencia
-                       SET estado = 'SUCCEEDED', recurso_resultado_id = @ResidentId, resultado_json = @ResultJson, completado_en = @OccurredAt
-                     WHERE cuenta_id = @AccountId AND accion_codigo = 'CLINICAL_DETAIL_READ'
-                       AND operacion_id = @OperationId AND hash_solicitud = @RequestHash AND estado = 'IN_PROGRESS'
-                    """, new
-                {
-                    ResidentId = input.ResidentId.Value, ResultJson = resultJson, OccurredAt = occurredAt,
-                    AccountId = input.AccountId.Value, input.OperationId, RequestHash = requestHash,
-                }, transaction, cancellationToken: ct));
-            }
+                ResidentId = input.ResidentId.Value, ResultJson = resultJson, OccurredAt = occurredAt,
+                AccountId = input.AccountId.Value, input.OperationId, RequestHash = requestHash,
+            }, transaction, cancellationToken: ct));
 
             transaction.Commit();
             return headers;
@@ -407,8 +403,8 @@ public sealed partial class SqlBaselineRepository(SqlConnectionFactory connectio
         catch
         {
             transaction.Rollback();
-            // Dos envíos a la vez: el otro acaba de terminar y su lectura vale para este. No si ya se sabía que la operación estaba hecha: entonces lo que ha fallado es este acceso.
-            if (previous is null && await FindReadIdempotencyAsync(connection, input, requestHash, ct) is { DeclarationActive: true } recovered)
+            // Dos envíos a la vez: el otro acaba de terminar y su lectura vale para este.
+            if (await FindReadIdempotencyAsync(connection, input, requestHash, ct) is { DeclarationActive: true } recovered)
             {
                 return recovered.Headers;
             }
@@ -1302,16 +1298,18 @@ public sealed partial class SqlBaselineRepository(SqlConnectionFactory connectio
     /// <summary>La declaración que ampara una lectura: la que reutiliza o, si no, la que creó ella misma, cuyo id es el OperationId.</summary>
     private static Guid DeclarationOf(ClinicalDirectionReadInput input) => input.ReuseDeclarationId ?? input.OperationId;
 
-    private sealed record PreviousRead(IReadOnlyList<AuditedBaselineHeader> Headers, DateTime CompletedAt, bool DeclarationActive);
+    private sealed record PreviousRead(IReadOnlyList<AuditedBaselineHeader> Headers, Guid? CurrentBaselineId, bool DeclarationActive);
 
-    private sealed record ReadIdempotencyRow(string RequestHash, string Status, string? ResultJson, DateTime? CompletedAt, bool DeclarationActive);
+    private sealed record ReadIdempotencyRow(string RequestHash, string Status, string? ResultJson, Guid? CurrentBaselineId, bool DeclarationActive);
 
-    /// <summary>La lectura ya hecha con este OperationId y si su declaración sigue vigente para esta cuenta, ámbito y residente.</summary>
+    /// <summary>La lectura ya hecha con este OperationId, la versión del basal que está vigente ahora y si su declaración sigue vigente para esta cuenta, ámbito y residente.</summary>
     private static async Task<PreviousRead?> FindReadIdempotencyAsync(
         IDbConnection connection, ClinicalDirectionReadInput input, string requestHash, CancellationToken ct)
     {
         var row = await connection.QuerySingleOrDefaultAsync<ReadIdempotencyRow>(new CommandDefinition("""
-            SELECT operation.hash_solicitud AS RequestHash, operation.estado AS Status, operation.resultado_json AS ResultJson, operation.completado_en AS CompletedAt,
+            SELECT operation.hash_solicitud AS RequestHash, operation.estado AS Status, operation.resultado_json AS ResultJson,
+                   (SELECT cur.version_basal_id FROM dbo.basales_vigentes_residente cur
+                     WHERE cur.centro_id = @CenterId AND cur.residente_id = @ResidentId) AS CurrentBaselineId,
                    CAST(CASE WHEN EXISTS (
                        SELECT 1 FROM dbo.declaraciones_acceso_clinico declaration
                         WHERE declaration.id = @DeclarationId AND declaration.cuenta_id = @AccountId
@@ -1321,7 +1319,8 @@ public sealed partial class SqlBaselineRepository(SqlConnectionFactory connectio
              WHERE operation.cuenta_id = @AccountId AND operation.accion_codigo = 'CLINICAL_DETAIL_READ' AND operation.operacion_id = @OperationId
             """, new
         {
-            DeclarationId = DeclarationOf(input), AccountId = input.AccountId.Value, input.ProfileScopeId, ResidentId = input.ResidentId.Value, input.OperationId,
+            DeclarationId = DeclarationOf(input), AccountId = input.AccountId.Value, CenterId = input.CenterId.Value, input.ProfileScopeId,
+            ResidentId = input.ResidentId.Value, input.OperationId,
         }, cancellationToken: ct));
         if (row is null)
         {
@@ -1331,8 +1330,8 @@ public sealed partial class SqlBaselineRepository(SqlConnectionFactory connectio
         {
             throw new DomainValidationException("IDEMPOTENCY_KEY_REUSED");
         }
-        return row is { Status: "SUCCEEDED", ResultJson: { } json, CompletedAt: { } completedAt }
-            ? new(JsonSerializer.Deserialize<IReadOnlyList<AuditedBaselineHeader>>(json, ResidAppJson.Options)!, completedAt, row.DeclarationActive)
+        return row is { Status: "SUCCEEDED", ResultJson: { } json }
+            ? new(JsonSerializer.Deserialize<IReadOnlyList<AuditedBaselineHeader>>(json, ResidAppJson.Options)!, row.CurrentBaselineId, row.DeclarationActive)
             : null;
     }
 
@@ -1405,18 +1404,17 @@ file static class CreateDraftRequestHash
     }
 }
 
-file static class ReadRequestHash
+internal static class ReadRequestHash
 {
     // La declaración que ampara la lectura (DeclarationOf), no ReuseDeclarationId: reintentar la primera con la cookie ya escrita es la misma petición. Con otra declaración,
     // aunque repita finalidad y justificación, es otra.
     public static string Of(ClinicalDirectionReadInput input, Guid declarationId)
     {
-        object[] fields =
-        [
+        var canonical = JsonSerializer.Serialize(new object[]
+        {
             input.AccountId.Value, input.CenterId.Value, input.UnitId.Value, input.ResidentId.Value,
             input.ResourceType.ToCode(), input.Purpose.ToCode(), input.OperationId, input.ProfileScopeId, input.Justification, declarationId,
-        ];
-        var canonical = JsonSerializer.Serialize(input.Part is null ? fields : [.. fields, input.Part]);
+        });
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }
 }
