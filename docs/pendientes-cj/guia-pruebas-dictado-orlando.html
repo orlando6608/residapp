@@ -1,11 +1,12 @@
 <!doctype html>
 <!--
-  Guía para que Orlando pruebe el dictado por voz en Azure dev con su móvil, y formulario con lo que le sale. NUNCA escribas aquí la contraseña ni la clave del móvil.
+  Segunda vuelta de la guía con la que Orlando prueba el dictado por voz en Azure dev con su móvil: solo lo que hay que repetir o quedó sin probar el 2026-12-25.
+  La primera (19 recuadros) está en el historial de git. NUNCA escribas aquí la contraseña ni la clave del móvil.
   Textos de pantalla: Views/Auxiliar/RegistrarCambio.cshtml y wwwroot/js/dictado.js; módulo: Views/Plataforma/_ModulosCentro.cshtml.
-  Recorrida en Azure dev el 2026-12-19 con voz sintética y micrófono falso de Chrome (pasos 1 a 3, frase 1, frase no clínica y 45 grados).
   Está en esta carpeta, y no en orlando/, para que los resultados se guarden en el servidor y no en el repositorio, que es público. Como en
   preguntas-por-perfil-orlando.html, el nombre del documento lo pone un guion y no un atributo del body, para que la aplicación no la tome por un documento
   de CJ (ni correo de «documento nuevo» ni pendiente suyo). Tampoco escribas notas en su .notas.json: el aviso le llegaría a CJ.
+  Si se vuelve a rehacer: sube data-version y pon claves data-q nuevas, para que no salga contestado lo de la vuelta anterior.
 -->
 <html lang="es">
 <head>
@@ -204,7 +205,7 @@
 </style>
 </head>
 
-<body data-version="2026-12-25">
+<body data-version="2026-12-26">
 <script>document.body.dataset.doc = "guia-pruebas-dictado-orlando";</script>
 
 <div class="page">
@@ -215,314 +216,143 @@
       <a href="/">Volver a ResidApp</a>
     </nav>
     <p class="eyebrow">ResidApp · Guía para Orlando · Pruebas</p>
-    <h1>Probar el dictado por voz</h1>
-    <p class="lead">Paso a paso, para que lo pruebes tú con el móvil y con frases inventadas. Va de lo más sencillo a lo que más puede fallar. Si algo no sale como dice la guía, no es culpa tuya: anótalo en su recuadro.</p>
+    <h1>Dictado por voz: lo que queda por probar</h1>
+    <p class="lead">Son cinco pruebas cortas y dos opcionales: lo que se ha corregido desde el 25 de diciembre y lo que quedó sin probar. Lo demás ya lo contestaste y no hay que repetirlo.</p>
   </header>
 
   <section class="paso" aria-labelledby="como">
-    <h2 id="como">Cómo se apunta</h2>
-    <ul class="pasos">
-      <li>Abre esta guía en <strong>otra pestaña del mismo móvil</strong> y ve apuntando mientras pruebas. Los recuadros están debajo de cada prueba.</li>
-      <li><strong>Se guarda solo</strong> en el servidor unos segundos después de cada cambio; lo dice la barra de abajo. Puedes dejarlo a medias y seguir otro día.</li>
-      <li>Rellénala en <strong>un solo aparato a la vez</strong>. Si repites una prueba con otro móvil, añádelo en su comentario: solo cabe un resultado por prueba.</li>
-      <li>El audio no se guarda, ni aquí ni en la aplicación. Aquí queda solo lo que tú escribas, y lo puede leer quien tenga la clave de estos documentos: <strong>nada de personas reales</strong>.</li>
-    </ul>
+    <h2 id="como">Antes de empezar</h2>
+    <ol class="pasos">
+      <li>En el móvil, abre <span class="dato">https://dev.residapp.es</span> y entra con <span class="dato">almendros-orlando-auxiliar</span>.</li>
+      <li>Pulsa <strong>Mis residentes</strong>, elige <strong>Rosa Sánchez (ficticia)</strong> y pulsa <strong>Registrar cambio</strong>.</li>
+      <li>En <strong>«Dictar el cambio»</strong>, pulsa <strong>Grabar</strong>, espera a que ponga «Grabando», di la frase y pulsa <strong>Parar</strong>.</li>
+      <li>Entre una prueba y otra, <strong>recarga la página</strong> para empezar con el formulario vacío. No hace falta pulsar Continuar, así que no se guarda ningún cambio de Rosa.</li>
+    </ol>
+    <p class="nota">Abre esta guía en <strong>otra pestaña del mismo móvil</strong> y apunta aquí lo que salga: se guarda solo en el servidor. Usa solo frases inventadas, sin nombres de personas.</p>
     <nav class="toc" id="indice" aria-label="Avance por partes"></nav>
   </section>
 
-  <section class="paso tema" aria-labelledby="p0" id="s-p0">
-    <h2 id="p0">Antes de empezar</h2>
-    <p><strong>Qué es el dictado.</strong> Es un botón de la pantalla «Registrar cambio» del Auxiliar. La auxiliar cuenta con la voz lo que ha pasado y la aplicación rellena el formulario como <strong>sugerencia</strong>. La auxiliar la revisa una a una antes de continuar. La aplicación no guarda el audio ni el texto.</p>
-    <p><strong>Qué necesitas.</strong></p>
-    <ul class="pasos">
-      <li>Tu <strong>móvil o tablet con micrófono</strong>. En Android, con Chrome; en iPhone, con Safari. Si falla en uno, prueba el otro.</li>
-      <li>Una zona sin mucho ruido. Si el ruido es mucho, el paso 5 de abajo lo comprueba.</li>
-      <li>Tu cuenta <span class="dato">almendros-orlando-auxiliar</span>, su contraseña y la clave del móvil (el código de 6 cifras que sale en tu aplicación de autenticación). La contraseña está en tu fichero de credenciales de Azure dev, <code>.residapp\credenciales-app-residapp-dev.azurewebsites.net.json</code> dentro de tu carpeta de usuario, <strong>fuera del repositorio</strong>. Nunca las pegues en un chat.</li>
-    </ul>
-    <p class="nota"><strong>Dos reglas.</strong> (1) Solo datos <strong>inventados</strong>: los residentes de Los Almendros son ficticios y tú vas a decir frases inventadas. (2) <strong>No digas nombres de personas</strong>: la propia pantalla te lo recuerda. El audio sale hacia Mistral, el proveedor de inteligencia artificial que lo convierte en texto, así que ni voces ni datos de personas reales.</p>
-    <article class="q" data-q="aparato" id="aparato">
-      <div class="q-head"><span class="n" aria-hidden="true">·</span><h3 class="q-title" id="t-aparato">¿Con qué lo pruebas?</h3><span class="chip">Pendiente</span></div>
-      <label class="field">Móvil o tablet y navegador (por ejemplo, «Samsung con Chrome»)<textarea data-field="texto" rows="2"></textarea></label>
-    </article>
-  </section>
-
   <section class="paso tema" aria-labelledby="p1" id="s-p1">
-    <h2 id="p1"><span class="num" aria-hidden="true">1</span> Entra y abre un residente</h2>
-    <ol class="pasos">
-      <li>En el navegador del móvil abre <span class="dato">https://dev.residapp.es</span>.</li>
-      <li>Entra con <span class="dato">almendros-orlando-auxiliar</span>, tu contraseña y el código de 6 cifras.</li>
-      <li>Pulsa <strong>Mis residentes</strong> y elige <strong>Rosa Sánchez (ficticia)</strong>.</li>
-      <li>Pulsa <strong>Registrar cambio</strong>.</li>
-    </ol>
-    <p class="nota"><strong>Si tras un despliegue sale un error 500 o 502:</strong> espera unos 40 segundos y recarga. Es el reinicio del servidor.</p>
-    <p><strong>Qué debes ver.</strong> Arriba, un recuadro con el título <strong>«Dictar el cambio»</strong>, la frase «No digas nombres de personas.» y un botón <strong>Grabar</strong>. Si el recuadro no está, mira la sección «Si no aparece el recuadro» más abajo.</p>
-    <article class="q" data-q="recuadro" id="recuadro">
-      <div class="q-head"><span class="n" aria-hidden="true">·</span><h3 class="q-title" id="t-recuadro">¿Ha salido el recuadro «Dictar el cambio»?</h3><span class="chip">Pendiente</span></div>
-      <fieldset class="choices" aria-labelledby="t-recuadro">
-        <label class="choice"><input type="radio" name="r-recuadro" value="A"><span class="letter">A</span><span class="txt">Sí</span></label>
-        <label class="choice"><input type="radio" name="r-recuadro" value="B"><span class="letter">B</span><span class="txt">No</span></label>
+    <h2 id="p1">Para probar</h2>
+    <article class="q" data-q="agua-2" id="agua-2">
+      <div class="q-head"><span class="n" aria-hidden="true">1</span><h3 class="q-title" id="t-agua-2">Rechaza el agua (la frase 1 de la otra vez)</h3><span class="chip">Pendiente</span></div>
+      <p><strong>Por qué:</strong> el día 25 marcó «Rechaza ingesta», que es para quien no quiere comer. Está corregido.</p>
+      <ol class="pasos">
+        <li>Di: «Ha comido muy poco hoy y ha rechazado el agua. Tiene treinta y siete con ocho de temperatura.»</li>
+      </ol>
+      <p><strong>Debe pasar:</strong> propone «Come menos de lo habitual», «Disminución de ingesta de líquidos» y 37,8 °C. No propone «Rechaza ingesta».</p>
+      <fieldset class="choices" aria-labelledby="t-agua-2">
+        <label class="choice"><input type="radio" name="r-agua-2" value="A"><span class="letter">A</span><span class="txt">Propuso lo que tocaba</span></label>
+        <label class="choice"><input type="radio" name="r-agua-2" value="B"><span class="letter">B</span><span class="txt">Se quedó corto: dejó algo sin marcar o sin anotar</span></label>
+        <label class="choice"><input type="radio" name="r-agua-2" value="C"><span class="letter">C</span><span class="txt">Marcó algo que no dije</span></label>
+        <label class="choice"><input type="radio" name="r-agua-2" value="D"><span class="letter">D</span><span class="txt">Salió un error, o no pasó nada</span></label>
       </fieldset>
+      <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
+      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
+    </article>
+    <article class="q" data-q="caida-2" id="caida-2">
+      <div class="q-head"><span class="n" aria-hidden="true">2</span><h3 class="q-title" id="t-caida-2">Una caída sin heridas</h3><span class="chip">Pendiente</span></div>
+      <p><strong>Por qué:</strong> es nueva. Al medir el dictado vi que algunas caídas sin heridas se quedaban sin anotar. Está corregido.</p>
+      <ol class="pasos">
+        <li>Di: «Ha tenido una caída sin consecuencias.»</li>
+      </ol>
+      <p><strong>Debe pasar:</strong> la caída queda escrita como nota en «Incidencias / caídas», con la etiqueta «Sugerido por voz». Esa área no tiene casillas, así que no hay nada que confirmar.</p>
+      <fieldset class="choices" aria-labelledby="t-caida-2">
+        <label class="choice"><input type="radio" name="r-caida-2" value="A"><span class="letter">A</span><span class="txt">Propuso lo que tocaba</span></label>
+        <label class="choice"><input type="radio" name="r-caida-2" value="B"><span class="letter">B</span><span class="txt">Se quedó corto: dejó algo sin marcar o sin anotar</span></label>
+        <label class="choice"><input type="radio" name="r-caida-2" value="C"><span class="letter">C</span><span class="txt">Marcó algo que no dije</span></label>
+        <label class="choice"><input type="radio" name="r-caida-2" value="D"><span class="letter">D</span><span class="txt">Salió un error, o no pasó nada</span></label>
+      </fieldset>
+      <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
+      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
+    </article>
+    <article class="q" data-q="temperatura-2" id="temperatura-2">
+      <div class="q-head"><span class="n" aria-hidden="true">3</span><h3 class="q-title" id="t-temperatura-2">Una temperatura imposible</h3><span class="chip">Pendiente</span></div>
+      <p><strong>Por qué:</strong> el día 25 la descartó sin decírtelo. Ahora avisa.</p>
+      <ol class="pasos">
+        <li>Di: «cuarenta y cinco grados».</li>
+        <li>Mira qué sale y, después, escribe 36,8 en «Temperatura».</li>
+      </ol>
+      <p><strong>Debe pasar:</strong> sale en amarillo «Se ha entendido 45 °C, pero solo se puede anotar de 34,0 a 42,0 °C. Compruébala y escríbela a mano.», con «Temperatura» vacía. Al escribir 36,8, el aviso se quita.</p>
+      <fieldset class="choices" aria-labelledby="t-temperatura-2">
+        <label class="choice"><input type="radio" name="r-temperatura-2" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
+        <label class="choice"><input type="radio" name="r-temperatura-2" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
+        <label class="choice"><input type="radio" name="r-temperatura-2" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
+      </fieldset>
+      <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
+      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
+    </article>
+    <article class="q" data-q="sin-conexion-2" id="sin-conexion-2">
+      <div class="q-head"><span class="n" aria-hidden="true">4</span><h3 class="q-title" id="t-sin-conexion-2">Sin conexión, con el wifi apagado</h3><span class="chip">Pendiente</span></div>
+      <p><strong>Por qué:</strong> el día 25 el dictado funcionó en modo avión. Lo más probable es que el wifi siguiera encendido.</p>
+      <ol class="pasos">
+        <li>Pulsa <strong>Grabar</strong> y di cualquier frase inventada.</li>
+        <li>Sin pulsar Parar, activa el <strong>modo avión</strong> y comprueba que el <strong>wifi también está apagado</strong>.</li>
+        <li>Vuelve a la página y pulsa <strong>Parar</strong>.</li>
+        <li>Quita el modo avión antes de apuntar aquí el resultado.</li>
+      </ol>
+      <p><strong>Debe pasar:</strong> «No se ha podido enviar el dictado. Comprueba la conexión o rellena el formulario a mano.»</p>
+      <fieldset class="choices" aria-labelledby="t-sin-conexion-2">
+        <label class="choice"><input type="radio" name="r-sin-conexion-2" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
+        <label class="choice"><input type="radio" name="r-sin-conexion-2" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
+        <label class="choice"><input type="radio" name="r-sin-conexion-2" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
+      </fieldset>
+      <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
+      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
+    </article>
+    <article class="q" data-q="permiso-2" id="permiso-2">
+      <div class="q-head"><span class="n" aria-hidden="true">5</span><h3 class="q-title" id="t-permiso-2">Sin permiso para el micrófono</h3><span class="chip">Pendiente</span></div>
+      <p><strong>Por qué:</strong> no la probaste. Como ya diste el permiso, primero hay que quitarlo.</p>
+      <ol class="pasos">
+        <li>En Chrome, toca el icono que hay a la izquierda de la dirección, entra en los permisos de la página y desactiva el <strong>micrófono</strong>. El nombre exacto cambia según la versión.</li>
+        <li>Recarga la página y pulsa <strong>Grabar</strong>.</li>
+        <li>Al terminar, vuelve a activar el micrófono en el mismo sitio.</li>
+      </ol>
+      <p><strong>Debe pasar:</strong> «No hay permiso para usar el micrófono. Puedes rellenarlo a mano o dar el permiso en el navegador.» El formulario sigue funcionando a mano.</p>
+      <fieldset class="choices" aria-labelledby="t-permiso-2">
+        <label class="choice"><input type="radio" name="r-permiso-2" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
+        <label class="choice"><input type="radio" name="r-permiso-2" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
+        <label class="choice"><input type="radio" name="r-permiso-2" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
+      </fieldset>
+      <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
       <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
     </article>
   </section>
 
-  <section class="paso" aria-labelledby="p2">
-    <h2 id="p2"><span class="num" aria-hidden="true">2</span> Primera grabación, con el micrófono</h2>
-    <ol class="pasos">
-      <li>Pulsa <strong>Grabar</strong>. Debajo pone «Abriendo el micrófono… Espera a que ponga «Grabando» para hablar.». Si el navegador te pide permiso para usar el micrófono, pulsa <strong>Permitir</strong>.</li>
-      <li>El botón cambia a <strong>Parar</strong> y debajo pone «Grabando. Cuenta lo que ha pasado y pulsa Parar. No digas nombres.», con un contador de segundos.</li>
-      <li>Di, despacio y claro, la <a href="#frase-1">frase 1</a>. Pulsa <strong>Parar</strong>.</li>
-      <li>Verás «Procesando el dictado…» y, junto al botón, los segundos que lleva. Fíjate en el último número: es lo que ha tardado.</li>
-    </ol>
-    <p><strong>Qué debes ver.</strong></p>
-    <ul class="pasos">
-      <li>Un bloque <strong>«Lo que se ha entendido»</strong> con lo que la aplicación ha oído, en cursiva. Compáralo con lo que dijiste.</li>
-      <li>Un bloque <strong>«Revisa cada sugerencia»</strong>, con una fila por cada cosa propuesta. Cada fila lleva la etiqueta <strong>«Sugerido por voz»</strong> y dos botones: <strong>Está bien</strong> y <strong>Quitar</strong>.</li>
-      <li>En el formulario de abajo, las opciones y la temperatura sugeridas ya marcadas.</li>
-      <li>A veces, también una <strong>nota</strong> escrita en el área, con la etiqueta «Sugerido por voz» junto al nombre del área. La nota no hay que confirmarla: basta con leerla y, si hace falta, corregirla.</li>
-      <li>Abajo, junto a <strong>Continuar</strong>, la frase «Revisa lo sugerido por voz para poder continuar.».</li>
-    </ul>
-    <p>Apunta el resultado en la <a href="#frase-1">frase 1</a>.</p>
-  </section>
-
-  <section class="paso tema" aria-labelledby="p3" id="s-p3">
-    <h2 id="p3"><span class="num" aria-hidden="true">3</span> Revisa una a una y continúa</h2>
-    <ol class="pasos">
-      <li>Pulsa <strong>Continuar</strong> sin haber revisado nada: <strong>no debe avanzar</strong>. Mientras haya alguna sugerencia sin revisar, la aplicación te lo impide y dice, por ejemplo, «Revisa las 3 sugerencias por voz (Está bien o Quitar) antes de continuar.».</li>
-      <li>En cada fila de «Revisa cada sugerencia», pulsa <strong>Está bien</strong> si es correcta o <strong>Quitar</strong> si no lo es. Quitar la desmarca del formulario.</li>
-      <li>Cuando no quede ninguna, pulsa <strong>Continuar</strong>. Sale la pantalla de confirmación.</li>
-      <li>Si quieres revisar algo, pulsa <strong>Volver a editar</strong>; si no, pulsa <strong>Confirmar y enviar</strong>.</li>
-    </ol>
-    <p class="nota">Si pulsas <strong>Confirmar y enviar</strong>, se guarda un registro de cambio de Rosa. Son datos ficticios, pero se quedan en el servidor de desarrollo.</p>
-    <article class="q" data-q="revision" id="revision">
-      <div class="q-head"><span class="n" aria-hidden="true">·</span><h3 class="q-title" id="t-revision">¿La revisión se ha comportado así?</h3><span class="chip">Pendiente</span></div>
-      <fieldset class="choices" aria-labelledby="t-revision">
-        <label class="choice"><input type="radio" name="r-revision" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
-        <label class="choice"><input type="radio" name="r-revision" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
-      </fieldset>
-      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-  </section>
-
-  <section class="paso tema" aria-labelledby="p4" id="s-p4">
-    <h2 id="p4"><span class="num" aria-hidden="true">4</span> Frases para probar</h2>
-    <p>Vuelve a «Registrar cambio» y repite con estas frases inventadas. <strong>Lo que sale puede variar</strong>: el dictado está pensado para <strong>proponer de menos</strong>. Si duda, deja la frase como nota y no marca nada. Eso es correcto. Lo grave sería que marcara algo que no dijiste.</p>
-    <article class="q" data-q="frase-1" id="frase-1">
-      <div class="q-head"><span class="n" aria-hidden="true">1</span><h3 class="q-title" id="t-frase-1">«Ha comido muy poco hoy y ha rechazado el agua. Tiene treinta y siete con ocho de temperatura.»</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debería proponer, más o menos:</strong> Alimentación / hidratación: «Come menos de lo habitual» y «Disminución de ingesta de líquidos». «Rechaza ingesta» no: es para quien no quiere comer. Temperatura 37,8 °C.</p>
-      <fieldset class="choices" aria-labelledby="t-frase-1">
-        <label class="choice"><input type="radio" name="r-frase-1" value="A"><span class="letter">A</span><span class="txt">Propuso lo que tocaba</span></label>
-        <label class="choice"><input type="radio" name="r-frase-1" value="B"><span class="letter">B</span><span class="txt">Se quedó corto: dejó algo sin marcar</span></label>
-        <label class="choice"><input type="radio" name="r-frase-1" value="C"><span class="letter">C</span><span class="txt">Marcó algo que no dije</span></label>
-        <label class="choice"><input type="radio" name="r-frase-1" value="D"><span class="letter">D</span><span class="txt">Salió un error, o no pasó nada</span></label>
-      </fieldset>
-      <label class="field">Lo que se ha entendido<textarea data-field="entendido" rows="2"></textarea></label>
-      <label class="field">Qué marcó la aplicación<textarea data-field="marcado" rows="2"></textarea></label>
-      <label class="field">Segundos que tardó<input type="text" inputmode="decimal" data-field="segundos"></label>
-      <label class="field">Comentario: qué habrías marcado tú, o el error tal cual<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <article class="q" data-q="frase-2" id="frase-2">
-      <div class="q-head"><span class="n" aria-hidden="true">2</span><h3 class="q-title" id="t-frase-2">«Se queja de dolor en la pierna izquierda y por la noche no ha dormido nada.»</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debería proponer, más o menos:</strong> Dolor / malestar: «Dolor MMII» (miembros inferiores, las piernas). Sueño: «Insomnio».</p>
-      <fieldset class="choices" aria-labelledby="t-frase-2">
-        <label class="choice"><input type="radio" name="r-frase-2" value="A"><span class="letter">A</span><span class="txt">Propuso lo que tocaba</span></label>
-        <label class="choice"><input type="radio" name="r-frase-2" value="B"><span class="letter">B</span><span class="txt">Se quedó corto: dejó algo sin marcar</span></label>
-        <label class="choice"><input type="radio" name="r-frase-2" value="C"><span class="letter">C</span><span class="txt">Marcó algo que no dije</span></label>
-        <label class="choice"><input type="radio" name="r-frase-2" value="D"><span class="letter">D</span><span class="txt">Salió un error, o no pasó nada</span></label>
-      </fieldset>
-      <label class="field">Lo que se ha entendido<textarea data-field="entendido" rows="2"></textarea></label>
-      <label class="field">Qué marcó la aplicación<textarea data-field="marcado" rows="2"></textarea></label>
-      <label class="field">Segundos que tardó<input type="text" inputmode="decimal" data-field="segundos"></label>
-      <label class="field">Comentario: qué habrías marcado tú, o el error tal cual<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <article class="q" data-q="frase-3" id="frase-3">
-      <div class="q-head"><span class="n" aria-hidden="true">3</span><h3 class="q-title" id="t-frase-3">«Ha amanecido con el pañal absorbente empapado, orina muy oscura, y treinta y siete con ocho de temperatura.»</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debería proponer, más o menos:</strong> Heces / diuresis: algo de la orina, como «Cambios de coloración de la orina». Temperatura 37,8 °C.</p>
-      <fieldset class="choices" aria-labelledby="t-frase-3">
-        <label class="choice"><input type="radio" name="r-frase-3" value="A"><span class="letter">A</span><span class="txt">Propuso lo que tocaba</span></label>
-        <label class="choice"><input type="radio" name="r-frase-3" value="B"><span class="letter">B</span><span class="txt">Se quedó corto: dejó algo sin marcar</span></label>
-        <label class="choice"><input type="radio" name="r-frase-3" value="C"><span class="letter">C</span><span class="txt">Marcó algo que no dije</span></label>
-        <label class="choice"><input type="radio" name="r-frase-3" value="D"><span class="letter">D</span><span class="txt">Salió un error, o no pasó nada</span></label>
-      </fieldset>
-      <label class="field">Lo que se ha entendido<textarea data-field="entendido" rows="2"></textarea></label>
-      <label class="field">Qué marcó la aplicación<textarea data-field="marcado" rows="2"></textarea></label>
-      <label class="field">Segundos que tardó<input type="text" inputmode="decimal" data-field="segundos"></label>
-      <label class="field">Comentario: qué habrías marcado tú, o el error tal cual<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <article class="q" data-q="frase-4" id="frase-4">
-      <div class="q-head"><span class="n" aria-hidden="true">4</span><h3 class="q-title" id="t-frase-4">«Se ha atragantado con el puré en la comida, tosía mucho, ya se le ha pasado.»</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debería proponer, más o menos:</strong> Alimentación / hidratación: «Atragantamiento». Si no marca nada, debe dejar la frase como nota.</p>
-      <fieldset class="choices" aria-labelledby="t-frase-4">
-        <label class="choice"><input type="radio" name="r-frase-4" value="A"><span class="letter">A</span><span class="txt">Propuso lo que tocaba</span></label>
-        <label class="choice"><input type="radio" name="r-frase-4" value="B"><span class="letter">B</span><span class="txt">Se quedó corto: dejó algo sin marcar</span></label>
-        <label class="choice"><input type="radio" name="r-frase-4" value="C"><span class="letter">C</span><span class="txt">Marcó algo que no dije</span></label>
-        <label class="choice"><input type="radio" name="r-frase-4" value="D"><span class="letter">D</span><span class="txt">Salió un error, o no pasó nada</span></label>
-      </fieldset>
-      <label class="field">Lo que se ha entendido<textarea data-field="entendido" rows="2"></textarea></label>
-      <label class="field">Qué marcó la aplicación<textarea data-field="marcado" rows="2"></textarea></label>
-      <label class="field">Segundos que tardó<input type="text" inputmode="decimal" data-field="segundos"></label>
-      <label class="field">Comentario: qué habrías marcado tú, o el error tal cual<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <article class="q" data-q="frase-5" id="frase-5">
-      <div class="q-head"><span class="n" aria-hidden="true">5</span><h3 class="q-title" id="t-frase-5">«Tres días sin hacer deposición, está estreñida, le hemos puesto el supositorio.»</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debería proponer, más o menos:</strong> Heces / diuresis: «Estreñimiento».</p>
-      <fieldset class="choices" aria-labelledby="t-frase-5">
-        <label class="choice"><input type="radio" name="r-frase-5" value="A"><span class="letter">A</span><span class="txt">Propuso lo que tocaba</span></label>
-        <label class="choice"><input type="radio" name="r-frase-5" value="B"><span class="letter">B</span><span class="txt">Se quedó corto: dejó algo sin marcar</span></label>
-        <label class="choice"><input type="radio" name="r-frase-5" value="C"><span class="letter">C</span><span class="txt">Marcó algo que no dije</span></label>
-        <label class="choice"><input type="radio" name="r-frase-5" value="D"><span class="letter">D</span><span class="txt">Salió un error, o no pasó nada</span></label>
-      </fieldset>
-      <label class="field">Lo que se ha entendido<textarea data-field="entendido" rows="2"></textarea></label>
-      <label class="field">Qué marcó la aplicación<textarea data-field="marcado" rows="2"></textarea></label>
-      <label class="field">Segundos que tardó<input type="text" inputmode="decimal" data-field="segundos"></label>
-      <label class="field">Comentario: qué habrías marcado tú, o el error tal cual<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <p class="aviso">Estas frases salen de los casos con los que se midió la precisión del dictado (<code>tools/PruebaDictado/casos</code>), así que se puede comparar tu resultado con el de la prueba.</p>
-  </section>
-
-  <section class="paso tema" aria-labelledby="p5" id="s-p5">
-    <h2 id="p5"><span class="num" aria-hidden="true">5</span> Cuando algo sale mal (también hay que probarlo)</h2>
-    <p>Estas pruebas comprueban que la aplicación no inventa nada y que siempre te deja rellenar a mano.</p>
-    <article class="q" data-q="silencio" id="silencio">
-      <div class="q-head"><span class="n" aria-hidden="true">1</span><h3 class="q-title" id="t-silencio">Grabas y paras sin decir nada.</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debe pasar:</strong> «No se ha entendido nada que se pueda anotar. Puedes volver a grabar o rellenar el formulario a mano.» No debe marcar nada ni decir que el dictado no está disponible. Si hay ruido alrededor, puede «entender» alguna palabra suelta: apúntala. Lo importante es que no marque nada.</p>
-      <fieldset class="choices" aria-labelledby="t-silencio">
-        <label class="choice"><input type="radio" name="r-silencio" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
-        <label class="choice"><input type="radio" name="r-silencio" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
-        <label class="choice"><input type="radio" name="r-silencio" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
+  <section class="paso tema" aria-labelledby="p2" id="s-p2">
+    <h2 id="p2">Opcionales</h2>
+    <article class="q" data-q="iphone-2" id="iphone-2">
+      <div class="q-head"><span class="n" aria-hidden="true">6</span><h3 class="q-title" id="t-iphone-2">En un iPhone</h3><span class="chip">Pendiente</span></div>
+      <p><strong>Por qué:</strong> solo está probado en tu Samsung con Chrome. Sáltala si no tienes uno a mano.</p>
+      <ol class="pasos">
+        <li>Abre la web en <strong>Safari</strong>, entra con la misma cuenta y repite la <a href="#agua-2">prueba 1</a>.</li>
+      </ol>
+      <p><strong>Debe pasar:</strong> lo mismo que en tu móvil. Si no aparece el recuadro «Dictar el cambio», apúntalo: es justo lo que hay que saber.</p>
+      <fieldset class="choices" aria-labelledby="t-iphone-2">
+        <label class="choice"><input type="radio" name="r-iphone-2" value="A"><span class="letter">A</span><span class="txt">Funciona igual que en mi móvil</span></label>
+        <label class="choice"><input type="radio" name="r-iphone-2" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
+        <label class="choice"><input type="radio" name="r-iphone-2" value="C"><span class="letter">C</span><span class="txt">No tengo un iPhone a mano</span></label>
       </fieldset>
       <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
       <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
     </article>
-    <article class="q" data-q="no-clinico" id="no-clinico">
-      <div class="q-head"><span class="n" aria-hidden="true">2</span><h3 class="q-title" id="t-no-clinico">Dices algo que no es clínico («hoy hace buen día y he ido al mercado»).</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debe pasar:</strong> El mismo aviso de «No se ha entendido nada que se pueda anotar…». No debe marcar nada.</p>
-      <fieldset class="choices" aria-labelledby="t-no-clinico">
-        <label class="choice"><input type="radio" name="r-no-clinico" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
-        <label class="choice"><input type="radio" name="r-no-clinico" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
-        <label class="choice"><input type="radio" name="r-no-clinico" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
+    <article class="q" data-q="caducidad-2" id="caducidad-2">
+      <div class="q-head"><span class="n" aria-hidden="true">7</span><h3 class="q-title" id="t-caducidad-2">El dictado deja de salir cuando vence</h3><span class="chip">Pendiente</span></div>
+      <p><strong>Por qué:</strong> no la probaste. Ya lo comprueba una prueba automática: hazla solo si quieres verlo. Déjala para el final, porque Los Almendros se queda sin dictado hasta que lo renueves.</p>
+      <ol class="pasos">
+        <li>Entra con <span class="dato">plataforma-orlando</span>. En <strong>Centros</strong>, pulsa <strong>Administraciones y unidades</strong> de Los Almendros y baja a <strong>Módulos opcionales</strong>.</li>
+        <li>Abre <strong>Activar de nuevo o renovar</strong>. En «Vigente desde» y en «Vigente hasta (incluido)» pon la fecha de hoy, rellena lo demás con datos inventados y pulsa <strong>Registrar la activación o renovación</strong>.</li>
+        <li>Al día siguiente, entra como auxiliar, abre un residente y pulsa <strong>Registrar cambio</strong>.</li>
+        <li>Después, renuévalo otra vez con una fecha lejana en «Vigente hasta (incluido)».</li>
+      </ol>
+      <p><strong>Debe pasar:</strong> al día siguiente el recuadro «Dictar el cambio» ya no sale, sin que nadie lo haya apagado. Al renovarlo, vuelve.</p>
+      <fieldset class="choices" aria-labelledby="t-caducidad-2">
+        <label class="choice"><input type="radio" name="r-caducidad-2" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
+        <label class="choice"><input type="radio" name="r-caducidad-2" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
+        <label class="choice"><input type="radio" name="r-caducidad-2" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
       </fieldset>
       <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
       <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <article class="q" data-q="temperatura-rara" id="temperatura-rara">
-      <div class="q-head"><span class="n" aria-hidden="true">3</span><h3 class="q-title" id="t-temperatura-rara">Dices una temperatura rara («cuarenta y cinco grados»).</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debe pasar:</strong> Sale un aviso amarillo: «Se ha entendido 45 °C, pero solo se puede anotar de 34,0 a 42,0 °C. Compruébala y escríbela a mano.» No rellena «Temperatura» ni impide continuar, y se quita cuando escribes una temperatura o dictas una que sí vale.</p>
-      <fieldset class="choices" aria-labelledby="t-temperatura-rara">
-        <label class="choice"><input type="radio" name="r-temperatura-rara" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
-        <label class="choice"><input type="radio" name="r-temperatura-rara" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
-        <label class="choice"><input type="radio" name="r-temperatura-rara" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
-      </fieldset>
-      <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
-      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <article class="q" data-q="ruido" id="ruido">
-      <div class="q-head"><span class="n" aria-hidden="true">4</span><h3 class="q-title" id="t-ruido">Grabas con ruido de fondo (la tele alta).</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debe pasar:</strong> Puede entender mal; lo importante es que no marque cosas que no dijiste.</p>
-      <fieldset class="choices" aria-labelledby="t-ruido">
-        <label class="choice"><input type="radio" name="r-ruido" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
-        <label class="choice"><input type="radio" name="r-ruido" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
-        <label class="choice"><input type="radio" name="r-ruido" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
-      </fieldset>
-      <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
-      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <article class="q" data-q="sin-permiso" id="sin-permiso">
-      <div class="q-head"><span class="n" aria-hidden="true">5</span><h3 class="q-title" id="t-sin-permiso">Rechazas el permiso del micrófono.</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debe pasar:</strong> «No hay permiso para usar el micrófono. Puedes rellenarlo a mano o dar el permiso en el navegador.»</p>
-      <fieldset class="choices" aria-labelledby="t-sin-permiso">
-        <label class="choice"><input type="radio" name="r-sin-permiso" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
-        <label class="choice"><input type="radio" name="r-sin-permiso" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
-        <label class="choice"><input type="radio" name="r-sin-permiso" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
-      </fieldset>
-      <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
-      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <article class="q" data-q="dos-minutos" id="dos-minutos">
-      <div class="q-head"><span class="n" aria-hidden="true">6</span><h3 class="q-title" id="t-dos-minutos">Grabas sin parar durante 2 minutos.</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debe pasar:</strong> Se para sola. Mientras procesa pone «Se ha parado solo a los 2 minutos. Procesando el dictado…»; después ese aviso lo sustituye el resultado.</p>
-      <fieldset class="choices" aria-labelledby="t-dos-minutos">
-        <label class="choice"><input type="radio" name="r-dos-minutos" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
-        <label class="choice"><input type="radio" name="r-dos-minutos" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
-        <label class="choice"><input type="radio" name="r-dos-minutos" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
-      </fieldset>
-      <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
-      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <article class="q" data-q="muchas-seguidas" id="muchas-seguidas">
-      <div class="q-head"><span class="n" aria-hidden="true">7</span><h3 class="q-title" id="t-muchas-seguidas">Dictas muchas veces seguidas (más de 6 en un minuto).</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debe pasar:</strong> «Has usado el dictado muchas veces seguidas. Espera un minuto o rellena el formulario a mano.» El contador vuelve a cero cada minuto, así que 7 u 8 seguidas pueden pasar sin aviso si caen entre dos cuentas. Lo comprueba una prueba automática: no hace falta que insistas.</p>
-      <fieldset class="choices" aria-labelledby="t-muchas-seguidas">
-        <label class="choice"><input type="radio" name="r-muchas-seguidas" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
-        <label class="choice"><input type="radio" name="r-muchas-seguidas" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
-        <label class="choice"><input type="radio" name="r-muchas-seguidas" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
-      </fieldset>
-      <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
-      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <article class="q" data-q="modo-avion" id="modo-avion">
-      <div class="q-head"><span class="n" aria-hidden="true">8</span><h3 class="q-title" id="t-modo-avion">Activas el modo avión y apagas el wifi antes de pulsar Parar.</h3><span class="chip">Pendiente</span></div>
-      <p><strong>Debe pasar:</strong> «No se ha podido enviar el dictado. Comprueba la conexión o rellena el formulario a mano.» Si sale el resultado, es que quedaba conexión: el modo avión puede dejar el wifi encendido. Quítalo antes de apuntar aquí.</p>
-      <fieldset class="choices" aria-labelledby="t-modo-avion">
-        <label class="choice"><input type="radio" name="r-modo-avion" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
-        <label class="choice"><input type="radio" name="r-modo-avion" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
-        <label class="choice"><input type="radio" name="r-modo-avion" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
-      </fieldset>
-      <label class="field">Qué salió en la pantalla: lo entendido, lo que marcó o el mensaje, tal cual<textarea data-field="salio" rows="2"></textarea></label>
-      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <p class="nota">En todos los casos, el formulario de abajo tiene que seguir funcionando a mano.</p>
-  </section>
-
-  <section class="paso" aria-labelledby="p6">
-    <h2 id="p6">Si no aparece el recuadro «Dictar el cambio»</h2>
-    <ul class="pasos">
-      <li><strong>Navegador que no sabe grabar</strong> (muy antiguo, o la página abierta sin el candado de https): el recuadro no aparece. Usa Chrome en Android o Safari en iPhone, actualizados. Sin micrófono o sin permiso el recuadro <strong>sí</strong> aparece, y al pulsar Grabar avisa: «No se encuentra ningún micrófono. Puedes rellenar el formulario a mano.» o el aviso del permiso, el de la <a href="#sin-permiso">prueba 5</a>.</li>
-      <li><strong>Sin la clave de Mistral:</strong> en Azure dev, el ajuste <code>IA__Mistral__ApiKey</code> de la Web App <code>app-residapp-dev</code> tiene que estar puesto (Azure → Variables de entorno). Sin él, no hay dictado en ningún centro. Está puesto desde el 17/11/2026 y se comprobó que funciona el 19/12/2026.</li>
-      <li><strong>Otro centro u otra cuenta:</strong> usa la de Los Almendros. En desarrollo, el dictado está activo en todos los centros de prueba salvo en los que Plataforma lo haya apagado o haya vencido: míralo en <strong>Módulos opcionales</strong>, en la ficha del centro (paso siguiente).</li>
-      <li><strong>Reinicio reciente:</strong> espera 40 segundos y recarga.</li>
-    </ul>
-  </section>
-
-  <section class="paso tema" aria-labelledby="p7" id="s-p7">
-    <h2 id="p7">Opcional: probar el apagado y la caducidad desde Plataforma</h2>
-    <p>No hace falta tocar nada en Azure. Un centro sin ningún cambio registrado tiene el dictado activo, y la pantalla dice <strong>Activo por ser un entorno de pruebas</strong>. Desde el primer cambio que registres, manda lo registrado: si lo apagas o vence, el dictado desaparece en ese centro.</p>
-    <ol class="pasos">
-      <li>Entra con <span class="dato">plataforma-orlando</span> (con passkey). En <strong>Centros</strong>, pulsa el botón <strong>Administraciones y unidades</strong> de Los Almendros y baja a <strong>Módulos opcionales</strong>.</li>
-      <li>Abre <strong>Activar</strong> (si el módulo ya se activó alguna vez en ese centro, se llama <strong>Activar de nuevo o renovar</strong>). Rellena la vigencia, la referencia y versión del anexo (inventadas), marca las cuatro condiciones, indica cuándo llegó la petición y el canal, y pulsa <strong>Activar el módulo</strong> (o <strong>Registrar la activación o renovación</strong>). Sale «Módulo activado (referencia …)» y el recuadro «Dictar el cambio» sigue apareciendo. Hay que activarlo antes de poder apagarlo.</li>
-      <li>Abre <strong>Apagar</strong>, elige un motivo, rellena «Recibida el (hora de Madrid)» y el «Canal» (inventados) y pulsa <strong>Apagar el módulo ahora</strong>. Sale «Módulo apagado (referencia …)». El recuadro <strong>desaparece</strong> en cuanto recargas.</li>
-      <li>Para ver la caducidad, activa con «Vigente hasta» igual a hoy y comprueba al día siguiente que ha dejado de aparecer sin que nadie lo apague. Más detalle en la guía de Plataforma (<code>/Guia</code>, fichas PLA-09 y PLA-10).</li>
-      <li>Al terminar, <strong>déjalo activado</strong> con una vigencia larga: si lo dejas apagado o vencido, ese centro se queda sin dictado.</li>
-    </ol>
-    <article class="q" data-q="apagado" id="apagado">
-      <div class="q-head"><span class="n" aria-hidden="true">·</span><h3 class="q-title" id="t-apagado">Apagar y volver a activar</h3><span class="chip">Pendiente</span></div>
-      <fieldset class="choices" aria-labelledby="t-apagado">
-        <label class="choice"><input type="radio" name="r-apagado" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
-        <label class="choice"><input type="radio" name="r-apagado" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
-        <label class="choice"><input type="radio" name="r-apagado" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
-      </fieldset>
-      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-    <article class="q" data-q="caducidad" id="caducidad">
-      <div class="q-head"><span class="n" aria-hidden="true">·</span><h3 class="q-title" id="t-caducidad">La caducidad, al día siguiente</h3><span class="chip">Pendiente</span></div>
-      <fieldset class="choices" aria-labelledby="t-caducidad">
-        <label class="choice"><input type="radio" name="r-caducidad" value="A"><span class="letter">A</span><span class="txt">Pasó lo que dice la guía</span></label>
-        <label class="choice"><input type="radio" name="r-caducidad" value="B"><span class="letter">B</span><span class="txt">Pasó otra cosa</span></label>
-        <label class="choice"><input type="radio" name="r-caducidad" value="C"><span class="letter">C</span><span class="txt">No lo he probado</span></label>
-      </fieldset>
-      <label class="field">Comentario<textarea data-field="comentario" rows="2"></textarea></label>
-    </article>
-  </section>
-
-  <section class="paso tema" aria-labelledby="p8" id="s-p8">
-    <h2 id="p8">Para terminar</h2>
-    <article class="q" data-q="general" id="general">
-      <div class="q-head"><span class="n" aria-hidden="true">·</span><h3 class="q-title" id="t-general">¿Algo te pareció confuso, aunque funcionara?</h3><span class="chip">Pendiente</span></div>
-      <fieldset class="choices" aria-labelledby="t-general">
-        <label class="choice"><input type="radio" name="r-general" value="A"><span class="letter">A</span><span class="txt">No</span></label>
-        <label class="choice"><input type="radio" name="r-general" value="B"><span class="letter">B</span><span class="txt">Sí</span></label>
-      </fieldset>
-      <label class="field">Qué fue, y cualquier otra cosa que quieras decir<textarea data-field="comentario" rows="2"></textarea></label>
     </article>
     <p class="aviso">No hay que enviar nada. Cuando acabes, dímelo por el chat: de esta página no sale ningún correo. Si tienes una captura, pásamela también por el chat, sin ningún nombre real.</p>
   </section>
@@ -537,7 +367,7 @@
   </div>
 </div>
 <script>
-/* El mismo script que los documentos de CJ de docs/pendientes-cj (ver README.md), salvo el encabezado X-Sin-Aviso. Las respuestas se guardan solas en el servidor. */
+/* El mismo script que los documentos de CJ de docs/pendientes-cj (ver README.md), salvo el encabezado X-Sin-Aviso y que no recupera lo de otra versión. Las respuestas se guardan solas en el servidor. */
 (function () {
   "use strict";
   var DOC = document.body.dataset.doc;
@@ -707,6 +537,7 @@
         return r.json();
       })
       .then(function (data) {
+        if (data && data.cuestionario !== VERSION) data = null; // lo de la vuelta anterior ya está leído: esta empieza en blanco
         ready = true;
         failed = "";
         lock(false);
