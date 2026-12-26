@@ -7,8 +7,8 @@ using ResidApp.Web.Models;
 
 namespace ResidApp.FunctionalTests;
 
-/// <summary>La línea temporal por tramos (TimelineChunk): un historial largo se reparte en semanas completas. El tramo de Dirección Clínica, que deja su fila en la
-/// auditoría, está en ResidentsFlowTests; el salto de tramo desde los botones de semana es JavaScript.</summary>
+/// <summary>La línea temporal por tramos (TimelineChunk): un historial largo se reparte en semanas completas. Los de Dirección Clínica, que son una sola
+/// consulta en la auditoría, están en ResidentsFlowTests; el salto de tramo desde los botones de semana es JavaScript.</summary>
 public partial class LineaTemporalSemanaTests
 {
     private static readonly DateOnly Today = new(2026, 12, 25);

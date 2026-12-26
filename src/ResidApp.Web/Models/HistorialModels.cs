@@ -52,8 +52,9 @@ public sealed record ClosedEventsListModel(IReadOnlyList<ClosedEventSummary> Eve
 
 /// <summary>Hitos de la línea temporal (parciales _LineaTemporalLista y _LineaTemporalSemana), con la misma convención de DetailAction. Entries son todos los del residente:
 /// solo se enseñan los de Chunk, pero un hito puede necesitar otro de su evento que está en otro tramo. Missing: lo que falta en ellos, para que la semana, que dice qué días
-/// no tienen registros, no lo dé por inexistente.</summary>
-public sealed record TimelineListModel(IReadOnlyList<TimelineEntry> Entries, Guid ResidentId, string? DetailAction, TimelineChunk Chunk, string? Missing = null);
+/// no tienen registros, no lo dé por inexistente. OperationId, solo en Dirección: su consulta, de la que son todos los tramos.</summary>
+public sealed record TimelineListModel(
+    IReadOnlyList<TimelineEntry> Entries, Guid ResidentId, string? DetailAction, TimelineChunk Chunk, string? Missing = null, Guid? OperationId = null);
 
 /// <summary>El botón que abre otro tramo de la línea temporal (parcial _LineaTemporalIrATramo): el que contiene Week o, con All, el historial entero. Step, solo en la pestaña
 /// «Semana»: el botón de semana al que sustituye en el borde del tramo (1, anterior; -1, siguiente); entonces abre esa semana en esa pestaña.</summary>

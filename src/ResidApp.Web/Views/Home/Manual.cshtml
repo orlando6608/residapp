@@ -1751,7 +1751,7 @@
         estaban vigentes cuando se registró cada uno, o «Correcciones y rectificaciones», que muestra de cada valoración corregida o rectificada su
         versión original, cada corrección y rectificación con su motivo, quién la hizo (nombre de la cuenta y perfil) y su fecha, y los basales firmados como versiones vinculadas
         (un basal firmado no se edita: cada cambio es una versión nueva), o «Trazabilidad clínica», que muestra quién hizo qué sobre el residente según la auditoría: la persona, su
-        perfil, la unidad, la acción, el recurso y la hora, y la finalidad en las lecturas de Dirección (incluida la tuya, que sale la primera). No muestra texto clínico ni las
+        perfil, la unidad, la acción, el recurso y la hora, y la finalidad en las lecturas de Dirección (incluida la tuya; si recargas más tarde, puede haber acciones posteriores por encima). No muestra texto clínico ni las
         acciones administrativas, que tienen su propia auditoría, salvo el aviso de baja, que abre el cierre por baja de los episodios: salen <strong>Aviso de
         Administración: la baja espera a que se cierren los episodios</strong>, <strong>Aviso de baja retirado por Administración</strong> y, por cada episodio,
         <strong>Evento cerrado por baja, sin valoración</strong>, sin el motivo del cierre. Por cada episodio que cierra una suspensión por un ingreso
@@ -1759,7 +1759,7 @@
         que suspendió, y por cada episodio que cierra una baja por fallecimiento, <strong>Evento cerrado por el sistema al dar de baja al residente por
         fallecimiento</strong>, con la cuenta de Administración que dio la baja (en las bajas anteriores al 22/12/2026 no sale: solo consta la baja). Cuando Enfermería contesta que un basal sigue igual, sale <strong>Basal confirmado: sigue igual (pregunta anual)</strong>. Como la consulta solo ofrece residentes activos, tras un fallecimiento esta fila solo se ve si Administración reactiva al residente, por ejemplo porque la baja fue un error. También «Informes de derivación firmados»: la lista de los informes del residente con quién los firmó y cuándo, y un botón
         «Abrir PDF» para cada uno; cada PDF que abres queda registrado aparte en la auditoría, con tu finalidad y justificación (si la declaración caducó, la pantalla te pide declararla de nuevo). Si un PDF no se puede abrir, vuelves a la consulta de ese residente con el aviso en rojo <strong>No se ha podido abrir el informe. Si la declaración de acceso de este residente ha caducado, indica de nuevo la finalidad y la justificación.</strong> El aviso no dice el motivo exacto. Si la pantalla te pide otra vez la finalidad y la justificación, la declaración había terminado: escríbelas, elige de nuevo «Informes de derivación firmados», pulsa «Consultar» y abre el PDF otra vez. Si no te las pide, vuelve a pulsar «Consultar» con ese recurso y «Abrir PDF»; si sigue sin abrirse, avisa a quien da soporte a ResidApp.
-        Dirección no genera ni firma informes. La línea temporal tiene las pestañas <strong>Lista</strong> y <strong>Semana</strong> (ver «Historial y línea temporal del residente»), sin enlaces; cambiar de pestaña, o de semana dentro de lo que ya está cargado, no es otra consulta en la auditoría. Si el historial es largo, sale por tramos: abrir otro tramo, o pulsar <strong>Ver todo en una página</strong> o <strong>Ver por tramos</strong>, sí es otra consulta, que queda registrada con la finalidad ya declarada. Si la declaración ha caducado, sale <strong>La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.</strong> Son pantallas de lectura: no llevan enlaces a las pantallas de Enfermería ni de Medicina.
+        Dirección no genera ni firma informes. La línea temporal tiene las pestañas <strong>Lista</strong> y <strong>Semana</strong> (ver «Historial y línea temporal del residente»), sin enlaces; cambiar de pestaña o de semana no es otra consulta en la auditoría. Si el historial es largo, sale por tramos: abrir otro tramo, o pulsar <strong>Ver todo en una página</strong> o <strong>Ver por tramos</strong>, tampoco es otra consulta mientras tu declaración siga vigente. Si la declaración ha caducado, sale <strong>La declaración de acceso de este residente ya no está vigente. Indica de nuevo la finalidad y la justificación.</strong> Son pantallas de lectura: no llevan enlaces a las pantallas de Enfermería ni de Medicina.
     </p>
     <p>
         Para ver contenido clínico declaras <strong>para qué</strong> lo necesitas: eliges una <strong>finalidad</strong> («Revisión de
@@ -1769,17 +1769,19 @@
         cambias de residente, de perfil activo o de ámbito, o si cierras sesión. Mientras vale, la pantalla te lo dice y no vuelve a
         pedirte la finalidad; si caduca o termina, te la pide de nuevo. El resultado de una consulta se abre en su propia dirección:
         puedes recargarlo o volver a él con «Atrás» sin que el navegador te pida confirmar el reenvío del formulario. Si la declaración sigue
-        vigente, vuelves a verlo: en los 2 minutos siguientes a la consulta cuenta como la misma, y después cada recarga o vuelta queda
-        registrada como otra, con la finalidad ya declarada. Si la declaración ya ha terminado, no se muestra nada y tienes que declararla de
-        nuevo. Si tienes una declaración vigente pero esa consulta ya no se puede repetir (después hiciste otra declaración
-        para ese residente, el residente cambió de unidad o la dirección se cambió a mano), dice <strong>No se ha podido repetir esta
-        consulta. Pulsa «Consultar» para hacerla de nuevo.</strong>: el residente y el tipo de recurso salen puestos y no se te pide la finalidad.
+        vigente, vuelves a verlo y es la misma consulta: en la auditoría solo queda lo de cuando pulsaste «Consultar». Ves lo que hay en
+        ese momento, así que puede haber registros posteriores a la consulta. Cada vez que pulsas «Consultar» sí es otra.
+        Si la declaración ya ha terminado, no se muestra nada y tienes que declararla de nuevo. Si tienes una declaración vigente pero esa
+        consulta ya no se puede repetir (después hiciste otra declaración para ese residente, el residente cambió de unidad, la dirección se
+        cambió a mano o, en «Basal vigente» e «Historial de basal», se ha firmado un basal entretanto), dice <strong>No se ha podido repetir
+        esta consulta. Pulsa «Consultar» para hacerla de nuevo.</strong>: el residente y el tipo de recurso salen puestos y no se te pide la
+        finalidad.
     </p>
     <p>
         Si ResidApp no puede leer la declaración de acceso de un residente, no sabe si tienes una vigente y <strong>no te pide otra</strong> (registrarla sustituiría lo que no se ha podido leer). Al volver a la consulta de ese residente (por «Consultar otro recurso de este residente») dice <strong>No se ha podido comprobar la declaración de acceso de este residente. Vuelve a intentarlo.</strong> y no salen ni la finalidad, ni la justificación, ni <strong>Consultar</strong>. Si el fallo llega al pulsar «Consultar», dice <strong>No se ha podido comprobar la declaración de acceso de este residente, así que no se ha hecho la consulta. Vuelve a intentarlo.</strong>: no se hace la consulta ni se registra ninguna declaración nueva. Si la consulta sí se hizo pero luego no se puede leer la declaración que acaba de crearse, el resultado dice <strong>No se ha podido cargar la finalidad declarada de esta consulta. Vuelve a intentarlo.</strong>: la consulta queda en la auditoría y no sale «Consultar otro recurso de este residente» (sí «Nueva consulta»). Si no se puede leer la lista de residentes de tu ámbito, en lugar de la lista dice <strong>No se ha podido cargar la lista de residentes. Vuelve a intentarlo.</strong>: no significa que no tengas residentes.
     </p>
     <p class="mb-0">
-        Si el residente todavía no tiene ningún basal firmado, el resultado te lo indica. Cada apertura que muestra un basal queda
+        Si el residente todavía no tiene ningún basal firmado, el resultado te lo indica. Cada consulta que muestra un basal queda
         registrada obligatoriamente en la auditoría, con la finalidad y la justificación, antes de entregarte el contenido (la declaración
         no sustituye ni al permiso ni a esa auditoría). La «revisión de calidad asistencial» no es una finalidad más: se hace con las cifras de
         Indicadores y Calidad de proceso, que se abren con el permiso «Ver los indicadores y la calidad de proceso» y no muestran la historia de ningún residente.

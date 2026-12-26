@@ -1,6 +1,7 @@
 using Dapper;
 using Microsoft.Data.SqlClient;
 using ResidApp.Application.Authorization;
+using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Baseline;
@@ -16,17 +17,17 @@ namespace ResidApp.IntegrationTests;
 /// <summary>
 /// Contra la instancia real de SQL Server. La declaración de acceso clínico de Dirección (CJ, 2026-10-06): finalidad y
 /// justificación declaradas una vez, válidas 1 hora para un residente y un ámbito, que termina al cambiar de residente, al
-/// cerrar sesión o al caducar. Cada apertura sigue escribiendo su propia fila de auditoría antes de entregar el contenido.
+/// cerrar sesión o al caducar. Cada consulta escribe su propia fila de auditoría antes de entregar el contenido.
 /// </summary>
 public class ClinicalAccessDeclarationTests
 {
     private readonly SqlBaselineRepository _repository = new(TestDatabase.ConnectionFactory);
     private readonly SqlResidentRepository _residents = new(TestDatabase.ConnectionFactory);
 
-    private sealed record Scenario(SeededProfile Direction, SeededProfile Admin, ResidentId Resident);
+    private sealed record Scenario(SeededProfile Direction, SeededProfile Admin, SeededProfile Nurse, ResidentId Resident);
 
-    /// <summary>Un residente con un basal firmado y una cuenta de Dirección Clínica con permiso de lectura clínica.</summary>
-    private async Task<Scenario> ScenarioAsync(bool withPermission = true, string name = "Residente Declaración Acceso")
+    /// <summary>Un residente con un basal firmado (salvo que signed diga que no) y una cuenta de Dirección Clínica con permiso de lectura clínica.</summary>
+    private async Task<Scenario> ScenarioAsync(bool withPermission = true, string name = "Residente Declaración Acceso", bool signed = true)
     {
         var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
         var nurse = await SeedFixture.AddProfileToCenterAsync(
@@ -34,22 +35,38 @@ public class ClinicalAccessDeclarationTests
         var resident = await _residents.CreateWithInitialLocationAsync(new CreateResidentInput(
             admin.AccountId, SystemProfile.Administracion, admin.CenterId, admin.UnitId,
             name, new DateOnly(1940, 6, 6), DocumentedSexCode.Mujer, null, null, null, null, null, Guid.NewGuid()));
+        if (signed)
+        {
+            await SignBaselineAsync(nurse, resident.ResidentId, BaselineReason.Alta);
+        }
+
+        var direction = await SeedFixture.AddProfileToCenterAsync(
+            SystemProfile.DireccionClinica, admin.CenterId, admin.UnitId, withPermission ? [ResidentBaselinePermission.ClinicalDetailRead.ToCode()] : null);
+        return new Scenario(direction, admin, nurse, resident.ResidentId);
+    }
+
+    private async Task SignBaselineAsync(SeededProfile nurse, ResidentId residentId, BaselineReason reason)
+    {
         var created = await _repository.CreateDraftAsync(new CreateBaselineDraftInput(
-            nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, resident.ResidentId, BaselineReason.Alta,
+            nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, residentId, reason,
             InformationSourceCode.ValoracionDirecta, null, new DateOnly(2026, 9, 14), Guid.NewGuid()));
-        var owner = new OwnedActiveDraftInput(nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, resident.ResidentId);
+        var owner = new OwnedActiveDraftInput(nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, residentId);
         foreach (var (area, answer) in BaselineTestData.NineAreas())
         {
             await _repository.SaveAreaAsync(new SaveBaselineDraftAreaInput(owner, area, answer, null));
         }
         await _repository.SaveBarthelAsync(new SaveBaselineDraftBarthelInput(owner, new DateOnly(2026, 9, 14), BaselineTestData.FullBarthelItems()));
         await _repository.SignDraftAsync(new SignBaselineDraftInput(
-            nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, resident.ResidentId, created.DraftId, (await _repository.LoadOwnedDraftAsync(owner))!.DraftRevision, Guid.NewGuid()));
-
-        var direction = await SeedFixture.AddProfileToCenterAsync(
-            SystemProfile.DireccionClinica, admin.CenterId, admin.UnitId, withPermission ? [ResidentBaselinePermission.ClinicalDetailRead.ToCode()] : null);
-        return new Scenario(direction, admin, resident.ResidentId);
+            nurse.AccountId, SystemProfile.Enfermeria, nurse.CenterId, nurse.UnitId, residentId, created.DraftId, (await _repository.LoadOwnedDraftAsync(owner))!.DraftRevision, Guid.NewGuid()));
     }
+
+    /// <summary>La consulta entera, con la autorización de cada petición: lo que usa la pantalla.</summary>
+    private ReadDirectionBaseline UseCase(Scenario s) => new(
+        new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new FixedSession(s.Direction.ExternalSubject),
+        _repository, new SqlChangeInboxDirectory(TestDatabase.ConnectionFactory));
+
+    private static ReadDirectionBaselineCommand Command(Scenario s, string resource) => new(
+        s.Direction.ProfileScopeId, s.Admin.CenterId, s.Resident, resource, "CONTINUIDAD_ASISTENCIAL", Guid.NewGuid(), "Revisión de continuidad (prueba).");
 
     private static ClinicalDirectionReadInput Read(
         Scenario s, Guid operationId, Guid? reuse = null, ClinicalDetailAccessPurpose purpose = ClinicalDetailAccessPurpose.ContinuidadAsistencial,
@@ -143,8 +160,8 @@ public class ClinicalAccessDeclarationTests
             await _repository.EndAccessDeclarationsAsync(s.Direction.ExternalSubject);
         }
 
-        // La primera, que trae finalidad y justificación, y la segunda, amparada en ella; dentro y fuera del margen de reintento.
-        foreach (var input in new[] { Read(s, first), Read(s, first, reuse: first), Read(s, second, reuse: first), Read(s, first) with { RetryMinutes = 0 } })
+        // La primera, que trae finalidad y justificación, y la segunda, amparada en ella.
+        foreach (var input in new[] { Read(s, first), Read(s, first, reuse: first), Read(s, second, reuse: first) })
         {
             var ex = await Assert.ThrowsAsync<DomainValidationException>(() => _repository.ReadAsClinicalDirectionAsync(input));
             Assert.Equal("CLINICAL_ACCESS_DECLARATION_INVALID", ex.Message);
@@ -178,9 +195,9 @@ public class ClinicalAccessDeclarationTests
         Assert.Single(await AuditAsync(s.Resident));
     }
 
-    /// <summary>Pasado el margen de reintento, volver a ver lo mismo es otro acceso: deja su fila con la finalidad ya declarada, sin declarar otra vez.</summary>
+    /// <summary>Una consulta es un solo acceso mientras dure su declaración: volver a ella no deja otra fila (Orlando, 2026-12-26).</summary>
     [Fact]
-    public async Task RepetirUnaLectura_PasadoElMargenDeReintento_DejaOtraFila_ConLaMismaDeclaracion()
+    public async Task RepetirUnaLectura_ConSuDeclaracionVigente_DevuelveLoMismo_SinDejarOtraFila()
     {
         var s = await ScenarioAsync();
         var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
@@ -194,15 +211,79 @@ public class ClinicalAccessDeclarationTests
                      Read(s, second, first, ClinicalDetailAccessPurpose.IncidenciaReclamacion),
                  })
         {
-            Assert.Equal(headers, await _repository.ReadAsClinicalDirectionAsync(input with { RetryMinutes = 0 }));
+            Assert.Equal(headers, await _repository.ReadAsClinicalDirectionAsync(input));
+            Assert.Equal(headers, await _repository.ReadAsClinicalDirectionAsync(input with { RepeatOnly = true }));
         }
 
         var audit = await AuditAsync(s.Resident);
-        Assert.Equal(5, audit.Count);
+        Assert.Equal(2, audit.Count);
         Assert.All(audit, a => Assert.Equal(("INCIDENCIA_RECLAMACION", DirectionReadTestData.Justification), a));
         Assert.Equal((1, 1), (await DeclarationCountAsync(s.Direction.AccountId, onlyOpen: false), await DeclarationCountAsync(s.Direction.AccountId, onlyOpen: true)));
-        // El margen que usa la aplicación (Orlando, 2026-12-26).
-        Assert.Equal(2, Read(s, first).RetryMinutes);
+    }
+
+    /// <summary>Ni mucho después: cuenta que la declaración siga vigente, no cuánto hace de la consulta (Orlando, 2026-12-26).</summary>
+    [Fact]
+    public async Task RepetirUnaLectura_MediaHoraDespues_ConSuDeclaracionVigente_NoDejaOtraFila()
+    {
+        var s = await ScenarioAsync();
+        var declarationId = Guid.NewGuid();
+        var input = Read(s, Guid.NewGuid(), declarationId, type: ClinicalResourceType.ResidentTimeline);
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            // Una lectura hecha ya no admite cambios (TR_idem_transition_guard): se inserta con su hora. Su fila de auditoría no hace falta: lo que se mira es que no haya otra.
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.declaraciones_acceso_clinico
+                    (id, centro_id, cuenta_id, ambito_perfil_id, residente_id, proposito_codigo, justificacion, creada_en, caduca_en)
+                VALUES (@declarationId, @centerId, @accountId, @scopeId, @residentId, 'CONTINUIDAD_ASISTENCIAL', @justification,
+                        DATEADD(MINUTE, -31, SYSUTCDATETIME()), DATEADD(MINUTE, 29, SYSUTCDATETIME()));
+                INSERT INTO dbo.operaciones_idempotencia
+                    (id, cuenta_id, centro_id, accion_codigo, operacion_id, hash_solicitud, estado, recurso_resultado_id, resultado_json, creado_en, completado_en)
+                VALUES (NEWID(), @accountId, @centerId, 'CLINICAL_DETAIL_READ', @operationId, @hash, 'SUCCEEDED', @residentId, N'[]',
+                        DATEADD(MINUTE, -30, SYSUTCDATETIME()), DATEADD(MINUTE, -30, SYSUTCDATETIME()));
+                """, new
+            {
+                declarationId, centerId = s.Admin.CenterId.Value, accountId = s.Direction.AccountId.Value, scopeId = s.Direction.ProfileScopeId,
+                residentId = s.Resident.Value, justification = DirectionReadTestData.Justification, operationId = input.OperationId,
+                hash = ReadRequestHash.Of(input, declarationId),
+            });
+        }
+
+        Assert.Empty(await _repository.ReadAsClinicalDirectionAsync(input with { RepeatOnly = true }));
+        Assert.Empty(await _repository.ReadAsClinicalDirectionAsync(input));
+        Assert.Empty(await AuditAsync(s.Resident));
+    }
+
+    /// <summary>Todos los tipos de recurso se repiten igual: con su contenido y sin otra fila.</summary>
+    [Fact]
+    public async Task RepetirUnaConsulta_DeCadaTipoDeRecurso_EnsenaLoMismo_SinDejarOtraFila()
+    {
+        var s = await ScenarioAsync();
+        var useCase = UseCase(s);
+        Guid? declarationId = null;
+        foreach (var (type, index) in Enum.GetValues<ClinicalResourceType>().Select((type, index) => (type, index)))
+        {
+            var command = Command(s, type.ToCode()) with { DeclaracionId = declarationId };
+            var first = await useCase.ExecuteAsync(command);
+            Assert.True(first.Ok, $"{type}: {first.Error?.Message}");
+            declarationId ??= command.OperacionId;
+
+            var repeated = await useCase.ExecuteAsync(command with { DeclaracionId = declarationId, SoloRepetir = true });
+
+            Assert.True(repeated.Ok, $"{type}: {repeated.Error?.Message}");
+            Assert.Equivalent(first.Value, repeated.Value, strict: true);
+            var shown = repeated.Value!;
+            Assert.True(type switch
+            {
+                ClinicalResourceType.BaselineCurrent => shown.Content is not null,
+                ClinicalResourceType.BaselineHistory => shown.Headers.Count == 1,
+                ClinicalResourceType.ResidentTimeline => shown.Timeline is { Count: > 0 },
+                ClinicalResourceType.ClosedEventsHistory => shown.ClosedEvents is not null,
+                ClinicalResourceType.AssessmentAmendments => shown.Amendments is not null,
+                ClinicalResourceType.ClinicalTraceability => shown.Traceability is not null,
+                _ => shown.ReferralReports is not null,
+            }, $"{type}: sin su contenido");
+            Assert.Equal(index + 1, (await AuditAsync(s.Resident)).Count);
+        }
     }
 
     /// <summary>La dirección de un resultado (RepeatOnly) solo repite una lectura ya hecha por esa cuenta, con sus mismos datos: nunca empieza otra (dpo-residapp, 2026-12-26).</summary>
@@ -210,22 +291,16 @@ public class ClinicalAccessDeclarationTests
     public async Task SoloRepetir_ValeParaUnaLecturaHecha_YNuncaEmpiezaOtra()
     {
         var s = await ScenarioAsync();
-        var (declarationId, week) = (Guid.NewGuid(), Guid.NewGuid());
-        var first = Read(s, declarationId, type: ClinicalResourceType.ResidentTimeline);
-        var part = Read(s, week, declarationId, type: ClinicalResourceType.ResidentTimeline) with { Part = "2026-10-05" };
-        await _repository.ReadAsClinicalDirectionAsync(first);
-        await _repository.ReadAsClinicalDirectionAsync(part);
+        var (declarationId, operationId) = (Guid.NewGuid(), Guid.NewGuid());
+        await _repository.ReadAsClinicalDirectionAsync(Read(s, declarationId, type: ClinicalResourceType.ResidentTimeline));
+        var done = Read(s, operationId, declarationId, type: ClinicalResourceType.ResidentTimeline);
+        await _repository.ReadAsClinicalDirectionAsync(done);
 
-        await _repository.ReadAsClinicalDirectionAsync(first with { RepeatOnly = true, ReuseDeclarationId = declarationId });
-        await _repository.ReadAsClinicalDirectionAsync(part with { RepeatOnly = true });
-        Assert.Equal(2, (await AuditAsync(s.Resident)).Count);
-
+        await _repository.ReadAsClinicalDirectionAsync(done with { RepeatOnly = true });
         foreach (var (input, code) in new[]
                  {
-                     (part with { OperationId = Guid.NewGuid() }, "CLINICAL_DETAIL_READ_NOT_FOUND"),
-                     (part with { Part = "2026-09-07" }, "IDEMPOTENCY_KEY_REUSED"),
-                     (part with { Part = null }, "IDEMPOTENCY_KEY_REUSED"),
-                     (part with { ResourceType = ClinicalResourceType.ClosedEventsHistory }, "IDEMPOTENCY_KEY_REUSED"),
+                     (done with { OperationId = Guid.NewGuid() }, "CLINICAL_DETAIL_READ_NOT_FOUND"),
+                     (done with { ResourceType = ClinicalResourceType.ClosedEventsHistory }, "IDEMPOTENCY_KEY_REUSED"),
                  })
         {
             var ex = await Assert.ThrowsAsync<DomainValidationException>(() => _repository.ReadAsClinicalDirectionAsync(input with { RepeatOnly = true }));
@@ -234,35 +309,103 @@ public class ClinicalAccessDeclarationTests
         Assert.Equal(2, (await AuditAsync(s.Resident)).Count);
     }
 
-    /// <summary>El envío del formulario solo registra (SoloRegistrar) y no trae contenido; lo enseña, y cuenta los accesos, la dirección del resultado (SoloRepetir). Por eso
-    /// reenviar una consulta vieja no deja una fila por el envío y otra por enseñarla.</summary>
+    /// <summary>El envío del formulario solo registra (SoloRegistrar) y no trae contenido; lo enseña la dirección del resultado (SoloRepetir), que es el mismo acceso.</summary>
     [Fact]
-    public async Task SoloRegistrar_NoDevuelveContenido_YReenviarlaTardeNoEsOtroAcceso()
+    public async Task SoloRegistrar_NoDevuelveContenido_YEnsenarloDespuesEsElMismoAcceso()
     {
         var s = await ScenarioAsync();
-        var inputs = new List<ClinicalDirectionReadInput>();
-        var repository = System.Reflection.DispatchProxy.Create<IBaselineRepository, RecordingRepository>();
-        ((RecordingRepository)(object)repository).Setup(_repository, inputs);
-        var useCase = new ReadDirectionBaseline(
-            new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new FixedSession(s.Direction.ExternalSubject),
-            repository, new SqlChangeInboxDirectory(TestDatabase.ConnectionFactory));
-        var command = new ReadDirectionBaselineCommand(
-            s.Direction.ProfileScopeId, s.Admin.CenterId, s.Resident, "BASELINE_CURRENT", "CONTINUIDAD_ASISTENCIAL", Guid.NewGuid(), "Revisión de continuidad (prueba).");
+        var (useCase, command) = (UseCase(s), Command(s, "BASELINE_CURRENT"));
 
         var registered = await useCase.ExecuteAsync(command with { SoloRegistrar = true });
         Assert.True(registered.Ok, registered.Error?.Message);
         Assert.Empty(registered.Value!.Headers);
         Assert.Null(registered.Value.Content);
+
         var shown = await useCase.ExecuteAsync(command with { SoloRepetir = true });
         Assert.NotNull(shown.Value!.Content);
         Assert.Single(await AuditAsync(s.Resident));
+    }
 
-        // Pasado el margen de reintento de quien enseña, el envío sigue sin dejar otra fila.
-        Assert.Equal([int.MaxValue, 2], inputs.Select(i => i.RetryMinutes));
-        await _repository.ReadAsClinicalDirectionAsync(inputs[0]);
+    /// <summary>La fila de un basal es la de su versión: si después se firma otro, la consulta ya no se repite. Ni sale el de antes como vigente (o que no hay ninguno) ni el nuevo
+    /// sin su fila; consultar de nuevo sí lo trae.</summary>
+    [Theory]
+    [InlineData("BASELINE_CURRENT", true, 2)]
+    [InlineData("BASELINE_CURRENT", false, 1)]
+    [InlineData("BASELINE_HISTORY", true, 3)]
+    [InlineData("BASELINE_HISTORY", false, 1)]
+    public async Task RepetirUnaConsultaDelBasal_SiDespuesSeFirmaOtro_PideConsultarDeNuevo(string resource, bool signed, int rows)
+    {
+        var s = await ScenarioAsync(signed: signed);
+        var (useCase, command) = (UseCase(s), Command(s, resource));
+        Assert.True((await useCase.ExecuteAsync(command with { SoloRegistrar = true })).Ok);
+        Assert.Equal(signed ? [1] : [], (await useCase.ExecuteAsync(command with { SoloRepetir = true })).Value!.Headers.Select(h => h.VersionNumber));
+        var before = (await AuditAsync(s.Resident)).Count;
+
+        await SignBaselineAsync(s.Nurse, s.Resident, signed ? BaselineReason.RevisionProgramada : BaselineReason.Alta);
+
+        foreach (var repeated in new[] { command with { SoloRepetir = true }, command with { SoloRegistrar = true } })
+        {
+            Assert.Equal(ApplicationFailureCode.Conflict, (await useCase.ExecuteAsync(repeated)).Error?.Code);
+        }
+        Assert.Equal(before, (await AuditAsync(s.Resident)).Count);
+        var again = await useCase.ExecuteAsync(command with { OperacionId = Guid.NewGuid(), DeclaracionId = command.OperacionId });
+        Assert.Equal(signed ? 2 : 1, again.Value!.Headers[0].VersionNumber);
+        Assert.Equal(rows, (await AuditAsync(s.Resident)).Count);
+    }
+
+    /// <summary>Lo que dura una consulta no congela el acceso: cada vez que se enseña se vuelven a exigir la cuenta, el perfil, el permiso, la unidad y que el residente siga en
+    /// ella (dpo-residapp, 2026-12-26).</summary>
+    [Theory]
+    [InlineData("permiso retirado", ApplicationFailureCode.AccessDenied)]
+    [InlineData("unidad retirada", ApplicationFailureCode.AccessDenied)]
+    [InlineData("perfil retirado", ApplicationFailureCode.AccessDenied)]
+    [InlineData("cuenta suspendida", ApplicationFailureCode.AccessDenied)]
+    [InlineData("baja del residente", ApplicationFailureCode.AccessDenied)]
+    [InlineData("traslado a una unidad sin acceso", ApplicationFailureCode.AccessDenied)]
+    [InlineData("traslado a otra unidad con acceso", ApplicationFailureCode.Conflict)]
+    public async Task RepetirUnaConsulta_SiElAccesoHaCambiado_NoEnsenaNada(string change, ApplicationFailureCode expected)
+    {
+        var s = await ScenarioAsync();
+        var (useCase, command) = (UseCase(s), Command(s, "RESIDENT_TIMELINE"));
+        Assert.True((await useCase.ExecuteAsync(command with { SoloRegistrar = true })).Ok);
+        Assert.NotEmpty((await useCase.ExecuteAsync(command with { SoloRepetir = true })).Value!.Timeline!);
+
+        var sql = change switch
+        {
+            "permiso retirado" => "UPDATE dbo.permisos_perfil SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @By WHERE ambito_perfil_id = @Scope",
+            "unidad retirada" => "UPDATE dbo.ambitos_perfil_unidad SET revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @By WHERE ambito_perfil_id = @Scope",
+            "perfil retirado" => "UPDATE dbo.ambitos_perfil SET estado = 'REVOKED', revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @By WHERE id = @Scope",
+            "cuenta suspendida" => "UPDATE dbo.cuentas SET estado = 'SUSPENDED' WHERE id = @Account",
+            "baja del residente" => """
+                UPDATE dbo.residentes SET estado = 'INACTIVE', motivo_inactivacion = N'baja de prueba', inactivado_en = SYSUTCDATETIME(),
+                       inactivado_por_cuenta_id = @By, inactivado_por_perfil = 'ADMINISTRACION' WHERE id = @Resident
+                """,
+            _ => null,
+        };
+        if (sql is not null)
+        {
+            using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+            Assert.Equal(1, await connection.ExecuteAsync(sql, new
+            {
+                By = s.Admin.AccountId.Value, Scope = s.Direction.ProfileScopeId, Account = s.Direction.AccountId.Value, Resident = s.Resident.Value,
+            }));
+        }
+        else
+        {
+            var destination = await AdministracionResidentesTests.AddUnitAsync(s.Admin.CenterId);
+            await TrasladoResidenteTests.GrantUnitAsync(s.Admin, destination);
+            if (change.EndsWith("con acceso"))
+            {
+                await TrasladoResidenteTests.GrantUnitAsync(s.Direction, destination);
+            }
+            var moved = await TrasladoResidenteTests.Build(s.Admin.ExternalSubject).TransferAsync(
+                TrasladoResidenteTests.Transfer(s.Admin, s.Resident, s.Admin.UnitId, destination));
+            Assert.True(moved.Ok, moved.Error?.Message);
+        }
+
+        var repeated = await useCase.ExecuteAsync(command with { SoloRepetir = true });
+        Assert.Equal(expected, repeated.Error?.Code);
         Assert.Single(await AuditAsync(s.Resident));
-        await _repository.ReadAsClinicalDirectionAsync(inputs[1] with { RetryMinutes = 0 });
-        Assert.Equal(2, (await AuditAsync(s.Resident)).Count);
     }
 
     /// <summary>Una consulta es de su declaración: otra posterior del mismo residente no la reabre, aunque repita la finalidad y la justificación.</summary>
@@ -287,20 +430,6 @@ public class ClinicalAccessDeclarationTests
     private sealed class FixedSession(string externalSubject) : ISessionIdentityProvider
     {
         public Task<VerifiedIdentity?> GetVerifiedIdentityAsync(CancellationToken ct = default) => Task.FromResult<VerifiedIdentity?>(new(externalSubject));
-    }
-
-    public class RecordingRepository : System.Reflection.DispatchProxy
-    {
-        private IBaselineRepository _inner = null!;
-        private List<ClinicalDirectionReadInput> _inputs = null!;
-
-        public void Setup(IBaselineRepository inner, List<ClinicalDirectionReadInput> inputs) => (_inner, _inputs) = (inner, inputs);
-
-        protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args)
-        {
-            _inputs.AddRange(args!.OfType<ClinicalDirectionReadInput>());
-            return targetMethod!.Invoke(_inner, args);
-        }
     }
 
     [Fact]
