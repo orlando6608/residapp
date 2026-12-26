@@ -111,6 +111,25 @@ public class LineaTemporalSemanaTests(ResidentsFlowTests.WebAppFactory factory) 
         Assert.Equal(["Corregida después"], TimelineDisplay.LaterChanges(saved, [last, first, saved]));
     }
 
+    /// <summary>Mientras se valora se puede guardar varias veces y cada vez es un registro: las versiones antiguas dicen que hay otra posterior.</summary>
+    [Fact]
+    public void UnaValoracionGuardadaDeNuevo_LoDiceEnLasAntiguas_NoEnLaUltima_NiPorLaDelOtroPerfil()
+    {
+        static MedicalAssessmentContent Medical(string findings) => new(findings, null, null, NoVitals);
+        TimelineEntry[] all =
+        [
+            new TimelineEntry.MedicalAssessmentSaved(At("2026-12-12T12:00"), Fall, Medical("Médica, segunda.")),
+            new TimelineEntry.MedicalAssessmentSaved(At("2026-12-12T11:00"), Fall, Medical("Médica, primera.")),
+            new TimelineEntry.NursingAssessmentSaved(At("2026-12-12T10:00"), Fall, Nursing("Enfermería, tercera.")),
+            new TimelineEntry.NursingAssessmentSaved(At("2026-12-12T09:30"), Fall, Nursing("Enfermería, segunda.")),
+            new TimelineEntry.NursingAssessmentSaved(At("2026-12-12T09:00"), Fall, Nursing("Enfermería, primera.")),
+        ];
+
+        Assert.Equal(
+            [[], ["Guardada de nuevo después"], [], ["Guardada de nuevo después"], ["Guardada de nuevo después"]],
+            all.Select(e => TimelineDisplay.LaterChanges(e, all)));
+    }
+
     [Fact]
     public void LaLineaPlegada_EnseñaLoQueDistingueCadaRegistro()
     {
@@ -209,6 +228,28 @@ public class LineaTemporalSemanaTests(ResidentsFlowTests.WebAppFactory factory) 
         Assert.Equal(["Rectificada después", "Enfermería"], Labels(TimelineDisplay.Title(entries.OfType<TimelineEntry.NursingAssessmentCorrected>().Single())));
         Assert.Single(Regex.Matches(week, ">De una unidad anterior</span> </span> <span class=\"semana-adelanto"));
         Assert.Equal(2, Regex.Matches(week, "<li class=\"semana-urgente\">").Count);
+    }
+
+    [Fact]
+    public async Task UnaValoracionGuardadaDeNuevo_LoDiceConElRegistroPlegado_YNoPorLaDeOtroEvento()
+    {
+        TimelineEntry[] entries =
+        [
+            new TimelineEntry.NursingAssessmentSaved(At("2026-12-12T11:00"), Sleep, Nursing("Ha dormido bien.")),
+            new TimelineEntry.NursingAssessmentCorrected(At("2026-12-12T10:10"), Fall, Nursing("Dolor en la pierna derecha."), "Faltaba qué pierna."),
+            new TimelineEntry.NursingAssessmentSaved(At("2026-12-12T09:40"), Fall, Nursing("Dolor en una pierna.")),
+            new TimelineEntry.NursingAssessmentSaved(At("2026-12-12T09:20"), Fall, Nursing("Dolor.")),
+            Registered("2026-12-12T09:05", Fall, DailyChangeClassification.Ordinario, DailyChangeAreaCode.IncidenciasCaidas),
+        ];
+        var page = await PageAsync("ENFERMERIA", "Enfermeria", entries);
+
+        Assert.Equal(
+            ["Ha dormido bien.: Enfermería", "Dolor en la pierna derecha.: Enfermería", "Dolor en una pierna.: Corregida después, Enfermería",
+             "Dolor.: Guardada de nuevo después, Corregida después, Enfermería", "Incidencias / caídas: Auxiliar"],
+            Regex.Matches(Panel(page, "vista-semana"), "<summary>.*?</summary>").Select(row =>
+                $"{Regex.Match(row.Value, "<span class=\"semana-adelanto [^\"]*\">([^<]*)</span>").Groups[1].Value}: " +
+                string.Join(", ", Regex.Matches(row.Value, "<span class=\"badge [^\"]+\">([^<]+)</span>").Select(m => m.Groups[1].Value))));
+        Assert.DoesNotContain("Guardada de nuevo después", Panel(page, "vista-lista")); // en la lista está todo el texto a la vista
     }
 
     [Fact]

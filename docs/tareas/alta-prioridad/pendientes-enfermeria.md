@@ -173,7 +173,7 @@ Flujos: [`valoracion-escalado-enfermeria.md`](../../flujos-clinicos/valoracion-e
     Enfermería, Medicina y Dirección (`_LineaTemporalVistas`, `_LineaTemporalSemana`, `TimelineWeek`, `linea-temporal.js`).
     - Muestra los siete días con su número de registros y cada registro a su hora, plegado. Las semanas sin registros se saltan y se dice cuántas son.
     - Las dos pestañas salen de una sola lectura: cambiar de una a otra no es otro acceso en la auditoría. Al imprimir sale siempre la lista.
-    - Plegado se sigue viendo lo prioritario, lo urgente, si una valoración se corrigió o rectificó después y si es de una unidad anterior.
+    - Plegado se sigue viendo lo prioritario, lo urgente, si una valoración se guardó de nuevo (desde el 2026-12-26), se corrigió o se rectificó después y si es de una unidad anterior.
     - Si faltan episodios de una unidad anterior, o no se ha podido comprobar, cada semana lo dice.
     - **Comunicación a la familia corregida antes de publicarse (2026-12-25, sin script):** cada corrección es un registro propio, con su hora y el perfil que la hizo
       (`TimelineEntry.FamilyCommunicationCorrected`). Orlando decidió enseñar solo el texto vigente: el sustituido puede llevar el error que se corrigió y la familia no lo leyó.
