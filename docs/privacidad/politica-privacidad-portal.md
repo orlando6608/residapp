@@ -59,7 +59,7 @@ Esta página describe lo que ResidApp hace hoy. Si una función no está en esta
 Los datos los introduce el personal del centro. Son:
 
 - **Identificación:** nombre, fecha de nacimiento, sexo documentado, unidad y habitación o plaza, y estado (en el centro, de baja, suspendido).
-- **Datos de salud y de cuidados:** valoración inicial (llamada «basal»: cómo está la persona al ingresar, con escalas de autonomía y cognición), registro diario de los cuidados (cómo ha comido, cómo duerme, cambios que se observan), incidencias, valoraciones de Enfermería y Medicina, indicaciones y su seguimiento, y los informes de derivación a otros servicios sanitarios.
+- **Datos de salud y de cuidados:** valoración llamada «basal» (cómo está habitualmente la persona, con escalas de autonomía y cognición; se hace al ingresar y se revisa periódicamente), registro diario de los cuidados (cómo ha comido, cómo duerme, cambios que se observan), incidencias, valoraciones de Enfermería y Medicina, indicaciones y su seguimiento, y los informes de derivación a otros servicios sanitarios.
 - **Antecedentes de salud:** una ficha con las alergias a medicamentos y las intolerancias, las enfermedades e intervenciones quirúrgicas con su año y la medicación habitual (nombre, dosis y cuándo se toma). La anota el personal sanitario del centro y no se revisa de forma periódica: se actualiza cuando ocurre algo. No se muestra en el Portal Familiar. Es una copia informativa: la fuente de la medicación es la receta o la hoja de tratamiento del centro. Cada cambio crea una versión nueva y las anteriores se conservan, sin mostrarse en pantalla.
 - **Comunicaciones a la familia:** los textos que el centro decide publicar para la familia.
 - **Contactos:** qué familiares tiene la persona, cuál es su contacto urgente y quién la representa.
@@ -101,6 +101,7 @@ Los datos los introduce la Administración del centro. Son:
 - **Sesiones:** cada sesión que abres guarda cuándo empezó, cuándo terminó y por qué terminó (por ejemplo, porque pulsaste «Salir» o porque pasó un rato sin usarla), y la dirección IP desde la que se abrió. Si termina sola por falta de uso, como hora de fin consta la del último uso más 30 minutos. Puedes ver y cerrar las abiertas desde «Mi cuenta».
 - **Registro de actividad (auditoría):** cuenta, perfil, centro, fecha y hora de las acciones que cambian datos o que consultan datos sensibles. En algunas consultas también se guarda el motivo que escribes.
 - **Tu firma** en los documentos que firmas dentro de la aplicación (por ejemplo, un informe de derivación).
+- **Revisiones del basal:** si confirmas que el basal de una persona residente sigue igual, queda anotado con tu cuenta, tu perfil y la fecha, como parte de su documentación clínica.
 - **Gestiones con las familias:** si confirmas una dirección de correo o das de baja los avisos de un familiar, queda anotada tu cuenta con la fecha.
 - Si tu centro tiene el dictado por voz y lo usas: tu voz (apartado 6).
 
