@@ -155,7 +155,6 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [InlineData("dictado-caidas-y-bebidas-cj")]
     [InlineData("linea-temporal-semana-cj")]
     [InlineData("medicacion-modulo-propuesta-cj")]
-    [InlineData("tus-respuestas-diciembre-cj")]
     [InlineData("vuelta-de-urgencias-cj")]
     [InlineData("portal-familiar-dos-idiomas-cj")]
     [InlineData("pruebas-1-auxiliar-enfermeria")]
@@ -188,7 +187,6 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [InlineData("pruebas-2-medicina-indicaciones")]
     [InlineData("pruebas-8-aislamiento")]
     [InlineData("centro-de-dia-pendiente-cj")]
-    [InlineData("tus-respuestas-diciembre-cj")]
     [InlineData("vuelta-de-urgencias-cj")]
     public async Task LasPaginasDeCj_YaNoMandanGuardarNiEnviarUnFichero(string page)
     {

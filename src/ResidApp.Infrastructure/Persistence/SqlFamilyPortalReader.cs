@@ -11,25 +11,23 @@ namespace ResidApp.Infrastructure.Persistence;
 /// <summary>
 /// Lecturas del Portal Familiar (script 0052). El criterio de acceso es uno solo, <see cref="AccessibleLinks"/>: el vínculo es de un familiar
 /// de la cuenta (cuya sesión ya exige cuenta y ámbito activos), no está desvinculado, su autorización más reciente es Activa y no ha caducado, y el residente
-/// está en el centro: ni de baja ni suspendido (CJ, portal 1.3; al reactivarlo o terminar la suspensión, el acceso vuelve solo). Todas las lecturas empiezan por él, así que un
+/// está en el centro: ni de baja ni suspendido (CJ, portal 1.3; al reactivarlo o terminar la suspensión, el acceso vuelve solo). Lo usan las citas, las solicitudes y los
+/// correos. Las lecturas de aquí empiezan por <see cref="ReadableLinks"/>, el mismo criterio salvo que un ingreso hospitalario no corta la lectura de lo publicado hasta
+/// los 30 días (CJ, 2026-12-19 y 2026-12-26). Con cualquiera de los dos, un
 /// vínculo ajeno, suspendido, revocado o inexistente no da nada y no se distingue. La seguridad por filas solo aísla por centro; el aislamiento
 /// entre familiares y entre residentes del centro está aquí. De un comunicado se lee solo su tipo, su texto vigente y cuándo se publicó: nada
 /// del evento del que sale.
 /// </summary>
 public sealed class SqlFamilyPortalReader(SqlConnectionFactory connections) : IFamilyPortalReader
 {
-    /// <summary>Los vínculos a los que la cuenta (@AccountId, en el centro @CenterId) tiene acceso hoy (@Today), con los alias link, fam y
-    /// resident. Para pedir uno: <c>AND link.id = @LinkId</c>.</summary>
-    internal const string AccessibleLinks = """
+    // Los vínculos vigentes y con la autorización Activa de la cuenta, de un residente que no está de baja, sin mirar si está suspendido: no se usa suelto.
+    private const string AuthorizedLinks = """
         FROM dbo.residentes_familiares link
         JOIN dbo.familiares fam ON fam.id = link.familiar_id AND fam.centro_id = link.centro_id
         JOIN dbo.residentes resident ON resident.id = link.residente_id AND resident.centro_id = link.centro_id
         WHERE fam.cuenta_id = @AccountId AND fam.centro_id = @CenterId
           AND link.desvinculado_en IS NULL
           AND resident.estado = 'ACTIVE'
-          AND NOT EXISTS (
-              SELECT 1 FROM dbo.suspensiones_residente suspension
-               WHERE suspension.residente_id = resident.id AND suspension.centro_id = resident.centro_id AND suspension.finalizada_en IS NULL)
           AND EXISTS (
               SELECT 1 FROM dbo.familiares_autorizaciones_cambios auth
                WHERE auth.vinculo_id = link.id AND auth.centro_id = link.centro_id AND auth.estado_codigo = 'ACTIVA'
@@ -37,15 +35,30 @@ public sealed class SqlFamilyPortalReader(SqlConnectionFactory connections) : IF
                  AND auth.numero = (SELECT MAX(latest.numero) FROM dbo.familiares_autorizaciones_cambios latest WHERE latest.vinculo_id = link.id))
         """;
 
+    private const string OpenSuspension = """
+        SELECT 1 FROM dbo.suspensiones_residente suspension
+         WHERE suspension.residente_id = resident.id AND suspension.centro_id = resident.centro_id AND suspension.finalizada_en IS NULL
+        """;
+
+    /// <summary>Los vínculos a los que la cuenta (@AccountId, en el centro @CenterId) tiene acceso hoy (@Today), con los alias link, fam y
+    /// resident. Para pedir uno: <c>AND link.id = @LinkId</c>.</summary>
+    internal const string AccessibleLinks = $"{AuthorizedLinks} AND NOT EXISTS ({OpenSuspension})";
+
+    /// <summary>Los vínculos de los que la cuenta puede leer las novedades: los de <see cref="AccessibleLinks"/> y, además, los de un residente ingresado desde hace
+    /// menos de 30 días (la suspensión empezó después de @SuspendedSince). Es solo para leer lo publicado y no sale de esta clase: con él, una cita o un correo se
+    /// colarían durante el ingreso (condición 6 de docs/privacidad/acceso-familia-durante-ingreso-lectura-dpo.md).</summary>
+    private const string ReadableLinks = $"{AuthorizedLinks} AND NOT EXISTS ({OpenSuspension} AND suspension.iniciada_en <= @SuspendedSince)";
+
     private const string ResidentColumns =
-        "link.id AS LinkId, link.residente_id AS ResidentId, resident.nombre_visible AS ResidentName, link.relacion AS Relationship";
+        "link.id AS LinkId, link.residente_id AS ResidentId, resident.nombre_visible AS ResidentName, link.relacion AS Relationship, "
+        + $"CAST(CASE WHEN EXISTS ({OpenSuspension}) THEN 1 ELSE 0 END AS BIT) AS OnlyNews";
 
     public async Task<IReadOnlyList<FamilyPortalResident>> ListResidentsAsync(
         FamilyPortalAccess access, DateOnly today, DateTimeOffset now, CancellationToken ct = default)
     {
         using var connection = await connections.OpenAsync(ct);
         var rows = await connection.QueryAsync<ResidentRow>(new CommandDefinition(
-            $"SELECT {ResidentColumns} {AccessibleLinks} ORDER BY resident.nombre_visible", Parameters(access, today), cancellationToken: ct));
+            $"SELECT {ResidentColumns} {ReadableLinks} ORDER BY resident.nombre_visible", Parameters(access, today, now), cancellationToken: ct));
         var parameters = new { AccountId = access.AccountId.Value, CenterId = access.CenterId.Value, Now = now.UtcDateTime };
         var visits = (await connection.QueryAsync<VisitRow>(new CommandDefinition(
             "SELECT residente_id AS ResidentId, visto_en AS SeenAt FROM dbo.portal_familiar_visitas WHERE cuenta_id = @AccountId AND centro_id = @CenterId",
@@ -60,7 +73,8 @@ public sealed class SqlFamilyPortalReader(SqlConnectionFactory connections) : IF
             DateTimeOffset? lastVisit = visits.TryGetValue(row.ResidentId, out var seenAt) ? seenAt : null;
             var communications = await ReadVisibleAsync(connection, null, access, row.ResidentId, now, ct);
             residents.Add(new FamilyPortalResident(
-                row.LinkId, row.ResidentName, row.Relationship, communications.Count(c => c.IsNewSince(lastVisit)), withProposal.Contains(row.ResidentId)));
+                row.LinkId, row.ResidentName, row.Relationship, communications.Count(c => c.IsNewSince(lastVisit)),
+                !row.OnlyNews && withProposal.Contains(row.ResidentId), row.OnlyNews));
         }
 
         return residents;
@@ -71,7 +85,7 @@ public sealed class SqlFamilyPortalReader(SqlConnectionFactory connections) : IF
     {
         using var connection = await connections.OpenAsync(ct);
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
-        var resident = await FindResidentAsync(connection, transaction, access, linkId, today, ct);
+        var resident = await FindResidentAsync(connection, transaction, access, linkId, today, now, ct);
         if (resident is null)
         {
             return null;
@@ -83,7 +97,7 @@ public sealed class SqlFamilyPortalReader(SqlConnectionFactory connections) : IF
             "SELECT visto_en FROM dbo.portal_familiar_visitas WHERE cuenta_id = @AccountId AND residente_id = @ResidentId AND centro_id = @CenterId",
             parameters, transaction, cancellationToken: ct));
         // Por centro y residente con FORCESEEK, como las demás lecturas de solicitudes dentro de una transacción (lección de 0055 y 0056).
-        var proposalRequestId = await connection.QueryFirstOrDefaultAsync<Guid?>(new CommandDefinition("""
+        var proposalRequestId = resident.OnlyNews ? null : await connection.QueryFirstOrDefaultAsync<Guid?>(new CommandDefinition("""
             SELECT TOP (1) r.id FROM dbo.citas_solicitudes r WITH (FORCESEEK)
              WHERE r.centro_id = @CenterId AND r.residente_id = @ResidentId AND r.cuenta_id = @AccountId
                AND r.estado_codigo = 'PROPUESTA' AND r.propuesta_caduca_en > @Now
@@ -100,7 +114,7 @@ public sealed class SqlFamilyPortalReader(SqlConnectionFactory connections) : IF
         await AuditAsync(connection, transaction, access, resident.ResidentId, "RESIDENT", resident.ResidentId, now, ct);
         transaction.Commit();
         return new FamilyPortalResidentHome(
-            new FamilyPortalResident(resident.LinkId, resident.ResidentName, resident.Relationship), communications,
+            new FamilyPortalResident(resident.LinkId, resident.ResidentName, resident.Relationship, OnlyNews: resident.OnlyNews), communications,
             previousVisit is { } seenAt ? Utc(seenAt) : null, proposalRequestId, Summarize(communications, schedule, now));
     }
 
@@ -139,7 +153,7 @@ public sealed class SqlFamilyPortalReader(SqlConnectionFactory connections) : IF
     {
         using var connection = await connections.OpenAsync(ct);
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
-        var resident = await FindResidentAsync(connection, transaction, access, linkId, today, ct);
+        var resident = await FindResidentAsync(connection, transaction, access, linkId, today, now, ct);
         if (resident is null)
         {
             return null;
@@ -176,7 +190,8 @@ public sealed class SqlFamilyPortalReader(SqlConnectionFactory connections) : IF
 
         await AuditAsync(connection, transaction, access, resident.ResidentId, "FAMILY_COMMUNICATION", communicationId, now, ct);
         transaction.Commit();
-        return new FamilyPortalCommunicationDetail(new FamilyPortalResident(resident.LinkId, resident.ResidentName, resident.Relationship), communication, corrections);
+        return new FamilyPortalCommunicationDetail(
+            new FamilyPortalResident(resident.LinkId, resident.ResidentName, resident.Relationship, OnlyNews: resident.OnlyNews), communication, corrections);
     }
 
     /// <summary>Los comunicados de un residente (el acceso ya se comprobó): tipo y texto vigentes y los datos para saber si están publicados.</summary>
@@ -204,9 +219,9 @@ public sealed class SqlFamilyPortalReader(SqlConnectionFactory connections) : IF
         """;
 
     private static Task<ResidentRow?> FindResidentAsync(
-        SqlConnection connection, SqlTransaction transaction, FamilyPortalAccess access, Guid linkId, DateOnly today, CancellationToken ct) =>
+        SqlConnection connection, SqlTransaction transaction, FamilyPortalAccess access, Guid linkId, DateOnly today, DateTimeOffset now, CancellationToken ct) =>
         connection.QuerySingleOrDefaultAsync<ResidentRow>(new CommandDefinition(
-            $"SELECT {ResidentColumns} {AccessibleLinks} AND link.id = @LinkId", Parameters(access, today, linkId), transaction, cancellationToken: ct));
+            $"SELECT {ResidentColumns} {ReadableLinks} AND link.id = @LinkId", Parameters(access, today, now, linkId), transaction, cancellationToken: ct));
 
     private static FamilyPortalCommunication? ToVisible(CommunicationRow row, DateTimeOffset now)
     {
@@ -254,14 +269,15 @@ public sealed class SqlFamilyPortalReader(SqlConnectionFactory connections) : IF
             ResourceId = resourceId, OccurredAt = now.UtcDateTime,
         }, transaction, cancellationToken: ct));
 
-    private static object Parameters(FamilyPortalAccess access, DateOnly today, Guid? linkId = null) => new
+    private static object Parameters(FamilyPortalAccess access, DateOnly today, DateTimeOffset now, Guid? linkId = null) => new
     {
         AccountId = access.AccountId.Value, CenterId = access.CenterId.Value, Today = today.ToDateTime(TimeOnly.MinValue), LinkId = linkId,
+        SuspendedSince = now.AddDays(-FamilyPortalVisibility.SuspensionReadDays).UtcDateTime,
     };
 
     private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 
-    private sealed record ResidentRow(Guid LinkId, Guid ResidentId, string ResidentName, string Relationship);
+    private sealed record ResidentRow(Guid LinkId, Guid ResidentId, string ResidentName, string Relationship, bool OnlyNews);
 
     private sealed record VisitRow(Guid ResidentId, DateTime SeenAt);
 

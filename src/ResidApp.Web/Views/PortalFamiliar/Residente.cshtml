@@ -27,13 +27,23 @@
     <p class="fw-semibold">@(newCount == 1 ? "Hay 1 novedad nueva" : $"Hay {newCount} novedades nuevas") desde tu última visita.</p>
 }
 
-<p class="d-flex flex-wrap gap-2">
-    <a class="btn btn-outline-primary d-inline-flex align-items-center gap-2" asp-action="Citas" asp-route-linkId="@resident.LinkId"><partial name="_Icono" model='"citas"' />Citas con el equipo asistencial</a>
-    @if (Model.CitasFuera == true)
-    {
-        <a class="btn btn-outline-primary d-inline-flex align-items-center gap-2" asp-action="CitasFuera" asp-route-linkId="@resident.LinkId"><partial name="_Icono" model='"citas"' />Citas fuera del centro</a>
-    }
-</p>
+@if (resident.OnlyNews)
+{
+    @* Durante un ingreso hospitalario la familia solo lee lo publicado (CJ, 2026-12-19). El motivo es un dato de salud y aquí no se dice: la frase es neutra a propósito. *@
+    <div class="alert alert-secondary" role="status">
+        @(newCount == 0 ? "Sin novedades nuevas por ahora. " : "")En este momento no puedes ver ni pedir citas en el portal, ni te llegan avisos por correo sobre ellas. Si tenías alguna cita o necesitas algo, llama por teléfono al centro.
+    </div>
+}
+else
+{
+    <p class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary d-inline-flex align-items-center gap-2" asp-action="Citas" asp-route-linkId="@resident.LinkId"><partial name="_Icono" model='"citas"' />Citas con el equipo asistencial</a>
+        @if (Model.CitasFuera == true)
+        {
+            <a class="btn btn-outline-primary d-inline-flex align-items-center gap-2" asp-action="CitasFuera" asp-route-linkId="@resident.LinkId"><partial name="_Icono" model='"citas"' />Citas fuera del centro</a>
+        }
+    </p>
+}
 @if (Model.CitasFuera is null)
 {
     <div class="alert alert-danger" role="alert">No se ha podido comprobar si hay citas fuera del centro. Vuelve a intentarlo.</div>

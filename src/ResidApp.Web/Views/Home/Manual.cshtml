@@ -427,7 +427,9 @@
         enlace a la pantalla donde se resuelve cada una, por orden de importancia: primero los <strong>residentes sin contacto urgente ni
         motivo indicado</strong> (en una urgencia hay que saber a quién llamar); después los residentes con el <strong>aviso de baja y ya sin
         episodios abiertos</strong> (ya puedes darles la baja) y los <strong>avisos de baja caducados con episodios aún abiertos</strong> (vuelve a avisar
-        o retíralos), que llevan a la lista de residentes filtrada (ver «Dar de baja»); después las solicitudes de cita por gestionar, las propuestas
+        o retíralos), que llevan a la lista de residentes filtrada (ver «Dar de baja»); después los <strong>residentes suspendidos por un ingreso desde
+        hace 30 días o más</strong> (comprueba si siguen en el hospital: su familia ya no los ve en el portal; el aviso se quita al reanudar su atención o
+        darlos de baja); después las solicitudes de cita por gestionar, las propuestas
         que esperan la respuesta de la familia y las citas pasadas sin cerrar; las autorizaciones de familiares pendientes de activar,
         caducadas o que caducan en 30 días; los residentes con la <strong>ubicación pendiente</strong> (sin habitación, o sin cama en una
         unidad de Residencia que tiene camas; las personas de una unidad de Centro de Día no se cuentan); las <strong>fotos de más de 12 meses</strong>, que conviene renovar; las <strong>cuentas
@@ -538,9 +540,10 @@
         registrar nada sobre él (ni cambios, ni eventos, ni constantes, ni basales; tampoco preparar ni corregir comunicados a sus familiares,
         corregir o rectificar una valoración, ni confirmar una indicación) hasta que se reanude con <strong>Reanudar atención</strong> en su ficha.
         Quien intente registrar algo verá un aviso de que está suspendido. Los comunicados que ya estaban preparados siguen su curso: salen a su
-        hora, y Administración o Dirección Clínica pueden publicarlos antes, publicar una corrección o retirarlos. La familia no los ve mientras
-        dura la suspensión, porque no entra al Portal Familiar; al reanudarse, sí. No
-        es una baja y no conserva ningún dato aparte. No se puede suspender a quien tenga sin cerrar un episodio con protocolo urgente o derivación a
+        hora, y Administración o Dirección Clínica pueden publicarlos antes, publicar una corrección o retirarlos. Durante los primeros 30 días
+        desde que se registra el ingreso, la familia sigue leyendo en el Portal Familiar las novedades publicadas, cada una en su plazo de siempre, pero sin
+        citas, solicitudes ni correos sobre citas. El portal no dice que el residente está ingresado. Pasados los 30 días deja de verlo hasta que se
+        reanude. No es una baja y no conserva ningún dato aparte. No se puede suspender a quien tenga sin cerrar un episodio con protocolo urgente o derivación a
         Urgencias: la pantalla lo dice, no guarda nada y conserva la nota escrita. Antes tiene que cerrarlo Enfermería o Medicina. Los demás episodios
         abiertos (cambios por valorar, escalados o seguimientos) no lo impiden, pero <strong>la suspensión los cierra sola</strong>, sin una valoración de
         cierre y sin comunicado a la familia, y <strong>no se pueden reabrir</strong>: lo que tuvieran anotado se queda dentro de cada episodio. Antes de
@@ -745,7 +748,7 @@
         <strong>Aviso por correo de un cambio.</strong> Si está activado en la aplicación, a los pocos minutos (unos 5) de reprogramar o cancelar una cita confirmada, la persona de la
         familia que la reservó recibe un único correo genérico («Tienes un cambio en una cita en ResidApp») con un enlace a ResidApp. No dice el día, la hora, el equipo, la modalidad
         ni el motivo, ni si la cita se cambió o se canceló, y no se puede responder. Solo le llega a quien reservó la cita (no al resto de familiares con acceso) y solo si su ficha tiene
-        correo con la dirección confirmada con la familia, no está de baja de los avisos y aún tiene acceso al Portal Familiar. Si no estaba confirmada, el aviso se omite y no se manda después aunque se confirme más tarde. Si la cita vuelve a cambiar en esos minutos, solo se avisa del último cambio; si el residente se da de baja o ya pasó la hora de la
+        correo con la dirección confirmada con la familia, no está de baja de los avisos, aún tiene acceso al Portal Familiar y el residente no está suspendido. Si no estaba confirmada, el aviso se omite y no se manda después aunque se confirme más tarde. Si la cita vuelve a cambiar en esos minutos, solo se avisa del último cambio; si el residente se da de baja o ya pasó la hora de la
         cita, no se envía. No se manda al reservar ni al finalizar, ni cuando la familia cambia o cancela su propia cita, ni por la baja del residente, ni al cerrar una solicitud o
         retirar una propuesta. Está apagado por defecto (tiene su propio interruptor, además del general del correo, y se enciende para todo el entorno, no por centro) y, en las pruebas,
         solo llega a las direcciones autorizadas. La pantalla no dice si el correo salió ni si el aviso está activado: avísala tú en todo caso: el correo es un complemento y puede acabar en el correo no deseado de la familia (por eso, al confirmar la dirección, se le pide que añada <code>no-responder@avisos.residapp.es</code> a sus contactos). 
@@ -2848,11 +2851,18 @@
         correo en su ficha: allí recibe el código.», con «Añadir el correo») y no crea el acceso ni la invitación: «Este familiar no tiene correo en su ficha y lo necesita para
         entrar en el portal: añádelo antes.» La cuenta no le da acceso a nada todavía:
         hay que <strong>abrir</strong> y <strong>activar</strong> la autorización. Mientras la autorización no esté Activa y sin caducar, la
-        persona no ve a ningún residente. Suspender o revocar la autorización le corta el acceso en la petición siguiente. También se corta solo
-        mientras el <strong>residente</strong> está suspendido (ingreso hospitalario) o de baja, y vuelve solo al terminar la suspensión o al reactivarlo,
-        sin tocar la autorización; la familia ve «Ahora no tienes acceso a ningún residente», sin el motivo. Con la suspensión, sus citas y solicitudes abiertas
-        siguen en la agenda y en la bandeja de Administración; con la baja se cancelan y se cierran solas (ver «Dar de baja»). Las cuentas de
+        persona no ve a ningún residente. Suspender o revocar la autorización le corta el acceso en la petición siguiente. Las cuentas de
         familias no aparecen en «Usuarios». Si Administración anonimiza al familiar, pierde el acceso para siempre (ver «Familiares, autorizaciones y contacto urgente»).
+    </p>
+    <p>
+        <strong>Con el residente ingresado o de baja.</strong> Con el residente suspendido (ingreso hospitalario), durante los primeros 30 días desde que
+        Administración registra el ingreso la familia solo lee las novedades publicadas: sin citas con el equipo asistencial, solicitudes, citas fuera del
+        centro ni correos sobre citas. En lugar de los botones de citas dice <strong>En este momento no puedes ver ni pedir citas en el portal, ni te llegan avisos por correo sobre ellas. Si tenías alguna cita o necesitas algo, llama por teléfono al centro.</strong>
+        (con <strong>Sin novedades nuevas por ahora.</strong> delante si no hay novedades nuevas). Nunca dice que está ingresado. A los 30 días deja de
+        verlo hasta que se reanude. La baja, también por fallecimiento, le corta el acceso en el acto, hasta que se reactive. Todo esto ocurre sin tocar la
+        autorización; cuando no le queda ningún residente que ver, la familia lee «Ahora no tienes acceso a ningún residente», sin el motivo. Con la
+        suspensión, sus citas y solicitudes abiertas siguen en la agenda y en la bandeja de Administración; con la baja se cancelan y se cierran solas (ver
+        «Dar de baja»).
     </p>
     <p>
         <strong>Qué ve la familia.</strong> Elige a su residente (si solo tiene uno, entra directamente; el botón <strong>«Cambiar de residente»</strong> de la cabecera abre la lista

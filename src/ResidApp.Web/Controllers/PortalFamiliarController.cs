@@ -68,6 +68,12 @@ public sealed partial class PortalFamiliarController(
         var communications = type is null ? home.Communications : home.Communications.Where(c => c.Type == type && c.Kind != FamilyPortalCommunicationKind.Withdrawn).ToList();
         // El enlace «Citas fuera del centro» sale si el centro las abrió y el residente no está restringido, haya o no citas. Si no se puede saber, no sale y se dice
         // con un aviso neutro, que no revela ninguna de las dos cosas (decisión de Orlando, 2026-11-29).
+        // Con solo las novedades (OnlyNews) no hay citas que enseñar: no se pregunta.
+        if (home.Resident.OnlyNews)
+        {
+            return View(new PortalFamiliarResidenteViewModel(home, type, communications, CitasFuera: false));
+        }
+
         var externalAvailable = await externals.IsAvailableAsync(Query(scope), linkId, ct);
         return View(new PortalFamiliarResidenteViewModel(home, type, communications, externalAvailable.Ok ? externalAvailable.Value : null));
     }

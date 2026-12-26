@@ -18,11 +18,13 @@ public sealed record AdministrationOverviewPeriod(
 /// AppointmentsPastUnclosed son las citas confirmadas que ya empezaron y nadie finalizó (CJ, portal 5.8). Con las respuestas de CJ del 2026-10-25:
 /// ResidentsWithoutEmergencyContact, sin contacto urgente y sin motivo (tercera 4.4, lo primero); ResidentsLocationPending, sin habitación o sin
 /// cama en una unidad con camas (tercera 4.1); PhotosToRenew, fotos de más de 12 meses (foto 2.3). Con el aviso de baja (script 0139): DischargesReady, residentes
-/// con el aviso vivo y sin episodios abiertos (ya se les puede dar la baja); DischargeNoticesExpired, avisos caducados con episodios aún abiertos.</summary>
+/// con el aviso vivo y sin episodios abiertos (ya se les puede dar la baja); DischargeNoticesExpired, avisos caducados con episodios aún abiertos.
+/// LongSuspensions, residentes suspendidos por un ingreso desde hace 30 días o más (FamilyPortalVisibility.SuspensionReadDays): su familia ha dejado de leer el portal y hay que
+/// comprobar si siguen ingresados.</summary>
 public sealed record AdministrationOverview(
     int ResidentsWithoutEmergencyContact, int ResidentsLocationPending, int AuthorizationsPending, int AuthorizationsExpiringSoon,
     int AuthorizationsExpired, int AppointmentRequestsPending, int AppointmentRequestsAwaitingFamily, int AppointmentsToday, int AppointmentsComing,
-    int AppointmentsPastUnclosed, int PhotosToRenew, int DischargesReady = 0, int DischargeNoticesExpired = 0)
+    int AppointmentsPastUnclosed, int PhotosToRenew, int DischargesReady = 0, int DischargeNoticesExpired = 0, int LongSuspensions = 0)
 {
     public int Authorizations => AuthorizationsPending + AuthorizationsExpiringSoon + AuthorizationsExpired;
 
@@ -31,7 +33,7 @@ public sealed record AdministrationOverview(
     /// <summary>Si no hay nada que atender (las citas de hoy y las próximas informan, no piden nada).</summary>
     public bool NothingPending =>
         ResidentsWithoutEmergencyContact + ResidentsLocationPending + Authorizations + AppointmentRequests + AppointmentsPastUnclosed + PhotosToRenew
-        + DischargesReady + DischargeNoticesExpired == 0;
+        + DischargesReady + DischargeNoticesExpired + LongSuspensions == 0;
 }
 
 /// <summary>Lectura de las cifras del inicio de Administración. Comprueba en la propia consulta que quien mira es Administración del centro.</summary>

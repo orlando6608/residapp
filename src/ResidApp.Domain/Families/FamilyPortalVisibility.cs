@@ -12,6 +12,10 @@ public static class FamilyPortalVisibility
     public const int OrdinaryDays = 30;
     public const int RelevantMonths = 6;
 
+    /// <summary>Con el residente suspendido por un ingreso hospitalario, la familia sigue leyendo lo publicado estos días, contados desde que Administración registra
+    /// el ingreso (cifra de CJ y decisión de Orlando, 2026-12-26; igual en todos los centros). Es un tope: ninguna novedad se ve más tiempo del suyo.</summary>
+    public const int SuspensionReadDays = 30;
+
     /// <summary>Cuándo se publicó de verdad: antes de su hora si Administración o Dirección Clínica la adelantaron; si no, a su hora.</summary>
     public static DateTimeOffset PublishedAt(DateTimeOffset scheduledAt, DateTimeOffset? publishedEarlyAt) => publishedEarlyAt ?? scheduledAt;
 

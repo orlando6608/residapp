@@ -55,7 +55,8 @@
       ],
       "dudas": [
         { "p": "«Usuario o contraseña incorrectos. Tras 5 intentos fallidos seguidos, la cuenta se bloquea 15 minutos.»", "r": "Revisa el usuario y la contraseña. El aviso es el mismo si la cuenta no existe o está suspendida, para no dar pistas a quien intente adivinar cuentas. Tras 5 fallos seguidos hay que esperar 15 minutos." },
-        { "p": "«Ahora no tienes acceso a ningún residente»", "r": "Tu autorización no está activa (suspendida, revocada o caducada) o el residente no está disponible ahora (por ejemplo, por un ingreso hospitalario). El portal no cuenta el motivo. Contacta con la Administración del centro." },
+        { "p": "«Ahora no tienes acceso a ningún residente»", "r": "Tu autorización no está activa (suspendida, revocada o caducada) o el residente no está disponible ahora. El portal no cuenta el motivo. Contacta con la Administración del centro." },
+        { "p": "«En este momento no puedes ver ni pedir citas en el portal, ni te llegan avisos por correo sobre ellas. Si tenías alguna cita o necesitas algo, llama por teléfono al centro.»", "r": "Ahora puedes leer las novedades, pero no reservar ni ver citas. El portal no cuenta el motivo. Si necesitas algo, llama al centro." },
         { "p": "La hoja de invitación caducó, se perdió o ya la usaste.", "r": "Vale 72 horas y una sola vez. Pide otra a Administración: la nueva anula la anterior." },
         { "p": "Olvidé mi contraseña.", "r": "Pide a Administración una invitación de recuperación. Con ella eliges otra contraseña." }
       ],
@@ -63,7 +64,8 @@
       "mensajes": [
         "Usuario o contraseña incorrectos. Tras 5 intentos fallidos seguidos, la cuenta se bloquea 15 minutos.",
         "Ahora no tienes acceso a ningún residente",
-        "Ahora mismo no tienes acceso a la información de ningún residente. Si crees que es un error, contacta con la Administración del centro."
+        "Ahora mismo no tienes acceso a la información de ningún residente. Si crees que es un error, contacta con la Administración del centro.",
+        "En este momento no puedes ver ni pedir citas en el portal, ni te llegan avisos por correo sobre ellas. Si tenías alguna cita o necesitas algo, llama por teléfono al centro."
       ],
       "manual": { "id": "portal-familiar", "titulo": "Portal Familiar" },
       "flujo": { "id": "familia", "titulo": "La familia, informada" },
@@ -329,7 +331,7 @@
       "permisos": [],
       "antes": [
         "Estar viendo a tu residente (ver FAM-01).",
-        "Saber que esta parte la abre el centro: si no ves el botón **Citas fuera del centro** y la pantalla no dice que no se ha podido comprobar, el centro no la ha abierto todavía o ha decidido que no se muestre para tu residente. El portal no dice cuál de las dos cosas es.",
+        "Saber que esta parte la abre el centro: si no ves el botón **Citas fuera del centro** y la pantalla no dice que no se ha podido comprobar ni que en este momento no puedes ver ni pedir citas, el centro no la ha abierto todavía o ha decidido que no se muestre para tu residente. El portal no dice cuál de las dos cosas es.",
         "Saber que no puedes cambiar, confirmar ni cancelar la cita desde el portal: para eso, llama por teléfono al centro. Lo que sí puedes hacer es ofrecerte a llevar o acompañar (ver FAM-10)."
       ],
       "pasos": [
@@ -342,7 +344,7 @@
         { "para": "Familia", "texto": "Leer no cambia nada ni avisa al centro. Las pantallas no se guardan en el navegador. Una cita cancelada sigue saliendo como «Cancelada» hasta su día; las realizadas y las que no se acudió no salen." }
       ],
       "dudas": [
-        { "p": "No veo el botón «Citas fuera del centro».", "r": "Si la pantalla dice que no se ha podido comprobar, mira la duda siguiente. Si no dice nada de eso, el centro no ha abierto esta parte a las familias, o ha decidido que no se muestre para tu residente. Si necesitas saber de una cita, llama por teléfono al centro." },
+        { "p": "No veo el botón «Citas fuera del centro».", "r": "Si la pantalla dice que no se ha podido comprobar, mira la duda siguiente. Si dice que en este momento no puedes ver ni pedir citas en el portal, llama al centro. Si no dice nada de eso, el centro no ha abierto esta parte a las familias, o ha decidido que no se muestre para tu residente. Si necesitas saber de una cita, llama por teléfono al centro." },
         { "p": "«No se ha podido comprobar si hay citas fuera del centro. Vuelve a intentarlo.»", "r": "El portal no ha podido comprobarlo en este momento y por eso no sale el botón. El aviso no dice si hay citas ni si el centro ofrece esta parte. Vuelve a abrir la pantalla de tu residente; si sigue igual y necesitas saber de una cita, llama por teléfono al centro." },
         { "p": "«No hay citas que mostrar.»", "r": "No hay citas de los próximos 90 días que el centro haya decidido enseñar a las familias. No significa que no haya ninguna." },
         { "p": "Veo «Consulta fuera del centro» sin la especialidad.", "r": "Es así a propósito: el centro puede decidir que la especialidad no se muestre. Para saber más, llama por teléfono al centro." },
@@ -417,7 +419,7 @@
       "dudas": [
         { "p": "El correo no dice qué cita es.", "r": "Es a propósito, para proteger tu privacidad: el correo solo avisa de que hay algo en ResidApp. Los detalles los ves al entrar." },
         { "p": "He recibido «Una cita en ResidApp todavía necesita ayuda» y no puedo.", "r": "Abre la cita y pulsa «No puedo»: dejarás de recibir ese aviso para esa cita." },
-        { "p": "No me llega ningún correo.", "r": "Puede que el centro no los haya encendido, que tu dirección no esté confirmada, que te hayan dado de baja o que no haya nada por cubrir. Mira también el correo no deseado." }
+        { "p": "No me llega ningún correo.", "r": "Puede que el centro no los haya encendido, que tu dirección no esté confirmada, que te hayan dado de baja, que ahora las citas no estén disponibles en el portal o que no haya nada por cubrir. Mira también el correo no deseado." }
       ],
       "rutas": ["PortalFamiliar/CitasFuera", "PortalFamiliar/CitaFuera"],
       "mensajes": [

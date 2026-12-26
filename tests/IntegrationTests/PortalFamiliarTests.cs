@@ -120,6 +120,19 @@ public class PortalFamiliarTests
         return result.Value!.Communications;
     }
 
+    /// <summary>Una suspensión que empezó cuando se quiera: su fecha no se puede cambiar después (TR_spr_guard), así que se inserta ya con ella.</summary>
+    internal static async Task InsertSuspensionAsync(Setup setup, DateTime startedAt)
+    {
+        using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.suspensiones_residente (id, residente_id, centro_id, unidad_id, iniciada_por_cuenta_id, iniciada_en)
+            VALUES (NEWID(), @resident, @center, @unit, @account, @startedAt)
+            """, new
+        {
+            resident = setup.ResidentId.Value, center = setup.Admin.CenterId.Value, unit = setup.Admin.UnitId.Value, account = setup.Admin.AccountId.Value, startedAt,
+        });
+    }
+
     internal static async Task<int> CountAsync(string sql, object parameters)
     {
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
@@ -127,7 +140,7 @@ public class PortalFamiliarTests
     }
 
     [Fact]
-    public async Task AlSuspenderODarDeBajaAlResidente_LaFamiliaPierdeElAcceso_YLoRecuperaAlVolver()
+    public async Task AlSuspenderAlResidente_LaFamiliaSigueLeyendoSinCitasHasta30Dias_YAlDarloDeBajaPierdeElAcceso_YLoRecuperaAlVolver()
     {
         var setup = await SetupAsync("Residente Portal Suspendido");
         var communication = await AddCommunicationAsync(
@@ -153,14 +166,21 @@ public class PortalFamiliarTests
             Assert.True((await Portal(setup.Subject).ReadResidentAsync(query, setup.LinkId)).Ok);
         }
 
-        // Suspensión (ingreso hospitalario), CJ portal 1.3: el acceso se corta solo y vuelve al terminar.
+        // Suspensión (ingreso hospitalario): la familia sigue leyendo lo publicado, sin citas (CJ, 2026-12-19), y a los 30 días se corta (CJ, 2026-12-26).
         Assert.True((await status.SuspendAsync(new SuspendResidentCommand(
             setup.Admin.ProfileScopeId, setup.Admin.CenterId, setup.ResidentId, Guid.NewGuid(), null))).Ok);
+        await AssertWithAccessAsync();
+        var during = await QueryAsync(setup.Subject);
+        Assert.True((await Portal(setup.Subject).ReadCommunicationAsync(during, setup.LinkId, communication)).Ok);
+        Assert.Equal(ApplicationFailureCode.AccessDenied, (await appointments.ReadHomeAsync(during, setup.LinkId)).Error!.Code);
+        Assert.True((await status.ResumeAsync(setup.Admin.ProfileScopeId, setup.Admin.CenterId, setup.ResidentId)).Ok);
+        await AssertWithAccessAsync();
+        await InsertSuspensionAsync(setup, DateTime.UtcNow.AddDays(-FamilyPortalVisibility.SuspensionReadDays).AddSeconds(-1));
         await AssertWithoutAccessAsync();
         Assert.True((await status.ResumeAsync(setup.Admin.ProfileScopeId, setup.Admin.CenterId, setup.ResidentId)).Ok);
         await AssertWithAccessAsync();
 
-        // Baja: igual, y vuelve al reactivarlo. La autorización no se toca: sigue Activa todo el tiempo.
+        // Baja: se corta en el acto, y vuelve al reactivarlo. La autorización no se toca: sigue Activa todo el tiempo.
         // Por fallecimiento, que cierra solo el episodio que deja la preparación del comunicado: con otro motivo no se podría dar la baja.
         Assert.True((await status.DischargeAsync(new DischargeResidentCommand(
             setup.Admin.ProfileScopeId, setup.Admin.CenterId, setup.ResidentId, Guid.NewGuid(), ResidApp.Domain.Residents.ResidentDischargeReason.Fallecimiento, null))).Ok);

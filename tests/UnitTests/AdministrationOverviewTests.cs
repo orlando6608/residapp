@@ -75,5 +75,7 @@ public class AdministrationOverviewTests
         Assert.False(new AdministrationOverview(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0).NothingPending);
         Assert.False(new AdministrationOverview(0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0).NothingPending);
         Assert.False(new AdministrationOverview(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1).NothingPending);
+        // Un ingreso de 30 días o más: hay que comprobar si sigue en el hospital.
+        Assert.False(new AdministrationOverview(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, LongSuspensions: 1).NothingPending);
     }
 }

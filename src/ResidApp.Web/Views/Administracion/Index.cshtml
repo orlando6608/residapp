@@ -58,6 +58,10 @@
                 {
                     <li class="list-group-item"><a asp-action="Residentes" asp-route-atencion="AvisoBajaCaducado">@Plural(attention.DischargeNoticesExpired, "aviso de baja caducado con episodios aún abiertos: vuelve a avisar o retíralo", "avisos de baja caducados con episodios aún abiertos: vuelve a avisar o retíralos")</a></li>
                 }
+                @if (attention.LongSuspensions > 0)
+                {
+                    <li class="list-group-item"><a asp-action="Residentes" asp-route-atencion="IngresoLargo">@Plural(attention.LongSuspensions, "residente suspendido", "residentes suspendidos") por un ingreso desde hace @ResidApp.Domain.Families.FamilyPortalVisibility.SuspensionReadDays días o más: comprueba si sigue@(attention.LongSuspensions == 1 ? "" : "n") en el hospital (si su familia tenía acceso al portal, ya no @(attention.LongSuspensions == 1 ? "lo" : "los") ve)</a></li>
+                }
                 @if (attention.AppointmentRequestsPending > 0)
                 {
                     <li class="list-group-item"><a asp-action="SolicitudesCitas">@Plural(attention.AppointmentRequestsPending, "solicitud de cita por gestionar", "solicitudes de cita por gestionar")</a></li>
