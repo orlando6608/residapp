@@ -2,7 +2,7 @@
 @model TimelineListModel
 @* Las dos vistas de la línea temporal: «Lista», con todo el texto, y «Semana», un eje de tiempo. Van en la misma página, sin volver a pedir los datos: la lectura de
    Dirección Clínica y la de los episodios de una unidad anterior quedan en la auditoría, y mirar las dos pestañas es un solo acceso. Al imprimir sale la lista.
-   Un historial largo se reparte en tramos (TimelineChunk): cada uno es otra página y otra lectura. Que se ve solo una parte se dice también en el papel. *@
+   Un historial largo se reparte en tramos (TimelineChunk): cada uno es otra página. Que se ve solo una parte se dice también en el papel. *@
 @{
     var tramo = Model.Chunk;
     var fechas = $"del {CenterTime.Local(tramo.Entries[^1].At):dd/MM/yyyy} al {CenterTime.Local(tramo.Entries[0].At):dd/MM/yyyy}";

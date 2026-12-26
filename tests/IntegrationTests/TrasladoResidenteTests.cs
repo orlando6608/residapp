@@ -17,11 +17,11 @@ namespace ResidApp.IntegrationTests;
 /// basal cancelado, idempotencia, ámbito y la guarda de la base de datos. Cada prueba crea su propio centro.</summary>
 public class TrasladoResidenteTests
 {
-    private static ResidentTransferApplicationService Build(string externalSubject) => new(
+    internal static ResidentTransferApplicationService Build(string externalSubject) => new(
         new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), new FixedTransferSessionIdentityProvider(externalSubject),
         new SqlResidentTransferRepository(TestDatabase.ConnectionFactory));
 
-    private static async Task GrantUnitAsync(SeededProfile profile, UnitId unitId)
+    internal static async Task GrantUnitAsync(SeededProfile profile, UnitId unitId)
     {
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         await connection.ExecuteAsync("""
@@ -30,7 +30,7 @@ public class TrasladoResidenteTests
             """, new { profile.ProfileScopeId, CenterId = profile.CenterId.Value, UnitId = unitId.Value, AccountId = profile.AccountId.Value });
     }
 
-    private static TransferResidentCommand Transfer(
+    internal static TransferResidentCommand Transfer(
         SeededProfile admin, ResidentId residentId, UnitId expected, UnitId destination, Guid? operationId = null) =>
         new(admin.ProfileScopeId, admin.CenterId, residentId, expected, destination, null, null, operationId ?? Guid.NewGuid());
 

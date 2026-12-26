@@ -29,8 +29,7 @@ public sealed record BaselineSignPayload(int ExpectedDraftRevision, Guid Operati
 /// declaración que se reutiliza); ReuseDeclarationId, la declaración vigente que ampara la lectura; DeclarationMinutes,
 /// lo que dura una declaración nueva.</summary>
 public sealed record ClinicalDirectionReadPayload(
-    Guid OperationId, string Justification, Guid? ReuseDeclarationId, int DeclarationMinutes,
-    bool RepeatOnly = false, string? Part = null, bool RegisterOnly = false);
+    Guid OperationId, string Justification, Guid? ReuseDeclarationId, int DeclarationMinutes, bool RepeatOnly = false);
 
 /// <summary>Traduce los campos de entrada a ENF-19/ENF-20 "crear borrador": los campos comunes de versión
 /// (motivo, fuente y fecha de la información) que el flujo exige desde el momento de crear el borrador, no
@@ -254,13 +253,7 @@ public static class RequestAuthorizationContextResolver
         var input = new ClinicalDirectionReadInput(
             obligation.AccountId, obligation.CenterId, obligation.UnitId, obligation.ResidentId,
             obligation.ResourceType, obligation.Purpose, payload.OperationId,
-            operation.ProfileScopeId, payload.Justification, payload.ReuseDeclarationId, payload.DeclarationMinutes,
-            RepeatOnly: payload.RepeatOnly, Part: payload.Part);
-        if (payload.RegisterOnly)
-        {
-            // Quien solo registra no entrega contenido: reenviarlo no es otro acceso, por tarde que sea. Lo cuenta quien lo enseña.
-            input = input with { RetryMinutes = int.MaxValue };
-        }
+            operation.ProfileScopeId, payload.Justification, payload.ReuseDeclarationId, payload.DeclarationMinutes, payload.RepeatOnly);
         return await repository.ReadAsClinicalDirectionAsync(input, ct);
     }
 

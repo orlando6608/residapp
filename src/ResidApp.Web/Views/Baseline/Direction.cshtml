@@ -121,4 +121,12 @@
 
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        // Al volver con «Atrás», el navegador puede recuperar esta página tal como quedó, con la operación de la consulta ya hecha: «Consultar» tiene que hacer otra.
+        window.addEventListener("pageshow", (evento) => {
+            if (evento.persisted) {
+                document.getElementById("OperacionId").value = crypto.randomUUID();
+            }
+        });
+    </script>
 }

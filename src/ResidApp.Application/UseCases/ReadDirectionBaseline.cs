@@ -17,12 +17,11 @@ public sealed record ClinicalAccessSettings(int DeclarationMinutes)
 /// <summary>Traduce los campos de entrada de resident-baseline-service.ts::readDirectionBaseline. Proposito
 /// viaja como texto libre (igual que en TS): la política es quien decide si es una finalidad válida, no se
 /// pre-valida ni se fija aquí, para que ACCESS_PURPOSE_REQUIRED siga siendo una ruta alcanzable. Justificacion es
-/// obligatoria (CJ, 2026-10-06) salvo que DeclaracionId sea una declaración vigente del residente, que ya trae la suya. SoloRepetir y Parte: ver
+/// obligatoria (CJ, 2026-10-06) salvo que DeclaracionId sea una declaración vigente del residente, que ya trae la suya. SoloRepetir: ver RepeatOnly en
 /// ClinicalDirectionReadInput. SoloRegistrar: deja hecha la lectura (declaración y auditoría) sin devolver ningún contenido; lo enseña después otra con SoloRepetir.</summary>
 public sealed record ReadDirectionBaselineCommand(
     Guid AmbitoPerfilId, CenterId CentroId, ResidentId ResidenteId, string TipoRecurso, string? Proposito, Guid OperacionId,
-    string? Justificacion = null, Guid? DeclaracionId = null, bool SoloRepetir = false, string? Parte = null,
-    bool SoloRegistrar = false);
+    string? Justificacion = null, Guid? DeclaracionId = null, bool SoloRepetir = false, bool SoloRegistrar = false);
 
 /// <summary>Traduce readDirectionBaseline de lib/application/resident-baseline-service.ts.</summary>
 public sealed class ReadDirectionBaseline(
@@ -63,8 +62,8 @@ public sealed class ReadDirectionBaseline(
                 throw new DomainValidationException("CLINICAL_DETAIL_READ_INPUT_INVALID");
             }
 
-            var payload = new ClinicalDirectionReadPayload(command.OperacionId, justification, declaration?.Id, _settings.DeclarationMinutes,
-                command.SoloRepetir, command.Parte, command.SoloRegistrar);
+            var payload = new ClinicalDirectionReadPayload(
+                command.OperacionId, justification, declaration?.Id, _settings.DeclarationMinutes, command.SoloRepetir);
             var headers = await RequestAuthorizationContextResolver.ExecuteDirectionBaselineReadAsync(context, repository, payload, ct);
 
             if (command.SoloRegistrar)

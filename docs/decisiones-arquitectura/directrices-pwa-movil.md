@@ -75,9 +75,11 @@ Residente/Basal y se formaliza aquí como regla general:
   duplica el registro clínico) — ver `SqlResidentRepositoryTests`/`SqlBaselineRepositoryTests` en
   `tests/IntegrationTests/` para el patrón de test esperado.
 - **Las lecturas auditadas de Dirección Clínica son la excepción** (Orlando, 2026-12-26): repetir una consulta vuelve a leer el
-  contenido de ese momento, así que solo vale mientras su declaración de acceso siga vigente. Durante los 2 minutos siguientes es un
-  reintento y no deja otra fila; después es otro acceso y deja la suya, con la finalidad ya declarada. Los 2 minutos son un criterio
-  de `dpo-residapp`, no de una norma: los valida una persona experta antes de usar datos reales.
+  contenido de ese momento, así que solo vale mientras su declaración de acceso siga vigente (una hora como máximo), y en cada
+  petición se vuelven a comprobar el permiso y el ámbito. Mientras tanto es la misma consulta y no deja otra fila, tampoco al
+  recargar, volver o abrir otra parte de una línea temporal larga. Si es de un basal y después se ha firmado otro, hay que consultar
+  de nuevo. Es una decisión del proyecto con las condiciones de `dpo-residapp`, no de una norma: la valida una persona experta antes
+  de usar datos reales (`docs/privacidad/antes-de-datos-reales.md`, apartado 32).
 - **Límite explícito:** esto es resiliencia de reintento sobre un envío que sí llegó a completarse (o
   que se reintenta antes de tener éxito), no una cola de trabajo offline. No habilita capturar ni
   almacenar datos clínicos mientras el dispositivo está desconectado.
