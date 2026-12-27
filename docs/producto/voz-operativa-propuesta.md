@@ -2,12 +2,13 @@
 
 **Estado:** propuesta (2026-12-27). **Nada está construido ni autorizado a construir.** Recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y deja escrito lo que falta por decidir (11.2). Antes de construir faltan, por este orden: esas decisiones, la lectura de protección de datos, las preguntas a CJ, una prueba desechable con datos inventados y una decisión de arquitectura nueva (apartado 12).
 
-**Origen.** Cuatro rondas de decisiones de Orlando:
+**Origen.** Las decisiones y las ideas de Orlando:
 
 1. El 2026-12-09, al revisar dos propuestas externas: [contraste-voz-y-simulador.md](contraste-voz-y-simulador.md), apartado 6.
 2. El 2026-12-25 y el 2026-12-26, tras probar con su voz el dictado y «Pregunta a ResidApp» en Azure dev (el entorno de desarrollo): el orden de trabajo, la meta de tiempo y cómo se comporta la voz.
 3. El 2026-12-27, al contestar la lista de setenta preguntas que cada perfil podría hacer a ResidApp (`docs/pendientes-cj/preguntas-por-perfil-orlando.html`). De ahí salen las seis preguntas nuevas de Auxiliar y Enfermería que analiza el apartado 3.6.
 4. El mismo 2026-12-27, al ver el resumen de esta propuesta: que el servidor entregue por separado lo que se dice y lo que se enseña (apartado 8.1).
+5. También el 2026-12-27, una conversación ficticia y varios ejemplos de uso que comparte, de un documento externo (apartados 3.7 y 3.8).
 
 **Para quién.**
 
@@ -32,7 +33,7 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
 
 | Palabra | En lenguaje corriente |
 | --- | --- |
-| Interfaz operativa con voz, o «la voz» | Poder preguntar a ResidApp hablando mientras se trabaja, y oír una respuesta corta. No es una conversación ni un asistente que escucha siempre: el micrófono se abre con un toque y se cierra con otro. |
+| Interfaz operativa con voz, o «la voz» | Poder preguntar a ResidApp hablando mientras se trabaja, y oír una respuesta corta. No es un asistente que escucha siempre: el micrófono se abre con un toque y se cierra con otro. En la primera versión, cada pregunta va suelta; las encadenadas están en el apartado 3.8. |
 | Ayuda de uso (nivel 1) | Preguntar cómo se hace algo en la aplicación: «¿Cómo paso un seguimiento al turno que entra?». |
 | Moverse (nivel 2) | Pedir una pantalla: «Abre los seguimientos». |
 | Consulta de datos (nivel 3) | Preguntar por algo que ese perfil ya ve en una pantalla: «¿Qué tengo pendiente?». |
@@ -69,6 +70,7 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
   - **Que la voz diga con seguridad algo que la pantalla solo insinúa.** La voz lee el mismo dato que la pantalla y hereda sus límites. El ejemplo más claro es «¿A quién me falta por cerrar hoy?» (apartado 3.4).
   - **Que tarde.** La meta es que 9 de cada 10 consultas sencillas empiecen a contestarse en 3 segundos o menos **[Decidido, 2026-12-26]**. Con lo medido hasta hoy es posible, pero justo, y nadie lo ha medido entero (apartado 5).
   - **Que el audio lleve lo que no debe.** Un nombre dicho al preguntar, o la voz de un residente que está cerca, viajan al proveedor dentro del audio antes de que nada pueda filtrarlos (apartado 6).
+- **Hacia dónde puede ir.** Una conversación corta, como la de CJ del apartado 3.7: tres preguntas seguidas, contestadas solo con cifras. De sus tres respuestas, hoy ResidApp ya tiene una **[Código]**.
 - **Orden de construcción, si se aprueba:** primero la ayuda de uso; las consultas de datos, después **[Decidido, 2026-12-26]**. Medicina no entra en la primera versión **[Decidido, 2026-12-09]**. El Portal Familiar y Plataforma van aparte.
 - **De las seis preguntas nuevas de Orlando** para estos dos perfiles, una es otra manera de decir una que ya estaba, una se contesta con la Guía, una nombra a una persona y tres piden algo que hoy ResidApp no sabe o no enseña a ese perfil. Están en el apartado 3.6, con una recomendación para cada una.
 
@@ -297,6 +299,57 @@ Las escribió el 2026-12-27 en las casillas «¿Faltan preguntas?» de Auxiliar 
 
 Por qué se recomienda no contestar las de personal: «planificado» no es «presente», y decirlo en voz alta sonaría a que ResidApp lo sabe. El [alcance](alcance.md) del producto deja fuera el «fichaje o gestión laboral avanzada». Y enseñar la planificación a Enfermería sería darle un acceso que hoy no tiene.
 
+### 3.7 Hacia dónde puede ir: una conversación y tres ejemplos
+
+**Idea que comparte Orlando (2026-12-27).** Es la meta, no la primera versión: no autoriza a construir ni cambia la decisión del 2026-12-09 de empezar por Auxiliar y Enfermería.
+
+**La conversación de CJ.** Escena ficticia, con datos inventados. CJ está en el coche, aparcado, antes de arrancar. Ya ha entrado en ResidApp desde el móvil, con el perfil Medicina, y nadie más puede oírle.
+
+- **CJ:** Buenos días, ResidApp. ¿Cómo ha ido la noche?
+- **ResidApp:** Buenos días. Hay tres episodios nuevos escalados a Medicina. Uno es prioritario.
+- **CJ:** ¿Y de los que dejé ayer pendientes?
+- **ResidApp:** Dos se han cerrado y uno continúa en seguimiento.
+- **CJ:** ¿Tengo alguna indicación que no se haya cumplido?
+- **ResidApp:** Sí, hay una incidencia. Podrás consultar los detalles cuando llegues al centro.
+
+**Qué podría contestar hoy ResidApp [Código]:**
+
+| Pregunta | Qué hay hoy | Qué falta |
+| --- | --- | --- |
+| «¿Cómo ha ido la noche?» | La lista de escalados sin resolver, con la hora de cada uno. Si se marcó como prioritario se ve en la ficha del residente, no en esa lista. | Qué horas son «la noche». El centro tiene un catálogo de turnos con sus horas, pero nada dice cuál es la noche de un médico **[Pendiente de CJ]**. Añadir a la lista si es prioritario. |
+| «¿Y de los que dejé ayer pendientes?» | Al terminar el turno, un seguimiento médico se puede «Conservar» o «Transferir», y queda anotado quién lo hizo y cuándo. La lista solo enseña los abiertos. | Una consulta nueva que incluya los ya cerrados. Y fijar qué es «dejar»: de un escalado que no se llegó a valorar, o de un seguimiento sin esa anotación, no consta que alguien lo dejara **[Pendiente de CJ]**. |
+| «¿Tengo alguna indicación que no se haya cumplido?» | El inicio de Medicina ya dice cuántas hay «con incidencia». | Nada para la cifra. Es la de su unidad, no solo la de las indicaciones que dio él, y la frase tiene que decirlo. |
+
+**Cómo quedarían las respuestas [Propuesto].** Más exactas, y sin suponer dónde está quien pregunta:
+
+- «Desde las diez de la noche hay tres escalados nuevos a Medicina. Uno es prioritario.» Dice desde cuándo cuenta; la hora del ejemplo es inventada.
+- «De los tres seguimientos que conservaste ayer, dos están cerrados y uno sigue abierto.» Si no se puede saber: «No puedo saber cuáles dejaste ayer. ¿Quieres los que siguen abiertos?».
+- «En tus unidades hay una indicación con incidencia. El detalle está en Indicaciones.»
+
+**Otros tres ejemplos:**
+
+| Momento | Pregunta | Qué hay hoy **[Código]** |
+| --- | --- | --- |
+| Al empezar el turno, un auxiliar | «¿A quién me falta por cerrar hoy?» Oye la cifra y encuentra la lista ya filtrada. | La cifra, con los límites del apartado 3.4. «Mis residentes» no tiene filtro: habría que añadirlo. |
+| En el relevo, Enfermería | «¿Qué seguimientos me han pasado y siguen sin confirmar?» | La lista marca «Transferencia pendiente de recepción», pero no dice a qué equipo se pasó: «me han pasado» no se puede contestar todavía. |
+| En el despacho, Orlando, con el perfil Plataforma | «¿Ha fallado alguna tarea?» y después «¿Cuándo fue bien por última vez?». Si han fallado varias: «¿Cuál de ellas?». | Todo: el estado de cada tarea automática y su última vuelta correcta (PLA-20). No hay datos de residentes. |
+
+**Dónde serviría.** En el centro, mientras se trabaja; andando, con auriculares; en el despacho, para la gestión; en el coche, solo parado; y en la ayuda a domicilio, si algún día entra en el alcance. ResidApp no mira hoy desde dónde se entra **[Código]**. Si un centro quisiera limitarlo, la vía prevista es la de los dispositivos autorizados (ADR 0016, sin construir), no una regla propia de la voz.
+
+### 3.8 Preguntas encadenadas
+
+Una pregunta encadenada se apoya en la anterior: «¿Quedan indicaciones sin leer?» y después «¿Y leídas sin hacer?». Es lo que convierte preguntas sueltas en una conversación.
+
+**Reglas [Propuesto]:**
+
+- **El servidor recuerda lo mínimo:** el tema, el periodo y el filtro. Ni el audio, ni el texto, ni nombres.
+- **Lo olvida** al cerrar el panel, salir, cambiar de persona, centro o perfil, y a los pocos minutos sin preguntar.
+- **Los permisos se comprueban otra vez en cada pregunta.** Recordar el tema no da acceso a nada.
+- **Si no está claro a qué se refiere, pregunta** entre opciones que existen: «¿Cuál de ellas?».
+- **No pasa de un aparato a otro.** Seguir en la tableta una conversación empezada en el móvil sería otra función.
+
+**Cuándo [decisión abierta 12].** Se recomienda construirlas después de que las preguntas sueltas funcionen, y preparar desde el principio la respuesta del servidor para que quepan (apartado 8.1). El mejor primer ensayo es el de Plataforma, porque no toca datos de residentes; su voz pide antes su propia decisión (ADR 0022).
+
 ## 4. Qué pasa cuando algo no sale bien
 
 La regla general es la de fallos de lectura del proyecto, que pesa más cuando se oye que cuando se ve: **lo que no se ha podido leer nunca se dice como si no existiera.** Un fallo, un campo vacío y un cero son tres cosas distintas, y la voz las dice distinto.
@@ -433,7 +486,8 @@ La regla que saldría, fácil de explicar a un centro: **lo que usa el micrófon
 - lo que se dice;
 - lo que se enseña, como datos y no como un trozo de página;
 - los pasos de la ayuda, uno a uno;
-- las pantallas que se pueden abrir, por su nombre.
+- las pantallas que se pueden abrir, por su nombre;
+- el tema, el periodo y el filtro que ha usado, para una pregunta encadenada (apartado 3.8).
 
 **Reglas [Propuesto]:**
 
@@ -448,10 +502,10 @@ La regla que saldría, fácil de explicar a un centro: **lo que usa el micrófon
 **Idea de Orlando (2026-12-27), sin decidir.** En vez de hacer versiones nativas de ResidApp, una aplicación pequeña para Android y otra para iPhone que solo sirvan para preguntar por voz: un canal más hacia ResidApp. Una aplicación *nativa* es la que se instala desde la tienda del móvil. El ADR 0009 mantiene ResidApp como aplicación web, así que hacerlas pide una decisión nueva.
 
 - **Lo que podrían aportar, sin comprobar:** escuchar con la pantalla bloqueada, que la aplicación web no puede **[Medido, 2026-11-28]**; usar mejor el botón del auricular; elegir la voz; y pasar la voz a texto dentro del móvil, sin que el audio salga de él.
-- **El coche.** CarPlay, de Apple, admite aplicaciones de conversación por voz, con su permiso. Android Auto, de Google, no tiene hoy una categoría para ellas (consultado el 2026-12-27): una aplicación nativa no bastaría.
+- **El coche.** CarPlay, de Apple, admite aplicaciones de conversación por voz, con su permiso. Android Auto, de Google, no tiene hoy una categoría para ellas (consultado el 2026-12-27): una aplicación nativa no bastaría. Cualquier prueba, con el coche parado.
 - **Lo que costarían:** dos aplicaciones que mantener y publicar, y otra manera de entrar, distinta de la sesión del navegador. Reconocer a alguien por su voz sigue prohibido (ADR 0022).
 - **Condiciones, si se hacen:** no guardan datos ni deciden nada; todo sale del servidor, con los mismos permisos.
-- **Cuándo decidirlo:** cuando la voz funcione en ResidApp y se sepa qué límites de la web estorban de verdad.
+- **Cuándo decidirlo:** cuando la voz funcione en ResidApp y se sepa qué límites de la web estorban de verdad. Entonces se compara la web con un prototipo, por ejemplo en .NET MAUI, que comparte el código entre Android e iPhone.
 
 ## 9. La prueba desechable
 
@@ -461,7 +515,7 @@ Es el paso anterior a decidir, y no usa datos reales. Contesta tres preguntas:
 2. **¿Se cumple la meta de 3 segundos** en las consultas de datos?
 3. **¿Cuántas veces contesta a otra cosa** cuando no se revisa el texto?
 
-**Cuatro pruebas, en este orden:**
+**Cinco pruebas, en este orden:**
 
 | Prueba | Qué se mantiene igual | Qué se compara |
 | --- | --- | --- |
@@ -469,6 +523,7 @@ Es el paso anterior a decidir, y no usa datos reales. Contesta tres preguntas:
 | 2. Consulta hablada | Las mismas frases, el mismo aparato y la misma red | Errores al entender (también cifras y negaciones) y tiempo por etapa |
 | 3. Ayuda de uso | Las frases del banco y los 130 casos que ya existen (`tools/PruebaPregunta`) | Si la ficha correcta sale la primera, y la espera |
 | 4. Uso simulado | Las mismas tareas con la voz y con la pantalla | Tiempo total, repeticiones y abandonos, con ruido y con las manos ocupadas |
+| 5. Preguntas encadenadas | Las conversaciones del apartado 3.7, con datos inventados | Si mantiene el tema, si cambia bien el filtro y si reconoce lo que no puede saber |
 
 **El banco de frases:**
 
@@ -529,7 +584,7 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 
 ### 11.2 Abiertas
 
-Se preguntan a Orlando de una en una. Las seis primeras ya estaban abiertas el 2026-12-26; de la 7 a la 11 salen al escribir esta propuesta. Las tres primeras pasan antes por `dpo-residapp` y por CJ.
+Se preguntan a Orlando de una en una. Las seis primeras ya estaban abiertas el 2026-12-26; de la 7 a la 11 salen al escribir esta propuesta, y las dos últimas, de los ejemplos del apartado 3.7. Las tres primeras pasan antes por `dpo-residapp` y por CJ.
 
 | N.º | Decisión | Recomendación |
 | --- | --- | --- |
@@ -544,6 +599,8 @@ Se preguntan a Orlando de una en una. Las seis primeras ya estaban abiertas el 2
 | 9 | Qué se contesta a «¿Falta alguna auxiliar?» o «¿Está hoy el médico?». | Que ResidApp no lo sabe. La alternativa, enseñar a Enfermería el equipo planificado, es un acceso nuevo y dice lo previsto, no lo real. |
 | 10 | Qué se contesta a «¿Por qué tengo menos residentes asignados?». | Las causas posibles, con la Guía. La causa concreta es un acceso nuevo. |
 | 11 | Qué hace «Abrir …» cuando hay un formulario a medias. | Avisar antes de salir. |
+| 12 | Cuándo se hacen las preguntas encadenadas («¿Y de los que dejé ayer?»). | Después de que las sueltas funcionen, con el servidor preparado desde el principio. |
+| 13 | Si la conversación de CJ (Medicina) y la de Plataforma entran ya en la prueba con datos inventados, aunque se construyan después. | Sí. Cuesta poco y dice pronto qué falta. La primera versión sigue siendo Auxiliar y Enfermería. |
 
 ### 11.3 Lo que se preguntará a CJ
 
@@ -555,10 +612,11 @@ En un documento de `docs/pendientes-cj/`, después de la lectura de protección 
 4. Si alguna cifra no debe decirse en voz alta aunque no lleve nombres.
 5. Qué es «anoche» y «hoy» cuando el turno cruza la medianoche.
 6. Las preguntas que él añada o cambie al contestar su copia de la lista.
+7. La conversación del apartado 3.7: qué horas son «la noche» para un médico, qué cuenta como «lo que dejé ayer» y si la voz debe decir que uno es prioritario.
 
 ### 11.4 Lo que mirará `dpo-residapp`
 
-El apartado 6 entero y las decisiones 1, 2, 3, 8, 9 y 10. Su lectura es un borrador que valida una persona experta antes de usar datos reales.
+El apartado 6 entero, lo que el servidor recuerda entre preguntas (3.8) y las decisiones 1, 2, 3, 8, 9, 10 y 12. Su lectura es un borrador que valida una persona experta antes de usar datos reales.
 
 ## 12. Orden de trabajo
 
@@ -567,7 +625,7 @@ El apartado 6 entero y las decisiones 1, 2, 3, 8, 9 y 10. Su lectura es un borra
 3. **CJ,** con su documento (11.3). Y, cuando conteste su copia de la lista de preguntas, compararla con la de Orlando y revisar el catálogo.
 4. **La prueba desechable** (apartado 9).
 5. **Un ADR nuevo,** que amplía el 0011, el 0022 y el 0023 y recoge el apartado 8.1. El siguiente número libre es el 0024 (comprobado el 2026-12-27 en todas las ramas).
-6. **Construir,** solo con el ADR aceptado por Orlando, en cambios pequeños: primero la ayuda de uso.
+6. **Construir,** solo con el ADR aceptado por Orlando, en cambios pequeños: primero la ayuda de uso, después las consultas de datos y después las preguntas encadenadas. Medicina, Plataforma y las aplicaciones nativas, cada una con su propia decisión.
 
 ## 13. Qué no he hecho
 
