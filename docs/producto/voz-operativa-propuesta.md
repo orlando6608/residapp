@@ -1,6 +1,6 @@
 # Interfaz operativa con voz para Auxiliar y Enfermería: propuesta
 
-**Estado:** propuesta (2026-12-27). **Nada está construido ni autorizado a construir.** Recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y deja escrito lo que falta por decidir (11.2). Antes de construir faltan, por este orden: esas decisiones, la lectura de protección de datos, las preguntas a CJ, una prueba desechable con datos inventados y una decisión de arquitectura nueva (apartado 12).
+**Estado:** propuesta (2026-12-27). **Nada está construido ni autorizado a construir.** Recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y los tres detalles que han salido de esas decisiones (11.2). Antes de construir faltan, por este orden: la lectura de protección de datos, las preguntas a CJ, una prueba desechable con datos inventados y una decisión de arquitectura nueva (apartado 12).
 
 **Origen.** Las decisiones y las ideas de Orlando:
 
@@ -63,12 +63,13 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
 - **Qué no hace nunca.**
   - No guarda nada por voz **[Decidido, 2026-12-09]**.
   - No elige a un residente por voz: se elige en pantalla **[Decidido, 2026-12-25; ADR 0009]**.
-  - No da consejo clínico ni resume historiales (ADR 0011 y 0022).
-  - No lee en voz alta nombres ni datos de salud. Leer valores clínicos sigue pendiente de una prueba del auricular, de `dpo-residapp` y de CJ **[Decidido, 2026-12-09]**.
-- **Quién da cada respuesta.** La ayuda de uso sale de las fichas ya escritas. Los datos los da la propia aplicación, con el mismo servicio y los mismos permisos que su pantalla. La IA pasa la voz a texto y, como mucho, ayuda a reconocer qué se ha preguntado. **Ningún modelo ve datos de residentes** **[Propuesto; es la decisión abierta 1]**.
+  - No da consejo clínico, no decide qué es más urgente y no detecta riesgos (ADR 0011 y 0022).
+  - No dice nombres en voz alta. Los datos de salud, solo si la persona toca «Escuchar», y cuando se cumplan las condiciones del apartado 2.4 **[Decidido, 2026-12-27]**.
+- **Quién da cada respuesta.** La ayuda de uso sale de las fichas ya escritas. Los datos los da la propia aplicación, con el mismo servicio y los mismos permisos que su pantalla, en una frase fija. **Después, la IA puede redactar una respuesta más completa con datos de residentes, sin su nombre** **[Decidido, 2026-12-27; no se construye si CJ no lo reabre, porque el ADR 0011 lo descartó]**. Es un módulo aparte: la voz funciona sin él (apartado 3.4).
 - **Lo más delicado.**
   - **Que la voz diga con seguridad algo que la pantalla solo insinúa.** La voz lee el mismo dato que la pantalla y hereda sus límites. El ejemplo más claro es «¿A quién me falta por cerrar hoy?» (apartado 3.4).
   - **Que tarde.** La meta es que 9 de cada 10 consultas sencillas empiecen a contestarse en 3 segundos o menos **[Decidido, 2026-12-26]**. Con lo medido hasta hoy es posible, pero justo, y nadie lo ha medido entero (apartado 5).
+  - **Que la IA lea datos de salud.** Hoy ninguna función de ResidApp lo hace con lo que ya está guardado. «Sin nombre» no quiere decir anónimo, y los textos que escribe el personal pueden llevar nombres (apartado 3.4).
   - **Que el audio lleve lo que no debe.** Un nombre dicho al preguntar, o la voz de un residente que está cerca, viajan al proveedor dentro del audio antes de que nada pueda filtrarlos (apartado 6).
 - **Hacia dónde puede ir.** Una conversación corta, como la de CJ del apartado 3.7: tres preguntas seguidas, contestadas solo con cifras. De sus tres respuestas, hoy ResidApp ya tiene una **[Código]**.
 - **Orden de construcción, si se aprueba:** primero la ayuda de uso; las consultas de datos, después **[Decidido, 2026-12-26]**. Medicina no entra en la primera versión **[Decidido, 2026-12-09]**. El Portal Familiar y Plataforma van aparte.
@@ -85,7 +86,7 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
   - un recuadro para escribir;
   - la respuesta y, debajo, «Hablar», para la siguiente pregunta;
   - un enlace «Qué puedes preguntar», con la lista de preguntas de ese perfil.
-- **Se abre escuchando** si el centro tiene el módulo de voz y el aparato tiene micrófono **[Decidido, 2026-12-27]**. Si no, se abre para escribir.
+- **Se abre escuchando** si el centro tiene el módulo de voz y el aparato tiene micrófono **[Decidido, 2026-12-27]**. Si no, se abre para escribir. También en «Registrar cambio», donde ya hay un micrófono: allí una línea remite a «Dictar el cambio» **[Decidido, 2026-12-27]**.
 - **Una frase siempre a la vista** **[Propuesto; el texto, pendiente de CJ]**: «ResidApp no da consejo clínico. Ante una urgencia, sigue el protocolo de tu centro.»
 
 ### 2.2 Preguntar hablando
@@ -95,7 +96,7 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
 | 1 | Toca el botón de preguntar. | Abre el panel y el micrófono a la vez, y lo dice en pantalla: «Escuchando…» **[Decidido, 2026-12-27]**. Con auricular Bluetooth tarda de 0,4 a 0,6 segundos en abrirse **[Medido, 2026-12-19]**. |
 | 2 | Pregunta. | Nada: no interrumpe ni contesta mientras se habla. |
 | 3 | Toca «Parar y enviar». Es la única manera de terminar: la grabación no se corta sola al callar **[Decidido, 2026-12-26]**. | Suena un pitido, **antes** de cerrar el micrófono, y la pantalla pasa a «Enviando…» **[Decidido, 2026-12-26]**. |
-| 4 | Espera. | Pasa la voz a texto y reconoce qué se ha pedido. Si tarda más de lo previsto, la voz del aparato dice «Un momento»; si llega a tiempo, no dice nada **[Decidido, 2026-12-26]**. A partir de cuántos segundos, sin decidir (decisión abierta 5). |
+| 4 | Espera. | Pasa la voz a texto y reconoce qué se ha pedido. Si pasan 3 segundos, la voz del aparato dice «Un momento»; si llega a tiempo, no dice nada **[Decidido, 2026-12-26 y 27]**. La cifra definitiva sale de la prueba. |
 | 5 | Lee u oye la respuesta. | Enseña la respuesta, que empieza diciendo a qué contesta. Debajo, el botón «No era eso»: al tocarlo se ve lo que ha entendido, para corregirlo sin volver a hablar **[Decidido, 2026-12-26 y 27]**. |
 
 **Un ejemplo, con una persona inventada.** Marta, enfermera, sale de una habitación. Toca el botón de preguntar y dice: «¿Me queda algo de Medicina por leer?». Toca «Parar y enviar» y suena el pitido. Ve y oye: «Indicaciones de Medicina pendientes: 5. Sin leer: 2.» Debajo tiene el botón «Abrir Indicaciones».
@@ -118,7 +119,8 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
 ### 2.4 Lo que se oye
 
 - **Si se preguntó hablando,** la respuesta se lee sola con la voz del aparato y se puede parar. **Si se escribió,** solo al pulsar «Escuchar» **[Decidido, 2026-12-26]**.
-- **Solo se leen textos de ayuda y frases fijas.** Nunca un nombre ni un dato de salud.
+- **Sola, la voz solo lee textos de ayuda y frases fijas con cifras.** Lo demás se lee al tocar «Escuchar», y nunca lleva un nombre **[Decidido, 2026-12-27]**.
+- **Condiciones para que «Escuchar» lea datos de salud:** la prueba del auricular, `dpo-residapp` y CJ **[Decidido, 2026-12-09]**. Hasta entonces, lo que hable de una persona solo se ve en pantalla.
 - **La ayuda de uso se lee paso a paso:** la voz lee el primer paso y se calla; el siguiente, al tocar «Siguiente». Los pasos siguen escritos en pantalla **[Decidido, 2026-12-26]**.
 - **La voz dice lo mismo que la pantalla, o menos; nunca más** (ADR 0022, apartado 4).
 - **Un pitido** al dejar de escuchar. Hoy no suena ninguno en la aplicación **[Código]**.
@@ -131,7 +133,7 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
 **[Propuesto]** Tanto si se habla como si se escribe, el texto sigue el mismo camino, en el servidor:
 
 1. **¿Pide un consejo clínico o una acción?** Reglas fijas de la aplicación. Si es así, contesta con una frase fija (apartado 3.5). No pasa por ninguna IA.
-2. **¿Es una pregunta del catálogo de datos de ese perfil?** Reglas fijas, por palabras. Si encaja, la aplicación comprueba centro, perfil y permisos, hace la consulta de la pantalla y rellena la frase fija.
+2. **¿Es una pregunta del catálogo de datos de ese perfil?** Reglas fijas, por palabras. Si encaja, la aplicación comprueba centro, perfil y permisos, hace la consulta de la pantalla y rellena la frase fija. Si el centro tiene el módulo de la IA que lee datos, la respuesta redactada llega después (apartado 3.4).
 3. **¿Pide una pantalla?** («abre…», «llévame a…»). Reglas fijas, sobre la lista de pantallas de ese perfil (apartado 3.3).
 4. **¿Es una duda de uso?** El buscador por palabras, solo sobre las fichas de ese perfil y las comunes.
 5. **Si nada encaja con claridad,** y solo si el centro tiene el módulo de voz, un modelo pequeño elige entre las preguntas y las fichas de ese perfil. Solo puede devolver una de la lista o «no reconocida»: no escribe consultas, no recibe datos y no redacta.
@@ -190,20 +192,42 @@ Dos reglas de este camino:
 - **El botón solo se ofrece si la persona podría abrir esa pantalla desde su inicio en ese momento:** mismo perfil, mismos permisos y mismo tipo de centro. Si no se ha podido comprobar, se dice; no se da por hecho que no puede.
 - **Nunca son destino** las pantallas que necesitan una persona o un evento ya elegidos, ni las acciones que guardan.
 - **Si se pide una pantalla de otro perfil:** «Eso no está en tu perfil.», sin más detalle.
-- **Salir de un formulario a medias.** Tocar «Abrir …» con un formulario sin guardar pierde lo escrito, como cualquier enlace: hoy la aplicación no avisa al salir **[Código]**. Se propone que, en esa situación, el botón avise antes («Vas a salir de esta pantalla y se perderá lo que no has guardado») **[Propuesto; decisión abierta 11]**.
+- **Salir de un formulario a medias.** Tocar «Abrir …» con un formulario sin guardar pierde lo escrito, como cualquier enlace: hoy la aplicación no avisa al salir **[Código]**. En esa situación, el botón avisa antes: «Vas a salir de esta pantalla y se perderá lo que no has guardado.» Si no hay nada a medias, abre directamente **[Decidido, 2026-12-27]**. Los demás enlaces de ResidApp siguen como están.
 
 **Lo que hay que saber antes de darle peso.** Moverse tocando ya es corto: desde el inicio de Enfermería cualquier lista está a uno o dos toques, y el Auxiliar tiene sus dos pantallas a un toque. Por voz son tres toques, contando el de «Abrir …», más lo que se tarda en hablar: **no se llega antes** **[Código, 2026-12-26]**. Donde sí ayuda es dentro de las otras respuestas: el botón «Abrir Indicaciones» al final de «Indicaciones sin leer: 2».
 
 ### 3.4 Consultas de datos (nivel 3)
 
-**Cómo se contestan** **[Propuesto; decisión abierta 1]**:
+**Primero, la frase fija:**
 
 - Cada pregunta del catálogo tiene su frase fija y usa **la misma consulta, el mismo servicio y los mismos permisos que la pantalla de la que sale**. No abre ningún acceso nuevo.
-- **La voz dice, como mucho, cuántos hay.** Quiénes son y qué les pasa se lee en pantalla **[Propuesto; decisión abierta 2]**.
+- **La voz dice sola cuántos hay.** Quiénes son se ve en pantalla. Qué les pasa, en pantalla o al tocar «Escuchar» **[Decidido, 2026-12-27]**.
 - **La cifra, lo primero y en una frase:** «Indicaciones sin leer: 2», no «En tu unidad hay actualmente un total de…».
 - Cada respuesta lleva el botón «Abrir …» de su pantalla.
 - **El catálogo no admite datos libres dentro de la pregunta,** como nombres de personas (ADR 0022, apartado 1).
 - Cada pregunta lleva su prueba con la lectura fallando (regla de fallos de lectura del proyecto).
+
+**Después, la respuesta que redacta la IA** **[Decidido, 2026-12-27]**. Con datos de residentes, sin su nombre. No era lo recomendado: la propuesta era que la IA solo entendiera la pregunta.
+
+Un ejemplo, con datos inventados. Marta pregunta «¿Qué seguimientos hay que revisar hoy?»:
+
+- **La voz dice:** «Seguimientos abiertos: 5. Pendientes: 2.»
+- **En pantalla sale lo mismo y, poco después:** «A dos se les ha pasado la hora: uno por fiebre y otro por una caída.» Con los botones «Escuchar» y «Abrir Seguimientos».
+
+**Lo que hace falta antes.** El ADR 0011 descartó que la IA lea datos de residentes, y dice que solo CJ puede reabrirlo. También hacen falta la lectura de `dpo-residapp`, una evaluación de impacto mayor y un ADR nuevo.
+
+**Límites [Propuesto]:**
+
+- **Va por capas.** La frase fija llega primero y no depende de la IA. Si la IA falla, tarda o CJ dice que no, la consulta sigue funcionando.
+- **Recibe solo lo que esa persona ya ve en la pantalla de esa pregunta.** La aplicación hace la consulta y le pasa el resultado. La IA no busca datos por su cuenta: el ADR 0011 también lo descartó.
+- **Cada residente va como «residente A»,** sin nombre, foto, habitación ni número. La aplicación pone los nombres en pantalla.
+- **No recibe los textos libres.** Las notas que escribe el personal admiten hasta 2.000 letras **[Código]** y pueden llevar el nombre de un residente o de un familiar; ninguna comprobación segura los quita. La IA trabaja con los campos cerrados: tipo de cambio, hora y estado.
+- **No prioriza, no aconseja, no diagnostica y no detecta riesgos.** Cuenta lo que hay. Eso sigue descartado en el ADR 0011.
+- **Sus cifras se comparan con las de la aplicación.** Si alguna no coincide, su texto no se enseña.
+- **Se dice que lo ha redactado una IA,** desde la primera vez (ADR 0022).
+- **No toca las alergias ni las demás preguntas con una persona abierta:** esos datos se enseñan tal como están escritos.
+
+**Una regla para todos los perfiles: «pendiente» es solo lo que le toca a quien pregunta** **[Decidido, 2026-12-27]**. «¿Qué está pendiente hoy?» y «¿Qué tengo pendiente?» se contestan siempre dentro de las atribuciones de su perfil. Lo que espera a otro no se cuenta.
 
 **Un límite que vale para todas: la voz hereda lo que la pantalla no distingue.** Una etiqueta en una tarjeta se lee con su contexto. Una frase dicha en voz alta suena a afirmación. Por eso las frases usan las palabras de la pantalla y no añaden conclusiones.
 
@@ -212,6 +236,7 @@ Dos reglas de este camino:
 | Lo que diría | Otras maneras de decirlo | De dónde sale | Qué dice la voz | Qué queda en pantalla |
 | --- | --- | --- | --- | --- |
 | «¿Qué tengo pendiente?» | «¿A quién me falta por cerrar hoy?», «¿De quién me falta hacer el cierre?», «¿Qué residente me queda por cerrar hoy?», «¿Qué residentes tengo pendientes?» | «Mis residentes»: etiqueta «Cierre cotidiano: Pendiente» (AUX-01) | «Sin cierre hoy: 3 de tus 12 residentes.» | «Abrir Mis residentes», con los nombres en sus tarjetas. |
+| «¿Qué tengo pendiente?» (Centro de Día) | Las mismas | Además, «Asistencia de hoy»: «Sin anotar» (AUX-10), que también le toca al Auxiliar | «Sin cierre hoy: 3 de tus 12 residentes. Asistencia sin anotar: 4.» | «Abrir Mis residentes» y «Abrir Asistencia de hoy». |
 | «¿A quién le falta el basal?» | — | «Mis residentes»: etiqueta «Basal pendiente» (AUX-01) | «Sin basal firmado: 2 de tus 12 residentes.» | «Abrir Mis residentes». |
 | «¿Quién sale hoy a una cita y a qué hora?» | «¿Quién tiene cita hoy? ¿A qué hora?» | «Citas externas de hoy y mañana» (AUX-09) | «Hoy salen 2 de tus residentes a una cita.» | «Abrir Citas externas de hoy y mañana»: la hora o «Por confirmar», y el nombre. |
 | «¿Qué tengo que preparar para la cita de mañana?» | «Para la cita de mañana, ¿qué preparo?», «¿Quién le acompaña a la cita y cómo van a ir?» | La misma pantalla: «Qué preparar», «Acompaña» y «Transporte» | «Mañana sale 1 de tus residentes. Lo que hay que preparar está en pantalla.» | La misma pantalla. Si «Qué preparar» está vacío, dice que no consta; no da por hecho que no haga falta nada. |
@@ -225,7 +250,7 @@ Dos reglas de este camino:
 
 Por eso la frase propuesta es «Sin cierre hoy: 3 de tus 12 residentes», y no «te faltan 3». Y cuando no queda ninguno, «Hoy todos tus residentes tienen un cierre anotado», nunca «ya has terminado». **Si la voz debe ofrecer esta pregunta antes de que el cierre sea por turno, es una pregunta para CJ** (apartado 11.3).
 
-**«Pendiente», para un Auxiliar, son dos cosas** en «Mis residentes»: el cierre de hoy y el basal. Se propone que «¿Qué tengo pendiente?» conteste solo con el cierre, que es su tarea; el basal no lo firma el Auxiliar, así que se dice solo si se pregunta por él **[Propuesto; decisión abierta 7]**.
+**«Pendiente», para un Auxiliar, son dos cosas** en «Mis residentes»: el cierre de hoy y el basal. «¿Qué tengo pendiente?» contesta con el cierre, que es su tarea; el basal no lo firma el Auxiliar, así que se dice solo si se pregunta por él **[Decidido, 2026-12-27]**.
 
 #### Enfermería
 
@@ -243,6 +268,7 @@ Por eso la frase propuesta es «Sin cierre hoy: 3 de tus 12 residentes», y no �
 
 - **«Lo más urgente»: la voz no elige un caso.** Dice las cifras del inicio en el orden que ya tienen, «con lo urgente primero» **[Código: lo dice la propia pantalla]**. Elegir un caso concreto con un criterio nuevo es una decisión clínica, que fija CJ **[Decidido, 2026-12-26]**.
 - **Cuántas cifras dice seguidas.** Se propone empezar por las que el inicio ya resalta cuando no son cero (prioritarios, protocolos, seguimientos pendientes e indicaciones sin leer) y remitir a la pantalla para el resto. La cifra exacta sale de la prueba y de CJ **[Propuesto; Pendiente de CJ]**.
+- **«Escalados a Medicina» no se cuenta como pendiente** de Enfermería: espera a Medicina. Se dice solo si se pregunta por ello.
 - **«En tus unidades».** Las bandejas son de la unidad, no de la persona. La respuesta lo dice sin exigir que se pregunte así.
 - **Los avisos de encima de las tarjetas** (derivaciones de más de 24 horas, plazos, bajas esperando, cierres al suspender y basales por confirmar): la voz dice que los hay, sin leerlos. En qué orden van respecto a las cifras, lo fija CJ **[Pendiente de CJ]**.
 - **«Sin valorar» son los que están en «Pendiente»;** los que están «En valoración» son otra situación. La cifra del inicio cuenta los abiertos, en cualquier estado; cuántos están en «Pendiente» sale de la lista de la bandeja. Es una cuenta nueva sobre los mismos datos, y su prueba compara la cifra con las filas de la pantalla.
@@ -263,7 +289,7 @@ Estas preguntas solo funcionan si el panel se abre desde la pantalla de una pers
 | Enfermería | «¿Hay algún medicamento que no tolere?» | — | La misma ficha: las de tipo «intolerancia o efecto adverso» | Igual. No las deduce de las alergias. |
 | Enfermería | «¿Qué le pasó anoche a esta persona?» | «¿Qué le pasó anoche?» | «Ver línea temporal» (ENF-16) | Ofrece «Abrir su línea temporal». La enseña tal cual: no la resume. |
 
-- **Nada de esto se lee en voz alta.** Son datos de salud. La voz dice «Te lo enseño en pantalla».
+- **La voz no lo lee sola.** Son datos de salud: dice «Te lo enseño en pantalla». Con «Escuchar», solo cuando se cumplan las condiciones del apartado 2.4.
 - **En las alergias, cuatro situaciones que no se pueden confundir:** «Pendiente» (nadie ha rellenado la ficha), «No se sabe o no consta», «No refiere alergias a medicamentos» y «Ficha con error: este dato no es fiable». Ninguna se convierte nunca en «no tiene alergias». La ficha recoge alergias a medicamentos.
 - **«Anoche»** cruza la medianoche y depende de los turnos de cada centro. En la primera versión la voz no lo interpreta: abre la línea temporal, que ya se puede abrir por semanas **[Código]**. Definir «anoche» espera a lo que se decida sobre los turnos **[Pendiente de CJ]**.
 - **Estas cinco van en una segunda tanda,** después de las de cifras: enseñan datos de salud en un panel nuevo, y antes las miran `dpo-residapp` y CJ **[Propuesto]**.
@@ -292,13 +318,13 @@ Las escribió el 2026-12-27 en las casillas «¿Faltan preguntas?» de Auxiliar 
 | Pregunta | Qué hay hoy | Qué se propone |
 | --- | --- | --- |
 | **Auxiliar.** «¿Qué residente me queda por cerrar hoy?» | Es «¿A quién me falta por cerrar hoy?» dicho de otra manera. | Entra como variante (apartado 3.4), con el mismo límite del cierre por turno. |
-| **Auxiliar.** «¿Por qué tengo hoy menos residentes asignados que ayer?» | La Guía da las causas en general (AUX-01). Una persona sale de la lista porque Administración le quita la asignación, por baja, por un traslado a una unidad que el Auxiliar no tiene, o porque la unidad se inactiva o se quita de su perfil. Quién y cuándo lo cambió se guarda, sin motivo, y lo ve Administración. | Ayuda de uso con las causas posibles y «pregúntalo a Administración». Decir la causa concreta sería un acceso nuevo: contaría al Auxiliar algo de una persona que ya no tiene asignada, y la Guía dice que eso no lo ve nunca **[decisión abierta 10]**. |
-| **Auxiliar.** «¿En qué planta está Rosa?» | Cada tarjeta de «Mis residentes» dice la ubicación: unidad, habitación y plaza. No existe el dato «planta». | Nombra a una persona por voz, y la regla decidida es que se elige en pantalla. La voz contestaría que la ubicación está en la tarjeta de cada persona, con el botón «Abrir Mis residentes» **[decisión abierta 8]**. |
+| **Auxiliar.** «¿Por qué tengo hoy menos residentes asignados que ayer?» | La Guía da las causas en general (AUX-01). Una persona sale de la lista porque Administración le quita la asignación, por baja, por un traslado a una unidad que el Auxiliar no tiene, o porque la unidad se inactiva o se quita de su perfil. Quién y cuándo lo cambió se guarda, sin motivo, y lo ve Administración. | Ayuda de uso con las causas posibles y «pregúntalo a Administración». Decir la causa concreta sería un acceso nuevo: contaría al Auxiliar algo de una persona que ya no tiene asignada, y la Guía dice que eso no lo ve nunca **[Decidido, 2026-12-27]**. |
+| **Auxiliar.** «¿En qué planta está Rosa?» | Cada tarjeta de «Mis residentes» dice la ubicación: unidad, habitación y plaza. No existe el dato «planta». | Nombra a una persona por voz, y se elige siempre en pantalla. La voz contesta que la ubicación está en la tarjeta de cada persona, con el botón «Abrir Mis residentes» **[Decidido, 2026-12-27]**. Orlando descartó también decir la habitación («la persona de la 12»). |
 | **Enfermería.** «¿Ya las Auxiliares han cerrado todos los residentes hoy?» | El dato existe, pero solo el Auxiliar ve «Cerrado hoy». Ninguna pantalla de Enfermería enseña los cierres ni cuántos faltan. | No es una pregunta sobre una pantalla que exista: sería una función nueva. Está estudiada en [contraste-seis-mejoras.md](contraste-seis-mejoras.md): daría falsos pendientes, CJ la quiere por turno y el panel de turno se aplazó el 2026-12-14 hasta la entrevista sobre los turnos. Queda fuera hasta entonces; hoy la voz contestaría «Tu perfil no ve los cierres de los auxiliares». |
-| **Enfermería.** «¿Falta alguna auxiliar hoy?» | ResidApp no sabe quién ha venido a trabajar: no hay fichaje, presencia, bajas ni sustituciones. Hay una planificación por equipos (equipo, turno y fecha) que solo ve Administración. | Contestar «ResidApp no sabe quién ha venido hoy a trabajar» **[decisión abierta 9]**. |
-| **Enfermería.** «¿Está hoy el médico?» / «¿Está hoy la doctora?» | Lo mismo. El organigrama, que ven todos los profesionales, dice quién ocupa cada cargo, no quién está hoy. | La misma respuesta, con el botón del organigrama si se decide. |
+| **Enfermería.** «¿Falta alguna auxiliar hoy?» | ResidApp no sabe quién ha venido a trabajar: no hay fichaje, presencia, bajas ni sustituciones. Hay una planificación por equipos (equipo, turno y fecha) que solo ve Administración. | Contestar «ResidApp no sabe quién ha venido hoy a trabajar» **[Decidido, 2026-12-27]**. |
+| **Enfermería.** «¿Está hoy el médico?» / «¿Está hoy la doctora?» | Lo mismo. El organigrama, que ven todos los profesionales, dice quién ocupa cada cargo, no quién está hoy. | La misma respuesta **[Decidido, 2026-12-27]**. |
 
-Por qué se recomienda no contestar las de personal: «planificado» no es «presente», y decirlo en voz alta sonaría a que ResidApp lo sabe. El [alcance](alcance.md) del producto deja fuera el «fichaje o gestión laboral avanzada». Y enseñar la planificación a Enfermería sería darle un acceso que hoy no tiene.
+Por qué no se contestan las de personal: «planificado» no es «presente», y decirlo en voz alta sonaría a que ResidApp lo sabe. El [alcance](alcance.md) del producto deja fuera el «fichaje o gestión laboral avanzada». Y enseñar la planificación a Enfermería sería darle un acceso que hoy no tiene.
 
 ### 3.7 Hacia dónde puede ir: una conversación y tres ejemplos
 
@@ -354,7 +380,7 @@ Una pregunta encadenada se apoya en la anterior: «¿Quedan indicaciones sin lee
 - **Si no está claro a qué se refiere, pregunta** entre opciones que existen: «¿Cuál de ellas?».
 - **No pasa de un aparato a otro.** Seguir en la tableta una conversación empezada en el móvil sería otra función.
 
-**Cuándo [decisión abierta 12].** Se recomienda construirlas después de que las preguntas sueltas funcionen, y preparar desde el principio la respuesta del servidor para que quepan (apartado 8.1). El mejor primer ensayo es el de Plataforma, porque no toca datos de residentes; su voz pide antes su propia decisión (ADR 0022).
+**Cuándo [Decidido, 2026-12-27].** Después de que las preguntas sueltas funcionen, con la respuesta del servidor preparada desde el principio para que quepan (apartado 8.1). El mejor primer ensayo es el de Plataforma, porque no toca datos de residentes; su voz pide antes su propia decisión (ADR 0022).
 
 ## 4. Qué pasa cuando algo no sale bien
 
@@ -380,6 +406,7 @@ La regla general es la de fallos de lectura del proyecto, que pesa más cuando s
 | **No hay micrófono, o no tiene permiso** | El panel funciona escribiendo. El aviso dice cómo dar el permiso. | — |
 | **El centro no tiene el módulo de voz** | El panel se abre para escribir. | — |
 | **El proveedor no contesta o tarda demasiado** | «No he podido pasar tu voz a texto. Vuelve a intentarlo o escríbelo.» Con un plazo corto, de segundos: no los 40 y 80 segundos de la respuesta redactada. | Lo mismo. |
+| **La IA no llega a redactar, o cambia una cifra** | Se queda la frase fija, y «No se ha podido redactar la respuesta». | Nada más: la cifra ya se ha oído. |
 | **Se ha llegado al tope de uso** | «Hoy ya no se puede preguntar hablando. Puedes escribir.» | — |
 | **Se corta internet** | El aviso de la aplicación. No se reintenta solo. | — |
 | **La sesión ha caducado** | Vuelve a la entrada, como cualquier pantalla. Lo preguntado no se guarda. | — |
@@ -389,7 +416,7 @@ La regla general es la de fallos de lectura del proyecto, que pesa más cuando s
 
 ## 5. Tiempos: lo medido, la meta y lo que falta por medir
 
-**La meta** **[Decidido, 2026-12-26]**: en las consultas sencillas de datos, **9 de cada 10 en 3 segundos o menos**. Se cuenta en el aparato, desde que la persona deja de hablar hasta que empieza a oír algo que le sirve. Un «Un momento» no cuenta. Para la ayuda de uso no hay meta decidida (decisión abierta 5).
+**La meta** **[Decidido, 2026-12-26]**: en las consultas sencillas de datos, **9 de cada 10 en 3 segundos o menos**. Se cuenta en el aparato, desde que la persona deja de hablar hasta que empieza a oír algo que le sirve. Un «Un momento» no cuenta. Enseñar la ficha de la ayuda tiene la misma meta de 3 segundos. Lo que redacta la IA no tiene meta, porque llega después **[Decidido, 2026-12-27]**.
 
 **Lo medido hasta hoy:**
 
@@ -410,51 +437,58 @@ La regla general es la de fallos de lectura del proyecto, que pesa más cuando s
 - **«¿Qué tengo pendiente?» de Enfermería es la más cara:** el inicio hace doce lecturas seguidas (`docs/prompts-ia/avisos-abiertos.md`, medido el 2026-12-27). Con la base preparada es rápido; la primera vez tras un reinicio no cumpliría la meta de ninguna manera.
 - **El auricular tiene un rato muerto** al cerrar el micrófono. Empezar a hablar antes no sirve, y ese rato cuenta.
 - **La ayuda de uso con la ficha** debería tardar lo mismo que una consulta: el buscador no espera a nadie. **La respuesta redactada por la IA** tarda del orden de 13 segundos más; por eso solo se da si se pide.
+- **La respuesta redactada con datos** sería mucho más corta que esas, pero nadie la ha medido. No retrasa la cifra.
 
-**Lo que nadie ha medido:** cuánto tarda solo pasar la voz a texto; el camino entero de una consulta de datos; nada en el aparato, que es donde se nota la espera; cuánto dura el rato muerto del auricular; y cuánto tarda en arrancar la voz del aparato. Todo eso lo mide la prueba del apartado 9.
+**Lo que nadie ha medido:** cuánto tarda solo pasar la voz a texto; el camino entero de una consulta de datos; nada en el aparato, que es donde se nota la espera; cuánto dura el rato muerto del auricular; cuánto tarda en arrancar la voz del aparato; y cuánto tarda la IA en redactar dos frases con datos. Todo eso lo mide la prueba del apartado 9.
 
 ## 6. Qué sale del aparato y qué se guarda
 
 Este apartado es el guion para `dpo-residapp`. **Todavía no lo ha leído:** nada de lo que sigue está validado.
 
-**Lo que cambia respecto a lo aprobado.** El ADR 0022 aprobó «transcribir preguntas habladas, sin datos de residentes», solo en Documentos de CJ y solo para CJ y Orlando. Él mismo dice que se vuelve a leer «si entra un perfil de centro» y «si hay residentes reales». Esta propuesta es exactamente eso.
+**Lo que cambia respecto a lo aprobado.** El ADR 0022 aprobó «transcribir preguntas habladas, sin datos de residentes», solo en Documentos de CJ y solo para CJ y Orlando. Él mismo dice que se vuelve a leer «si entra un perfil de centro» y «si hay residentes reales». Esta propuesta es exactamente eso. Y añade algo que el ADR 0011 descartó: que la IA lea datos de residentes ya guardados.
 
 | Qué | Adónde va | Qué se propone | Qué hay que mirar |
 | --- | --- | --- | --- |
 | **El audio de la pregunta** | A Mistral, para pasarlo a texto | Solo existe en memoria hasta enviarlo; no se guarda en el aparato ni en el servidor, como hoy. | La voz es un dato personal de quien habla. **En planta puede colarse la voz de un residente, o un nombre dicho al preguntar.** Un filtro sobre el texto llega tarde: el audio ya ha salido. Es lo primero que debe mirar. |
 | **La transcripción** | Vuelve al servidor de ResidApp | Se enseña en pantalla y no se guarda. En los centros no habría «guardar la pregunta», que hoy existe solo en Documentos de CJ. | Qué pasa cuando lleva un nombre. |
 | **La pregunta en texto, cuando un modelo elige o redacta** | A Mistral, con las fichas o la lista de preguntas de ese perfil (ADR 0023) | Elegir, solo si las reglas no bastan; redactar, solo si la persona pulsa ese botón. | La comprobación de hoy detecta DNI, teléfonos, correos y números largos; **no detecta nombres**. |
-| **Los datos de la respuesta** | A ningún sitio | La consulta y la frase las hace la aplicación. Ningún modelo recibe datos de residentes. | Que sea así en todos los caminos, con una prueba que lo vigile, como hoy. |
-| **El texto que lee la voz del aparato** | En principio, se queda en el aparato | Solo textos de ayuda y frases fijas con cifras. | En Chrome para Android no hay garantía de que el texto no salga del móvil: el dato que lo indicaría (`localService`) sale siempre como «local» **[Medido]**. Por eso no se leen nombres ni datos de salud. Falta decidir si las cifras pueden leerse. |
-| **Lo que se oye alrededor** | A quien esté cerca | Solo cifras, y solo si se preguntó hablando. | Sin auricular, una cifra dicha en un pasillo la oyen residentes y familias. La página no puede saber si el sonido sale por el auricular o por el altavoz **[Medido, 2026-12-19]**. |
+| **Los datos de la frase fija** | A ningún sitio | La consulta y la frase las hace la aplicación. | Que sea así en todos los caminos, con una prueba que lo vigile, como hoy. |
+| **Los datos de residentes para que la IA redacte** | A Mistral, solo en los centros con ese módulo | Los límites del apartado 3.4: sin nombre ni textos libres, y solo lo que esa persona ya ve. | **Son datos de salud, y siguen siendo personales aunque no lleven nombre:** en una unidad pequeña, «una caída a las 03:10» señala a alguien. Con qué base legal, qué evaluación de impacto, si Mistral los guarda, qué se dice al residente y a su familia, y si se envían en cada consulta o solo al pedirlo (decisión abierta 14). |
+| **El texto que lee la voz del aparato** | En principio, se queda en el aparato | Solas, frases fijas con cifras y textos de ayuda. Lo que redacta la IA, solo al tocar «Escuchar». | En Chrome para Android no hay garantía de que el texto no salga del móvil: el dato que lo indicaría (`localService`) sale siempre como «local» **[Medido]**. Es la primera razón para no leer todavía datos de salud: tocar «Escuchar» avisa a quien está cerca, pero no evita esto. Falta que diga si las cifras pueden leerse. |
+| **Lo que se oye alrededor** | A quien esté cerca | Solas, cifras, y solo si se preguntó hablando. El resto, con un toque. | Sin auricular, una cifra dicha en un pasillo la oyen residentes y familias. La página no puede saber si el sonido sale por el auricular o por el altavoz **[Medido, 2026-12-19]**. |
 | **El registro de uso** | La base de datos de ResidApp | Como el dictado: queda que se usó la voz, sin el audio ni el texto. | Registrar cada pregunta de cada persona es vigilar su trabajo. Qué es lo mínimo, y que no sirva para valorar a nadie. |
 | **Los registros técnicos** | Los de la aplicación | Sin contenido: operación, modelo, duración y tamaño, como hoy. | Plazos de conservación. |
 
 **Más cosas que tiene que decir la lectura:**
 
 - **Contestar sin revisar el texto** cambia el ADR 0022, apartado 2 («La transcripción se ve y se puede corregir o borrar antes de buscar»).
-- **Los documentos que cambian:** la ficha de privacidad del módulo, que pasa a su versión 2 y cada centro acepta de nuevo **[Decidido, 2026-12-09]**; la información al personal y a los residentes; la evaluación de impacto de cada centro; y el anexo de subencargados.
+- **Los documentos que cambian:** la ficha de privacidad del módulo de voz, que pasa a su versión 2 y cada centro acepta de nuevo **[Decidido, 2026-12-09]**; la ficha del módulo nuevo; la información al personal y a los residentes; la evaluación de impacto de cada centro; y el anexo de subencargados.
 - **Los límites de uso** tienen que ir por cuenta o por centro. Los de «Pregunta a ResidApp» van por dirección de internet (IP), y en un centro todos comparten la misma **[Código]**. El dictado ya los lleva por cuenta.
 - **Qué clave del proveedor se usa** en los centros, y cómo se corta: hoy el dictado y «Pregunta a ResidApp» tienen cada uno su clave y su interruptor, y fijan de manera distinta la dirección del proveedor.
 - **El modelo que pasa la voz a texto** (`voxtral-mini-2602`) está en desuso: hay que elegir su sustituto antes del 2027-02-28 (ADR 0022).
 
+- **Un segundo proveedor en la prueba** (apartado 9): la voz de quien prueba es un dato personal, aunque las frases sean inventadas.
+
 **Lo que no se hace con la voz** (ya es condición del ADR 0022 y se mantiene): identificar a nadie con ella, crear un patrón que la reconozca, separar quién habla, ni dejar el micrófono abierto durante el turno.
 
-## 7. Qué es base y qué va en el módulo de voz
+## 7. Qué es base y qué va en cada módulo
 
-Un único módulo de voz, que amplía el actual «Dictado por voz» **[Decidido, 2026-12-09]**.
+**Tres partes [Decidido, 2026-12-27]:** la base, el módulo de voz, que amplía el actual «Dictado por voz», y otro módulo para que la IA lea datos de residentes. Cambia lo decidido el 2026-12-09, que era un único módulo.
+
+**Por qué aparte.** Cada módulo tiene una sola ficha de privacidad y el centro la acepta entera (ADR 0015). Juntos, un centro que no quisiera que la IA lea datos se quedaría también sin voz. Y así la voz no espera a lo que decidan CJ y protección de datos sobre lo segundo.
 
 | Función | ¿Usa IA o sale algo de ResidApp? | Dónde |
 | --- | --- | --- |
 | El botón, el panel y preguntar **escribiendo** la ayuda de uso | No | Base **[Decidido, 2026-12-26, con la condición del apartado 2.3]** |
 | Los botones «Abrir …», escribiendo | No | Base **[Propuesto]** |
-| Las consultas de datos, **escribiendo** | No | **Decisión abierta 3.** Recomendado: base. |
+| Las consultas de datos, **escribiendo**, con la frase fija | No | Base **[Decidido, 2026-12-27]** |
 | Preguntar **hablando**, cualquiera de las tres cosas | Sí: el audio va a Mistral | Módulo de voz |
 | Que un modelo elija la ficha o la pregunta | Sí | Módulo de voz **[Decidido, 2026-12-26]** |
-| La respuesta redactada por la IA | Sí | Módulo de voz **[Decidido, 2026-12-26]** |
+| La ayuda de uso redactada por la IA | Sí, sin datos de residentes | Módulo de voz **[Decidido, 2026-12-26]** |
+| La respuesta redactada por la IA **con datos de residentes** | Sí: datos de salud a Mistral | Módulo aparte **[Decidido, 2026-12-27]** |
 | El dictado de «Registrar cambio» | Sí | Módulo de voz (ya lo es) |
 
-La regla que saldría, fácil de explicar a un centro: **lo que usa el micrófono o la IA es del módulo; lo demás lo tiene todo el mundo.** Cuánto pesa eso en el precio es una decisión de Orlando que no se trata en este repositorio.
+La regla, para explicársela a un centro: **preguntar escribiendo lo tiene todo el mundo; hablar es el módulo de voz; que la IA lea datos de tus residentes es otro módulo, y lo decides aparte.** Cuánto pesa eso en el precio es una decisión de Orlando que no se trata en este repositorio.
 
 ## 8. Qué se aprovecha y qué hay que cambiar
 
@@ -491,6 +525,7 @@ La regla que saldría, fácil de explicar a un centro: **lo que usa el micrófon
 - cómo ha acabado: contestada, con dudas, sin permiso, sin poder leer el dato o pregunta que no se contesta;
 - lo que se dice;
 - lo que se enseña, como datos y no como un trozo de página;
+- lo que redacta la IA, aparte y marcado como tal, porque llega después;
 - los pasos de la ayuda, uno a uno;
 - las pantallas que se pueden abrir, por su nombre;
 - el tema, el periodo y el filtro que ha usado, para una pregunta encadenada (apartado 3.8).
@@ -515,21 +550,27 @@ La regla que saldría, fácil de explicar a un centro: **lo que usa el micrófon
 
 ## 9. La prueba desechable
 
-Es el paso anterior a decidir, y no usa datos reales. Contesta tres preguntas:
+Es el paso anterior a decidir, y no usa datos reales. Contesta cuatro preguntas:
 
 1. **¿Basta el buscador por palabras con frases dichas de viva voz,** o hace falta un modelo para elegir? De esto depende que preguntar escribiendo sea base.
 2. **¿Se cumple la meta de 3 segundos** en las consultas de datos?
 3. **¿Cuántas veces contesta a otra cosa** cuando no se revisa el texto?
+4. **¿La IA redacta con los datos sin cambiar ni añadir nada,** y cuánto tarda?
 
-**Cinco pruebas, en este orden:**
+**Seis pruebas, en este orden:**
 
 | Prueba | Qué se mantiene igual | Qué se compara |
 | --- | --- | --- |
 | 1. Consulta escrita | Los mismos datos inventados, usuario, centro y filtros | La cifra de la respuesta con la de la pantalla, y el tiempo |
-| 2. Consulta hablada | Las mismas frases, el mismo aparato y la misma red | Errores al entender (también cifras y negaciones) y tiempo por etapa |
+| 2. Consulta hablada | Las mismas frases, el mismo aparato y la misma red | Errores al entender (también cifras y negaciones) y tiempo por etapa. Con dos proveedores de voz a texto: Mistral y otro **[Decidido, 2026-12-27]** |
 | 3. Ayuda de uso | Las frases del banco y los 130 casos que ya existen (`tools/PruebaPregunta`) | Si la ficha correcta sale la primera, y la espera |
 | 4. Uso simulado | Las mismas tareas con la voz y con la pantalla | Tiempo total, repeticiones y abandonos, con ruido y con las manos ocupadas |
 | 5. Preguntas encadenadas | Las conversaciones del apartado 3.7, con datos inventados | Si mantiene el tema, si cambia bien el filtro y si reconoce lo que no puede saber |
+| 6. Respuesta redactada con datos **[Propuesto]** | Los mismos residentes inventados y las mismas preguntas | Cifras cambiadas, cosas añadidas, consejos o prioridades que no debe dar, y el tiempo |
+
+**El segundo proveedor.** Cuál es está sin decidir (decisión abierta 15). Antes de usarlo, `dpo-residapp`. Usarlo después en la aplicación pediría un ADR: el 0011 dice que se construye uno solo.
+
+**Medicina y Plataforma entran en la prueba** con unas pocas preguntas del apartado 3.7, aunque se construyan después **[Decidido, 2026-12-27]**.
 
 **El banco de frases:**
 
@@ -552,11 +593,13 @@ Es el paso anterior a decidir, y no usa datos reales. Contesta tres preguntas:
 | --- | --- |
 | **Una cifra dicha con seguridad que engaña** («no queda nadie por cerrar») | Frases con las palabras de la pantalla, sin conclusiones; preguntar a CJ antes de ofrecer esa consulta; cambiar con la pantalla cuando el cierre sea por turno. |
 | **Un fallo dicho como «no hay»** | La tabla del apartado 4 y una prueba con la lectura fallando por cada pregunta. |
-| **Tarda demasiado** | La ficha antes que la IA; reglas antes que modelo; medir antes de construir. Si la medida falla, decisión abierta 6. |
+| **Tarda demasiado** | La ficha antes que la IA; reglas antes que modelo; medir antes de construir. La prueba compara ya dos proveedores. |
+| **La IA cambia un dato de salud o añade algo** | La frase fija va primero; se comparan las cifras; sin textos libres; prueba 6; y el botón «Abrir …», para ver el dato en su pantalla. |
+| **CJ no reabre que la IA lea datos** | Va en un módulo aparte y en la última etapa: lo demás no depende de ello. |
 | **Nombres y voces ajenas en el audio** | Aviso junto al botón, grabación corta, que se pueda escribir, y la lectura de `dpo-residapp` antes de nada. |
-| **Datos oídos por quien no debe** | Solo cifras en voz alta; nombres y salud, en pantalla. |
-| **Dictar en el panel de preguntar creyendo que se anota** | Decisión abierta 4: un solo micrófono en «Registrar cambio». |
-| **Perder un formulario a medias** | El panel no saca de la pantalla; el botón «Abrir …» avisa antes de salir (decisión abierta 11). |
+| **Datos oídos por quien no debe** | La voz sola dice cifras; nunca nombres; la salud, solo con «Escuchar» y cumplidas las condiciones del apartado 2.4. |
+| **Dictar en el panel de preguntar creyendo que se anota** | En «Registrar cambio» el panel se abre para escribir, con una línea que remite a «Dictar el cambio» **[Decidido, 2026-12-27]**. |
+| **Perder un formulario a medias** | El panel no saca de la pantalla; el botón «Abrir …» avisa antes de salir. |
 | **Un auxiliar recibe los pasos de Enfermería** | Filtro por perfil y permisos en el servidor, con su prueba. |
 | **Gasto** | Límites por cuenta y tope por centro. El tope de hoy, 10 € al mes para dos personas, no sirve de cálculo para un centro. |
 | **Que no se use** | La prueba 4 la compara con tocar la pantalla; lo que no mejore, no se construye. |
@@ -571,7 +614,7 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | --- | --- |
 | 2026-12-09 | Primera versión: Auxiliar y Enfermería. Medicina, Dirección y Administración, después. Portal Familiar y Plataforma, aparte. |
 | 2026-12-09 | Solo castellano. |
-| 2026-12-09 | Un único módulo de voz que amplía «Dictado por voz», con ficha de privacidad nueva. |
+| 2026-12-09 | Un único módulo de voz que amplía «Dictado por voz», con ficha de privacidad nueva. Cambiado el 2026-12-27: la IA que lee datos va en otro. |
 | 2026-12-09 | Guardar nunca es por voz. Leer valores clínicos en voz alta, solo tras una prueba del auricular, y antes `dpo-residapp` y CJ. |
 | 2026-12-25 | Tres niveles, en este orden: ayuda de uso, moverse y consultas de datos. La persona residente se elige siempre en pantalla. |
 | 2026-12-25 | Elegir una voz más natural, aparcado. |
@@ -591,57 +634,61 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-27 | El servidor entrega por separado lo que se dice y lo que se enseña, para que otra aplicación lo pueda aprovechar (apartado 8.1). |
 | 2026-12-27 | «¿Cómo ha ido la noche?» cuenta desde que empezó el turno de noche del centro (apartado 3.7). |
 | 2026-12-27 | «Los que dejé ayer» son los casos en los que ese médico hizo algo ayer y que ayer no quedaron cerrados (apartado 3.7). |
+| 2026-12-27 | La IA también redacta con datos del centro, incluidos los de residentes, sin su nombre. Lo recomendado era que solo entendiera la pregunta. Falta que CJ lo reabra (apartado 3.4). |
+| 2026-12-27 | La voz dice sola las cifras; el resto, al tocar «Escuchar», sin nombres. Lo recomendado era solo cifras (apartado 2.4). |
+| 2026-12-27 | Consultar datos escribiendo es base; hablar, módulo de voz; que la IA lea datos de residentes, módulo aparte (apartado 7). |
+| 2026-12-27 | En «Registrar cambio», el panel se abre para escribir. |
+| 2026-12-27 | «Un momento», a los 3 segundos. La ficha de la ayuda, con la misma meta de 3 segundos. |
+| 2026-12-27 | La prueba compara dos proveedores de voz a texto. Lo recomendado era medir antes solo Mistral. |
+| 2026-12-27 | «Pendiente» es siempre lo que le toca al perfil de quien pregunta. Para un Auxiliar, el cierre de hoy y, en un Centro de Día, también la asistencia sin anotar. |
+| 2026-12-27 | No se nombra a nadie al preguntar, tampoco por su habitación. |
+| 2026-12-27 | «¿Falta alguna auxiliar?» y «¿Está hoy el médico?»: ResidApp dice que no lo sabe. |
+| 2026-12-27 | «¿Por qué tengo menos residentes asignados?»: las causas posibles, y que pregunte a Administración. |
+| 2026-12-27 | «Abrir …» avisa antes de salir si hay un formulario a medias. |
+| 2026-12-27 | Las preguntas encadenadas, después de que las sueltas funcionen. |
+| 2026-12-27 | Medicina y Plataforma entran en la prueba con datos inventados. La primera versión sigue siendo Auxiliar y Enfermería. |
 
 ### 11.2 Abiertas
 
-Se preguntan a Orlando de una en una. Las seis primeras ya estaban abiertas el 2026-12-26; de la 7 a la 11 salen al escribir esta propuesta, y las dos últimas, de los ejemplos del apartado 3.7. Las tres primeras pasan antes por `dpo-residapp` y por CJ.
+Las trece que había las contestó Orlando el 2026-12-27 y están en el apartado 11.1. De sus respuestas salen tres detalles. Se le preguntan de una en una, después de la lectura de `dpo-residapp`.
 
 | N.º | Decisión | Recomendación |
 | --- | --- | --- |
-| 1 | Si las consultas de datos se hacen con «la IA solo entiende»: la aplicación da el dato con los permisos de la pantalla y ningún modelo lo ve. | Sí. Es lo único compatible con el ADR 0011. |
-| 2 | Qué dice la voz en alto en las consultas de datos. | Solo cifras; nombres y datos de salud, en pantalla. |
-| 3 | Si las consultas de datos son base o van en el módulo. | Escribiendo, base; hablando, módulo (apartado 7). |
-| 4 | En «Registrar cambio», qué se hace con los dos micrófonos: el de dictar y el de preguntar. | Que en esa pantalla el panel se abra para escribir, sin escuchar, con una línea que remita a «Dictar el cambio». |
-| 5 | A partir de cuántos segundos se dice «Un momento», y la meta de tiempo de la ayuda de uso. | Fijarlo con la prueba. Punto de partida: «Un momento» cuando pase el tiempo de la meta, y la misma meta para la ficha; para la respuesta redactada, ninguna. |
-| 6 | Solo si la medida falla: estudiar un segundo proveedor para pasar la voz a texto. | No plantearlo antes de medir. |
-| 7 | Qué es «pendiente» para un Auxiliar. | Solo el cierre de hoy; el basal, si se pregunta por él. |
-| 8 | Si se puede nombrar a una persona al preguntar («¿En qué planta está Rosa?»). | Mantener la regla: se elige en pantalla. Reabrirla pide `dpo-residapp`, porque el nombre viajaría en el audio, y cambia los ADR 0009 y 0022. |
-| 9 | Qué se contesta a «¿Falta alguna auxiliar?» o «¿Está hoy el médico?». | Que ResidApp no lo sabe. La alternativa, enseñar a Enfermería el equipo planificado, es un acceso nuevo y dice lo previsto, no lo real. |
-| 10 | Qué se contesta a «¿Por qué tengo menos residentes asignados?». | Las causas posibles, con la Guía. La causa concreta es un acceso nuevo. |
-| 11 | Qué hace «Abrir …» cuando hay un formulario a medias. | Avisar antes de salir. |
-| 12 | Cuándo se hacen las preguntas encadenadas («¿Y de los que dejé ayer?»). | Después de que las sueltas funcionen, con el servidor preparado desde el principio. |
-| 13 | Si la conversación de CJ (Medicina) y la de Plataforma entran ya en la prueba con datos inventados, aunque se construyan después. | Sí. Cuesta poco y dice pronto qué falta. La primera versión sigue siendo Auxiliar y Enfermería. |
+| 14 | Si la respuesta que redacta la IA con datos sale en cada consulta o solo al pedirla. | Solo al pedirla, con un botón, como en la ayuda de uso: se envían menos datos de salud. En los ejemplos que vio Orlando salía sola. |
+| 15 | Qué segundo proveedor de voz a texto entra en la prueba. | Azure Speech: Microsoft ya aloja ResidApp. |
+| 16 | Si el módulo de la IA que lee datos se puede tener sin el de voz, para quien pregunta escribiendo. | Sí: no necesita el micrófono. |
 
 ### 11.3 Lo que se preguntará a CJ
 
 En un documento de `docs/pendientes-cj/`, después de la lectura de protección de datos:
 
-1. Los textos de las negativas del apartado 3.5 y la frase fija del panel.
-2. Si la voz debe ofrecer «¿A quién me falta por cerrar hoy?» mientras el cierre no sea por turno, y con qué palabras.
-3. Cuántas cifras del inicio dice seguidas la voz de Enfermería, y si los avisos de encima van antes o después.
-4. Si alguna cifra no debe decirse en voz alta aunque no lleve nombres.
-5. Qué es «anoche» y «hoy» cuando el turno cruza la medianoche.
-6. Las preguntas que él añada o cambie al contestar su copia de la lista.
-7. En la conversación del apartado 3.7, si la voz debe decir que uno es prioritario. Qué es «la noche» y qué es «lo que dejé ayer» ya lo ha decidido Orlando.
+1. **Si la IA puede leer datos de residentes, sin su nombre, para redactar la respuesta, y con qué límites.** El ADR 0011 lo descartó y solo él puede reabrirlo. Si dice que no, esa parte no se hace y lo demás sigue.
+2. Los textos de las negativas del apartado 3.5 y la frase fija del panel.
+3. Si la voz debe ofrecer «¿A quién me falta por cerrar hoy?» mientras el cierre no sea por turno, y con qué palabras.
+4. Cuántas cifras del inicio dice seguidas la voz de Enfermería, y si los avisos de encima van antes o después.
+5. Si alguna cifra no debe decirse en voz alta aunque no lleve nombres, y qué datos de salud podría leer «Escuchar».
+6. Qué es «anoche» y «hoy» cuando el turno cruza la medianoche.
+7. Las preguntas que él añada o cambie al contestar su copia de la lista.
+8. En la conversación del apartado 3.7, si la voz debe decir que uno es prioritario. Qué es «la noche» y qué es «lo que dejé ayer» ya lo ha decidido Orlando.
 
 ### 11.4 Lo que mirará `dpo-residapp`
 
-El apartado 6 entero, lo que el servidor recuerda entre preguntas (3.8) y las decisiones 1, 2, 3, 8, 9, 10 y 12. Su lectura es un borrador que valida una persona experta antes de usar datos reales.
+**Lo primero, que la IA lea datos de residentes** (3.4): si es admisible y con qué condiciones. Después, el apartado 6 entero; lo que el servidor recuerda entre preguntas (3.8); que «Escuchar» lea datos de salud (2.4); el reparto en módulos (7); el segundo proveedor de la prueba (9); y las tres decisiones abiertas (11.2). Su lectura es un borrador que valida una persona experta antes de usar datos reales.
 
 ## 12. Orden de trabajo
 
-1. **Decisiones abiertas** (11.2), de una en una.
-2. **`dpo-residapp`,** con la propuesta ya decidida.
+1. **Las trece decisiones de Orlando:** hechas el 2026-12-27.
+2. **`dpo-residapp`,** con la propuesta ya decidida. Después, las tres que quedan (11.2).
 3. **CJ,** con su documento (11.3). Y, cuando conteste su copia de la lista de preguntas, compararla con la de Orlando y revisar el catálogo.
 4. **La prueba desechable** (apartado 9).
-5. **Un ADR nuevo,** que amplía el 0011, el 0022 y el 0023 y recoge el apartado 8.1. El siguiente número libre es el 0024 (comprobado el 2026-12-27 en todas las ramas).
-6. **Construir,** solo con el ADR aceptado por Orlando, en cambios pequeños: primero la ayuda de uso, después las consultas de datos y después las preguntas encadenadas. Medicina, Plataforma y las aplicaciones nativas, cada una con su propia decisión.
+5. **Un ADR nuevo,** que amplía el 0011, el 0015, el 0022 y el 0023 y recoge el apartado 8.1. Que la IA lea datos de residentes solo entra si CJ lo ha reabierto. El siguiente número libre es el 0024 (comprobado el 2026-12-27 en todas las ramas).
+6. **Construir,** solo con el ADR aceptado por Orlando, en cambios pequeños: primero la ayuda de uso, después las consultas de datos con frase fija, después las preguntas encadenadas y, al final, la IA que redacta con datos. Medicina, Plataforma y las aplicaciones nativas, cada una con su propia decisión.
 
 ## 13. Qué no he hecho
 
 - **No he construido ni probado nada.** Todo lo de este documento es lectura de código y de documentos.
 - **No he medido nada nuevo.** Las cifras del apartado 5 son de otras sesiones; lo marcado como estimado es un cálculo.
-- **No he consultado a `dpo-residapp`.** El orden acordado lo pone después de las decisiones.
+- **No he consultado todavía a `dpo-residapp`.** Es el paso siguiente.
 - **No he leído respuestas de CJ sobre la lista,** porque no las hay.
 - **No he comprobado en un aparato** cómo queda un panel encima de cada pantalla, ni en claro y oscuro: no existe todavía.
 - **Las frases de ejemplo son propuestas.** Las cifras que llevan («3 de tus 12») son inventadas.
