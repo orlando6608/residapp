@@ -81,31 +81,32 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
 - **Dónde está:** en todas las pantallas del perfil, fijo arriba. Abre un panel encima de la pantalla en la que se está; no lleva a otra página **[Decidido, 2026-12-26]**.
 - **Nombre e icono del botón:** sin decidir. Aquí se le llama «el botón de preguntar». Seguirá la guía de diseño (`docs/bocetos-pantallas/guia-diseno-sistema-visual.md`): botón grande, icono de la sección 2.E y revisión en claro y en oscuro.
 - **Qué hay dentro del panel:**
+  - «Parar y enviar», «Descartar» y «Escribir», mientras escucha;
   - un recuadro para escribir;
-  - el botón «Hablar», si el centro tiene el módulo de voz y el aparato tiene micrófono;
-  - la respuesta;
+  - la respuesta y, debajo, «Hablar», para la siguiente pregunta;
   - un enlace «Qué puedes preguntar», con la lista de preguntas de ese perfil.
+- **Se abre escuchando** si el centro tiene el módulo de voz y el aparato tiene micrófono **[Decidido, 2026-12-27]**. Si no, se abre para escribir.
 - **Una frase siempre a la vista** **[Propuesto; el texto, pendiente de CJ]**: «ResidApp no da consejo clínico. Ante una urgencia, sigue el protocolo de tu centro.»
 
 ### 2.2 Preguntar hablando
 
 | Paso | Qué hace la persona | Qué hace la aplicación |
 | --- | --- | --- |
-| 1 | Toca el botón de preguntar y, en el panel, «Hablar». | Abre el micrófono y lo dice en pantalla: «Escuchando…». Con auricular Bluetooth tarda de 0,4 a 0,6 segundos en abrirse **[Medido, 2026-12-19]**. |
+| 1 | Toca el botón de preguntar. | Abre el panel y el micrófono a la vez, y lo dice en pantalla: «Escuchando…» **[Decidido, 2026-12-27]**. Con auricular Bluetooth tarda de 0,4 a 0,6 segundos en abrirse **[Medido, 2026-12-19]**. |
 | 2 | Pregunta. | Nada: no interrumpe ni contesta mientras se habla. |
 | 3 | Toca «Parar y enviar». Es la única manera de terminar: la grabación no se corta sola al callar **[Decidido, 2026-12-26]**. | Suena un pitido, **antes** de cerrar el micrófono, y la pantalla pasa a «Enviando…» **[Decidido, 2026-12-26]**. |
 | 4 | Espera. | Pasa la voz a texto y reconoce qué se ha pedido. Si tarda más de lo previsto, la voz del aparato dice «Un momento»; si llega a tiempo, no dice nada **[Decidido, 2026-12-26]**. A partir de cuántos segundos, sin decidir (decisión abierta 5). |
-| 5 | Lee u oye la respuesta. | Enseña «He entendido: …» con el texto, y la respuesta, que empieza diciendo a qué contesta. Debajo, el botón «No era eso» **[Decidido, 2026-12-26]**. |
+| 5 | Lee u oye la respuesta. | Enseña la respuesta, que empieza diciendo a qué contesta. Debajo, el botón «No era eso»: al tocarlo se ve lo que ha entendido, para corregirlo sin volver a hablar **[Decidido, 2026-12-26 y 27]**. |
 
-**Un ejemplo, con una persona inventada.** Marta, enfermera, sale de una habitación. Toca el botón de preguntar y «Hablar», y dice: «¿Me queda algo de Medicina por leer?». Toca «Parar y enviar» y suena el pitido. En pantalla aparece «He entendido: ¿Me queda algo de Medicina por leer?» y oye: «Indicaciones de Medicina pendientes: 5. Sin leer: 2.» Debajo tiene el botón «Abrir Indicaciones».
+**Un ejemplo, con una persona inventada.** Marta, enfermera, sale de una habitación. Toca el botón de preguntar y dice: «¿Me queda algo de Medicina por leer?». Toca «Parar y enviar» y suena el pitido. Ve y oye: «Indicaciones de Medicina pendientes: 5. Sin leer: 2.» Debajo tiene el botón «Abrir Indicaciones».
 
-- **Son tres toques:** abrir el panel, «Hablar» y «Parar y enviar». En «Pregunta a ResidApp» también son tres («Hablar», «Parar y enviar» y «Preguntar»), pero antes del tercero hay que leer y revisar el texto.
+- **Son dos toques** **[Decidido, 2026-12-27]**: el botón de preguntar y «Parar y enviar». En «Pregunta a ResidApp» son tres, y antes del tercero hay que leer y revisar el texto. Orlando descartó tener dos botones arriba, mantener pulsado mientras se habla y dejar un toque aparte para «Hablar».
+- **Si se abre sin querer, no sale nada del aparato.** El audio solo se envía al tocar «Parar y enviar». «Escribir», «Descartar» y cerrar el panel cierran el micrófono y borran lo grabado.
 - **Si la aplicación duda de lo que se ha pedido,** no contesta: deja el texto en el recuadro para que la persona lo revise y pulse «Preguntar», como hoy **[Decidido, 2026-12-26]**.
 - **La pantalla dice siempre qué está pasando:** «Escuchando…», «Enviando…», «Buscando…». Nunca se queda quieta sin decir nada.
 - **Se puede cortar:** tocar para callar la voz, cancelar la espera y volver a preguntar. Una respuesta que llega cuando ya se ha preguntado otra cosa se descarta **[Propuesto]**.
-- **«Descartar»** suelta lo grabado sin enviar nada, como hoy en «Pregunta a ResidApp».
 - **El botón del auricular no sirve para terminar:** con el micrófono abierto, su pulsación casi nunca llega a la página (ninguna de cinco en la última medida) **[Medido; `tools/prueba-voz/RELEVO.md`]**.
-- **Aviso junto al botón «Hablar»** **[Propuesto]**: «No digas nombres de personas.» Es el mismo que ya lleva el bloque «Dictar el cambio».
+- **Aviso a la vista mientras escucha** **[Propuesto]**: «No digas nombres de personas.» Es el mismo que ya lleva el bloque «Dictar el cambio».
 - **Duración máxima de la grabación.** Hoy es de un minuto en «Pregunta a ResidApp». Una pregunta dura unos segundos: se propone un tope bastante más corto, para que quepan menos voces ajenas. La cifra se fija con la prueba **[Propuesto]**.
 
 ### 2.3 Preguntar escribiendo
@@ -191,7 +192,7 @@ Dos reglas de este camino:
 - **Si se pide una pantalla de otro perfil:** «Eso no está en tu perfil.», sin más detalle.
 - **Salir de un formulario a medias.** Tocar «Abrir …» con un formulario sin guardar pierde lo escrito, como cualquier enlace: hoy la aplicación no avisa al salir **[Código]**. Se propone que, en esa situación, el botón avise antes («Vas a salir de esta pantalla y se perderá lo que no has guardado») **[Propuesto; decisión abierta 11]**.
 
-**Lo que hay que saber antes de darle peso.** Moverse tocando ya es corto: desde el inicio de Enfermería cualquier lista está a uno o dos toques, y el Auxiliar tiene sus dos pantallas a un toque. Por voz son al menos dos toques más lo que se tarda en hablar: **no se llega antes** **[Código, 2026-12-26]**. Donde sí ayuda es dentro de las otras respuestas: el botón «Abrir Indicaciones» al final de «Indicaciones sin leer: 2».
+**Lo que hay que saber antes de darle peso.** Moverse tocando ya es corto: desde el inicio de Enfermería cualquier lista está a uno o dos toques, y el Auxiliar tiene sus dos pantallas a un toque. Por voz son tres toques, contando el de «Abrir …», más lo que se tarda en hablar: **no se llega antes** **[Código, 2026-12-26]**. Donde sí ayuda es dentro de las otras respuestas: el botón «Abrir Indicaciones» al final de «Indicaciones sin leer: 2».
 
 ### 3.4 Consultas de datos (nivel 3)
 
@@ -377,7 +378,7 @@ La regla general es la de fallos de lectura del proyecto, que pesa más cuando s
 | **No hay ninguna persona abierta** | «Abre antes a la persona y vuelve a preguntar.» | Lo mismo. |
 | **Se ha dicho un nombre** | La frase del apartado 3.5 y, si el texto parece llevar un dato que identifica, el aviso de que ya ha pasado por el proveedor (como hoy en «Pregunta a ResidApp»). | La frase. |
 | **No hay micrófono, o no tiene permiso** | El panel funciona escribiendo. El aviso dice cómo dar el permiso. | — |
-| **El centro no tiene el módulo de voz** | No sale «Hablar». Se puede escribir. | — |
+| **El centro no tiene el módulo de voz** | El panel se abre para escribir. | — |
 | **El proveedor no contesta o tarda demasiado** | «No he podido pasar tu voz a texto. Vuelve a intentarlo o escríbelo.» Con un plazo corto, de segundos: no los 40 y 80 segundos de la respuesta redactada. | Lo mismo. |
 | **Se ha llegado al tope de uso** | «Hoy ya no se puede preguntar hablando. Puedes escribir.» | — |
 | **Se corta internet** | El aviso de la aplicación. No se reintenta solo. | — |
@@ -486,7 +487,7 @@ La regla que saldría, fácil de explicar a un centro: **lo que usa el micrófon
 
 **Qué lleva cada respuesta [Propuesto]:**
 
-- lo que se ha entendido («He entendido: …»);
+- lo que se ha entendido, para enseñarlo si hay duda o al tocar «No era eso»;
 - cómo ha acabado: contestada, con dudas, sin permiso, sin poder leer el dato o pregunta que no se contesta;
 - lo que se dice;
 - lo que se enseña, como datos y no como un trozo de página;
@@ -575,7 +576,7 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-25 | Tres niveles, en este orden: ayuda de uso, moverse y consultas de datos. La persona residente se elige siempre en pantalla. |
 | 2026-12-25 | Elegir una voz más natural, aparcado. |
 | 2026-12-26 | Meta: 9 de cada 10 consultas sencillas de datos en 3 segundos o menos. |
-| 2026-12-26 | Contestar sin revisar el texto cuando la pregunta solo consulta y se reconoce: «He entendido: …» y «No era eso». Si hay duda, el texto se revisa. |
+| 2026-12-26 | Contestar sin revisar el texto cuando la pregunta solo consulta y se reconoce, con un botón «No era eso». Si hay duda, el texto se revisa. |
 | 2026-12-26 | Se termina de hablar solo tocando la pantalla. |
 | 2026-12-26 | Pitido al dejar de escuchar, y «Un momento» solo si tarda. |
 | 2026-12-26 | La ayuda de uso se lee paso a paso. |
@@ -585,6 +586,8 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-26 | La respuesta se lee sola si se preguntó hablando; si se escribió, al pulsar «Escuchar». |
 | 2026-12-26 | Preguntar escribiendo es base y sin IA, si el buscador pasa la prueba. |
 | 2026-12-26 | Las consultas de datos entran en la propuesta, en la lectura de protección de datos, en las preguntas a CJ y en la prueba desde el principio; se construyen después de la ayuda de uso. |
+| 2026-12-27 | Preguntar hablando son dos toques: el botón abre el panel y empieza a escuchar en el acto. |
+| 2026-12-27 | Lo que ResidApp ha entendido no se enseña con la respuesta: sale si duda o al tocar «No era eso». Cambia lo decidido el 2026-12-26. |
 | 2026-12-27 | El servidor entrega por separado lo que se dice y lo que se enseña, para que otra aplicación lo pueda aprovechar (apartado 8.1). |
 | 2026-12-27 | «¿Cómo ha ido la noche?» cuenta desde que empezó el turno de noche del centro (apartado 3.7). |
 | 2026-12-27 | «Los que dejé ayer» son los casos en los que ese médico hizo algo ayer y que ayer no quedaron cerrados (apartado 3.7). |
@@ -598,7 +601,7 @@ Se preguntan a Orlando de una en una. Las seis primeras ya estaban abiertas el 2
 | 1 | Si las consultas de datos se hacen con «la IA solo entiende»: la aplicación da el dato con los permisos de la pantalla y ningún modelo lo ve. | Sí. Es lo único compatible con el ADR 0011. |
 | 2 | Qué dice la voz en alto en las consultas de datos. | Solo cifras; nombres y datos de salud, en pantalla. |
 | 3 | Si las consultas de datos son base o van en el módulo. | Escribiendo, base; hablando, módulo (apartado 7). |
-| 4 | En «Registrar cambio», qué se hace con los dos micrófonos: el de dictar y el de preguntar. | Que en esa pantalla el panel se abra sin «Hablar», con una línea que remita a «Dictar el cambio». Se pregunta escribiendo. |
+| 4 | En «Registrar cambio», qué se hace con los dos micrófonos: el de dictar y el de preguntar. | Que en esa pantalla el panel se abra para escribir, sin escuchar, con una línea que remita a «Dictar el cambio». |
 | 5 | A partir de cuántos segundos se dice «Un momento», y la meta de tiempo de la ayuda de uso. | Fijarlo con la prueba. Punto de partida: «Un momento» cuando pase el tiempo de la meta, y la misma meta para la ficha; para la respuesta redactada, ninguna. |
 | 6 | Solo si la medida falla: estudiar un segundo proveedor para pasar la voz a texto. | No plantearlo antes de medir. |
 | 7 | Qué es «pendiente» para un Auxiliar. | Solo el cierre de hoy; el basal, si se pregunta por él. |
