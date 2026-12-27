@@ -80,6 +80,7 @@ Repite estos pasos antes de dar un bloque por cerrado:
   (`docs/tareas/alta-prioridad/citas-externas-familia-rendimiento.md`).
 - **Medir cuánto tarda en prepararse una consulta sin ejecutarla (2026-12-16).** `SET SHOWPLAN_XML ON` devuelve el plan con `CompileTime`, `CompileCPU` y `CompileMemory` sin leer datos, así que también vale en Azure dev; pon un comentario
   distinto cada vez para que no use el plan guardado. Allí tarda entre 4 y 6 veces más que en local. La mayor parte del coste es la seguridad por filas, que añade su comprobación en cada tabla protegida: cuenta las tablas antes de partir una consulta.
+  El Almacén de consultas de Azure no guarda las poco frecuentes: en la pantalla principal de Enfermería enseñaba 2,8 s de los 17. `sys.dm_exec_query_stats` ordenado por `creation_time` las enseña todas (2026-12-27).
 - **El filtro por centro (RLS) se paga en cada fila y en cada consulta (2026-12-11).** Siete consultas que repetían el mismo recorrido de 30.000 episodios tardaban 6 s. Se lee una vez a una tabla temporal
   (`SELECT … INTO #…`) y las demás parten de ella, todo en un lote (`ProcessMilestoneQueries`, `SqlSupervisionDirectory`): 1,4 s. Con la cuenta `db_owner` de las pruebas el filtro no se aplica: para medirlo hay que activarlo.
 - **La app que arrancan las funcionales también ejecuta sus tareas programadas (2026-12-15).** En local es `db_owner` y va contra la misma base que las de integración, que corren a la vez: a los 2 minutos,
