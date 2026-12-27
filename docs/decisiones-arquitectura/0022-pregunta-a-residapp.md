@@ -67,7 +67,7 @@ Etiquetas:
   - separar a quien habla (*diarización*) o marcar qué dice cada uno.
 - **El audio:**
   - se graba entre «Hablar» y «Parar y enviar»; «Descartar» lo suelta sin enviar nada [Decidido, 2026-12-23]. Si se oculta la página, también se descarta;
-  - dura como mucho 60 segundos, que cuenta el navegador: al llegar, la grabación se para y pregunta «Enviar» o «Descartar». El servidor solo puede limitar el tamaño: 2 MiB, unos 60 segundos con holgura para un navegador que no respete la tasa baja que pide la página (Chrome mandó unos 15 KB por 5 segundos). Un tope de tamaño no es un tope de duración: a la tasa que pide la página, 2 MiB son unos 8,7 minutos, y quien llame sin la página puede mandar un audio aún más largo con menos tasa. El freno real del gasto es el tope de 10 € al mes del espacio de trabajo (apartado 8; lectura, 16.4) **[A verificar en Safari e iOS: que caben 60 segundos y que Mistral acepta `audio/mp4`]**;
+  - dura como mucho 60 segundos, que cuenta el navegador: al llegar, la grabación se para y pregunta «Enviar» o «Descartar». El servidor solo puede limitar el tamaño: 2 MiB, unos 60 segundos con holgura para un navegador que no respete la tasa baja que pide la página (Chrome mandó unos 15 KB por 5 segundos). Un tope de tamaño no es un tope de duración: a la tasa que pide la página, 2 MiB son unos 8,7 minutos, y quien llame sin la página puede mandar un audio aún más largo con menos tasa. El freno real del gasto es el tope de 10 € al mes del espacio de trabajo (apartado 8; lectura, 16.4) **[Comprobado por Orlando el 2026-12-27 en Safari de un iPhone: un minuto entero se envía y se transcribe. A verificar: qué formato graba y cuánto ocupa; si es `audio/mp4`, queda probado con Mistral; si no, falta probar ese]**;
   - en el navegador, solo existe en la memoria de la página hasta enviarlo o soltarlo: no va a ningún elemento `<audio>` ni a una dirección, y al parar, descartar o fallar se cortan las pistas del micrófono. Un fallo no deja reenviar: se vuelve a grabar [Hecho];
   - en el servidor, existe solo en memoria durante la petición: se lee del cuerpo, sin formularios ni búferes que pasen a un fichero temporal, y no se escribe en disco ni en ningún registro [Hecho; lo vigila `AislamientoIaTests`];
   - a Mistral solo van el modelo, el idioma y el audio, con su tipo de una lista cerrada (webm, ogg o mp4): nada de diarización, marcas de tiempo, voces de referencia ni contexto [Hecho; lo comprueba `PreguntaResidAppVozTests`];
@@ -249,7 +249,7 @@ Si CJ retira una aceptación, Orlando apaga ese interruptor y, si es la del guar
 
 ## Condiciones para encender el micrófono [Condición; Decidido]
 
-**Encendido el 2026-12-24** en Azure dev por Orlando [Hecho]: transcribe bien con su voz. Falta probarlo en Safari e iOS, y que una persona valide el aviso y el procedimiento de «se coló un caso real», que siguen en borrador. El guardado y el avance, apagados.
+**Encendido el 2026-12-24** en Azure dev por Orlando [Hecho]: transcribe bien con su voz. En Safari de un iPhone también (Orlando, 2026-12-27), con una pregunta corta y con un minuto entero. Falta que una persona valide el aviso y el procedimiento de «se coló un caso real», que siguen en borrador. El guardado y el avance, apagados.
 
 El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas condiciones:
 
@@ -316,7 +316,7 @@ El interruptor no se pone hasta que Orlando anote como cumplidas **todas** estas
 - **A verificar:**
   - a nombre de quién está la cuenta de Mistral, qué tipo de cuenta es y qué versión de su anexo de tratamiento se aceptó;
   - *resuelto el 2026-12-24:* la retención cero (concedida) y el entrenamiento apagado valen para toda la organización, también para el espacio de trabajo de la página;
-  - que el tope de 2 MiB no corta un audio legítimo de 60 segundos en Safari e iOS (en Chrome sobra), y que Mistral acepta su `audio/mp4`;
+  - que Mistral acepta `audio/mp4`: el minuto entero funciona en Safari de un iPhone (2026-12-27), pero no se ha mirado en qué formato graba; Safari en un Mac no se ha probado;
   - cuántas instancias tiene la Web App de desarrollo (cada una cuenta su propio tope diario) y que el tope de gasto del espacio de trabajo cubre la transcripción;
   - qué voces locales trae cada navegador;
   - cuánto guarda Microsoft sus registros técnicos con la IP (los registros de peticiones de dev están apagados, comprobado el 2026-12-23; que el componente de límites no escribe la IP en los registros de la aplicación ya está comprobado);
