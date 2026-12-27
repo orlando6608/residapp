@@ -21,14 +21,21 @@ on:
 permissions:
   contents: read
 
-# Un PR que recibe otro commit cancela la ejecución anterior (gasta menos minutos si el repositorio pasa a privado). Las de main no se cancelan nunca
-# (llevan el despliegue): cada ejecución de push tiene su propio grupo. Que no se solapen dos despliegues lo garantiza el «concurrency» del job deploy.
+# Un PR que recibe otro commit cancela la ejecución anterior (gasta menos minutos si el repositorio pasa a privado). Las de main no se cancelan enteras
+# (llevan el despliegue): cada ejecución de push tiene su propio grupo y solo se cancelan sus pruebas (lo explica el job build-and-test). Que no se solapen
+# dos despliegues lo garantiza el «concurrency» del job deploy.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-and-test:
+    # Una fusión nueva en main cancela las pruebas en marcha de la anterior, que ya no se despliega: la nueva lleva también sus cambios. Si siguieran las dos y acabara
+    # antes la nueva, la antigua se desplegaría encima y dejaría en Azure una versión anterior (pasó en 5 de 297 despliegues, del 2026-11-26 al 2026-12-26).
+    # Si las pruebas de la anterior ya han acabado, no se cancela nada: se despliega ella y la nueva va detrás.
+    concurrency:
+      group: pruebas-${{ github.event_name == 'push' && github.ref || github.run_id }}
+      cancel-in-progress: true
     runs-on: ubuntu-26.04
     services:
       sqlserver:
