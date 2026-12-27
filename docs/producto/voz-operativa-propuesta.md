@@ -2,11 +2,12 @@
 
 **Estado:** propuesta (2026-12-27). **Nada está construido ni autorizado a construir.** Recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y deja escrito lo que falta por decidir (11.2). Antes de construir faltan, por este orden: esas decisiones, la lectura de protección de datos, las preguntas a CJ, una prueba desechable con datos inventados y una decisión de arquitectura nueva (apartado 12).
 
-**Origen.** Tres rondas de decisiones de Orlando:
+**Origen.** Cuatro rondas de decisiones de Orlando:
 
 1. El 2026-12-09, al revisar dos propuestas externas: [contraste-voz-y-simulador.md](contraste-voz-y-simulador.md), apartado 6.
 2. El 2026-12-25 y el 2026-12-26, tras probar con su voz el dictado y «Pregunta a ResidApp» en Azure dev (el entorno de desarrollo): el orden de trabajo, la meta de tiempo y cómo se comporta la voz.
 3. El 2026-12-27, al contestar la lista de setenta preguntas que cada perfil podría hacer a ResidApp (`docs/pendientes-cj/preguntas-por-perfil-orlando.html`). De ahí salen las seis preguntas nuevas de Auxiliar y Enfermería que analiza el apartado 3.6.
+4. El mismo 2026-12-27, al ver el resumen de esta propuesta: que el servidor entregue por separado lo que se dice y lo que se enseña (apartado 8.1).
 
 **Para quién.**
 
@@ -419,6 +420,39 @@ La regla que saldría, fácil de explicar a un centro: **lo que usa el micrófon
 
 **Rellenar formularios por voz** queda como está: el dictado de «Registrar cambio», la única pantalla que lo tiene **[Código]**. Llevarlo a otros formularios no se propone aquí; el de Enfermería está analizado y aparcado desde el 2026-11-15 ([lectura de protección de datos](../privacidad/dictado-enfermeria-lectura-dpo.md)).
 
+### 8.1 Lo que se dice y lo que se enseña, por separado
+
+**[Decidido, 2026-12-27]** El servidor entrega en cada respuesta, por separado, lo que se dice y lo que se enseña. Así, otra aplicación podría aprovechar la misma respuesta más adelante sin rehacerla.
+
+**Hoy no es así [Código].** En «Pregunta a ResidApp», el texto que se lee en voz alta lo compone la página en el navegador. Otra aplicación tendría que volver a escribir esa parte, y las dos podrían acabar diciendo cosas distintas.
+
+**Qué lleva cada respuesta [Propuesto]:**
+
+- lo que se ha entendido («He entendido: …»);
+- cómo ha acabado: contestada, con dudas, sin permiso, sin poder leer el dato o pregunta que no se contesta;
+- lo que se dice;
+- lo que se enseña, como datos y no como un trozo de página;
+- los pasos de la ayuda, uno a uno;
+- las pantallas que se pueden abrir, por su nombre.
+
+**Reglas [Propuesto]:**
+
+- **Las frases, los permisos y los límites están en el servidor.** Quien pregunta (hoy la página, mañana otra aplicación) solo envía la pregunta, dice y enseña.
+- **Lo que se dice nunca añade nada a lo que se enseña,** y una prueba lo comprueba.
+- **El servidor sabe si quien pregunta tiene pantalla.** Sin ella no vale «El detalle está en pantalla»: la respuesta tiene que entenderse sola o decir que eso se mira en ResidApp.
+
+**Lo que ya ayuda [Código].** Los casos de uso, las piezas que comprueban los permisos y leen los datos, reciben la identidad de quien pregunta a través de una pieza intercambiable (`ISessionIdentityProvider`). La única que existe lee la sesión del navegador. Otra aplicación necesitaría la suya, sin cambiar los casos de uso.
+
+### 8.2 Idea para más adelante: una aplicación pequeña solo para la voz
+
+**Idea de Orlando (2026-12-27), sin decidir.** En vez de hacer versiones nativas de ResidApp, una aplicación pequeña para Android y otra para iPhone que solo sirvan para preguntar por voz: un canal más hacia ResidApp. Una aplicación *nativa* es la que se instala desde la tienda del móvil. El ADR 0009 mantiene ResidApp como aplicación web, así que hacerlas pide una decisión nueva.
+
+- **Lo que podrían aportar, sin comprobar:** escuchar con la pantalla bloqueada, que la aplicación web no puede **[Medido, 2026-11-28]**; usar mejor el botón del auricular; elegir la voz; y pasar la voz a texto dentro del móvil, sin que el audio salga de él.
+- **El coche.** CarPlay, de Apple, admite aplicaciones de conversación por voz, con su permiso. Android Auto, de Google, no tiene hoy una categoría para ellas (consultado el 2026-12-27): una aplicación nativa no bastaría.
+- **Lo que costarían:** dos aplicaciones que mantener y publicar, y otra manera de entrar, distinta de la sesión del navegador. Reconocer a alguien por su voz sigue prohibido (ADR 0022).
+- **Condiciones, si se hacen:** no guardan datos ni deciden nada; todo sale del servidor, con los mismos permisos.
+- **Cuándo decidirlo:** cuando la voz funcione en ResidApp y se sepa qué límites de la web estorban de verdad.
+
 ## 9. La prueba desechable
 
 Es el paso anterior a decidir, y no usa datos reales. Contesta tres preguntas:
@@ -491,6 +525,7 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-26 | La respuesta se lee sola si se preguntó hablando; si se escribió, al pulsar «Escuchar». |
 | 2026-12-26 | Preguntar escribiendo es base y sin IA, si el buscador pasa la prueba. |
 | 2026-12-26 | Las consultas de datos entran en la propuesta, en la lectura de protección de datos, en las preguntas a CJ y en la prueba desde el principio; se construyen después de la ayuda de uso. |
+| 2026-12-27 | El servidor entrega por separado lo que se dice y lo que se enseña, para que otra aplicación lo pueda aprovechar (apartado 8.1). |
 
 ### 11.2 Abiertas
 
@@ -531,7 +566,7 @@ El apartado 6 entero y las decisiones 1, 2, 3, 8, 9 y 10. Su lectura es un borra
 2. **`dpo-residapp`,** con la propuesta ya decidida.
 3. **CJ,** con su documento (11.3). Y, cuando conteste su copia de la lista de preguntas, compararla con la de Orlando y revisar el catálogo.
 4. **La prueba desechable** (apartado 9).
-5. **Un ADR nuevo,** que amplía el 0011, el 0022 y el 0023. El siguiente número libre es el 0024 (comprobado el 2026-12-27 en todas las ramas).
+5. **Un ADR nuevo,** que amplía el 0011, el 0022 y el 0023 y recoge el apartado 8.1. El siguiente número libre es el 0024 (comprobado el 2026-12-27 en todas las ramas).
 6. **Construir,** solo con el ADR aceptado por Orlando, en cambios pequeños: primero la ayuda de uso.
 
 ## 13. Qué no he hecho
