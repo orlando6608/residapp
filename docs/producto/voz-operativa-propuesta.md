@@ -316,14 +316,19 @@ Por qué se recomienda no contestar las de personal: «planificado» no es «pre
 
 | Pregunta | Qué hay hoy | Qué falta |
 | --- | --- | --- |
-| «¿Cómo ha ido la noche?» | La lista de escalados sin resolver, con la hora de cada uno. Si se marcó como prioritario se ve en la ficha del residente, no en esa lista. | Qué horas son «la noche». El centro tiene un catálogo de turnos con sus horas, pero nada dice cuál es la noche de un médico **[Pendiente de CJ]**. Añadir a la lista si es prioritario. |
-| «¿Y de los que dejé ayer pendientes?» | Al terminar el turno, un seguimiento médico se puede «Conservar» o «Transferir», y queda anotado quién lo hizo y cuándo. La lista solo enseña los abiertos. | Una consulta nueva que incluya los ya cerrados. Y fijar qué es «dejar»: de un escalado que no se llegó a valorar, o de un seguimiento sin esa anotación, no consta que alguien lo dejara **[Pendiente de CJ]**. |
+| «¿Cómo ha ido la noche?» | La lista de escalados sin resolver, con la hora de cada uno. Si se marcó como prioritario se ve en la ficha del residente, no en esa lista. | Leer las horas de los turnos del centro, que hoy solo ve Administración, para saber desde cuándo contar. Añadir a la lista si es prioritario. |
+| «¿Y de los que dejé ayer pendientes?» | Queda guardado quién hizo cada cosa y cuándo: valorar, dar una indicación, llevar un seguimiento o conservarlo al acabar el turno. Las listas solo enseñan lo abierto. | Una consulta nueva, que incluya los ya cerrados y todo lo que hizo ese médico, no solo sus seguimientos. |
 | «¿Tengo alguna indicación que no se haya cumplido?» | El inicio de Medicina ya dice cuántas hay «con incidencia». | Nada para la cifra. Es la de su unidad, no solo la de las indicaciones que dio él, y la frase tiene que decirlo. |
+
+**Qué cuenta cada pregunta [Decidido, 2026-12-27]:**
+
+- **«La noche» es el turno de noche del centro:** desde que empezó su último turno que pasa de medianoche, hasta ahora. Si el centro no tiene ninguno, o tiene varios, ResidApp pregunta «¿Desde qué hora?». Orlando descartó unas horas fijas para todos, preguntar siempre y que cada centro lo marque en sus ajustes.
+- **«Los que dejé ayer» son los casos en los que ese médico hizo algo ayer y que ayer no quedaron cerrados.** No incluyen un escalado que solo miró, porque de eso no queda constancia. Orlando descartó contar solo los seguimientos que conservó o transfirió, y contar todo lo abierto en sus unidades.
 
 **Cómo quedarían las respuestas [Propuesto].** Más exactas, y sin suponer dónde está quien pregunta:
 
 - «Desde las diez de la noche hay tres escalados nuevos a Medicina. Uno es prioritario.» Dice desde cuándo cuenta; la hora del ejemplo es inventada.
-- «De los tres seguimientos que conservaste ayer, dos están cerrados y uno sigue abierto.» Si no se puede saber: «No puedo saber cuáles dejaste ayer. ¿Quieres los que siguen abiertos?».
+- «De los tres casos que dejaste abiertos ayer, dos se han cerrado y uno sigue en seguimiento.» Si no hizo nada ayer: «Ayer no dejaste ningún caso abierto. ¿Quieres los que hay ahora en tus unidades?».
 - «En tus unidades hay una indicación con incidencia. El detalle está en Indicaciones.»
 
 **Otros tres ejemplos:**
@@ -581,6 +586,8 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-26 | Preguntar escribiendo es base y sin IA, si el buscador pasa la prueba. |
 | 2026-12-26 | Las consultas de datos entran en la propuesta, en la lectura de protección de datos, en las preguntas a CJ y en la prueba desde el principio; se construyen después de la ayuda de uso. |
 | 2026-12-27 | El servidor entrega por separado lo que se dice y lo que se enseña, para que otra aplicación lo pueda aprovechar (apartado 8.1). |
+| 2026-12-27 | «¿Cómo ha ido la noche?» cuenta desde que empezó el turno de noche del centro (apartado 3.7). |
+| 2026-12-27 | «Los que dejé ayer» son los casos en los que ese médico hizo algo ayer y que ayer no quedaron cerrados (apartado 3.7). |
 
 ### 11.2 Abiertas
 
@@ -612,7 +619,7 @@ En un documento de `docs/pendientes-cj/`, después de la lectura de protección 
 4. Si alguna cifra no debe decirse en voz alta aunque no lleve nombres.
 5. Qué es «anoche» y «hoy» cuando el turno cruza la medianoche.
 6. Las preguntas que él añada o cambie al contestar su copia de la lista.
-7. La conversación del apartado 3.7: qué horas son «la noche» para un médico, qué cuenta como «lo que dejé ayer» y si la voz debe decir que uno es prioritario.
+7. En la conversación del apartado 3.7, si la voz debe decir que uno es prioritario. Qué es «la noche» y qué es «lo que dejé ayer» ya lo ha decidido Orlando.
 
 ### 11.4 Lo que mirará `dpo-residapp`
 
