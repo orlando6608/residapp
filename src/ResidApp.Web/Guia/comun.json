@@ -1,7 +1,7 @@
 {
-  "proposito": "Esto vale para cualquier persona con una cuenta de ResidApp, sea cual sea su perfil: entrar la primera vez y cada día, cambiar de centro o de perfil, cuidar tu cuenta (contraseña, códigos de recuperación, sesiones), recuperar el acceso si lo pierdes, elegir el modo claro u oscuro, imprimir y qué hacer si algo no se puede cargar. Se cuenta una sola vez aquí; las guías de cada perfil remiten a estas fichas. Nadie se crea su propia cuenta: la da de alta la Administración de tu centro, que es también a quien hay que acudir si no puedes entrar.",
+  "proposito": "Esto vale para cualquier persona con una cuenta de ResidApp, sea cual sea su perfil: entrar la primera vez y cada día, cambiar de centro o de perfil, cuidar tu cuenta (contraseña, códigos de recuperación, sesiones), recuperar el acceso si lo pierdes, elegir el modo claro u oscuro, imprimir y qué hacer si algo no se puede cargar o si se corta internet. Se cuenta una sola vez aquí; las guías de cada perfil remiten a estas fichas. Nadie se crea su propia cuenta: la da de alta la Administración de tu centro, que es también a quien hay que acudir si no puedes entrar.",
   "revisadoPara": "0.5.0",
-  "revisado": "2026-11-29",
+  "revisado": "2026-12-27",
   "fichas": [
     {
       "codigo": "TOD-01",
@@ -410,6 +410,33 @@
         "No se ha podido comprobar la hora de tu centro, así que no se ha guardado. Vuelve a intentarlo.",
         "No se ha podido comprobar si tu centro es una Residencia o un Centro de Día: pueden salir o faltar opciones. Vuelve a intentarlo.",
         "No se ha podido comprobar el tipo de tu centro, así que esta pantalla no se abre ni guarda nada. Vuelve a intentarlo."
+      ],
+      "manual": { "id": "apariencia", "titulo": "Apariencia: colores, modo claro y modo oscuro" }
+    },
+    {
+      "codigo": "TOD-14",
+      "pregunta": "¿Cómo sigo si se corta internet mientras uso ResidApp?",
+      "palabras": ["sin conexión", "internet", "wifi", "cobertura", "sin red", "reintentar", "se ha guardado", "perdí lo escrito"],
+      "permisos": [],
+      "antes": ["Saber que ResidApp **no funciona sin conexión**: sin red no puedes abrir pantallas ni guardar, y la aplicación no conserva lo que escribes para enviarlo después."],
+      "pasos": [
+        { "texto": "Mira qué ha salido. Si abres una pantalla sin red, o vuelves atrás, sale **Sin conexión**. Si envías un formulario sin red, puede salir la pantalla de error del navegador en vez de una de ResidApp." },
+        { "texto": "Recupera la conexión. En la página **Sin conexión**, pulsa **Reintentar**: te lleva al inicio de la aplicación, no a la pantalla en la que estabas.", "botones": ["Reintentar"] },
+        { "texto": "Si estabas guardando o enviando algo, comprueba si ha quedado guardado antes de repetirlo: abre la pantalla o la lista donde debería aparecer." },
+        { "texto": "Si no está, vuelve a escribirlo y envíalo. El formulario puede salir vacío." }
+      ],
+      "despues": [
+        { "para": "Tú", "texto": "Un error al enviar **no significa que no se haya guardado**: si la red se cortó cuando el envío ya había llegado, el dato está guardado. La aplicación no envía nada sola más tarde." }
+      ],
+      "dudas": [
+        { "p": "«Parece que te has quedado sin conexión. Si estabas guardando o enviando algo, la aplicación no puede saber desde aquí si ha llegado a guardarse.»", "r": "No da por hecho que se haya guardado ni que no: cuando vuelva la conexión, compruébalo." },
+        { "p": "Al volver al formulario, los campos están vacíos.", "r": "Eso no dice si se guardó o no: compruébalo antes de escribirlo otra vez." },
+        { "p": "Pulso «Reintentar» y vuelve a salir «Sin conexión».", "r": "Sigues sin red: comprueba la wifi o los datos del dispositivo." }
+      ],
+      "rutas": ["Home/Offline"],
+      "mensajes": [
+        "Parece que te has quedado sin conexión. Si estabas guardando o enviando algo, la aplicación no puede saber desde aquí si ha llegado a guardarse.",
+        "Cuando recuperes la conexión, comprueba si lo último que registraste está guardado antes de volver a escribirlo."
       ],
       "manual": { "id": "apariencia", "titulo": "Apariencia: colores, modo claro y modo oscuro" }
     }

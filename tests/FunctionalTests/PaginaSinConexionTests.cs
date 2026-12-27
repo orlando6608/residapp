@@ -24,4 +24,16 @@ public class PaginaSinConexionTests : IClassFixture<ResidentsFlowTests.WebAppFac
         Assert.DoesNotContain("Mi panel", html);
         Assert.DoesNotContain("Entrar con otra cuenta", html);
     }
+
+    // Si la red se corta cuando el servidor ya ha recibido el envío, el dato queda guardado y esta página sale igual al volver atrás.
+    [Fact]
+    public async Task Offline_NoAseguraQueLoEnviadoNoSeHayaGuardadoNiQueNoSeHayaPerdidoNada()
+    {
+        var html = await _factory.CreateClient().GetStringAsync("/Home/Offline");
+
+        Assert.Contains("la aplicación no puede saber desde aquí si ha llegado a guardarse", html);
+        Assert.Contains("comprueba si lo último que registraste está guardado antes de volver a escribirlo", html);
+        Assert.DoesNotContain("ningún dato se ha enviado", html);
+        Assert.DoesNotContain("no se ha perdido nada", html);
+    }
 }

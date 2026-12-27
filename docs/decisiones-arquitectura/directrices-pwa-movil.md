@@ -92,8 +92,9 @@ posterior" fuera de alcance**, y los principios invariantes de `docs/producto/ob
 algo que no es posible sin conexión. Por tanto:
 
 - `/Home/Offline` (`HomeController.Offline()` + `Views/Home/Offline.cshtml`) es una pantalla
-  **puramente informativa**: avisa de la pérdida de cobertura, confirma que no se ha perdido nada porque
-  el envío no llegó a completarse, e invita a reintentar cuando vuelva la señal.
+  **puramente informativa**: avisa de la pérdida de conexión, dice que desde ahí no se puede saber si lo
+  último que se envió llegó a guardarse (la red puede cortarse cuando el servidor ya lo ha recibido) y pide
+  comprobarlo antes de repetirlo. Al enviar un formulario sin red no sale esta página, sino el error del navegador.
 - No incluye formularios, no persiste datos localmente (IndexedDB, localStorage, etc.) para sincronizar
   después, y no encola escrituras clínicas.
 - Si en el futuro se quisiera construir una cola local con sincronización posterior, es una ampliación

@@ -14,11 +14,10 @@ usuario cuando encajen:
   `_correctoras` y `_retiradas`): Enfermería y Medicina pueden creer que la familia sigue viendo ese texto. «Comunicaciones» y el detalle del evento tampoco lo dicen: enseñan «Publicada el…»
   aunque después se corrigiera o se retirara. Propuesta para la línea temporal: un registro por cada una, con su hora y su perfil. Antes hay que decidir si el motivo
   de la retirada, que hoy es solo interno, se enseña.
-- **«Sin conexión» afirma lo que la aplicación no puede saber (2026-12-24; importancia media):** `Views/Home/Offline.cshtml` dice «Si no has visto una pantalla de confirmación, ningún dato se ha
-  enviado todavía — no se ha perdido nada». `sw.js` solo enseña esa página al abrir una pantalla (`GET`), no al enviar un formulario, así que no sabe si había algo escrito o enviado: quien pierde
-  la conexión a mitad de un formulario y ve ese texto puede dar por guardado o por no enviado lo que no es. Ningún documento de uso explica qué pasa con lo escrito si se corta internet. Propuesta:
-  que diga «Comprueba en la ficha del residente si lo último que registraste ha quedado guardado: sin conexión, la aplicación no lo sabe», y una ficha en «Para todos». Antes, probar en Chrome qué
-  se ve al enviar sin conexión.
+- **Al enviar un formulario sin red sale el error del navegador, no una pantalla de ResidApp (2026-12-27; importancia baja):** medido en Chrome de escritorio con un formulario de Administración. `sw.js` no
+  interviene en los envíos (a propósito). Si la red se corta cuando el servidor ya lo ha recibido, el dato queda guardado aunque se vea ese error. Al volver atrás con la red recuperada, el formulario salió
+  vacío; al recargar la pantalla de error, se envió otra vez sin duplicar nada. La página «Sin conexión», la ficha `TOD-14` y el Manual ya dicen que se compruebe antes de repetirlo. Sin medir: el móvil, la
+  aplicación instalada y un Chrome normal, que puede recuperar el formulario tal como estaba (las pruebas apagan esa función). Avisar antes de enviar sin red sería una función nueva: lo decide Orlando.
 - **La pantalla de importar no dice cuántas filas y columnas admite (2026-12-24; importancia baja):** en `Views/Administracion/Importar.cshtml`, la ayuda del fichero solo dice «de hasta 5 MB». El
   límite de 2.000 filas y 60 columnas (`ExchangeLimits`) solo se ve al fallar, en el Manual y, desde hoy, en la ficha `ADM-08`. Propuesta: «de hasta 5 MB, 2.000 filas y 60 columnas».
 - **«Pregunta a ResidApp» con IA: lo que se deja como está (2026-12-24, `qa-revisor-residapp`; importancia baja; encendida en Azure dev desde el 2026-12-25):**
