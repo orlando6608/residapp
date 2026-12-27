@@ -735,7 +735,7 @@ El párrafo de la primera capa (`Index.cshtml:124`, escrito a partir de mi 15.4)
   - Las cuatro condiciones del 15.7 para `voxtral-mini-2602`.
   - La retención cero.
   - Las instancias de la Web App.
-  - Safari y iOS.
+  - Safari y iOS. *[Nota de la sesión, 2026-12-27: probado por Orlando en Safari de un iPhone, con una pregunta corta y un minuto entero. Sin comprobar: formato, tamaño y Safari en un Mac.]*
 - **Lo valida una persona**
   - El párrafo corregido de la primera capa.
   - La frase nueva sobre lo guardado.
