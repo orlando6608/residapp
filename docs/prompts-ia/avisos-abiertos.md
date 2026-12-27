@@ -160,6 +160,13 @@ usuario cuando encajen:
   Dirección tras los despliegues del #790 (script `0145`) y del #793, unos 30 s (las 60 consultas de ese recorrido suman 15 s de preparación y 0,5 s de ejecución; el servidor web, además, al 97-99 % de procesador), y el
   Inicio de Administración tras el del #795, 20,9 s. Tras un despliegue solo de documentación, la línea temporal tardó 2,4 s, y diez minutos después, 0,8 s: la preparación aguanta mientras no cambien la consulta o sus tablas ni se reinicie la
   base (ese día arrancó a las 18:37). Orlando decidió avisarlo en la guía del juego «demo» (abrir antes las pantallas) y no tocar nada más.
+  - **Medido en dev el 2026-12-27, con la base recién cambiada de nivel (nada preparado) y una sola medida por nivel.** Primera apertura en Basic y en S1: Enfermería, 18,5 y 8,9 s; Inicio de Administración, 13,6 y 5,6; línea
+    temporal de Dirección, 10,2 y 4,8; Panel de gestión, 7,4 y 5,5; Medicina, 5,1 y 2,1. La segunda vez, ninguna de las 21 pantallas pasó de 1,4 s en ningún nivel. S1 no se añadió a la guía del juego «demo»: abrir antes las
+    pantallas consigue más, y la vuelta sola a Basic (`sql-dev-nivel.yml`) puede caer en plena demostración (23 de 54 días salió entre las 9 y las 20 h).
+  - **Enfermería no tiene una consulta culpable.** `EnfermeriaController.Index` hace 12 lecturas seguidas, con 11 consultas distintas: todas repiten la regla del ámbito y casi todas leen de 10 a 21 tablas con seguridad por filas,
+    que es lo que más cuesta preparar. Cada una se ejecuta en menos de 0,1 s; prepararlas todas cuesta unos 17 s en Basic y 2,9 s de procesador en el equipo de Orlando (`CompileCPU`). En producción cabe esperar unos 3 s, solo la
+    primera vez tras cambiar esas consultas o sus tablas o reiniciarse la base (es un cálculo, no una medida). Orlando decidió el 2026-12-27 dejarlo así. Si molestara, el camino es el del Inicio de Administración: leer una sola vez
+    qué residentes ve el perfil y que las demás partan de ahí, con menos tablas protegidas cada una (allí bajó de 15 a 3,4 s).
 - **Citas externas: las pantallas del personal y los botones de la familia aún recorren todos los familiares (2026-12-15).** La ficha y la lista de citas del personal, y los botones de la familia («Me encargo yo», «Ya no puedo» y
   «No puedo»), llaman a `fn_citas_externas_encargos_vigentes` sin dar el vínculo: unos 300–340 ms con 23.000 familiares en la base. La lista y la ficha que lee la familia ya no
   (`docs/tareas/alta-prioridad/citas-externas-familia-rendimiento.md` explica la causa, lo que sirve y lo descartado).
