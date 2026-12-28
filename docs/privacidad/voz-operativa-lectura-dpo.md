@@ -97,6 +97,34 @@
 
 **Fuera de esta propuesta, apuntado:** el dictado actual, al llegar a su tope, se para **y envía solo** (`dictado.js:91` y `103`). Conviene revisarlo con el mismo criterio.
 
+### Añadido el 2026-12-28: que se envíe sola al callar
+
+**Respuesta del mismo agente a una pregunta de Orlando. BORRADOR, igual que el resto.** La idea: la página mide el volumen en el propio aparato y envía sola la pregunta cuando la persona lleva callada alrededor de un segundo y medio. Tocar sigue sirviendo para acabar antes.
+
+**Admisible con condiciones y apagada por defecto.** «Nada sale sin tocar «Parar y enviar»», más arriba, no es una exigencia legal: es una medida de este documento, y se puede sustituir por las de abajo.
+
+- **[Comprobado]** El RGPD pide medidas «apropiadas» al riesgo (arts. 25.1 y 32), minimización (5.1.c) y seguridad (5.1.f); no habla de toques. La LSSI (art. 22.2) permite acceder al aparato si es estrictamente necesario para un servicio «expresamente solicitado». Las directrices 02/2021 del CEPD admiten activar con un botón (apartado 17), advierten que es «muy poco probable» que una activación accidental quede exenta (30) y piden suprimir lo captado sin base (110).
+- **El riesgo principal** es enviar lo que dicen residentes o familias con el micrófono abierto sin querer. Un umbral de volumen no distingue voz de ruido ni quién habla: «no enviar si no se ha oído voz» no protege si alguien habla cerca.
+
+**Imprescindible para usarla en planta [Interpretación]:**
+
+- Apagada por defecto. Es lo que mejor encaja con el art. 25.2, que no lo dice de este caso.
+- La permite el centro, que es el responsable, y la elige cada persona en su cuenta, no en la tableta compartida. No hace falta un módulo aparte.
+- Aviso antes de activarla («se envía al callar, y puede recoger a quien hable cerca»), visible también al escuchar, y una señal al enviar.
+- Si nada supera el umbral en 3 o 4 segundos, se borra.
+- Tope corto, de unos 15 segundos, que borra y nunca envía.
+- «Descartar» grande. Ocultar la página, bloquear el aparato o cambiar de pantalla borra lo grabado.
+- El micrófono no se vuelve a abrir solo tras la respuesta.
+- Antes, medir los envíos involuntarios con conversación de fondo, con un máximo fijado de antemano. Y recogerlo en la evaluación de impacto, la ficha del módulo y el ADR.
+
+**Recomendable:** un segundo de «Enviando…» con «Descartar» a la vista, que no sirve si el aparato está abandonado; y contar, sin cuenta ni contenido, los envíos por silencio y los descartes.
+
+**En la prueba desechable** se puede añadir sin cambios de fondo: sin otras personas, televisión ni radio con conversaciones; las dos formas identificadas, y el toque por defecto; y, si se graba a otra persona, borrar en el acto también lo guardado.
+
+**Medir el volumen en el aparato** no plantea nada relevante si solo se compara el nivel mientras el micrófono está abierto por un toque, sin guardar, enviar ni anotar la medida. No es identificación biométrica. No se puede derivar de ello quién habla ni su estado de ánimo, ni escuchar antes del toque.
+
+**[Sin comprobar]:** criterios de la AEPD o de la APDCAT sobre este punto, y si el umbral funciona con el ruido de una planta. Las cifras de segundos son propuestas del agente, sin norma detrás. **Qué validar con una persona experta:** si el riesgo de voces ajenas es asumible con el cierre automático.
+
 ## 3. Contestar sin revisar la transcripción
 
 **Admisible con condiciones.** No es una decisión automatizada sobre una persona (art. 22): solo se lee. El riesgo es de exactitud (art. 5.1.d) y de dato de la persona equivocada.

@@ -110,14 +110,14 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
 | --- | --- | --- |
 | 1 | Toca el botón de preguntar. | Abre el panel y el micrófono a la vez, y lo dice en pantalla: «Abriendo el micrófono…» y después «Escuchando…» **[Decidido, 2026-12-27]**. Con auricular Bluetooth tarda de 0,4 a 0,6 segundos en abrirse **[Medido, 2026-12-19]**: «Escuchando…» sale cuando ya se puede hablar, no antes, para no perder el principio. |
 | 2 | Pregunta. | Nada: no interrumpe ni contesta mientras se habla. |
-| 3 | Toca «Parar y enviar». Es la única manera de terminar: la grabación no se corta sola al callar **[Decidido, 2026-12-26]**. | Suena un pitido, **antes** de cerrar el micrófono, y la pantalla pasa a «Consultando…» **[Decidido, 2026-12-26]**. |
+| 3 | Toca «Parar y enviar». Es la única manera de terminar **[Decidido, 2026-12-26]**, salvo que la prueba aconseje otra cosa: compara este toque con que se envíe sola al callar **[Decidido, 2026-12-28]**. Está al final de este apartado. | Suena un pitido, **antes** de cerrar el micrófono, y la pantalla pasa a «Consultando…» **[Decidido, 2026-12-26]**. |
 | 4 | Espera. | Pasa la voz a texto y reconoce qué se ha pedido. Si pasan 5 segundos, la voz del aparato dice «Un momento»; si llega a tiempo, no dice nada **[Decidido, 2026-12-26 y 27]**. La cifra definitiva sale de la prueba. |
 | 5 | Lee u oye la respuesta. | Enseña la respuesta, que empieza diciendo a qué contesta. Debajo, el botón «No era eso»: al tocarlo se ve lo que ha entendido, para corregirlo sin volver a hablar **[Decidido, 2026-12-26 y 27]**. Si la pregunta la ha elegido el modelo y no una regla, lo entendido sale ya, en pequeño. |
 
 **Un ejemplo, con una persona inventada.** Marta, enfermera, sale de una habitación. Toca el botón de preguntar y dice: «¿Me queda algo de Medicina por leer?». Toca «Parar y enviar» y suena el pitido. Ve y oye: «Indicaciones de Medicina pendientes: 5. Sin leer: 2.» Debajo tiene el botón «Abrir Indicaciones».
 
 - **Son dos toques** **[Decidido, 2026-12-27]**: el botón de preguntar y «Parar y enviar». En «Pregunta a ResidApp» son tres, y antes del tercero hay que leer y revisar el texto. Orlando descartó tener dos botones arriba, mantener pulsado mientras se habla y dejar un toque aparte para «Hablar».
-- **Si se abre sin querer, no sale nada del aparato.** El audio solo se envía al tocar «Parar y enviar». «Escribir», «Descartar», cerrar el panel, cambiar de pantalla y bloquear el aparato cierran el micrófono y borran lo grabado.
+- **Si se abre sin querer, no sale nada del aparato.** El audio solo se envía al tocar «Parar y enviar». (Si se enviara sola al callar, esto dejaría de ser cierto: ver el final de este apartado.) «Escribir», «Descartar», cerrar el panel, cambiar de pantalla y bloquear el aparato cierran el micrófono y borran lo grabado.
 - **Cuándo se enseña lo que ha entendido** **[Decidido, 2026-12-27]**. Si la frase encaja con una regla, no se enseña. Si no encaja y la elige el modelo, contesta igual y debajo pone «He entendido: …» en pequeño, sin un toque más. Si en la prueba el modelo se equivoca más de lo que se fije antes, se cambia a pedir confirmación.
 - **Si la aplicación duda de lo que se ha pedido,** no contesta: deja el texto en el recuadro para que la persona lo revise y pulse «Preguntar», como hoy **[Decidido, 2026-12-26]**.
 - **La pantalla dice siempre qué está pasando:** «Escuchando…», «Consultando…», «Respondiendo…». Nunca se queda quieta sin decir nada.
@@ -126,6 +126,37 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
 - **Aviso a la vista mientras escucha** **[Propuesto]**: «No digas nombres de personas.» Es el mismo que ya lleva el bloque «Dictar el cambio».
 - **Duración máxima de la grabación.** Hoy es de un minuto en «Pregunta a ResidApp». Una pregunta dura unos segundos: se propone un tope bastante más corto, para que quepan menos voces ajenas. La cifra se fija con la prueba **[Propuesto]**.
 - **Si se llega al tope, se borra lo grabado, se dice («Se ha borrado lo grabado») y no se ofrece enviarlo** **[Propuesto]**. Hoy la página pregunta «Enviar» o «Descartar». En planta, llegar al tope suele querer decir que alguien se ha ido con el micrófono abierto. El límite de tamaño del servidor también baja: los 2 MiB de hoy admiten unos 8,7 minutos (ADR 0022).
+
+#### Terminar de hablar sin tocar: la variante que entra en la prueba
+
+El 2026-12-28 Orlando pidió volver a analizar si hace falta tocar para enviar, y buscar formas más fluidas. **Ese segundo toque no es una exigencia legal,** según `dpo-residapp`: es una medida de protección, que se puede sustituir por otras.
+
+| Forma de terminar | Desde que se calla hasta que se oye | A favor | En contra |
+| --- | --- | --- | --- |
+| Tocar para enviar (hoy) | 1,9 segundos | Nada sale sin querer. Va bien con ruido. | Hay que volver a mirar el móvil y a buscar el botón. |
+| **Se envía sola al callar** | 2,2 segundos | Un toque en total. | Una pausa larga corta la frase. Con gente hablando al lado no nota que se ha callado, y puede recoger lo que digan. |
+| Mantener pulsado y soltar | De 0,8 a 1,6 segundos **[Estimado]** | La más rápida, y conocida por los audios de WhatsApp. | Ocupa la mano, y quien no puede mantener pulsado necesita otra. Orlando la descartó el 2026-12-27. |
+| Que el micrófono se abra solo tras contestar | Sin medir | Una segunda pregunta sin tocar. | Recoge a quien esté cerca sin que nadie lo haya pedido: `dpo-residapp` pide que no se haga. |
+| Pasar a texto mientras se habla | Sin medir | Sería la más ágil. | La voz sale antes de decidir enviarla, y el modelo de Mistral para eso está en fase de prueba (2026-12-28). |
+
+Los tiempos de las dos primeras son de una voz de ordenador, en el ordenador: tres preguntas tocando (0,9 segundos después de la última palabra) y una al callar **[Medido, 2026-12-28]**.
+
+**Entra en la prueba la segunda [Decidido, 2026-12-28]**, con un interruptor, «Enviar al callar», que empieza apagado:
+
+- Suena una señal cuando ya se puede hablar.
+- Al callar, el borde del botón se vacía. Si se sigue hablando, se llena otra vez. Al segundo y medio, se envía.
+- Tocar la envía ya. «Descartar» la borra.
+- Si no se oye nada en 4 segundos, o si se llega a 15, se borra y no se envía.
+- Si se ha enviado sola, la respuesta lleva un botón más, «Me ha cortado».
+
+**Lo que se ha visto al construirla** (20 casos con la misma voz de ordenador, ruido y otra voz de fondo, sin enviar nada fuera) **[Medido, 2026-12-28]**:
+
+- Se envía entre 1,2 y 1,4 segundos después de la última palabra: el final de la frase, más flojo, ya cuenta como silencio.
+- Aguanta pausas de 1 segundo, también con ruido fuerte. Con ruido fuerte, una de 1,3 ya la corta. Una de 1,8 la corta siempre.
+- Una voz de fondo lejana no estorba. Con otra voz cerca, en 3 de 4 casos no se dio cuenta de que se había callado: a los 15 segundos borró la pregunta. Ahí hay que tocar.
+- El volumen se compara dentro del aparato: ni se guarda ni se envía. **No distingue una voz de un ruido, ni quién habla.**
+
+**Para usarla en un centro** `dpo-residapp` pide, entre otras cosas, que venga apagada, que la permita el centro y la elija cada persona en su cuenta, y medir antes cuántas veces envía sin querer con gente hablando cerca. Está en [su lectura](../privacidad/voz-operativa-lectura-dpo.md), pregunta 2. Si se construye o no se decide con el resultado de la prueba (decisión abierta 18).
 
 ### 2.3 Preguntar escribiendo
 
@@ -596,9 +627,10 @@ Cuánto pesa eso en el precio es una decisión de Orlando que no se trata en est
 
 ### 9.2 La prueba desechable
 
-**Estado (2026-12-28).** Orlando ha autorizado la primera parte y está construida en `tools/prueba-voz-operativa/`, en la rama `feat/prueba-voz-operativa`. Es una página en su ordenador que se abre con el móvil por la wifi de casa.
+**Estado (2026-12-28).** Orlando ha autorizado la primera parte y está construida en `tools/prueba-voz-operativa/`, en la rama `feat/prueba-voz-operativa`, que está solo en su ordenador. Es una página que se abre con el móvil por la wifi de casa.
 
 - **Entra en esta parte:** de las pruebas 1, 2 y 3, lo de Auxiliar y Enfermería; de la 5, solo las conversaciones cortas («Muéstramelos», «¿Y mañana?»). Solo su voz y solo Mistral.
+- **También entra,** desde el mismo día, comparar dos formas de terminar de hablar: tocar o que se envíe sola al callar (apartado 2.2). El resumen las cuenta por separado. Se hace sin otras personas, televisión ni radio con gente hablando.
 - **Queda para después:** Azure Speech, otras voces, Medicina y Plataforma, el uso simulado (prueba 4) y la IA que redacta (prueba 6). Cada cosa, con su permiso.
 - **De lo que pide `dpo-residapp` antes de grabar** (su pregunta 10), dos cosas van de otra manera. Usa la clave y el espacio de Mistral de «Pregunta a ResidApp», con su tope de gasto, y no unos propios. Y la única voz es la de Orlando, que es el responsable de la prueba: no hay hoja informativa ni aceptación escrita, que hacen falta en cuanto hable otra persona.
 - **Está apuntada** en el registro de actividades de Orlando desde el 2026-12-28. **Falta** que la haga con su voz.
@@ -697,7 +729,7 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-25 | Elegir una voz más natural, aparcado. |
 | 2026-12-26 | Meta: 9 de cada 10 consultas sencillas de datos en 3 segundos o menos. |
 | 2026-12-26 | Contestar sin revisar el texto cuando la pregunta solo consulta y se reconoce, con un botón «No era eso». Si hay duda, el texto se revisa. |
-| 2026-12-26 | Se termina de hablar solo tocando la pantalla. |
+| 2026-12-26 | Se termina de hablar solo tocando la pantalla. Reabierto el 2026-12-28: la prueba lo compara con enviar al callar. |
 | 2026-12-26 | Pitido al dejar de escuchar, y «Un momento» solo si tarda. |
 | 2026-12-26 | La ayuda de uso se lee paso a paso. |
 | 2026-12-26 | La ficha primero; la IA redacta solo si la persona lo pide. |
@@ -731,15 +763,17 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-28 | El ensayo sin IA se salta y se va directamente a la prueba (apartado 9.1). |
 | 2026-12-28 | El botón de preguntar es flotante, abajo a la derecha, con el diseño de cinco estados de Orlando (apartado 2.1). |
 | 2026-12-28 | Autorizada la primera parte de la prueba desechable: su voz, Mistral y residentes inventados. Las grabaciones se quedan en su ordenador y se borran el 28 de febrero de 2027 (apartado 9.2). |
+| 2026-12-28 | La prueba compara tocar para enviar con que se envíe sola al callar (apartado 2.2). Solo la prueba: en la aplicación, nada decidido. |
 
 ### 11.2 Abiertas
 
-Las trece que había las contestó Orlando el 2026-12-27, y los detalles 15 y 17, el 2026-12-28: están en el apartado 11.1. Quedan dos detalles, que conservan su número. Solo hacen falta si la prueba dice que la IA aporta algo; entonces se le preguntan de uno en uno. La recomendación tiene ya en cuenta la lectura de `dpo-residapp`.
+Las trece que había las contestó Orlando el 2026-12-27, y los detalles 15 y 17, el 2026-12-28: están en el apartado 11.1. Quedan tres detalles. El 14 y el 16 conservan su número y solo hacen falta si la prueba dice que la IA aporta algo; el 18 es del 2026-12-28 y se decide con el resultado de la prueba. Se le preguntan de uno en uno. La recomendación tiene ya en cuenta la lectura de `dpo-residapp`.
 
 | N.º | Decisión | Recomendación |
 | --- | --- | --- |
 | 14 | Si la respuesta que redacta la IA con datos sale en cada consulta o solo al pedirla. | Solo al pedirla, con un botón, como en la ayuda de uso: se envían menos datos de salud. En los ejemplos que vio Orlando salía sola. |
 | 16 | Si el módulo de la IA que lee datos se puede tener sin el de voz, para quien pregunta escribiendo. | Sí: no necesita el micrófono. |
+| 18 | Si en la aplicación la pregunta se puede enviar sola al callar (apartado 2.2). | Esperar a la prueba. Si gana, apagada al empezar: la permite el centro y la elige cada persona. |
 
 ### 11.3 Lo que se preguntará a CJ
 
