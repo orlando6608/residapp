@@ -1,6 +1,6 @@
 # Interfaz operativa con voz para Auxiliar y Enfermería: propuesta
 
-**Estado:** propuesta (2026-12-27). **Nada está construido ni autorizado a construir.** Recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y los detalles que quedan (11.2). `dpo-residapp` ya la ha leído: [su borrador](../privacidad/voz-operativa-lectura-dpo.md) la ve admisible con condiciones, salvo leer en voz alta datos de salud. Antes de construir faltan, por este orden: un ensayo sin IA; una prueba desechable con datos inventados; las preguntas a CJ; y una decisión de arquitectura nueva (apartado 12).
+**Estado:** propuesta (2026-12-27; el 2026-12-28 se añadieron tres decisiones de Orlando y el estado del ensayo). **Nada está construido ni autorizado a construir.** Recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y los detalles que quedan (11.2). `dpo-residapp` ya la ha leído: [su borrador](../privacidad/voz-operativa-lectura-dpo.md) la ve admisible con condiciones, salvo leer en voz alta datos de salud. Antes de construir faltan, por este orden: un ensayo sin IA; una prueba desechable con datos inventados; las preguntas a CJ; y una decisión de arquitectura nueva (apartado 12).
 
 **Origen.** Las decisiones y las ideas de Orlando:
 
@@ -576,13 +576,15 @@ Cuánto pesa eso en el precio es una decisión de Orlando que no se trata en est
 
 ### 9.1 El ensayo, sin IA
 
-**[Decidido, 2026-12-27]** Se hace mientras `dpo-residapp` lee la propuesta, porque no manda nada a ningún sitio.
+**[Decidido, 2026-12-27]** Se hace antes de la prueba, porque no manda nada a ningún sitio. `dpo-residapp` ya ha leído la propuesta, y sus condiciones están más abajo. El guion está escrito desde el 2026-12-28 y lo tiene Orlando, fuera del repositorio. Falta hacer el ensayo.
 
 - **Qué contesta:** si preguntar hablando gana a tocar la pantalla, y en qué preguntas.
 - **Cómo:** una persona hace de ResidApp y contesta en voz alta con respuestas preparadas. Otra hace las mismas tareas de las dos maneras, preguntando y tocando la pantalla, con datos inventados. Se apunta el tiempo y qué prefiere, también con guantes o con algo en las manos.
 - **Quién:** Orlando y, si puede, dos o tres personas que hayan trabajado en planta. Una tarde.
+- **Dónde se toca la pantalla [Decidido, 2026-12-28]:** en el «Centro de demostración (ficticio)» de Azure dev, el centro con residentes inventados que se creó para enseñar la aplicación a personas de fuera. Antes hay que dar de alta sus cuentas y añadirle residentes: recién preparado tiene dos.
 - **Qué se hace con el resultado:** la prueba y lo que se pregunte a CJ se quedan solo con lo que haya ganado. El cálculo de partida es que la ayuda de uso puede ganar y las consultas de datos quizá no (apartado 1).
-- **Condiciones** (lectura de `dpo-residapp`, pregunta 11): voluntario, sin grabar ni voz ni imagen, con códigos en vez de nombres, fuera de una residencia en funcionamiento, sin contar casos reales y sin que lo pida o lo vea el empleador de nadie. Las notas de cada persona se borran al resumir.
+- **Condiciones** (lectura de `dpo-residapp`, pregunta 11): voluntario, sin grabar ni voz ni imagen, con códigos en vez de nombres, fuera de una residencia en funcionamiento, sin contar casos reales y sin que lo pida o lo vea el empleador de nadie. Las notas de cada persona se borran al resumir. Si participa alguien que hizo la entrevista sobre los turnos, se le pide de nuevo: aquel permiso no cubre esto.
+- **Cuatro cosas que añade el guion [Propuesto]:** la voz espera tres segundos antes de contestar, que es la meta; la regla para decidir qué gana se escribe antes de ver los resultados; se apunta con qué palabras pregunta cada persona, para el banco de frases de la prueba; y las hojas se destruyen en siete días como mucho. Nadie firma: la aceptación se marca en el momento. `dpo-residapp` vio las dos últimas en una consulta corta del 2026-12-28, que solo está resumida en el guion, y las ve admisibles si las frases van sueltas, mezcladas y sin nombres.
 - **Lo que no mide:** la espera de verdad ni si la aplicación entiende. Eso es la prueba.
 
 ### 9.2 La prueba desechable
@@ -599,15 +601,17 @@ Es el paso anterior a decidir, y no usa datos reales. Contesta cuatro preguntas:
 | Prueba | Qué se mantiene igual | Qué se compara |
 | --- | --- | --- |
 | 1. Consulta escrita | Los mismos datos inventados, usuario, centro y filtros | La cifra de la respuesta con la de la pantalla, y el tiempo |
-| 2. Consulta hablada | Las mismas frases, el mismo aparato y la misma red | Errores al entender (también cifras y negaciones) y tiempo por etapa. Con dos proveedores de voz a texto: Mistral y otro **[Decidido, 2026-12-27]** |
+| 2. Consulta hablada | Las mismas frases, el mismo aparato y la misma red | Errores al entender (también cifras y negaciones) y tiempo por etapa. Con dos proveedores de voz a texto: Mistral y Azure Speech **[Decidido, 2026-12-27 y 2026-12-28]** |
 | 3. Ayuda de uso | Las frases del banco y los 130 casos que ya existen (`tools/PruebaPregunta`) | Si la ficha correcta sale la primera, y la espera |
 | 4. Uso simulado | Las mismas tareas con la voz y con la pantalla | Tiempo total, repeticiones y abandonos, con ruido y con las manos ocupadas |
 | 5. Preguntas encadenadas | Las conversaciones del apartado 3.7, con datos inventados | Si mantiene el tema, si cambia bien el filtro y si reconoce lo que no puede saber |
 | 6. Respuesta redactada con datos **[Decidido, 2026-12-27]** | Los mismos residentes inventados y las mismas preguntas | Lo que dice la IA con lo que dice una frase fija más completa. Además, cifras cambiadas, cosas añadidas, consejos o prioridades que no debe dar, y el tiempo |
 
-**Antes de la primera voz** (lectura de `dpo-residapp`, pregunta 10): aceptación escrita y hoja informativa de cada persona, por separado para cada proveedor; un modelo de voz cubierto por la retención cero, que excluye los de vista previa; y ninguna transcripción ajena en una sesión de IA sin contrato. Falta decidir si las grabaciones se guardan (decisión abierta 17).
+**Antes de la primera voz** (lectura de `dpo-residapp`, pregunta 10): aceptación escrita y hoja informativa de cada persona, por separado para cada proveedor; un modelo de voz cubierto por la retención cero, que excluye los de vista previa; y ninguna transcripción ajena en una sesión de IA sin contrato.
 
-**El segundo proveedor.** Cuál es está sin decidir (decisión abierta 15). `dpo-residapp` ve aceptable Azure Speech para la prueba, si antes una persona lee y acepta el contrato de Microsoft. Usarlo después en la aplicación pediría un ADR: el 0011 dice que se construye uno solo.
+**Las grabaciones se guardan, con fecha de borrado [Decidido, 2026-12-28].** Lo recomendado era no guardarlas. Así se puede repetir la comparación con las mismas frases sin volver a citar a nadie. Son voces de personas, aunque las frases sean inventadas. Condiciones de `dpo-residapp` (su pregunta 10): fuera del repositorio, en un solo equipo cifrado, con un código en lugar del nombre, sin copia automática en la nube y con una fecha de borrado al cerrar la prueba. La fecha se escribe antes de la primera grabación y va en la hoja informativa de quien pone la voz. **Falta:** fijar esa fecha y comprobar que el equipo está cifrado.
+
+**El segundo proveedor es Azure Speech [Decidido, 2026-12-28],** el servicio de voz a texto de Microsoft. Microsoft ya aloja ResidApp, así que no entra una empresa nueva. `dpo-residapp` lo ve aceptable para la prueba con estas condiciones (su pregunta 10): que antes una persona lea y acepte el contrato de tratamiento de datos de Microsoft y su lista de subencargados; un recurso propio en una región de la UE, separado de la aplicación; y transcripción rápida o en tiempo real, nunca por lotes, sin nada en vista previa. El 2026-11-10 la región donde está ResidApp (Spain Central) no lo admitía ([lectura de noviembre](../privacidad/dictado-proveedor-mistral-vs-azure-lectura-dpo.md)): el audio iría a otra región de la UE, y hay que volver a mirarlo. Usarlo después en la aplicación pediría un ADR: el 0011 dice que se construye uno solo.
 
 **Medicina y Plataforma entran en la prueba** con unas pocas preguntas del apartado 3.7, aunque se construyan después **[Decidido, 2026-12-27]**.
 
@@ -694,19 +698,18 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-27 | Los botones «Abrir …» salen solo dentro de las respuestas: no se piden pantallas como orden suelta. |
 | 2026-12-27 | Orden de trabajo: protección de datos y, a la vez, un ensayo sin IA; prueba; CJ; ADR (apartado 12). |
 | 2026-12-27 | Medicina y Plataforma entran en la prueba con datos inventados. La primera versión sigue siendo Auxiliar y Enfermería. |
+| 2026-12-28 | El segundo proveedor de voz a texto de la prueba es Azure Speech, de Microsoft. Solo para la prueba: usarlo en la aplicación pediría un ADR (apartado 9.2). |
+| 2026-12-28 | Las grabaciones de la prueba se guardan, con una fecha de borrado fijada antes de empezar. Lo recomendado era no guardarlas (apartado 9.2). |
+| 2026-12-28 | El ensayo sin IA se hace en el «Centro de demostración (ficticio)» de Azure dev (apartado 9.1). |
 
 ### 11.2 Abiertas
 
-Las trece que había las contestó Orlando el 2026-12-27 y están en el apartado 11.1. Quedan cuatro detalles, que se le preguntan de uno en uno. La recomendación tiene ya en cuenta la lectura de `dpo-residapp`.
-
-La 14 y la 16 solo hacen falta si la prueba dice que la IA aporta algo.
+Las trece que había las contestó Orlando el 2026-12-27, y los detalles 15 y 17, el 2026-12-28: están en el apartado 11.1. Quedan dos detalles, que conservan su número. Solo hacen falta si la prueba dice que la IA aporta algo; entonces se le preguntan de uno en uno. La recomendación tiene ya en cuenta la lectura de `dpo-residapp`.
 
 | N.º | Decisión | Recomendación |
 | --- | --- | --- |
 | 14 | Si la respuesta que redacta la IA con datos sale en cada consulta o solo al pedirla. | Solo al pedirla, con un botón, como en la ayuda de uso: se envían menos datos de salud. En los ejemplos que vio Orlando salía sola. |
-| 15 | Qué segundo proveedor de voz a texto entra en la prueba. | Azure Speech: Microsoft ya aloja ResidApp. |
 | 16 | Si el módulo de la IA que lee datos se puede tener sin el de voz, para quien pregunta escribiendo. | Sí: no necesita el micrófono. |
-| 17 | Si se guardan las grabaciones de la prueba. | No: cada frase se manda a la vez a los dos proveedores y se borra; queda el texto, para compararlo con la frase escrita. Guardarlas dejaría repetir la prueba con otro modelo, pero son voces de personas: pediría un equipo cifrado y una fecha de borrado. |
 
 ### 11.3 Lo que se preguntará a CJ
 
@@ -734,8 +737,8 @@ En un documento de `docs/pendientes-cj/`, después de la prueba y con ejemplos q
 ## 12. Orden de trabajo
 
 1. **Las decisiones de Orlando:** hechas el 2026-12-27.
-2. **`dpo-residapp`:** borrador hecho el 2026-12-27. **El ensayo** (9.1), pendiente. Después, los detalles 15 y 17 (11.2).
-3. **La prueba desechable** (9.2), solo de lo que haya ganado en el ensayo. Antes, elegir el sustituto de `voxtral-mini-2602`.
+2. **`dpo-residapp`:** borrador hecho el 2026-12-27. **El ensayo** (9.1): el guion está escrito desde el 2026-12-28 y falta hacerlo. Los detalles 15 y 17, contestados ese día.
+3. **La prueba desechable** (9.2), solo de lo que haya ganado en el ensayo. Antes: elegir el sustituto de `voxtral-mini-2602`; que una persona lea y acepte el contrato de Microsoft; y fijar la fecha de borrado de las grabaciones.
 4. **CJ,** con su documento (11.3). Y, cuando conteste su copia de la lista de preguntas, compararla con la de Orlando y revisar el catálogo.
 5. **Un ADR nuevo,** que amplía el 0009, el 0011, el 0015, el 0022 y el 0023, recoge el apartado 8.1 y las condiciones de la lectura de `dpo-residapp`, y escribe sus excepciones: contestar sin revisar el texto y no auditar cada pregunta. Que la IA lea datos de residentes solo entra si la prueba lo justifica y CJ lo ha reabierto. El siguiente número libre es el 0024 (comprobado el 2026-12-27 en todas las ramas).
 6. **Construir,** solo con el ADR aceptado por Orlando, en cambios pequeños: primero la ayuda de uso, después las consultas de datos con frase fija, después las preguntas encadenadas y, al final y si procede, la IA que redacta con datos. Medicina, Plataforma y las aplicaciones nativas, cada una con su propia decisión.
