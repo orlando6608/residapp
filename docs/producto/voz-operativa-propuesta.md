@@ -601,7 +601,7 @@ Cuánto pesa eso en el precio es una decisión de Orlando que no se trata en est
 - **Entra en esta parte:** de las pruebas 1, 2 y 3, lo de Auxiliar y Enfermería; de la 5, solo las conversaciones cortas («Muéstramelos», «¿Y mañana?»). Solo su voz y solo Mistral.
 - **Queda para después:** Azure Speech, otras voces, Medicina y Plataforma, el uso simulado (prueba 4) y la IA que redacta (prueba 6). Cada cosa, con su permiso.
 - **De lo que pide `dpo-residapp` antes de grabar** (su pregunta 10), dos cosas van de otra manera. Usa la clave y el espacio de Mistral de «Pregunta a ResidApp», con su tope de gasto, y no unos propios. Y la única voz es la de Orlando, que es el responsable de la prueba: no hay hoja informativa ni aceptación escrita, que hacen falta en cuanto hable otra persona.
-- **Falta:** apuntar la prueba en el registro de actividades de Orlando, que está propuesto, y que la haga con su voz.
+- **Está apuntada** en el registro de actividades de Orlando desde el 2026-12-28. **Falta** que la haga con su voz.
 
 **Lo que ya se ha visto, antes de hablar nadie** (frases escritas por Claude y una voz de ordenador; no contesta todavía las cuatro preguntas):
 
