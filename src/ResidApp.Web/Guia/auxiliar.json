@@ -387,7 +387,7 @@
         { "texto": "Para quitar el botón, abre el menú con el nombre de tu perfil y pulsa **Ocultar el botón de ayuda**. En el mismo sitio se vuelve a mostrar.", "botones": ["Ocultar el botón de ayuda"] }
       ],
       "despues": [
-        { "para": "Tú", "texto": "Lo que escribes no se guarda. Si ocultas el botón, se recuerda en ese navegador y solo para tu cuenta." }
+        { "para": "Tú", "texto": "Lo que escribes no se guarda, no se registra en la ficha del residente ni avisa al equipo. Si ocultas el botón, se recuerda en ese navegador y solo para tu cuenta." }
       ],
       "dudas": [
         { "p": "«No se ha podido buscar. Vuelve a intentarlo.»", "r": "No significa que no haya ficha. Vuelve a preguntar o abre la Guía." }

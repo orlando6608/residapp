@@ -3,7 +3,7 @@ using ResidApp.Shared;
 namespace ResidApp.Web.Pregunta;
 
 /// <summary>Lo que contesta la ayuda: los avisos, si la duda toca lo clínico (el de urgencia, siempre el primero), y las fichas que se ofrecen como opciones. <paramref name="SinFichaClara"/>
-/// es que no hay aviso, ninguna ficha encaja y no se pregunta cómo o dónde se hace algo. Son datos, no un trozo de página: así lo podrá usar también la voz (propuesta de la interfaz operativa
+/// es que no hay aviso ni ficha que encaje. Son datos, no un trozo de página: así lo podrá usar también la voz (propuesta de la interfaz operativa
 /// con voz, 8.1).</summary>
 public sealed record RespuestaAyuda(IReadOnlyList<string> Avisos, IReadOnlyList<BuscadorGuia.Entrada> Fichas, bool SinFichaClara = false);
 
@@ -45,7 +45,7 @@ public sealed class AyudaDeUso(BuscadorAyuda buscador)
         var deUso = palabras.Any(DeUso.Contains);
         var urgente = SenalesClinicas.EsUrgente(pregunta);
         var grave = SenalesClinicas.PideValorar(pregunta, deUso);
-        var tratamiento = SenalesClinicas.PideTratar(pregunta, deUso || urgente);
+        var tratamiento = SenalesClinicas.PideTratar(pregunta, deUso);
         var auxiliar = perfil == SystemProfile.Auxiliar;
 
         // El de avisar va siempre el primero y ningún otro lo quita, tampoco preguntar cómo o dónde se apunta: «No respira, ¿le doy golpes en la espalda?».
@@ -68,7 +68,7 @@ public sealed class AyudaDeUso(BuscadorAyuda buscador)
         // Una duda de uso, aunque nombre algo urgente: «Se ha caído, ¿dónde lo apunto?».
         if (!grave && !tratamiento && (!urgente || deUso))
         {
-            return new RespuestaAyuda(avisos, hallado.Fichas, !urgente && !hallado.Encaja && !deUso && !SenalesClinicas.PreguntaPorLaAplicacion(pregunta));
+            return new RespuestaAyuda(avisos, hallado.Fichas, !urgente && !hallado.Encaja);
         }
 
         // Quien pide un consejo, o solo cuenta lo que pasa, ve primero las fichas de avisar. Las del buscador, detrás y solo si encajan de verdad o si además pregunta cómo se usa.

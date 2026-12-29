@@ -524,7 +524,9 @@ Cuando alguien escribe en la ayuda algo que puede ser urgente, si es grave o qu�
 
 1. Que la dirección médica o de enfermería de cada centro valide los textos (`src/ResidApp.Web/Pregunta/AyudaDeUso.cs`).
 2. Que diga cómo encaja «Si es una emergencia, llama al 112» con el protocolo del centro, con los residentes en cuidados paliativos y con las voluntades anticipadas.
-3. Que el personal sepa que la ayuda no avisa a nadie y que el aviso no sale siempre: reconoce palabras. En una prueba con 90 frases inventadas que podían ser urgentes, salió con 63; con otras 17 salió solo el recordatorio de que, si hace falta ayuda urgente, se avise ya.
+3. Que el personal sepa que la ayuda no avisa a nadie y que el aviso no sale siempre: reconoce palabras. En una prueba con 90 frases inventadas que podían ser urgentes, salió con 63; con otras 17 salió solo el recordatorio de que, si hace falta ayuda urgente, se avise ya; y con 10, ninguno de los dos. CJ pidió medirlo también con frases del personal: hay que hacerlo en el piloto, sin guardar aquí lo que escriban.
+4. Que la dirección sepa que el aviso es general y no sustituye el protocolo del centro ante un maltrato, una agresión, una idea de muerte o un error de medicación, tampoco cuando la persona señalada es quien tendría que recibir el aviso. ResidApp no se lo comunica a nadie.
+5. Que una persona experta confirme que estos avisos no convierten la ayuda en un producto sanitario (Reglamento (UE) 2017/745).
 
 ## Cómo se marca como hecho
 

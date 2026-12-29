@@ -22,7 +22,8 @@ El buscador que se propone se midió con frases escritas por quien no había vis
 2. **De dónde sale la respuesta.** De las fichas ya escritas (`src/ResidApp.Web/Guia/`): las del perfil activo y las comunes, filtradas en el servidor. La aplicación no redacta nada. Se usa el buscador ajustado de la prueba; el de Documentos de CJ no cambia **[Propuesta]**. Si ninguna ficha se parece, lo dice y enlaza la Guía.
 3. **Lo clínico no se contesta.** Antes de buscar, unas reglas por palabras reconocen quien pide un consejo («¿es grave?», «¿le doy paracetamol?») y sale una frase fija. El panel lleva además, siempre a la vista, que la ayuda no valora síntomas ni indica tratamientos. Las frases, y qué señales las hacen salir, son de CJ **[CJ, 2026-12-29]**:
    - **Una señal de alarma** (los seis motivos prioritarios del Auxiliar y las que añadió) saca primero el aviso de avisar ya. Ninguna ficha ni preguntar «cómo» o «dónde» lo quita. Recuerda, no clasifica: sale también con «no se ha caído» o «se cayó ayer».
-   - **Si no hay señal, ninguna ficha encaja y no se pregunta por la aplicación,** sale un recordatorio breve, sin color de alarma.
+   - **Si no hay señal y ninguna ficha encaja,** sale un recordatorio breve, sin color de alarma, y debajo las fichas parecidas. Sale en 31 de las 74 dudas de uso medidas; a cambio, casi ninguna frase urgente se queda sin nada.
+   - **Lo que se dice de un aparato no cuenta** («no responde el botón de guardar»), pero ante la duda el aviso sale: uno de más molesta y uno de menos puede hacer daño **[Propuesta]**.
    - **Las reglas pueden no reconocer una pregunta:** entonces solo salen fichas ya escritas, nunca un consejo, y la frase fija sigue a la vista. Se comparan por cómo suenan las palabras, para que valgan con faltas de ortografía **[Propuesta]**.
 4. **No consulta datos.** «¿Qué tengo pendiente?» no se contesta con datos: el panel dice que explica cómo se usa la aplicación.
 5. **Qué se envía y qué se guarda: nada fuera y nada guardado.**
@@ -32,7 +33,7 @@ El buscador que se propone se midió con frases escritas por quien no había vis
    - El recuadro lleva `autocomplete="off"` y `spellcheck="false"`, se vacía al cerrar el panel y solo envía por `POST`, también si falla el JavaScript. El teclado del aparato, incluido su micrófono, queda fuera del control de ResidApp.
    - No hay contadores ni línea de auditoría: no se lee ningún dato de residentes, y contar por persona sería vigilar su trabajo.
    - Como mucho, 600 caracteres por pregunta, y un límite de peticiones por cuenta.
-   - Junto al recuadro, un aviso de que escribir ahí no registra nada ni avisa al equipo, y de que no se incluyan datos personales **[CJ, 2026-12-29]**. No promete que nadie pueda leerlo.
+   - Junto al recuadro, un aviso de que escribir ahí no registra nada ni avisa al equipo, y de que no se incluyan datos personales **[CJ, 2026-12-29]**. Ya no afirma que nadie lo lea.
 6. **El botón [Decidido, 2026-12-28 y 2026-12-29].** Flotante, abajo a la derecha, por encima de la barra que «Registrar cambio» y la escala de Barthel llevan pegada abajo; en esas dos, solo el icono. Las páginas dejan sitio al final para que no tape nada. No sale al imprimir ni con un diálogo abierto. **Sin micrófono en el icono** mientras no se pueda hablar: lleva un bocadillo **[Decidido, 2026-12-29]**.
 7. **Se puede ocultar [Decidido, 2026-12-29].** Sale visible al principio. Cada persona lo oculta y lo vuelve a mostrar desde el menú de la cabecera. Se guarda en ese navegador solo al ocultarlo, y se borra al volver a mostrarlo: en una tableta compartida, ocultarlo no se lo quita a los demás **[Propuesta]**. La clave lleva un código interno de la cuenta, nunca el usuario, el nombre, el correo, el centro ni el perfil, y tampoco un resumen del usuario que se pueda adivinar. Si el navegador no deja guardar, el botón sale visible.
 8. **Es base [Decidido].** Lo tienen todos los centros, sin módulo que activar y sin interruptor por centro.
@@ -57,7 +58,8 @@ Quedan para después, dentro de este: los botones «Abrir …» y que el panel r
 
 ## Riesgos
 
-- **Que alguien pregunte aquí en lugar de avisar.** Es el más serio. Por eso la frase fija va siempre a la vista y el aviso sale por delante de las fichas. **El aviso falla:** en 200 frases inventadas por quien no había visto las reglas, salió con 63 de las 90 que podían ser urgentes; con otras 17 salió solo el recordatorio, y con 10 no salió nada o salió solo el de los tratamientos **[Medido, 2026-12-29]**. No están escritas por personal de un centro. Avisó de más en 14 de 80 dudas de uso.
+- **Que alguien pregunte aquí en lugar de avisar.** Es el más serio. Por eso la frase fija va siempre a la vista y el aviso sale por delante de las fichas. **El aviso falla:** en 200 frases inventadas por quien no había visto las reglas, y antes de corregir lo que se vio con ellas, salió con 63 de las 90 que podían ser urgentes; con otras 17 salió solo el recordatorio, y con 10 no salió nada o salió solo el de los tratamientos **[Medido, 2026-12-29]**. No están escritas por personal de un centro. Avisó de más en 14 de 80 dudas de uso.
+- **Que alguien cuente aquí un maltrato o una idea de muerte y no se entere nadie más.** Es así a propósito: no se guarda, no se cuenta qué aviso ha salido y no se envía nada. Cambiarlo pide otro ADR y otra lectura de protección de datos.
 - **Que alguien crea que ha dejado algo registrado** por escribirlo aquí. Lo dice el aviso junto al recuadro.
 - **Que salga la ficha equivocada.** Pasa en 1 de cada 5 dudas normales y en 1 de cada 3 rebuscadas: por eso son opciones.
 - **Que el botón estorbe.** Se puede ocultar.
