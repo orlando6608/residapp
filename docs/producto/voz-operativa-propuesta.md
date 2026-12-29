@@ -10,11 +10,12 @@
 4. El mismo 2026-12-27, al ver el resumen de esta propuesta: que el servidor entregue por separado lo que se dice y lo que se enseña (apartado 8.1).
 5. También el 2026-12-27, una conversación ficticia y varios ejemplos de uso que comparte, de un documento externo (apartados 3.7 y 3.8).
 6. Una lectura crítica de otra sesión de Claude (modelo Fable 5.2), del mismo día. Sus observaciones se han comprobado en el código antes de incorporarlas.
+7. El 2026-12-29, una propuesta externa que trajo Orlando: un servicio común de consultas para varios canales y para agentes de IA externos (apartado 8.3).
 
 **Para quién.**
 
 - Orlando, que decide.
-- `dpo-residapp`, el agente de IA que hace la primera lectura de protección de datos. Su lectura no sustituye a una persona experta. El apartado 6 fue su guion. Quedaron fuera de esa lectura los apartados 3.7 y 8.2, que son ideas para más adelante.
+- `dpo-residapp`, el agente de IA que hace la primera lectura de protección de datos. Su lectura no sustituye a una persona experta. El apartado 6 fue su guion. Quedaron fuera de esa lectura los apartados 3.7 y 8.2, que son ideas para más adelante. El 8.3 tiene la suya, en el apartado 14 de su borrador.
 - La sesión que lo construya, si se aprueba.
 
 CJ, el médico que hace de responsable de producto, no tiene que leer este documento. Lo asistencial se le pregunta aparte, en un documento de `docs/pendientes-cj/` (apartado 11.3). CJ contesta además su propia copia de la lista de setenta preguntas y **aún no lo ha hecho** (comprobado el 2026-12-27): lo que depende de sus respuestas va marcado como «Pendiente de CJ».
@@ -627,6 +628,48 @@ Cuánto pesa eso en el precio es una decisión de Orlando que no se trata en est
 - **Condiciones, si se hacen:** no guardan datos ni deciden nada; todo sale del servidor, con los mismos permisos.
 - **Cuándo decidirlo:** cuando la voz funcione en ResidApp y se sepa qué límites de la web estorban de verdad. Entonces se compara la web con un prototipo, por ejemplo en .NET MAUI, que comparte el código entre Android e iPhone.
 
+### 8.3 Otros canales y agentes de IA externos
+
+**Origen.** Una propuesta externa que Orlando trajo el 2026-12-29, con un dibujo. Pide un «servicio común de consultas» que sirva igual a la web, al botón de voz, a futuras aplicaciones del móvil, al coche y a agentes de IA externos autorizados, como ChatGPT o Claude, a través de un servidor MCP. Dice que ese servidor no se construye todavía, pero que conviene preparar la arquitectura. Orlando pidió analizarla y decidió ese día que el resultado conste aquí **[Decidido, 2026-12-29]**. Lo que sigue es propuesta de este documento: no ha aceptado cada punto, y nada de esto autoriza a construir.
+
+**Palabras.**
+
+- Un *canal* es cada manera de llegar a ResidApp: la web, el botón de voz, una aplicación del móvil.
+- Un *agente de IA externo* es un asistente de otra empresa que hace cosas por encargo de una persona.
+- *MCP* es un estándar para conectar esos asistentes con programas de fuera. Un *servidor MCP de ResidApp* sería la puerta por la que un asistente preguntaría a ResidApp.
+
+**Lo que ya estaba decidido.** La idea de fondo es la del apartado 8.1: una misma respuesta para cualquier canal, con las frases, los permisos y los límites en el servidor. No cambia el rumbo.
+
+**Lo que se corrige del dibujo [Propuesto]:**
+
+1. **Todos los canales pasan por la entrada.** El dibujo solo la pone delante de los agentes. Hoy, a los datos de un centro solo se entra con la sesión del navegador **[Código, 2026-12-29]**. Una aplicación del móvil o un agente necesitarían otra forma de entrar: es una decisión nueva, sobre el ADR 0007.
+2. **Los permisos no son un piso aparte.** Hoy los comprueba cada caso de uso, leyendo de la base de datos, en cada petición, el ámbito de quien pregunta **[Código, 2026-12-29]**. Así se queda. Un piso por encima sería una copia, y una copia se puede saltar. Cuentan el perfil, el centro, la unidad, los residentes asignados, los permisos concedidos y los módulos del centro.
+3. **Cada canal tiene además su propio permiso.** Que una persona vea un dato en su pantalla no quiere decir que ese dato pueda salir por cualquier canal. Por un canal sale solo lo que cumple tres cosas: la persona puede verlo, el canal lo admite y el centro ha aceptado ese canal. La lectura de protección de datos añade una cuarta: que el dato haga falta para lo que ese canal hace.
+4. **El servicio común es el catálogo cerrado.** Cada pregunta tiene un código, sus valores cerrados y el caso de uso de su pantalla. Entender un texto libre es una pieza aparte, que solo necesitan la voz y el recuadro de escribir. Ningún canal tiene consulta libre.
+5. **La web no cambia.** Sus pantallas ya llaman a los casos de uso. Lo que se comparte es el caso de uso; la web no se rehace para pasar por una capa nueva.
+6. **El registro depende del canal.** La ayuda por escrito no anota nada (ADR 0024). La voz llevaría contadores por centro, no una línea por persona. Una lectura que en su pantalla deja registro lo deja igual por cualquier canal. Un agente externo que reciba datos de residentes llevaría una línea por cada acceso: quién, con qué agente, qué pregunta del catálogo, cuándo y de qué residentes, por su código interno. Sin lo que se escribió ni la respuesta. No serviría para evaluar a nadie y tendría plazo de borrado.
+
+**Los agentes de IA externos: por qué hoy no.** Lo jurídico de esta lista sale de la primera lectura de `dpo-residapp` ([apartado 14 de la suya](../privacidad/voz-operativa-lectura-dpo.md)), sin validar por una persona experta.
+
+- **La respuesta sale de ResidApp.** Lo que ResidApp contesta a un agente llega a la empresa que lo ofrece. Si la respuesta habla de residentes, son datos personales, casi siempre de salud, en manos de una empresa con la que el centro puede no tener ningún contrato. ResidApp no puede entregarlos sin una instrucción escrita del centro, que es el responsable de esos datos.
+- **Lo que haría falta, como mínimo:** esa instrucción del centro, un contrato con la empresa del agente, una evaluación de impacto, mirar si los datos salen del Espacio Económico Europeo y un ADR. El único proveedor de IA autorizado hoy es Mistral (ADR 0011), y esa lista es para lo que envía la propia aplicación: este caso es otra figura, que pide las mismas garantías.
+- **El ADR 0011 ya lo descartó.** Que un modelo pida datos de residentes a la aplicación está descartado, y solo CJ puede reabrirlo. MCP y los agentes están aplazados, sin caso de uso.
+- **Depende de quién sea la cuenta del asistente.** Si la contrata el centro, la empresa del asistente trabajaría por encargo suyo. Con la cuenta personal de un trabajador no hay contrato: sería entregar datos a un tercero sin garantías, y el centro tendría que valorarlo como un posible fallo de seguridad. Nunca cuentas personales.
+- **No hace falta un servidor MCP para que ocurra.** Hoy una persona puede copiar y pegar lo que ve, o usar un asistente que maneje su navegador con la sesión abierta. Antes de usar datos reales, el centro debe prohibirlo por escrito mientras no lo autorice. Queda fuera de esta propuesta: se anota para que no se pierda.
+- **ResidApp no controla lo que dice el agente.** En la prueba del 2026-12-29, los modelos contaron mal con los datos delante (apartado 9.2). ResidApp puede entregar una frase fija, pero el agente la puede resumir, sumar o cambiar. La regla «lo que se dice nunca añade nada a lo que se enseña» no se puede comprobar en el programa de otro.
+- **Los textos libres pueden llevar órdenes escondidas.** Una nota del personal podría contener una frase escrita para engañar al agente. Si algún día hay canal de agentes: solo consulta, solo campos cerrados y nunca textos libres.
+
+**Qué se prepara ahora [Propuesto].** Solo lo que la voz ya necesita:
+
+- La respuesta como datos, con cómo ha acabado y con si quien pregunta tiene pantalla (apartado 8.1).
+- El catálogo en un solo sitio: cada pregunta, con su código, su perfil, sus valores cerrados, el caso de uso de su pantalla y una marca que diga si devuelve datos de residentes.
+- Los límites por cuenta o por centro, no por dirección de internet (apartado 8).
+- Una regla en el ADR de la voz: cada canal nuevo se decide aparte, con su forma de entrar, su lista de preguntas, su registro, su lectura de protección de datos y su ADR.
+
+**Qué no se hace ahora.** Otra forma de entrar, una interfaz pública para otros programas, el servidor MCP ni capas genéricas «por si acaso». Habría que mantenerlas sin que nadie las use. Y darían por tomadas decisiones que son de CJ, de cada centro y de una persona experta en protección de datos.
+
+**Si algún día se abre el canal de agentes [Propuesto].** Empezar por lo que no lleva datos de residentes. Hay dos candidatas: la ayuda de uso y, para quien opera ResidApp, las cifras de Plataforma. En la primera lectura parecen admisibles con condiciones, pero también piden su ADR, porque siguen viajando datos de quien pregunta: su cuenta, su centro y lo que escribe. Los datos de residentes, solo si CJ reabre el ADR 0011 y, además, con todo lo de la lista de arriba y la validación de una persona experta. El coche sigue como dice el apartado 8.2.
+
 ## 9. La prueba
 
 ### 9.1 El ensayo sin IA, que no se hace
@@ -853,6 +896,7 @@ En un documento de `docs/pendientes-cj/`, después de la prueba y con ejemplos q
 - **Que la IA redacte con datos de residentes:** con inventados, sí. Con reales, solo si añade algo que una frase fija no dice, y consultando antes a una persona experta en producto sanitario y en el Reglamento de IA. La prueba ha dicho que no lo añade.
 - **Le falta por leer** que el título de la pregunta anterior va también al proveedor (3.8).
 - **El riesgo que esta propuesta no veía:** contestar sobre otra persona. De ahí salen la regla de la palabra que sobra (3.1) y enseñar de quién son los datos (3.4).
+- **Otros canales y agentes de IA externos (8.3), leído el 2026-12-29:** un agente que reciba datos de residentes no es admisible hoy. Sin datos de residentes, admisible con condiciones, pero con su propio ADR. Lo que se prepara ahora no bloquea nada.
 
 ## 12. Orden de trabajo
 
@@ -860,8 +904,8 @@ En un documento de `docs/pendientes-cj/`, después de la prueba y con ejemplos q
 2. **`dpo-residapp`:** borrador hecho el 2026-12-27. El ensayo sin IA que iba a la vez se ha saltado (9.1).
 3. **La prueba desechable** (9.2). La primera parte, hecha por Orlando el 2026-12-28. De la segunda están medidos Medicina y Plataforma, Azure Speech y la IA que redacta (2026-12-29). Faltan que Orlando pruebe Medicina y Plataforma con su móvil y las otras voces, con la hoja informativa y la aceptación por escrito de cada persona, por separado para cada proveedor, antes del 28 de febrero de 2027.
 4. **CJ,** con su documento (11.3). Y, cuando conteste su copia de la lista de preguntas, compararla con la de Orlando y revisar el catálogo.
-5. **Un ADR nuevo,** que amplía el 0009, el 0011, el 0015, el 0022 y el 0023, recoge el apartado 8.1 y las condiciones de la lectura de `dpo-residapp`, y escribe sus excepciones: contestar sin revisar el texto y no auditar cada pregunta. Que la IA lea datos de residentes no entra. El siguiente número libre es el 0025.
-   **Aparte, y antes [Decidido, 2026-12-29]:** la ayuda de uso por escrito tiene su propio ADR, el 0024, y cuatro preguntas a CJ (`docs/pendientes-cj/ayuda-de-uso-cj.html`). No espera a los pasos 3 a 5.
+5. **Un ADR nuevo,** que amplía el 0009, el 0011, el 0015, el 0022 y el 0023, recoge el apartado 8.1, la regla del 8.3 (cada canal nuevo se decide aparte) y las condiciones de la lectura de `dpo-residapp`, y escribe sus excepciones: contestar sin revisar el texto y no auditar cada pregunta. Que la IA lea datos de residentes no entra. El siguiente número libre es el 0025.
+   **Aparte, y antes [Decidido, 2026-12-29]:** la ayuda de uso por escrito tiene su propio ADR, el 0024, y cinco preguntas a CJ (`docs/pendientes-cj/ayuda-de-uso-cj.html`). No espera a los pasos 3 a 5.
 6. **Construir,** solo con el ADR aceptado por Orlando, en cambios pequeños: primero la ayuda de uso, después las consultas de datos con frase fija y, al final, las preguntas encadenadas. Medicina, Plataforma y las aplicaciones nativas, cada una con su propia decisión.
 
 ## 13. Qué no he hecho
@@ -872,4 +916,5 @@ En un documento de `docs/pendientes-cj/`, después de la prueba y con ejemplos q
 - **No he leído respuestas de CJ sobre la lista,** porque no las hay.
 - **El botón solo se ha dibujado encima de 24 pantallas de ResidApp,** en local y sin cambiar el programa. El panel, no: solo lo he visto en la página de la prueba. Antes de darlos por buenos hay que recorrer todas las pantallas, en claro y en oscuro, y comprobar en un móvil de verdad que el botón no se pone sobre el campo en el que se escribe.
 - **Las frases de ejemplo son propuestas.** Las cifras que llevan («3 de tus 12») son inventadas.
+- **El apartado 8.3 es un análisis sobre el papel.** No se ha probado ningún agente externo ni ningún servidor MCP. Lo comprobado el 2026-12-29 en el código (`main`, en `8c6bed7e`) es solo cómo se entra hoy y cómo se comprueban los permisos.
 - **Fuera de este trabajo, he visto tres cosas que no he tocado:** la tarjeta de «Mis residentes» no dice que una persona está ingresada; y dos frases de la Guía de Administración sobre la planificación de equipos (ADM-43 y ADM-44) no coinciden con lo que hace la pantalla. Conviene mirarlas aparte.

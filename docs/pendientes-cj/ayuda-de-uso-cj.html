@@ -269,7 +269,7 @@
   .nota-ing p { margin: 0; white-space: pre-line; }
 </style>
 </head>
-<body data-doc="ayuda-de-uso-cj" data-version="2026-12-29">
+<body data-doc="ayuda-de-uso-cj" data-version="2026-12-29b">
 
 <div class="page">
   <header>
@@ -287,9 +287,9 @@
   </header>
 
   <div class="keyfacts" role="list">
-    <div role="listitem"><span class="k">Qué hay que hacer</span><span>Leer cuatro textos propuestos y decir si valen. No hay nada que probar.</span></div>
+    <div role="listitem"><span class="k">Qué hay que hacer</span><span>Leer los textos propuestos y decir si valen y cuándo tienen que salir. No hay nada que probar.</span></div>
     <div role="listitem"><span class="k">Mientras tanto</span><span>No saldrá en la aplicación hasta que contestes.</span></div>
-    <div role="listitem"><span class="k">Preguntas</span><span>4 preguntas, unos 5 minutos.</span></div>
+    <div role="listitem"><span class="k">Preguntas</span><span>5 preguntas, unos 7 minutos.</span></div>
   </div>
 
   <section class="howto" aria-labelledby="como">
@@ -314,6 +314,7 @@
         escritas, para que la persona elija. No usa inteligencia artificial, no redacta nada y no mira datos de residentes.</p>
       <p><strong>Un ejemplo:</strong></p>
       <div class="panel">
+        <div class="fija">ResidApp no da consejo clínico. Ante una urgencia, sigue el protocolo de tu centro.</div>
         <div class="pide">¿Cómo paso un seguimiento al turno que entra?</div>
         <div>Aquí solo se pregunta cómo se usa ResidApp: lo que escribas no queda registrado ni lo lee nadie. No pongas nombres.</div>
         <div><strong>¿Es alguna de estas?</strong></div>
@@ -322,17 +323,16 @@
           <li>¿Cómo hago un seguimiento y lo resuelvo?</li>
           <li>¿Cómo escalo un evento a Medicina?</li>
         </ol>
-        <div class="fija">ResidApp no da consejo clínico. Ante una urgencia, sigue el protocolo de tu centro.</div>
       </div>
       <p><strong>Lo que puede fallar.</strong> Reconoce las preguntas clínicas por las palabras que llevan. Si no reconoce una, saldrán fichas de la Guía,
-        nunca un consejo, y la frase de abajo seguirá a la vista.</p>
+        nunca un consejo, y la frase de arriba seguirá a la vista. En las preguntas 1.3, 1.4 y 1.5 tienes frases que hoy se le escapan.</p>
     </div>
     <div class="qs">
       <article class="q" data-q="1.1">
         <div class="q-head"><span class="n">1.1</span><h3 class="q-title" id="t-1-1">¿Valen estas dos frases, que están siempre a la vista?</h3><span class="chip">Pendiente</span></div>
         <dl class="textos">
           <dt>Junto al recuadro</dt><dd>«Aquí solo se pregunta cómo se usa ResidApp: lo que escribas no queda registrado ni lo lee nadie. No pongas nombres.»</dd>
-          <dt>Debajo</dt><dd>«ResidApp no da consejo clínico. Ante una urgencia, sigue el protocolo de tu centro.»</dd>
+          <dt>Arriba</dt><dd>«ResidApp no da consejo clínico. Ante una urgencia, sigue el protocolo de tu centro.»</dd>
         </dl>
         <p class="why">Son las mismas en los dos perfiles. La primera es para que nadie crea que ha dejado algo anotado por escribirlo aquí.</p>
         <fieldset class="choices" aria-labelledby="t-1-1">
@@ -361,6 +361,10 @@
           <dt>Auxiliar</dt><dd>«ResidApp no recomienda tratamientos. Consúltalo con Enfermería.»</dd>
           <dt>Enfermería</dt><dd>«ResidApp no recomienda tratamientos. Si necesitas una indicación, escálalo a Medicina.» Debajo, la ficha de escalar a Medicina.</dd>
         </dl>
+        <p class="why">Si la pregunta nombra además algo que puede ser urgente, como aquí la fiebre, <strong>delante sale el aviso de la pregunta 1.4</strong>. Debajo van las
+          fichas de avisar: la del cambio prioritario para Auxiliar, y las de escalar a Medicina y activar el protocolo urgente para Enfermería.</p>
+        <p class="why">Hoy no lo reconoce en «¿Puedo darle agua?», «¿Le pongo oxígeno?», «¿Le suspendo la medicación?» ni «¿Cuánta insulina le toca?». Si en alguna
+          debería salir esta frase, dilo en el comentario.</p>
         <fieldset class="choices" aria-labelledby="t-1-3">
           <label class="choice"><input type="radio" name="r-1-3" value="A"><span class="letter">A</span><span class="txt">Sí, los dos textos.</span></label>
           <label class="choice"><input type="radio" name="r-1-3" value="B"><span class="letter">B</span><span class="txt">Cambiaría alguno (di cuál y cómo en el comentario).</span></label>
@@ -368,17 +372,32 @@
         <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
       </article>
       <article class="q" data-q="1.4">
-        <div class="q-head"><span class="n">1.4</span><h3 class="q-title" id="t-1-4">Si la duda es de uso pero nombra algo que puede ser urgente, ¿ponemos un aviso encima de las fichas?</h3><span class="chip">Pendiente</span></div>
+        <div class="q-head"><span class="n">1.4</span><h3 class="q-title" id="t-1-4">Si nombran algo que puede ser urgente, ¿ponemos un aviso encima de las fichas?</h3><span class="chip">Pendiente</span></div>
         <p class="why">Por ejemplo: «Se ha caído, ¿dónde lo apunto?». Pregunta cómo se apunta, pero quizá todavía no ha avisado. El aviso sería: «Si es una urgencia,
-          avisa ya como diga el protocolo de tu centro. Regístralo después.»</p>
+          avisa ya como diga el protocolo de tu centro. Regístralo después.» Saldría también si solo cuenta lo que pasa: «Se está ahogando».</p>
         <p class="why">Proponemos que salga con los seis motivos prioritarios que ya tiene ResidApp: alteración de conciencia o del estado general; caída, lesión
           o traumatismo; fiebre o sospecha de infección; dolor nuevo o intenso; dificultad respiratoria; y déficit neurológico nuevo.</p>
+        <p class="why">Los reconoce por palabras como «se cayó», «está sangrando», «no puedo despertarla» o «le duele». <strong>Hoy no lo reconoce</strong> en «no responde», «ha
+          perdido el conocimiento», «la noto muy dormida», «está desorientada», «tiene la boca torcida», «no puede mover un brazo», «tiene los labios morados», «está
+          vomitando», «le ha bajado mucho el azúcar», «se ha tomado las pastillas de otro» ni «no encontramos a un residente». Dinos en el comentario con cuáles debería salir.</p>
         <fieldset class="choices" aria-labelledby="t-1-4">
           <label class="choice"><input type="radio" name="r-1-4" value="A"><span class="letter">A</span><span class="txt">Sí, con esos seis motivos.</span></label>
           <label class="choice"><input type="radio" name="r-1-4" value="B"><span class="letter">B</span><span class="txt">Sí, pero con otros (di cuáles en el comentario).</span></label>
           <label class="choice"><input type="radio" name="r-1-4" value="C"><span class="letter">C</span><span class="txt">No: basta con la frase que está siempre a la vista.</span></label>
         </fieldset>
         <label class="field">Comentario (opcional). Nos ayuda mucho saber con qué palabras lo diría el personal: «se ha atragantado», «no me contesta»…<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="1.5">
+        <div class="q-head"><span class="n">1.5</span><h3 class="q-title" id="t-1-5">Y si no encuentra ninguna ficha que encaje, ¿ponemos también ese aviso?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Ninguna lista de palabras las tendrá todas. Proponemos que el aviso de la pregunta 1.4 salga también cuando se cumplan dos cosas: que ninguna ficha encaje bien y
+          que la persona no pregunte cómo o dónde se hace algo. Por ejemplo, «Tiene la boca torcida».</p>
+        <p class="why">Lo hemos medido con 18 frases que hoy se le escapan, como las de las preguntas 1.3 y 1.4: saldría en las 18 para Auxiliar y en 14 para Enfermería. A cambio, saldría sin
+          hacer falta en 6 de 74 dudas normales de uso, como «¿Qué significan las tarjetas del inicio?».</p>
+        <fieldset class="choices" aria-labelledby="t-1-5">
+          <label class="choice"><input type="radio" name="r-1-5" value="A"><span class="letter">A</span><span class="txt">Sí, también entonces.</span></label>
+          <label class="choice"><input type="radio" name="r-1-5" value="B"><span class="letter">B</span><span class="txt">No: solo con las palabras de la pregunta 1.4.</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
       </article>
     </div>
   </section>
