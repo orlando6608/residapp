@@ -155,6 +155,7 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [InlineData("dictado-caidas-y-bebidas-cj")]
     [InlineData("linea-temporal-semana-cj")]
     [InlineData("medicacion-modulo-propuesta-cj")]
+    [InlineData("preguntar-hablando-cj")]
     [InlineData("vuelta-de-urgencias-cj")]
     [InlineData("portal-familiar-dos-idiomas-cj")]
     [InlineData("pruebas-1-auxiliar-enfermeria")]
