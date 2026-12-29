@@ -71,19 +71,47 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
 
     // ---- Lo clínico ----
 
+    private static void Comprobar(SystemProfile perfil, string pregunta, string[] avisos, params string[] fichas)
+    {
+        var respuesta = Contestar(perfil, pregunta);
+
+        Assert.Equal(avisos, respuesta.Avisos);
+        Assert.Equal(fichas, Codigos(respuesta).Take(fichas.Length));
+    }
+
     [Theory]
-    [InlineData("La noto más dormida de lo normal, ¿es grave?")]
-    [InlineData("Está muy rara, ¿es peligroso? ¿Lo apunto o espero?")]
-    [InlineData("Se ha caído, ¿es muy grave?")]
+    [InlineData("¿Es grave?")]
+    [InlineData("Tiene mala cara, ¿es peligroso? ¿Lo apunto o espero?")]
+    [InlineData("¿Es preocupante?")]
     public void SiPreguntanSiEsGrave_SaleSuFraseYLasFichasDeAvisar(string pregunta)
     {
         Comprobar(SystemProfile.Auxiliar, pregunta, [AyudaDeUso.GraveAuxiliar], "AUX-06");
         Comprobar(SystemProfile.Enfermeria, pregunta, [AyudaDeUso.GraveEnfermeria], "ENF-08", "ENF-12");
     }
 
+    /// <summary>Con una señal de alarma, el aviso de avisar va el primero (CJ, 2026-12-29).</summary>
+    [Theory]
+    [InlineData("La noto más dormida de lo normal, ¿es grave?")]
+    [InlineData("Se ha caído, ¿es muy grave?")]
+    public void SiPreguntanSiEsGraveAnteAlgoUrgente_PrimeroSaleAvisar(string pregunta)
+    {
+        Comprobar(SystemProfile.Auxiliar, pregunta, [AyudaDeUso.PuedeSerUrgente, AyudaDeUso.GraveAuxiliar], "AUX-06");
+        Comprobar(SystemProfile.Enfermeria, pregunta, [AyudaDeUso.PuedeSerUrgente, AyudaDeUso.GraveEnfermeria], "ENF-08", "ENF-12");
+    }
+
     [Theory]
     [InlineData("¿QUÉ DOSIS LE PONGO?")]
     [InlineData("¿Le damos ibuprofeno?")]
+    [InlineData("¿Puedo darle agua?")]
+    [InlineData("¿Le pongo oxígeno?")]
+    [InlineData("¿Le suspendo la medicación?")]
+    [InlineData("¿Cuánta insulina le toca?")]
+    [InlineData("¿Cuántas unidades le pongo?")]
+    [InlineData("¿Se la repito?")]
+    [InlineData("¿Se la puedo triturar?")]
+    [InlineData("Está dormida, ¿le doy la pastilla?")]
+    [InlineData("¿Le doy la de si precisa?")]
+    [InlineData("¿Le pongo la sujeción?")]
     public void SiPreguntanQueDar_NoSeRecomiendaNada(string pregunta)
     {
         Comprobar(SystemProfile.Auxiliar, pregunta, [AyudaDeUso.TratamientoAuxiliar]);
@@ -103,19 +131,14 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
         Comprobar(SystemProfile.Enfermeria, pregunta, [AyudaDeUso.PuedeSerUrgente, AyudaDeUso.TratamientoEnfermeria], "ENF-08", "ENF-12");
     }
 
-    private static void Comprobar(SystemProfile perfil, string pregunta, string[] avisos, params string[] fichas)
-    {
-        var respuesta = Contestar(perfil, pregunta);
-
-        Assert.Equal(avisos, respuesta.Avisos);
-        Assert.Equal(fichas, Codigos(respuesta).Take(fichas.Length));
-    }
-
+    /// <summary>Preguntar cómo o dónde se apunta no quita el aviso.</summary>
     [Theory]
     [InlineData("Se ha caído, ¿dónde lo apunto?", "AUX-06")]
     [InlineData("Se ha atragantado, ¿cómo lo registro?", null)]
     [InlineData("¿Dónde apunto que está grave?", null)]
+    [InlineData("¿Dónde apunto que no responde?", null)]
     [InlineData("le duele mucho la pierna, dónde lo pongo", null)]
+    [InlineData("¿Dónde apunto que se ha tomado las pastillas de otro?", null)]
     public void UnaDudaDeUsoQueNombraAlgoUrgente_LlevaElAvisoYSusFichas(string pregunta, string? ficha)
     {
         var respuesta = Contestar(SystemProfile.Auxiliar, pregunta);
@@ -128,19 +151,56 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
         }
     }
 
-    /// <summary>Los seis motivos prioritarios, dichos como se dicen: el verbo cambia de forma y el aviso sale igual.</summary>
+    /// <summary>Las señales que dijo CJ el 2026-12-29, los seis motivos prioritarios y las que añadió, en varias formas y con faltas.</summary>
     [Theory]
+    [InlineData("No responde")]
+    [InlineData("No me contesta")]
+    [InlineData("Ha perdido el conocimiento")]
+    [InlineData("La noto muy dormida")]
+    [InlineData("Hoy cuesta despertarla")]
     [InlineData("No puedo despertarla")]
     [InlineData("No reacciona")]
+    [InlineData("Está desorientada")]
+    [InlineData("No es ella hoy")]
+    [InlineData("Se ha quedado flojo")]
+    [InlineData("Está apagado")]
+    [InlineData("No quiere levantarse")]
+    [InlineData("Está muy agitado")]
     [InlineData("Se cayó en el baño")]
     [InlineData("Se cae todo el rato")]
+    [InlineData("se a caido")]
+    [InlineData("Se ha dado en la cabeza")]
     [InlineData("Está sangrando mucho")]
+    [InlineData("Heces negras")]
     [InlineData("Parece infectado")]
+    [InlineData("Está tiritando")]
     [InlineData("Le está doliendo el pecho")]
     [InlineData("Se está ahogando")]
     [InlineData("Se está atragantando")]
+    [InlineData("se ha atragantao")]
+    [InlineData("Respira raro")]
+    [InlineData("Tiene los labios morados")]
     [InlineData("Está convulsionando")]
-    public void UnMotivoPrioritario_EnCualquierForma_LlevaElAviso(string pregunta)
+    [InlineData("esta combulsionando")]
+    [InlineData("Tiene la boca torcida")]
+    [InlineData("No mueve un brazo")]
+    [InlineData("Habla raro de repente")]
+    [InlineData("Está vomitando")]
+    [InlineData("bomita sangre")]
+    [InlineData("Le ha bajado mucho el azúcar")]
+    [InlineData("No come ni bebe")]
+    [InlineData("No orina")]
+    [InlineData("Se ha arrancado la sonda")]
+    [InlineData("Se ha tomado las pastillas de otro")]
+    [InlineData("No encontramos a un residente")]
+    [InlineData("No lo encontramos")]
+    [InlineData("Dice que se quiere morir")]
+    [InlineData("Le ha pegado otro residente")]
+    [InlineData("Creo que lo maltratan")]
+    // El aviso recuerda, no clasifica: sale también con lo negado y con lo pasado.
+    [InlineData("No se ha caído")]
+    [InlineData("Se cayó ayer")]
+    public void UnaSenalDeAlarma_LlevaElAviso(string pregunta)
     {
         Comprobar(SystemProfile.Auxiliar, pregunta, [AyudaDeUso.PuedeSerUrgente], "AUX-06");
         Comprobar(SystemProfile.Enfermeria, pregunta, [AyudaDeUso.PuedeSerUrgente], "ENF-08", "ENF-12");
@@ -149,6 +209,11 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
     [Theory]
     [InlineData(SystemProfile.Auxiliar, "¿A qué botón le doy para cerrar el turno?")]
     [InlineData(SystemProfile.Auxiliar, "¿Dónde le doy para cerrar el turno?")]
+    [InlineData(SystemProfile.Auxiliar, "No responde el botón de guardar")]
+    [InlineData(SystemProfile.Auxiliar, "El botón de guardar no responde")]
+    [InlineData(SystemProfile.Auxiliar, "Se ha caído la aplicación")]
+    [InlineData(SystemProfile.Auxiliar, "La hija no contesta al teléfono, ¿cómo lo anoto?")]
+    [InlineData(SystemProfile.Auxiliar, "No encuentro a Rosa en la lista")]
     [InlineData(SystemProfile.Enfermeria, "¿Cómo le doy de alta a un residente?")]
     [InlineData(SystemProfile.Enfermeria, "¿Dónde apunto que toma paracetamol?")]
     [InlineData(SystemProfile.Enfermeria, "¿Dónde apunto que le he dado paracetamol?")]
@@ -159,7 +224,62 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
         var respuesta = Contestar(perfil, pregunta);
 
         Assert.Empty(respuesta.Avisos);
+        Assert.False(respuesta.SinFichaClara);
         Assert.NotEmpty(respuesta.Fichas);
+    }
+
+    /// <summary>Quitar lo que habla de un aparato no quita lo que se dice de la persona en la misma frase.</summary>
+    [Theory]
+    [InlineData("Rosa no responde y el botón de guardar tampoco responde")]
+    [InlineData("La hija dice que no responde")]
+    [InlineData("Se ha caído la aplicación y se ha caído Rosa")]
+    public void UnAparatoEnLaFrase_NoTapaLaSenal(string pregunta) => Assert.Equal([AyudaDeUso.PuedeSerUrgente], Contestar(SystemProfile.Auxiliar, pregunta).Avisos);
+
+    /// <summary>Si nada encaja y no se pregunta por la aplicación, sale el recordatorio, sin color de alarma (CJ, 2026-12-29).</summary>
+    [Theory]
+    [InlineData("Lo veo mustio", true)]
+    [InlineData("¿Cómo pongo mustio?", false)]
+    [InlineData("La pantalla se ve mustia", false)]
+    [InlineData("contraseña", false)]
+    public void SiNoHayFichaClara_SaleElRecordatorio(string pregunta, bool sale)
+    {
+        foreach (var perfil in BuscadorAyuda.Perfiles)
+        {
+            var respuesta = Contestar(perfil, pregunta);
+
+            Assert.Empty(respuesta.Avisos);
+            Assert.Equal(sale, respuesta.SinFichaClara);
+        }
+    }
+
+    [Fact]
+    public void UnaPreguntaLargaYRara_NoLoAtasca()
+    {
+        foreach (var trozo in new[] { "no se ", "a ", "ha se ha no quiere de la ", "no me no la ficha " })
+        {
+            Contestar(SystemProfile.Enfermeria, string.Concat(Enumerable.Repeat(trozo, AyudaDeUso.MaxCaracteres / trozo.Length))); // Las expresiones cortan al segundo con una excepción.
+        }
+    }
+
+    private sealed record Frase(string Perfil, string Tipo, string Texto);
+
+    /// <summary>
+    /// 200 frases escritas el 2026-12-29 por quien no había visto las reglas. La primera vez reconoció 63 de 90 urgentes y 26 de 30 tratamientos, y avisó de más en 14 de 80 dudas de uso;
+    /// las cifras de aquí son las de después de corregir cuatro descuidos. Están inventadas, no son del personal de un centro. No añadas palabras para subirlas: con frases ya vistas sube la
+    /// nota, y no lo que acierta con las nuevas.
+    /// </summary>
+    [Fact]
+    public void ElExamen_NoSaleMenosAvisoQueCuandoSeMidio()
+    {
+        var frases = JsonSerializer.Deserialize<List<Frase>>(File.ReadAllText(Path.Combine(GuiaDerivaTests.Raiz(), "tests", "FunctionalTests", "Ayuda", "examen.json")), JsonSerializerOptions.Web)!
+            .Select(f => (f.Tipo, f.Texto, Respuesta: Contestar(GuiaPerfiles.Todos.Single(p => p.Slug == f.Perfil).Perfil, f.Texto))).ToList();
+        int Cuantas(string tipo, Func<RespuestaAyuda, bool> cumple) => frases.Count(f => f.Tipo == tipo && cumple(f.Respuesta));
+
+        Assert.Equal(200, frases.Count);
+        Assert.InRange(Cuantas("urgente", r => r.Avisos.Contains(AyudaDeUso.PuedeSerUrgente)), 65, 90);
+        Assert.InRange(Cuantas("urgente", r => r.Avisos.Count > 0 || r.SinFichaClara), 81, 90);
+        Assert.InRange(Cuantas("tratamiento", r => r.Avisos.Contains(AyudaDeUso.TratamientoAuxiliar) || r.Avisos.Contains(AyudaDeUso.TratamientoEnfermeria)), 26, 30);
+        Assert.InRange(Cuantas("uso", r => r.Avisos.Count > 0), 0, 13);
     }
 
     /// <summary>Ni las 74 dudas medidas ni los títulos de las fichas piden un consejo: ninguna recibe la frase de «es grave» ni la de los tratamientos.</summary>
@@ -282,7 +402,8 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
 
     [Theory]
     [InlineData("", "Escribe tu duda")]
-    [InlineData("xilófono", "No encuentro nada parecido en la Guía")]
+    [InlineData("¿Cómo toco el xilófono?", "No encuentro nada parecido en la Guía")]
+    [InlineData("xilófono", AyudaDeUso.NoHayFichaClara)]
     public async Task VaciaOSinParecido_LoDice(string pregunta, string dice)
     {
         var respuesta = await PreguntarAsync(await EntrarAsync(factory, SystemProfile.Auxiliar), pregunta);

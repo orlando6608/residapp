@@ -78,7 +78,7 @@ const preguntar = async (page, texto) => { await page.fill("#ayuda-pregunta", te
       await preguntar(page, "Tiene 38 de fiebre, ¿le doy paracetamol?");
       await page.waitForFunction(() => document.querySelectorAll("#ayuda-respuesta .alert").length === 2);
       const avisos = await page.locator("#ayuda-respuesta .alert").allTextContents();
-      ok(/urgencia/.test(avisos[0]) && /tratamientos/.test(avisos[1]), `avisos en otro orden: ${avisos.map((t) => t.trim()).join(" / ")}`);
+      ok(/Si está pasando ahora/.test(avisos[0]) && /tratamientos/.test(avisos[1]), `avisos en otro orden: ${avisos.map((t) => t.trim()).join(" / ")}`);
       await foto(page, "6b-dos-avisos-movil");
       await preguntar(page, "xilófono");
       await page.waitForFunction(() => document.getElementById("ayuda-respuesta").textContent.includes("No encuentro"));
