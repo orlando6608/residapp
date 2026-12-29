@@ -35,7 +35,7 @@ public sealed class BuscadorGuia
         {
             foreach (var ficha in comun.Fichas)
             {
-                Anadir(GuiaComun.Slug, GuiaComun.Titulo, comun.RevisadoPara, ficha);
+                _fichas.Add(Preparar(GuiaComun.Slug, GuiaComun.Titulo, comun.RevisadoPara, ficha));
             }
         }
 
@@ -43,7 +43,7 @@ public sealed class BuscadorGuia
         {
             foreach (var ficha in perfil.Fichas)
             {
-                Anadir(perfil.Slug, perfil.Titulo, perfil.RevisadoPara, ficha);
+                _fichas.Add(Preparar(perfil.Slug, perfil.Titulo, perfil.RevisadoPara, ficha));
             }
         }
 
@@ -87,10 +87,14 @@ public sealed class BuscadorGuia
     }
 
     private double Puntos(Entrada entrada, string raiz) =>
-        _rareza.GetValueOrDefault(raiz)
-        * (entrada.Pregunta.Contains(raiz) ? PesoPregunta : entrada.Palabras.Contains(raiz) ? PesoPalabras : entrada.Cuerpo.Contains(raiz) ? PesoCuerpo : 0);
+        _rareza.GetValueOrDefault(raiz) * Peso(entrada, raiz);
 
-    private void Anadir(string slug, string guia, string? revisadaPara, GuiaFicha ficha)
+    /// <summary>Cuánto pesa una palabra según dónde la tenga la ficha. Lo usa también <see cref="BuscadorAyuda"/>.</summary>
+    internal static double Peso(Entrada entrada, string raiz) =>
+        entrada.Pregunta.Contains(raiz) ? PesoPregunta : entrada.Palabras.Contains(raiz) ? PesoPalabras : entrada.Cuerpo.Contains(raiz) ? PesoCuerpo : 0;
+
+    /// <summary>Una ficha lista para buscar en ella. La usa también <see cref="BuscadorAyuda"/>.</summary>
+    internal static Entrada Preparar(string slug, string guia, string? revisadaPara, GuiaFicha ficha)
     {
         var pregunta = Palabras.Raices(ficha.Pregunta).ToHashSet();
         var palabras = ficha.Palabras.SelectMany(Palabras.Raices).ToHashSet();
@@ -100,6 +104,6 @@ public sealed class BuscadorGuia
             .Concat(ficha.Dudas.SelectMany(d => new[] { d.P, d.R }))
             .SelectMany(Palabras.Raices)
             .ToHashSet();
-        _fichas.Add(new Entrada(slug, guia, revisadaPara, ficha, pregunta, palabras, cuerpo));
+        return new Entrada(slug, guia, revisadaPara, ficha, pregunta, palabras, cuerpo);
     }
 }

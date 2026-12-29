@@ -255,6 +255,10 @@ builder.Services.AddRateLimiter(options =>
                 ? porMinuto : 6,
             Window = TimeSpan.FromMinutes(1),
         }));
+    // La ayuda de uso por escrito (ADR 0024): por cuenta, porque en una residencia la IP es la misma para todas. El recuento vive solo en la memoria del limitador.
+    options.AddPolicy(AyudaController.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirst(SessionAuthentication.SubjectClaim)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "sin-cuenta",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
     // El dictado cuesta dinero y envía audio fuera: se limita por cuenta (la sesión), no por IP, que en una residencia es la misma para todas.
     options.AddPolicy(IaOptions.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirst(SessionAuthentication.SubjectClaim)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "sin-cuenta",
@@ -300,6 +304,9 @@ builder.Services.AddSingleton<BuscadorGuia>();
 builder.Services.AddSingleton(sp => new CatalogoDocumentosCj(sp.GetRequiredService<RespuestasCjStore>(), Path.Combine(AppContext.BaseDirectory, "pendientes-cj")));
 builder.Services.AddSingleton<PreguntasGuardadasStore>();
 builder.Services.AddHostedService<PreguntasGuardadasPurgaWorker>();
+// La ayuda de uso por escrito para Auxiliar y Enfermería (/Ayuda; ADR 0024): sin IA, sobre las mismas fichas y sin guardar nada.
+builder.Services.AddSingleton<BuscadorAyuda>();
+builder.Services.AddSingleton<AyudaDeUso>();
 // Documentos de Plataforma (/Plataforma/Documentos): páginas HTML en Documentos/, se sirven solo a ese perfil (ver DocumentosCatalogo).
 builder.Services.AddSingleton(sp => DocumentosCatalogo.Cargar(Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "Documentos")));
 
