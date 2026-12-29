@@ -1,6 +1,6 @@
 # Interfaz operativa con voz para Auxiliar y Enfermería: propuesta
 
-**Estado:** propuesta (2026-12-27; puesta al día el 2026-12-29 con las decisiones de Orlando y los resultados de la prueba hasta ese día). **En ResidApp no hay nada construido.** Orlando decidió el 2026-12-29 adelantar una parte, la ayuda de uso por escrito, sin micrófono ni IA; la autoriza el [ADR 0024](../decisiones-arquitectura/0024-ayuda-de-uso-por-escrito.md), aceptado ese día. Del resto, lo único autorizado es la prueba desechable, fuera de la aplicación y con residentes inventados: Orlando hizo la primera parte con su móvil y su voz el 2026-12-28, y la segunda está en curso (resultados, en el apartado 9.2). El documento recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y los detalles que quedan (11.2). `dpo-residapp` ya lo ha leído: [su borrador](../privacidad/voz-operativa-lectura-dpo.md) lo ve admisible con condiciones, salvo leer en voz alta datos de salud. Antes de construir lo demás faltan, por este orden: terminar la segunda parte de la prueba; las preguntas a CJ; y una decisión de arquitectura nueva (apartado 12).
+**Estado:** propuesta (2026-12-27; puesta al día el 2026-12-29 con las decisiones de Orlando y los resultados de la prueba hasta ese día). **En ResidApp solo está construida la ayuda de uso por escrito,** sin micrófono ni IA, que Orlando adelantó el 2026-12-29 ([ADR 0024](../decisiones-arquitectura/0024-ayuda-de-uso-por-escrito.md)). Del resto, lo único autorizado es la prueba desechable, fuera de la aplicación y con residentes inventados: Orlando hizo la primera parte con su móvil y su voz el 2026-12-28, y la de Medicina y Plataforma el 2026-12-29; de la segunda parte faltan otras voces (resultados, en el apartado 9.2). El documento recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y los detalles que quedan (11.2). `dpo-residapp` ya lo ha leído: [su borrador](../privacidad/voz-operativa-lectura-dpo.md) lo ve admisible con condiciones, salvo leer en voz alta datos de salud. Antes de construir lo demás faltan, por este orden: terminar la segunda parte de la prueba; las preguntas a CJ; y una decisión de arquitectura nueva (apartado 12).
 
 **Origen.** Las decisiones y las ideas de Orlando:
 
@@ -147,7 +147,7 @@ El 2026-12-28 Orlando pidió volver a analizar si hace falta tocar para enviar, 
 
 Los tiempos de las dos primeras son de una voz de ordenador, en el ordenador: tres preguntas tocando (0,9 segundos después de la última palabra) y una al callar **[Medido, 2026-12-28]**. Con la voz de Orlando, en su móvil, la mitad de las consultas de datos tardó menos de 1,5 segundos tocando y menos de 2,1 o 2,2 al callar (apartado 9.2).
 
-**La segunda, probada, entra en la aplicación como opción [Decidido, 2026-12-28].** Es un interruptor, «Enviar al callar», que viene apagado: lo permite el centro y lo elige cada persona. En la prueba funciona así:
+**La segunda, probada, entra en la aplicación como opción [Decidido, 2026-12-28].** Es un interruptor, «Enviar al callar», que viene apagado: lo permite el centro y lo elige cada persona. Lo que elige se recuerda **[Decidido, 2026-12-29]**. En la prueba funciona así:
 
 - Suena una señal cuando ya se puede hablar. Se graba desde un poco antes, desde que se abre el micrófono: al empezar justo después de la señal, se perdían las primeras palabras (apartado 9.2).
 - Al callar, el borde del botón se vacía. Si se sigue hablando, se llena otra vez. Al segundo y medio, se envía.
@@ -685,7 +685,7 @@ Cuánto pesa eso en el precio es una decisión de Orlando que no se trata en est
 
 - **Entró en la primera:** de las pruebas 1, 2 y 3, lo de Auxiliar y Enfermería; de la 5, solo las conversaciones cortas («Muéstramelos», «¿Y mañana?»). Solo su voz y solo Mistral.
 - **También entra,** desde el mismo día, comparar dos formas de terminar de hablar: tocar o que se envíe sola al callar (apartado 2.2). El resumen las cuenta por separado. Se hace sin otras personas, televisión ni radio con gente hablando.
-- **Entra en la segunda:** Medicina y Plataforma, Azure Speech, la IA que redacta (prueba 6) y otras voces. Las tres primeras están medidas; falta que Orlando pruebe Medicina y Plataforma con su móvil, y las otras voces. El uso simulado (prueba 4) sigue sin fecha.
+- **Entra en la segunda:** Medicina y Plataforma, Azure Speech, la IA que redacta (prueba 6) y otras voces. Las tres primeras están medidas, y Orlando ha probado Medicina y Plataforma con su móvil; faltan las otras voces. El uso simulado (prueba 4) sigue sin fecha.
 - **De lo que pide `dpo-residapp` antes de grabar** (su pregunta 10), dos cosas van de otra manera. Usa la clave y el espacio de Mistral de «Pregunta a ResidApp», con su tope de gasto, y no unos propios. Y la única voz es la de Orlando, que es el responsable de la prueba: no hay hoja informativa ni aceptación escrita, que hacen falta en cuanto hable otra persona.
 - **Está apuntada** en el registro de actividades de Orlando desde el 2026-12-28.
 
@@ -720,6 +720,23 @@ Lo que enseña para construir:
 - **Contestar a otra cosa sigue siendo el fallo que más importa.** Tras corregir, en la conversación quedaban 7, y cuatro de ellas repetían la cifra con la lista pedida debajo. Pero esas frases ya estaban vistas: para saber si ha mejorado hacen falta otras.
 - **Añadir palabras a las reglas no arregla los fallos.** Subía la nota con las frases ya vistas y no con las nuevas. Lo que mejoró fue dar al modelo la pregunta anterior (apartado 3.8).
 - **El buscador solo, sin IA,** pone la ficha correcta entre las tres primeras en 34 de 42 dudas normales y en 21 de 32 rebuscadas. De eso depende que preguntar escribiendo sea base (apartado 11.2).
+
+*Medicina y Plataforma, con la voz de Orlando y su móvil.* 55 preguntas, 54 habladas, sin ruido ni otras personas. Le pareció rápido y que le entendía bien; las cifras son peores que en la primera parte:
+
+| Consultas de datos en 3 segundos o menos, desde que calla | Tocando | Se envía sola |
+| --- | --- | --- |
+| Contesta una regla o la conversación | 7 de 14 | 14 de 14 |
+| Decide el modelo | 1 de 4 | 0 de 7 |
+
+- **La meta no se cumple:** 22 de 39. Con el envío automático, depende de quién decide: las reglas cumplen siempre y el modelo nunca, porque añade 1,3 segundos de mediana. **Las preguntas corrientes tienen que ir por reglas [Propuesto].**
+- **Tocando, el tiempo se va en llegar al botón:** 1,2 segundos de mediana, y más de 4 en una de cada diez. Desde el toque, una regla contesta en 0,8. **La meta, al tocar, se mide desde el toque [Propuesto].**
+- **Falló una de cada cinco:** 5 sin entender y 6 «No era eso». Con su permiso se leyó el texto de esas 11, que aquí no se copia:
+  - Cinco eran la misma duda, los accesos de ayer. La prueba solo tenía la suma de siete días; ResidApp guarda las entradas por día y podrá contestarla. Cuenta entradas, no personas, y tiene que decirlo.
+  - En dos, la voz a texto escribió mal «ResidApp», y eso bastó para no entender lo demás. Hay que reconocer el nombre por cómo suena.
+  - En una se contestó hablando a «¿Cuál de ellas?» y la opción llegó mal escrita: se compara por sonido con las opciones que hay en pantalla.
+  - En otra se pidió algo que ResidApp no hace. Mejor «Eso no puedo hacerlo» que «No sé a qué te refieres».
+  - Las otras dos son sueltas: una pregunta que se apoyaba en la respuesta anterior y no se relacionó con ella, y otra general.
+- **«Me ha cortado»: ninguna vez.**
 
 *Mistral y Azure Speech,* con las 51 grabaciones de Orlando. Azure es algo más rápido (apartado 5). Entienden lo mismo en 34. En las otras 17, Orlando eligió sin saber de quién era cada texto: **Mistral, mejor en 13; Azure, en 4.** Es una sola voz, y ninguno llevaba una lista de palabras propias. **Se propone seguir con Mistral** y tener Azure como alternativa si `voxtral-mini-2602` se retira sin un sustituto que sirva **[Propuesto]**.
 
@@ -867,6 +884,7 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-29 | La segunda parte de la prueba se hace entera antes de preguntar a CJ: otras voces, Azure Speech, Medicina y Plataforma, y la IA que redacta con datos inventados. Lo recomendado era pasar ya a CJ. |
 | 2026-12-29 | Aceptados el contrato de tratamiento de datos de Microsoft y su lista de subencargados, solo para la prueba y solo con su voz. |
 | 2026-12-29 | El botón sigue siendo flotante, corregido para no tapar nada y con la opción de ocultarlo. La cabecera, más adelante y solo en el ordenador (apartado 2.1). |
+| 2026-12-29 | Tras probar Medicina y Plataforma, Orlando prefiere para él que se envíe sola. Se mantiene apagada al empezar, por el ruido de un centro, y ResidApp recuerda lo que elija cada persona (apartado 2.2). |
 | 2026-12-29 | Detalle 19: el buscador sin IA basta para la ayuda de uso por escrito, enseñando las tres fichas más cercanas como opciones. Se adelanta a la voz, para Auxiliar y Enfermería, visible al principio y con la opción de ocultarla cada persona ([ADR 0024](../decisiones-arquitectura/0024-ayuda-de-uso-por-escrito.md)). |
 
 ### 11.2 Abiertas
