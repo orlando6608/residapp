@@ -371,6 +371,32 @@
       ],
       "manual": {"id": "regreso-a-casa", "titulo": "Regreso a casa (solo Centro de Día)"},
       "flujo": {"id": "asistencia", "titulo": "Asistencia del Centro de Día"}
+    },
+    {
+      "codigo": "AUX-12",
+      "pregunta": "¿Cómo pregunto a ResidApp cómo se hace algo, u oculto ese botón?",
+      "palabras": ["pregunta a residapp", "botón de ayuda", "ocultar el botón", "mostrar el botón"],
+      "permisos": [],
+      "antes": [
+        "Es para preguntar cómo se usa ResidApp, no para consultas clínicas ni sobre un residente."
+      ],
+      "pasos": [
+        { "texto": "Pulsa **Pregunta a ResidApp**, abajo a la derecha, o el enlace del mismo nombre al pie.", "botones": ["Pregunta a ResidApp"] },
+        { "texto": "Escribe tu duda, sin nombres, y pulsa **Preguntar**.", "botones": ["Preguntar"], "campos": ["¿Qué quieres saber hacer?"] },
+        { "texto": "Abre la ficha que se parezca a lo que buscas y sigue sus pasos." },
+        { "texto": "Para quitar el botón, abre el menú con el nombre de tu perfil y pulsa **Ocultar el botón de ayuda**. En el mismo sitio se vuelve a mostrar.", "botones": ["Ocultar el botón de ayuda"] }
+      ],
+      "despues": [
+        { "para": "Tú", "texto": "Lo que escribes no se guarda. Si ocultas el botón, se recuerda en ese navegador y solo para tu cuenta." }
+      ],
+      "dudas": [
+        { "p": "«No se ha podido buscar. Vuelve a intentarlo.»", "r": "No significa que no haya ficha. Vuelve a preguntar o abre la Guía." }
+      ],
+      "rutas": ["Ayuda/Index", "Ayuda/Preguntar"],
+      "mensajes": [
+        "No se ha podido buscar. Vuelve a intentarlo."
+      ],
+      "manual": { "id": "ayuda-de-uso", "titulo": "Pregunta a ResidApp: cómo se hace algo (Auxiliar y Enfermería)" }
     }
   ]
 }
