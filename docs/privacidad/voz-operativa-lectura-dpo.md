@@ -55,6 +55,8 @@
 
 **Lo que bloquea.** El ensayo: casi nada. La prueba: aceptación escrita de cada voz, decidir dónde se guardan las grabaciones, el contrato de Microsoft si entra Azure, un modelo de voz cubierto por la retención cero y no analizar transcripciones ajenas con una cuenta sin contrato. Construir: un ADR nuevo y la regla contra contestar sobre otra persona. Datos reales: contrato con Mistral que cubra salud, evaluación de impacto, información a personal, residentes y visitas, y validación experta.
 
+**Otros canales y agentes de IA externos (2026-12-29):** hoy no, si reciben datos de residentes (apartado 14).
+
 ---
 
 ## 1. El audio de la pregunta enviado desde un centro
@@ -403,3 +405,44 @@ Sobre el [ADR 0024](../decisiones-arquitectura/0024-ayuda-de-uso-por-escrito.md)
 **Antes de datos reales, recomendado:** una frase en la información al personal («La ayuda de uso no guarda lo que escribes ni cuenta cuántas veces la usas») y una mención en el registro de actividades del centro.
 
 **Lo valida una persona experta:** esta lectura y la excepción de la LSSI. **Lo mira Orlando en Azure:** que ningún diagnóstico puesto a mano anote el contenido de las peticiones.
+
+## 14. Tercera lectura (2026-12-29): otros canales y agentes de IA externos
+
+Sobre el apartado 8.3 de la propuesta. No autoriza a construir nada. Un *agente externo* es el asistente de IA de otra empresa que pregunta a ResidApp en nombre de una persona; un *servidor MCP* es la puerta técnica para hacerlo.
+
+**Agente que recibe datos de residentes: no admisible hoy.**
+
+- Entregarle una respuesta es comunicar datos fuera (art. 4.2). El centro sigue siendo el responsable; ResidApp, como encargada, solo puede entregarlos si el centro lo instruye por escrito (arts. 28.3.a y 29).
+- **Cuenta que el centro contrata,** con contrato de encargado: la empresa es encargada del centro (art. 28.3), no subencargada de ResidApp, salvo que la contrate ResidApp.
+- **Cuenta personal del trabajador:** no hay contrato del centro. Es una comunicación a un tercero sin garantías, y puede ser una violación de la seguridad (art. 4.12) que el centro tendría que valorar y, en su caso, notificar (art. 33). El trabajador actúa fuera de sus instrucciones (arts. 29 y 32.4) y compromete su deber de confidencialidad (LOPDGDD, art. 5). Si además usa los datos para fines propios, puede pasar a responder como responsable (directrices 07/2020 del CEPD, apartado 19). **[Interpretación]**
+- La lista de «proveedores autorizados» del ADR 0011 es para los proveedores a los que la aplicación envía. Este caso es otra figura, pero pide las mismas garantías y un ADR.
+- **Hoy puede ocurrir sin construir nada:** copiando y pegando, o con un asistente que maneje el navegador con la sesión abierta. **[Interpretación]** Antes de datos reales, el centro debe prohibirlo por escrito al personal mientras no lo autorice.
+
+Mínimo para plantearlo: (1) que CJ reabra el ADR 0011, y un ADR nuevo; (2) instrucción del centro y contrato con la empresa del agente, sin entrenamiento, con plazo de borrado, región y transferencias (capítulo V); nunca cuentas personales; (3) evaluación de impacto previa (art. 35); (4) solo consultas del catálogo, con los campos necesarios, sin textos libres (arts. 5.1.c y 25.2); (5) acceso propio, limitado a un centro y un perfil, que caduque, se pueda revocar y caiga al suspender la cuenta (art. 32); (6) información a residentes, representantes y personal.
+
+**Sin datos de residentes: admisible con condiciones,** pero tampoco hoy: faltan la forma de entrar y el ADR.
+
+- Siguen viajando datos de quien pregunta: su cuenta, su centro, que usa ResidApp y lo que escribe. Lo escrito llega a la empresa del agente antes que a ResidApp, y puede llevar un nombre.
+- **Ayuda de uso:** solo fichas. **Cifras de Plataforma:** hoy son recuentos y nombres de centros y unidades, sin cuentas ni personas (`Ports/IPlatformDashboard.cs`). En un centro pequeño, una cifra de accesos o de cuentas puede señalar a un trabajador (considerando 26).
+- Condiciones: (1) el acceso del agente no alcanza nada más; (2) las cifras, con la regla de cifra mínima pendiente en [dashboards-lectura-dpo.md](dashboards-lectura-dpo.md); (3) cuenta de empresa, no personal; (4) instrucción de quien sea responsable de cada dato.
+
+**Registro por canal: admisible con condiciones.** Una línea por acceso a datos de residentes no choca con el apartado 8: deja constancia de que un dato salió (arts. 5.2 y 32), no mide el trabajo.
+
+1. Sin pregunta ni respuesta, pero con los códigos internos de los residentes afectados o algo que permita reconstruirlos; sin eso no se puede acotar una brecha (art. 33.3.a).
+2. Solo para seguridad y derechos, nunca para evaluar (Estatuto de los Trabajadores, art. 20.3); acceso restringido y plazo de borrado.
+3. Se anota también conectar y revocar un agente. Sin datos de residentes bastan esas líneas y contadores.
+
+**Permiso del canal: admisible con condiciones.** Un módulo por canal con su ficha (ADR 0015).
+
+1. Apagado por defecto; la ficha nombra el proveedor, el tipo de cuenta, la región y la lista de preguntas. Si algo cambia, versión nueva y nueva aceptación.
+2. Se comprueba en el servidor y se puede cortar por centro y para todos.
+3. A las tres condiciones del 8.3 se suma que el dato sea necesario para ese canal (art. 25.2).
+4. Aceptar el módulo no sustituye el contrato ni la evaluación de impacto. Que el anexo valga como instrucción sigue abierto en el ADR 0015.
+
+**Lo que se prepara ahora: admisible.** Ninguna pieza bloquea.
+
+1. La respuesta como datos lleva solo lo que se enseña, no registros enteros (art. 5.1.c).
+2. Los contadores para limitar por cuenta duran poco y no sirven para evaluar.
+3. Recomendado: que el catálogo marque qué preguntas devuelven datos de residentes.
+
+**Lo valida una persona experta:** quién responde en el caso de la cuenta personal, si el acceso desde el navegador obliga a medidas además de la prohibición, y el registro del punto anterior. **[Sin comprobar]:** condiciones de ChatGPT, Claude u otros, y criterios de la AEPD o la APDCAT sobre agentes.
