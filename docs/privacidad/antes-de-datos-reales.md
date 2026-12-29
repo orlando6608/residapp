@@ -510,6 +510,14 @@ Pulsar «Consultar» deja una fila `CLINICAL_DETAIL_READ` en la auditoría (el h
 1. Que una persona experta (DPO real o abogado) valide que una fila por consulta basta para la trazabilidad exigible, incluidos el Esquema Nacional de Seguridad y la normativa catalana según el tipo de centro, y escriba ese criterio en la política de registro. Debe saber que no queda constancia de cuándo se volvió a mirar dentro de esa hora y que lo que se enseña puede incluir registros añadidos después de la hora anotada. `dpo-residapp` lo ve defendible, aunque preferiría una fila nueva pasados unos 15 minutos.
 2. Que sigan apagados los registros HTTP de Azure, que guardarían esas direcciones. En Azure dev lo estaban el 2026-12-26, y la aplicación tampoco las escribe en la salida de consola, que sí se guarda. Si se activan, que esa persona acepte cuánto se conservan y quién los ve.
 
+## 33. Datos de residentes en asistentes de IA ajenos a ResidApp (sin script y sin función nueva; lectura de `dpo-residapp` del 2026-12-29 en `voz-operativa-lectura-dpo.md`, apartado 14, borrador)
+
+No es una función de ResidApp: es algo que una persona puede hacer hoy con cualquier aplicación web. Quien tiene la sesión abierta puede copiar lo que ve y pegarlo en un asistente de IA (ChatGPT, Claude u otro), o usar un asistente que maneje su navegador y lea las pantallas por ella. Si lo que sale son datos de residentes, llegan a una empresa con la que el centro puede no tener ningún contrato, y el centro tendría que valorarlo como un posible fallo de seguridad. ResidApp no puede impedirlo de forma fiable. Salió al analizar los agentes de IA externos ([voz-operativa-propuesta.md](../producto/voz-operativa-propuesta.md), apartado 8.3). **Con datos de prueba no cambia nada; con datos reales, antes:**
+
+1. Que cada centro dé a su personal una instrucción escrita: no llevar datos de residentes a asistentes de IA que el centro no haya autorizado, ni copiando y pegando ni dejando que un asistente maneje el navegador con la sesión de ResidApp abierta. La instrucción es del centro, que es el responsable de esos datos; ResidApp le facilita un texto de partida. **Ese texto está sin escribir.**
+2. Que una persona experta (DPO real o abogado) valide ese texto y diga si la prohibición basta o hacen falta además medidas técnicas, y quién responde si un trabajador lo hace con su cuenta personal. `dpo-residapp` lo deja como interpretación suya.
+3. Que el texto entre en lo que ResidApp entrega a cada centro, la información al personal y la [guía de cumplimiento](guia-cumplimiento-propietarios.md), cuando se revisen. Hoy no lo recogen.
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)
