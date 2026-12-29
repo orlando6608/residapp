@@ -51,4 +51,18 @@ public class PrivacidadPageTests : IClassFixture<ResidentsFlowTests.WebAppFactor
         foreach (var cookie in Cookies)
             Assert.Contains($"<code>{cookie}</code>", html);
     }
+
+    /// <summary>Lo que los guiones guardan en el navegador con localStorage sale también en la página.</summary>
+    [Fact]
+    public async Task Privacidad_ListaLoQueSeGuardaEnElNavegador()
+    {
+        var js = Path.Combine(GuiaDerivaTests.Raiz(), "src", "ResidApp.Web", "wwwroot", "js");
+        var guardan = Directory.EnumerateFiles(js, "*.js").Where(f => File.ReadAllText(f).Contains("localStorage")).Select(Path.GetFileName).Order();
+        Assert.Equal(["ayuda.js", "tema.js"], guardan);
+
+        var html = WebUtility.HtmlDecode(await _factory.CreateClient().GetStringAsync("/Home/Privacy"));
+        Assert.Contains("<code>residapp-tema</code>", html);
+        Assert.Contains("<code>residapp-ayuda-oculta:…</code>", html);
+        Assert.Contains("Las únicas preferencias que no son imprescindibles son el tema claro u oscuro y ocultar el botón de ayuda", html);
+    }
 }

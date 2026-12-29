@@ -6,7 +6,11 @@ namespace ResidApp.Application.Ports;
 /// <summary>Una sesión de dbo.sesiones (0061) con el sujeto y el estado de su cuenta, lo necesario para validarla en cada petición.
 /// Las fechas son UTC.</summary>
 public sealed record StoredSession(
-    Guid Id, string ExternalSubject, bool AccountActive, DateTime ExpiresAt, DateTime LastActivityAt, DateTime? ClosedAt);
+    Guid Id, string ExternalSubject, bool AccountActive, DateTime ExpiresAt, DateTime LastActivityAt, DateTime? ClosedAt)
+{
+    /// <summary>El código interno de la cuenta (dbo.cuentas.id): no dice de quién es.</summary>
+    public Guid AccountId { get; init; }
+}
 
 /// <summary>Una sesión abierta de una cuenta, para enseñársela a su propietaria en «Mi cuenta» (ADR 0007, I3). <c>Ip</c> es la de la
 /// entrada que la abrió, si consta. Las fechas son UTC.</summary>

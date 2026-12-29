@@ -1,0 +1,21 @@
+@model Guid
+@* El botón flotante de la ayuda de uso y su panel (ADR 0024). Sale oculto y lo enseña wwwroot/js/ayuda.js, salvo a quien lo haya ocultado en ese navegador. El modelo es el
+   código interno de la cuenta: hace distinta la preferencia de cada persona en una tableta compartida, sin decir de quién es. *@
+<button type="button" class="btn ayuda-boton d-print-none" id="ayuda-boton" data-cuenta="@Model" data-bs-toggle="offcanvas" data-bs-target="#ayuda-panel" aria-controls="ayuda-panel" hidden>
+    <partial name="_Icono" model='"ayuda"' />
+    <span>Pregunta a ResidApp</span>
+</button>
+<div class="offcanvas offcanvas-end d-print-none" id="ayuda-panel" tabindex="-1" aria-labelledby="ayuda-titulo">
+    <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5" id="ayuda-titulo">Pregunta a ResidApp</h2>
+        <button type="button" class="btn btn-outline-secondary ms-auto" data-bs-dismiss="offcanvas">Cerrar</button>
+    </div>
+    @* Fuera de la parte que se desplaza: siempre a la vista. *@
+    <p class="px-3 pb-2 mb-0 border-bottom">@ResidApp.Web.Pregunta.AyudaDeUso.SinConsejo</p>
+    <div class="offcanvas-body">
+        <partial name="~/Views/Ayuda/_Formulario.cshtml" />
+        <p class="visually-hidden" role="status" id="ayuda-estado"></p>
+        <p class="alert alert-danger mt-3 mb-0" id="ayuda-fallo" hidden><span></span> También puedes <a asp-area="" asp-controller="Guia" asp-action="Index" target="_blank">abrir la Guía</a>.</p>
+        <div id="ayuda-respuesta"></div>
+    </div>
+</div>

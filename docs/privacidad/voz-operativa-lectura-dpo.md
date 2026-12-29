@@ -406,6 +406,8 @@ Sobre el [ADR 0024](../decisiones-arquitectura/0024-ayuda-de-uso-por-escrito.md)
 
 **Lo valida una persona experta:** esta lectura y la excepción de la LSSI. **Lo mira Orlando en Azure:** que ningún diagnóstico puesto a mano anote el contenido de las peticiones.
 
+**Relectura con los textos y las señales de CJ (2026-12-29): la conclusión no cambia.** Reconocer una señal en la frase es un tratamiento momentáneo que no se guarda ni se registra. **[Interpretación]** No crea en el RGPD un deber de actuar ni de comunicar, porque ni el centro ni ResidApp llegan a enterarse; y no conviene empezar a guardar para poder actuar: anotar que alguien escribió sobre un maltrato crearía datos de un residente y quizá de un compañero señalado. **Lo valida una persona experta:** si existe un deber de comunicar un maltrato, que no se ha podido comprobar en `normativa-local`, y si estos avisos acercan la ayuda a un producto sanitario. Lo que hay que cerrar está en [antes-de-datos-reales.md](antes-de-datos-reales.md), apartado 34.
+
 ## 14. Tercera lectura (2026-12-29): otros canales y agentes de IA externos
 
 Sobre el apartado 8.3 de la propuesta. No autoriza a construir nada. Un *agente externo* es el asistente de IA de otra empresa que pregunta a ResidApp en nombre de una persona; un *servidor MCP* es la puerta técnica para hacerlo.

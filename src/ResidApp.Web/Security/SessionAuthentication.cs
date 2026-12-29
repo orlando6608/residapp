@@ -13,6 +13,7 @@ public static class SessionAuthentication
     public const string SubjectClaim = "sub";
     public const string SessionIdClaim = "sid";
     public const string NameClaim = "name";
+    private const string AccountCodeKey = "SessionAccountCode";
 
     public static ClaimsPrincipal Principal(string externalSubject, Guid sessionId, string? displayName) =>
         new(new ClaimsIdentity(
@@ -22,6 +23,12 @@ public static class SessionAuthentication
                 new Claim(NameClaim, string.IsNullOrWhiteSpace(displayName) ? externalSubject : displayName),
             ],
             authenticationType: "Cookies", nameType: NameClaim, roleType: null));
+
+    /// <summary>El código interno de la cuenta de la sesión, que deja <see cref="SessionCookieEvents"/> en cada petición. El sujeto es el nombre de usuario: para lo que se
+    /// guarda en el navegador se usa este, que no dice de quién es (ADR 0024, apartado 7).</summary>
+    public static Guid? AccountCode(HttpContext context) => context.Items[AccountCodeKey] as Guid?;
+
+    public static void SetAccountCode(HttpContext context, Guid accountId) => context.Items[AccountCodeKey] = accountId;
 
     public static string? Subject(ClaimsPrincipal? user) =>
         user?.Identity?.IsAuthenticated == true ? user.FindFirst(SubjectClaim)?.Value : null;

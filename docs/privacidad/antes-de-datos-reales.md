@@ -518,6 +518,16 @@ No es una función de ResidApp: es algo que una persona puede hacer hoy con cual
 2. Que una persona experta (DPO real o abogado) valide ese texto y diga si la prohibición basta o hacen falta además medidas técnicas, y quién responde si un trabajador lo hace con su cuenta personal. `dpo-residapp` lo deja como interpretación suya.
 3. Que el texto entre en lo que ResidApp entrega a cada centro, la información al personal y la [guía de cumplimiento](guia-cumplimiento-propietarios.md), cuando se revisen. Hoy no lo recogen.
 
+## 34. Ayuda de uso por escrito: los avisos ante lo clínico (sin script; ADR 0024; textos de CJ del 2026-12-29)
+
+Cuando alguien escribe en la ayuda algo que puede ser urgente, si es grave o qué tratamiento dar, no se le contesta: sale un aviso fijo. Los textos los escribió CJ, que pidió que los valide la dirección médica o de enfermería. **Con datos de prueba sí; con residentes de verdad no hasta cerrar estos puntos:**
+
+1. Que la dirección médica o de enfermería de cada centro valide los textos (`src/ResidApp.Web/Pregunta/AyudaDeUso.cs`).
+2. Que diga cómo encaja «Si es una emergencia, llama al 112» con el protocolo del centro, con los residentes en cuidados paliativos y con las voluntades anticipadas.
+3. Que el personal sepa que la ayuda no avisa a nadie y que el aviso no sale siempre: reconoce palabras. En una prueba con 90 frases inventadas que podían ser urgentes, salió con 63; con otras 17 salió solo el recordatorio de que, si hace falta ayuda urgente, se avise ya; y con 10, ninguno de los dos. CJ pidió medirlo también con frases del personal: hay que hacerlo en el piloto, sin guardar aquí lo que escriban.
+4. Que la dirección sepa que el aviso es general y no sustituye el protocolo del centro ante un maltrato, una agresión, una idea de muerte o un error de medicación, tampoco cuando la persona señalada es quien tendría que recibir el aviso. ResidApp no se lo comunica a nadie.
+5. Que una persona experta confirme que estos avisos no convierten la ayuda en un producto sanitario (Reglamento (UE) 2017/745).
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)

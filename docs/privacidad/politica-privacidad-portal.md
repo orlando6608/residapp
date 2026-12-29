@@ -240,9 +240,9 @@ Estas empresas son **subencargadas**: trabajan para ResidApp, que trabaja para e
 
 ## 10. Cookies y almacenamiento en tu dispositivo
 
-Una **cookie** es un pequeño fichero que el navegador guarda en tu dispositivo. Además, la aplicación guarda dos cosas más en tu navegador: una preferencia y una copia de los ficheros de la propia aplicación.
+Una **cookie** es un pequeño fichero que el navegador guarda en tu dispositivo. Además, la aplicación guarda dos cosas más en tu navegador: tus preferencias y una copia de los ficheros de la propia aplicación.
 
-**ResidApp no usa cookies de publicidad, ni de análisis, ni de terceros. Todas las cookies de esta tabla son técnicas: sin ellas la aplicación no puede funcionar o no puede ser segura. Por eso no te pedimos que las aceptes.** La única preferencia que no es imprescindible es el tema claro u oscuro, que se guarda solo cuando tú lo eliges.
+**ResidApp no usa cookies de publicidad, ni de análisis, ni de terceros. Todas las cookies de esta tabla son técnicas: sin ellas la aplicación no puede funcionar o no puede ser segura. Por eso no te pedimos que las aceptes.** Las únicas preferencias que no son imprescindibles son el tema claro u oscuro y ocultar el botón de ayuda, que se guardan solo cuando tú lo eliges.
 
 Dónde se pone cada cookie: solo en el sitio de la aplicación, sin compartirse con otros sitios. Todas llevan la marca «Secure» (solo viajan por conexión cifrada), salvo en el entorno local de desarrollo.
 
@@ -265,6 +265,7 @@ Dónde se pone cada cookie: solo en el sitio de la aplicación, sin compartirse 
 | Nombre | Para qué | Cuánto dura |
 |---|---|---|
 | `residapp-tema` (almacenamiento local) | Recuerda si prefieres tema claro, oscuro o automático. Solo se guarda cuando tú lo eliges en el menú «Tema». No lleva datos personales | Hasta que lo cambies o borres los datos del sitio |
+| `residapp-ayuda-oculta:…` (almacenamiento local) | Recuerda que has ocultado el botón de ayuda en ese navegador. Solo se guarda si lo ocultas. Lleva un código interno de tu cuenta, sin tu nombre ni tu usuario | Hasta que lo vuelvas a mostrar o borres los datos del sitio |
 | `residapp-shell-v11` (copia del navegador) | Una copia de los ficheros de la propia aplicación (estilos, iconos y la página «sin conexión») para que la página de aviso cargue sin cobertura. **No guarda datos personales ni clínicos** y la aplicación no funciona sin conexión | Hasta que se publique una versión nueva, que la sustituye |
 
 La aplicación no usa «almacenamiento de sesión» ni bases de datos locales del navegador. Tampoco guarda en tu dispositivo ninguna copia de datos de residentes.
@@ -389,6 +390,7 @@ Búsqueda en `src/` de `Response.Cookies`, `AddCookie`, `localStorage`, `session
 | TempData (`.AspNetCore.Mvc.CookieTempDataProvider`) | **No configurado**; proveedor por defecto de MVC. Se usa en `AccesoController.cs` (líneas 49, 200, 410, 454) y en los controladores de Administración | **[A verificar]** el nombre exacto. Los mensajes que he visto no llevan nombres ni datos de salud; no he revisado todos |
 | Política de cookies | `Program.cs`, líneas 191 a 194 y 420 | `Secure` siempre fuera de Development (hallazgo A2). No hay mecanismo de consentimiento (ni `ConsentCookie`) |
 | `localStorage["residapp-tema"]` | `wwwroot/js/tema.js`, líneas 5, 11 y 46; también lo lee `wwwroot/acceso-y-sesion.html`, línea 20, y `flujo-de-trabajo.html`, línea 19 | Valores `claro`, `oscuro` o `auto`. Solo se escribe al pulsar una opción de «Tema» |
+| `localStorage["residapp-ayuda-oculta:<código>"]` | `wwwroot/js/ayuda.js`; el código es `dbo.cuentas.id` (`SessionAuthentication.AccountCode`) | Valor `1`. Solo se escribe al pulsar «Ocultar el botón de ayuda» y se borra al volver a mostrarlo. Solo Auxiliar y Enfermería (ADR 0024). Es un seudónimo, no un dato anónimo |
 | Cache Storage `residapp-shell-v11` | `wwwroot/sw.js`, líneas 9 a 22 y 33 a 39 | Estáticos y `/Home/Offline`. Las cachés de versiones anteriores se borran en `activate`. No cachea POST. `Offline` no lee cookies ni muestra identidad (`directrices-pwa-movil.md`, líneas 42 a 44) |
 | `sessionStorage`, `indexedDB`, `document.cookie` | **No hay** ninguno en `src/` (salvo las librerías de `wwwroot/lib`) | — |
 | Cookie de idioma | **No existe** (ADR 0013 no construido) | Fuera de la tabla |
@@ -400,6 +402,8 @@ No hay analítica, publicidad, píxeles ni scripts de terceros en las vistas Raz
 **No, para las cookies.** Son todas técnicas o de seguridad: autenticación, estado de ceremonias de acceso, protección CSRF y mensajes entre pantallas. El art. 22.2 de la LSSI exige consentimiento salvo que el almacenamiento sea para transmitir una comunicación o «estrictamente necesario» para un servicio que la persona ha pedido expresamente (BOE-A-2002-13758, texto consolidado con última actualización 23/01/2025; leído hoy a través de un resumen automático de la herramienta de lectura, no del texto literal).
 
 **La única duda es el tema claro u oscuro (`residapp-tema`).** No es imprescindible. La actualización de la guía de cookies de la AEPD (11/07/2023, nota de prensa en aepd.es) considera técnicas y exentas las cookies de personalización cuando **el propio usuario decide** (idioma, moneda). La preferencia de tema encaja: solo se escribe al pulsar «Tema». **No he podido abrir el texto de la guía ni el art. 22.2 literal en fuente oficial: a verificar con abogado.** La información en la política (sección 10) cumple en todo caso el deber de transparencia.
+
+**Ocultar el botón de ayuda (`residapp-ayuda-oculta:…`)** encaja en la misma excepción: la persona lo pide expresamente al pulsarlo (lectura de `dpo-residapp` del 2026-12-29, [apartado 13](voz-operativa-lectura-dpo.md)). También lo valida una persona experta.
 
 **No es una cookie, pero afecta a la política:** `fonts.googleapis.com` y `fonts.gstatic.com` en dos páginas estáticas públicas (ver B4, desajuste 3).
 

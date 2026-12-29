@@ -24,6 +24,7 @@ public sealed class SessionCookieEvents(ISessionStore sessions, SessionPolicy po
 
         if (check == SessionCheck.Valid)
         {
+            SessionAuthentication.SetAccountCode(context.HttpContext, session!.AccountId);
             if (policy.NeedsTouch(session!, now))
             {
                 await sessions.TouchAsync(session!.Id, now, ct);

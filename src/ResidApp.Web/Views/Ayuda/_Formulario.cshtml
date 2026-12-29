@@ -1,0 +1,8 @@
+@using ResidApp.Web.Pregunta
+@* El recuadro de la ayuda de uso (ADR 0024), en su página y en el panel. Siempre por POST, también si falla el JavaScript: la pregunta no va nunca en la dirección. *@
+<form asp-area="" asp-controller="Ayuda" asp-action="Preguntar" method="post">
+    <label class="form-label" for="ayuda-pregunta">¿Qué quieres saber hacer?</label>
+    <textarea class="form-control" id="ayuda-pregunta" name="pregunta" rows="2" maxlength="@AyudaDeUso.MaxCaracteres" required autocomplete="off" spellcheck="false" aria-describedby="ayuda-que-es"></textarea>
+    <p class="form-text" id="ayuda-que-es">@AyudaDeUso.QueEs</p>
+    <button type="submit" class="btn btn-primary btn-lg">Preguntar</button>
+</form>
