@@ -383,3 +383,23 @@ Los dos proveedores en la prueba **no autorizan** usar el segundo en la aplicaci
 - Del código he leído solo lo citado. No he ejecutado nada: la voz en los centros no existe.
 
 **Por decidir:** el tipo de centro piloto; si se guardan las grabaciones de la prueba y cuánto; el plazo de los contadores; la duración máxima de la grabación; las decisiones 14, 15 y 16 (mi criterio: solo al pedirlo; Azure Speech aceptable para la prueba con sus condiciones; sí, con ficha propia).
+
+## 13. Segunda lectura (2026-12-29): la ayuda de uso por escrito
+
+Sobre el [ADR 0024](../decisiones-arquitectura/0024-ayuda-de-uso-por-escrito.md): preguntar escribiendo, sin micrófono, sin IA, sin proveedor y sin leer datos de residentes.
+
+**Admisible con condiciones.** No hace falta evaluación de impacto, encargado nuevo ni auditoría.
+
+**Obligatorio:**
+
+1. **La clave del navegador no sale del usuario.** El identificador de la sesión es el nombre de usuario; usarlo, o un resumen suyo sin secreto, dejaría en una tableta compartida quién la ha usado (RGPD, arts. 5.1.c y 25.1). Vale un código interno de la cuenta: es un seudónimo, no un dato anónimo.
+2. **No prometer más de lo que se controla.** El recuadro lleva `autocomplete="off"` y `spellcheck="false"`, se vacía al cerrar y solo envía por `POST`. Los registros técnicos pueden anotar que se llamó a la ayuda, nunca el texto. El teclado del aparato queda fuera del control de ResidApp.
+3. **La página de privacidad** dice que la única preferencia guardada es el tema: se corrige antes de desplegar el botón (art. 5.1.a), y también `politica-privacidad-portal.md`.
+
+**No es obligatorio** comprobar DNI, teléfonos o correos: el texto no sale ni se guarda, y esa comprobación no ve nombres ni datos de salud. Pasaría a serlo si algún día se guarda o sale fuera.
+
+**Ocultar el botón** encaja en la excepción del artículo 22.2 de la LSSI (lo que la persona pide expresamente), sin aviso de cookies pero diciéndolo en la página de privacidad.
+
+**Antes de datos reales, recomendado:** una frase en la información al personal («La ayuda de uso no guarda lo que escribes ni cuenta cuántas veces la usas») y una mención en el registro de actividades del centro.
+
+**Lo valida una persona experta:** esta lectura y la excepción de la LSSI. **Lo mira Orlando en Azure:** que ningún diagnóstico puesto a mano anote el contenido de las peticiones.

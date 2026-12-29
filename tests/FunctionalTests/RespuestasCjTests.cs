@@ -151,6 +151,7 @@ public sealed class RespuestasCjTests : IClassFixture<ResidentsFlowTests.WebAppF
     [Theory]
     [InlineData("app-catalan-castellano-cj")]
     [InlineData("avisos-direccion-clinica-cj")]
+    [InlineData("ayuda-de-uso-cj")]
     [InlineData("centro-de-dia-pendiente-cj")]
     [InlineData("dictado-caidas-y-bebidas-cj")]
     [InlineData("linea-temporal-semana-cj")]
