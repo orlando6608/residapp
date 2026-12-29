@@ -80,6 +80,8 @@
         html = await recibida.text();
       } else if (recibida.type === "opaqueredirect") {
         motivo = "No se ha podido buscar: tu sesión ha terminado. Vuelve a entrar.";
+      } else if (recibida.status === 404) {
+        motivo = "No se ha podido buscar: has cambiado de perfil en otra pestaña.";
       } else if (recibida.status === 429) {
         motivo = "Has preguntado muchas veces seguidas. Espera un minuto y vuelve a intentarlo.";
       }
@@ -100,7 +102,7 @@
     }
     respuesta.innerHTML = html;
     const fichas = respuesta.querySelectorAll("details").length;
-    estado.textContent = [respuesta.querySelector("[data-ayuda-aviso]")?.textContent, fichas === 0 ? "" : fichas === 1 ? "Hay 1 ficha parecida." : `Hay ${fichas} fichas parecidas.`]
+    estado.textContent = [...[...respuesta.querySelectorAll("[data-ayuda-aviso]")].map((aviso) => aviso.textContent), fichas === 0 ? "" : fichas === 1 ? "Hay 1 ficha parecida." : `Hay ${fichas} fichas parecidas.`]
       .filter(Boolean).join(" ");
   });
 

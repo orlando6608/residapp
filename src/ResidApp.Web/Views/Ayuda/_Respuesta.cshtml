@@ -1,11 +1,12 @@
 @model AyudaViewModel
+@* Los enlaces se abren aparte: en el panel, debajo puede haber un formulario a medio rellenar. *@
 @if (Model.Falta is { } falta)
 {
     <p class="alert alert-warning mt-3 mb-0" data-ayuda-aviso>@falta</p>
 }
 @if (Model.Respuesta is { } respuesta)
 {
-    if (respuesta.Aviso is { } aviso)
+    foreach (var aviso in respuesta.Avisos)
     {
         <p class="alert alert-warning mt-3 mb-0" data-ayuda-aviso>@aviso</p>
     }
@@ -30,13 +31,17 @@
                         <li>@GuiaTexto.Html(paso.Texto)</li>
                     }
                 </ol>
-                <a href="@Url.Ficha(entrada.Slug, entrada.Ficha.Codigo, enTodo: false)">Ver la ficha completa en la Guía</a>
+                <a href="@Url.Ficha(entrada.Slug, entrada.Ficha.Codigo, enTodo: false)" target="_blank">Ver la ficha completa en la Guía</a>
             </details>
         }
-        <p class="mb-0">Si no es ninguna, prueba con otras palabras o <a asp-area="" asp-controller="Guia" asp-action="Index">abre la Guía</a>.</p>
+        <p class="mb-0">Si no es ninguna, prueba con otras palabras o <a asp-area="" asp-controller="Guia" asp-action="Index" target="_blank">abre la Guía</a>.</p>
     }
-    else if (respuesta.Aviso is null)
+    else if (respuesta.Avisos.Count > 0)
     {
-        <p class="mt-3 mb-0" data-ayuda-aviso>No encuentro nada parecido en la Guía. Prueba con otras palabras o <a asp-area="" asp-controller="Guia" asp-action="Index">ábrela</a>.</p>
+        <p class="mt-3 mb-0">Si preguntabas cómo se hace algo en ResidApp, prueba con otras palabras o <a asp-area="" asp-controller="Guia" asp-action="Index" target="_blank">abre la Guía</a>.</p>
+    }
+    else
+    {
+        <p class="mt-3 mb-0" data-ayuda-aviso>No encuentro nada parecido en la Guía. Prueba con otras palabras o <a asp-area="" asp-controller="Guia" asp-action="Index" target="_blank">ábrela</a>.</p>
     }
 }

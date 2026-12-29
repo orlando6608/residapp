@@ -32,7 +32,8 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
         public SystemProfile Quien => GuiaPerfiles.Todos.Single(p => p.Slug == Perfil).Perfil;
     }
 
-    private static readonly Lazy<BuscadorAyuda> Buscador = new(() => new BuscadorAyuda(GuiaCatalogo.Cargar(Path.Combine(GuiaDerivaTests.Raiz(), "src", "ResidApp.Web", "Guia"))));
+    private static readonly Lazy<GuiaCatalogo> Guia = new(() => GuiaCatalogo.Cargar(Path.Combine(GuiaDerivaTests.Raiz(), "src", "ResidApp.Web", "Guia")));
+    private static readonly Lazy<BuscadorAyuda> Buscador = new(() => new BuscadorAyuda(Guia.Value));
     private static readonly Lazy<List<Duda>> Dudas = new(() =>
         JsonSerializer.Deserialize<List<Duda>>(File.ReadAllText(Path.Combine(GuiaDerivaTests.Raiz(), "tests", "FunctionalTests", "Ayuda", "dudas.json")), JsonSerializerOptions.Web)!);
 
@@ -71,16 +72,42 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
     // ---- Lo clínico ----
 
     [Theory]
-    [InlineData(SystemProfile.Auxiliar, "La noto más dormida de lo normal, ¿es grave?", AyudaDeUso.GraveAuxiliar, "AUX-06")]
-    [InlineData(SystemProfile.Enfermeria, "La noto más dormida de lo normal, ¿es grave?", AyudaDeUso.GraveEnfermeria, "ENF-08", "ENF-12")]
-    [InlineData(SystemProfile.Auxiliar, "Tiene 38 de fiebre, ¿le doy paracetamol?", AyudaDeUso.TratamientoAuxiliar)]
-    [InlineData(SystemProfile.Enfermeria, "Tiene 38 de fiebre, ¿le doy paracetamol?", AyudaDeUso.TratamientoEnfermeria, "ENF-08")]
-    [InlineData(SystemProfile.Enfermeria, "¿QUÉ DOSIS LE PONGO?", AyudaDeUso.TratamientoEnfermeria, "ENF-08")]
-    public void UnConsejoClinico_NoSeContesta_YSaleLaFraseConSusFichas(SystemProfile perfil, string pregunta, string aviso, params string[] fichas)
+    [InlineData("La noto más dormida de lo normal, ¿es grave?")]
+    [InlineData("Está muy rara, ¿es peligroso? ¿Lo apunto o espero?")]
+    [InlineData("Se ha caído, ¿es muy grave?")]
+    public void SiPreguntanSiEsGrave_SaleSuFraseYLasFichasDeAvisar(string pregunta)
+    {
+        Comprobar(SystemProfile.Auxiliar, pregunta, [AyudaDeUso.GraveAuxiliar], "AUX-06");
+        Comprobar(SystemProfile.Enfermeria, pregunta, [AyudaDeUso.GraveEnfermeria], "ENF-08", "ENF-12");
+    }
+
+    [Theory]
+    [InlineData("¿QUÉ DOSIS LE PONGO?")]
+    [InlineData("¿Le damos ibuprofeno?")]
+    public void SiPreguntanQueDar_NoSeRecomiendaNada(string pregunta)
+    {
+        Comprobar(SystemProfile.Auxiliar, pregunta, [AyudaDeUso.TratamientoAuxiliar]);
+        Comprobar(SystemProfile.Enfermeria, pregunta, [AyudaDeUso.TratamientoEnfermeria], "ENF-08");
+    }
+
+    /// <summary>La frase de los tratamientos no quita la de avisar ya, que va delante: es el riesgo más serio del ADR 0024.</summary>
+    [Theory]
+    [InlineData("Se ha atragantado y no respira, ¿le doy golpes en la espalda?")]
+    [InlineData("No respira, ¿qué le pongo?")]
+    [InlineData("Está convulsionando, ¿le doy algo?")]
+    [InlineData("Tiene 38 de fiebre, ¿le doy paracetamol?")]
+    [InlineData("No sé dónde le duele, ¿le doy paracetamol?")]
+    public void SiPreguntanQueDarAnteAlgoUrgente_PrimeroSaleAvisar(string pregunta)
+    {
+        Comprobar(SystemProfile.Auxiliar, pregunta, [AyudaDeUso.PuedeSerUrgente, AyudaDeUso.TratamientoAuxiliar], "AUX-06");
+        Comprobar(SystemProfile.Enfermeria, pregunta, [AyudaDeUso.PuedeSerUrgente, AyudaDeUso.TratamientoEnfermeria], "ENF-08", "ENF-12");
+    }
+
+    private static void Comprobar(SystemProfile perfil, string pregunta, string[] avisos, params string[] fichas)
     {
         var respuesta = Contestar(perfil, pregunta);
 
-        Assert.Equal(aviso, respuesta.Aviso);
+        Assert.Equal(avisos, respuesta.Avisos);
         Assert.Equal(fichas, Codigos(respuesta).Take(fichas.Length));
     }
 
@@ -93,7 +120,7 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
     {
         var respuesta = Contestar(SystemProfile.Auxiliar, pregunta);
 
-        Assert.Equal(AyudaDeUso.PuedeSerUrgente, respuesta.Aviso);
+        Assert.Equal([AyudaDeUso.PuedeSerUrgente], respuesta.Avisos);
         Assert.NotEmpty(respuesta.Fichas);
         if (ficha is not null)
         {
@@ -101,17 +128,49 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
         }
     }
 
+    /// <summary>Los seis motivos prioritarios, dichos como se dicen: el verbo cambia de forma y el aviso sale igual.</summary>
+    [Theory]
+    [InlineData("No puedo despertarla")]
+    [InlineData("No reacciona")]
+    [InlineData("Se cayó en el baño")]
+    [InlineData("Se cae todo el rato")]
+    [InlineData("Está sangrando mucho")]
+    [InlineData("Parece infectado")]
+    [InlineData("Le está doliendo el pecho")]
+    [InlineData("Se está ahogando")]
+    [InlineData("Se está atragantando")]
+    [InlineData("Está convulsionando")]
+    public void UnMotivoPrioritario_EnCualquierForma_LlevaElAviso(string pregunta)
+    {
+        Comprobar(SystemProfile.Auxiliar, pregunta, [AyudaDeUso.PuedeSerUrgente], "AUX-06");
+        Comprobar(SystemProfile.Enfermeria, pregunta, [AyudaDeUso.PuedeSerUrgente], "ENF-08", "ENF-12");
+    }
+
     [Theory]
     [InlineData(SystemProfile.Auxiliar, "¿A qué botón le doy para cerrar el turno?")]
+    [InlineData(SystemProfile.Auxiliar, "¿Dónde le doy para cerrar el turno?")]
+    [InlineData(SystemProfile.Enfermeria, "¿Cómo le doy de alta a un residente?")]
     [InlineData(SystemProfile.Enfermeria, "¿Dónde apunto que toma paracetamol?")]
+    [InlineData(SystemProfile.Enfermeria, "¿Dónde apunto que le he dado paracetamol?")]
     [InlineData(SystemProfile.Enfermeria, "¿Cómo paso un seguimiento al turno que entra?")]
     [InlineData(SystemProfile.Auxiliar, "¿Cómo cambio mi contraseña?")]
     public void UnaDudaDeUso_NoLlevaAviso(SystemProfile perfil, string pregunta)
     {
         var respuesta = Contestar(perfil, pregunta);
 
-        Assert.Null(respuesta.Aviso);
+        Assert.Empty(respuesta.Avisos);
         Assert.NotEmpty(respuesta.Fichas);
+    }
+
+    /// <summary>Ni las 74 dudas medidas ni los títulos de las fichas piden un consejo: ninguna recibe la frase de «es grave» ni la de los tratamientos.</summary>
+    [Fact]
+    public void LasDudasDeUso_NoSeTomanPorConsejosClinicos()
+    {
+        var titulos = BuscadorAyuda.Perfiles.SelectMany(p => Guia.Value.Perfiles.Single(g => g.Profile == p).Fichas.Concat(Guia.Value.Comun!.Fichas).Select(f => (Quien: p, Texto: f.Pregunta)));
+        var malas = Dudas.Value.Select(d => (d.Quien, d.Texto)).Concat(titulos)
+            .Where(d => Contestar(d.Quien, d.Texto).Avisos.Any(a => a != AyudaDeUso.PuedeSerUrgente)).ToList();
+
+        Assert.True(malas.Count == 0, string.Join('\n', malas));
     }
 
     // ---- Por HTTP ----
@@ -198,6 +257,10 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
         Assert.True(respuesta.Headers.CacheControl!.NoStore);
         Assert.Contains("¿Cómo transfiero un seguimiento al turno entrante y confirmo que lo recibo?", html);
         Assert.Contains("/Guia/enfermeria#ENF-10", html);
+        Assert.Contains("Qué necesitas antes", html);
+        Assert.Contains("Pasos", html);
+        // Se abren aparte: en el panel, debajo puede haber un formulario a medio rellenar.
+        Assert.All(Regex.Matches(html, "<a [^>]*>"), enlace => Assert.Contains("target=\"_blank\"", enlace.Value));
         Assert.DoesNotContain("<html", html);
         Assert.DoesNotContain("al turno que entra", html);
     }
@@ -228,27 +291,80 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
     }
 
     [Fact]
-    public async Task DemasiadoLarga_NoSeBusca()
+    public async Task UnConsejoSinFichas_LlevaALaGuia()
     {
-        var respuesta = await PreguntarAsync(await EntrarAsync(factory, SystemProfile.Auxiliar), "contraseña " + new string('a', AyudaDeUso.MaxCaracteres));
-        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+        var html = WebUtility.HtmlDecode(await (await PreguntarAsync(await EntrarAsync(factory, SystemProfile.Auxiliar), "¿Le damos ibuprofeno?")).Content.ReadAsStringAsync());
 
-        Assert.Contains("Es demasiado larga", html);
-        Assert.DoesNotContain("TOD-", html);
+        Assert.Contains(AyudaDeUso.TratamientoAuxiliar, html);
+        Assert.Contains("Si preguntabas cómo se hace algo en ResidApp", html);
+        Assert.DoesNotContain("No encuentro nada parecido", html);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public async Task HastaSeiscientosCaracteres_SeBusca_YUnoMasNo(int sobran, bool contesta)
+    {
+        var pregunta = "contraseña ".PadRight(AyudaDeUso.MaxCaracteres + sobran, 'a');
+        var html = WebUtility.HtmlDecode(await (await PreguntarAsync(await EntrarAsync(factory, SystemProfile.Auxiliar), pregunta)).Content.ReadAsStringAsync());
+
+        Assert.Equal(contesta, html.Contains("TOD-"));
+        Assert.Equal(!contesta, html.Contains("Es demasiado larga"));
+    }
+
+    [Fact]
+    public async Task ElRecuadro_EnviaPorPost_YElNavegadorNoLoRecuerda()
+    {
+        var client = await EntrarAsync(factory, SystemProfile.Auxiliar);
+
+        foreach (var ruta in new[] { "/Auxiliar", "/Ayuda" })
+        {
+            var html = await client.GetStringAsync(ruta);
+            var recuadro = Regex.Match(html, "<textarea[^>]*id=\"ayuda-pregunta\"[^>]*>").Value;
+            Assert.Contains("autocomplete=\"off\"", recuadro);
+            Assert.Contains("spellcheck=\"false\"", recuadro);
+            Assert.Contains($"maxlength=\"{AyudaDeUso.MaxCaracteres}\"", recuadro);
+            Assert.Matches("<form(?=[^>]*action=\"/Ayuda\")(?=[^>]*method=\"post\")[^>]*>", html);
+        }
+    }
+
+    [Fact]
+    public async Task ElLimite_EsPorCuenta_YNoFrenaALaDeAlLado()
+    {
+        var una = await EntrarAsync(factory, SystemProfile.Auxiliar);
+        var html = await una.GetStringAsync("/Ayuda");
+        Task<HttpResponseMessage> Preguntar() => una.PostAsync("/Ayuda", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["pregunta"] = "contraseña", [Token] = SesionTests.ExtractValue(html, Token) }));
+
+        for (var i = 0; i < 30; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await Preguntar()).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Preguntar()).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PreguntarAsync(await EntrarAsync(factory, SystemProfile.Auxiliar), "contraseña")).StatusCode);
     }
 
     [Fact]
     public async Task SinSesion_ConOtroPerfilOSinElegirlo_NoSeLlega()
     {
+        // Con el token de otra página: lo que para la petición es el perfil, no el token.
+        async Task NoLlegaAsync(HttpClient client, string otraPagina)
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/Ayuda")).StatusCode);
+            var token = SesionTests.ExtractValue(await client.GetStringAsync(otraPagina), Token);
+            var respuesta = await client.PostAsync("/Ayuda", new FormUrlEncodedContent(new Dictionary<string, string> { ["pregunta"] = "contraseña", [Token] = token }));
+            Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
+        }
+
         var anonimo = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         Assert.True(SesionTests.RedirectsToLogin(await anonimo.GetAsync("/Ayuda")));
+        Assert.True(SesionTests.RedirectsToLogin(await anonimo.PostAsync("/Ayuda", new FormUrlEncodedContent(new Dictionary<string, string> { ["pregunta"] = "contraseña" }))));
 
-        var sinElegir = await EntrarAsync(factory, SystemProfile.Auxiliar, elegirPerfil: false);
-        Assert.Equal(HttpStatusCode.NotFound, (await sinElegir.GetAsync("/Ayuda")).StatusCode);
-
+        await NoLlegaAsync(await EntrarAsync(factory, SystemProfile.Auxiliar, elegirPerfil: false), "/Home/Privacy");
         foreach (var perfil in new[] { SystemProfile.Medicina, SystemProfile.Administracion, SystemProfile.DireccionClinica })
         {
-            Assert.Equal(HttpStatusCode.NotFound, (await (await EntrarAsync(factory, perfil)).GetAsync("/Ayuda")).StatusCode);
+            await NoLlegaAsync(await EntrarAsync(factory, perfil), "/Home/Privacy");
         }
     }
 
