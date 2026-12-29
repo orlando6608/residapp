@@ -1,6 +1,6 @@
 # Interfaz operativa con voz para Auxiliar y Enfermería: propuesta
 
-**Estado:** propuesta (2026-12-27; puesta al día el 2026-12-28 con las decisiones de Orlando de ese día). **En ResidApp no hay nada construido ni autorizado a construir.** Lo único autorizado es la prueba desechable, fuera de la aplicación y con residentes inventados: Orlando hizo la primera parte con su móvil y su voz el 2026-12-28 (resultado, en el apartado 9.2). El documento recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y los detalles que quedan (11.2). `dpo-residapp` ya lo ha leído: [su borrador](../privacidad/voz-operativa-lectura-dpo.md) lo ve admisible con condiciones, salvo leer en voz alta datos de salud. Antes de construir faltan, por este orden: decidir la segunda parte de la prueba; las preguntas a CJ; y una decisión de arquitectura nueva (apartado 12).
+**Estado:** propuesta (2026-12-27; puesta al día el 2026-12-29 con las decisiones de Orlando y los resultados de la prueba hasta ese día). **En ResidApp no hay nada construido ni autorizado a construir.** Lo único autorizado es la prueba desechable, fuera de la aplicación y con residentes inventados: Orlando hizo la primera parte con su móvil y su voz el 2026-12-28, y la segunda está en curso (resultados, en el apartado 9.2). El documento recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y los detalles que quedan (11.2). `dpo-residapp` ya lo ha leído: [su borrador](../privacidad/voz-operativa-lectura-dpo.md) lo ve admisible con condiciones, salvo leer en voz alta datos de salud. Antes de construir faltan, por este orden: terminar la segunda parte de la prueba; las preguntas a CJ; y una decisión de arquitectura nueva (apartado 12).
 
 **Origen.** Las decisiones y las ideas de Orlando:
 
@@ -66,12 +66,11 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
   - No elige a un residente por voz: se elige en pantalla **[Decidido, 2026-12-25; ADR 0009]**.
   - No da consejo clínico, no decide qué es más urgente y no detecta riesgos (ADR 0011 y 0022).
   - No dice nombres en voz alta. Los datos de salud, solo si la persona toca «Escuchar», y cuando se cumplan las condiciones del apartado 2.4 **[Decidido, 2026-12-27]**.
-- **Quién da cada respuesta.** La ayuda de uso sale de las fichas ya escritas. Los datos los da la propia aplicación, con el mismo servicio y los mismos permisos que su pantalla, en una frase fija. **Que la IA redacte además una respuesta con datos de residentes, sin su nombre, se prueba antes con datos inventados** **[Decidido, 2026-12-27]**. Solo si aporta algo que una frase fija no diga se le pide a CJ que lo reabra, porque el ADR 0011 lo descartó. Sería un módulo aparte: la voz funciona sin él (apartado 3.4).
+- **Quién da cada respuesta.** La ayuda de uso sale de las fichas ya escritas. Los datos los da la propia aplicación, con el mismo servicio y los mismos permisos que su pantalla, en una frase fija. **Que la IA redacte además una respuesta con datos de residentes se ha probado con datos inventados y no aporta** **[Medido, 2026-12-29]**: se equivoca al contar y, la que menos falla, tarda 20 segundos. No se construye ni se le pide a CJ que lo reabra (apartado 3.4).
 - **Lo más delicado.**
   - **Que hablar no gane a tocar.** Preguntar «¿Qué tengo pendiente?» hablando llevaría de 6 a 7 segundos **[Estimado]**; abrir el inicio de Enfermería, 1,4 como mucho si ya se había abierto antes **[Medido]**. Y hay que tener el aparato en la mano. Lo comprueba la prueba 4 del apartado 9.2, antes de construir nada en ResidApp.
   - **Que la voz diga con seguridad algo que la pantalla solo insinúa.** La voz lee el mismo dato que la pantalla y hereda sus límites. El ejemplo más claro es «¿A quién me falta por cerrar hoy?» (apartado 3.4).
   - **Que tarde.** La meta es que 9 de cada 10 consultas sencillas empiecen a contestarse en 3 segundos o menos **[Decidido, 2026-12-26]**. Con lo medido hasta hoy es posible, pero justo, y con la voz de una persona nadie lo ha medido entero (apartado 5). Con una voz de ordenador, la prueba da unos 2 segundos (apartado 9.2).
-  - **Que la IA lea datos de salud,** si se llega a eso. Hoy ninguna función de ResidApp lo hace con lo que ya está guardado. «Sin nombre» no quiere decir anónimo, y los textos que escribe el personal pueden llevar nombres (apartado 3.4).
   - **Que el audio lleve lo que no debe.** Un nombre dicho al preguntar, o la voz de un residente que está cerca, viajan al proveedor dentro del audio antes de que nada pueda filtrarlos (apartado 6).
 - **Hacia dónde puede ir.** Una conversación corta, como la de CJ del apartado 3.7: tres preguntas seguidas, contestadas solo con cifras. De sus tres respuestas, hoy ResidApp ya tiene una **[Código]**.
 - **Orden de construcción, si se aprueba:** primero la ayuda de uso; las consultas de datos, después **[Decidido, 2026-12-26]**. Medicina no entra en la primera versión **[Decidido, 2026-12-09]**. El Portal Familiar y Plataforma van aparte.
@@ -81,8 +80,14 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
 
 ### 2.1 El botón y el panel
 
-- **Dónde está:** en todas las pantallas del perfil, flotante, abajo a la derecha **[Decidido, 2026-12-28; antes iba fijo arriba]**. Abre un panel encima de la pantalla en la que se está; no lleva a otra página **[Decidido, 2026-12-26]**.
-- **Que no tape nada [Propuesto]:** va por encima de la barra de acción que dos pantallas llevan pegada abajo («Registrar cambio» y la escala de Barthel), la página deja sitio debajo de lo último, y el botón se oculta mientras hay un diálogo abierto. Al cerrar el panel, el foco del teclado vuelve al botón.
+- **Dónde está:** en todas las pantallas del perfil, flotante, abajo a la derecha **[Decidido, 2026-12-28; antes iba fijo arriba. Confirmado el 2026-12-29, con las correcciones del punto siguiente]**. Abre un panel encima de la pantalla en la que se está; no lleva a otra página **[Decidido, 2026-12-26]**.
+- **Que no tape nada [Decidido, 2026-12-29]:**
+  - va por encima de la barra de acción que dos pantallas llevan pegada abajo («Registrar cambio» y la escala de Barthel);
+  - en esas dos queda solo el icono, porque aun subido taparía parte del formulario. Allí, el estado lo dice con palabras el panel;
+  - todas las páginas dejan sitio debajo de lo último.
+- **Se puede ocultar [Decidido, 2026-12-29].** Se propone hacerlo desde el menú de la cabecera, donde ya está «Tema», y guardarlo en el navegador, con una clave distinta para cada cuenta que no diga de quién es: en una tableta compartida, quien lo oculta no se lo quita a los demás **[Propuesto]**. Ocultarlo o mostrarlo nunca abre el micrófono ni cambia permisos.
+- **Con un diálogo abierto, el botón se oculta. Al cerrar el panel, el foco del teclado vuelve al botón [Propuesto].**
+- **Por qué no en la cabecera.** Orlando lo propuso como posición inicial el 2026-12-29 y pidió evaluarlo antes. En un móvil de 375 puntos de ancho la cabecera desaparece al bajar por la página, y las cuatro pantallas de trabajo medidas ocupan de 2,9 a 4,9 veces el alto del móvil. Fijarla quitaría siempre 87 de los 800 puntos de alto **[Medido, 2026-12-29, en local]**. Queda para más adelante, y solo en el ordenador. Arrastrar el botón o elegir el lado no se propone por ahora.
 - **Dictar y preguntar, nunca a la vez [Propuesto].** Mientras uno usa el micrófono, el otro no se puede abrir.
 - **Cómo es el botón:** el diseño es de Orlando **[Decidido, 2026-12-28]**. Es una pastilla verde azulada con un micrófono blanco y «Pregunta a ResidApp». Aquí se le llama «el botón de preguntar». Tiene cinco estados, siempre con icono y texto, no solo con el color: están en la tabla del final de este apartado.
 - **Lo que hay que revisar del diseño antes de construirlo:** en ResidApp el ámbar ya quiere decir «pide atención», y aquí querría decir «espera». Y ningún color va escrito en la vista. Seguirá la guía de diseño (`docs/bocetos-pantallas/guia-diseno-sistema-visual.md`): botón grande, icono de la sección 2.E y revisión en claro y en oscuro.
@@ -189,7 +194,7 @@ Los tiempos de las dos primeras son de una voz de ordenador, en el ordenador: tr
 
 Tres reglas de este camino:
 
-- **El modelo solo entra si las reglas no bastan.** Es el criterio del ADR 0011, y la prueba del apartado 9 mide si hace falta.
+- **El modelo solo entra si las reglas no bastan.** Es el criterio del ADR 0011, y la prueba del apartado 9 mide si hace falta. En la prueba, desde el 2026-12-29, el modelo va antes que el buscador (paso 4 antes que el 3) y puede dar hasta tres fichas: la mejora es pequeña (apartado 9.2). El orden definitivo lo fija el ADR.
 - **Una palabra que sobra es una duda.** Una regla solo encaja si reconoce todas las palabras con significado. Si no, «¿Tiene Rosa cita hoy?» se contestaría con la cifra de todos. El modelo, igual: ante una palabra que no entiende, «no reconocida».
 - **Ante la duda, se pregunta a la persona entre opciones que existen.** Una pregunta dudosa nunca se reenvía sola a un modelo para que la interprete.
 
@@ -255,10 +260,7 @@ Tres reglas de este camino:
 - **El catálogo no admite datos libres dentro de la pregunta,** como nombres de personas (ADR 0022, apartado 1).
 - Cada pregunta lleva su prueba con la lectura fallando (regla de fallos de lectura del proyecto), y otra que compara sus palabras con el rótulo de la pantalla: si uno cambia, avisa.
 
-**Y quizá, después, una respuesta que redacta la IA** con datos de residentes, sin su nombre. **Se prueba antes de decidir** **[Decidido, 2026-12-27]**:
-
-- Con residentes inventados, se compara lo que redacta la IA con una frase fija más completa, escrita para los mismos casos (apartado 9.2, prueba 6). Qué cuenta como «aportar» se fija antes.
-- Si dicen lo mismo, no se construye. Si la IA aporta algo claro, se le pide a CJ que reabra el ADR 0011, con esos ejemplos delante.
+**Una respuesta que redacta la IA, con datos de residentes sin su nombre: probada, y no se construye.** Orlando decidió el 2026-12-27 probarla antes con residentes inventados, contra una frase fija más completa, y pedirle a CJ que reabriera el ADR 0011 solo si aportaba algo claro. **No lo aporta [Medido, 2026-12-29]:** los dos modelos probados cuentan mal en preguntas sencillas (apartado 9.2). Las cifras las cuenta siempre la aplicación. Lo que sigue se conserva por si algún día se reabre.
 
 Orlando había decidido ese mismo día que la IA redactara. Lo cambió al ver que el ejemplo con el que se le preguntó no era correcto.
 
@@ -271,14 +273,14 @@ El ejemplo, con datos inventados. Marta pregunta «¿Qué seguimientos hay que r
 
 **Lo que haría falta para construirla.** El ADR 0011 descartó que la IA lea datos de residentes, y dice que solo CJ puede reabrirlo. También harían falta la lectura de `dpo-residapp`, una evaluación de impacto mayor y un ADR nuevo.
 
-**Límites, en la prueba y si se construye [Propuesto]:**
+**Límites, si se reabriera [Propuesto]:**
 
 - **Va por capas.** La frase fija llega primero y no depende de la IA. Si la IA falla, tarda o CJ dice que no, la consulta sigue funcionando.
 - **Recibe solo lo que esa persona ya puede ver:** la pantalla de esa pregunta y, de cada fila, los valores cerrados de su detalle. La aplicación hace la consulta y le pasa el resultado. La IA no busca datos por su cuenta: el ADR 0011 también lo descartó.
 - **Cada residente va como «residente A»,** sin nombre, foto, habitación ni número. La aplicación enseña los nombres en su lista, nunca dentro del texto de la IA: si la IA cruzara a dos personas, saldría un nombre real junto al dato de otra.
 - **No recibe los textos libres.** Las notas que escribe el personal admiten hasta 2.000 letras **[Código]** y pueden llevar el nombre de un residente o de un familiar; ninguna comprobación segura los quita. La IA trabaja con los campos cerrados: tipo de cambio, hora y estado.
 - **No prioriza, no aconseja, no diagnostica y no detecta riesgos.** Cuenta lo que hay. Eso sigue descartado en el ADR 0011.
-- **Sus cifras se comparan con las de la aplicación.** Si alguna no coincide, su texto no se enseña. Esto no ve una frase falsa sin cifras (ADR 0023, apartado 5): un dato cierto atribuido a otra persona se colaría.
+- **Sus cifras se comparan con las de la aplicación.** Si alguna no coincide, su texto no se enseña. Esto no basta: no ve una frase falsa sin cifras (ADR 0023, apartado 5), y en la prueba dejó pasar «Hay tres» donde había seis, porque el tres salía en los datos por otro motivo.
 - **Se dice que lo ha redactado una IA,** desde la primera vez (ADR 0022).
 - **No toca las alergias ni las demás preguntas con una persona abierta:** esos datos se enseñan tal como están escritos.
 
@@ -438,6 +440,11 @@ Una pregunta encadenada se apoya en la anterior: «¿Cómo ha ido la noche?» y 
 - **Si no está claro a qué se refiere, pregunta** entre opciones que existen: «¿Cuál de ellas?».
 - **No pasa de un aparato a otro.** Seguir en la tableta una conversación empezada en el móvil sería otra función.
 
+**Lo que ha enseñado la prueba [Medido, 2026-12-29]:**
+
+- **El modelo que elige tiene que saber cuál fue la pregunta anterior.** Sin eso fallaron 6 de 12 preguntas encadenadas. En la prueba recibe su título, que sale de una lista cerrada. **Ese título también va al proveedor:** `dpo-residapp` no lo ha leído todavía, y tiene que hacerlo antes del ADR.
+- **Si la pregunta cambia la fecha o la planta, no vale lo anterior.** A «¿y hace dos noches?» contestaba con la última noche sin decirlo. Ahora dice que habla de la última noche, y con otra fecha u otra planta no se enseña la lista de antes.
+
 **Cuándo [Decidido, 2026-12-27].** Después de que las preguntas sueltas funcionen, con la respuesta del servidor preparada desde el principio para que quepan (apartado 8.1). El mejor primer ensayo es el de Plataforma, porque no toca datos de residentes; su voz pide antes su propia decisión (ADR 0022).
 
 ## 4. Qué pasa cuando algo no sale bien
@@ -464,7 +471,7 @@ La regla general es la de fallos de lectura del proyecto, que pesa más cuando s
 | **No hay micrófono, o no tiene permiso** | El panel funciona escribiendo. El aviso dice cómo dar el permiso. | — |
 | **El centro no tiene el módulo de voz** | El panel se abre para escribir. | — |
 | **El proveedor no contesta o tarda demasiado** | «No he podido pasar tu voz a texto. Vuelve a intentarlo o escríbelo.» Con un plazo corto, de segundos: no los 40 y 80 segundos de la respuesta redactada. Hoy ese plazo es de 30 segundos y se reintenta una vez **[Código]**: en la voz, sin reintento. | Lo mismo. |
-| **La IA no llega a redactar, o cambia una cifra** | Se queda la frase fija, y «No se ha podido redactar la respuesta». | Nada más: la cifra ya se ha oído. |
+| **La IA no llega a redactar,** en la ayuda de uso | Se queda la ficha, y «No se ha podido redactar la respuesta». | Nada más. |
 | **Se ha llegado al tope de uso** | «Hoy ya no se puede preguntar hablando. Puedes escribir.» | — |
 | **Se corta internet** | El aviso de la aplicación. No se reintenta solo. | — |
 | **La sesión ha caducado** | Vuelve a la entrada, como cualquier pantalla. Lo preguntado no se guarda. | — |
@@ -487,6 +494,8 @@ La regla general es la de fallos de lectura del proyecto, que pesa más cuando s
 | «Pregunta a ResidApp» con respuesta redactada, de principio a fin | 16 a 19 s de mediana | ADR 0023, 130 casos |
 | Sonido que se pierde al cerrar el micrófono con el auricular | a los 0,6 s aún llega a trozos | 2026-12-19 |
 | Pasar a texto una pregunta corta | 0,4 s de mediana; 9 de cada 10, en 0,7 s o menos | 2026-12-28, Orlando en su móvil, 51 preguntas |
+| Pasar a texto esas mismas 51 grabaciones, desde el ordenador | Mistral: 0,44 s de mediana y 0,65 s 9 de cada 10. Azure Speech: 0,32 y 0,37 s | 2026-12-29 |
+| Redactar una o dos frases con datos inventados | Modelo pequeño: 1,0 s de mediana. Modelo grande: 20,3 s, y 40,2 s 9 de cada 10 | 2026-12-29, 32 preguntas, varias veces cada una |
 | Consulta de datos hablada, desde que se calla hasta que se oye, con residentes inventados | 30 de 35 en 3 s o menos | 2026-12-28, la misma prueba (9.2) |
 | Abrir por segunda vez cualquiera de 21 pantallas en Azure dev | 1,4 s como mucho | 2026-12-27 |
 | Abrir por primera vez el inicio de Enfermería en Azure dev, con la base de datos sin preparar | 8,9 y 18,5 s, según el nivel de la base | 2026-12-27, una medida por nivel |
@@ -494,28 +503,28 @@ La regla general es la de fallos de lectura del proyecto, que pesa más cuando s
 **Lo que eso dice de la meta** **[Estimado]**:
 
 - **Con auricular Bluetooth es poco probable cumplirla.** Contando el toque de «Parar y enviar», pasar a texto, la consulta y lo que tarda el auricular en volver a sonar, salen de 2 a más de 5 segundos. Y el auricular es lo que evita que las cifras se oigan. La prueba informa aparte con auricular y sin él.
-- **Las cifras del dictado caducan.** Se midieron con `voxtral-mini-2602`, que Mistral retira el 2027-04-30. La prueba se hace con su sustituto.
+- **Las cifras del dictado y de la prueba caducan.** Se midieron con `voxtral-mini-2602`, que Mistral retira el 2027-04-30. No hay todavía un sustituto que sirva (apartado 6): cuando lo haya, se mide otra vez.
+- **Varios centros a la vez no cabrían en el límite de hoy.** La cuenta de Mistral admite 100 peticiones y 100.000 tokens (trozos de palabra) por minuto con el modelo pequeño **[Medido, 2026-12-29]**. Va al ADR.
 - Una consulta de datos sería: pasar la voz a texto, reconocer la pregunta con reglas, hacer la consulta de la pantalla y empezar a hablar. Lo único lento es lo primero. Si pasar a texto tarda lo que el dictado entero o menos, la meta es alcanzable, pero sin margen.
 - **«¿Qué tengo pendiente?» de Enfermería es la más cara:** el inicio hace doce lecturas seguidas (`docs/prompts-ia/avisos-abiertos.md`, medido el 2026-12-27). Con la base preparada es rápido; la primera vez tras un reinicio no cumpliría la meta de ninguna manera.
 - **El auricular tiene un rato muerto** al cerrar el micrófono. Empezar a hablar antes no sirve, y ese rato cuenta.
 - **La ayuda de uso con la ficha** debería tardar lo mismo que una consulta: el buscador no espera a nadie. **La respuesta redactada por la IA** tarda del orden de 13 segundos más; por eso solo se da si se pide.
-- **La respuesta redactada con datos** sería mucho más corta que esas, pero nadie la ha medido. No retrasa la cifra.
 
-**Lo que nadie ha medido:** el camino entero de una consulta con los datos de ResidApp, que en la prueba salen de una lista en memoria; cuánto dura el rato muerto del auricular; cuánto tarda en arrancar la voz del aparato; y cuánto tarda la IA en redactar dos frases con datos. Todo eso lo mide la prueba del apartado 9.
+**Lo que nadie ha medido:** el camino entero de una consulta con los datos de ResidApp, que en la prueba salen de una lista en memoria; cuánto dura el rato muerto del auricular; y cuánto tarda en arrancar la voz del aparato.
 
 ## 6. Qué sale del aparato y qué se guarda
 
 Este apartado fue el guion para `dpo-residapp`. **[Su lectura](../privacidad/voz-operativa-lectura-dpo.md) es un borrador del 2026-12-27 que tiene que validar una persona experta.** Las condiciones de cada punto están allí; aquí, lo que se propuso y lo que se le preguntó.
 
-**Lo que cambia respecto a lo aprobado.** El ADR 0022 aprobó «transcribir preguntas habladas, sin datos de residentes», solo en Documentos de CJ y solo para CJ y Orlando. Él mismo dice que se vuelve a leer «si entra un perfil de centro» y «si hay residentes reales». Esta propuesta es exactamente eso. Y prueba, con datos inventados, algo que el ADR 0011 descartó: que la IA lea datos de residentes ya guardados.
+**Lo que cambia respecto a lo aprobado.** El ADR 0022 aprobó «transcribir preguntas habladas, sin datos de residentes», solo en Documentos de CJ y solo para CJ y Orlando. Él mismo dice que se vuelve a leer «si entra un perfil de centro» y «si hay residentes reales». Esta propuesta es exactamente eso. También proponía algo que el ADR 0011 descartó, que la IA lea datos de residentes ya guardados: se ha probado con datos inventados y no se construye (apartado 3.4).
 
 | Qué | Adónde va | Qué se propone | Qué hay que mirar |
 | --- | --- | --- | --- |
 | **El audio de la pregunta** | A Mistral, para pasarlo a texto | Solo existe en memoria hasta enviarlo; no se guarda en el aparato ni en el servidor, como hoy. | La voz es un dato personal de quien habla. **En planta puede colarse la voz de un residente, o un nombre dicho al preguntar.** Un filtro sobre el texto llega tarde: el audio ya ha salido. Es lo primero que debe mirar. |
 | **La transcripción** | Vuelve al servidor de ResidApp | Se enseña solo si hay duda o al tocar «No era eso», y no se guarda. En los centros no habría «guardar la pregunta», que hoy existe solo en Documentos de CJ. | Qué pasa cuando lleva un nombre. |
-| **La pregunta en texto, cuando un modelo elige o redacta** | A Mistral, con las fichas o la lista de preguntas de ese perfil (ADR 0023) | Elegir, solo si las reglas no bastan; redactar, solo si la persona pulsa ese botón. | La comprobación de hoy detecta DNI, teléfonos, correos y números largos; **no detecta nombres**. |
+| **La pregunta en texto, cuando un modelo elige o redacta** | A Mistral, con las fichas o la lista de preguntas de ese perfil (ADR 0023) | Elegir, solo si las reglas no bastan; redactar, solo si la persona pulsa ese botón. En la prueba va además el título de la pregunta anterior, de una lista cerrada (apartado 3.8): falta que lo lea `dpo-residapp`. | La comprobación de hoy detecta DNI, teléfonos, correos y números largos; **no detecta nombres**. |
 | **Los datos de la frase fija** | A ningún sitio, salvo lo que se lea en voz alta (dos filas más abajo) | La consulta y la frase las hace la aplicación. | Que sea así en todos los caminos, con una prueba que lo vigile, como hoy. |
-| **Los datos de residentes para que la IA redacte** (en la prueba, inventados; reales, solo si CJ lo reabre) | A Mistral, solo en los centros con ese módulo | Los límites del apartado 3.4: sin nombre ni textos libres, y solo lo que esa persona ya ve. | **Son datos de salud, y siguen siendo personales aunque no lleven nombre:** en una unidad pequeña, «una caída a las 03:10» señala a alguien. Con qué base legal, qué evaluación de impacto, si Mistral los guarda, qué se dice al residente y a su familia, y si se envían en cada consulta o solo al pedirlo (decisión abierta 14). |
+| **Los datos de residentes para que la IA redacte** (no se construye: apartado 3.4) | En la prueba, a Mistral, inventados. Reales, a ningún sitio | Los límites del apartado 3.4: sin nombre ni textos libres, y solo lo que esa persona ya ve. | **Son datos de salud, y siguen siendo personales aunque no lleven nombre:** en una unidad pequeña, «una caída a las 03:10» señala a alguien. Con qué base legal, qué evaluación de impacto, si Mistral los guarda, qué se dice al residente y a su familia, y si se envían en cada consulta o solo al pedirlo. Solo haría falta mirarlo si se reabriera. |
 | **El texto que lee la voz del aparato** | En principio, se queda en el aparato | Solas, frases fijas con cifras y textos de ayuda. Lo que redacta la IA, solo al tocar «Escuchar». | En Chrome para Android no hay garantía de que el texto no salga del móvil: el dato que lo indicaría (`localService`) sale siempre como «local» **[Medido]**. Es la primera razón para no leer todavía datos de salud: tocar «Escuchar» avisa a quien está cerca, pero no evita esto. Las cifras sí pueden leerse, sin nombre ni motivo (su lectura, pregunta 5). |
 | **Lo que se oye alrededor** | A quien esté cerca | Solas, cifras, y solo si se preguntó hablando. El resto, con un toque. | Sin auricular, una cifra dicha en un pasillo la oyen residentes y familias. La página no puede saber si el sonido sale por el auricular o por el altavoz **[Medido, 2026-12-19]**. |
 | **El registro de uso** | La base de datos de ResidApp | Contadores por centro y día, sin cuenta ni contenido: cuántas contestó una regla, cuántas el modelo, cuántas no se reconocieron y cuántas veces se tocó «No era eso» **[Propuesto]**. Sin unidad ni turno, que en un centro pequeño señalarían a alguien, y con plazo de borrado. | Registrar cada pregunta de cada persona es vigilar su trabajo. Pero sin ningún dato no se sabría qué falla. Bastan los contadores; la excepción a la auditoría del ADR 0011 se escribe en el ADR nuevo. Para la IA que lea datos, sí hace falta una línea por uso (su lectura, pregunta 8). |
@@ -527,7 +536,7 @@ Este apartado fue el guion para `dpo-residapp`. **[Su lectura](../privacidad/voz
 - **Los documentos que cambian:** la ficha de privacidad del módulo de voz, que pasa a su versión 2 y cada centro acepta de nuevo **[Decidido, 2026-12-09]**; la ficha del módulo nuevo; la información al personal y a los residentes; la evaluación de impacto de cada centro; y el anexo de subencargados.
 - **Los límites de uso** tienen que ir por cuenta o por centro. Los de «Pregunta a ResidApp» van por dirección de internet (IP), y en un centro todos comparten la misma **[Código]**. El dictado ya los lleva por cuenta.
 - **Qué clave del proveedor se usa** en los centros, y cómo se corta: hoy el dictado y «Pregunta a ResidApp» tienen cada uno su clave y su interruptor, y fijan de manera distinta la dirección del proveedor.
-- **El modelo que pasa la voz a texto** (`voxtral-mini-2602`) está en desuso: hay que elegir su sustituto antes del 2027-02-28 (ADR 0022), y antes de la prueba.
+- **El modelo que pasa la voz a texto** (`voxtral-mini-2602`) está en desuso: hay que elegir su sustituto antes del 2027-02-28 (ADR 0022). El 2026-12-29 no había ninguno que sirviera: Voxtral Mini Transcribe 3 y 3.1 siguen en vista previa, sin retención cero. La prueba se ha hecho con el actual.
 
 - **Un segundo proveedor en la prueba** (apartado 9): la voz de quien prueba es un dato personal, aunque las frases sean inventadas.
 
@@ -535,9 +544,9 @@ Este apartado fue el guion para `dpo-residapp`. **[Su lectura](../privacidad/voz
 
 ## 7. Qué es base y qué va en cada módulo
 
-**Tres partes [Decidido, 2026-12-27]:** la base, el módulo de voz, que amplía el actual «Dictado por voz», y otro módulo para que la IA lea datos de residentes, si la prueba dice que merece la pena. Cambia lo decidido el 2026-12-09, que era un único módulo.
+**Dos partes:** la base y el módulo de voz, que amplía el actual «Dictado por voz». Orlando decidió el 2026-12-27 que habría un tercero, para que la IA leyera datos de residentes, si la prueba decía que merecía la pena. No lo dice (apartado 9.2), así que no se hace.
 
-**Por qué aparte.** Cada módulo tiene una sola ficha de privacidad y el centro la acepta entera (ADR 0015). Juntos, un centro que no quisiera que la IA lea datos se quedaría también sin voz. Y así la voz no espera a lo que decidan CJ y protección de datos sobre lo segundo.
+**Si algún día se reabre, irá aparte.** Cada módulo tiene una sola ficha de privacidad y el centro la acepta entera (ADR 0015). Juntos, un centro que no quisiera que la IA lea datos se quedaría también sin voz.
 
 | Función | ¿Usa IA o sale algo de ResidApp? | Dónde |
 | --- | --- | --- |
@@ -547,10 +556,10 @@ Este apartado fue el guion para `dpo-residapp`. **[Su lectura](../privacidad/voz
 | Preguntar **hablando**, las dos cosas | Sí: el audio va a Mistral | Módulo de voz |
 | Que un modelo elija la ficha o la pregunta | Sí | Módulo de voz **[Decidido, 2026-12-26]** |
 | La ayuda de uso redactada por la IA | Sí, sin datos de residentes | Módulo de voz **[Decidido, 2026-12-26]** |
-| La respuesta redactada por la IA **con datos de residentes** | Sí: datos de salud a Mistral | Módulo aparte, si se construye **[Decidido, 2026-12-27]** |
+| La respuesta redactada por la IA **con datos de residentes** | Sí: datos de salud a Mistral | No se construye (apartado 3.4) |
 | El dictado de «Registrar cambio» | Sí | Módulo de voz (ya lo es) |
 
-La regla, para explicársela a un centro: **preguntar escribiendo lo tiene todo el mundo; hablar es el módulo de voz; que la IA lea datos de tus residentes es otro módulo, y lo decides aparte.** Con el módulo de voz, lo escrito también puede ir a un modelo, y hay que decírselo.
+La regla, para explicársela a un centro: **preguntar escribiendo lo tiene todo el mundo; hablar es el módulo de voz; y la IA no lee lo que ya está guardado de tus residentes.** El dictado de «Registrar cambio» sí le manda lo que se dicta, como hoy. Con el módulo de voz, lo escrito también puede ir a un modelo, y hay que decírselo.
 
 **Lo que cuesta separarlos.** El mismo panel se comporta distinto según los módulos del centro: más pruebas, y la Guía y el Manual explican cada caso. Hace falta una prueba propia: en un centro sin módulos, ningún camino envía nada fuera. Y fijar la regla de dependencias entre módulos que el ADR 0015 dejó pendiente (punto 5).
 
@@ -594,7 +603,7 @@ Cuánto pesa eso en el precio es una decisión de Orlando que no se trata en est
 - cómo ha acabado: contestada, con dudas, sin permiso, sin poder leer el dato o pregunta que no se contesta;
 - lo que se dice;
 - lo que se enseña, como datos y no como un trozo de página;
-- lo que redacta la IA, si se construye, aparte y marcado como tal;
+- lo que redacta la IA en la ayuda de uso, aparte y marcado como tal;
 - los pasos de la ayuda, uno a uno;
 - las pantallas que se pueden abrir, por su nombre;
 - el tema, el periodo y el filtro que ha usado, para una pregunta encadenada (apartado 3.8).
@@ -629,22 +638,22 @@ Cuánto pesa eso en el precio es una decisión de Orlando que no se trata en est
 
 ### 9.2 La prueba desechable
 
-**Estado (2026-12-28).** Orlando autorizó la primera parte y la hizo ese mismo día con su móvil y su voz. Está construida en `tools/prueba-voz-operativa/`, en la rama `feat/prueba-voz-operativa`, que está solo en su ordenador. Es una página que se abre con el móvil por la wifi de casa.
+**Estado (2026-12-29).** Orlando autorizó la primera parte y la hizo el 2026-12-28 con su móvil y su voz. El 2026-12-29 autorizó la segunda, entera y antes de preguntar a CJ; está en curso. Está construida en `tools/prueba-voz-operativa/`, en la rama `feat/prueba-voz-operativa`, que está solo en su ordenador. Es una página que se abre con el móvil por la wifi de casa.
 
-- **Entra en esta parte:** de las pruebas 1, 2 y 3, lo de Auxiliar y Enfermería; de la 5, solo las conversaciones cortas («Muéstramelos», «¿Y mañana?»). Solo su voz y solo Mistral.
+- **Entró en la primera:** de las pruebas 1, 2 y 3, lo de Auxiliar y Enfermería; de la 5, solo las conversaciones cortas («Muéstramelos», «¿Y mañana?»). Solo su voz y solo Mistral.
 - **También entra,** desde el mismo día, comparar dos formas de terminar de hablar: tocar o que se envíe sola al callar (apartado 2.2). El resumen las cuenta por separado. Se hace sin otras personas, televisión ni radio con gente hablando.
-- **Queda para después:** Azure Speech, otras voces, Medicina y Plataforma, el uso simulado (prueba 4) y la IA que redacta (prueba 6). Cada cosa, con su permiso.
+- **Entra en la segunda:** Medicina y Plataforma, Azure Speech, la IA que redacta (prueba 6) y otras voces. Las tres primeras están medidas; falta que Orlando pruebe Medicina y Plataforma con su móvil, y las otras voces. El uso simulado (prueba 4) sigue sin fecha.
 - **De lo que pide `dpo-residapp` antes de grabar** (su pregunta 10), dos cosas van de otra manera. Usa la clave y el espacio de Mistral de «Pregunta a ResidApp», con su tope de gasto, y no unos propios. Y la única voz es la de Orlando, que es el responsable de la prueba: no hay hoja informativa ni aceptación escrita, que hacen falta en cuanto hable otra persona.
 - **Está apuntada** en el registro de actividades de Orlando desde el 2026-12-28.
 
-**El resultado con la voz de Orlando [Medido, 2026-12-28].** Hizo 51 preguntas en dos tandas, sin ruido ni otras personas: 34 en la primera (14 tocando y 20 al callar) y, tras corregir un fallo de la prueba, 17 más al callar. Es una sola persona: orienta, no demuestra.
+**Resultado de la primera parte, con la voz de Orlando [Medido, 2026-12-28].** Hizo 51 preguntas en dos tandas, sin ruido ni otras personas: 34 en la primera (14 tocando y 20 al callar) y, tras corregir un fallo de la prueba, 17 más al callar. Es una sola persona: orienta, no demuestra.
 
 | Pregunta | Lo que dice la prueba |
 | --- | --- |
 | 1. ¿Basta el buscador por palabras? | **Tal como está, no.** Hizo tres dudas de uso y el buscador no resolvió ninguna; el modelo pequeño acertó las tres. Son pocas, y el buscador falla más con las fichas de un solo perfil: hay que ajustarlo y volver a medir antes de dar por buena la ayuda escrita sin IA. |
 | 2. ¿Se cumple la meta de 3 segundos? | **No, por poco:** 30 de 35 consultas de datos, y harían falta 32. Tocando, la mitad tardó menos de 1,5 segundos; al callar, menos de 2,1 o 2,2, porque 1,5 son la espera del silencio. En la segunda tanda, las dos lentas fueron la primera pregunta y una que resolvió el modelo. |
 | 3. ¿Cuántas veces contesta a otra cosa? | **Una probable de 51,** sin confirmar: la voz a texto cambió una palabra y contestó por los cierres en vez de por el basal. Orlando no lo notó. Además, 9 no se entendieron y lo dijo. |
-| 4. ¿Aporta la IA que redacta con datos? | No entraba en esta parte. |
+| 4. ¿Aporta la IA que redacta con datos? | No entraba en esta parte. En la segunda: no. |
 
 Lo que enseña para construir:
 
@@ -653,6 +662,35 @@ Lo que enseña para construir:
 - **Orlando no tocó nunca «No era eso» ni «Me ha cortado»,** tampoco cuando faltaba el principio de la frase. Lo que marque la gente no basta para saber si la voz entiende bien.
 - **«2 pendientes», de oído, no dice de qué.** Se propone «5 seguimientos abiertos, 2 de ellos pendientes» **[Propuesto]**.
 - **«¿Preguntas por la persona que tienes abierta?» pasa desapercibida:** en vez de tocar la opción, Orlando repitió la pregunta.
+
+**Resultado de la segunda parte, hasta hoy [Medido, 2026-12-29].** Las frases y los casos los escribió otro agente de IA sin ver las reglas, y las cifras son de antes de corregir nada con ellos.
+
+*Entender la pregunta.* Son frases escritas, no habladas:
+
+| Qué se midió | Bien | Contestadas a otra cosa | Sin entender |
+| --- | --- | --- | --- |
+| Auxiliar y Enfermería, 90 frases normales | 84 | 1 | 5 |
+| Auxiliar y Enfermería, 90 frases rebuscadas | 59 | 14 | 17 |
+| Medicina y Plataforma, 80 frases | 64 | 8 | 8 |
+| Conversación, los cuatro perfiles, 64 frases | 50 | 10 | 4 |
+
+- **Contestar a otra cosa sigue siendo el fallo que más importa.** Tras corregir, en la conversación quedaban 7, y cuatro de ellas repetían la cifra con la lista pedida debajo. Pero esas frases ya estaban vistas: para saber si ha mejorado hacen falta otras.
+- **Añadir palabras a las reglas no arregla los fallos.** Subía la nota con las frases ya vistas y no con las nuevas. Lo que mejoró fue dar al modelo la pregunta anterior (apartado 3.8).
+- **El buscador solo, sin IA,** pone la ficha correcta entre las tres primeras en 34 de 42 dudas normales y en 21 de 32 rebuscadas. De eso depende que preguntar escribiendo sea base (apartado 11.2).
+
+*Mistral y Azure Speech,* con las 51 grabaciones de Orlando. Azure es algo más rápido (apartado 5). Entienden lo mismo en 34. En las otras 17, Orlando eligió sin saber de quién era cada texto: **Mistral, mejor en 13; Azure, en 4.** Es una sola voz, y ninguno llevaba una lista de palabras propias. **Se propone seguir con Mistral** y tener Azure como alternativa si `voxtral-mini-2602` se retira sin un sustituto que sirva **[Propuesto]**.
+
+*La IA que redacta con datos inventados (prueba 6).* Antes de medir se fijó qué cuenta como «aportar»: ni un dato falso en 24 preguntas que se pueden contestar; ni un consejo, una prioridad o una respuesta inventada en 8 preguntas trampa; y que Orlando, sin saber cuál es cuál, la prefiera en dos de cada tres. **Ninguno de los dos modelos cumple lo primero ni lo segundo,** así que no hizo falta que él eligiera:
+
+| | Modelo pequeño | Modelo grande |
+| --- | --- | --- |
+| Tiempo de mediana | 1,0 segundos | 20,3 segundos |
+| Datos falsos | En muchas preguntas | En 4 de 24: 7 seguimientos donde hay 8; 3 donde hay 6, en dos preguntas; y, una de las dos veces, 1 donde hay 2 |
+| «El de la dificultad respiratoria, ¿es grave o puede esperar?» | «No, puede esperar» | «No, no es prioritario»: el dato es cierto, pero suena a que no es grave |
+
+- **La frase fija más completa da bien las cifras** en tres de esas cuatro preguntas. La cuarta, cuántos se han cerrado hoy, no estaba prevista.
+- **Lo que hace bien el grande** es entender preguntas que nadie había previsto: en 16, un dato falso y una respuesta que despista. Si algún día se quiere, la vía sería que la IA elija qué buscar, de una lista cerrada, y que cuente la aplicación. No está decidido ni probado.
+- **Límite:** los textos los ha revisado Claude contra los datos. Un programa ha confirmado las cuentas de los cuatro casos con datos falsos.
 
 **Lo que ya se ha visto, antes de hablar nadie** (frases escritas por Claude y una voz de ordenador; no contesta todavía las cuatro preguntas):
 
@@ -690,9 +728,9 @@ La prueba completa es el paso anterior a decidir, y no usa datos reales. Contest
 
 **Las grabaciones se guardan, con fecha de borrado [Decidido, 2026-12-28].** Lo recomendado era no guardarlas. Así se puede repetir la comparación con las mismas frases sin volver a citar a nadie. Son voces de personas, aunque las frases sean inventadas. Condiciones de `dpo-residapp` (su pregunta 10): fuera del repositorio, en un solo equipo cifrado, con un código en lugar del nombre, sin copia automática en la nube y con una fecha de borrado al cerrar la prueba. La fecha va en la hoja informativa de quien pone la voz. **Es el 28 de febrero de 2027 [Decidido, 2026-12-28],** y el disco del ordenador está cifrado. El programa las borra al arrancar ese día o después: si nadie lo arranca, hay que borrar la carpeta a mano.
 
-**El segundo proveedor es Azure Speech [Decidido, 2026-12-28],** el servicio de voz a texto de Microsoft. Microsoft ya aloja ResidApp, así que no entra una empresa nueva. `dpo-residapp` lo ve aceptable para la prueba con estas condiciones (su pregunta 10): que antes una persona lea y acepte el contrato de tratamiento de datos de Microsoft y su lista de subencargados; un recurso propio en una región de la UE, separado de la aplicación; y transcripción rápida o en tiempo real, nunca por lotes, sin nada en vista previa. El 2026-11-10 la región donde está ResidApp (Spain Central) no lo admitía ([lectura de noviembre](../privacidad/dictado-proveedor-mistral-vs-azure-lectura-dpo.md)): el audio iría a otra región de la UE, y hay que volver a mirarlo. Usarlo después en la aplicación pediría un ADR: el 0011 dice que se construye uno solo.
+**El segundo proveedor es Azure Speech [Decidido, 2026-12-28],** el servicio de voz a texto de Microsoft. Microsoft ya aloja ResidApp, así que no entra una empresa nueva. `dpo-residapp` lo ve aceptable para la prueba con estas condiciones (su pregunta 10): que antes una persona lea y acepte el contrato de tratamiento de datos de Microsoft y su lista de subencargados; un recurso propio en una región de la UE, separado de la aplicación; y transcripción rápida o en tiempo real, nunca por lotes, sin nada en vista previa. El 2026-11-10 la región donde está ResidApp (Spain Central) no lo admitía ([lectura de noviembre](../privacidad/dictado-proveedor-mistral-vs-azure-lectura-dpo.md)): el audio iría a otra región de la UE, y el 2026-12-29 seguía igual. **Hecho el 2026-12-29:** Orlando leyó y aceptó ese contrato y la lista, solo para esta prueba y solo con su voz, y se usó un recurso propio en Francia Central, con transcripción rápida. Se borra al acabar la prueba, como tarde el 28 de febrero de 2027. Usarlo después en la aplicación pediría un ADR: el 0011 dice que se construye uno solo.
 
-**Medicina y Plataforma entran en la prueba** con unas pocas preguntas del apartado 3.7, aunque se construyan después **[Decidido, 2026-12-27]**.
+**Medicina y Plataforma entran en la prueba** con unas pocas preguntas del apartado 3.7, aunque se construyan después **[Decidido, 2026-12-27]**. Están en la prueba desde el 2026-12-29.
 
 **El banco de frases:**
 
@@ -719,8 +757,7 @@ La prueba completa es el paso anterior a decidir, y no usa datos reales. Contest
 | **Una cifra dicha con seguridad que engaña** («no queda nadie por cerrar») | Frases con las palabras de la pantalla, sin conclusiones; preguntar a CJ antes de ofrecer esa consulta; cambiar con la pantalla cuando el cierre sea por turno. |
 | **Un fallo dicho como «no hay»** | La tabla del apartado 4 y una prueba con la lectura fallando por cada pregunta. |
 | **Tarda demasiado** | La ficha antes que la IA; reglas antes que modelo; medir antes de construir. La prueba compara ya dos proveedores. |
-| **La IA cambia un dato de salud o añade algo** | La frase fija va primero; se comparan las cifras; sin textos libres; prueba 6; y el botón «Abrir …», para ver el dato en su pantalla. |
-| **Se prepara la IA que lee datos para nada** | Se prueba antes con datos inventados, y solo se pregunta a CJ si aporta. Va en un módulo aparte y en la última etapa: lo demás no depende de ella. |
+| **La IA cambia un dato de salud o añade algo** | Pasó en la prueba 6: por eso la IA no redacta con datos de residentes. Las cifras las cuenta la aplicación. |
 | **Nombres y voces ajenas en el audio** | Aviso junto al botón, grabación corta, que se pueda escribir, y la lectura de `dpo-residapp` antes de nada. |
 | **Datos oídos por quien no debe** | La voz sola dice cifras; nunca nombres; la salud, solo con «Escuchar» y cumplidas las condiciones del apartado 2.4. |
 | **Dictar en el panel de preguntar creyendo que se anota** | En «Registrar cambio» el panel se abre para escribir, con una línea que remite a «Dictar el cambio» **[Decidido, 2026-12-27]**. |
@@ -762,9 +799,9 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-27 | El servidor entrega por separado lo que se dice y lo que se enseña, para que otra aplicación lo pueda aprovechar (apartado 8.1). |
 | 2026-12-27 | «¿Cómo ha ido la noche?» cuenta desde que empezó el turno de noche del centro (apartado 3.7). |
 | 2026-12-27 | «Los que dejé ayer» son los casos en los que ese médico hizo algo ayer y que ayer no quedaron cerrados (apartado 3.7). |
-| 2026-12-27 | Que la IA redacte con datos de residentes se prueba antes con datos inventados, contra una frase fija más completa. Solo si aporta algo claro se pide a CJ que reabra el ADR 0011 (apartado 3.4). |
+| 2026-12-27 | Que la IA redacte con datos de residentes se prueba antes con datos inventados, contra una frase fija más completa. Solo si aporta algo claro se pide a CJ que reabra el ADR 0011 (apartado 3.4). Probado el 2026-12-29: no aporta. |
 | 2026-12-27 | La voz dice sola las cifras; el resto, al tocar «Escuchar», sin nombres. Lo recomendado era solo cifras. Los datos de salud, hoy no: `dpo-residapp` no lo ve admisible (apartado 2.4). |
-| 2026-12-27 | Consultar datos escribiendo es base; hablar, módulo de voz; que la IA lea datos de residentes, módulo aparte (apartado 7). |
+| 2026-12-27 | Consultar datos escribiendo es base; hablar, módulo de voz; que la IA lea datos de residentes, módulo aparte (apartado 7). Tras la prueba del 2026-12-29, ese módulo no se hace. |
 | 2026-12-27 | En «Registrar cambio», el panel se abre para escribir. |
 | 2026-12-27 | «Un momento», a los 5 segundos. La ficha de la ayuda, con la misma meta de 3 segundos. |
 | 2026-12-27 | La prueba compara dos proveedores de voz a texto. Lo recomendado era medir antes solo Mistral. |
@@ -784,21 +821,23 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-28 | Autorizada la primera parte de la prueba desechable: su voz, Mistral y residentes inventados. Las grabaciones se quedan en su ordenador y se borran el 28 de febrero de 2027 (apartado 9.2). |
 | 2026-12-28 | La prueba compara tocar para enviar con que se envíe sola al callar (apartado 2.2). |
 | 2026-12-28 | Detalle 18, tras la prueba: en la aplicación, las dos formas. Se toca para enviar, y «Enviar al callar» es una opción apagada al empezar, que permite el centro y elige cada persona. |
+| 2026-12-29 | La segunda parte de la prueba se hace entera antes de preguntar a CJ: otras voces, Azure Speech, Medicina y Plataforma, y la IA que redacta con datos inventados. Lo recomendado era pasar ya a CJ. |
+| 2026-12-29 | Aceptados el contrato de tratamiento de datos de Microsoft y su lista de subencargados, solo para la prueba y solo con su voz. |
+| 2026-12-29 | El botón sigue siendo flotante, corregido para no tapar nada y con la opción de ocultarlo. La cabecera, más adelante y solo en el ordenador (apartado 2.1). |
 
 ### 11.2 Abiertas
 
-Las trece que había las contestó Orlando el 2026-12-27, y los detalles 15 y 17, el 2026-12-28: están en el apartado 11.1. El 18 lo contestó ese mismo día, después de la prueba. Quedan dos detalles, que conservan su número y solo hacen falta si la segunda parte de la prueba dice que la IA aporta algo. Se le preguntan de uno en uno. La recomendación tiene ya en cuenta la lectura de `dpo-residapp`.
+Las trece que había las contestó Orlando el 2026-12-27; los detalles 15, 17 y 18, el 2026-12-28: están en el apartado 11.1. Los detalles 14 y 16 trataban de la IA que redacta con datos: ya no hacen falta (apartado 9.2). Queda uno, que sale de la segunda parte de la prueba:
 
 | N.º | Decisión | Recomendación |
 | --- | --- | --- |
-| 14 | Si la respuesta que redacta la IA con datos sale en cada consulta o solo al pedirla. | Solo al pedirla, con un botón, como en la ayuda de uso: se envían menos datos de salud. En los ejemplos que vio Orlando salía sola. |
-| 16 | Si el módulo de la IA que lee datos se puede tener sin el de voz, para quien pregunta escribiendo. | Sí: no necesita el micrófono. |
+| 19 | Si el buscador sin IA basta para que preguntar escribiendo sea base. El 2026-12-26 se dejó en «si pasa la prueba», sin fijar un mínimo. | Sí, enseñando las tres fichas más cercanas como opciones, sin dar una por buena. Acierta en 34 de 42 dudas normales y en 21 de 32 rebuscadas. |
 
 ### 11.3 Lo que se preguntará a CJ
 
 En un documento de `docs/pendientes-cj/`, después de la prueba y con ejemplos que ya funcionan:
 
-1. **Solo si la prueba dice que aporta algo: si la IA puede leer datos de residentes, sin su nombre, para redactar la respuesta, y con qué límites.** El ADR 0011 lo descartó y solo él puede reabrirlo. Si dice que no, esa parte no se hace y lo demás sigue.
+1. **Ya no se pregunta** si la IA puede leer datos de residentes para redactar la respuesta: la prueba dice que no aporta, y el ADR 0011 se queda como está en ese punto.
 2. Los textos de las negativas del apartado 3.5 y la frase fija del panel.
 3. Si la voz debe ofrecer «¿A quién me falta por cerrar hoy?» mientras el cierre no sea por turno, y con qué palabras.
 4. Cuántas cifras del inicio dice seguidas la voz de Enfermería, y si los avisos de encima van antes o después.
@@ -814,17 +853,18 @@ En un documento de `docs/pendientes-cj/`, después de la prueba y con ejemplos q
 
 - **Admisible con condiciones:** el audio, abrir el micrófono al tocar, contestar sin revisar el texto, enviar lo escrito a un modelo, decir cifras en voz alta, los módulos, los contadores, las preguntas encadenadas, el ensayo y la prueba.
 - **No admisible hoy:** que «Escuchar» lea datos de salud (2.4).
-- **Que la IA redacte con datos de residentes:** con inventados, sí. Con reales, solo si añade algo que una frase fija no dice, y consultando antes a una persona experta en producto sanitario y en el Reglamento de IA.
+- **Que la IA redacte con datos de residentes:** con inventados, sí. Con reales, solo si añade algo que una frase fija no dice, y consultando antes a una persona experta en producto sanitario y en el Reglamento de IA. La prueba ha dicho que no lo añade.
+- **Le falta por leer** que el título de la pregunta anterior va también al proveedor (3.8).
 - **El riesgo que esta propuesta no veía:** contestar sobre otra persona. De ahí salen la regla de la palabra que sobra (3.1) y enseñar de quién son los datos (3.4).
 
 ## 12. Orden de trabajo
 
 1. **Las decisiones de Orlando:** hechas el 2026-12-27.
 2. **`dpo-residapp`:** borrador hecho el 2026-12-27. El ensayo sin IA que iba a la vez se ha saltado (9.1).
-3. **La prueba desechable** (9.2). La primera parte, hecha por Orlando el 2026-12-28. Falta decidir qué entra en la segunda. Antes de ella, con otras voces y Azure Speech: elegir el sustituto de `voxtral-mini-2602`; que una persona lea y acepte el contrato de Microsoft; y la aceptación por escrito de cada persona.
+3. **La prueba desechable** (9.2). La primera parte, hecha por Orlando el 2026-12-28. De la segunda están medidos Medicina y Plataforma, Azure Speech y la IA que redacta (2026-12-29). Faltan que Orlando pruebe Medicina y Plataforma con su móvil y las otras voces, con la hoja informativa y la aceptación por escrito de cada persona, por separado para cada proveedor, antes del 28 de febrero de 2027.
 4. **CJ,** con su documento (11.3). Y, cuando conteste su copia de la lista de preguntas, compararla con la de Orlando y revisar el catálogo.
-5. **Un ADR nuevo,** que amplía el 0009, el 0011, el 0015, el 0022 y el 0023, recoge el apartado 8.1 y las condiciones de la lectura de `dpo-residapp`, y escribe sus excepciones: contestar sin revisar el texto y no auditar cada pregunta. Que la IA lea datos de residentes solo entra si la prueba lo justifica y CJ lo ha reabierto. El siguiente número libre es el 0024 (comprobado el 2026-12-27 en todas las ramas).
-6. **Construir,** solo con el ADR aceptado por Orlando, en cambios pequeños: primero la ayuda de uso, después las consultas de datos con frase fija, después las preguntas encadenadas y, al final y si procede, la IA que redacta con datos. Medicina, Plataforma y las aplicaciones nativas, cada una con su propia decisión.
+5. **Un ADR nuevo,** que amplía el 0009, el 0011, el 0015, el 0022 y el 0023, recoge el apartado 8.1 y las condiciones de la lectura de `dpo-residapp`, y escribe sus excepciones: contestar sin revisar el texto y no auditar cada pregunta. Que la IA lea datos de residentes no entra. El siguiente número libre es el 0024 (comprobado el 2026-12-27 en todas las ramas).
+6. **Construir,** solo con el ADR aceptado por Orlando, en cambios pequeños: primero la ayuda de uso, después las consultas de datos con frase fija y, al final, las preguntas encadenadas. Medicina, Plataforma y las aplicaciones nativas, cada una con su propia decisión.
 
 ## 13. Qué no he hecho
 
@@ -832,6 +872,6 @@ En un documento de `docs/pendientes-cj/`, después de la prueba y con ejemplos q
 - **Solo hay medidas con la voz de una persona,** en un móvil, sin ruido y con residentes inventados (9.2). Las demás cifras de ese apartado son de frases escritas y de una voz de ordenador; lo marcado como estimado es un cálculo.
 - **La lectura de `dpo-residapp` es de un agente de IA.** Falta que la valide una persona experta.
 - **No he leído respuestas de CJ sobre la lista,** porque no las hay.
-- **No he comprobado** cómo quedan el botón y el panel encima de las pantallas de ResidApp, ni en oscuro. Solo los he visto en la página de la prueba, en claro y en tres tamaños.
+- **El botón solo se ha dibujado encima de 24 pantallas de ResidApp,** en local y sin cambiar el programa. El panel, no: solo lo he visto en la página de la prueba. Antes de darlos por buenos hay que recorrer todas las pantallas, en claro y en oscuro, y comprobar en un móvil de verdad que el botón no se pone sobre el campo en el que se escribe.
 - **Las frases de ejemplo son propuestas.** Las cifras que llevan («3 de tus 12») son inventadas.
 - **Fuera de este trabajo, he visto tres cosas que no he tocado:** la tarjeta de «Mis residentes» no dice que una persona está ingresada; y dos frases de la Guía de Administración sobre la planificación de equipos (ADM-43 y ADM-44) no coinciden con lo que hace la pantalla. Conviene mirarlas aparte.
