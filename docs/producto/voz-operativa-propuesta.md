@@ -1,6 +1,6 @@
 # Interfaz operativa con voz para Auxiliar y Enfermería: propuesta
 
-**Estado:** propuesta (2026-12-27; puesta al día el 2026-12-29 con las decisiones de Orlando y los resultados de la prueba hasta ese día). **En ResidApp no hay nada construido ni autorizado a construir.** Lo único autorizado es la prueba desechable, fuera de la aplicación y con residentes inventados: Orlando hizo la primera parte con su móvil y su voz el 2026-12-28, y la segunda está en curso (resultados, en el apartado 9.2). El documento recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y los detalles que quedan (11.2). `dpo-residapp` ya lo ha leído: [su borrador](../privacidad/voz-operativa-lectura-dpo.md) lo ve admisible con condiciones, salvo leer en voz alta datos de salud. Antes de construir faltan, por este orden: terminar la segunda parte de la prueba; las preguntas a CJ; y una decisión de arquitectura nueva (apartado 12).
+**Estado:** propuesta (2026-12-27; puesta al día el 2026-12-29 con las decisiones de Orlando y los resultados de la prueba hasta ese día). **En ResidApp no hay nada construido.** Orlando decidió el 2026-12-29 adelantar una parte, la ayuda de uso por escrito, sin micrófono ni IA; la autoriza el [ADR 0024](../decisiones-arquitectura/0024-ayuda-de-uso-por-escrito.md), aceptado ese día. Del resto, lo único autorizado es la prueba desechable, fuera de la aplicación y con residentes inventados: Orlando hizo la primera parte con su móvil y su voz el 2026-12-28, y la segunda está en curso (resultados, en el apartado 9.2). El documento recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y los detalles que quedan (11.2). `dpo-residapp` ya lo ha leído: [su borrador](../privacidad/voz-operativa-lectura-dpo.md) lo ve admisible con condiciones, salvo leer en voz alta datos de salud. Antes de construir lo demás faltan, por este orden: terminar la segunda parte de la prueba; las preguntas a CJ; y una decisión de arquitectura nueva (apartado 12).
 
 **Origen.** Las decisiones y las ideas de Orlando:
 
@@ -166,7 +166,7 @@ Los tiempos de las dos primeras son de una voz de ordenador, en el ordenador: tr
 ### 2.3 Preguntar escribiendo
 
 - Se escribe en el recuadro y se pulsa «Preguntar». En un centro sin el módulo de voz no interviene ninguna IA ni sale nada de ResidApp: contestan las reglas de la aplicación y el buscador por palabras. Con el módulo, lo escrito puede ir además al modelo que elige y al que redacta (apartado 3.1): el panel lo dice antes de enviar («Lo que escribas puede ir a Mistral, una IA. No pongas nombres.»), y la ficha de privacidad del módulo lo cubre.
-- Lo tiene todo centro, tenga o no el módulo de voz **[Decidido, 2026-12-26, con una condición]**: que el buscador por palabras pase antes la medida de la prueba (apartado 9) con frases reales. Si no la pasa, la ayuda de uso va al módulo. Las consultas de datos escritas no dependen de esto: usan reglas, no el buscador.
+- Lo tiene todo centro, tenga o no el módulo de voz **[Decidido, 2026-12-26, con una condición]**: que el buscador por palabras pase antes la medida de la prueba (apartado 9) con frases reales. Si no la pasa, la ayuda de uso va al módulo. Orlando la dio por buena para la ayuda de uso el 2026-12-29 (ADR 0024). Las consultas de datos escritas no dependen de esto: usan reglas, no el buscador.
 - Es también lo que queda cuando el micrófono o el proveedor fallan.
 
 ### 2.4 Lo que se oye
@@ -824,14 +824,11 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-29 | La segunda parte de la prueba se hace entera antes de preguntar a CJ: otras voces, Azure Speech, Medicina y Plataforma, y la IA que redacta con datos inventados. Lo recomendado era pasar ya a CJ. |
 | 2026-12-29 | Aceptados el contrato de tratamiento de datos de Microsoft y su lista de subencargados, solo para la prueba y solo con su voz. |
 | 2026-12-29 | El botón sigue siendo flotante, corregido para no tapar nada y con la opción de ocultarlo. La cabecera, más adelante y solo en el ordenador (apartado 2.1). |
+| 2026-12-29 | Detalle 19: el buscador sin IA basta para la ayuda de uso por escrito, enseñando las tres fichas más cercanas como opciones. Se adelanta a la voz, para Auxiliar y Enfermería, visible al principio y con la opción de ocultarla cada persona ([ADR 0024](../decisiones-arquitectura/0024-ayuda-de-uso-por-escrito.md)). |
 
 ### 11.2 Abiertas
 
-Las trece que había las contestó Orlando el 2026-12-27; los detalles 15, 17 y 18, el 2026-12-28: están en el apartado 11.1. Los detalles 14 y 16 trataban de la IA que redacta con datos: ya no hacen falta (apartado 9.2). Queda uno, que sale de la segunda parte de la prueba:
-
-| N.º | Decisión | Recomendación |
-| --- | --- | --- |
-| 19 | Si el buscador sin IA basta para que preguntar escribiendo sea base. El 2026-12-26 se dejó en «si pasa la prueba», sin fijar un mínimo. | Sí, enseñando las tres fichas más cercanas como opciones, sin dar una por buena. Acierta en 34 de 42 dudas normales y en 21 de 32 rebuscadas. |
+Ninguna. Las trece que había las contestó Orlando el 2026-12-27; los detalles 15, 17 y 18, el 2026-12-28; y el 19, el 2026-12-29: están en el apartado 11.1. Los detalles 14 y 16 trataban de la IA que redacta con datos: ya no hacen falta (apartado 9.2).
 
 ### 11.3 Lo que se preguntará a CJ
 
@@ -863,7 +860,8 @@ En un documento de `docs/pendientes-cj/`, después de la prueba y con ejemplos q
 2. **`dpo-residapp`:** borrador hecho el 2026-12-27. El ensayo sin IA que iba a la vez se ha saltado (9.1).
 3. **La prueba desechable** (9.2). La primera parte, hecha por Orlando el 2026-12-28. De la segunda están medidos Medicina y Plataforma, Azure Speech y la IA que redacta (2026-12-29). Faltan que Orlando pruebe Medicina y Plataforma con su móvil y las otras voces, con la hoja informativa y la aceptación por escrito de cada persona, por separado para cada proveedor, antes del 28 de febrero de 2027.
 4. **CJ,** con su documento (11.3). Y, cuando conteste su copia de la lista de preguntas, compararla con la de Orlando y revisar el catálogo.
-5. **Un ADR nuevo,** que amplía el 0009, el 0011, el 0015, el 0022 y el 0023, recoge el apartado 8.1 y las condiciones de la lectura de `dpo-residapp`, y escribe sus excepciones: contestar sin revisar el texto y no auditar cada pregunta. Que la IA lea datos de residentes no entra. El siguiente número libre es el 0024 (comprobado el 2026-12-27 en todas las ramas).
+5. **Un ADR nuevo,** que amplía el 0009, el 0011, el 0015, el 0022 y el 0023, recoge el apartado 8.1 y las condiciones de la lectura de `dpo-residapp`, y escribe sus excepciones: contestar sin revisar el texto y no auditar cada pregunta. Que la IA lea datos de residentes no entra. El siguiente número libre es el 0025.
+   **Aparte, y antes [Decidido, 2026-12-29]:** la ayuda de uso por escrito tiene su propio ADR, el 0024, y cuatro preguntas a CJ (`docs/pendientes-cj/ayuda-de-uso-cj.html`). No espera a los pasos 3 a 5.
 6. **Construir,** solo con el ADR aceptado por Orlando, en cambios pequeños: primero la ayuda de uso, después las consultas de datos con frase fija y, al final, las preguntas encadenadas. Medicina, Plataforma y las aplicaciones nativas, cada una con su propia decisión.
 
 ## 13. Qué no he hecho
