@@ -36,7 +36,7 @@ public sealed class SqlSessionStore(SqlConnectionFactory connections, SessionPol
     {
         using var connection = await connections.OpenAsync(ct);
         var row = await connection.QuerySingleOrDefaultAsync<Row>(new CommandDefinition("""
-            SELECT session.id AS Id, account.sujeto_externo AS ExternalSubject, account.estado AS AccountStatus,
+            SELECT session.id AS Id, account.id AS AccountId, account.sujeto_externo AS ExternalSubject, account.estado AS AccountStatus,
                    session.caduca_en AS ExpiresAt, session.ultima_actividad_en AS LastActivityAt, session.cerrada_en AS ClosedAt
               FROM dbo.sesiones session
               JOIN dbo.cuentas account ON account.id = session.cuenta_id
@@ -44,7 +44,7 @@ public sealed class SqlSessionStore(SqlConnectionFactory connections, SessionPol
             """, new { Id = sessionId }, cancellationToken: ct));
         return row is null
             ? null
-            : new StoredSession(row.Id, row.ExternalSubject, row.AccountStatus == "ACTIVE", row.ExpiresAt, row.LastActivityAt, row.ClosedAt);
+            : new StoredSession(row.Id, row.ExternalSubject, row.AccountStatus == "ACTIVE", row.ExpiresAt, row.LastActivityAt, row.ClosedAt) { AccountId = row.AccountId };
     }
 
     public async Task TouchAsync(Guid sessionId, DateTime now, CancellationToken ct = default)
@@ -117,7 +117,7 @@ public sealed class SqlSessionStore(SqlConnectionFactory connections, SessionPol
                 Expired = SessionCloseReason.Caducidad.ToCode(), Idle = SessionCloseReason.Inactividad.ToCode(), OnlyId = onlySessionId, KeepId = keepSessionId,
             }, transaction, cancellationToken: ct));
 
-    private sealed record Row(Guid Id, string ExternalSubject, string AccountStatus, DateTime ExpiresAt, DateTime LastActivityAt, DateTime? ClosedAt);
+    private sealed record Row(Guid Id, Guid AccountId, string ExternalSubject, string AccountStatus, DateTime ExpiresAt, DateTime LastActivityAt, DateTime? ClosedAt);
 }
 
 /// <summary>El cierre de las sesiones que dejaron de valer sin que nadie las cerrara (script 0144): llama al procedimiento con la inactividad de la aplicación. La conexión es la de

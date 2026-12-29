@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Logging;
@@ -143,6 +144,46 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
         }
 
         return await client.SendAsync(peticion);
+    }
+
+    [Fact]
+    public async Task ElBoton_SaleEnLasPantallasDeLosDosPerfiles_YSuClaveNoDiceDeQuienEs()
+    {
+        foreach (var (perfil, inicio) in new[] { (SystemProfile.Auxiliar, "/Auxiliar"), (SystemProfile.Enfermeria, "/Enfermeria") })
+        {
+            var (sujeto, cuenta) = await SesionTests.SeedAccountAsync(perfil.ToCode());
+            var client = await SesionTests.LoginAsync(factory, sujeto);
+            await client.GetAsync("/ProfileScope/Select");
+
+            foreach (var ruta in new[] { inicio, "/Cuenta", "/Guia" })
+            {
+                var html = await client.GetStringAsync(ruta);
+                var boton = Regex.Match(html, "<button[^>]*id=\"ayuda-boton\"[^>]*>").Value;
+                Assert.Contains($"data-cuenta=\"{cuenta}\"", boton);
+                Assert.DoesNotContain(sujeto, boton);
+                Assert.Contains(" hidden", boton); // Lo enseña ayuda.js, salvo a quien lo haya ocultado.
+                Assert.Contains("id=\"ayuda-alternar\"", html);
+                Assert.Contains("/js/ayuda.js", html);
+                Assert.Contains(AyudaDeUso.SinConsejo, WebUtility.HtmlDecode(html));
+            }
+
+            // En su propia página el recuadro ya está: ni botón ni panel, y ningún identificador repetido.
+            var ayuda = await client.GetStringAsync("/Ayuda");
+            Assert.DoesNotContain("ayuda-boton", ayuda);
+            Assert.DoesNotContain("/js/ayuda.js", ayuda);
+            Assert.Single(Regex.Matches(ayuda, "id=\"ayuda-pregunta\""));
+        }
+    }
+
+    [Fact]
+    public async Task ElBoton_NoSaleSinSesionNiConOtroPerfil()
+    {
+        var medicina = await EntrarAsync(factory, SystemProfile.Medicina);
+        foreach (var html in new[] { await factory.CreateClient().GetStringAsync("/Home/Privacy"), await medicina.GetStringAsync("/Medicina") })
+        {
+            Assert.DoesNotContain("ayuda-boton", html);
+            Assert.DoesNotContain("href=\"/Ayuda\"", html);
+        }
     }
 
     [Fact]
