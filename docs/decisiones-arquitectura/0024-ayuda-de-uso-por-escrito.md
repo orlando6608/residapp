@@ -1,6 +1,6 @@
 # ADR 0024 — Ayuda de uso por escrito para Auxiliar y Enfermería, sin IA
 
-Estado: **propuesta** (2026-12-29). Sin aceptar por Orlando: no autoriza todavía a construir. Aceptarla autoriza a programarla, pero **no llega a la aplicación hasta que CJ confirme las frases de los apartados 3 y 5**.
+Estado: **aceptada** (2026-12-29, decisión de Orlando; propuesta el mismo día). Autoriza a programarla, pero **no llega a la aplicación hasta que CJ confirme las frases de los apartados 3 y 5**.
 
 - **Propuesta de producto de la que sale:** [voz-operativa-propuesta.md](../producto/voz-operativa-propuesta.md), apartados 2.1, 2.3, 3.2, 3.5 y 7.
 - **Lectura de protección de datos:** [voz-operativa-lectura-dpo.md](../privacidad/voz-operativa-lectura-dpo.md), apartado 13, hecha sobre este ADR: admisible con condiciones, ya recogidas aquí. Borrador del agente `dpo-residapp`, sin validar por una persona experta.
@@ -30,7 +30,7 @@ El buscador que se propone se midió con frases escritas por quien no había vis
    - No hay contadores ni línea de auditoría: no se lee ningún dato de residentes, y contar por persona sería vigilar su trabajo.
    - Como mucho, 600 caracteres por pregunta, y un límite de peticiones por cuenta.
    - Junto al recuadro, un aviso de que ahí solo se pregunta, de que lo escrito no queda registrado y de que no se pongan nombres **[A confirmar con CJ]**.
-6. **El botón [Decidido, 2026-12-28 y 2026-12-29].** Flotante, abajo a la derecha, por encima de la barra que «Registrar cambio» y la escala de Barthel llevan pegada abajo; en esas dos, solo el icono. Las páginas dejan sitio al final para que no tape nada. No sale al imprimir ni con un diálogo abierto. **Sin micrófono en el icono** mientras no se pueda hablar: se propone el bocadillo **[Propuesta]**.
+6. **El botón [Decidido, 2026-12-28 y 2026-12-29].** Flotante, abajo a la derecha, por encima de la barra que «Registrar cambio» y la escala de Barthel llevan pegada abajo; en esas dos, solo el icono. Las páginas dejan sitio al final para que no tape nada. No sale al imprimir ni con un diálogo abierto. **Sin micrófono en el icono** mientras no se pueda hablar: lleva un bocadillo **[Decidido, 2026-12-29]**.
 7. **Se puede ocultar [Decidido, 2026-12-29].** Sale visible al principio. Cada persona lo oculta y lo vuelve a mostrar desde el menú de la cabecera. Se guarda en ese navegador solo al ocultarlo, y se borra al volver a mostrarlo: en una tableta compartida, ocultarlo no se lo quita a los demás **[Propuesta]**. La clave lleva un código interno de la cuenta, nunca el usuario, el nombre, el correo, el centro ni el perfil, y tampoco un resumen del usuario que se pueda adivinar. Si el navegador no deja guardar, el botón sale visible.
 8. **Es base [Decidido].** Lo tienen todos los centros, sin módulo que activar y sin interruptor por centro.
 9. **Si falla,** el panel dice «No se ha podido buscar. Vuelve a intentarlo.» y enlaza la Guía. No lo confunde con no haber encontrado nada.
