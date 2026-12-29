@@ -861,7 +861,7 @@ En un documento de `docs/pendientes-cj/`, después de la prueba y con ejemplos q
 3. **La prueba desechable** (9.2). La primera parte, hecha por Orlando el 2026-12-28. De la segunda están medidos Medicina y Plataforma, Azure Speech y la IA que redacta (2026-12-29). Faltan que Orlando pruebe Medicina y Plataforma con su móvil y las otras voces, con la hoja informativa y la aceptación por escrito de cada persona, por separado para cada proveedor, antes del 28 de febrero de 2027.
 4. **CJ,** con su documento (11.3). Y, cuando conteste su copia de la lista de preguntas, compararla con la de Orlando y revisar el catálogo.
 5. **Un ADR nuevo,** que amplía el 0009, el 0011, el 0015, el 0022 y el 0023, recoge el apartado 8.1 y las condiciones de la lectura de `dpo-residapp`, y escribe sus excepciones: contestar sin revisar el texto y no auditar cada pregunta. Que la IA lea datos de residentes no entra. El siguiente número libre es el 0025.
-   **Aparte, y antes [Decidido, 2026-12-29]:** la ayuda de uso por escrito tiene su propio ADR, el 0024, y cuatro preguntas a CJ (`docs/pendientes-cj/ayuda-de-uso-cj.html`). No espera a los pasos 3 a 5.
+   **Aparte, y antes [Decidido, 2026-12-29]:** la ayuda de uso por escrito tiene su propio ADR, el 0024, y cinco preguntas a CJ (`docs/pendientes-cj/ayuda-de-uso-cj.html`). No espera a los pasos 3 a 5.
 6. **Construir,** solo con el ADR aceptado por Orlando, en cambios pequeños: primero la ayuda de uso, después las consultas de datos con frase fija y, al final, las preguntas encadenadas. Medicina, Plataforma y las aplicaciones nativas, cada una con su propia decisión.
 
 ## 13. Qué no he hecho
