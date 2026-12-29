@@ -183,6 +183,8 @@ no llegan los datos de esas cuentas: para un botón concreto, mételo en una pan
   dictado, importar, exportar, passkeys y descarga de un PDF. Retiene cada petición, mira que el botón diga lo que está pasando y que algo se mueva, y corta
   la conexión. No llama a Mistral. Su cabecera dice cómo se lanza; con `PARTES=dictado`, `administracion` o `pdf` va solo una parte. Las peticiones GET las
   hace el service worker y `page.route` no las ve: para retenerlas, contexto con `serviceWorkers: "block"`.
+- `recorrido-ayuda.js` comprueba en local la ayuda de uso por escrito (ADR 0024) con `PERFIL=auxiliar` y con `PERFIL=enfermeria`: el panel, la espera, el
+  foco, los avisos ante lo clínico, los fallos, ocultar el botón, sin JavaScript y al imprimir. No llama a ningún proveedor ni escribe en la base.
 - Playwright apaga la caché de «Atrás» de Chrome (bfcache), y si se enciende se le cae la página. En un navegador normal, volver a un formulario
   puede recuperarlo tal como quedó, con su `OperacionId` ya usado (`pageshow` con `persisted`). Para probarlo: `chrome.exe --headless=new
   --remote-debugging-port=…` con un perfil temporal, las cookies de una sesión de Playwright (`Network.setCookies`) y `history.back()` por el protocolo

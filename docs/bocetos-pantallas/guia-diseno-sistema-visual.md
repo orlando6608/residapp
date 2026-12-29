@@ -161,6 +161,7 @@ Un icono sencillo junto al título ayuda a ubicarse sin leer, sobre todo a quien
 | `area-sueno` | `moon` | Basal: Sueño |
 | `area-ayudas` | `universal-access` | Basal: Ayudas habituales |
 | `barthel` | `clipboard-data` | Índice de Barthel |
+| `ayuda` | `chat-fill` | «Pregunta a ResidApp»: el botón flotante de la ayuda de uso y ocultarlo desde la cabecera |
 | `centro-nuevo` | `building-add` | «Nuevo centro» (Plataforma) |
 | `cuentas` | `person-lines-fill` | «Cuentas de varios centros» (Plataforma) |
 
@@ -190,7 +191,8 @@ Al tratar con perfiles que van desde auxiliares con turnos nocturnos hasta **Fam
 2. **Tamaño Táctil Mínimo:** Todos los elementos interactivos (botones, selectores de catálogos como Barthel, enlaces) deben tener una altura mínima de **48px** para evitar errores de pulsación en movilidad. `residapp-theme.css` lo aplica a botones, campos y selectores en cualquier dispositivo con pantalla táctil (`@media (any-pointer: coarse)`) y agranda casillas y radios; con ratón se mantiene el tamaño de Bootstrap. Como en WCAG 2.5.8, quedan exentos los enlaces dentro de un texto y la miga de pan. Las opciones de selección rápida de un formulario se presentan como botones-chip (`input.btn-check` + `label.btn`), no como casillas de 16px; cada pareja va dentro de `<span class="chip-par">` para que, al recibir el foco, la página se desplace al chip y no al principio del grupo. Dos o más botones seguidos van siempre en un contenedor que los separa, para que en el móvil no queden pegados: `d-grid d-md-flex gap-2` (en el móvil, uno debajo de otro y a todo el ancho) o, si son pequeños, `d-flex flex-wrap gap-2`. Lo comprueba `BotonesSeparadosTests`.
 3. **Texto base de 16px** también en móvil: no se reduce el tamaño raíz en pantallas estrechas.
 4. **Contraste de bordes:** campos, casillas y selectores llevan un borde de al menos 3:1 (`--color-border-control`, WCAG 1.4.11).
-5. **Foco no tapado (WCAG 2.4.11):** en una pantalla con `.barra-accion` fija, el tema reserva espacio abajo (`scroll-padding-bottom`) para que el campo con el foco nunca quede debajo de la barra.
+5. **Botón flotante de la ayuda de uso (ADR 0024):** el único que flota sobre las pantallas, solo en Auxiliar y Enfermería. Abajo a la derecha, por encima de `.barra-accion` si la hay (y allí, solo el icono). Fondo `--color-help-bg` (`#007F79`, igual en claro y en oscuro) con texto blanco, 4,9:1. Mientras se ve, la página deja sitio al final para que no tape nada.
+6. **Foco no tapado (WCAG 2.4.11):** en una pantalla con `.barra-accion` fija, el tema reserva espacio abajo (`scroll-padding-bottom`) para que el campo con el foco nunca quede debajo de la barra.
 
 ### Indicador de envío
 `site.js` marca todo formulario válido al enviarse: el botón que lo envía muestra un `spinner-border spinner-border-sm` (hereda `currentColor`, vale en claro y oscuro; Bootstrap ya lo ralentiza con `prefers-reduced-motion`), una región `role="status"` anuncia «Enviando…» y un segundo envío se descarta. Reglas al maquetar:

@@ -25,6 +25,10 @@
   --color-link-hover-rgb: 8, 66, 152;
   --color-navbar-bg: #0A58CA;
 
+  /* Botón flotante de la ayuda de uso, igual en claro y en oscuro */
+  --color-help-bg: #007F79;
+  --color-help-bg-hover: #00665F;
+
   /* Sistema semafórico de alertas clínicas */
   --color-alert-danger: #DC3545;
   --color-alert-warning: #FFC107;
@@ -620,6 +624,47 @@ details[open] > summary {
    por encima de ella. */
 html:has(.barra-accion) {
   scroll-padding-bottom: 7rem;
+}
+
+/* Botón flotante de la ayuda de uso (ADR 0024), por encima de la barra de acción si la pantalla la lleva (su alto lo pone ayuda.js). Mientras se ve, la página
+   deja sitio al final y el foco del teclado no se queda debajo (WCAG 2.4.11). */
+.ayuda-boton {
+  --bs-btn-color: #FFFFFF;
+  --bs-btn-bg: var(--color-help-bg);
+  --bs-btn-border-color: var(--color-help-bg);
+  --bs-btn-hover-color: #FFFFFF;
+  --bs-btn-hover-bg: var(--color-help-bg-hover);
+  --bs-btn-hover-border-color: var(--color-help-bg-hover);
+  --bs-btn-active-color: #FFFFFF;
+  --bs-btn-active-bg: var(--color-help-bg-hover);
+  --bs-btn-active-border-color: var(--color-help-bg-hover);
+  --bs-btn-border-radius: 1.75rem;
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(var(--alto-barra-accion, 0px) + 1rem + env(safe-area-inset-bottom));
+  z-index: 1030;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
+  font-weight: 600;
+  box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.3);
+}
+
+.modal-open .ayuda-boton {
+  display: none;
+}
+
+@media screen {
+  body:has(> .ayuda-boton:not([hidden])) {
+    padding-bottom: calc(var(--alto-barra-accion, 0px) + 5.5rem);
+  }
+
+  html:has(.ayuda-boton:not([hidden])) {
+    scroll-padding-bottom: calc(var(--alto-barra-accion, 0px) + 5.5rem);
+  }
 }
 
 /* «Mi cuenta»: cada ficha lleva un tono propio en la banda del título para distinguirlas de un vistazo. Son tonos sin significado clínico:

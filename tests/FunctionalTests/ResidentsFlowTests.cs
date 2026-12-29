@@ -5357,7 +5357,7 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         // La ayuda del DPO está visible y no hay cuadros de texto largos; el año tiene su casilla.
         Assert.Contains("Solo enfermedades e intervenciones de esta persona.", form);
         Assert.Contains("No escribas antecedentes de familiares, nombres de otras personas, explicaciones ni opiniones.", form);
-        Assert.DoesNotContain("<textarea", form);
+        Assert.DoesNotContain("<textarea", ContenidoDeLaPantalla(form));
         Assert.Contains("Año (si se sabe)", form);
         Assert.Contains("Revisa que sea la persona correcta.", form);
         Assert.Contains("Residente Enfermedades Funcional", form);
@@ -5459,7 +5459,7 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         // La ayuda del DPO está visible, con la cautela de que es una copia; sin cuadros de texto largos; nada de observaciones.
         Assert.Contains("Copia informativa: la fuente es la receta electrónica o la hoja de tratamiento oficial del centro; si no coinciden, manda la oficial.", form);
         Assert.Contains("No anotes si la toma o no", form);
-        Assert.DoesNotContain("<textarea", form);
+        Assert.DoesNotContain("<textarea", ContenidoDeLaPantalla(form));
         Assert.Contains("Revisa que sea la persona correcta.", form);
         Assert.Contains("autocomplete=\"off\"", form);
         var stateRadios = Regex.Matches(form, "<input[^>]*name=\"Form.Estado\"[^>]*>").Select(m => m.Value).ToList();
@@ -6709,7 +6709,7 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("Anotar al terminar", nurseBefore);
         Assert.Contains("No escribas diagnósticos, resultados de pruebas, dosis ni nombres de personas", noteForm);
         Assert.Contains("maxlength=\"150\"", noteForm);
-        Assert.DoesNotContain("<textarea", noteForm);
+        Assert.DoesNotContain("<textarea", ContenidoDeLaPantalla(noteForm));
         Assert.Contains("Administración verá este dato, y solo este", noteForm);
         Assert.DoesNotContain("name=\"Form.Resultado\"", adminGetAnotar); // Administración no recibe el formulario de la nota.
         Assert.Contains("La nota «al terminar» la escribe Enfermería", adminGetAnotar);
@@ -8306,6 +8306,14 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             SELECT NEWID(), id, centro_id, @unitId, @now, cuenta_id FROM dbo.ambitos_perfil WHERE id = @profileScopeId
             """, new { unitId, now, profileScopeId = seed.ProfileScopeId });
         return unitId;
+    }
+
+    /// <summary>La pantalla sin lo que lleva el diseño común: el panel de la ayuda de uso (ADR 0024) tiene su propio cuadro para escribir la duda.</summary>
+    private static string ContenidoDeLaPantalla(string html)
+    {
+        var main = Regex.Match(html, "<main.*?</main>", RegexOptions.Singleline);
+        Assert.True(main.Success, "La página no tiene <main>.");
+        return main.Value;
     }
 
     private static string ExtractValue(string html, string inputName) =>

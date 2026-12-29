@@ -1,0 +1,9 @@
+@model AyudaViewModel
+@{
+    ViewData["Title"] = "Pregunta a ResidApp";
+}
+
+<h1 class="h3">Pregunta a ResidApp</h1>
+<p>@ResidApp.Web.Pregunta.AyudaDeUso.SinConsejo</p>
+<partial name="_Formulario" />
+<partial name="_Respuesta" model="Model" />
