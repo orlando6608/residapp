@@ -73,9 +73,11 @@ public sealed class BuscadorAyuda
             .Take(BuscadorGuia.Maximo)
             .Select(x => x.Entrada)
             .ToList();
-        var encaja = mejores.Count > 0
+        // «¿Cómo registro un cambio?»: son palabras corrientes en la Guía, pero están todas en el título.
+        var esElTitulo = mejores.Count > 0 && palabras.Count > 1 && palabras.All(p => p.Any(mejores[0].Pregunta.Contains));
+        var encaja = esElTitulo || (mejores.Count > 0
             && palabras.Count(p => p.Any(mejores[0].Tiene)) * 2 >= palabras.Count
-            && palabras.Any(p => p.Any(raiz => !_comunes.Contains(raiz) && !NoDistinguen.Contains(raiz) && (mejores[0].Pregunta.Contains(raiz) || mejores[0].Palabras.Contains(raiz))));
+            && palabras.Any(p => p.Any(raiz => !_comunes.Contains(raiz) && !NoDistinguen.Contains(raiz) && (mejores[0].Pregunta.Contains(raiz) || mejores[0].Palabras.Contains(raiz)))));
         return new BuscadorGuia.Resultado(encaja, mejores);
     }
 

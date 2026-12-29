@@ -278,6 +278,7 @@ public class AyudaDeUsoTests(WebAppFactory factory) : IClassFixture<WebAppFactor
     [InlineData("Lo veo mustio", true)]
     [InlineData("No está como siempre", true)]
     [InlineData("¿Cómo toco el xilófono?", true)]
+    [InlineData("¿Cómo registro un cambio?", false)]
     [InlineData("¿Cómo cambio mi contraseña?", false)]
     public void SiNoHayFichaClara_SaleElRecordatorio(string pregunta, bool sale)
     {
