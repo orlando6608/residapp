@@ -115,7 +115,8 @@ Cada una se comprueba con una prueba automática, salvo donde se indica.
 - **El modelo se equivoca.** En la prueba de precisión marcó «úlcera por presión» cuando la auxiliar solo dijo «sacro enrojecido», y a veces marca de más. La mitigación es que
   cada opción sugerida se revise una a una; el riesgo es que la persona se fíe y pulse «Está bien» sin mirar.
 - **La precisión está medida solo con texto y con voz sintética limpia.** Se probaron 31 frases con jerga de planta; los resultados esperados los propuso ingeniería y **los validó CJ el
-  2026-10-25**, que corrigió cinco. Con una voz real solo hay una prueba: una persona, un móvil y frases inventadas (2026-12-25). Sin probar con el ruido de una planta, otros acentos ni otros móviles.
+  2026-10-25**, que corrigió cinco. Con una voz real solo lo ha probado una persona, con frases inventadas y en dos móviles: un Samsung con Chrome
+  (2026-12-25 y 2026-12-26) y un iPhone con Safari (2026-12-27, una sola frase). Sin probar con el ruido de una planta, otras personas, otros acentos ni más móviles.
 - **Puede dejar sin anotar algo que se dijo.** El 2026-12-25 se vio que perdía algunas caídas sin heridas, a veces sin avisar. Corregido y medido con frases inventadas, sin garantía de que no vuelva
   a pasar: las cifras y lo que falta, en `docs/privacidad/antes-de-datos-reales.md`, apartado 13.
 - **La voz de la auxiliar es un dato personal suyo.** Hay que informarla de que se envía a un tercero. Se usa para transcribir, no para identificarla.
