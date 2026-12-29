@@ -44,7 +44,7 @@ El buscador que se propone se midió con frases escritas por quien no había vis
 
 El micrófono, la voz que contesta, que un modelo elija la ficha o redacte, las consultas de datos, otros perfiles, los contadores de uso ni guardar preguntas. Todo eso espera a la prueba, a CJ y a otro ADR.
 
-CJ propuso además un botón fijo, «Está pasando ahora», con el teléfono y el protocolo del centro, que no dependa de las palabras. Necesita datos que ResidApp no guarda: se decide aparte.
+CJ propuso además un botón fijo, «Está pasando ahora», con el teléfono y el protocolo del centro, que no dependiera de las palabras. **Orlando lo descartó el 2026-12-29.** Queda abierto el hueco que señaló CJ: si la señal no se reconoce, solo están la frase fija de arriba y, si ninguna ficha encaja, el recordatorio.
 
 Quedan para después, dentro de este: los botones «Abrir …» y que el panel recuerde por qué paso se iba al cambiar de pantalla.
 
