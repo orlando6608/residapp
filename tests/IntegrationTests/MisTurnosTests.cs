@@ -194,6 +194,24 @@ public class MisTurnosTests
         Assert.Equal((Today.AddDays(-1), "En curso"), Assert.Single((await MineAsync(me)).Value!.Shifts.Select(s => (s.Date, s.ShiftName))));
     }
 
+    /// <summary>Decisión de Orlando (2026-12-30): el personal ve lo mismo que la planificación de Administración, que enseña los turnos de un equipo inactivado hasta que se retiran.</summary>
+    [Fact]
+    public async Task ConElEquipoInactivado_SusTurnosSeVenHastaQueSeRetiran()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var me = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Auxiliar, admin.CenterId, admin.UnitId);
+        var team = await TeamAsync(admin, admin.UnitId, "Equipo A", me);
+        await PlanAsync(admin, team, await ShiftAsync(admin, "Mañana", "07:00", "15:00"), Today);
+        Assert.True((await SwitchAsync(admin, 0, on: true)).Ok);
+
+        await ExecuteAsync("UPDATE dbo.equipos SET estado = 'INACTIVE' WHERE id = @team", new { team });
+        Assert.Single((await MineAsync(me)).Value!.Shifts);
+
+        await ExecuteAsync("UPDATE dbo.planificacion_turnos SET retirado_en = SYSUTCDATETIME(), retirado_por_cuenta_id = @actor WHERE equipo_id = @team",
+            new { team, actor = admin.AccountId.Value });
+        Assert.Empty((await MineAsync(me)).Value!.Shifts);
+    }
+
     [Fact]
     public async Task ConLaUnidadInactivada_SusTurnosDejanDeVerse()
     {

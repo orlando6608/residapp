@@ -295,7 +295,7 @@
   </header>
 
   <div class="keyfacts" role="list">
-    <div role="listitem"><span class="k">Qué es</span><span>19 pruebas. 3 son imprescindibles.</span></div>
+    <div role="listitem"><span class="k">Qué es</span><span>20 pruebas. 3 son imprescindibles.</span></div>
     <div role="listitem"><span class="k">Dónde</span><span>En la aplicación de Azure de desarrollo, con cuentas y residentes ficticios.</span></div>
     <div role="listitem"><span class="k">Cuánto</span><span>Unos 50 minutos; las imprescindibles, menos. Puedes dejarlo y seguir otro día.</span></div>
   </div>
@@ -334,6 +334,7 @@
       <p><strong>Qué cambió el 03/11/2026.</strong> (1) <strong>Prueba 11 (dar de baja):</strong> los datos de un residente dado de baja se conservan ahora <strong>15 años</strong>, no 5. En «Traslado y baja del residente» (pregunta 2.1) escribiste 5 años; la ley catalana de documentación clínica (Llei 21/2000, art. 12, tal como la reescribió la Ley 16/2010) fija 15 años desde el alta de cada proceso para los documentos clínicos principales, y la Comissió Tècnica de Documentació Clínica recomienda 15 para el curso clínico. No es una decisión de producto que tengas que tomar: es el plazo legal y solo te avisamos. Repite la prueba 11. (2) <strong>Prueba 19 (nueva):</strong> anonimizar a un familiar.</p>
       <p><strong>Qué cambió el 19/11/2026.</strong> <strong>Prueba 11 (dar de baja):</strong> la baja cancela también las <strong>citas externas</strong> abiertas del residente (pruebas, consultas y tratamientos fuera del centro), de hoy en adelante. Si las hay, la pantalla de la baja lo avisa aparte, con el número, antes de confirmar. En tu centro no hay citas externas de prueba, así que normalmente no saldrá ese aviso: solo comprueba que el texto de la prueba se entiende. No hace falta repetir la prueba si ya la hiciste.</p>
       <p><strong>Qué cambió el 22/12/2026.</strong> <strong>Prueba 12 (suspender por ingreso hospitalario):</strong> como elegimos con tus respuestas de diciembre, al suspender se cierran solos los episodios abiertos del residente, sin una valoración de cierre y sin comunicado a la familia. Para verlo, la prueba empieza ahora registrando un evento como Enfermería. Repítela aunque ya la hubieras hecho.</p>
+      <p><strong>Qué cambió el 30/12/2026.</strong> <strong>Prueba 20 (que el personal vea sus turnos):</strong> es nueva. Las demás no cambian y lo que contestaste sigue valiendo.</p>
     </div>
 
     <h3>Cuentas de prueba de esta guía</h3>
@@ -365,7 +366,7 @@
       <li><strong>C · No funciona.</strong> No se puede hacer, da un error o muestra algo que no debería. Apunta qué pulsaste y qué pasó.</li>
       <li><strong>D · No he podido probarlo.</strong> Por falta de tiempo o porque dependía de otra prueba.</li>
     </ul>
-    <p class="prose">Las pruebas con la etiqueta <span class="tag-imp">Imprescindible</span> son las que más importan: si vas justo de tiempo, haz solo esas (3 de 19).</p>
+    <p class="prose">Las pruebas con la etiqueta <span class="tag-imp">Imprescindible</span> son las que más importan: si vas justo de tiempo, haz solo esas (3 de 20).</p>
 
     <h3>Antes de esta guía</h3>
     <p class="prose">No necesitas ninguna otra guía.</p>
@@ -377,6 +378,7 @@
       <li>En la prueba 8 vuelve a asignar «Carmen López» al Auxiliar al terminar: lo necesitan la <a href="pruebas-1-auxiliar-enfermeria.html">guía 1</a> y la <a href="pruebas-8-aislamiento.html">guía 8</a>.</li>
       <li>La prueba 15 (auditoría) va al final para ver todo lo que hiciste.</li>
       <li>La prueba 19 (anonimizar a un familiar) usa el residente «CJ …» de la prueba 1 y un familiar nuevo que se crea en ella; deja una fila más en la auditoría.</li>
+      <li>La prueba 20 (que el personal vea sus turnos) necesita un turno creado, como el de la prueba 13.</li>
       <li>La prueba 16 (foto de identificación) pone la foto al residente «CJ …» de la prueba 1 y mira ella misma su auditoría. Si la haces antes de la 15, la verás también allí.</li>
     </ul>
     <p class="why">Si te saltas una prueba, marca D en la que dependa de ella.</p>
@@ -777,6 +779,32 @@
           <label class="choice"><input type="radio" name="r-19" value="B"><span class="letter">B</span><span class="txt">Funciona, pero con un problema o algo que no me convence (descríbelo en el comentario).</span></label>
           <label class="choice"><input type="radio" name="r-19" value="C"><span class="letter">C</span><span class="txt">No funciona.</span></label>
           <label class="choice"><input type="radio" name="r-19" value="D"><span class="letter">D</span><span class="txt">No he podido probarlo.</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+    </div>
+  </section>
+
+  <section class="tema" id="tema-10">
+    <h2>Que el personal vea sus turnos</h2>
+    <div class="stack prose">
+      <p>La planificación solo la veía Administración. Ahora el centro puede activar <strong>Mis turnos</strong>, para que cada persona de Auxiliar, Enfermería y Medicina vea los turnos de sus equipos. Viene desactivado.</p>
+    </div>
+    <div class="qs">
+      <article class="q" data-q="20">
+        <div class="q-head"><span class="n">20</span><h3 class="q-title" id="t-20">Activar «Mis turnos» y mirarlo como Enfermería</h3><span class="chip">Sin probar</span></div>
+        <ol class="pasos">
+          <li>Con <code>almendros-administracion</code>, en «Equipos», crea un equipo en la Planta 1 y añade como miembro la cuenta de <code>almendros-enfermeria</code>. En «Planificación de turnos», planifícale un turno para los próximos días.</li>
+          <li>En «Planificación de turnos», pulsa «Turnos que ve el personal». Marca la casilla y pulsa «Activar».</li>
+          <li>Entra con <code>almendros-enfermeria</code> y, en su inicio, pulsa «Mis turnos».</li>
+          <li>Vuelve a <code>almendros-administracion</code>, abre otra vez «Turnos que ve el personal» y pulsa «Desactivar». Mira de nuevo el inicio de <code>almendros-enfermeria</code>.</li>
+        </ol>
+        <div class="esperado"><strong>Qué debería ocurrir</strong>Sin marcar la casilla no se activa. Enfermería ve los turnos de sus equipos en las próximas cuatro semanas, con sus horas, la unidad y los nombres de quienes forman el equipo; no ve otros equipos ni la justificación de un solapamiento, y no puede cambiar nada. Un turno de noche que empezó ayer se ve hasta que termina. Al desactivarlo, «Mis turnos» desaparece de su inicio. <strong>Para CJ:</strong> en el comentario, di si echas algo en falta o si algo de lo que se ve no debería verse.</div>
+        <fieldset class="choices" aria-labelledby="t-20">
+          <label class="choice"><input type="radio" name="r-20" value="A"><span class="letter">A</span><span class="txt">Funciona como esperaba.</span></label>
+          <label class="choice"><input type="radio" name="r-20" value="B"><span class="letter">B</span><span class="txt">Funciona, pero con un problema o algo que no me convence (descríbelo en el comentario).</span></label>
+          <label class="choice"><input type="radio" name="r-20" value="C"><span class="letter">C</span><span class="txt">No funciona.</span></label>
+          <label class="choice"><input type="radio" name="r-20" value="D"><span class="letter">D</span><span class="txt">No he podido probarlo.</span></label>
         </fieldset>
         <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
       </article>

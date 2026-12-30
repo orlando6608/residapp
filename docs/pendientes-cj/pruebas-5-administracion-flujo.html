@@ -264,7 +264,7 @@
     <div class="diagrama">
       <svg viewBox="0 0 1150 775" style="min-width: 1000px" role="img" aria-labelledby="svg-t1 svg-d1">
         <title id="svg-t1">Flujo de la guía 5: lo que hace Administración y lo que cambia para los demás perfiles</title>
-        <desc id="svg-d1">Tres franjas. Administración tiene cinco filas: residentes y familiares (pruebas 1 a 6), usuarios y asignaciones (7 y 8), estructura, traslados y bajas (9 a 12), turnos, Administración principal y auditoría (13 a 15), la foto del residente (16), que Auxiliar, Enfermería y Medicina ven en la guía 1, prueba 13, el organigrama y los cargos (17), que ven en solo lectura todos los profesionales, el historial tras un traslado (18), que pide Enfermería de la Planta 1 y revisa Dirección, y anonimizar a un familiar (19), que solo ve Administración. La asignación de la prueba 8 cambia lo que ve el Auxiliar. Los contactos urgentes (4), el residente sin contacto urgente (6) y la suspensión por ingreso (12) se ven en la ficha de Enfermería y Medicina.</desc>
+        <desc id="svg-d1">Tres franjas. Administración tiene cinco filas: residentes y familiares (pruebas 1 a 6), usuarios y asignaciones (7 y 8), estructura, traslados y bajas (9 a 12), turnos, Administración principal y auditoría (13 a 15), la foto del residente (16), que Auxiliar, Enfermería y Medicina ven en la guía 1, prueba 13, el organigrama y los cargos (17), que ven en solo lectura todos los profesionales, el historial tras un traslado (18), que pide Enfermería de la Planta 1 y revisa Dirección, anonimizar a un familiar (19), que solo ve Administración, y activar «Mis turnos» (20), que ve Enfermería. La asignación de la prueba 8 cambia lo que ve el Auxiliar. Los contactos urgentes (4), el residente sin contacto urgente (6) y la suspensión por ingreso (12) se ven en la ficha de Enfermería y Medicina.</desc>
         <defs>
           <marker id="p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker>
           <marker id="pi1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="punta info" d="M0,0 L10,5 L0,10 z"/></marker>
@@ -379,7 +379,7 @@
         <text class="et info" x="723" y="540">episodio cerrado</text>
         <text class="et nota" x="545" y="534" text-anchor="middle">recoge lo que hiciste en la guía</text>
         <text class="et nota" x="130" y="630">16: la ven Auxiliar, Enfermería y Medicina (guía 1, prueba 13) · 17: la ven todos los profesionales</text>
-        <text class="et nota" x="130" y="647">18: la pide Enfermería de la Planta 1 y la revisa Dirección</text>
+        <text class="et nota" x="130" y="647">18: la pide Enfermería de la Planta 1 y la revisa Dirección · 20 («Mis turnos», sin casilla): la ve Enfermería</text>
       </svg>
     </div>
     <p class="pista">En el móvil, desliza el diagrama hacia los lados. Cada fila de Administración es un tema de la guía. El residente «CJ …» que das de alta en la 1 es el de las pruebas 10, 11, 12 y 16. La 18 usa a «Pilar Moreno» y la devuelve a la Planta 2.</p>
@@ -484,6 +484,11 @@
         <div class="paso-cab"><span class="n">19</span><strong>Anonimizar a un familiar</strong><span class="perfil adm">Administración</span></div>
         <span>Añade un familiar nuevo («CJ Familiar de prueba») al residente «CJ …», ábrelo con «Editar» y pulsa al final «Anonimizar a este familiar…». Solo con ese familiar ficticio: nunca con Elena ni con Pablo.</span>
         <span class="pasa">Lo hace solo la <strong>Administración principal</strong>. El familiar pasa a «Persona anonimizada» y pierde el acceso al Portal Familiar; no se puede deshacer.</span>
+      </li>
+      <li class="adm">
+        <div class="paso-cab"><span class="n">20</span><strong>Activar «Mis turnos»</strong><span class="perfil adm">Administración</span></div>
+        <span>Pon a <code>almendros-enfermeria</code> en un equipo de la Planta 1 y planifícale un turno. En «Planificación de turnos», «Turnos que ve el personal», marca la casilla y pulsa «Activar». Al terminar, «Desactivar».</span>
+        <span class="pasa">Le llega a <strong>Enfermería</strong>: en su inicio sale «Mis turnos», con los turnos de sus equipos en las próximas cuatro semanas. Al desactivarlo, desaparece.</span>
       </li>
     </ol>
   </section>
