@@ -47,7 +47,7 @@ Cada uno es un PR. Se pueden desplegar sin que se note: sin la clave nueva, no a
 
 ### 3. Los documentos
 
-- Página y política de privacidad, procedimiento de corte y `antes-de-datos-reales.md`.
+- `antes-de-datos-reales.md`. La página de privacidad y el procedimiento de corte van ya en el cambio 1: el ADR pide actualizarlos antes de desplegar cada paso.
 - Guía, Manual y guía 1 de CJ, tras consultar a `doc-usuario-residapp`.
 - Revisión de `qa-revisor-residapp`, y otra de `dpo-residapp` sobre lo ya construido.
 
@@ -55,7 +55,7 @@ Cada uno es un PR. Se pueden desplegar sin que se note: sin la clave nueva, no a
 
 1. Orlando crea en Mistral un espacio de trabajo y una clave propios, con un tope de gasto, y la pone en Azure. Se le guía paso a paso; la clave no pasa por el chat.
 2. CJ recibe el aviso corto sobre su voz y contesta que está de acuerdo. Aceptó por mensaje el 2026-12-30, sin haber leído todavía ese aviso.
-3. Plataforma activa el módulo con la ficha 2 en la Residencia Los Almendros, y solo allí. Las cuentas de ese centro son las de prueba de Orlando y CJ.
+3. Plataforma activa el módulo con la ficha 2 en la Residencia Los Almendros, y solo allí. Se enciende para todas sus cuentas de Auxiliar y Enfermería: antes se comprueba que solo son de Orlando y CJ. El formulario obliga a marcar las cuatro condiciones de la ficha y hoy no se cumple ninguna; se usa la referencia de anexo `PRUEBAS-DEV` y se anota que esas marcas no prueban nada.
 4. Claude lo recorre con una voz de ordenador; después, Orlando con su móvil.
 
 ## Cómo se comprueba

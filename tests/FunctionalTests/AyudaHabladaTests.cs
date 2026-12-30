@@ -124,6 +124,9 @@ public sealed class AyudaHabladaTests(WebAppFactory factory) : IClassFixture<Web
     {
         Assert.Equal(AyudaHablada.DatoQueIdentifica, Ayuda.Contestar(SystemProfile.Auxiliar, "¿Dónde pongo el teléfono 612 345 678?").Decir);
         Assert.Equal(AyudaHablada.NoEntendida, Ayuda.Contestar(SystemProfile.Auxiliar, "contraseña ".PadRight(601, 'a')).Decir);
+        // Lo urgente sale aunque sea demasiado larga.
+        var larga = string.Concat(Enumerable.Repeat("estaba en el pasillo con la bandeja ", 80)) + "y se ha caído un residente";
+        Assert.Equal(AyudaHablada.Urgente, Ayuda.Contestar(SystemProfile.Auxiliar, larga).Decir);
     }
 
     [Theory]

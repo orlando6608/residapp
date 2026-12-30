@@ -1,6 +1,6 @@
-# Procedimiento: cortar el dictado por voz en todos los centros a la vez
+# Procedimiento: cortar la voz (dictado y ayuda hablada) en todos los centros a la vez
 
-**Escrito para Orlando (quien lo ejecuta) y para CJ (que debe saber que existe): para usarlo cuando haya que apagar el dictado ya, sin ser técnico.**
+**Escrito para Orlando (quien lo ejecuta) y para CJ (que debe saber que existe): para usarlo cuando haya que apagar ya el dictado, la ayuda hablada o las dos cosas, sin ser técnico.**
 
 **BORRADOR de Claude, 2026-11-17, con las decisiones de Orlando de ese día.** Lo valida una persona experta (DPO real o abogado) junto con el resto de papeles del dictado, **antes de usarlo con datos reales**. No sustituye al anexo de módulos del contrato: el plazo definitivo con cada centro lo fija el anexo; el de aquí es el interno de partida.
 
@@ -47,19 +47,21 @@ Ten a mano: la hora de ahora y el motivo. **No pegues la clave en ningún chat, 
 3. **Quita el ajuste.** Es el mismo ajuste, con el mismo nombre, en todos los entornos; solo cambian la Web App y su grupo de recursos. En desarrollo:
 
    ```powershell
-   az webapp config appsettings delete --name app-residapp-dev --resource-group rg-residapp-dev --setting-names IA__Mistral__ApiKey
+   az webapp config appsettings delete --name app-residapp-dev --resource-group rg-residapp-dev --setting-names IA__Mistral__ApiKey IA__Ayuda__ApiKey
    ```
 
-   En producción, cuando exista, se sustituyen el nombre y el grupo por los de producción (`[NOMBRE DE LA WEB APP DE PRODUCCIÓN]`, `[GRUPO DE RECURSOS DE PRODUCCIÓN]`: a rellenar al crear el entorno, ADR 0014). Si prefieres el portal: Web App → Configuración → Variables de entorno → `IA__Mistral__ApiKey` → Eliminar → Aplicar.
+   Así se cortan las dos. Para cortar solo una, deja solo su nombre: `IA__Mistral__ApiKey` es el dictado e `IA__Ayuda__ApiKey`, la ayuda hablada.
+
+   En producción, cuando exista, se sustituyen el nombre y el grupo por los de producción (`[NOMBRE DE LA WEB APP DE PRODUCCIÓN]`, `[GRUPO DE RECURSOS DE PRODUCCIÓN]`: a rellenar al crear el entorno, ADR 0014). Si prefieres el portal: Web App → Configuración → Variables de entorno → `IA__Mistral__ApiKey` o `IA__Ayuda__ApiKey` → Eliminar → Aplicar.
 
    Cambiar un ajuste **reinicia la Web App**: durante 30 a 45 segundos la aplicación puede dar error 500 o 502 a todo el mundo y luego responde. Es normal; no repitas el cambio.
-4. **Comprueba que ha quedado quitado** (debe salir vacío):
+4. **Comprueba que ha quedado quitado** (no debe salir el ajuste que has quitado):
 
    ```powershell
-   az webapp config appsettings list --name app-residapp-dev --resource-group rg-residapp-dev --query "[?name=='IA__Mistral__ApiKey'].name" -o tsv
+   az webapp config appsettings list --name app-residapp-dev --resource-group rg-residapp-dev --query "[?name=='IA__Mistral__ApiKey' || name=='IA__Ayuda__ApiKey'].name" -o tsv
    ```
 
-5. **Comprueba en la aplicación** (cuando haya pasado el reinicio): entra con una cuenta de Auxiliar con un residente asignado y abre «Registrar cambio»: **no debe verse el bloque «Dictar el cambio»**. En la pantalla de Plataforma, los centros con el módulo figuran con el aviso «Falta la clave global del proveedor de este módulo». Si el bloque sigue, espera un minuto y recarga; si persiste, no des el corte por hecho.
+5. **Comprueba en la aplicación** (cuando haya pasado el reinicio): entra con una cuenta de Auxiliar con un residente asignado y abre «Registrar cambio»: **no debe verse el bloque «Dictar el cambio»**. En la pantalla de Plataforma, los centros con el módulo figuran con el aviso «Falta la clave global del proveedor de este módulo». Si el bloque sigue, espera un minuto y recarga; si persiste, no des el corte por hecho. **La ayuda hablada:** entra con una cuenta de Enfermería y abre «Pregunta a ResidApp»: solo debe dejar escribir. El aviso de Plataforma no sirve para comprobarla, porque solo mira la clave del dictado.
 6. **Anota la hora de fin.** La diferencia con la del paso 1 es el tiempo real de corte.
 
 ## 5. Si el motivo es una clave filtrada o un problema en Mistral
@@ -100,4 +102,4 @@ Quitar el ajuste detiene a ResidApp, pero **no anula la clave**: quien la tenga 
 
 ## 9. Resumen de una línea
 
-Quitar `IA__Mistral__ApiKey` de la Web App → esperar al reinicio → comprobar que desaparece «Dictar el cambio» → anotar horas → avisar a los centros en 24 h; si la clave se ha filtrado, anularla también en Mistral; no se vuelve a poner sin revisar el motivo.
+Quitar `IA__Mistral__ApiKey` (dictado) e `IA__Ayuda__ApiKey` (ayuda hablada) de la Web App → esperar al reinicio → comprobar que desaparecen «Dictar el cambio» y el micrófono de «Pregunta a ResidApp» → anotar horas → avisar a los centros en 24 h; si la clave se ha filtrado, anularla también en Mistral; no se vuelve a poner sin revisar el motivo.

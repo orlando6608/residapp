@@ -171,6 +171,11 @@ La ayuda y las consultas no necesitan cambios. Sí los pedirían los contadores,
 
 **Falta** que CJ conteste sobre la A.
 
+**El mismo día, al aceptar el plan de la ayuda hablada,** Orlando decidió dos cosas que cambian el paso 1 mientras solo se use en desarrollo:
+
+- **Ningún modelo elige la ficha.** Tampoco se leen los nombres de los residentes, porque servían para no enviar a ese modelo una frase que los llevara. Lo que dicen de esa lista el orden de construcción y «Antes de desplegar…» vale solo si el modelo se añade.
+- **Sin cambios en la base de datos.** Los topes viven en la memoria del servidor y no hay contadores. Antes de un centro real vuelven los contadores, o la evaluación de impacto explica por qué no.
+
 ## Orden de construcción
 
 Cada paso es un cambio aparte:

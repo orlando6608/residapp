@@ -5,7 +5,8 @@
 ## Qué cambia en la versión 2
 
 - **La versión 1 cubría un solo uso:** que el Auxiliar dicte un cambio. **La 2 añade otro:** que el Auxiliar y Enfermería pregunten hablando cómo se usa ResidApp (ADR 0025, paso 1).
-- **Un centro que aceptó la 1 conserva el dictado y no tiene la ayuda hablada.** El servidor lo comprueba en cada pregunta (`CenterModuleRules.AllowsSpokenHelp`).
+- **Un centro que aceptó la 1 conserva el dictado, sin la ayuda hablada, hasta que se registre una nueva activación o renovación.** El servidor lo comprueba en cada pregunta (`CenterModuleRules.AllowsSpokenHelp`).
+- **Toda activación o renovación queda con la ficha 2 y enciende las dos cosas,** para Auxiliar y Enfermería a la vez: hoy no se pueden activar por separado ni por perfil. Antes de registrarla, el centro tiene que haber aceptado esta versión.
 - **No cubre las consultas de datos habladas,** que son otro paso del ADR 0025: antes de construirlas se revisa esta ficha.
 
 ## Qué hace el módulo
@@ -18,11 +19,13 @@
 
 **En la ayuda hablada:**
 
-- Trata la voz de quien pregunta y lo que diga. Se pide no decir nombres de personas, pero el audio puede llevar uno, o la voz de alguien cercano: **ya habrá salido hacia Mistral antes de que nada pueda filtrarlo.** Lo reducen el tope de 15 segundos, poder descartar lo grabado y la retención cero.
+- Trata la voz de quien pregunta y lo que diga. La duda puede incluir datos de salud de un residente (categoría especial, art. 9 RGPD), además de su nombre. Se pide no decir nombres de personas, pero el audio puede llevar uno, o la voz de alguien cercano: **ya habrá salido hacia Mistral antes de que nada pueda filtrarlo.** Lo reducen parar a los 15 segundos y poder descartar lo grabado (los dos, en la pantalla, por construir) y la retención cero. El servidor solo rechaza los audios de más de 512 KB, que pueden durar más de 15 segundos.
 - **No se guarda ni el audio ni el texto,** ni quedan en los registros técnicos. No hay una línea de auditoría por pregunta, para no vigilar el trabajo de cada persona. Por eso, si hubiera una fuga, no se sabría qué cuentas enviaron audio.
-- El límite por cuenta y el tope diario por centro viven en la memoria del servidor y se borran al reiniciar.
+- Queda una línea técnica por envío (hora, tamaño, duración y resultado), sin cuenta, centro ni contenido. Tampoco se guardan recuentos de uso: el límite por cuenta y el tope diario por centro viven en la memoria del servidor y se borran al reiniciar.
+- No se identifica a nadie por su voz ni se deducen emociones.
 - La respuesta la lee la voz del aparato o del navegador, que puede no ser local. En este uso solo lee textos de la Guía y avisos fijos, sin datos de residentes.
 - Hablar es voluntario: escribir la misma duda está siempre, sin IA y sin salir de ResidApp.
+- **La voz a texto puede fallar, y entonces el aviso de urgencia puede no salir.** ResidApp no avisa a nadie: el protocolo del centro no cambia. La dirección médica o de enfermería valida las frases antes de usarlas con residentes.
 
 **En el dictado:**
 
@@ -54,7 +57,7 @@ Son los códigos que guarda la activación (`condiciones_codigos`). **Hoy ningun
 | Código | Condición |
 |---|---|
 | `ANEXO_FIRMADO` | El anexo de módulos del contrato, firmado, vale como instrucción documentada del centro (RGPD art. 28.3.a), con el plazo de apagado fijado y conciliado con la baja comercial. Lo valida el DPO real o un abogado. |
-| `RETENCION_CERO_MISTRAL` | Retención cero por escrito de Mistral, con confirmación de que su acuerdo cubre datos de salud, región UE, entrenamiento desactivado y modelos no preliminares (anexo 4.1.c y 4.1.j). |
+| `RETENCION_CERO_MISTRAL` | Retención cero por escrito de Mistral, con confirmación de que su acuerdo cubre datos de salud, región UE, entrenamiento desactivado y modelos no preliminares (anexo 4.1.c y 4.1.j). Mistral la concedió por escrito para toda la organización el 2026-12-24 (ADR 0022); falta lo de los datos de salud y la región, así que sigue sin cumplirse. |
 | `EIPD_CENTRO` | La evaluación de impacto del centro cubre el dictado y la ayuda hablada. |
 | `INFORMACION_PERSONAL_Y_RESIDENTES` | El personal y los residentes (o sus representantes) están informados (anexo 4.1.j). |
 

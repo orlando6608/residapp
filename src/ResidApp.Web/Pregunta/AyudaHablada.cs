@@ -29,14 +29,17 @@ public sealed partial class AyudaHablada(AyudaDeUso ayuda, BuscadorAyuda buscado
     public const string NoEntendida = "No he entendido la pregunta. ¿Puedes repetirla?";
 
     public const string TodaviaNoDatos = "Todavía no contesto a preguntas sobre el turno ni sobre los residentes. Míralo en la pantalla.";
-    public const string DatoQueIdentifica = "Parece que has dicho un dato que identifica a alguien, como un teléfono o un DNI. No hace falta para esta ayuda: pregunta sin decirlo.";
+    public const string DatoQueIdentifica = "Parece que has dicho un teléfono, un DNI u otro dato que identifica a alguien. Ya se ha enviado para pasarlo a texto. Para esta ayuda no hace falta: la próxima vez, no lo digas.";
 
     public RespuestaHablada Contestar(SystemProfile perfil, string transcrito)
     {
         var texto = ComoSuenaResidApp().Replace(transcrito.Trim(), "ResidApp");
         if (texto.Length is 0 or > AyudaDeUso.MaxCaracteres)
         {
-            return new RespuestaHablada(FinDeAyudaHablada.ConDudas, texto, NoEntendida, [NoEntendida], []);
+            // Lo urgente se mira también en lo que es demasiado largo para buscarlo.
+            return SenalesClinicas.EsUrgente(texto)
+                ? new RespuestaHablada(FinDeAyudaHablada.NoSeContesta, texto, Urgente, [AyudaDeUso.PuedeSerUrgente], [])
+                : new RespuestaHablada(FinDeAyudaHablada.ConDudas, texto, NoEntendida, [NoEntendida], []);
         }
 
         var respuesta = ayuda.Contestar(perfil, texto);
