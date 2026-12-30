@@ -72,6 +72,6 @@ Cada uno es un PR. Se pueden desplegar sin que se note: sin la clave nueva, no a
 
 ## Riesgos
 
-- **El modelo de voz se retira el 2027-04-30** y hoy no hay sustituto que sirva. Solo afecta a una línea de configuración y a volver a medir, pero sin él la voz se apaga.
+- **El modelo de voz se retira el 2027-04-30** y hoy no hay sustituto que sirva. Cambiarlo es poco código, pero hay que comprobar sus condiciones con Mistral y volver a medir. Sin sustituto, la voz se apaga.
 - **iPhone:** en Safari, la voz que lee puede no sonar sola tras esperar la respuesta. Se prueba pronto, en el cambio 2; si no suena, queda el botón «Escuchar».
 - **Que hablar encuentre peor que escribir,** por errores al pasar la voz a texto.
