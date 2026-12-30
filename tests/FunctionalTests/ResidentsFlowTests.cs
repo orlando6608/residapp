@@ -5705,6 +5705,63 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task Planificacion_EnsenaLosNombresDelEquipo_YSiNoSePuedeLeerLoDice_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var nurseSubject = await GrantNursingAsync(seed);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("UPDATE dbo.cuentas SET nombre_visible = 'Nuria Ficticia' WHERE sujeto_externo = @nurseSubject", new { nurseSubject });
+        var nurseAccount = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject", new { nurseSubject });
+
+        async Task PostAsync(string formPage, string action, Dictionary<string, string> fields)
+        {
+            var page = await admin.GetStringAsync(formPage);
+            fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+            fields["Form.OperacionId"] = ExtractValue(page, "Form.OperacionId");
+            (await admin.PostAsync($"/Administracion/{action}", new FormUrlEncodedContent(fields))).EnsureSuccessStatusCode();
+        }
+
+        await PostAsync("/Administracion/NuevoTurno", "NuevoTurno", new() { ["Form.Nombre"] = "Turno con nombres", ["Form.Inicio"] = "07:00", ["Form.Fin"] = "15:00" });
+        await PostAsync("/Administracion/NuevoEquipo", "NuevoEquipo", new() { ["Form.Nombre"] = "Equipo con nombres", ["Form.UnidadId"] = seed.UnitId.ToString() });
+        var teamId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.equipos WHERE centro_id = @CenterId", new { seed.CenterId });
+        var shiftId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.turnos_catalogo WHERE centro_id = @CenterId AND nombre_visible = 'Turno con nombres'", new { seed.CenterId });
+        await PostAsync($"/Administracion/MiembrosEquipo?equipoId={teamId}", "MiembroEquipo", new()
+        {
+            ["equipoId"] = teamId.ToString(), ["cuentaId"] = nurseAccount.ToString(), ["anadir"] = "true",
+        });
+        var day = CenterTime.Today.AddDays(1);
+        await PostAsync("/Administracion/PlanificarTurno", "PlanificarTurno", new()
+        {
+            ["Form.EquipoId"] = teamId.ToString(), ["Form.TurnoId"] = shiftId.ToString(), ["Form.Desde"] = day.ToString("yyyy-MM-dd"),
+            ["Form.Hasta"] = day.ToString("yyyy-MM-dd"), ["Form.Dias"] = day.DayOfWeek.ToString(),
+        });
+        // El mismo equipo en una fecha pasada, que la pantalla no deja planificar.
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.planificacion_turnos (id, centro_id, unidad_id, equipo_id, turno_id, fecha, lote_id, creado_en, creado_por_cuenta_id)
+            SELECT NEWID(), centro_id, unidad_id, equipo_id, turno_id, @past, NEWID(), creado_en, creado_por_cuenta_id
+              FROM dbo.planificacion_turnos WHERE equipo_id = @teamId;
+            """, new { teamId, past = CenterTime.Today.AddDays(-10).ToDateTime(TimeOnly.MinValue) });
+        var failing = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            FailMethod<ISchedulePlanDirectory>(services, nameof(ISchedulePlanDirectory.ListScheduleAsync)))).CreateClient();
+        (await SesionTests.PostLoginAsync(failing, seed.ExternalSubject)).EnsureSuccessStatusCode();
+
+        var readable = WebUtility.HtmlDecode(await admin.GetStringAsync("/Administracion/Planificacion"));
+        var past = WebUtility.HtmlDecode(await admin.GetStringAsync($"/Administracion/Planificacion?desde={CenterTime.Today.AddDays(-14):yyyy-MM-dd}"));
+        var unread = WebUtility.HtmlDecode(await (await failing.GetAsync("/Administracion/Planificacion")).Content.ReadAsStringAsync());
+
+        Assert.Equal(2, Regex.Matches(readable, "\\(1 miembro\\)</span>").Count); // La lista del móvil y la tabla.
+        Assert.Equal(2, Regex.Matches(readable, ">Nuria Ficticia</div>").Count);
+        // En una fecha pasada sale el equipo, pero no quiénes: los miembros pueden haber cambiado.
+        Assert.Equal(2, Regex.Matches(past, "\\(1 miembro\\)</span>").Count);
+        Assert.DoesNotContain("Nuria Ficticia", past);
+        // Si la lectura falla, ni «nada planificado» ni un equipo sin nadie: la pantalla dice que no se ha podido.
+        Assert.DoesNotContain("No hay nada planificado", unread);
+        Assert.DoesNotContain("Equipo con nombres", unread);
+        Assert.Contains("No se ha podido completar la operación.", unread);
+    }
+
+    [Fact]
     public async Task ListasIlegibles_MiembrosAsignablesPlanificarYZonas_NoParecenVacias_ConLaAppEntera()
     {
         var seed = await SeedAsync();

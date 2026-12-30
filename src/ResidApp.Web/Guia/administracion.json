@@ -1555,7 +1555,7 @@
       ],
       "despues": [
         { "para": "Administración", "texto": "Verás «Planificado en N fechas.» (con solapamientos, además, «Queda anotada tu justificación del solapamiento.»). Las fechas con solapamiento llevan la etiqueta «Solapamiento justificado» y tu justificación. Planificar no da acceso a nada: el acceso sigue dependiendo de los perfiles y las unidades." },
-        { "para": "Personal del centro", "texto": "Ven la planificación en la pantalla de Administración; no cambia lo que cada perfil puede hacer." }
+        { "para": "Personal del centro", "texto": "No ve la planificación en ResidApp: solo la ve Administración. Planificar no cambia lo que cada perfil puede hacer." }
       ],
       "dudas": [
         { "p": "«No queda ninguna fecha: revisa el rango, los días de la semana y las fechas a saltar.»", "r": "El rango, los días marcados y las fechas a saltar no dejan ninguna fecha. Cambia alguno." },
@@ -1587,7 +1587,7 @@
       ],
       "pasos": [
         { "texto": "En **Planificación de turnos**, elige el «Desde (dos semanas)» y la «Unidad» (o «Todas las de mi ámbito») y pulsa **Ver**. Con los enlaces «Dos semanas antes» y «Dos semanas después» cambias de periodo.", "botones": ["Planificación de turnos", "Ver"], "campos": ["Desde (dos semanas)", "Unidad"] },
-        { "texto": "Cada día muestra el turno con sus horas, la unidad y el equipo con sus miembros. Para quitar una fecha suelta, pulsa **Retirar** en su fila.", "botones": ["Retirar"] },
+        { "texto": "Cada día muestra el turno con sus horas, la unidad y el equipo, con cuántos miembros tiene **ahora** y, de hoy en adelante, quiénes son. En las fechas pasadas no salen los nombres, porque los miembros pueden haber cambiado. Para quitar una fecha suelta, pulsa **Retirar** en su fila.", "botones": ["Retirar"] },
         { "texto": "Para quitar varias a la vez, pulsa **Ver serie** (las fechas guardadas en un mismo envío forman una serie), elige «Retirar desde» (viene con la fecha de hoy: si no la cambias, se retira toda la serie de hoy en adelante) y pulsa **Retirar la serie desde esa fecha**; para quitar una sola, **Retirar esta fecha**.", "botones": ["Ver serie", "Retirar la serie desde esa fecha"], "campos": ["Retirar desde"] }
       ],
       "despues": [

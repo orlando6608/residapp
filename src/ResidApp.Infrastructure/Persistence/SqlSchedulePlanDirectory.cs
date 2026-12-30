@@ -14,10 +14,9 @@ public sealed class SqlSchedulePlanDirectory(SqlConnectionFactory connections) :
     {
         using var connection = await connections.OpenAsync(ct);
         await SqlProfessionalAccountRepository.EnsureAdministratorAsync(connection, null, access, ct);
-        var rows = await connection.QueryAsync<Row>(new CommandDefinition($"""
+        var rows = (await connection.QueryAsync<Row>(new CommandDefinition($"""
             SELECT sch.id AS ScheduleId, sch.lote_id AS BatchId, sch.unidad_id AS UnitId, unit.nombre_visible AS UnitName, sch.equipo_id AS TeamId,
                    team.nombre_visible AS TeamName,
-                   (SELECT COUNT(*) FROM dbo.equipos_miembros member WHERE member.equipo_id = team.id AND member.revocado_en IS NULL) AS TeamMembers,
                    sch.turno_id AS ShiftId, sh.nombre_visible AS ShiftName, sh.hora_inicio AS Start, sh.hora_fin AS [End],
                    sch.fecha AS Date, sch.conflicto_justificacion AS Justification
               FROM dbo.planificacion_turnos sch
@@ -32,9 +31,19 @@ public sealed class SqlSchedulePlanDirectory(SqlConnectionFactory connections) :
         {
             CenterId = access.CenterId.Value, access.ProfileScopeId, From = from.ToDateTime(TimeOnly.MinValue), To = to.ToDateTime(TimeOnly.MinValue),
             UnitId = unitId?.Value,
-        }, cancellationToken: ct));
+        }, cancellationToken: ct))).ToList();
+        var members = rows.Count == 0
+            ? Array.Empty<MemberRow>().ToLookup(m => m.TeamId, m => m.Name)
+            : (await connection.QueryAsync<MemberRow>(new CommandDefinition("""
+                SELECT member.equipo_id AS TeamId, COALESCE(account.nombre_visible, account.sujeto_externo) AS Name
+                  FROM dbo.equipos_miembros member
+                  JOIN dbo.cuentas account ON account.id = member.cuenta_id
+                 WHERE member.revocado_en IS NULL AND member.centro_id = @CenterId AND member.equipo_id IN @TeamIds
+                 ORDER BY COALESCE(account.nombre_visible, account.sujeto_externo)
+                """, new { CenterId = access.CenterId.Value, TeamIds = rows.Select(r => r.TeamId).Distinct().ToList() }, cancellationToken: ct)))
+                .ToLookup(m => m.TeamId, m => m.Name);
         return rows.Select(r => new ScheduleEntry(
-            r.ScheduleId, r.BatchId, UnitId.From(r.UnitId), r.UnitName, r.TeamId, r.TeamName, r.TeamMembers, r.ShiftId, r.ShiftName,
+            r.ScheduleId, r.BatchId, UnitId.From(r.UnitId), r.UnitName, r.TeamId, r.TeamName, members[r.TeamId].ToList(), r.ShiftId, r.ShiftName,
             TimeOnly.FromTimeSpan(r.Start), TimeOnly.FromTimeSpan(r.End), DateOnly.FromDateTime(r.Date), r.Justification)).ToList();
     }
 
@@ -71,7 +80,9 @@ public sealed class SqlSchedulePlanDirectory(SqlConnectionFactory connections) :
         Guid ScheduleId, Guid UnitId, string UnitName, Guid TeamId, string TeamName, Guid ShiftId, string ShiftName, TimeSpan Start, TimeSpan End,
         DateTime Date, string? Justification, bool Retired);
 
+    private sealed record MemberRow(Guid TeamId, string Name);
+
     private sealed record Row(
-        Guid ScheduleId, Guid BatchId, Guid UnitId, string UnitName, Guid TeamId, string TeamName, int TeamMembers, Guid ShiftId, string ShiftName,
+        Guid ScheduleId, Guid BatchId, Guid UnitId, string UnitName, Guid TeamId, string TeamName, Guid ShiftId, string ShiftName,
         TimeSpan Start, TimeSpan End, DateTime Date, string? Justification);
 }

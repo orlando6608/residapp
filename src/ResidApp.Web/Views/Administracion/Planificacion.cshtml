@@ -22,6 +22,7 @@
     Qué equipo hace qué turno cada día, en las unidades de tu ámbito. Planificar no da acceso a nada: el acceso sigue dependiendo de
     los perfiles y las unidades concedidos. Si un equipo, o una persona que está en dos equipos, queda en turnos que se solapan, se te
     avisa y decides tú. Las fechas guardadas en un mismo envío forman una serie: desde «Ver serie» puedes retirar sus fechas.
+    De hoy en adelante salen los nombres de los miembros que cada equipo tiene ahora; en las fechas pasadas no, porque pueden haber cambiado.
 </p>
 @if (TempData["Mensaje"] is string mensaje)
 {
@@ -97,6 +98,10 @@
                             @entry.Start.ToString("HH\\:mm") – @entry.End.ToString("HH\\:mm")@(entry.CrossesMidnight ? " (termina al día siguiente)" : "") · @entry.UnitName
                         </div>
                         <div>@entry.TeamName <span class="text-body-secondary">(@entry.TeamMembers @(entry.TeamMembers == 1 ? "miembro" : "miembros"))</span></div>
+                        @if (entry.Date >= today && entry.TeamMembers > 0)
+                        {
+                            <div class="small">@string.Join(", ", entry.MemberNames)</div>
+                        }
                         @if (entry.Justification is not null)
                         {
                             <div class="small"><span class="badge text-bg-warning">Solapamiento justificado</span> @entry.Justification</div>
@@ -142,6 +147,10 @@
                                 </th>
                                 <td>
                                     @entry.TeamName <span class="text-muted">(@entry.TeamMembers @(entry.TeamMembers == 1 ? "miembro" : "miembros"))</span>
+                                    @if (entry.Date >= today && entry.TeamMembers > 0)
+                                    {
+                                        <div class="small">@string.Join(", ", entry.MemberNames)</div>
+                                    }
                                     @if (entry.Justification is not null)
                                     {
                                         <div class="small"><span class="badge text-bg-warning">Solapamiento justificado</span> @entry.Justification</div>
