@@ -27,7 +27,7 @@ public sealed class AyudaHabladaController(CenterModuleAccess modulos, IOptions<
 
     /// <summary>
     /// Si a esta persona se le ofrece el micrófono. Lo pregunta la plantilla en todas las pantallas del perfil, así que un fallo al leerlo no las tumba: queda la ayuda escrita, que
-    /// hace lo mismo y no pierde ningún dato. La comprobación que vale es la de <see cref="Hablar"/>. Sin la clave no se consulta la base.
+    /// hace lo mismo y no pierde ningún dato (excepción a la norma de los fallos de lectura decidida por Orlando, 2026-12-30). La comprobación que vale es la de <see cref="Hablar"/>. Sin la clave no se consulta la base.
     /// </summary>
     public static async Task<bool> SeOfreceAsync(HttpContext contexto, Guid ambitoId)
     {

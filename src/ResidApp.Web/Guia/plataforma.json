@@ -334,7 +334,8 @@
         "Que el **centro te lo haya pedido** y que lo tengas por escrito: necesitas cuándo llegó la petición y por qué canal. La referencia de la petición no la escribes: la asigna ResidApp al guardar.",
         "El **anexo de módulos firmado**: su referencia y su versión.",
         "Que se cumplan las **cuatro condiciones** de la ficha de privacidad (anexo firmado, retención cero del proveedor, evaluación de impacto del centro, información al personal y a los residentes). Hacen falta todas.",
-        "Que el centro esté **activo**: en un centro inactivo se puede apagar un módulo, pero no activarlo."
+        "Que el centro esté **activo**: en un centro inactivo se puede apagar un módulo, pero no activarlo.",
+        "Para que además se pueda **preguntar hablando** cómo se usa ResidApp, el centro tiene que aceptar la versión 2 de la ficha de privacidad. Si se activó con la 1, conserva el dictado: renuévalo."
       ],
       "pasos": [
         { "texto": "Abre **Centros** y, en el centro, pulsa **Administraciones y unidades**. Baja a **Módulos opcionales**.", "botones": ["Centros", "Administraciones y unidades"], "campos": ["Módulos opcionales"] },
@@ -347,13 +348,14 @@
       "despues": [
         { "para": "Plataforma", "texto": "**Avisa por escrito a la persona autorizada del centro**: la app no envía ese aviso. El cambio queda en el Historial del módulo (sin tu cuenta) y en la auditoría del centro." },
         { "para": "Auxiliar", "texto": "El dictado por voz aparece al registrar un cambio, si el móvil o la tablet tiene micrófono." },
+        { "para": "Enfermería", "texto": "Con la ficha de privacidad 2, puede, igual que Auxiliar, preguntar hablando cómo se usa ResidApp, con el botón «Pregunta a ResidApp»." },
         { "para": "Administración", "texto": "Ve el cambio en la Auditoría del centro, con el nombre del módulo." }
       ],
       "dudas": [
         { "p": "«Revisa los datos del módulo: referencias sin nombres de personas, fechas de vigencia, canal y condiciones comprobadas.»", "r": "Algo del formulario no vale: una referencia o versión del anexo con espacios o nombres, una vigencia que ya venció o que empieza en el futuro, una petición de hace más de un año o alguna de las cuatro condiciones sin marcar." },
         { "p": "«El centro no existe o no está activo…»", "r": "No se puede activar un módulo en un centro inactivo. Apagarlo sí." },
-        { "p": "Sale el aviso «Falta la clave global del proveedor de este módulo».", "r": "El módulo no funciona en ningún centro aunque figure activo: es el corte global. Hay que pedir a quien administra el servidor que la ponga." },
-        { "p": "Vence el módulo y nadie lo renueva.", "r": "Deja de funcionar en ese centro, sin que nadie tenga que apagarlo: el bloque «Dictar el cambio» desaparece del Auxiliar. Mira el panel «Módulos que vencen» de la lista de centros para renovar a tiempo." },
+        { "p": "Sale el aviso «Falta la clave global del proveedor de este módulo».", "r": "El dictado no funciona en ningún centro aunque el módulo figure activo: es el corte global. La ayuda hablada tiene otra clave y se corta aparte. Hay que pedir a quien administra el servidor que la ponga." },
+        { "p": "Vence el módulo y nadie lo renueva.", "r": "Deja de funcionar en ese centro, sin que nadie tenga que apagarlo: el bloque «Dictar el cambio» desaparece del Auxiliar y tampoco se puede preguntar hablando. Mira el panel «Módulos que vencen» de la lista de centros para renovar a tiempo." },
         { "p": "En «Módulos opcionales» sale «No se han podido cargar los módulos opcionales. Vuelve a intentarlo.» y no hay ningún módulo ni formulario.", "r": "No se ha podido leer: no significa que el centro no tenga módulos ni que estén apagados. Vuelve a abrir la ficha del centro." },
         { "p": "En «Centros», el apartado «Módulos que vencen» dice «No se han podido comprobar los módulos que vencen. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que ninguno venza. Vuelve a abrir «Centros» y no lo des por revisado hasta que se pueda leer. Cuando se lee y no hay ninguno que mostrar, el apartado no sale." }
       ],
@@ -385,12 +387,13 @@
       ],
       "despues": [
         { "para": "Plataforma", "texto": "**Avisa por escrito a la persona autorizada del centro**: la app no lo hace. El apagado es inmediato y queda en el Historial y en la auditoría del centro. Apagar es siempre posible, también en un centro inactivo." },
-        { "para": "Auxiliar", "texto": "El dictado por voz deja de aparecer al registrar un cambio. Lo ya registrado sigue ahí." }
+        { "para": "Auxiliar", "texto": "El dictado por voz deja de aparecer al registrar un cambio. Lo ya registrado sigue ahí." },
+        { "para": "Enfermería", "texto": "Deja de poder preguntar hablando cómo se usa ResidApp, igual que Auxiliar. La ayuda por escrito sigue." }
       ],
       "dudas": [
         { "p": "No sale «Apagar» en el módulo.", "r": "El módulo no está activo: nunca se activó, ya se apagó o su vigencia venció (deja de funcionar solo)." },
         { "p": "«El módulo ya estaba así en ese centro, o alguien lo ha cambiado mientras tanto…»", "r": "Otra persona de Plataforma lo cambió antes. Vuelve a cargar la pantalla y mira el Historial." },
-        { "p": "Hay que cortar el dictado en **todos** los centros a la vez.", "r": "No se hace centro por centro: se retira la clave global del proveedor del servidor. Lo hace quien administra la aplicación." },
+        { "p": "Hay que cortar el dictado en **todos** los centros a la vez.", "r": "No se hace centro por centro: se retira del servidor la clave global del proveedor. La ayuda hablada tiene otra clave y se corta aparte. Lo hace quien administra la aplicación." },
         { "p": "En «Módulos opcionales» sale «No se han podido cargar los módulos opcionales. Vuelve a intentarlo.» y no está «Apagar».", "r": "No se ha podido leer: no significa que el módulo esté apagado. Vuelve a abrir la ficha del centro y apágalo cuando se vea." }
       ],
       "rutas": ["Plataforma/Centro", "Plataforma/ApagarModulo"],

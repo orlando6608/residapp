@@ -72,6 +72,8 @@ Cada uno es un PR. Se pueden desplegar sin que se note: sin la clave nueva, no a
 3. **Pantalla, aceptada con las capturas:** «Consultando» en amarillo y «Callar» en rosa.
 4. **Si se pregunta por un dato,** la voz dice: «Solo te ayudo a usar ResidApp. Los datos del turno y de los residentes, míralos en la pantalla.» Se cambiará cuando lleguen las consultas de datos.
 5. **Escucha desde el primer toque,** también la primera vez en cada aparato. La revisión de privacidad sugería esperar a un «Entendido»; se descartó, porque el aviso está siempre a la vista y nada se envía hasta tocar «Parar y enviar».
+6. **«No era eso» y «¿Qué más?» se aplazan** a las consultas de datos: en la ayuda de uso repetirían lo que ya hacen las tres fichas y el recuadro.
+7. **Si no se puede leer si el centro tiene la voz,** el botón queda como el de la ayuda escrita, sin aviso. Es una excepción a la norma de los fallos de lectura: no es un dato asistencial, no se pierde nada y el aviso saldría en todas las pantallas.
 
 ## Riesgos
 

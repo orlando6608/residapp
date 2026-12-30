@@ -171,10 +171,15 @@ La ayuda y las consultas no necesitan cambios. Sí los pedirían los contadores,
 
 **Falta** que CJ conteste sobre la A.
 
-**El mismo día, al aceptar el plan de la ayuda hablada,** Orlando decidió dos cosas que cambian el paso 1 mientras solo se use en desarrollo:
+**El mismo día, al aceptar el plan y la pantalla de la ayuda hablada,** Orlando decidió varias cosas que cambian el paso 1. Las dos primeras, mientras solo se use en desarrollo:
 
 - **Ningún modelo elige la ficha.** Tampoco se leen los nombres de los residentes, porque servían para no enviar a ese modelo una frase que los llevara. Lo que dicen de esa lista el orden de construcción y «Antes de desplegar…» vale solo si el modelo se añade.
 - **Sin cambios en la base de datos.** Los topes viven en la memoria del servidor y no hay contadores. Antes de un centro real vuelven los contadores, o la evaluación de impacto explica por qué no.
+- **«No era eso» y «¿Qué más?» se aplazan a las consultas de datos.** En la ayuda de uso repetirían lo que ya hacen las tres fichas y el recuadro, donde se corrige lo entendido.
+- **Si se pregunta por un dato,** dice: «Solo te ayudo a usar ResidApp. Los datos del turno y de los residentes, míralos en la pantalla.»
+- **«Consultando» es amarillo y «Callar», rosa,** solo en ese panel.
+
+**Aclaración del apartado 7:** al cerrar el panel se borra la pregunta. La respuesta se queda, como en el ADR 0024, para poder seguir los pasos: en la ayuda de uso son fichas y avisos, sin nada de lo dicho. En las consultas de datos se borran las dos.
 
 ## Orden de construcción
 
