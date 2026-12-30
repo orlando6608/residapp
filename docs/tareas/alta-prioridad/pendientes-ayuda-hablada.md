@@ -1,0 +1,77 @@
+# Ayuda hablada para Auxiliar y Enfermería: plan
+
+**Estado (2026-12-30): plan propuesto, sin construir.** Es el paso 1 del [ADR 0025](../../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), que Orlando aceptó ese día. Si algo no coincide, manda el ADR.
+
+## Qué podrá hacer la persona
+
+Marta, enfermera, toca «Pregunta a ResidApp». El panel se abre escuchando. Pregunta «¿cómo paso un seguimiento al turno que entra?» y toca «Parar y enviar». Suena un pitido. Lo que ha entendido queda escrito en el recuadro, por si hay que corregirlo, y debajo salen hasta tres fichas de la Guía. La voz dice cuántas hay. Marta toca la suya y oye el primer paso; con «Siguiente», el segundo.
+
+Quien prefiera escribir lo hace como hoy. En un centro sin el módulo de voz no cambia nada.
+
+## Qué no entra
+
+Consultas de datos, preguntas encadenadas, «Enviar al callar», otros perfiles y que la IA redacte.
+
+## Lo que se aprovecha y lo que falta
+
+| Pieza | Hoy | Qué hay que hacer |
+|---|---|---|
+| Panel, buscador, señales de urgencia y textos de CJ | Hechos (`AyudaController`, `AyudaDeUso`, `SenalesClinicas`) | Que la pregunta hablada entre por el mismo camino que la escrita |
+| Pasar la voz a texto | Lo hace `PreguntaVoz`, con la clave de Documentos de CJ | Un cliente con su propia clave (`IA__Ayuda__ApiKey`) y la dirección europea fija. Se comparte el código, no la clave. Plazo corto y sin reintento |
+| Grabar | `dictado.js`, atado a «Registrar cambio» | Un grabador para el panel, con sus propias reglas: 15 segundos y, al llegar, borrar |
+| Leer en voz alta | Solo en la página de Documentos de CJ | Llevarlo al panel, paso a paso |
+| Módulo de voz | **No mira qué versión de la ficha aceptó el centro** | Hablar exige la versión 2. El dictado sigue con la 1 |
+| Ajuste de desarrollo que activa todos los módulos | Enciende el dictado en centros sin configurar | **No vale para hablar:** hace falta que Plataforma lo active en ese centro |
+
+## Cambios, de uno en uno
+
+Cada uno es un PR. Se pueden desplegar sin que se note: sin la clave nueva, no aparece el micrófono.
+
+### 1. El servidor
+
+- La entrada `POST /Ayuda/Hablar`: audio dentro, respuesta fuera, sin guardar nada. Lo que se dice y lo que se enseña van por separado.
+- Antes de enviar el audio comprueba, por este orden: sesión, perfil Auxiliar o Enfermería, módulo activo con la ficha 2 y clave puesta. Si algo falta o no se puede leer, no sale nada.
+- Límite por cuenta y tope al día, en memoria. Tamaño máximo acorde con 15 segundos.
+- Las frases nuevas de CJ: para quien pide registrar algo, para cuando no se entiende y la corta ante una urgencia. Si se pregunta por un dato («¿qué tengo pendiente?»), dice que todavía no lo contesta.
+- Reconocer «ResidApp» por cómo suena, y las palabras del vocabulario de CJ que hablan de cómo se usa la aplicación.
+- La ficha de privacidad del módulo, versión 2, y la prueba `AislamientoIaTests` con el uso nuevo, citando el ADR.
+
+### 2. La pantalla
+
+- El botón con micrófono donde se puede hablar, y sus estados con icono y texto: abriendo, escuchando, consultando, respondiendo.
+- «Parar y enviar», «Descartar» y «Escribir». Cerrar el panel, cambiar de pantalla, ocultar la página o bloquear el aparato borran lo grabado.
+- Siempre a la vista: «No digas nombres de personas», que la voz va a Mistral y «ResidApp no avisa a nadie en caso de emergencia».
+- La voz que lee: primero el aviso, si lo hay. «Callar», «Repítemelo» y «Siguiente».
+- Dos preferencias en el aparato: abrir el panel para escribir y no leer en voz alta.
+- En «Registrar cambio» se abre para escribir, y nunca graban a la vez el dictado y el panel.
+
+### 3. Los documentos
+
+- Página y política de privacidad, procedimiento de corte y `antes-de-datos-reales.md`.
+- Guía, Manual y guía 1 de CJ, tras consultar a `doc-usuario-residapp`.
+- Revisión de `qa-revisor-residapp`, y otra de `dpo-residapp` sobre lo ya construido.
+
+### 4. Encenderlo en la web de desarrollo
+
+1. Orlando crea en Mistral un espacio de trabajo y una clave propios, con un tope de gasto, y la pone en Azure. Se le guía paso a paso; la clave no pasa por el chat.
+2. CJ recibe el aviso corto sobre su voz y contesta que está de acuerdo. Aceptó por mensaje el 2026-12-30, sin haber leído todavía ese aviso.
+3. Plataforma activa el módulo con la ficha 2 en la Residencia Los Almendros, y solo allí. Las cuentas de ese centro son las de prueba de Orlando y CJ.
+4. Claude lo recorre con una voz de ordenador; después, Orlando con su móvil.
+
+## Cómo se comprueba
+
+- **Automático:** cada motivo para no enviar el audio, uno a uno; que con la ficha 1 sigue el dictado y no la voz; que a Mistral solo van modelo, idioma y audio; que ni el audio ni el texto quedan en registros o en la base; que la urgencia va siempre la primera; y que un fallo no se confunde con no haber entendido.
+- **En un navegador de verdad:** claro, oscuro, 375 puntos de ancho y teclado, en todas las pantallas de los dos perfiles. Que el micrófono se apaga en cada forma de salir.
+- **En el móvil de Orlando:** con auricular y sin él. La meta es que 9 de cada 10 preguntas enseñen las fichas en 3 segundos o menos.
+- **Si encuentra la ficha:** las 74 dudas ya medidas, dichas por una voz de ordenador, frente al resultado de escribirlas.
+
+## Decisiones de Orlando
+
+1. **¿Entra ya el modelo que elige la ficha cuando el buscador duda?** Se recomienda **que no, al principio**. Sin él, a Mistral solo va el audio, no hace falta leer los nombres de los residentes para filtrar y se construye antes. A cambio, acierta menos con frases rebuscadas: el buscador solo pone la ficha buena entre las tres primeras en 34 de 42 dudas normales y en 21 de 32 rebuscadas, medido con frases escritas. Se añade si la prueba con voz sale floja.
+2. **¿Se hace sin cambios en la base de datos?** Se recomienda **que sí**. Quedan para antes de un centro real, con su script: contar el uso por centro, un tope que no se pierda al reiniciar, activar la voz por perfil y «Enviar al callar».
+
+## Riesgos
+
+- **El modelo de voz se retira el 2027-04-30** y hoy no hay sustituto que sirva. Solo afecta a una línea de configuración y a volver a medir, pero sin él la voz se apaga.
+- **iPhone:** en Safari, la voz que lee puede no sonar sola tras esperar la respuesta. Se prueba pronto, en el cambio 2; si no suena, queda el botón «Escuchar».
+- **Que hablar encuentre peor que escribir,** por errores al pasar la voz a texto.
