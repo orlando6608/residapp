@@ -107,6 +107,13 @@
     respuesta.dispatchEvent(new Event("ayuda:escrita"));
   });
 
+  // Al ponerse a hablar (ayuda-hablada.js), lo que se estaba buscando por escrito ya no se enseña: taparía la respuesta hablada.
+  formulario.addEventListener("ayuda:cancelar", () => {
+    enCurso?.abort();
+    terminar();
+    estado.textContent = "";
+  });
+
   // ---- abrir y cerrar ----
 
   // Si se abre escuchando (ayuda-hablada.js), el foco va a su botón: en el recuadro sacaría el teclado del móvil.

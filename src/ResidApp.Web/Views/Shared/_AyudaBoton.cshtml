@@ -5,6 +5,10 @@
 <button type="button" class="btn ayuda-boton d-print-none" id="ayuda-boton" data-cuenta="@Model.Cuenta" data-bs-toggle="offcanvas" data-bs-target="#ayuda-panel" aria-controls="ayuda-panel" hidden>
     <partial name="_Icono" model='Model.Hablar ? "dictado" : "ayuda"' />
     <span>Pregunta a ResidApp</span>
+    @if (Model.Hablar)
+    {
+        <span class="visually-hidden" id="ayuda-boton-hablando">, hablando</span>
+    }
 </button>
 <div class="offcanvas offcanvas-end d-print-none" id="ayuda-panel" tabindex="-1" aria-labelledby="ayuda-titulo">
     <div class="offcanvas-header">
@@ -19,10 +23,11 @@
             @* Oculto hasta que ayuda-hablada.js comprueba que el navegador puede grabar: si no, queda la ayuda escrita. *@
             <section id="ayuda-voz" data-url="@Url.Action("Hablar", "AyudaHablada", new { area = "" })" data-iconos="@Url.Content("~/images/iconos.svg")" aria-label="Preguntar hablando" hidden>
                 <p class="mb-2">
-                    <strong>No digas nombres de personas. ResidApp no avisa a nadie en caso de emergencia.</strong>
                     Tu voz se envía a Mistral, una empresa externa, para pasarla a texto; ResidApp no la guarda. Si lo prefieres, escribe.
                     <a href="@Url.Action("Privacy", "Home", new { area = "" })#ayuda-hablada" target="_blank">Más sobre tu voz</a>
                 </p>
+                @* Junto al micrófono: al contestar, la pantalla se coloca aquí, y no se pierde de vista. *@
+                <p class="mb-2" id="ayuda-voz-aviso"><strong>No digas nombres de personas ni datos de su salud. ResidApp no avisa a nadie en caso de emergencia.</strong></p>
                 <p class="fw-semibold mb-2" id="ayuda-voz-estado" role="status"></p>
                 @* Fuera del texto que anuncia el lector de pantalla: leería cada segundo. *@
                 <p class="mb-2" id="ayuda-voz-tiempo" aria-hidden="true" hidden></p>

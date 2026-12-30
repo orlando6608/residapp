@@ -22,6 +22,7 @@ const urgente = {
 };
 
 // La voz del navegador, simulada: apunta lo que se dice y termina cuando se le pide. Y los micrófonos que se abren, para ver que se sueltan.
+const ocultarPagina = () => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); };
 const simular = () => {
   window.dicho = [];
   window.pistas = [];
@@ -86,6 +87,7 @@ const simular = () => {
     ok(page.envios.length === 1 && page.envios[0].tipo === "audio/webm" && page.envios[0].bytes > 100 && page.envios[0].token, `${aspecto}: envío raro ${JSON.stringify(page.envios)}`);
     ok(await suelto(page), `${aspecto}: el micrófono sigue abierto al contestar`);
     ok(await page.inputValue("#ayuda-pregunta") === contestada.entendido, `${aspecto}: no se ve lo entendido`);
+    ok(await page.evaluate(() => { const a = document.getElementById("ayuda-voz-aviso").getBoundingClientRect(); return a.top >= document.querySelector("#ayuda-panel .offcanvas-body").getBoundingClientRect().top - 1 && a.bottom <= innerHeight; }), `${aspecto}: el aviso fijo queda fuera de la vista al contestar`);
     await foto(page, `4-respondiendo-${aspecto}`);
     await page.click("#ayuda-voz-boton");
     await estado(page, "disponible");
@@ -110,7 +112,7 @@ const simular = () => {
     escribir: (page) => page.click("#ayuda-voz-escribir"),
     cerrar: (page) => page.click("#ayuda-panel .offcanvas-header button"),
     escape: (page) => page.keyboard.press("Escape"),
-    ocultar: (page) => page.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }),
+    ocultar: (page) => page.evaluate(ocultarPagina),
     cortado: (page) => page.evaluate(() => window.pistas.forEach((p) => { p.stop(); })),
   };
   await Promise.all([
@@ -171,6 +173,75 @@ const simular = () => {
       await page.keyboard.press("Escape");
       await page.waitForTimeout(1600);
       ok(await page.locator("#ayuda-respuesta details").count() === 0 && (await page.evaluate(() => window.dicho.length)) === 0, "cerrado a medias: llega la respuesta");
+      await ctx.close();
+    })(),
+    (async () => {
+      // Lo que ya ha salido no se da por borrado, y lo entendido no se queda a la vista al bloquear el aparato.
+      const { ctx, page } = await abrir("claro", contestada, 700);
+      await escuchar(page);
+      await page.click("#ayuda-voz-boton");
+      await estado(page, "consultando");
+      await page.click("#ayuda-voz-escribir");
+      ok(/ya se había enviado/.test(await texto(page)), "escribir mientras consulta: no dice que ya se ha enviado");
+      await page.click("#ayuda-voz-boton");
+      await estado(page, "escuchando");
+      await page.waitForTimeout(400);
+      await page.click("#ayuda-voz-boton");
+      await estado(page, "respondiendo");
+      await page.evaluate(ocultarPagina);
+      ok(await page.inputValue("#ayuda-pregunta") === "", "bloquear: lo dicho sigue escrito");
+      await ctx.close();
+    })(),
+    (async () => {
+      // Una búsqueda escrita que llega tarde no aparece mientras se habla ni tapa lo hablado.
+      const { ctx, page } = await abrir("claro", urgente);
+      await page.route("**/Ayuda", async (r) => { await new Promise((s) => setTimeout(s, 1500)); await r.fulfill({ body: "<details><summary>TARDE</summary><ol><li>x</li></ol></details>", contentType: "text/html" }).catch(() => {}); });
+      await escuchar(page);
+      await page.click("#ayuda-voz-escribir");
+      await page.fill("#ayuda-pregunta", "contraseña");
+      await page.click("#ayuda-panel form button");
+      await page.click("#ayuda-voz-boton");
+      await estado(page, "escuchando");
+      await page.waitForTimeout(400);
+      await page.click("#ayuda-voz-boton");
+      await estado(page, "respondiendo");
+      await page.waitForTimeout(1500);
+      ok(!/TARDE/.test(await page.textContent("#ayuda-respuesta")) && await page.isVisible("#ayuda-respuesta .alert"), "la búsqueda escrita tapa la respuesta hablada");
+      await ctx.close();
+    })(),
+    (async () => {
+      // Con el dictado del cambio en la pantalla se abre para escribir, y mientras graba no se abre otro micrófono.
+      const { ctx, page } = await abrir("claro");
+      await page.evaluate(() => { const b = document.createElement("button"); b.id = "dictado-boton"; b.setAttribute("aria-pressed", "true"); document.body.append(b); });
+      await page.click("#ayuda-boton");
+      await page.waitForFunction(() => document.activeElement?.id === "ayuda-pregunta", null, { timeout: 5000 });
+      await page.click("#ayuda-voz-boton");
+      await page.waitForTimeout(400);
+      ok((await page.evaluate(() => window.pistas.length)) === 0 && /Termina antes el dictado/.test(await texto(page)), "graba a la vez que el dictado");
+      await ctx.close();
+    })(),
+    (async () => {
+      // Se cierra mientras el permiso del micrófono sigue pendiente: al llegar, se suelta.
+      const { ctx, page } = await abrir("claro");
+      await page.evaluate(() => { const antes = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = async (o) => { await new Promise((s) => setTimeout(s, 1000)); return antes(o); }; });
+      await page.click("#ayuda-boton");
+      await estado(page, "abriendo");
+      await page.waitForTimeout(400);
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => window.pistas.length > 0, null, { timeout: 5000 });
+      await page.waitForTimeout(200);
+      ok(await suelto(page), "cerrar con el permiso pendiente: el micrófono se queda abierto");
+      await ctx.close();
+    })(),
+    (async () => {
+      // Un navegador que no puede grabar: la ayuda escrita, con su icono.
+      const ctx = await contexto(browser, "claro", { storageState });
+      await ctx.addInitScript(() => { delete window.MediaRecorder; });
+      const page = await ctx.newPage();
+      await page.goto(base + inicio);
+      await page.click("#ayuda-boton");
+      await page.waitForFunction(() => document.activeElement?.id === "ayuda-pregunta", null, { timeout: 5000 });
+      ok(await page.isHidden("#ayuda-voz") && (await page.getAttribute("#ayuda-boton use", "href")).endsWith("#ayuda") && !/hablando/.test(await page.textContent("#ayuda-boton")), "sin poder grabar: ofrece hablar");
       await ctx.close();
     })(),
     (async () => {

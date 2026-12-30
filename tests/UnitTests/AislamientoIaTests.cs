@@ -160,6 +160,11 @@ public class AislamientoIaTests
             .SelectMany(file => SourceFiles.Value.Single(source => source.Relative == file).Lines.Where(line => !IsComment(line) && forbidden.IsMatch(line)).Select(line => $"{file}: {line.Trim()}"));
 
         Assert.Empty(problems);
+
+        // El audio tampoco toca el disco por el camino: ni en el controlador ni en lo que lo envía.
+        var disk = new Regex(@"(?<![\w.])(?:System\.IO\.)?(?:File|FileStream|FileInfo|StreamWriter|Path|Directory)\s*[.(]");
+        Assert.Empty(new[] { HelpController, HelpRules, HelpVoice, Transcription, "ResidApp.IA/MistralEnvio.cs" }
+            .SelectMany(file => SourceFiles.Value.Single(source => source.Relative == file).Lines.Where(line => !IsComment(line) && disk.IsMatch(line)).Select(line => $"{file}: {line.Trim()}")));
     }
 
     [Fact]

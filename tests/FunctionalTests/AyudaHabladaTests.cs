@@ -69,6 +69,11 @@ public sealed class AyudaHabladaTests(WebAppFactory factory) : IClassFixture<Web
     [InlineData("me puedes apuntar una cosa")]
     [InlineData("quiero que anotes el paseo")]
     [InlineData("avisa a Enfermería")]
+    [InlineData("Ha comido poco, apúntalo")]
+    [InlineData("Buenos días, apunta que ha dormido bien")]
+    [InlineData("Quiero apuntar que ha comido poco")]
+    [InlineData("Añade que ha paseado")]
+    [InlineData("Rosa se ha caído, apúntalo")]
     public void SiPidenRegistrar_DiceQueNoSeHaRegistrado_YEnsenaComoHacerlo(string dicho)
     {
         foreach (var perfil in BuscadorAyuda.Perfiles)
@@ -90,7 +95,13 @@ public sealed class AyudaHabladaTests(WebAppFactory factory) : IClassFixture<Web
     [InlineData("¿Hay novedades?")]
     [InlineData("¿Cómo ha dormido Rosa?")]
     [InlineData("¿Qué ha pasado esta noche?")]
-    public void SiPreguntanPorUnDato_DiceQueTodaviaNo(string dicho)
+    [InlineData("¿A quién le falta el basal?")]
+    [InlineData("¿Qué seguimientos hay que revisar hoy?")]
+    [InlineData("¿Me falta por leer alguna indicación de Medicina?")]
+    [InlineData("¿Quién sale hoy a una cita?")]
+    [InlineData("¿A qué es alérgica esta persona?")]
+    [InlineData("¿Qué le pasó anoche?")]
+    public void SiPreguntanPorUnDato_DiceQueSoloAyudaAUsarResidApp(string dicho)
     {
         foreach (var perfil in BuscadorAyuda.Perfiles)
         {
@@ -127,6 +138,9 @@ public sealed class AyudaHabladaTests(WebAppFactory factory) : IClassFixture<Web
         // Lo urgente sale aunque sea demasiado larga.
         var larga = string.Concat(Enumerable.Repeat("estaba en el pasillo con la bandeja ", 80)) + "y se ha caído un residente";
         Assert.Equal(AyudaHablada.Urgente, Ayuda.Contestar(SystemProfile.Auxiliar, larga).Decir);
+        // Y ni lo urgente ni lo largo se callan que no se ha apuntado nada o que un dato ya ha salido.
+        Assert.Equal($"{AyudaHablada.Urgente} {AyudaHablada.NoRegistrado} {AyudaHablada.DatoQueIdentifica}", Ayuda.Contestar(SystemProfile.Auxiliar, larga + ", apúntalo y llama al 612 345 678").Decir);
+        Assert.Equal($"{AyudaHablada.Urgente} {AyudaHablada.DatoQueIdentifica}", Ayuda.Contestar(SystemProfile.Auxiliar, "se ha caído, llamo al 612 345 678").Decir);
     }
 
     [Theory]
@@ -250,6 +264,58 @@ public sealed class AyudaHabladaTests(WebAppFactory factory) : IClassFixture<Web
         Assert.Equal([("model", "voxtral-mini-2602"), ("language", "es"), ("file", Encoding.ASCII.GetString(Audio))], llamada.Partes);
     }
 
+    /// <summary>Lo que lee la pantalla (ayuda-hablada.js), con los nombres que espera.</summary>
+    [Fact]
+    public async Task AnteUnaUrgencia_LaPantallaRecibeLaFrase_ElAvisoEnteroYLasFichas()
+    {
+        var (client, _) = await EntrarAsync(App(new MistralFalso(() => Texto("Se ha caído un residente"))), perfil: SystemProfile.Auxiliar);
+
+        var json = JsonNode.Parse(await (await HablarAsync(client)).Content.ReadAsStringAsync())!;
+
+        Assert.Equal("no-se-contesta", (string)json["fin"]!);
+        Assert.Equal("Se ha caído un residente", (string)json["entendido"]!);
+        Assert.Equal(AyudaHablada.Urgente, (string)json["decir"]!);
+        Assert.Equal(AyudaDeUso.PuedeSerUrgente, (string)json["avisos"]![0]!);
+        var ficha = json["fichas"]![0]!;
+        Assert.All(new[] { ficha["titulo"], ficha["enlace"], ficha["antes"]![0], ficha["pasos"]![0]!["html"], ficha["pasos"]![0]!["decir"] }, valor => Assert.False(string.IsNullOrWhiteSpace((string?)valor)));
+    }
+
+    /// <summary>Con un modelo que no está autorizado (del que depende la retención cero) o con el permiso retirado después de entrar, no sale nada.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConModeloSinAutorizarOPermisoRetirado_404_YNoSaleNada(bool modelo)
+    {
+        var mistral = new MistralFalso(() => Texto(Pregunta));
+        var (client, cuenta) = await EntrarAsync(App(mistral, mas: builder => builder.UseSetting("IA:Ayuda:Modelo", modelo ? "voxtral-mini-latest" : "voxtral-mini-2602")));
+        if (!modelo)
+        {
+            using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+            await connection.ExecuteAsync("UPDATE dbo.ambitos_perfil SET estado = 'REVOKED', revocado_en = SYSUTCDATETIME(), revocado_por_cuenta_id = @cuenta WHERE cuenta_id = @cuenta", new { cuenta });
+        }
+
+        Assert.NotEqual(HttpStatusCode.OK, (await HablarAsync(client)).StatusCode);
+        Assert.Empty(mistral.Llamadas);
+    }
+
+    [Theory]
+    [InlineData("red")]
+    [InlineData("tiempo")]
+    [InlineData("sin texto")]
+    public async Task SiNoLlegaUnTexto_LoDice_SinReintentar(string fallo)
+    {
+        var mistral = new MistralFalso(() => fallo switch
+        {
+            "red" => throw new HttpRequestException("sin red"),
+            "tiempo" => throw new TaskCanceledException("tarda"),
+            _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") },
+        });
+        var (client, _) = await EntrarAsync(App(mistral));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await HablarAsync(client)).StatusCode);
+        Assert.Single(mistral.Llamadas);
+    }
+
     /// <summary>Cada motivo por separado, con todo lo demás en su sitio: el 404 llega sin que salga nada.</summary>
     [Theory]
     [InlineData("sin la clave de la ayuda")]
@@ -285,7 +351,7 @@ public sealed class AyudaHabladaTests(WebAppFactory factory) : IClassFixture<Web
             Assert.Contains("id=\"ayuda-boton\"", html);
             Assert.Equal(habla, html.Contains("id=\"ayuda-voz\""));
             Assert.Equal(habla, html.Contains("/js/ayuda-hablada.js"));
-            Assert.Equal(habla, html.Contains("No digas nombres de personas. ResidApp no avisa a nadie en caso de emergencia."));
+            Assert.Equal(habla, html.Contains("No digas nombres de personas ni datos de su salud. ResidApp no avisa a nadie en caso de emergencia."));
         }
 
         Comprobar(await con.GetStringAsync("/Guia"), true);
@@ -405,14 +471,16 @@ public sealed class AyudaHabladaTests(WebAppFactory factory) : IClassFixture<Web
         var app = App(new MistralFalso(() => Texto("¿Cómo cambio mi contraseña zurriburri?")),
             mas: builder => builder.ConfigureLogging(logging => logging.AddProvider(registro).AddFilter<Registro>(null, LogLevel.Trace)));
         var (client, cuenta) = await EntrarAsync(app);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Task<int> Auditorias() => connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE cuenta_id = @cuenta", new { cuenta });
+        var antes = await Auditorias();
 
         Assert.Contains("zurriburri", await (await HablarAsync(client)).Content.ReadAsStringAsync());
 
         Assert.Contains(registro.Lineas, linea => linea.Contains(AyudaVoz.Operacion));
         Assert.DoesNotContain(registro.Lineas, linea => linea.Contains("zurriburri", StringComparison.OrdinalIgnoreCase)
             || linea.Contains(Encoding.ASCII.GetString(Audio)) || linea.Contains(ClaveAyuda));
-        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
-        Assert.Equal(0, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.eventos_auditoria WHERE cuenta_id = @cuenta AND accion_codigo LIKE '%VOICE%'", new { cuenta }));
+        Assert.Equal(antes, await Auditorias());
     }
 
     private sealed record Llamada(string Url, string? Autorizacion, List<(string, string)> Partes);

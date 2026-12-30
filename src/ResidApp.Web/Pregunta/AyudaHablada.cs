@@ -34,37 +34,33 @@ public sealed partial class AyudaHablada(AyudaDeUso ayuda, BuscadorAyuda buscado
     public RespuestaHablada Contestar(SystemProfile perfil, string transcrito)
     {
         var texto = ComoSuenaResidApp().Replace(transcrito.Trim(), "ResidApp");
+        var frase = string.Join(' ', Palabras.Normalizadas(texto));
+        var pideRegistrar = PideRegistrar().IsMatch(frase) || PideRegistrarDespues().IsMatch(frase);
+        // Lo que hay que decir siempre, sea cual sea lo demás: que no se ha apuntado nada y que un dato que identifica ya ha salido.
+        string[] siempre = [.. pideRegistrar ? [NoRegistrado] : Array.Empty<string>(), .. DatosQueIdentifican.Contiene(texto) ? [DatoQueIdentifica] : Array.Empty<string>()];
         if (texto.Length is 0 or > AyudaDeUso.MaxCaracteres)
         {
             // Lo urgente se mira también en lo que es demasiado largo para buscarlo.
             return SenalesClinicas.EsUrgente(texto)
-                ? new RespuestaHablada(FinDeAyudaHablada.NoSeContesta, texto, Urgente, [AyudaDeUso.PuedeSerUrgente], [])
-                : new RespuestaHablada(FinDeAyudaHablada.ConDudas, texto, NoEntendida, [NoEntendida], []);
+                ? new RespuestaHablada(FinDeAyudaHablada.NoSeContesta, texto, string.Join(' ', [Urgente, .. siempre]), [AyudaDeUso.PuedeSerUrgente, .. siempre], [])
+                : new RespuestaHablada(FinDeAyudaHablada.ConDudas, texto, string.Join(' ', [NoEntendida, .. siempre]), [NoEntendida, .. siempre], []);
         }
 
         var respuesta = ayuda.Contestar(perfil, texto);
-        var frase = string.Join(' ', Palabras.Normalizadas(texto));
-        var pideRegistrar = PideRegistrar().IsMatch(frase);
         // Quien pide que se apunte tiene que saber siempre que no se ha apuntado, también si además es urgente. Si ninguna ficha encaja, la de registrar un cambio o un evento.
         var fichas = !pideRegistrar || (respuesta.Fichas.Count > 0 && !respuesta.SinFichaClara) ? respuesta.Fichas
             : [.. new[] { buscador.Ficha(perfil, perfil == SystemProfile.Auxiliar ? "AUX-05" : "ENF-03")! }.Concat(respuesta.Fichas).Distinct().Take(BuscadorGuia.Maximo)];
-        string[] noRegistrado = pideRegistrar ? [NoRegistrado] : [];
         RespuestaHablada Con(FinDeAyudaHablada fin, IEnumerable<string> dichos, IEnumerable<string>? vistos = null) =>
             new(fin, texto, string.Join(' ', dichos), [.. vistos ?? dichos], fichas);
 
         if (respuesta.Avisos.Count > 0)
         {
-            return Con(FinDeAyudaHablada.NoSeContesta, respuesta.Avisos.Select(a => a == AyudaDeUso.PuedeSerUrgente ? Urgente : a).Concat(noRegistrado), respuesta.Avisos.Concat(noRegistrado));
+            return Con(FinDeAyudaHablada.NoSeContesta, respuesta.Avisos.Select(a => a == AyudaDeUso.PuedeSerUrgente ? Urgente : a).Concat(siempre), respuesta.Avisos.Concat(siempre));
         }
 
-        if (DatosQueIdentifican.Contiene(texto))
+        if (siempre.Length > 0)
         {
-            return Con(FinDeAyudaHablada.NoSeContesta, [DatoQueIdentifica, .. noRegistrado]);
-        }
-
-        if (pideRegistrar)
-        {
-            return Con(FinDeAyudaHablada.NoSeContesta, noRegistrado);
+            return Con(FinDeAyudaHablada.NoSeContesta, siempre);
         }
 
         if (perfil == SystemProfile.Auxiliar && PreguntaPorSuCambio().IsMatch(frase))
@@ -93,16 +89,20 @@ public sealed partial class AyudaHablada(AyudaDeUso ayuda, BuscadorAyuda buscado
     private static partial Regex ComoSuenaResidApp();
 
     /// <summary>Una orden al empezar («apunta que ha dormido mal»), o pedirle a ResidApp que lo haga («¿puedes anotar…?», «quiero que registres…»).</summary>
-    [GeneratedRegex(@"^(?:(?:oye|mira|venga|vale|hola|por|favor|residapp|y|pues|a|ver) )*(?:(?:apunta|anota|registra|marca|guarda|escribe|pon|mete|cierra|firma|envia|manda|avisa|borra|quita|corrige)(?:(?:me|le|les|nos)?(?:lo|la|los|las)?|sel[oa]s?)|(?:quiero|necesito) que (?:me |le |lo |la )*(?:apuntes|anotes|registres|marques|guardes|pongas|escribas|cierres|mandes|avises)|(?:me |le |lo |la )?(?:puedes|podrias) (?:apuntar|anotar|registrar|marcar|guardar|poner|escribir|cerrar|mandar|avisar)[a-z]*)(?: |$)")]
+    [GeneratedRegex(@"^(?:(?:oye|mira|venga|vale|hola|buen[oa]s|dias|tardes|noches|por|favor|residapp|y|pues|a|ver) )*(?:(?:apunta|anota|registra|anade|agrega|marca|guarda|escribe|pon|mete|cierra|firma|envia|manda|avisa|borra|quita|corrige)(?:(?:me|le|les|nos)?(?:lo|la|los|las)?|sel[oa]s?)|(?:quiero|necesito) que (?:me |le |lo |la )*(?:apuntes|anotes|registres|marques|guardes|pongas|escribas|cierres|mandes|avises)|(?:me |le |lo |la )?(?:puedes|podrias) (?:apuntar|anotar|registrar|marcar|guardar|poner|escribir|cerrar|mandar|avisar)[a-z]*)(?: |$)")]
     private static partial Regex PideRegistrar();
+
+    /// <summary>La orden que llega después de contar lo que ha pasado («ha comido poco, apúntalo») o a media frase («quiero apuntar que ha comido poco»).</summary>
+    [GeneratedRegex(@"\b(?:apunta|anota|registra|anade|agrega)(?:me|le|nos)?(?:lo|la|los|las)\b|\b(?:apunta|anota|registra|anade|agrega)(?:me|le)? que\b|\b(?:quiero|quisiera|queria|necesito|hay que|me gustaria) (?:apuntar|anotar|registrar|anadir)(?:le)? que\b")]
+    private static partial Regex PideRegistrarDespues();
 
     [GeneratedRegex(@"\bque ha(?:n)? (?:pasado|hecho|dicho) (?:con|de|sobre) .*\b(?:cambios?|avisos?)\b|\bhan (?:visto|leido|mirado|valorado) .*\b(?:cambios?|avisos?)\b")]
     private static partial Regex PreguntaPorSuCambio();
 
-    [GeneratedRegex(@"\bcomo (?:camina|anda|come|duerme|deambula|se desplaza|se mueve|esta hoy|ha (?:dormido|comido|pasado|ido|estado))\b|\bque ha pasado\b")]
+    [GeneratedRegex(@"\bcomo (?:camina|anda|come|duerme|deambula|se desplaza|se mueve|esta hoy|ha (?:dormido|comido|pasado|ido|estado))\b|\bque ha pasado\b|\bque (?:le|les) (?:paso|ha pasado)\b|\bque paso (?:anoche|ayer|hoy|esta|con)\b|\bes alergic[oa]\b|\bque alergias tiene\b")]
     private static partial Regex PreguntaPorComoEsta();
 
-    [GeneratedRegex(@"\bcuant[oa]s? .*\b(?:residentes?|cierres?|partes?|seguimientos?|indicaciones|avisos?|pendientes?|citas?|eventos?|protocolos?|cambios?|quedan?|faltan?|tengo)\b|\bque (?:me |nos )?(?:tengo|queda|falta|hay) (?:[a-z]+ )?(?:pendientes?|para (?:hoy|manana)|por [a-z]+|urgente)\b|\bquien(?:es)? (?:me |nos )?(?:faltan?|quedan?|esta|estan|viene|vienen)\b|\b(?:tengo|hay|queda|quedan) (?:algo|algun[oa]?s?|alguien|avisos|indicaciones|seguimientos|citas|cambios|protocolos|eventos|novedades)\b|\b(?:he cerrado a todos|he (?:acabado|terminado)|puedo (?:irme|terminar|acabar)|me he dejado)\b")]
+    [GeneratedRegex(@"\bcuant[oa]s? .*\b(?:residentes?|cierres?|partes?|seguimientos?|indicaciones|avisos?|pendientes?|citas?|eventos?|protocolos?|cambios?|quedan?|faltan?|tengo)\b|\bque (?:me |nos )?(?:tengo|queda|falta|hay) (?:[a-z]+ )?(?:pendientes?|para (?:hoy|manana)|por [a-z]+|urgente)\b|\bque (?:residentes|seguimientos|indicaciones|citas|avisos|eventos|protocolos|cambios) (?:hay|tengo|me quedan?|quedan?|tocan?)\b|\bme (?:faltan?|quedan?) (?:por|algo|algun[oa]?s?)\b|\bquien(?:es)? (?:me |nos |le |les )?(?:faltan?|quedan?|esta|estan|viene|vienen|sale|salen|toca)\b|\b(?:tengo|hay|queda|quedan) (?:algo|algun[oa]?s?|alguien|avisos|indicaciones|seguimientos|citas|cambios|protocolos|eventos|novedades)\b|\b(?:he cerrado a todos|he (?:acabado|terminado)|puedo (?:irme|terminar|acabar)|me he dejado)\b")]
     private static partial Regex PreguntaPorElTurno();
 
     [GeneratedRegex(@"\b(?:como|donde|sitio|pantalla|boton|significa|quiere decir)\b")]

@@ -19,7 +19,7 @@
 
 **En la ayuda hablada:**
 
-- Trata la voz de quien pregunta y lo que diga. La duda puede incluir datos de salud de un residente (categoría especial, art. 9 RGPD), además de su nombre. Se pide no decir nombres de personas, pero el audio puede llevar uno, o la voz de alguien cercano: **ya habrá salido hacia Mistral antes de que nada pueda filtrarlo.** Lo reducen parar a los 15 segundos y poder descartar lo grabado (los dos, en la pantalla, por construir) y la retención cero. El servidor solo rechaza los audios de más de 512 KB, que pueden durar más de 15 segundos.
+- Trata la voz de quien pregunta y lo que diga. La duda puede incluir datos de salud de un residente (categoría especial, art. 9 RGPD), además de su nombre. Se pide no decir nombres de personas, pero el audio puede llevar uno, o la voz de alguien cercano: **ya habrá salido hacia Mistral antes de que nada pueda filtrarlo.** Lo reducen parar a los 15 segundos y borrar lo grabado, poder descartarlo (las dos cosas las hace la pantalla; el servidor no mide la duración) y la retención cero. El servidor solo rechaza los audios de más de 512 KB, que pueden durar más de 15 segundos.
 - **No se guarda ni el audio ni el texto,** ni quedan en los registros técnicos. No hay una línea de auditoría por pregunta, para no vigilar el trabajo de cada persona. Por eso, si hubiera una fuga, no se sabría qué cuentas enviaron audio.
 - Queda una línea técnica por envío (hora, tamaño, duración y resultado), sin cuenta, centro ni contenido. Tampoco se guardan recuentos de uso: el límite por cuenta y el tope diario por centro viven en la memoria del servidor y se borran al reiniciar.
 - No se identifica a nadie por su voz ni se deducen emociones.

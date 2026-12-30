@@ -8,6 +8,7 @@
   const flotante = document.getElementById("ayuda-boton");
   if (!tipo) {
     flotante.querySelector("use").setAttribute("href", `${zona.dataset.iconos}#ayuda`);
+    document.getElementById("ayuda-boton-hablando").remove();
     return; // Sin micrófono o sin poder grabar: queda la ayuda escrita, con su botón de siempre.
   }
 
@@ -135,6 +136,7 @@
   let flujo = null;
   let reloj = 0;
   let peticion = null;
+  let transcrito = null; // Lo que se ha entendido, tal como se puso en el recuadro.
 
   /** Suelta el micrófono, borra lo grabado y deja de esperar la respuesta. */
   const soltar = () => {
@@ -166,6 +168,9 @@
     respuesta.replaceChildren();
     falloEscrita.hidden = true;
     recuadro.value = "";
+    transcrito = null;
+    formulario.dispatchEvent(new Event("ayuda:cancelar"));
+    panel.querySelector(".offcanvas-body").scrollTop = 0;
     if (dictando()) {
       poner("disponible", "Termina antes el dictado del cambio. Mientras, puedes escribir.");
       return;
@@ -285,7 +290,7 @@
       poner("disponible", motivo ?? "No se ha podido consultar. Vuelve a intentarlo o escribe tu duda.");
       return;
     }
-    recuadro.value = datos.entendido.slice(0, recuadro.maxLength);
+    recuadro.value = transcrito = datos.entendido.slice(0, recuadro.maxLength);
     pintar(datos);
     ultimoDicho = datos.decir;
     if (sinLeer.checked || !puedeLeer) {
@@ -293,7 +298,7 @@
     } else {
       decir(datos.decir);
     }
-    estado.scrollIntoView({ block: "start" }); // En un móvil, la respuesta (y un aviso de urgencia) quedaría por debajo de lo que se ve.
+    document.getElementById("ayuda-voz-aviso").scrollIntoView({ block: "start" }); // En un móvil, la respuesta (y un aviso de urgencia) quedaría por debajo de lo que se ve.
   };
 
   const nuevo = (etiqueta, clase, texto) => {
@@ -388,8 +393,9 @@
     dejarlo("Se ha borrado lo grabado. No se ha enviado nada.");
     boton.focus();
   });
+  const yaEnviado = "Lo que has dicho ya se había enviado para pasarlo a texto. No se mostrará la respuesta.";
   escribir.addEventListener("click", () => {
-    dejarlo("");
+    dejarlo(actual === "consultando" ? yaEnviado : "");
     recuadro.focus();
   });
   repetir.addEventListener("click", () => decir(ultimoDicho));
@@ -400,21 +406,26 @@
 
   panel.addEventListener("show.bs.offcanvas", () => {
     // En «Registrar cambio» ya hay un micrófono, el del dictado: allí se abre para escribir.
-    const hablando = !abrirParaEscribir.checked && !document.getElementById("registrar-continuar");
+    const dictado = document.getElementById("dictado-boton") !== null;
+    const hablando = !abrirParaEscribir.checked && !dictado;
     panel.toggleAttribute("data-hablando", hablando);
     if (hablando) {
       empezar();
-    } else if (document.getElementById("dictado")) {
+    } else if (dictado) {
       estado.textContent = "Para apuntar un cambio hablando, usa «Dictar el cambio».";
     }
   });
   panel.addEventListener("shown.bs.offcanvas", () => panel.hasAttribute("data-hablando") && boton.focus());
 
   const salir = () => {
-    const habia = ["abriendo", "escuchando", "consultando"].includes(actual);
+    const texto = { escuchando: "Se ha borrado lo grabado al salir de aquí. No se ha enviado nada.", consultando: yaEnviado }[actual] ?? "";
     soltar();
     callar();
-    poner("disponible", habia ? "Se ha borrado lo grabado al salir de aquí." : "");
+    if (recuadro.value === transcrito) {
+      recuadro.value = ""; // En una tableta compartida, lo dicho no se queda a la vista de quien la coja después. Lo tecleado no se toca.
+    }
+    transcrito = null;
+    poner("disponible", texto);
   };
   panel.addEventListener("hide.bs.offcanvas", () => {
     salir();
@@ -423,7 +434,7 @@
   });
   document.addEventListener("visibilitychange", () => {
     // El permiso del micrófono no oculta la página: esto es cambiar de aplicación o de pestaña, o bloquear el aparato.
-    if (document.hidden && panel.classList.contains("show")) {
+    if (document.hidden) {
       salir();
     }
   });
