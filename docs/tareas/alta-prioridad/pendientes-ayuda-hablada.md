@@ -1,6 +1,6 @@
 # Ayuda hablada para Auxiliar y Enfermería: plan
 
-**Estado (2026-12-30): plan aceptado por Orlando; cambios 1 (el servidor) y 2 (la pantalla) construidos, sin fusionar.** Es el paso 1 del [ADR 0025](../../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), que Orlando aceptó ese día. Si algo no coincide, manda el ADR.
+**Estado (2026-12-30): plan aceptado por Orlando; cambios 1 (el servidor), 2 (la pantalla) y 3 (los documentos) construidos, sin fusionar.** Es el paso 1 del [ADR 0025](../../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), que Orlando aceptó ese día. Si algo no coincide, manda el ADR.
 
 ## Qué podrá hacer la persona
 
