@@ -1,6 +1,6 @@
 # Ayuda hablada para Auxiliar y Enfermería: plan
 
-**Estado (2026-12-30): plan propuesto, sin construir.** Es el paso 1 del [ADR 0025](../../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), que Orlando aceptó ese día. Si algo no coincide, manda el ADR.
+**Estado (2026-12-30): plan aceptado por Orlando; en construcción el cambio 1.** Es el paso 1 del [ADR 0025](../../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), que Orlando aceptó ese día. Si algo no coincide, manda el ADR.
 
 ## Qué podrá hacer la persona
 
@@ -38,7 +38,7 @@ Cada uno es un PR. Se pueden desplegar sin que se note: sin la clave nueva, no a
 
 ### 2. La pantalla
 
-- El botón con micrófono donde se puede hablar, y sus estados con icono y texto: abriendo, escuchando, consultando, respondiendo.
+- El botón flotante, con el diseño de Orlando (`docs/producto/voz-operativa-propuesta.md`, apartado 2.1): disponible, escuchando, consultando y respondiendo, cada uno con su icono y su texto. El estado se repite dentro del panel, que en el móvil puede tapar el botón. El quinto, «respuesta privada», llega con las consultas de datos. El ámbar no se usa para «consultando»: en ResidApp quiere decir «pide atención». Capturas a Orlando antes de darlo por bueno.
 - «Parar y enviar», «Descartar» y «Escribir». Cerrar el panel, cambiar de pantalla, ocultar la página o bloquear el aparato borran lo grabado.
 - Siempre a la vista: «No digas nombres de personas», que la voz va a Mistral y «ResidApp no avisa a nadie en caso de emergencia».
 - La voz que lee: primero el aviso, si lo hay. «Callar», «Repítemelo» y «Siguiente».
@@ -65,10 +65,10 @@ Cada uno es un PR. Se pueden desplegar sin que se note: sin la clave nueva, no a
 - **En el móvil de Orlando:** con auricular y sin él. La meta es que 9 de cada 10 preguntas enseñen las fichas en 3 segundos o menos.
 - **Si encuentra la ficha:** las 74 dudas ya medidas, dichas por una voz de ordenador, frente al resultado de escribirlas.
 
-## Decisiones de Orlando
+## Decisiones de Orlando (2026-12-30)
 
-1. **¿Entra ya el modelo que elige la ficha cuando el buscador duda?** Se recomienda **que no, al principio**. Sin él, a Mistral solo va el audio, no hace falta leer los nombres de los residentes para filtrar y se construye antes. A cambio, acierta menos con frases rebuscadas: el buscador solo pone la ficha buena entre las tres primeras en 34 de 42 dudas normales y en 21 de 32 rebuscadas, medido con frases escritas. Se añade si la prueba con voz sale floja.
-2. **¿Se hace sin cambios en la base de datos?** Se recomienda **que sí**. Quedan para antes de un centro real, con su script: contar el uso por centro, un tope que no se pierda al reiniciar, activar la voz por perfil y «Enviar al callar».
+1. **El modelo que elige la ficha no entra al principio.** A Mistral solo va el audio y no hace falta leer los nombres de los residentes. El buscador pone la ficha buena entre las tres primeras en 34 de 42 dudas normales y en 21 de 32 rebuscadas, medido con frases escritas. Se añade si la prueba con voz sale floja.
+2. **Sin cambios en la base de datos.** Quedan para antes de un centro real, con su script: contar el uso por centro, un tope que no se pierda al reiniciar, activar la voz por perfil y «Enviar al callar».
 
 ## Riesgos
 
