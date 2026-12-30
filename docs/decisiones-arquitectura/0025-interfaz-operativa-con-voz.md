@@ -1,13 +1,13 @@
 # ADR 0025 — Preguntar a ResidApp hablando y consultar datos, para Auxiliar y Enfermería
 
-Estado: **propuesta** (2026-12-30). **No autoriza a construir nada** hasta que Orlando la acepte. Orlando contestó ese día las cuatro decisiones que dejaba abiertas («Decisiones de Orlando»). **Decir en voz alta las cifras de Enfermería espera a que CJ esté conforme,** porque él pidió lo contrario.
+Estado: **aceptada** (2026-12-30, decisión de Orlando; propuesta el mismo día), con lo marcado como **[Propuesta]**. Autoriza a construir en el orden de «Orden de construcción», no a encender nada en un centro. Sin construir. **Decir en voz alta las cifras de Enfermería espera a que CJ esté conforme,** porque él pidió lo contrario.
 
 - **Propuesta de producto de la que sale:** [voz-operativa-propuesta.md](../producto/voz-operativa-propuesta.md). Allí están el detalle, los ejemplos y lo medido; aquí, lo que se decide.
 - **Lectura de protección de datos:** [voz-operativa-lectura-dpo.md](../privacidad/voz-operativa-lectura-dpo.md). Este ADR se leyó el 2026-12-30 (apartado 15) y se releyó ese día, tras las decisiones de Orlando: admisible con condiciones, ya recogidas aquí. Borrador del agente `dpo-residapp`, sin validar por una persona experta.
 - **Lo asistencial:** CJ contestó el 2026-12-30 las nueve preguntas de `preguntar-hablando-cj`.
 - **Amplía** el [0009](0009-nfc-voz-acceso-fisico.md), el [0011](0011-arquitectura-ia.md), el [0015](0015-modulos-opcionales.md), el [0022](0022-pregunta-a-residapp.md), el [0023](0023-pregunta-a-residapp-con-ia.md) y el [0024](0024-ayuda-de-uso-por-escrito.md). Lo que cambia de cada uno está en «Qué cambia de otros ADR».
 
-Etiquetas: **[Decidido]** lo fijó Orlando, antes de este ADR o el 2026-12-30; **[CJ, 2026-12-30]** lo fijó él y no se cambia sin él; **[Código]** comprobado ese día en `main` (`eac86f44`); **[Medido]** en la prueba desechable; **[Propuesta]** falta que Orlando la acepte.
+Etiquetas: **[Decidido]** lo fijó Orlando, antes de este ADR o el 2026-12-30; **[CJ, 2026-12-30]** lo fijó él y no se cambia sin él; **[Código]** comprobado ese día en `main` (`eac86f44`); **[Medido]** en la prueba desechable; **[Propuesta]** lo propuso este ADR y Orlando lo aceptó con él.
 
 ## Contexto
 
@@ -169,7 +169,7 @@ La ayuda y las consultas no necesitan cambios. Sí los pedirían los contadores,
 | **C** | **Lo siguiente es hablar, para la ayuda de uso.** Las consultas de datos, después | Empezar por los datos, escribiendo |
 | **D** | **Se compara hablar con tocar antes de las consultas de datos,** no antes de la ayuda | Lo mismo |
 
-**Falta:** que CJ conteste sobre la A; y que Orlando acepte este ADR, con lo marcado como **[Propuesta]**.
+**Falta** que CJ conteste sobre la A.
 
 ## Orden de construcción
 
@@ -198,7 +198,7 @@ Que la IA redacte o lea datos de residentes; leer en voz alta datos de salud; ot
 
 ## Antes de desplegar la ayuda hablada en desarrollo
 
-- **CJ acepta por escrito que su voz se use aquí,** informado antes. Lo que aceptó el 2026-12-23 era para «Pregunta a ResidApp», en Documentos de CJ: es otra pantalla, otra clave y otro módulo. Se anota en el registro de actividades. Sin eso, la prueba solo Orlando.
+- **CJ acepta por escrito que su voz se use aquí,** informado antes. Lo que aceptó el 2026-12-23 era para «Pregunta a ResidApp», en Documentos de CJ: es otra pantalla, otra clave y otro módulo. Se anota en el registro de actividades. Sin eso, la prueba solo Orlando. *2026-12-30:* Orlando dice que CJ acepta; falta anotar por dónde lo dijo y qué se le explicó antes.
 - **Solo Orlando y CJ, y solo datos inventados.** Cualquier otra persona necesita su propia aceptación: el módulo se activa solo en el centro de pruebas y para sus cuentas.
 - **Mistral** con su clave propia, la dirección europea, la retención cero y sin entrenamiento, comprobados.
 - **La página de privacidad,** al día, y los avisos de la pantalla: «No digas nombres de personas» y que la voz va a Mistral.

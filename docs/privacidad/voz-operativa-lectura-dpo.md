@@ -451,7 +451,7 @@ Mínimo para plantearlo: (1) que CJ reabra el ADR 0011, y un ADR nuevo; (2) inst
 
 ## 15. Cuarta lectura (2026-12-30): el borrador del ADR 0025
 
-Sobre el [ADR 0025](../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), en propuesta. **Admisible con condiciones.** Las obligatorias se han llevado al ADR ese mismo día. Resumen de lo nuevo:
+Sobre el [ADR 0025](../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), entonces en propuesta. **Admisible con condiciones.** Las obligatorias se han llevado al ADR ese mismo día. Resumen de lo nuevo:
 
 - **Modos discreto y privado: admisibles.** De entrada, lo que se oye es lo mínimo (art. 25.2). El centro, que es el responsable, tiene que poder prohibir el modo privado (art. 28.3.a) **[Interpretación]**. Duración: propone 5 minutos sin preguntar, y admite 15 si acaba también al bloquear el aparato, ocultar la página, caducar la sesión o desconectar el auricular. Son cifras suyas, sin norma detrás. Guardarlo en la pestaña encaja en el art. 22.2 de la LSSI **[Interpretación]**.
 - **Mínimo de residentes para decir un recuento: hace falta** (considerando 26, singularización), y cuenta el tamaño del grupo, no la cifra. Propone 5, también cifra suya. Hasta fijarlo, solo en pantalla.

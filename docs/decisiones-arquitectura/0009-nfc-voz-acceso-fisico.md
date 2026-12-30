@@ -2,7 +2,7 @@
 
 Estado: aceptada el 2026-10-13 (decisión del usuario). **Dictado:** prueba de precisión (Fase A) hecha; el servidor (Fase B, tramo 1) y la pantalla de «Registrar cambio» (tramo 2) están hechos
 (2026-10-23), probados con proveedores falsos y en un Chrome real con micrófono falso, sin temperatura hasta que CJ fije su rango y con el modo estricto de revisión pendiente de su confirmación. **NFC:** sin implementar. Modelos
-fijados: `voxtral-mini-latest` (transcripción) y `mistral-small-latest` (salida estructurada, esquema estricto).
+fijados: `voxtral-mini-latest` (transcripción) y `mistral-small-latest` (salida estructurada, esquema estricto). **Ampliado (2026-12-30) por el [ADR 0025](0025-interfaz-operativa-con-voz.md)**, preguntar hablando y consultar datos para Auxiliar y Enfermería, sin construir: la voz en los centros deja de ser solo el dictado.
 
 *Actualizado el 2026-12-23:* los nombres `-latest` pasan a `voxtral-mini-2602` y `mistral-small-2603`, fijos y en una lista cerrada (ADR 0011).
 
