@@ -448,3 +448,18 @@ Mínimo para plantearlo: (1) que CJ reabra el ADR 0011, y un ADR nuevo; (2) inst
 3. Recomendado: que el catálogo marque qué preguntas devuelven datos de residentes.
 
 **Lo valida una persona experta:** quién responde en el caso de la cuenta personal, si el acceso desde el navegador obliga a medidas además de la prohibición, y el registro del punto anterior. **[Sin comprobar]:** condiciones de ChatGPT, Claude u otros, y criterios de la AEPD o la APDCAT sobre agentes.
+
+## 15. Cuarta lectura (2026-12-30): el borrador del ADR 0025
+
+Sobre el [ADR 0025](../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), en propuesta. **Admisible con condiciones.** Las obligatorias se han llevado al ADR ese mismo día. Resumen de lo nuevo:
+
+- **Modos discreto y privado: admisibles.** De entrada, lo que se oye es lo mínimo (art. 25.2). El centro, que es el responsable, tiene que poder prohibir el modo privado (art. 28.3.a) **[Interpretación]**. Duración: propone 5 minutos sin preguntar, y admite 15 si acaba también al bloquear el aparato, ocultar la página, caducar la sesión o desconectar el auricular. Son cifras suyas, sin norma detrás. Guardarlo en la pestaña encaja en el art. 22.2 de la LSSI **[Interpretación]**.
+- **Mínimo de residentes para decir un recuento: hace falta** (considerando 26, singularización), y cuenta el tamaño del grupo, no la cifra. Propone 5, también cifra suya. Hasta fijarlo, solo en pantalla.
+- **El título de la pregunta anterior, a Mistral: admisible con condiciones.** Sale de un código que comprueba el servidor; sin cifras, respuesta, unidad ni nombres; solo en la memoria de la página; y dicho en el aviso, la ficha y la evaluación de impacto.
+- **Consultas de datos escribiendo, sin IA: admisibles.** Es la misma lectura que la de la pantalla, sin base ni encargado nuevos **[Interpretación]**. Sin leer datos en voz alta en un centro sin el módulo, y con la página de privacidad al día antes de desplegar.
+- **Comparar con los nombres de los residentes: admisible y recomendable** (arts. 5.1.c y 25.1), sin anotar qué coincide. Si no se puede leer la lista, ni se contesta con datos ni se envía. Lo que parezca llevar cualquier otro nombre tampoco va al modelo.
+- **No auditar cada pregunta: admisible,** solo para transcribir y elegir de la lista. Se acepta por escrito que, ante una brecha, no se sabrá qué cuentas enviaron audio.
+
+**Lo valida una persona experta:** las voces ajenas y los nombres en el audio, el modo privado que activa la propia persona, el mínimo de residentes, no auditar cada pregunta, la base jurídica, la evaluación de impacto y el contrato con Mistral.
+
+**[Sin comprobar]:** el código, porque no hay nada construido; el contrato de Mistral; y los criterios de la AEPD o la APDCAT sobre estos puntos.

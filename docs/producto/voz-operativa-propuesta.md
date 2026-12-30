@@ -1,6 +1,6 @@
 # Interfaz operativa con voz para Auxiliar y Enfermería: propuesta
 
-**Estado:** propuesta (2026-12-27; puesta al día el 2026-12-29 con las decisiones de Orlando y los resultados de la prueba hasta ese día). **En ResidApp solo está construida la ayuda de uso por escrito,** sin micrófono ni IA, que Orlando adelantó el 2026-12-29 ([ADR 0024](../decisiones-arquitectura/0024-ayuda-de-uso-por-escrito.md)). Del resto, lo único autorizado es la prueba desechable, fuera de la aplicación y con residentes inventados: Orlando hizo la primera parte con su móvil y su voz el 2026-12-28, y la de Medicina y Plataforma el 2026-12-29; de la segunda parte faltan otras voces (resultados, en el apartado 9.2). El documento recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y los detalles que quedan (11.2). `dpo-residapp` ya lo ha leído: [su borrador](../privacidad/voz-operativa-lectura-dpo.md) lo ve admisible con condiciones, salvo leer en voz alta datos de salud. Antes de construir lo demás faltan, por este orden: terminar la segunda parte de la prueba; las preguntas a CJ; y una decisión de arquitectura nueva (apartado 12).
+**Estado:** propuesta (2026-12-27; puesta al día el 2026-12-29 con las decisiones de Orlando y los resultados de la prueba hasta ese día). **En ResidApp solo está construida la ayuda de uso por escrito,** sin micrófono ni IA, que Orlando adelantó el 2026-12-29 ([ADR 0024](../decisiones-arquitectura/0024-ayuda-de-uso-por-escrito.md)). Del resto, lo único autorizado es la prueba desechable, fuera de la aplicación y con residentes inventados: Orlando hizo la primera parte con su móvil y su voz el 2026-12-28, y la de Medicina y Plataforma el 2026-12-29; de la segunda parte faltan otras voces (resultados, en el apartado 9.2). El documento recoge lo que Orlando ha decidido hasta hoy sobre cómo será la voz (apartado 11.1) y los detalles que quedan (11.2). `dpo-residapp` ya lo ha leído: [su borrador](../privacidad/voz-operativa-lectura-dpo.md) lo ve admisible con condiciones, salvo leer en voz alta datos de salud. **CJ contestó sus nueve preguntas el 2026-12-30** (apartado 11.3): donde este documento proponía otra cosa, manda lo que dice él. La decisión de arquitectura está en borrador, sin aceptar: [ADR 0025](../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md). Nada de lo demás se construye hasta que Orlando la acepte.
 
 **Origen.** Las decisiones y las ideas de Orlando:
 
@@ -18,7 +18,7 @@
 - `dpo-residapp`, el agente de IA que hace la primera lectura de protección de datos. Su lectura no sustituye a una persona experta. El apartado 6 fue su guion. Quedaron fuera de esa lectura los apartados 3.7 y 8.2, que son ideas para más adelante. El 8.3 tiene la suya, en el apartado 14 de su borrador.
 - La sesión que lo construya, si se aprueba.
 
-CJ, el médico que hace de responsable de producto, no tiene que leer este documento. Lo asistencial se le pregunta aparte, en un documento de `docs/pendientes-cj/` (apartado 11.3). CJ contesta además su propia copia de la lista de setenta preguntas y **aún no lo ha hecho** (comprobado el 2026-12-27): lo que depende de sus respuestas va marcado como «Pendiente de CJ».
+CJ, el médico que hace de responsable de producto, no tiene que leer este documento. Lo asistencial se le pregunta aparte, en un documento de `docs/pendientes-cj/` (apartado 11.3). CJ contesta además su propia copia de la lista de setenta preguntas y la guardó completa el 2026-12-30: **falta compararla con la de Orlando.**
 
 **Etiquetas que usa el documento.**
 
@@ -30,6 +30,7 @@ CJ, el médico que hace de responsable de producto, no tiene que leer este docum
 | **[Estimado]** | Un cálculo, no una medida. |
 | **[Código]** | Comprobado el 2026-12-27 en la rama principal del repositorio (`main`, en `e66fc857`). |
 | **[Pendiente de CJ]** | Es asistencial: lo fija CJ. |
+| **[CJ, 2026-12-30]** | Lo contestó él ese día. No se cambia sin él. |
 
 ## Palabras que se usan
 
@@ -173,6 +174,7 @@ Los tiempos de las dos primeras son de una voz de ordenador, en el ordenador: tr
 ### 2.4 Lo que se oye
 
 - **Si se preguntó hablando,** la respuesta se lee sola con la voz del aparato y se puede parar. **Si se escribió,** solo al pulsar «Escuchar» **[Decidido, 2026-12-26]**.
+- **Modo discreto y modo privado [CJ, 2026-12-30].** De entrada, la voz solo dice los recuentos de cierres y de asistencia. Las demás cifras se ven en pantalla, y para oírlas la persona activa el modo privado. Es más estricto que lo decidido el 2026-12-27, que es el punto siguiente: Orlando tiene que decidir si se adopta (ADR 0025, decisión A).
 - **Sola, la voz solo lee textos de ayuda y frases fijas con cifras.** Lo demás se lee al tocar «Escuchar», y nunca lleva un nombre **[Decidido, 2026-12-27]**.
 - **Hoy «Escuchar» no puede leer datos de salud.** `dpo-residapp` lo ve no admisible donde no se pueda garantizar que el texto no sale del aparato, y en Chrome para Android no se puede (apartado 6). Para reabrirlo: resolver eso, la prueba del auricular, una nueva lectura y CJ **[Decidido, 2026-12-09]**. Hasta entonces, el botón solo lee cifras y textos de ayuda. Los motivos, aunque no lleven nombre, se ven en pantalla.
 - **La ayuda de uso se lee paso a paso:** la voz lee el primer paso y se calla; el siguiente, al tocar «Siguiente». Los pasos siguen escritos en pantalla **[Decidido, 2026-12-26]**.
@@ -306,7 +308,7 @@ El ejemplo, con datos inventados. Marta pregunta «¿Qué seguimientos hay que r
 2. **Una persona ingresada sigue saliendo como «Pendiente».** La tarjeta no dice que está suspendida por un ingreso hospitalario: el Auxiliar lo ve al intentar anotar algo **[Código]**. La cifra de la voz la contaría.
 3. **En un Centro de Día, quien no ha venido hoy también sale como «Pendiente»** **[contraste-seis-mejoras.md]**.
 
-Por eso la frase propuesta es «Sin cierre hoy: 3 de tus 12 residentes», y no «te faltan 3». Y cuando no queda ninguno, «Hoy todos tus residentes tienen un cierre anotado», nunca «ya has terminado». **Si la voz debe ofrecer esta pregunta antes de que el cierre sea por turno, es una pregunta para CJ** (apartado 11.3).
+Por eso la frase propuesta es «Sin cierre hoy: 3 de tus 12 residentes», y no «te faltan 3». Y cuando no queda ninguno, «Hoy todos tus residentes tienen un cierre anotado», nunca «ya has terminado». **CJ contestó que sí se ofrece ya, con otras palabras** (apartado 11.3): «Desde medianoche, 3 de tus 12 residentes siguen sin cierre registrado. El recuento incluye todos los turnos.» **[CJ, 2026-12-30]**
 
 **«Pendiente», para un Auxiliar, son dos cosas** en «Mis residentes»: el cierre de hoy y el basal. «¿Qué tengo pendiente?» contesta con el cierre, que es su tarea; el basal no lo firma el Auxiliar, así que se dice solo si se pregunta por él **[Decidido, 2026-12-27]**.
 
@@ -325,14 +327,14 @@ Por eso la frase propuesta es «Sin cierre hoy: 3 de tus 12 residentes», y no �
 **Lo que hay que saber de estas respuestas:**
 
 - **«Lo más urgente»: la voz no elige un caso.** Dice las cifras del inicio en el orden que ya tienen. Ese orden pone lo urgente primero, pero solo lo dice un comentario del código, no la pantalla **[Código]**: la voz no debe decir «lo más urgente es…» sin que CJ lo fije. Elegir un caso concreto con un criterio nuevo es una decisión clínica, que fija CJ **[Decidido, 2026-12-26]**.
-- **Cuántas cifras dice seguidas.** Se propone empezar por las cuatro primeras, que son las que el inicio ya resalta en rojo o en amarillo cuando no son cero (prioritarios, protocolos, seguimientos pendientes e indicaciones sin leer) y remitir a la pantalla para el resto. La cifra exacta sale de la prueba y de CJ **[Propuesto; Pendiente de CJ]**.
+- **Cuántas cifras dice seguidas: tres, y solo en modo privado [CJ, 2026-12-30].** Eventos prioritarios abiertos, protocolos urgentes activos e indicaciones de Medicina sin leer. «Hay más pendientes en pantalla», solo si los hay. Se había propuesto decir cuatro, con los seguimientos: ahora se piden aparte.
 - **«Escalados a Medicina» no se cuenta como pendiente** de Enfermería: espera a Medicina. Se dice solo si se pregunta por ello.
 - **«En tus unidades».** Las bandejas son de la unidad, no de la persona. La respuesta lo dice sin exigir que se pregunte así.
-- **Los avisos de encima de las tarjetas** (derivaciones de más de 24 horas, plazos, bajas esperando, cierres al suspender y basales por confirmar): la voz dice que los hay, sin leerlos. En qué orden van respecto a las cifras, lo fija CJ **[Pendiente de CJ]**.
+- **Los avisos de encima de las tarjetas** (derivaciones de más de 24 horas, plazos, bajas esperando, cierres al suspender y basales por confirmar): la voz dice que los hay, sin leerlos. Van antes de las cifras si hay derivaciones sin cerrar o plazos; los demás, al final **[CJ, 2026-12-30]**.
 - **«Sin valorar» son los que están en «Pendiente»;** los que están «En valoración» son otra situación. La cifra del inicio cuenta los abiertos, en cualquier estado; cuántos están en «Pendiente» sale de la lista de la bandeja. Es una cuenta nueva sobre los mismos datos, y su prueba compara la cifra con las filas de la pantalla.
 - **«Pendiente», en un seguimiento, es que ha pasado su hora o su día** (ENF-09). Uno que depende solo de un criterio no vence. La pantalla no da una cifra de «los de hoy», así que la voz tampoco.
 - **Leída no es hecha.** «Confirmar lectura» no marca una indicación como realizada (ENF-11). La voz da las dos cifras de la pantalla y no calcula una tercera.
-- **La «Bandeja prioritaria» lleva siempre un aviso:** «La clasificación inicial organiza la atención; no constituye un diagnóstico.» La voz lo perdería. Se pregunta a CJ (apartado 11.3).
+- **La «Bandeja prioritaria» lleva siempre un aviso:** «La clasificación inicial organiza la atención; no constituye un diagnóstico.» Sale escrito debajo de la respuesta y no se dice **[CJ, 2026-12-30]**.
 - **Una cifra que no se ha podido leer se dice;** nunca se salta ni se convierte en cero (apartado 4).
 - **Citas externas.** La tarjeta sale en el inicio de toda Enfermería; confirmar y cerrar citas pide un permiso (ENF-30). Qué ve cada cuenta se comprueba al construir.
 
@@ -355,7 +357,7 @@ Estas preguntas solo funcionan si el panel se abre desde la pantalla de una pers
 
 ### 3.5 Lo que no contesta, y qué dice
 
-Son frases fijas e inmediatas: no las redacta ninguna IA. **Los textos son una propuesta; los fija CJ** **[Pendiente de CJ]**.
+Son frases fijas e inmediatas: no las redacta ninguna IA. **CJ cambió varios el 2026-12-30: mandan los del ADR 0025, apartado 4.** Los de la tabla son los que se le propusieron, y explican por qué no se contesta.
 
 | Lo que diría | Qué contesta | Por qué |
 | --- | --- | --- |
@@ -443,7 +445,7 @@ Una pregunta encadenada se apoya en la anterior: «¿Cómo ha ido la noche?» y 
 
 **Lo que ha enseñado la prueba [Medido, 2026-12-29]:**
 
-- **El modelo que elige tiene que saber cuál fue la pregunta anterior.** Sin eso fallaron 6 de 12 preguntas encadenadas. En la prueba recibe su título, que sale de una lista cerrada. **Ese título también va al proveedor:** `dpo-residapp` no lo ha leído todavía, y tiene que hacerlo antes del ADR.
+- **El modelo que elige tiene que saber cuál fue la pregunta anterior.** Sin eso fallaron 6 de 12 preguntas encadenadas. En la prueba recibe su título, que sale de una lista cerrada. **Ese título también va al proveedor:** `dpo-residapp` lo admite con condiciones (ADR 0025, apartado 5).
 - **Si la pregunta cambia la fecha o la planta, no vale lo anterior.** A «¿y hace dos noches?» contestaba con la última noche sin decirlo. Ahora dice que habla de la última noche, y con otra fecha u otra planta no se enseña la lista de antes.
 
 **Cuándo [Decidido, 2026-12-27].** Después de que las preguntas sueltas funcionen, con la respuesta del servidor preparada desde el principio para que quepan (apartado 8.1). El mejor primer ensayo es el de Plataforma, porque no toca datos de residentes; su voz pide antes su propia decisión (ADR 0022).
@@ -523,7 +525,7 @@ Este apartado fue el guion para `dpo-residapp`. **[Su lectura](../privacidad/voz
 | --- | --- | --- | --- |
 | **El audio de la pregunta** | A Mistral, para pasarlo a texto | Solo existe en memoria hasta enviarlo; no se guarda en el aparato ni en el servidor, como hoy. | La voz es un dato personal de quien habla. **En planta puede colarse la voz de un residente, o un nombre dicho al preguntar.** Un filtro sobre el texto llega tarde: el audio ya ha salido. Es lo primero que debe mirar. |
 | **La transcripción** | Vuelve al servidor de ResidApp | Se enseña solo si hay duda o al tocar «No era eso», y no se guarda. En los centros no habría «guardar la pregunta», que hoy existe solo en Documentos de CJ. | Qué pasa cuando lleva un nombre. |
-| **La pregunta en texto, cuando un modelo elige o redacta** | A Mistral, con las fichas o la lista de preguntas de ese perfil (ADR 0023) | Elegir, solo si las reglas no bastan; redactar, solo si la persona pulsa ese botón. En la prueba va además el título de la pregunta anterior, de una lista cerrada (apartado 3.8): falta que lo lea `dpo-residapp`. | La comprobación de hoy detecta DNI, teléfonos, correos y números largos; **no detecta nombres**. |
+| **La pregunta en texto, cuando un modelo elige o redacta** | A Mistral, con las fichas o la lista de preguntas de ese perfil (ADR 0023) | Elegir, solo si las reglas no bastan; redactar, solo si la persona pulsa ese botón. En la prueba va además el título de la pregunta anterior, de una lista cerrada (apartado 3.8). | La comprobación de hoy detecta DNI, teléfonos, correos y números largos; **no detecta nombres**. |
 | **Los datos de la frase fija** | A ningún sitio, salvo lo que se lea en voz alta (dos filas más abajo) | La consulta y la frase las hace la aplicación. | Que sea así en todos los caminos, con una prueba que lo vigile, como hoy. |
 | **Los datos de residentes para que la IA redacte** (no se construye: apartado 3.4) | En la prueba, a Mistral, inventados. Reales, a ningún sitio | Los límites del apartado 3.4: sin nombre ni textos libres, y solo lo que esa persona ya ve. | **Son datos de salud, y siguen siendo personales aunque no lleven nombre:** en una unidad pequeña, «una caída a las 03:10» señala a alguien. Con qué base legal, qué evaluación de impacto, si Mistral los guarda, qué se dice al residente y a su familia, y si se envían en cada consulta o solo al pedirlo. Solo haría falta mirarlo si se reabriera. |
 | **El texto que lee la voz del aparato** | En principio, se queda en el aparato | Solas, frases fijas con cifras y textos de ayuda. Lo que redacta la IA, solo al tocar «Escuchar». | En Chrome para Android no hay garantía de que el texto no salga del móvil: el dato que lo indicaría (`localService`) sale siempre como «local» **[Medido]**. Es la primera razón para no leer todavía datos de salud: tocar «Escuchar» avisa a quien está cerca, pero no evita esto. Las cifras sí pueden leerse, sin nombre ni motivo (su lectura, pregunta 5). |
@@ -889,23 +891,25 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 
 ### 11.2 Abiertas
 
-Ninguna. Las trece que había las contestó Orlando el 2026-12-27; los detalles 15, 17 y 18, el 2026-12-28; y el 19, el 2026-12-29: están en el apartado 11.1. Los detalles 14 y 16 trataban de la IA que redacta con datos: ya no hacen falta (apartado 9.2).
+Cuatro, que salen de las respuestas de CJ y de preparar el ADR. Están explicadas, con lo que se recomienda, en el [ADR 0025](../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), «Lo que falta por decidir»: si se adopta el modo discreto, cuánto dura el modo privado, por dónde se empieza a construir y si se compara antes hablar con tocar.
 
-### 11.3 Lo que se pregunta a CJ
+Las anteriores las contestó Orlando entre el 2026-12-27 y el 2026-12-29 (apartado 11.1).
 
-En [preguntar-hablando-cj.html](../pendientes-cj/preguntar-hablando-cj.html), nueve preguntas. Lleva los textos propuestos, y lo que tarda en oírse cada frase larga, medido el 2026-12-29 con una voz de Windows:
+### 11.3 Lo que se preguntó a CJ, y lo que contestó
 
-| Pregunta | Qué se propone allí |
-| --- | --- |
-| 1.1 Si «¿A quién me falta por cerrar hoy?» se contesta antes de que el cierre sea por turno | Sí, con las frases del apartado 3.4 |
-| 1.2 Cuántas cifras seguidas dice en el inicio de Enfermería | Las cuatro primeras (16 segundos) |
-| 1.3 Si los avisos del inicio se dicen antes o después | Nada: depende de cuánto urge cada uno |
-| 1.4 Si puede decir «lo más urgente» | Que no: las cifras, sin calificarlas |
-| 1.5 Si dice el aviso de la «Bandeja prioritaria» | Que salga escrito, sin decirlo (5 segundos cada vez) |
-| 1.6 Si alguna cifra no debe oírse, aunque no lleve nombres | Nada: lo que diga él |
-| 2.1 Si su aviso ante una urgencia (ADR 0024) se dice en voz alta | Uno corto en voz alta (5 segundos) y el entero, que tarda 14, en pantalla |
-| 2.2 Las frases del apartado 3.5 y del 4 para cuando no puede contestar | Las que hay |
-| 3.1 Con qué palabras lo dirían él y su equipo | Lo escribe él |
+En [preguntar-hablando-cj.html](../pendientes-cj/preguntar-hablando-cj.html), nueve preguntas. Las contestó todas el 2026-12-30. Aquí va el resumen; los textos que fijó están en el ADR 0025.
+
+| Pregunta | Qué se proponía | Qué contestó **[CJ, 2026-12-30]** |
+| --- | --- | --- |
+| 1.1 Si «¿A quién me falta por cerrar hoy?» se contesta antes de que el cierre sea por turno | Sí, con las frases del apartado 3.4 | Sí, con otras palabras: desde medianoche y contando todos los turnos. A medio plazo, el cierre por turno |
+| 1.2 Cuántas cifras seguidas dice en el inicio de Enfermería | Las cuatro primeras (16 segundos) | Tres, y solo en modo privado. El resto, si se pide |
+| 1.3 Si los avisos del inicio se dicen antes o después | Nada: depende de cuánto urge cada uno | Antes, si son derivaciones sin cerrar o plazos. Los demás, después |
+| 1.4 Si puede decir «lo más urgente» | Que no: las cifras, sin calificarlas | Que no. La prioridad la decide el profesional |
+| 1.5 Si dice el aviso de la «Bandeja prioritaria» | Que salga escrito, sin decirlo | Lo mismo |
+| 1.6 Si alguna cifra no debe oírse, aunque no lleve nombres | Nada: lo que diga él | Casi todas. Modo discreto de entrada y modo privado para oírlas (apartado 2.4) |
+| 2.1 Si su aviso ante una urgencia (ADR 0024) se dice en voz alta | Uno corto en voz alta y el entero en pantalla | Sí, con su propio texto corto. Y una línea siempre visible junto al micrófono: ResidApp no avisa a nadie |
+| 2.2 Las frases para cuando no puede contestar | Las del apartado 3.5 y del 4 | Cambia varias |
+| 3.1 Con qué palabras lo dirían él y su equipo | Lo escribe él | Una lista larga, que pide contrastar con el equipo. Reconocer una palabra no quiere decir tener el dato |
 
 **Lo que no se le pregunta todavía, y por qué:**
 
@@ -913,7 +917,8 @@ En [preguntar-hablando-cj.html](../pendientes-cj/preguntar-hablando-cj.html), nu
 - **Qué datos de salud leería «Escuchar»:** hoy no es admisible (apartado 2.4). Se le pregunta si algún día se puede.
 - **Qué es «anoche» cuando el turno cruza la medianoche:** hace falta para la segunda tanda, y depende de lo que se decida sobre los turnos.
 - **Si en Medicina la voz debe decir que un caso es prioritario** (apartado 3.7): cuando se decida construir Medicina. Qué es «la noche» y «lo que dejé ayer» ya lo ha decidido Orlando.
-- **Las preguntas que añada o cambie** al contestar su copia de la lista van en su propio documento.
+- **Las preguntas que haya añadido o cambiado** en su copia de la lista, guardada el 2026-12-30: falta leerla y compararla.
+- **Dos cosas nuevas, cuando se vaya a construir la voz:** a partir de cuántos residentes un recuento deja de señalar a alguien, y el texto que avisa al activar el modo privado (ADR 0025).
 
 ### 11.4 Lo que ha dicho `dpo-residapp`
 
@@ -922,7 +927,7 @@ En [preguntar-hablando-cj.html](../pendientes-cj/preguntar-hablando-cj.html), nu
 - **Admisible con condiciones:** el audio, abrir el micrófono al tocar, contestar sin revisar el texto, enviar lo escrito a un modelo, decir cifras en voz alta, los módulos, los contadores, las preguntas encadenadas, el ensayo y la prueba.
 - **No admisible hoy:** que «Escuchar» lea datos de salud (2.4).
 - **Que la IA redacte con datos de residentes:** con inventados, sí. Con reales, solo si añade algo que una frase fija no dice, y consultando antes a una persona experta en producto sanitario y en el Reglamento de IA. La prueba ha dicho que no lo añade.
-- **Le falta por leer** que el título de la pregunta anterior va también al proveedor (3.8).
+- **El título de la pregunta anterior, al proveedor (3.8), y los modos discreto y privado:** leídos el 2026-12-30 con el ADR 0025. Admisibles con condiciones (su apartado 15).
 - **El riesgo que esta propuesta no veía:** contestar sobre otra persona. De ahí salen la regla de la palabra que sobra (3.1) y enseñar de quién son los datos (3.4).
 - **Otros canales y agentes de IA externos (8.3), leído el 2026-12-29:** un agente que reciba datos de residentes no es admisible hoy. Sin datos de residentes, admisible con condiciones, pero con su propio ADR. Lo que se prepara ahora no bloquea nada.
 
@@ -931,8 +936,8 @@ En [preguntar-hablando-cj.html](../pendientes-cj/preguntar-hablando-cj.html), nu
 1. **Las decisiones de Orlando:** hechas el 2026-12-27.
 2. **`dpo-residapp`:** borrador hecho el 2026-12-27. El ensayo sin IA que iba a la vez se ha saltado (9.1).
 3. **La prueba desechable** (9.2). La primera parte, hecha por Orlando el 2026-12-28. De la segunda, Orlando ha probado con su móvil Medicina y Plataforma, y están medidos Azure Speech y la IA que redacta (2026-12-29). Faltan las otras voces, con la hoja informativa y la aceptación por escrito de cada persona, por separado para cada proveedor, antes del 28 de febrero de 2027.
-4. **CJ,** con su documento, preparado el 2026-12-29 (11.3). Y, cuando conteste su copia de la lista de preguntas, compararla con la de Orlando y revisar el catálogo.
-5. **Un ADR nuevo,** que amplía el 0009, el 0011, el 0015, el 0022 y el 0023, recoge el apartado 8.1, la regla del 8.3 (cada canal nuevo se decide aparte) y las condiciones de la lectura de `dpo-residapp`, y escribe sus excepciones: contestar sin revisar el texto y no auditar cada pregunta. Que la IA lea datos de residentes no entra. El siguiente número libre es el 0025.
+4. **CJ:** contestó su documento el 2026-12-30 (11.3). Ese día guardó también su copia de la lista de preguntas: falta compararla con la de Orlando y revisar el catálogo.
+5. **Un ADR nuevo,** que amplía el 0009, el 0011, el 0015, el 0022 y el 0023, recoge el apartado 8.1, la regla del 8.3 (cada canal nuevo se decide aparte) y las condiciones de la lectura de `dpo-residapp`, y escribe sus excepciones: contestar sin revisar el texto y no auditar cada pregunta. Que la IA lea datos de residentes no entra. Está en borrador, sin aceptar: [ADR 0025](../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md).
    **Aparte, y antes [Decidido, 2026-12-29]:** la ayuda de uso por escrito tiene su propio ADR, el 0024, y CJ contestó ese día sus cinco preguntas: los textos y las señales que hacen salir el aviso están en `src/ResidApp.Web/Pregunta/`. No espera a los pasos 3 a 5.
 6. **Construir,** solo con el ADR aceptado por Orlando, en cambios pequeños: primero la ayuda de uso, después las consultas de datos con frase fija y, al final, las preguntas encadenadas. Medicina, Plataforma y las aplicaciones nativas, cada una con su propia decisión.
 
@@ -941,7 +946,7 @@ En [preguntar-hablando-cj.html](../pendientes-cj/preguntar-hablando-cj.html), nu
 - **No he construido nada en ResidApp.** La prueba desechable es una página aparte.
 - **Solo hay medidas con la voz de una persona,** en un móvil, sin ruido y con residentes inventados (9.2). Las demás cifras de ese apartado son de frases escritas y de una voz de ordenador; lo marcado como estimado es un cálculo.
 - **La lectura de `dpo-residapp` es de un agente de IA.** Falta que la valide una persona experta.
-- **No he leído respuestas de CJ sobre la lista,** porque no las hay.
+- **No he leído la copia de CJ de la lista de preguntas por perfil,** que guardó el 2026-12-30.
 - **El botón solo se ha dibujado encima de 24 pantallas de ResidApp,** en local y sin cambiar el programa. El panel, no: solo lo he visto en la página de la prueba. Antes de darlos por buenos hay que recorrer todas las pantallas, en claro y en oscuro, y comprobar en un móvil de verdad que el botón no se pone sobre el campo en el que se escribe.
 - **Las frases de ejemplo son propuestas.** Las cifras que llevan («3 de tus 12») son inventadas.
 - **El apartado 8.3 es un análisis sobre el papel.** No se ha probado ningún agente externo ni ningún servidor MCP. Lo comprobado el 2026-12-29 en el código (`main`, en `8c6bed7e`) es solo cómo se entra hoy y cómo se comprueban los permisos.
