@@ -5815,6 +5815,17 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             """, new { seed.CenterId, seed.UnitId, teamId, nurseSubject, today });
         var mine = await ReadAsync(nurse, "/MisTurnos");
         Assert.Contains("Noche larga, de 22:00 a 06:00 (termina al día siguiente)", mine);
+        Assert.DoesNotContain("(en curso)", mine);
+        await connection.ExecuteAsync("""
+            DECLARE @shift UNIQUEIDENTIFIER = NEWID(), @nurse UNIQUEIDENTIFIER = (SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject);
+            INSERT INTO dbo.turnos_catalogo (id, centro_id, nombre_visible, hora_inicio, hora_fin, estado, creado_en, creado_por_cuenta_id)
+            VALUES (@shift, @CenterId, N'Guardia de ayer', '23:59', '23:59', 'ACTIVE', SYSUTCDATETIME(), @nurse);
+            INSERT INTO dbo.planificacion_turnos (id, centro_id, unidad_id, equipo_id, turno_id, fecha, lote_id, creado_en, creado_por_cuenta_id)
+            VALUES (NEWID(), @CenterId, @UnitId, @teamId, @shift, @yesterday, NEWID(), SYSUTCDATETIME(), @nurse);
+            """, new { seed.CenterId, seed.UnitId, teamId, nurseSubject, yesterday = today.AddDays(-1) });
+        var night = await ReadAsync(nurse, "/MisTurnos");
+        Assert.Contains("Desde ayer, ", night);
+        Assert.Contains("(en curso)", night);
         Assert.Contains("Equipo propio", mine);
         Assert.Contains("Equipo ahora: Sin nombre", mine);
         Assert.Contains("puede cambiar. Si tienes dudas, pregunta a tu centro.", mine);

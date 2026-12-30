@@ -10,6 +10,17 @@ public class SchedulingTests
 
     private static readonly DateOnly Monday = new(2026, 10, 5);
 
+    [Theory]
+    [InlineData(-1, "22:00", "06:00", "05:59", true)]
+    [InlineData(-1, "22:00", "06:00", "06:00", false)]
+    [InlineData(-1, "07:00", "15:00", "03:00", false)]
+    [InlineData(-1, "15:00", "00:00", "00:00", false)]
+    [InlineData(-2, "22:00", "06:00", "05:59", false)]
+    [InlineData(0, "07:00", "15:00", "23:00", true)]
+    [InlineData(1, "07:00", "15:00", "03:00", true)]
+    public void MisTurnos_ElTurnoDeAnoche_SeVeHastaQueTermina(int day, string start, string end, string now, bool shown) =>
+        Assert.Equal(shown, StaffSchedule.IsShown(Monday.AddDays(day), T(start), T(end), Monday.ToDateTime(T(now))));
+
     [Fact]
     public void Turno_SeRecortaYGuardaLasHorasDeMinuto()
     {

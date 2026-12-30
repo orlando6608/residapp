@@ -181,6 +181,20 @@ public class MisTurnosTests
     }
 
     [Fact]
+    public async Task ElTurnoQueEmpezoAyer_SaleSoloSiSigueEnCurso()
+    {
+        var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var me = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Auxiliar, admin.CenterId, admin.UnitId);
+        var team = await TeamAsync(admin, admin.UnitId, "Equipo A", me);
+        // 24 horas: uno termina hoy a las 23:59; el otro terminó hoy a las 00:00.
+        await PlanAsync(admin, team, await ShiftAsync(admin, "En curso", "23:59", "23:59"), Today.AddDays(-1));
+        await PlanAsync(admin, team, await ShiftAsync(admin, "Terminado", "00:00", "00:00"), Today.AddDays(-1));
+        Assert.True((await SwitchAsync(admin, 0, on: true)).Ok);
+
+        Assert.Equal((Today.AddDays(-1), "En curso"), Assert.Single((await MineAsync(me)).Value!.Shifts.Select(s => (s.Date, s.ShiftName))));
+    }
+
+    [Fact]
     public async Task ConLaUnidadInactivada_SusTurnosDejanDeVerse()
     {
         var admin = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);

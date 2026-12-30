@@ -7,7 +7,7 @@
         SystemProfile.Enfermeria => ("Enfermeria", "Enfermería"),
         _ => ("Medicina", "Medicina"),
     };
-    string Day(DateOnly date) { var text = date.ToString("dddd, d 'de' MMMM 'de' yyyy"); return (date == Model.From ? "Hoy, " + text : char.ToUpper(text[0]) + text[1..]); }
+    string Day(DateOnly date) { var text = date.ToString("dddd, d 'de' MMMM 'de' yyyy"); return (date == Model.From ? "Hoy, " + text : date < Model.From ? "Desde ayer, " + text + " (en curso)" : char.ToUpper(text[0]) + text[1..]); }
 }
 
 <nav aria-label="breadcrumb">

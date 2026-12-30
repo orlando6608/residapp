@@ -32,13 +32,15 @@ public sealed class StaffScheduleApplicationService(IProfileScopeDirectoryProvid
             return true;
         });
 
-    /// <summary>De hoy (en el centro) en adelante, cuatro semanas. El intervalo no se elige: nadie pide fechas pasadas.</summary>
+    /// <summary>De hoy (en el centro) en adelante, cuatro semanas, y el turno de anoche si sigue en curso. El intervalo no se elige: nadie pide fechas pasadas.</summary>
     public Task<ApplicationResult<StaffShifts>> ListMineAsync(Guid profileScopeId, CenterId centerId, CancellationToken ct = default) =>
         ApplicationResultRunner.RunAsync(async () =>
         {
             var actor = await ActorAsync(profileScopeId, centerId, StaffProfiles, ct);
-            var today = CenterTime.Today;
-            return await store.ListMineAsync(actor, today, today.AddDays(StaffSchedule.Days - 1), ct);
+            var now = CenterTime.Now;
+            var today = DateOnly.FromDateTime(now);
+            var mine = await store.ListMineAsync(actor, today.AddDays(-1), today.AddDays(StaffSchedule.Days - 1), ct);
+            return mine with { Shifts = mine.Shifts.Where(s => StaffSchedule.IsShown(s.Date, s.Start, s.End, now)).ToList() };
         });
 
     private async Task<StaffScheduleActor> ActorAsync(Guid profileScopeId, CenterId centerId, IReadOnlyCollection<SystemProfile> allowed, CancellationToken ct)

@@ -11,7 +11,7 @@ Antes de esto, la planificación de turnos solo la veía Administración. Se qui
 | Pregunta | Decisión | Descartado |
 | --- | --- | --- |
 | Qué ve cada persona | Los turnos de los equipos en los que está y los nombres de sus compañeros de equipo | Solo sus turnos; toda la unidad |
-| Fechas | De hoy en adelante, cuatro semanas, igual en todos los centros | Dos semanas; un año; que lo elija cada centro |
+| Fechas | De hoy en adelante, cuatro semanas, igual en todos los centros; el turno de noche que empezó ayer se ve hasta que termina (decidido ya construido) | Dos semanas; un año; que lo elija cada centro |
 | Quién lo enciende | Administración del centro. Empieza apagado | Plataforma a petición; siempre encendido |
 | Perfiles | Igual para Auxiliar, Enfermería y Medicina | Enfermería, toda su unidad; empezar por Auxiliar |
 

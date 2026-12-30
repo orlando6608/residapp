@@ -99,7 +99,7 @@ Nota: `AUX-12` (validación de usabilidad del campo "Desde cuándo" y de la carg
 
 Criterios de aceptación:
 - Solo si Administración lo ha encendido en el centro; apagado, ni sale el acceso ni la dirección abre.
-- Veo los turnos de los equipos en los que estoy ahora, de hoy a cuatro semanas, con sus horas, la unidad y los nombres de mis compañeros. Solo lectura.
+- Veo los turnos de los equipos en los que estoy ahora, de hoy a cuatro semanas, con sus horas, la unidad y los nombres de mis compañeros. El turno de noche que empezó ayer se ve hasta que termina. Solo lectura.
 - No veo otros equipos ni otros centros, fechas pasadas o retiradas, justificaciones de solapamientos, ausencias, motivos ni datos de contacto.
 - No estar en ningún equipo, no tener nada planificado y no haberse podido leer se dicen de forma distinta.
 
