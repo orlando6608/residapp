@@ -132,6 +132,8 @@ public static class AdministrativeAudit
         ("TEAM_DEACTIVATE", AuditCategory.TurnosYEquipos),
         ("TEAM_MEMBER_ADD", AuditCategory.TurnosYEquipos),
         ("TEAM_MEMBER_REMOVE", AuditCategory.TurnosYEquipos),
+        ("STAFF_SCHEDULE_ON", AuditCategory.TurnosYEquipos),
+        ("STAFF_SCHEDULE_OFF", AuditCategory.TurnosYEquipos),
         ("SCHEDULE_CREATE", AuditCategory.TurnosYEquipos),
         ("SCHEDULE_RETIRE", AuditCategory.TurnosYEquipos),
         ("SCHEDULE_SERIES_RETIRE", AuditCategory.TurnosYEquipos),

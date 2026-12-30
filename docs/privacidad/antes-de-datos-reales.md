@@ -528,6 +528,15 @@ Cuando alguien escribe en la ayuda algo que puede ser urgente, si es grave o qu�
 4. Que la dirección sepa que el aviso es general y no sustituye el protocolo del centro ante un maltrato, una agresión, una idea de muerte o un error de medicación, tampoco cuando la persona señalada es quien tendría que recibir el aviso. ResidApp no se lo comunica a nadie.
 5. Que una persona experta confirme que estos avisos no convierten la ayuda en un producto sanitario (Reglamento (UE) 2017/745).
 
+## 35. «Mis turnos»: el personal ve los turnos de sus equipos (script `0146`; decisiones de Orlando y lecturas de `dpo-residapp` del 2026-12-30, borradores)
+
+Empieza apagado en todos los centros. **Con datos de prueba sí; en un centro real no se enciende hasta cerrar estos puntos:**
+
+1. Que el DPO real confirme la base jurídica (artículo 6.1.b o 6.1.f del RGPD; en un centro público puede ser otra).
+2. Que un abogado laboralista diga si hace falta informe previo de la representación del personal (Estatuto de los Trabajadores, artículo 64.5.f) y qué dice el convenio.
+3. Que se valide y reparta el texto de [turnos-visibles-informacion-al-personal.md](turnos-visibles-informacion-al-personal.md).
+4. Que se decida cuánto se guardan la planificación, los equipos y sus miembros: hoy no se pueden borrar ([expurgo-y-supresion.md](expurgo-y-supresion.md)).
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)

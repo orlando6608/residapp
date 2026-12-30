@@ -162,6 +162,18 @@ Códigos de origen: `HIS-01`, `HIS-02`, `HIS-03`.
 | 10. Completar y firmar basal | `ENF-13` |
 | 11. Consultar historial | `HIS-01`, `HIS-02`, `HIS-03` |
 
+### 12. Ver mis turnos
+
+**Como** Enfermería, **quiero** ver los turnos de mis equipos y con quién los hago, **para** saber cuándo trabajo sin preguntarlo.
+
+Criterios de aceptación:
+- Solo si Administración lo ha encendido en el centro; apagado, ni sale el acceso ni la dirección abre.
+- Veo los turnos de los equipos en los que estoy ahora, de hoy a cuatro semanas, con sus horas, la unidad y los nombres de mis compañeros. El turno de noche que empezó ayer se ve hasta que termina. Solo lectura.
+- No veo otros equipos ni otros centros, fechas pasadas o retiradas, justificaciones de solapamientos, ausencias, motivos ni datos de contacto.
+- No estar en ningún equipo, no tener nada planificado y no haberse podido leer se dicen de forma distinta.
+
+Origen: decisión de Orlando del 2026-12-30 ([propuesta](../producto/turnos-visibles-al-personal-propuesta.md)).
+
 ## Nota de procedencia
 
 Estas historias agrupan los requisitos `ENF-01` a `ENF-13`, `DER-01` a `DER-06` e `HIS-01` a `HIS-03` del PRD v0.5, documentados durante la fase de diseño del producto previa a la migración hacia el monolito ASP.NET Core / SQL Server.

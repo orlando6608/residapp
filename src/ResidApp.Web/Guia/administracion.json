@@ -1477,7 +1477,8 @@
       "permisos": [],
       "antes": [
         "El **nombre** del turno y sus **horas de inicio y de fin**. Las horas **no se pueden cambiar** una vez creado el turno, para no alterar lo ya planificado: si hacen falta otras, se crea otro turno y se inactiva el anterior.",
-        "Si la hora de fin es igual o anterior a la de inicio (por ejemplo, de 22:00 a 06:00), el turno termina al día siguiente."
+        "Si la hora de fin es igual o anterior a la de inicio (por ejemplo, de 22:00 a 06:00), el turno termina al día siguiente.",
+        "Si el centro activa «Mis turnos», el personal del equipo ve este nombre: no escribas nombres de personas ni motivos."
       ],
       "pasos": [
         { "texto": "En el inicio, abre **Turnos**. Los turnos son del centro.", "botones": ["Turnos"] },
@@ -1485,7 +1486,7 @@
         { "texto": "Para renombrarlo, **Cambiar nombre**, escribe el nombre y **Guardar nombre**. Para retirarlo de uso, **Inactivar** (o **Reactivar**).", "botones": ["Cambiar nombre", "Guardar nombre", "Inactivar", "Reactivar"] }
       ],
       "despues": [
-        { "para": "Administración", "texto": "El turno queda disponible para planificar (ver ADM-43). Planificar un turno no da acceso a nada. Al inactivarlo verás «Turno inactivado: ya no se podrá planificar.» y, al reactivarlo, «Turno reactivado.»." }
+        { "para": "Administración", "texto": "El turno queda disponible para planificar (ver ADM-43). Planificar un turno no da acceso a residentes. Al inactivarlo verás «Turno inactivado: ya no se podrá planificar.» y, al reactivarlo, «Turno reactivado.»." }
       ],
       "dudas": [
         { "p": "«Ya existe un turno con ese nombre en el centro.»", "r": "Usa otro nombre; al renombrar, «Ya existe otro turno con ese nombre en el centro.»" },
@@ -1507,7 +1508,8 @@
       "permisos": [],
       "antes": [
         "Un equipo es un grupo con nombre dentro de **una sola unidad** de tu ámbito, que no se puede cambiar después.",
-        "Los miembros son **cuentas activas con un perfil de Auxiliar, Enfermería o Medicina que tenga la unidad del equipo** (ver ADM-13). Una persona puede estar en varios equipos. Pertenecer a un equipo no da acceso a nada."
+        "Los miembros son **cuentas activas con un perfil de Auxiliar, Enfermería o Medicina que tenga la unidad del equipo** (ver ADM-13). Una persona puede estar en varios equipos. Pertenecer a un equipo no da acceso a residentes; si el centro activa «Mis turnos» (ver ADM-60), sus miembros ven los turnos del equipo y quiénes lo forman.",
+        "Si el centro activa «Mis turnos», el personal del equipo ve este nombre: no escribas nombres de personas ni motivos."
       ],
       "pasos": [
         { "texto": "En el inicio, abre **Equipos** y pulsa **Nuevo equipo**.", "botones": ["Equipos", "Nuevo equipo"] },
@@ -1554,8 +1556,8 @@
         { "texto": "Si un equipo, o una persona que está en dos equipos, queda en turnos que se **solapan**, no se guarda todavía: la pantalla dice en cuántas fechas se planificaría y lista los «Solapamientos»: puedes seguir adelante escribiendo la «Justificación» y pulsando **Confirmar y planificar con estos solapamientos**, o volver y cambiar equipo, turno o fechas.", "botones": ["Confirmar y planificar con estos solapamientos"], "campos": ["Justificación"] }
       ],
       "despues": [
-        { "para": "Administración", "texto": "Verás «Planificado en N fechas.» (con solapamientos, además, «Queda anotada tu justificación del solapamiento.»). Las fechas con solapamiento llevan la etiqueta «Solapamiento justificado» y tu justificación. Planificar no da acceso a nada: el acceso sigue dependiendo de los perfiles y las unidades." },
-        { "para": "Personal del centro", "texto": "No ve la planificación en ResidApp: solo la ve Administración. Planificar no cambia lo que cada perfil puede hacer." }
+        { "para": "Administración", "texto": "Verás «Planificado en N fechas.» (con solapamientos, además, «Queda anotada tu justificación del solapamiento.»). Las fechas con solapamiento llevan la etiqueta «Solapamiento justificado» y tu justificación. Planificar no da acceso a residentes: el acceso sigue dependiendo de los perfiles y las unidades." },
+        { "para": "Personal del centro", "texto": "Solo ve los turnos de sus equipos, y solo si activas **Mis turnos** (ver ADM-60). Planificar no cambia lo que cada perfil puede hacer." }
       ],
       "dudas": [
         { "p": "«No queda ninguna fecha: revisa el rango, los días de la semana y las fechas a saltar.»", "r": "El rango, los días marcados y las fechas a saltar no dejan ninguna fecha. Cambia alguno." },
@@ -2196,6 +2198,35 @@
       ],
       "manual": { "id": "asistencia", "titulo": "Asistencia (solo Centro de Día)" },
       "flujo": { "id": "asistencia", "titulo": "Asistencia del Centro de Día" }
+    },
+    {
+      "codigo": "ADM-60",
+      "pregunta": "¿Cómo hago que el personal vea sus turnos, o dejo de enseñarlos?",
+      "palabras": ["mis turnos", "turnos que ve el personal", "activar", "desactivar", "planificación", "horario del personal"],
+      "permisos": [],
+      "antes": [
+        "Que el centro haya **informado al personal** y a su representación, si la tiene, de que cada persona verá sus turnos y los nombres de sus compañeros de equipo. Sin confirmarlo no se activa.",
+        "Que los nombres de los equipos y de los turnos no lleven nombres de personas ni motivos: el personal los verá."
+      ],
+      "pasos": [
+        { "texto": "En **Planificación de turnos**, pulsa **Turnos que ve el personal**. Arriba dice si está activado.", "botones": ["Planificación de turnos", "Turnos que ve el personal"] },
+        { "texto": "Para activarlo, marca la casilla que confirma que el centro ya ha informado y pulsa **Activar**. Para dejar de enseñarlos, pulsa **Desactivar**.", "botones": ["Activar", "Desactivar"] }
+      ],
+      "despues": [
+        { "para": "Personal del centro", "texto": "Con la función activada, Auxiliar, Enfermería y Medicina tienen **Mis turnos** en su inicio: los turnos de los equipos en los que están, de hoy a cuatro semanas, y quiénes forman el equipo. No ven otros equipos, lo pasado, lo retirado ni la justificación de un solapamiento. Al desactivarla, dejan de verlo en el momento." },
+        { "para": "Administración", "texto": "En **Auditoría** queda quién lo activó o desactivó y cuándo. No se guarda quién consulta sus turnos. La planificación no cambia." }
+      ],
+      "dudas": [
+        { "p": "Alguien dice que no ve sus turnos.", "r": "Comprueba que está en un equipo (ver ADM-42), que sigue teniendo la unidad de ese equipo y que el equipo tiene turnos planificados en las próximas cuatro semanas." },
+        { "p": "«No se ha podido cargar si está activado. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que esté desactivado. Vuelve a abrir la pantalla." },
+        { "p": "«Alguien ha cambiado esto mientras tanto, o ya estaba así: revisa cómo está ahora.»", "r": "Otra persona de Administración lo cambió antes. La pantalla ya enseña cómo está." }
+      ],
+      "rutas": ["Administracion/TurnosPersonal"],
+      "mensajes": [
+        "No se ha podido cargar si está activado. Vuelve a intentarlo.",
+        "Alguien ha cambiado esto mientras tanto, o ya estaba así: revisa cómo está ahora."
+      ],
+      "manual": { "id": "turnos-equipos-administracion", "titulo": "Turnos, equipos y planificación" }
     }
   ]
 }

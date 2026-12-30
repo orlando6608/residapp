@@ -11,16 +11,16 @@
     entre turnos y perfiles profesionales, y para mantener informadas a las familias. <strong>No diagnostica
     ni sustituye protocolos clínicos.</strong> La app está en desarrollo. Hoy funciona, por perfil:
     <ul class="mt-2 mb-2">
-        <li><strong>Auxiliar:</strong> sus residentes asignados, el registro cotidiano, el registro de cambios ordinarios o prioritarios y las citas externas de hoy y mañana de sus residentes, y la ayuda por escrito «Pregunta a ResidApp».</li>
+        <li><strong>Auxiliar:</strong> sus residentes asignados, el registro cotidiano, el registro de cambios ordinarios o prioritarios y las citas externas de hoy y mañana de sus residentes, «Mis turnos» (si el centro lo activa) y la ayuda por escrito «Pregunta a ResidApp».</li>
         <li><strong>Enfermería:</strong> residentes, estado basal completo (nueve áreas, Barthel, firma y la pregunta anual de si sigue igual), evento propio, bandejas,
             valoración, cierre con la decisión de comunicación familiar, seguimiento, escalado a Medicina, indicaciones médicas,
-            protocolo urgente y derivación a Urgencias, la ayuda por escrito «Pregunta a ResidApp» y, con permiso, las citas externas de los residentes.</li>
+            protocolo urgente y derivación a Urgencias, la ayuda por escrito «Pregunta a ResidApp» y, con permiso, las citas externas de los residentes; y «Mis turnos», si el centro lo activa.</li>
         <li><strong>Medicina:</strong> residentes, evento propio, escalados recibidos, valoración médica, indicaciones a Enfermería,
-            seguimiento médico, protocolo urgente, derivación a Urgencias, cierre médico, las citas externas de los residentes (solo verlas) y, con permiso, el estado basal.</li>
+            seguimiento médico, protocolo urgente, derivación a Urgencias, cierre médico, las citas externas de los residentes (solo verlas) y, con permiso, el estado basal; y «Mis turnos», si el centro lo activa.</li>
         <li><strong>Enfermería y Medicina:</strong> el historial y la línea temporal de cada residente, y la corrección o rectificación de
             la propia valoración.</li>
         <li><strong>Administración:</strong> panel de gestión, residentes y su ficha (traslados, bajas y suspensiones), familiares y autorizaciones, usuarios y permisos, nombre y logo del centro, estructura del
-            centro (unidades, edificios, habitaciones y plazas), turnos, equipos y planificación, organigrama y cargos, citas con la familia, citas externas de los residentes, importación y exportación de datos, comunicados a la familia y auditoría.</li>
+            centro (unidades, edificios, habitaciones y plazas), turnos, equipos y planificación (y si el personal ve sus turnos), organigrama y cargos, citas con la familia, citas externas de los residentes, importación y exportación de datos, comunicados a la familia y auditoría.</li>
         <li><strong>Dirección Clínica:</strong> supervisión operativa por unidad, calidad de proceso y sus plazos, indicadores e informe de actividad, y la consulta
             auditada del basal.</li>
         <li><strong>Familiar:</strong> el Portal Familiar, con las novedades de su residente, las citas con el centro y, si el centro lo abre, sus citas fuera del centro (en las que puede ofrecerse a llevar o acompañar).</li>
@@ -61,6 +61,7 @@
             <a class="list-group-item list-group-item-action" href="#intercambio-administracion">Importar y exportar datos (Administración)</a>
             <a class="list-group-item list-group-item-action" href="#auditoria-administracion">Auditoría administrativa (Administración)</a>
             <a class="list-group-item list-group-item-action" href="#turnos-equipos-administracion">Turnos, equipos y planificación (Administración)</a>
+            <a class="list-group-item list-group-item-action" href="#mis-turnos">Mis turnos (Auxiliar, Enfermería y Medicina)</a>
             <a class="list-group-item list-group-item-action" href="#organigrama-cargos">Organigrama y cargos (todos los profesionales; gestiona Administración)</a>
             <a class="list-group-item list-group-item-action" href="#plataforma-centros">Centros nuevos (Plataforma)</a>
             <a class="list-group-item list-group-item-action" href="#plataforma-panel">Requiere atención y panel de servicio (Plataforma)</a>
@@ -1308,7 +1309,7 @@
     <p>
         <strong>Auditoría</strong> lista, del más reciente al más antiguo, lo que se ha hecho en tu ámbito con cuentas, perfiles y
         permisos, estructura (centro, unidades, edificios, plantas, habitaciones y plazas, y en un Centro de Día también cuándo se activó o se desactivó la asistencia o el regreso a casa, incluido el apagado al inactivar la última unidad), restricciones de entrega (quién las abrió, anotó, retiró o borró un nombre, sin ningún nombre de terceros), correcciones de la asistencia de quien ya no asiste (quién abrió <strong>Corregir la asistencia</strong> y cada corrección, con «Por qué», sin lo que había antes ni lo que queda), residentes (alta, corrección de identidad, foto puesta o quitada, traslado, aviso de baja a Enfermería y Medicina y su retirada, baja, reactivación, suspensión y reanudación),
-        familias (familiares, autorizaciones, contactos urgentes, anonimización de un familiar —sin ningún dato de la persona— y comunicados publicados antes de su hora), citas, consultas de Dirección Clínica, turnos y equipos (turnos, equipos y sus miembros, y planificación), importación y exportación de datos (cada importación, exportación y plantilla guardada, sin sus datos) y organigrama y cargos (quién cambió qué cargo y cuándo, sin los nombres de las personas). Cada fila dice cuándo, qué acción, quién la hizo y con qué perfil (lo que hizo el equipo de ResidApp sale como <strong>Plataforma</strong>, sin el nombre de la persona), y cuando consta, la cuenta afectada, la
+        familias (familiares, autorizaciones, contactos urgentes, anonimización de un familiar —sin ningún dato de la persona— y comunicados publicados antes de su hora), citas, consultas de Dirección Clínica, turnos y equipos (turnos, equipos y sus miembros, planificación y si el personal ve sus turnos), importación y exportación de datos (cada importación, exportación y plantilla guardada, sin sus datos) y organigrama y cargos (quién cambió qué cargo y cuándo, sin los nombres de las personas). Cada fila dice cuándo, qué acción, quién la hizo y con qué perfil (lo que hizo el equipo de ResidApp sale como <strong>Plataforma</strong>, sin el nombre de la persona), y cuando consta, la cuenta afectada, la
         unidad y el residente. Lo que Plataforma hace a petición del centro (añadir o dar de baja un servicio, crear una unidad) sale además con el servicio y con la <strong>Petición</strong>, su referencia (por ejemplo «RESIDENCIA-0001»), con las acciones «Servicio añadido por petición del centro», «Servicio dado de baja por petición del centro» y, al corregir el tipo de una unidad, «Tipo de servicio de una unidad corregido». Los eventos de una unidad solo salen si la unidad está concedida a tu ámbito.
     </p>
     <p>
@@ -1336,12 +1337,13 @@
         <strong>Equipos</strong> son grupos con nombre dentro de una unidad de tu ámbito (por ejemplo, «Equipo A»). Sus miembros son
         cuentas activas de Auxiliar, Enfermería o Medicina que tengan esa unidad concedida; una persona puede estar en varios equipos. En
         «Miembros» añades y das de baja a las personas; si a un miembro se le retira después su perfil en la unidad, sigue en el equipo
-        con un aviso hasta que lo des de baja. Pertenecer a un equipo no da acceso a nada.
+        con un aviso hasta que lo des de baja. Pertenecer a un equipo no da acceso a residentes ni cambia lo que
+        cada perfil puede hacer; si el centro activa «Mis turnos», sus miembros ven los turnos del equipo y los nombres de quienes lo forman.
     </p>
     <p>
         <strong>Planificación de turnos</strong> muestra, de dos en dos semanas, qué equipo hace qué turno cada día en las unidades de tu
         ámbito. De hoy en adelante salen los nombres de los miembros que el equipo tiene ahora; en las fechas pasadas no, porque pueden haber
-        cambiado. Solo la ve Administración. Con <strong>Planificar un turno</strong> eliges un equipo, un turno, un rango de fechas y los días de la semana en que
+        cambiado. Esta pantalla solo la ve Administración. Con <strong>Planificar un turno</strong> eliges un equipo, un turno, un rango de fechas y los días de la semana en que
         se repite (hasta 367 fechas, de hoy a un año vista: por ejemplo, «de lunes a viernes durante todo el año»). Las fechas que ya
         tenían ese equipo en ese turno se omiten. En <strong>Fechas a saltar</strong> puedes escribir las que no quieres planificar
         (festivos), separadas por comas o una por línea, como AAAA-MM-DD o DD/MM/AAAA. Lo que guardas en un mismo envío forma una
@@ -1369,9 +1371,31 @@
         turnos que cruzan la medianoche se tienen en cuenta), la pantalla te lo enseña con las fechas y las personas. Decides tú:
         puedes cambiar el equipo, el turno o las fechas, o seguir adelante escribiendo una justificación (hasta 500 caracteres) que queda
         anotada en las fechas afectadas. Solo se comparan las planificaciones de las unidades de tu ámbito. Planificar un turno no concede
-        acceso a nada: el acceso sigue dependiendo de los perfiles y las unidades. En los seguimientos de Enfermería y Medicina, la
+        acceso a residentes: el acceso sigue dependiendo de los perfiles y las unidades. En los seguimientos de Enfermería y Medicina, la
         transferencia se hace a uno de estos equipos: elige uno de los equipos activos de la unidad del residente, así que una unidad
         sin equipos activos no puede transferir hasta que Administración cree uno.
+    </p>
+    <p>
+        Con <strong>Turnos que ve el personal</strong>, en <strong>Planificación de turnos</strong>, decides si Auxiliar, Enfermería y Medicina ven los turnos de sus
+        equipos (ver «Mis turnos»). Vale para todo el centro y empieza desactivado. Para activarlo hay que confirmar que el centro ya ha informado al personal y a su
+        representación, si la tiene; desactivarlo no pide nada. En <strong>Auditoría</strong> queda quién lo cambió y cuándo. El personal verá los nombres de los equipos y de los
+        turnos: no escribas en ellos nombres de personas ni motivos.
+    </p>
+</section>
+
+<section id="mis-turnos" class="mb-4">
+    <h2 class="h5">
+        Mis turnos
+        <span class="badge text-bg-secondary align-middle text-wrap text-start">Perfiles: Auxiliar, Enfermería y Medicina</span>
+    </h2>
+    <p>
+        Si Administración lo ha activado en tu centro, en tu inicio sale <strong>Mis turnos</strong>: los turnos de los equipos en los que estás, de hoy a cuatro semanas, con sus
+        horas, la unidad y los nombres de quienes forman el equipo ahora y siguen teniendo acceso a esa unidad. Quien no tiene nombre en su cuenta sale como «Sin nombre». Un turno de noche que empezó ayer sigue saliendo, con «en curso», hasta que termina. Si estás en dos equipos, ves los de los dos;
+        los de otros equipos no salen. Solo se consulta.
+    </p>
+    <p class="mb-0">
+        Es lo que ha planificado Administración y puede cambiar: no es la comunicación oficial de tu horario ni un registro de jornada. La pantalla distingue si no estás en ningún equipo,
+        si no hay nada planificado y si <strong>No se han podido cargar tus turnos. Vuelve a intentarlo.</strong>: esto último no significa que no tengas turnos. ResidApp no guarda cuándo los consultas.
     </p>
 </section>
 

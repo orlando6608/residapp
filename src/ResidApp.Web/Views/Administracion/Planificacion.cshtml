@@ -19,7 +19,7 @@
 
 <h1 class="h3 d-flex align-items-center gap-2"><partial name="_Icono" model='"planificacion"' />Planificación de turnos</h1>
 <p class="text-muted">
-    Qué equipo hace qué turno cada día, en las unidades de tu ámbito. Planificar no da acceso a nada: el acceso sigue dependiendo de
+    Qué equipo hace qué turno cada día, en las unidades de tu ámbito. Planificar no da acceso a residentes: el acceso sigue dependiendo de
     los perfiles y las unidades concedidos. Si un equipo, o una persona que está en dos equipos, queda en turnos que se solapan, se te
     avisa y decides tú. Las fechas guardadas en un mismo envío forman una serie: desde «Ver serie» puedes retirar sus fechas.
     De hoy en adelante salen los nombres de los miembros que cada equipo tiene ahora; en las fechas pasadas no, porque pueden haber cambiado.
@@ -41,6 +41,7 @@
     }
     <a asp-action="Turnos" class="btn btn-outline-secondary btn-lg">Turnos</a>
     <a asp-action="Equipos" class="btn btn-outline-secondary btn-lg">Equipos</a>
+    <a asp-action="TurnosPersonal" class="btn btn-outline-secondary btn-lg">Turnos que ve el personal</a>
 </div>
 
 <form method="get" asp-action="Planificacion" class="card card-body mb-3">

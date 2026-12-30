@@ -144,6 +144,8 @@ public static class AuditActionDisplay
         ["TEAM_DEACTIVATE"] = "Equipo inactivado",
         ["TEAM_MEMBER_ADD"] = "Miembro añadido a un equipo",
         ["TEAM_MEMBER_REMOVE"] = "Miembro dado de baja de un equipo",
+        ["STAFF_SCHEDULE_ON"] = "«Mis turnos» activado para el personal",
+        ["STAFF_SCHEDULE_OFF"] = "«Mis turnos» desactivado para el personal",
         ["SCHEDULE_CREATE"] = "Turno planificado",
         ["SCHEDULE_RETIRE"] = "Planificación retirada",
         ["SCHEDULE_SERIES_RETIRE"] = "Serie de turnos retirada",

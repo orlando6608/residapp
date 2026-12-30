@@ -1319,6 +1319,36 @@
         "No se ha podido buscar. Vuelve a intentarlo."
       ],
       "manual": { "id": "ayuda-de-uso", "titulo": "Pregunta a ResidApp: cómo se hace algo (Auxiliar y Enfermería)" }
+    },
+    {
+      "codigo": "ENF-34",
+      "pregunta": "¿Cómo veo los turnos de mis equipos?",
+      "palabras": ["mis turnos", "horario", "planificación"],
+      "permisos": [],
+      "antes": [
+        "Que Administración haya activado **Mis turnos**. Si no, el acceso no sale en tu inicio.",
+        "Que estés en algún **equipo**: los forma Administración."
+      ],
+      "pasos": [
+        { "texto": "En tu inicio, pulsa **Mis turnos**.", "botones": ["Mis turnos"] },
+        { "texto": "Salen los turnos de las próximas cuatro semanas, contando hoy, cada uno con sus horas, el equipo, la unidad y los nombres de quienes lo forman. Si estás en dos equipos, ves los turnos de ambos." }
+      ],
+      "despues": [
+        { "para": "Tú", "texto": "Es una pantalla de lectura. Enseña lo que ha planificado Administración, que puede variar. No es la comunicación oficial de tu horario ni un registro de jornada; si tienes dudas, pregunta a Administración." }
+      ],
+      "dudas": [
+        { "p": "«Tu centro no tiene activado «Mis turnos».»", "r": "Administración no lo ha activado o lo ha desactivado." },
+        { "p": "«No estás en ningún equipo.»", "r": "Administración no te ha puesto en ninguno, o ya no tienes la unidad de ese equipo. Pregúntale." },
+        { "p": "«No hay nada planificado para tus equipos en las próximas cuatro semanas.»", "r": "Estás en un equipo, pero Administración todavía no le ha planificado turnos." },
+        { "p": "«No se han podido cargar tus turnos. Vuelve a intentarlo.»", "r": "No se han podido leer: no significa que no tengas. Vuelve a abrir la pantalla." }
+      ],
+      "rutas": ["MisTurnos/Index"],
+      "mensajes": [
+        "No estás en ningún equipo.",
+        "No hay nada planificado para tus equipos en las próximas cuatro semanas.",
+        "No se han podido cargar tus turnos. Vuelve a intentarlo."
+      ],
+      "manual": { "id": "mis-turnos", "titulo": "Mis turnos" }
     }
   ]
 }

@@ -1,0 +1,57 @@
+@model ResidApp.Web.Models.MisTurnosViewModel
+@{
+    ViewData["Title"] = "Mis turnos";
+    var (controller, label) = Model.Profile switch
+    {
+        SystemProfile.Auxiliar => ("Auxiliar", "Mis residentes"),
+        SystemProfile.Enfermeria => ("Enfermeria", "Enfermería"),
+        _ => ("Medicina", "Medicina"),
+    };
+    string Day(DateOnly date) { var text = date.ToString("dddd, d 'de' MMMM 'de' yyyy"); return (date == Model.From ? "Hoy, " + text : date < Model.From ? "Desde ayer, " + text + " (en curso)" : char.ToUpper(text[0]) + text[1..]); }
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item"><a asp-controller="@controller" asp-action="Index">@label</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Mis turnos</li>
+    </ol>
+</nav>
+
+<h1 class="h3 d-flex align-items-center gap-2"><partial name="_Icono" model='"planificacion"' />Mis turnos</h1>
+<p class="text-body-secondary">Del @Model.From.ToString("d") al @Model.To.ToString("d"). Es lo que ha planificado Administración y puede cambiar. Si tienes dudas, pregunta a tu centro.</p>
+
+@* Tres situaciones que no se confunden: no se ha podido leer, no está en ningún equipo y no hay nada planificado. *@
+@if (Model.Result is null)
+{
+    <div class="alert alert-danger" role="alert">No se han podido cargar tus turnos. Vuelve a intentarlo.</div>
+}
+else if (!Model.Result.InAnyTeam)
+{
+    <p class="estado-vacio">No estás en ningún equipo.<br />Los equipos los forma Administración: pregúntale si deberías estar en uno.</p>
+}
+else if (Model.Result.Shifts.Count == 0)
+{
+    <p class="estado-vacio">No hay nada planificado para tus equipos en las próximas cuatro semanas.</p>
+}
+else
+{
+    @foreach (var group in Model.Result.Shifts.GroupBy(s => s.Date))
+    {
+        <section class="card mb-3">
+            <div class="card-body">
+                <h2 class="h5 card-title">@Day(group.Key)</h2>
+                <ul class="list-group list-group-flush">
+                    @foreach (var shift in group)
+                    {
+                        <li class="list-group-item px-0">
+                            <div class="fw-semibold">@shift.ShiftName, de @shift.Start.ToString("HH\\:mm") a @shift.End.ToString("HH\\:mm")@(shift.CrossesMidnight ? " (termina al día siguiente)" : "")</div>
+                            <div>@shift.TeamName <span class="text-body-secondary">· @shift.UnitName</span></div>
+                            <div class="small">Equipo ahora: @string.Join(", ", shift.MemberNames.Select(name => name ?? "Sin nombre"))</div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </section>
+    }
+}

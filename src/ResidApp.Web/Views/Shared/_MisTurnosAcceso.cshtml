@@ -1,0 +1,24 @@
+@* El acceso a «Mis turnos» (script 0146) en el inicio de Auxiliar (un botón) y de Enfermería y Medicina (una tarjeta con las columnas del modelo). Sale solo si el centro lo tiene activado. Si no se
+   puede leer, sale igual: la pantalla dirá qué pasa, en vez de que el acceso desaparezca como si no existiera. *@
+@model string
+@inject ResidApp.Application.UseCases.StaffScheduleApplicationService StaffSchedule
+@{
+    var scope = ResidApp.Web.Security.ActiveProfileScopeCookie.Read(Context.Request);
+    var state = scope is null ? null : await StaffSchedule.ReadStateAsync(scope.ProfileScopeId, CenterId.From(scope.CenterId), Context.RequestAborted);
+    var show = state is not null && (state.Ok ? state.Value!.Active : state.Error!.Code == ResidApp.Application.Errors.ApplicationFailureCode.Unavailable);
+}
+@if (show && Model == "")
+{
+    <a asp-controller="MisTurnos" asp-action="Index" class="btn btn-outline-primary btn-lg d-inline-flex align-items-center gap-2"><partial name="_Icono" model='"planificacion"' />Mis turnos</a>
+}
+else if (show)
+{
+    <div class="@Model">
+        <a asp-controller="MisTurnos" asp-action="Index" class="card text-decoration-none h-100">
+            <div class="card-body">
+                <h2 class="h6 card-title d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-1 gap-sm-2"><partial name="_Icono" model='"planificacion"' />Mis turnos</h2>
+                <p class="card-text text-body-secondary mb-0">Los turnos de tus equipos en las próximas cuatro semanas.</p>
+            </div>
+        </a>
+    </div>
+}

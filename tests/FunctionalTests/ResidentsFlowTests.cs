@@ -5762,6 +5762,139 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
     }
 
     [Fact]
+    public async Task MisTurnos_ApagadoNoAbre_EncendidoEnsenaLosDeSuEquipo_YSiNoSePuedeLeerLoDice_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var nurseSubject = await GrantNursingAsync(seed);
+        var nurse = await LoginAsync(nurseSubject);
+        const string link = "href=\"/MisTurnos\"";
+        async Task<string> ReadAsync(HttpClient client, string url) => WebUtility.HtmlDecode(await (await client.GetAsync(url)).Content.ReadAsStringAsync());
+        HttpClient Failing(string method) => _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => FailMethod<IStaffScheduleStore>(services, method))).CreateClient();
+        async Task<string> SwitchAsync(params (string Key, string Value)[] fields)
+        {
+            var page = await admin.GetStringAsync("/Administracion/TurnosPersonal");
+            var form = fields.ToDictionary(f => f.Key, f => f.Value);
+            form["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
+            form["version"] = ExtractValue(page, "version");
+            return WebUtility.HtmlDecode(await (await admin.PostAsync("/Administracion/TurnosPersonal", new FormUrlEncodedContent(form))).Content.ReadAsStringAsync());
+        }
+
+        // Apagado: ni acceso en el inicio ni dirección que abra.
+        Assert.DoesNotContain(link, await ReadAsync(nurse, "/Enfermeria"));
+        var closed = await ReadAsync(nurse, "/MisTurnos");
+        Assert.Contains("Tu centro no tiene activado «Mis turnos».", closed);
+        Assert.DoesNotContain("<h1 class=\"h3 d-flex align-items-center gap-2\">", closed);
+
+        // Encender exige la confirmación; quien no es Administración no llega al ajuste.
+        Assert.Contains("Ahora está desactivado.", await SwitchAsync(("encender", "true")));
+        Assert.DoesNotContain("Turnos que ve el personal", await ReadAsync(nurse, "/Administracion/TurnosPersonal"));
+        Assert.Contains("Ahora está activado.", await SwitchAsync(("encender", "true"), ("informado", "true")));
+
+        Assert.Contains(link, await ReadAsync(nurse, "/Enfermeria"));
+        Assert.Contains("No estás en ningún equipo.", await ReadAsync(nurse, "/MisTurnos"));
+
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var today = CenterTime.Today.ToDateTime(TimeOnly.MinValue);
+        var teamId = Guid.NewGuid();
+        await connection.ExecuteAsync("""
+            DECLARE @nurse UNIQUEIDENTIFIER = (SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject);
+            INSERT INTO dbo.equipos (id, centro_id, unidad_id, nombre_visible, estado, creado_en, creado_por_cuenta_id)
+            VALUES (@teamId, @CenterId, @UnitId, N'Equipo propio', 'ACTIVE', SYSUTCDATETIME(), @nurse);
+            INSERT INTO dbo.equipos_miembros (id, centro_id, equipo_id, cuenta_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @CenterId, @teamId, @nurse, SYSUTCDATETIME(), @nurse);
+            """, new { seed.CenterId, seed.UnitId, teamId, nurseSubject });
+        Assert.Contains("No hay nada planificado para tus equipos en las próximas cuatro semanas.", await ReadAsync(nurse, "/MisTurnos"));
+
+        await connection.ExecuteAsync("""
+            DECLARE @shift UNIQUEIDENTIFIER = NEWID(), @nurse UNIQUEIDENTIFIER = (SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject);
+            INSERT INTO dbo.turnos_catalogo (id, centro_id, nombre_visible, hora_inicio, hora_fin, estado, creado_en, creado_por_cuenta_id)
+            VALUES (@shift, @CenterId, N'Noche larga', '22:00', '06:00', 'ACTIVE', SYSUTCDATETIME(), @nurse);
+            INSERT INTO dbo.planificacion_turnos (id, centro_id, unidad_id, equipo_id, turno_id, fecha, lote_id, conflicto_justificacion, creado_en, creado_por_cuenta_id)
+            VALUES (NEWID(), @CenterId, @UnitId, @teamId, @shift, @today, NEWID(), N'Baja de una compañera', SYSUTCDATETIME(), @nurse);
+            """, new { seed.CenterId, seed.UnitId, teamId, nurseSubject, today });
+        var mine = await ReadAsync(nurse, "/MisTurnos");
+        Assert.Contains("Noche larga, de 22:00 a 06:00 (termina al día siguiente)", mine);
+        Assert.DoesNotContain("(en curso)", mine);
+        await connection.ExecuteAsync("""
+            DECLARE @shift UNIQUEIDENTIFIER = NEWID(), @nurse UNIQUEIDENTIFIER = (SELECT id FROM dbo.cuentas WHERE sujeto_externo = @nurseSubject);
+            INSERT INTO dbo.turnos_catalogo (id, centro_id, nombre_visible, hora_inicio, hora_fin, estado, creado_en, creado_por_cuenta_id)
+            VALUES (@shift, @CenterId, N'Guardia de ayer', '23:59', '23:59', 'ACTIVE', SYSUTCDATETIME(), @nurse);
+            INSERT INTO dbo.planificacion_turnos (id, centro_id, unidad_id, equipo_id, turno_id, fecha, lote_id, creado_en, creado_por_cuenta_id)
+            VALUES (NEWID(), @CenterId, @UnitId, @teamId, @shift, @yesterday, NEWID(), SYSUTCDATETIME(), @nurse);
+            """, new { seed.CenterId, seed.UnitId, teamId, nurseSubject, yesterday = today.AddDays(-1) });
+        var night = await ReadAsync(nurse, "/MisTurnos");
+        Assert.Contains("Desde ayer, ", night);
+        Assert.Contains("(en curso)", night);
+        Assert.Contains("Equipo propio", mine);
+        Assert.Contains("Equipo ahora: Sin nombre", mine);
+        Assert.Contains("puede cambiar. Si tienes dudas, pregunta a tu centro.", mine);
+        Assert.DoesNotContain("Baja de una compañera", mine);
+        Assert.DoesNotContain("olapamiento", mine);
+        // La cabecera de la aplicación enseña a cada persona su propio identificador si no tiene nombre; la página, nunca.
+        Assert.DoesNotContain(nurseSubject, mine[mine.IndexOf("<h1", StringComparison.Ordinal)..]);
+
+        // Si no se puede leer, se dice: ni «ningún equipo» ni «nada planificado», y el acceso del inicio no desaparece.
+        var unreadShifts = Failing(nameof(IStaffScheduleStore.ListMineAsync));
+        (await SesionTests.PostLoginAsync(unreadShifts, nurseSubject)).EnsureSuccessStatusCode();
+        var unread = await ReadAsync(unreadShifts, "/MisTurnos");
+        Assert.Contains("No se han podido cargar tus turnos. Vuelve a intentarlo.", unread);
+        Assert.DoesNotContain("No estás en ningún equipo", unread);
+        Assert.DoesNotContain("No hay nada planificado", unread);
+        var unreadState = Failing(nameof(IStaffScheduleStore.ReadStateAsync));
+        (await SesionTests.PostLoginAsync(unreadState, nurseSubject)).EnsureSuccessStatusCode();
+        Assert.Contains(link, await ReadAsync(unreadState, "/Enfermeria"));
+        var unreadAdmin = Failing(nameof(IStaffScheduleStore.ReadStateAsync));
+        (await SesionTests.PostLoginAsync(unreadAdmin, seed.ExternalSubject)).EnsureSuccessStatusCode();
+        var unreadSetting = await ReadAsync(unreadAdmin, "/Administracion/TurnosPersonal");
+        Assert.Contains("No se ha podido cargar si está activado. Vuelve a intentarlo.", unreadSetting);
+        Assert.DoesNotContain("Ahora está desactivado.", unreadSetting);
+        Assert.DoesNotContain("name=\"encender\"", unreadSetting);
+
+        // Administración llega al ajuste desde la planificación, y al poner o cambiar un nombre se le avisa de que lo verá el personal.
+        Assert.Contains("href=\"/Administracion/TurnosPersonal\"", await ReadAsync(admin, "/Administracion/Planificacion"));
+        var shiftId = await connection.ExecuteScalarAsync<Guid>("SELECT id FROM dbo.turnos_catalogo WHERE centro_id = @CenterId AND nombre_visible = N'Noche larga'", new { seed.CenterId });
+        foreach (var naming in new[] { "NuevoEquipo", "NuevoTurno", $"NombreEquipo?equipoId={teamId}", $"NombreTurno?turnoId={shiftId}" })
+        {
+            Assert.Contains("este nombre lo ve el personal del equipo: no escribas nombres de personas ni motivos.", await ReadAsync(admin, $"/Administracion/{naming}"));
+        }
+
+        // Apagar vuelve a cerrar la pantalla.
+        Assert.Contains("Ahora está desactivado.", await SwitchAsync(("encender", "false")));
+        Assert.Contains("Tu centro no tiene activado «Mis turnos».", await ReadAsync(nurse, "/MisTurnos"));
+    }
+
+    [Theory]
+    [InlineData("Auxiliar")]
+    [InlineData("Medicina")]
+    public async Task MisTurnos_EnElInicioDeAuxiliarYDeMedicina_SaleSoloConElCentroEncendido(string profile)
+    {
+        var seed = await SeedAsync();
+        var subject = await GrantNursingAsync(seed);
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var newSubject = $"functional-mt-{Guid.NewGuid():N}"[..28];
+        await connection.ExecuteAsync("""
+            DECLARE @account UNIQUEIDENTIFIER = NEWID(), @scope UNIQUEIDENTIFIER = NEWID();
+            INSERT INTO dbo.cuentas (id, sujeto_externo, estado, creado_en) VALUES (@account, @newSubject, 'ACTIVE', SYSUTCDATETIME());
+            INSERT INTO dbo.ambitos_perfil (id, cuenta_id, centro_id, perfil_codigo, estado, concedido_en, concedido_por_cuenta_id)
+            VALUES (@scope, @account, @CenterId, @code, 'ACTIVE', SYSUTCDATETIME(), @account);
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            VALUES (NEWID(), @scope, @CenterId, @UnitId, SYSUTCDATETIME(), @account);
+            """, new { newSubject, seed.CenterId, seed.UnitId, code = profile.ToUpperInvariant() });
+        var client = await LoginAsync(newSubject);
+        const string link = "href=\"/MisTurnos\"";
+
+        Assert.DoesNotContain(link, await client.GetStringAsync($"/{profile}"));
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.turnos_personal_centro (id, centro_id, numero, activa, confirma_informado, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+            SELECT NEWID(), @CenterId, 1, 1, 1, id, 'ADMINISTRACION', SYSUTCDATETIME() FROM dbo.cuentas WHERE sujeto_externo = @subject
+            """, new { seed.CenterId, subject });
+
+        Assert.Contains(link, await client.GetStringAsync($"/{profile}"));
+        Assert.Contains("No estás en ningún equipo.", WebUtility.HtmlDecode(await client.GetStringAsync("/MisTurnos")));
+    }
+
+    [Fact]
     public async Task ListasIlegibles_MiembrosAsignablesPlanificarYZonas_NoParecenVacias_ConLaAppEntera()
     {
         var seed = await SeedAsync();

@@ -69,6 +69,12 @@ public sealed class RenameTeamFormModel
 public sealed record RenameTeamViewModel(TeamInfo Team, RenameTeamFormModel Form);
 
 /// <summary>ADM-14: Eligible son las cuentas que se pueden añadir ahora al equipo, o null si no se han podido leer.</summary>
+/// <summary>«Mis turnos»: Result es null si no se ha podido leer (la pantalla lo dice).</summary>
+public sealed record MisTurnosViewModel(SystemProfile Profile, DateOnly From, DateOnly To, StaffShifts? Result);
+
+/// <summary>El interruptor de «Mis turnos»: State es null si no se ha podido leer (la pantalla lo dice y no ofrece cambiarlo).</summary>
+public sealed record TurnosPersonalViewModel(StaffScheduleState? State);
+
 public sealed record TeamMembersViewModel(TeamInfo Team, IReadOnlyList<EligibleTeamMember>? Eligible);
 
 public static class SchedulingDisplay

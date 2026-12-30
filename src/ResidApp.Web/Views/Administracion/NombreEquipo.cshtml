@@ -22,7 +22,8 @@
             <input type="hidden" name="Form.EquipoId" value="@Model.Form.EquipoId" />
             <div class="mb-3">
                 <label asp-for="Form.Nombre" class="form-label"></label>
-                <input asp-for="Form.Nombre" class="form-control form-control-lg" autocomplete="off" />
+                <input asp-for="Form.Nombre" class="form-control form-control-lg" autocomplete="off" aria-describedby="ayuda-nombre" />
+                <div id="ayuda-nombre" class="form-text">Si el centro activa «Mis turnos», este nombre lo ve el personal del equipo: no escribas nombres de personas ni motivos.</div>
                 <span asp-validation-for="Form.Nombre" class="text-danger"></span>
             </div>
             <div class="d-grid d-md-flex justify-content-md-end gap-2">
