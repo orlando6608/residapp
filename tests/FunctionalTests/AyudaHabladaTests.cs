@@ -94,7 +94,7 @@ public sealed class AyudaHabladaTests(WebAppFactory factory) : IClassFixture<Web
     {
         foreach (var perfil in BuscadorAyuda.Perfiles)
         {
-            Assert.Equal(AyudaHablada.TodaviaNoDatos, Ayuda.Contestar(perfil, dicho).Decir);
+            Assert.Equal(AyudaHablada.SoloAyudaDeUso, Ayuda.Contestar(perfil, dicho).Decir);
         }
     }
 
@@ -104,7 +104,7 @@ public sealed class AyudaHabladaTests(WebAppFactory factory) : IClassFixture<Web
         const string Dicho = "¿Qué ha pasado con el cambio que registré ayer?";
 
         Assert.Equal(AyudaHablada.SeguimientoDeUnCambio, Ayuda.Contestar(SystemProfile.Auxiliar, Dicho).Decir);
-        Assert.Equal(AyudaHablada.TodaviaNoDatos, Ayuda.Contestar(SystemProfile.Enfermeria, Dicho).Decir);
+        Assert.Equal(AyudaHablada.SoloAyudaDeUso, Ayuda.Contestar(SystemProfile.Enfermeria, Dicho).Decir);
     }
 
     [Theory]
@@ -152,7 +152,7 @@ public sealed class AyudaHabladaTests(WebAppFactory factory) : IClassFixture<Web
         Assert.Equal(154, dudas.Count);
 
         var mal = dudas.Where(d => Ayuda.Contestar(GuiaPerfiles.Todos.Single(p => p.Slug == d.Perfil).Perfil, d.Texto).Decir is var decir
-            && (decir.Contains(AyudaHablada.NoRegistrado) || decir == AyudaHablada.TodaviaNoDatos || decir == AyudaHablada.SeguimientoDeUnCambio)).Select(d => d.Texto).ToList();
+            && (decir.Contains(AyudaHablada.NoRegistrado) || decir == AyudaHablada.SoloAyudaDeUso || decir == AyudaHablada.SeguimientoDeUnCambio)).Select(d => d.Texto).ToList();
 
         Assert.True(mal.Count == 0, string.Join('\n', mal));
     }

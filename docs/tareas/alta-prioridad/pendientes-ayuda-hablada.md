@@ -1,6 +1,6 @@
 # Ayuda hablada para Auxiliar y Enfermería: plan
 
-**Estado (2026-12-30): plan aceptado por Orlando; cambio 1 (el servidor) construido, sin fusionar.** Es el paso 1 del [ADR 0025](../../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), que Orlando aceptó ese día. Si algo no coincide, manda el ADR.
+**Estado (2026-12-30): plan aceptado por Orlando; cambios 1 (el servidor) y 2 (la pantalla) construidos, sin fusionar.** Es el paso 1 del [ADR 0025](../../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), que Orlando aceptó ese día. Si algo no coincide, manda el ADR.
 
 ## Qué podrá hacer la persona
 
@@ -32,7 +32,7 @@ Cada uno es un PR. Se pueden desplegar sin que se note: sin la clave nueva, no a
 - La entrada `POST /Ayuda/Hablar`: audio dentro, respuesta fuera, sin guardar nada. Lo que se dice y lo que se enseña van por separado.
 - Antes de enviar el audio comprueba, por este orden: sesión, perfil Auxiliar o Enfermería, módulo activo con la ficha 2 y clave puesta. Si algo falta o no se puede leer, no sale nada.
 - Límite por cuenta y tope al día, en memoria. Tamaño máximo acorde con 15 segundos.
-- Las frases nuevas de CJ: para quien pide registrar algo, para cuando no se entiende y la corta ante una urgencia. Si se pregunta por un dato («¿qué tengo pendiente?»), dice que todavía no lo contesta.
+- Las frases nuevas de CJ: para quien pide registrar algo, para cuando no se entiende y la corta ante una urgencia. Si se pregunta por un dato («¿qué tengo pendiente?»), dice que solo ayuda a usar ResidApp y que ese dato se mira en la pantalla.
 - Reconocer «ResidApp» por cómo suena. El vocabulario que dio CJ es casi todo para consultar datos: aquí solo sirve para reconocer esas preguntas y decir que todavía no se contestan.
 - La ficha de privacidad del módulo, versión 2, y la prueba `AislamientoIaTests` con el uso nuevo, citando el ADR.
 
@@ -69,6 +69,9 @@ Cada uno es un PR. Se pueden desplegar sin que se note: sin la clave nueva, no a
 
 1. **El modelo que elige la ficha no entra al principio.** A Mistral solo va el audio y no hace falta leer los nombres de los residentes. El buscador pone la ficha buena entre las tres primeras en 34 de 42 dudas normales y en 21 de 32 rebuscadas, medido con frases escritas. Se añade si la prueba con voz sale floja.
 2. **Sin cambios en la base de datos.** Quedan para antes de un centro real, con su script: contar el uso por centro, un tope que no se pierda al reiniciar, activar la voz por perfil y «Enviar al callar».
+3. **Pantalla, aceptada con las capturas:** «Consultando» en amarillo y «Callar» en rosa.
+4. **Si se pregunta por un dato,** la voz dice: «Solo te ayudo a usar ResidApp. Los datos del turno y de los residentes, míralos en la pantalla.» Se cambiará cuando lleguen las consultas de datos.
+5. **Escucha desde el primer toque,** también la primera vez en cada aparato. La revisión de privacidad sugería esperar a un «Entendido»; se descartó, porque el aviso está siempre a la vista y nada se envía hasta tocar «Parar y enviar».
 
 ## Riesgos
 

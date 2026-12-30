@@ -18,7 +18,7 @@ public sealed record RespuestaHablada(
 /// <summary>
 /// La ayuda de uso cuando se pregunta hablando (ADR 0025, paso 1): lo mismo que <see cref="AyudaDeUso"/>, más lo que solo pasa de viva voz, que es pedir que ResidApp apunte algo o
 /// preguntar por el turno. Todo son reglas: el texto ya transcrito no va a ninguna IA, y no se lee ningún dato, tampoco los nombres de los residentes (decisión de Orlando, 2026-12-30).
-/// Lo clínico va siempre el primero. Las frases son de CJ (2026-12-30) y no se cambian sin él, salvo <see cref="TodaviaNoDatos"/> y <see cref="DatoQueIdentifica"/>.
+/// Lo clínico va siempre el primero. Las frases son de CJ (2026-12-30) y no se cambian sin él, salvo <see cref="SoloAyudaDeUso"/> y <see cref="DatoQueIdentifica"/>.
 /// </summary>
 public sealed partial class AyudaHablada(AyudaDeUso ayuda, BuscadorAyuda buscador)
 {
@@ -28,7 +28,7 @@ public sealed partial class AyudaHablada(AyudaDeUso ayuda, BuscadorAyuda buscado
     public const string SeguimientoDeUnCambio = "Consulta con Enfermería el seguimiento de ese cambio.";
     public const string NoEntendida = "No he entendido la pregunta. ¿Puedes repetirla?";
 
-    public const string TodaviaNoDatos = "Todavía no contesto a preguntas sobre el turno ni sobre los residentes. Míralo en la pantalla.";
+    public const string SoloAyudaDeUso = "Solo te ayudo a usar ResidApp. Los datos del turno y de los residentes, míralos en la pantalla.";
     public const string DatoQueIdentifica = "Parece que has dicho un teléfono, un DNI u otro dato que identifica a alguien. Ya se ha enviado para pasarlo a texto. Para esta ayuda no hace falta: la próxima vez, no lo digas.";
 
     public RespuestaHablada Contestar(SystemProfile perfil, string transcrito)
@@ -74,7 +74,7 @@ public sealed partial class AyudaHablada(AyudaDeUso ayuda, BuscadorAyuda buscado
 
         if (PreguntaPorComoEsta().IsMatch(frase) || (PreguntaPorElTurno().IsMatch(frase) && !PreguntaPorLaAplicacion().IsMatch(frase)))
         {
-            return Con(FinDeAyudaHablada.NoSeContesta, [TodaviaNoDatos]);
+            return Con(FinDeAyudaHablada.NoSeContesta, [SoloAyudaDeUso]);
         }
 
         // Con el recordatorio de la escrita: la voz a texto puede fallar justo en la palabra que habría sacado el aviso de urgencia.
