@@ -653,8 +653,8 @@ html:has(.barra-accion) {
   box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.3);
 }
 
-/* Preguntar hablando (ADR 0025): el mismo botón, dentro del panel, con sus estados. Cada uno lleva además su icono y su texto. «Consultando» es neutro, no ámbar:
-   en ResidApp el ámbar quiere decir «pide atención». */
+/* Preguntar hablando (ADR 0025): el mismo botón, dentro del panel, con sus estados. Cada uno lleva además su icono y su texto. Amarillo al consultar y rosa en
+   «Callar», por decisión de Orlando (2026-12-30), para que se distingan; el rosa no es el rojo suave de los avisos, reservado a lo urgente. */
 .ayuda-pastilla {
   --pastilla-fondo: var(--color-help-bg);
   --pastilla-texto: #FFFFFF;
@@ -687,13 +687,18 @@ html:has(.barra-accion) {
 
 .ayuda-pastilla[data-estado="abriendo"],
 .ayuda-pastilla[data-estado="consultando"] {
-  --pastilla-fondo: var(--bs-secondary-bg-subtle);
-  --pastilla-texto: var(--bs-secondary-text-emphasis);
+  --pastilla-fondo: var(--bs-warning-bg-subtle);
+  --pastilla-texto: var(--bs-warning-text-emphasis);
 }
 
 .ayuda-pastilla[data-estado="respondiendo"] {
-  --pastilla-fondo: var(--bs-success-bg-subtle);
-  --pastilla-texto: var(--bs-success-text-emphasis);
+  --pastilla-fondo: #F7D6E6;
+  --pastilla-texto: #561435;
+}
+
+[data-bs-theme="dark"] .ayuda-pastilla[data-estado="respondiendo"] {
+  --pastilla-fondo: #2B0A1A;
+  --pastilla-texto: #E685B5;
 }
 
 #ayuda-respuesta li[aria-current] {

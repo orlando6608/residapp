@@ -38,7 +38,7 @@ Cada uno es un PR. Se pueden desplegar sin que se note: sin la clave nueva, no a
 
 ### 2. La pantalla
 
-- El botón flotante, con el diseño de Orlando (`docs/producto/voz-operativa-propuesta.md`, apartado 2.1): disponible, escuchando, consultando y respondiendo, cada uno con su icono y su texto. El estado se repite dentro del panel, que en el móvil puede tapar el botón. El quinto, «respuesta privada», llega con las consultas de datos. El ámbar no se usa para «consultando»: en ResidApp quiere decir «pide atención». Capturas a Orlando antes de darlo por bueno.
+- El botón flotante, con el diseño de Orlando (`docs/producto/voz-operativa-propuesta.md`, apartado 2.1): disponible, escuchando, consultando y respondiendo, cada uno con su icono y su texto. El estado se repite dentro del panel, que en el móvil puede tapar el botón. El quinto, «respuesta privada», llega con las consultas de datos. «Consultando» es amarillo suave y «Callar», rosa: lo decidió Orlando el 2026-12-30 al ver las capturas, para que los estados se distingan, aunque en el resto de ResidApp el ámbar quiera decir «pide atención». Capturas a Orlando antes de darlo por bueno.
 - «Parar y enviar», «Descartar» y «Escribir». Cerrar el panel, cambiar de pantalla, ocultar la página o bloquear el aparato borran lo grabado.
 - Siempre a la vista: «No digas nombres de personas», que la voz va a Mistral y «ResidApp no avisa a nadie en caso de emergencia».
 - La voz que lee: primero el aviso, si lo hay. «Callar», «Repítemelo» y «Siguiente».

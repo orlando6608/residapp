@@ -206,7 +206,7 @@ Al tratar con perfiles que van desde auxiliares con turnos nocturnos hasta **Fam
 Decidido por Orlando el 2026-12-25: **todo lo que puede tardar unos segundos dice siempre en pantalla qué está haciendo**: grabar, escuchar, enviar, procesar, esperar una respuesta, al dispositivo o un fichero. Sin esa señal no se sabe si se ha pulsado bien ni si la pantalla se ha quedado colgada.
 1. **Al momento y donde se mira:** en el propio botón o campo que se ha tocado, no solo en otra parte de la pantalla.
 2. **Con palabras, además del movimiento:** «Abriendo…», «Procesando…», «Preparando el fichero…». Un botón que solo se queda gris no vale.
-3. **Cada estado, el suyo:** abrir el micrófono no es grabar. La señal de grabar (punto rojo, `.senal-grabando`) sale solo mientras el micrófono graba de verdad, junto a cómo pararlo y al tiempo que lleva.
+3. **Cada estado, el suyo:** abrir el micrófono no es grabar. La señal de grabar (punto rojo, `.senal-grabando`) sale solo mientras el micrófono graba de verdad, junto a cómo pararlo y al tiempo que lleva. El botón de la ayuda hablada (`.ayuda-pastilla`) cambia además de color: azul claro al escuchar, amarillo suave al consultar y rosa mientras lee («Callar»). Es la única excepción al significado del ámbar, solo dentro de ese panel y siempre con su icono y su texto (decisión de Orlando, 2026-12-30).
 4. **Si puede pasar de unos segundos** (una IA, por ejemplo), se cuentan los segundos.
 5. **Siempre acaba:** con el resultado o con el motivo del fallo, y el botón vuelve a servir. Mientras dura, una segunda pulsación no repite la acción.
 6. **Se mueve también con «menos movimiento»** (`prefers-reduced-motion`): más despacio o sin cambiar de tamaño, pero nunca quieta, porque parecería colgada.
