@@ -198,7 +198,7 @@ Que la IA redacte o lea datos de residentes; leer en voz alta datos de salud; ot
 
 ## Antes de desplegar la ayuda hablada en desarrollo
 
-- **CJ acepta por escrito que su voz se use aquí,** informado antes. Lo que aceptó el 2026-12-23 era para «Pregunta a ResidApp», en Documentos de CJ: es otra pantalla, otra clave y otro módulo. Se anota en el registro de actividades. Sin eso, la prueba solo Orlando. *2026-12-30:* Orlando dice que CJ acepta; falta anotar por dónde lo dijo y qué se le explicó antes.
+- **CJ acepta por escrito que su voz se use aquí,** informado antes. Lo que aceptó el 2026-12-23 era para «Pregunta a ResidApp», en Documentos de CJ: es otra pantalla, otra clave y otro módulo. Se anota en el registro de actividades. Sin eso, la prueba solo Orlando. *2026-12-30:* CJ acepta por mensaje, y consta en el registro. Falta darle el aviso con lo que se hace con su voz y que conteste que está de acuerdo.
 - **Solo Orlando y CJ, y solo datos inventados.** Cualquier otra persona necesita su propia aceptación: el módulo se activa solo en el centro de pruebas y para sus cuentas.
 - **Mistral** con su clave propia, la dirección europea, la retención cero y sin entrenamiento, comprobados.
 - **La página de privacidad,** al día, y los avisos de la pantalla: «No digas nombres de personas» y que la voz va a Mistral.

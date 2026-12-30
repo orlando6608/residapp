@@ -1,6 +1,6 @@
 # Ayuda hablada para Auxiliar y Enfermería: plan
 
-**Estado (2026-12-30): plan aceptado por Orlando; en construcción el cambio 1.** Es el paso 1 del [ADR 0025](../../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), que Orlando aceptó ese día. Si algo no coincide, manda el ADR.
+**Estado (2026-12-30): plan aceptado por Orlando; cambio 1 (el servidor) construido, sin fusionar.** Es el paso 1 del [ADR 0025](../../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), que Orlando aceptó ese día. Si algo no coincide, manda el ADR.
 
 ## Qué podrá hacer la persona
 
@@ -33,7 +33,7 @@ Cada uno es un PR. Se pueden desplegar sin que se note: sin la clave nueva, no a
 - Antes de enviar el audio comprueba, por este orden: sesión, perfil Auxiliar o Enfermería, módulo activo con la ficha 2 y clave puesta. Si algo falta o no se puede leer, no sale nada.
 - Límite por cuenta y tope al día, en memoria. Tamaño máximo acorde con 15 segundos.
 - Las frases nuevas de CJ: para quien pide registrar algo, para cuando no se entiende y la corta ante una urgencia. Si se pregunta por un dato («¿qué tengo pendiente?»), dice que todavía no lo contesta.
-- Reconocer «ResidApp» por cómo suena, y las palabras del vocabulario de CJ que hablan de cómo se usa la aplicación.
+- Reconocer «ResidApp» por cómo suena. El vocabulario que dio CJ es casi todo para consultar datos: aquí solo sirve para reconocer esas preguntas y decir que todavía no se contestan.
 - La ficha de privacidad del módulo, versión 2, y la prueba `AislamientoIaTests` con el uso nuevo, citando el ADR.
 
 ### 2. La pantalla

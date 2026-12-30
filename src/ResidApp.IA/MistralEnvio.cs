@@ -7,7 +7,7 @@ namespace ResidApp.IA;
 
 /// <summary>
 /// El envío a Mistral que comparten el dictado (<c>MistralClient</c>) y la voz de «Pregunta a ResidApp» (<see cref="PreguntaVoz"/>), cada uno con su propio
-/// <see cref="HttpClient"/> (su clave y su dirección). Un tiempo de espera y <b>un</b> reintento, solo ante un fallo transitorio (429, 5xx, red o tiempo agotado). Registra la
+/// <see cref="HttpClient"/> (su clave y su dirección). Un tiempo de espera y <b>un</b> reintento (ninguno en la ayuda hablada: quien pregunta de viva voz no espera el doble), solo ante un fallo transitorio (429, 5xx, red o tiempo agotado). Registra la
 /// operación, el modelo, el estado, el tamaño del audio, la duración, los tokens y a qué servidor se llamó; <b>nunca</b> el audio, el texto ni el prompt, ni el cuerpo de un
 /// error (ADR 0011 y 0022, apartado 7). Cualquier fallo sale como <see cref="NoDisponible"/>, sin detalles que puedan llevar contenido.
 /// </summary>
@@ -16,7 +16,8 @@ internal static class MistralEnvio
     public const string NoDisponible = "VOICE_DICTATION_UNAVAILABLE";
 
     public static async Task<string> EnviarAsync(
-        HttpClient http, ILogger logger, TimeSpan wait, string operation, string model, long audioBytes, string route, Func<HttpContent> content, CancellationToken ct)
+        HttpClient http, ILogger logger, TimeSpan wait, string operation, string model, long audioBytes, string route, Func<HttpContent> content, CancellationToken ct,
+        int maxAttempts = 2)
     {
         var clock = Stopwatch.StartNew();
         for (var attempt = 1; ; attempt++)
@@ -33,7 +34,7 @@ internal static class MistralEnvio
                     Log(http, logger, operation, model, audioBytes, clock.ElapsedMilliseconds, status, body);
                     return body;
                 }
-                if (!transient || attempt == 2)
+                if (!transient || attempt >= maxAttempts)
                 {
                     logger.LogWarning("IA {Operacion}: modelo {Modelo}, respuesta {Estado}, {Ms} ms, en {Servidor}",
                         operation, model, status, clock.ElapsedMilliseconds, http.BaseAddress?.Host);
@@ -41,17 +42,17 @@ internal static class MistralEnvio
                 }
                 logger.LogInformation("IA {Operacion}: respuesta {Estado}, se reintenta una vez", operation, status);
             }
-            catch (HttpRequestException) when (attempt == 1)
+            catch (HttpRequestException) when (attempt < maxAttempts)
             {
                 logger.LogInformation("IA {Operacion}: fallo de red, se reintenta una vez", operation);
             }
-            catch (TaskCanceledException) when (attempt == 1 && !ct.IsCancellationRequested)
+            catch (TaskCanceledException) when (attempt < maxAttempts && !ct.IsCancellationRequested)
             {
                 logger.LogInformation("IA {Operacion}: tiempo agotado, se reintenta una vez", operation);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
             {
-                logger.LogWarning("IA {Operacion}: modelo {Modelo}, fallo definitivo tras el reintento, en {Servidor}", operation, model, http.BaseAddress?.Host);
+                logger.LogWarning("IA {Operacion}: modelo {Modelo}, fallo definitivo de red o de tiempo, en {Servidor}", operation, model, http.BaseAddress?.Host);
                 throw new InvalidOperationException(NoDisponible);
             }
             await Task.Delay(wait, ct);

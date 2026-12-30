@@ -49,6 +49,26 @@ public class CenterModulesTests
         Assert.Equal(ModuleState.NotAvailable, CenterModuleRules.Resolve(Module(false), Change(false), Today));
     }
 
+    [Theory]
+    [InlineData("2", true)]
+    [InlineData("3", true)]
+    [InlineData("1", false)]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("dos", false)]
+    [InlineData("-2", false)]
+    public void LaAyudaHablada_PideHaberAceptadoLaFicha2(string? sheet, bool allowed)
+    {
+        CenterModuleChange Accepted(bool enabled, int until) => new(1, enabled, Today.AddDays(-5), Today.AddDays(until), sheet);
+
+        Assert.Equal(allowed, CenterModuleRules.AllowsSpokenHelp(Accepted(true, 5), Today));
+        Assert.False(CenterModuleRules.AllowsSpokenHelp(Accepted(true, -1), Today)); // Vencido.
+        Assert.False(CenterModuleRules.AllowsSpokenHelp(Accepted(false, 5), Today)); // Apagado.
+        Assert.False(CenterModuleRules.AllowsSpokenHelp(null, Today));
+        // El dictado sigue valiendo con cualquiera de las dos.
+        Assert.Equal(ModuleState.Active, CenterModuleRules.Resolve(CenterModules.Find(CenterModules.DictadoVoz)!, Accepted(true, 5), Today));
+    }
+
     private static NewCenterModuleChange Enable(
         string? module = CenterModules.DictadoVoz, string? annex = "ANX-2026-A", string? version = "1", bool conditions = true,
         DateOnly? from = null, DateOnly? until = null, DateTimeOffset? received = null, ModuleRequestChannel? channel = ModuleRequestChannel.Correo, CenterId? center = null) =>

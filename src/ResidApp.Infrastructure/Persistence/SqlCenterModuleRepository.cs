@@ -127,7 +127,8 @@ public sealed class SqlCenterModuleRepository(SqlConnectionFactory connections) 
         SqlConnection connection, SqlTransaction? transaction, CenterId centerId, string moduleCode, CancellationToken ct)
     {
         var row = await connection.QuerySingleOrDefaultAsync<Row>(new CommandDefinition("""
-            SELECT TOP (1) numero AS Number, estado_codigo AS State, CAST(vigente_desde AS DATETIME2(0)) AS ValidFrom, CAST(vigente_hasta AS DATETIME2(0)) AS ValidUntil
+            SELECT TOP (1) numero AS Number, estado_codigo AS State, CAST(vigente_desde AS DATETIME2(0)) AS ValidFrom, CAST(vigente_hasta AS DATETIME2(0)) AS ValidUntil,
+                   version_ficha AS SheetVersion
               FROM dbo.modulos_centro
              WHERE centro_id = @CenterId AND modulo_codigo = @ModuleCode
              ORDER BY numero DESC
@@ -136,7 +137,7 @@ public sealed class SqlCenterModuleRepository(SqlConnectionFactory connections) 
             ? null
             : new CenterModuleChange(
                 row.Number, row.State == "ACTIVE", row.ValidFrom is { } from ? DateOnly.FromDateTime(from) : null,
-                row.ValidUntil is { } until ? DateOnly.FromDateTime(until) : null);
+                row.ValidUntil is { } until ? DateOnly.FromDateTime(until) : null, row.SheetVersion);
     }
 
     private sealed class ChangeRow
@@ -190,5 +191,7 @@ public sealed class SqlCenterModuleRepository(SqlConnectionFactory connections) 
         public DateTime? ValidFrom { get; set; }
 
         public DateTime? ValidUntil { get; set; }
+
+        public string? SheetVersion { get; set; }
     }
 }
