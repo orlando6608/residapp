@@ -222,7 +222,7 @@
         "**No digas nombres de personas** al dictar."
       ],
       "pasos": [
-        { "texto": "En **Registrar cambio**, busca el bloque **Dictar el cambio** y pulsa **Grabar**. Cuenta lo que ha pasado y pulsa **Parar** (se para solo a los 2 minutos).", "botones": ["Grabar", "Parar"], "campos": ["Dictar el cambio"] },
+        { "texto": "En **Registrar cambio**, busca el bloque **Dictar el cambio** y pulsa **Grabar**. Cuenta lo que ha pasado y pulsa **Parar**. Si no lo pulsas, a los 2 minutos se para solo y pregunta: **Enviar** o **Descartar**.", "botones": ["Grabar", "Parar", "Enviar", "Descartar"], "campos": ["Dictar el cambio"] },
         { "texto": "Verás «Lo que se ha entendido» y la lista «Revisa cada sugerencia». Lo que se entiende aparece en el formulario como una **sugerencia** (casillas marcadas, notas con la etiqueta «Sugerido por voz»).", "campos": ["Lo que se ha entendido", "Revisa cada sugerencia"] },
         { "texto": "Revisa las sugerencias una a una: **Está bien** o **Quitar**.", "botones": ["Está bien", "Quitar"] },
         { "texto": "**Continuar** queda bloqueado hasta que revises todas. Después sigue como en AUX-05 o AUX-06.", "botones": ["Continuar"] }
@@ -233,6 +233,7 @@
       "dudas": [
         { "p": "«No se encuentra ningún micrófono. Puedes rellenar el formulario a mano.»", "r": "Tu dispositivo no tiene micrófono: rellena el formulario a mano." },
         { "p": "«No hay permiso para usar el micrófono…»", "r": "Da el permiso al micrófono en el navegador, o rellena el formulario a mano." },
+        { "p": "«Todavía no se ha enviado nada. ¿Envías lo grabado?»", "r": "La grabación se ha parado sola. Con **Enviar** sigue como siempre; con **Descartar** se borra y no sale de tu dispositivo. Descártala si el micrófono se quedó abierto y pudo recoger a otras personas." },
         { "p": "«Has usado el dictado muchas veces seguidas. Espera un minuto o rellena el formulario a mano.»", "r": "Hay un límite de 6 dictados por minuto." },
         { "p": "«No se ha entendido nada que se pueda anotar.»", "r": "Vuelve a grabar o rellena el formulario a mano." },
         { "p": "«Se ha entendido … °C, pero solo se puede anotar de 34,0 a 42,0 °C. Compruébala y escríbela a mano.»", "r": "La temperatura no se ha rellenado. Compruébala y escríbela en su campo. No te impide continuar." }
