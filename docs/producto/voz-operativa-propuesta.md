@@ -174,7 +174,7 @@ Los tiempos de las dos primeras son de una voz de ordenador, en el ordenador: tr
 ### 2.4 Lo que se oye
 
 - **Si se preguntó hablando,** la respuesta se lee sola con la voz del aparato y se puede parar. **Si se escribió,** solo al pulsar «Escuchar» **[Decidido, 2026-12-26]**.
-- **Modo discreto y modo privado [CJ, 2026-12-30].** De entrada, la voz solo dice los recuentos de cierres y de asistencia. Las demás cifras se ven en pantalla, y para oírlas la persona activa el modo privado. Es más estricto que lo decidido el 2026-12-27, que es el punto siguiente: Orlando tiene que decidir si se adopta (ADR 0025, decisión A).
+- **CJ pidió un modo discreto [CJ, 2026-12-30]:** de entrada, en voz alta solo los recuentos de cierres y de asistencia; para oír las demás cifras, activar un modo privado. **Orlando decidió ese día mantener lo del 2026-12-27,** que es el punto siguiente. Falta la conformidad de CJ, y sin ella no se construyen las consultas de datos habladas (ADR 0025, apartado 2).
 - **Sola, la voz solo lee textos de ayuda y frases fijas con cifras.** Lo demás se lee al tocar «Escuchar», y nunca lleva un nombre **[Decidido, 2026-12-27]**.
 - **Hoy «Escuchar» no puede leer datos de salud.** `dpo-residapp` lo ve no admisible donde no se pueda garantizar que el texto no sale del aparato, y en Chrome para Android no se puede (apartado 6). Para reabrirlo: resolver eso, la prueba del auricular, una nueva lectura y CJ **[Decidido, 2026-12-09]**. Hasta entonces, el botón solo lee cifras y textos de ayuda. Los motivos, aunque no lleven nombre, se ven en pantalla.
 - **La ayuda de uso se lee paso a paso:** la voz lee el primer paso y se calla; el siguiente, al tocar «Siguiente». Los pasos siguen escritos en pantalla **[Decidido, 2026-12-26]**.
@@ -327,7 +327,7 @@ Por eso la frase propuesta es «Sin cierre hoy: 3 de tus 12 residentes», y no �
 **Lo que hay que saber de estas respuestas:**
 
 - **«Lo más urgente»: la voz no elige un caso.** Dice las cifras del inicio en el orden que ya tienen. Ese orden pone lo urgente primero, pero solo lo dice un comentario del código, no la pantalla **[Código]**: la voz no debe decir «lo más urgente es…» sin que CJ lo fije. Elegir un caso concreto con un criterio nuevo es una decisión clínica, que fija CJ **[Decidido, 2026-12-26]**.
-- **Cuántas cifras dice seguidas: tres, y solo en modo privado [CJ, 2026-12-30].** Eventos prioritarios abiertos, protocolos urgentes activos e indicaciones de Medicina sin leer. «Hay más pendientes en pantalla», solo si los hay. Se había propuesto decir cuatro, con los seguimientos: ahora se piden aparte.
+- **Cuántas cifras dice seguidas: tres [CJ, 2026-12-30].** Eventos prioritarios abiertos, protocolos urgentes activos e indicaciones de Medicina sin leer. «Hay más pendientes en pantalla», solo si los hay. Se había propuesto decir cuatro, con los seguimientos: ahora se piden aparte.
 - **«Escalados a Medicina» no se cuenta como pendiente** de Enfermería: espera a Medicina. Se dice solo si se pregunta por ello.
 - **«En tus unidades».** Las bandejas son de la unidad, no de la persona. La respuesta lo dice sin exigir que se pregunte así.
 - **Los avisos de encima de las tarjetas** (derivaciones de más de 24 horas, plazos, bajas esperando, cierres al suspender y basales por confirmar): la voz dice que los hay, sin leerlos. Van antes de las cifras si hay derivaciones sin cerrar o plazos; los demás, al final **[CJ, 2026-12-30]**.
@@ -888,10 +888,13 @@ No se vuelven a preguntar. Son preferencias para esta propuesta: no autorizan a 
 | 2026-12-29 | El botón sigue siendo flotante, corregido para no tapar nada y con la opción de ocultarlo. La cabecera, más adelante y solo en el ordenador (apartado 2.1). |
 | 2026-12-29 | Tras probar Medicina y Plataforma, Orlando prefiere para él que se envíe sola. Se mantiene apagada al empezar, por el ruido de un centro, y ResidApp recuerda lo que elija cada persona (apartado 2.2). |
 | 2026-12-29 | Detalle 19: el buscador sin IA basta para la ayuda de uso por escrito, enseñando las tres fichas más cercanas como opciones. Se adelanta a la voz, para Auxiliar y Enfermería, visible al principio y con la opción de ocultarla cada persona ([ADR 0024](../decisiones-arquitectura/0024-ayuda-de-uso-por-escrito.md)). |
+| 2026-12-30 | La voz dice las cifras, sin nombres, aunque CJ pidió un modo discreto. Lo recomendado era adoptarlo. Pendiente de CJ. |
+| 2026-12-30 | Lo siguiente que se construye, si se acepta el ADR 0025, es hablar para la ayuda de uso. Lo recomendado era consultar datos escribiendo. |
+| 2026-12-30 | La prueba 4, hablar frente a tocar, se hace antes de las consultas de datos y no frena la ayuda hablada. |
 
 ### 11.2 Abiertas
 
-Cuatro, que salen de las respuestas de CJ y de preparar el ADR. Están explicadas, con lo que se recomienda, en el [ADR 0025](../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), «Lo que falta por decidir»: si se adopta el modo discreto, cuánto dura el modo privado, por dónde se empieza a construir y si se compara antes hablar con tocar.
+Una: la conformidad de CJ con que la voz diga las cifras de Enfermería (apartado 2.4). Las otras que salieron de preparar el ADR las contestó Orlando el 2026-12-30: están en el [ADR 0025](../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), «Decisiones de Orlando».
 
 Las anteriores las contestó Orlando entre el 2026-12-27 y el 2026-12-29 (apartado 11.1).
 
@@ -902,7 +905,7 @@ En [preguntar-hablando-cj.html](../pendientes-cj/preguntar-hablando-cj.html), nu
 | Pregunta | Qué se proponía | Qué contestó **[CJ, 2026-12-30]** |
 | --- | --- | --- |
 | 1.1 Si «¿A quién me falta por cerrar hoy?» se contesta antes de que el cierre sea por turno | Sí, con las frases del apartado 3.4 | Sí, con otras palabras: desde medianoche y contando todos los turnos. A medio plazo, el cierre por turno |
-| 1.2 Cuántas cifras seguidas dice en el inicio de Enfermería | Las cuatro primeras (16 segundos) | Tres, y solo en modo privado. El resto, si se pide |
+| 1.2 Cuántas cifras seguidas dice en el inicio de Enfermería | Las cuatro primeras (16 segundos) | Tres, en modo privado. El resto, si se pide |
 | 1.3 Si los avisos del inicio se dicen antes o después | Nada: depende de cuánto urge cada uno | Antes, si son derivaciones sin cerrar o plazos. Los demás, después |
 | 1.4 Si puede decir «lo más urgente» | Que no: las cifras, sin calificarlas | Que no. La prioridad la decide el profesional |
 | 1.5 Si dice el aviso de la «Bandeja prioritaria» | Que salga escrito, sin decirlo | Lo mismo |
@@ -918,7 +921,7 @@ En [preguntar-hablando-cj.html](../pendientes-cj/preguntar-hablando-cj.html), nu
 - **Qué es «anoche» cuando el turno cruza la medianoche:** hace falta para la segunda tanda, y depende de lo que se decida sobre los turnos.
 - **Si en Medicina la voz debe decir que un caso es prioritario** (apartado 3.7): cuando se decida construir Medicina. Qué es «la noche» y «lo que dejé ayer» ya lo ha decidido Orlando.
 - **Las preguntas que haya añadido o cambiado** en su copia de la lista, guardada el 2026-12-30: falta leerla y compararla.
-- **Dos cosas nuevas, cuando se vaya a construir la voz:** a partir de cuántos residentes un recuento deja de señalar a alguien, y el texto que avisa al activar el modo privado (ADR 0025).
+- **Lo nuevo:** si está conforme con que la voz diga las cifras de Enfermería (apartado 2.4).
 
 ### 11.4 Lo que ha dicho `dpo-residapp`
 

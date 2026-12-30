@@ -463,3 +463,8 @@ Sobre el [ADR 0025](../decisiones-arquitectura/0025-interfaz-operativa-con-voz.m
 **Lo valida una persona experta:** las voces ajenas y los nombres en el audio, el modo privado que activa la propia persona, el mínimo de residentes, no auditar cada pregunta, la base jurídica, la evaluación de impacto y el contrato con Mistral.
 
 **[Sin comprobar]:** el código, porque no hay nada construido; el contrato de Mistral; y los criterios de la AEPD o la APDCAT sobre estos puntos.
+
+**Relectura del mismo día, tras las decisiones de Orlando.** Los modos discreto y privado no se adoptan, a falta de lo que diga CJ; lo de arriba sobre ellos vale si se recuperan. En ese caso, además: «Repítemelo» respeta el modo de ese momento, y quien encuentre una sesión abierta encuentra también el modo privado.
+
+- **Decir las cifras sin nombres ni motivos: admisible con las condiciones de la pregunta 5.1.** El riesgo de señalar a alguien alcanza ahora a todas las cifras. **[Interpretación]** No exige el mínimo de residentes; lo recomienda, junto con que el centro pueda apagar las cifras habladas. Si no se pone, la evaluación de impacto lo justifica. La ficha del módulo dice que la voz del aparato puede no ser local.
+- **La ayuda de uso hablada, en desarrollo: admisible con condiciones** (ADR 0025, «Antes de desplegar la ayuda hablada en desarrollo»). **[Interpretación]** CJ tiene que aceptar aparte que su voz se use ahí: el consentimiento es para fines específicos (art. 4.11). No ha leído el texto que aceptó CJ, que no está en este repositorio.
