@@ -1,0 +1,61 @@
+@model ResidApp.Web.Models.TurnosPersonalViewModel
+@{
+    ViewData["Title"] = "Turnos que ve el personal";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">Administración</a></li>
+        <li class="breadcrumb-item"><a asp-action="Planificacion">Planificación</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Turnos que ve el personal</li>
+    </ol>
+</nav>
+
+<h1 class="h3 d-flex align-items-center gap-2"><partial name="_Icono" model='"planificacion"' />Turnos que ve el personal</h1>
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <div class="alert alert-success" role="status">@mensaje</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<p>
+    Si lo activas, cada persona de Auxiliar, Enfermería y Medicina ve en <strong>Mis turnos</strong> los turnos de los equipos en los que está, de hoy a cuatro semanas, y los nombres de sus compañeros de equipo.
+    Vale para todo el centro.
+</p>
+<p>
+    No ve otros equipos, las fechas pasadas ni la justificación de un solapamiento. Sí ve los nombres que pones a los equipos y a los turnos: no escribas en ellos nombres de personas ni motivos.
+    Esta pantalla no sustituye la comunicación oficial del horario ni sirve para controlar la jornada.
+</p>
+
+@if (Model.State is not { } state)
+{
+    <div class="alert alert-danger" role="alert">No se ha podido cargar si está activado. Vuelve a intentarlo.</div>
+}
+else if (state.Active)
+{
+    <div class="alert alert-info" role="status"><strong>Ahora está activado.</strong></div>
+    <form method="post" asp-action="TurnosPersonal" aria-label="Desactivar Mis turnos">
+        <input type="hidden" name="version" value="@state.Number" />
+        <input type="hidden" name="encender" value="false" />
+        <p>Si lo desactivas, el personal deja de ver sus turnos en ResidApp. La planificación no cambia.</p>
+        <button type="submit" class="btn btn-outline-danger btn-lg">Desactivar</button>
+    </form>
+}
+else
+{
+    <div class="alert alert-secondary" role="status"><strong>Ahora está desactivado.</strong></div>
+    <form method="post" asp-action="TurnosPersonal" aria-label="Activar Mis turnos">
+        <input type="hidden" name="version" value="@state.Number" />
+        <input type="hidden" name="encender" value="true" />
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="informado" name="informado" value="true" required />
+            <label class="form-check-label" for="informado">El centro ya ha informado al personal y a su representación, si la tiene, de que cada persona verá sus turnos y los nombres de sus compañeros de equipo.</label>
+        </div>
+        <p class="form-text">Queda guardado quién lo activa y cuándo.</p>
+        <button type="submit" class="btn btn-primary btn-lg">Activar</button>
+    </form>
+}

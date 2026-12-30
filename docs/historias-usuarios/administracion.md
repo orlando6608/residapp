@@ -60,6 +60,7 @@ Criterios de aceptación:
 - Puedo activar y suspender cuentas de usuario.
 - Al planificar turnos con fechas múltiples o recurrentes, el sistema muestra los conflictos de solapamiento antes de guardar, pero soy yo quien decide.
 - Planificar un turno no concede acceso por sí solo; el acceso sigue dependiendo de la autorización de seguridad.
+- Decido si el personal del centro ve los turnos de sus equipos («Mis turnos»). Empieza apagado; para encenderlo confirmo que se ha informado al personal y a su representación, y queda en la auditoría quién lo enciende y quién lo apaga (Orlando, 2026-12-30).
 
 Códigos de origen: `ADM-04`, `ORG-02`, `ORG-04`.
 

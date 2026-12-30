@@ -118,6 +118,27 @@ public sealed class RlsCentroTests
     }
 
     [Fact]
+    public async Task El_interruptor_de_mis_turnos_solo_se_ve_y_se_escribe_en_su_centro()
+    {
+        var a = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var b = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        static Task<int> InsertAsync(SqlConnection connection, SeededProfile center) => connection.ExecuteAsync("""
+            INSERT INTO dbo.turnos_personal_centro (id, centro_id, numero, activa, confirma_informado, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+            VALUES (NEWID(), @c, 1, 1, 1, @a, 'ADMINISTRACION', SYSUTCDATETIME())
+            """, new { c = center.CenterId.Value, a = center.AccountId.Value });
+        static Task<int> CountAsync(SqlConnection connection, SeededProfile center) => connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.turnos_personal_centro WHERE centro_id = @c", new { c = center.CenterId.Value });
+
+        using var asA = await OpenLimitedAsync(ScopeOf(a));
+        await InsertAsync(asA, a);
+        Assert.Equal(1, await CountAsync(asA, a));
+        await Assert.ThrowsAsync<SqlException>(() => InsertAsync(asA, b));
+
+        using var asB = await OpenLimitedAsync(ScopeOf(b));
+        Assert.Equal(0, await CountAsync(asB, a));
+    }
+
+    [Fact]
     public async Task La_politica_tambien_cubre_los_familiares()
     {
         var a = await SeedCenterWithResidentAsync();

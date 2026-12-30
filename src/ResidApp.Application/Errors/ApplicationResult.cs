@@ -128,6 +128,14 @@ public static class ApplicationResultRunner
             "Han cambiado las franjas o las citas afectadas desde que las viste: revisa los números y confirma otra vez."),
     };
 
+    /// <summary>«Mis turnos» (script 0146).</summary>
+    private static readonly Dictionary<string, (ApplicationFailureCode Code, string Text)> StaffScheduleFailures = new()
+    {
+        ["STAFF_SCHEDULE_DISABLED"] = (ApplicationFailureCode.Conflict, "Tu centro no tiene activado «Mis turnos»."),
+        ["STAFF_SCHEDULE_REVISION_CONFLICT"] = (ApplicationFailureCode.Conflict, "Alguien ha cambiado esto mientras tanto, o ya estaba así: revisa cómo está ahora."),
+        ["STAFF_SCHEDULE_CONFIRMATION_REQUIRED"] = (ApplicationFailureCode.InvalidInput, "Para activarlo tienes que confirmar que el centro ha informado al personal."),
+    };
+
     /// <summary>Asistencia del Centro de Día (ADR 0019, script 0115): cada fallo dice qué pasa. Los códigos ATTENDANCE_* son los de la aplicación y los disparadores de la base de datos los traducen el almacén.</summary>
     private static readonly Dictionary<string, (ApplicationFailureCode Code, string Text)> AttendanceFailures = new()
     {
@@ -490,6 +498,11 @@ public static class ApplicationResultRunner
         if (CenterServiceTypeFailures.TryGetValue(message, out var serviceType))
         {
             return new ApplicationFailure(serviceType.Code, serviceType.Text);
+        }
+
+        if (StaffScheduleFailures.TryGetValue(message, out var staffSchedule))
+        {
+            return new ApplicationFailure(staffSchedule.Code, staffSchedule.Text);
         }
 
         if (AttendanceFailures.TryGetValue(message, out var attendance))

@@ -1,10 +1,10 @@
 # Que el personal vea sus turnos: propuesta
 
-**Estado (2026-12-30):** decidido por Orlando qué se quiere. **Sin construir ni autorizado a construir.** Falta su visto bueno a esta propuesta y al script de base de datos. Lectura de `dpo-residapp` del mismo día: admisible con condiciones (es un borrador; lo valida una persona experta antes de usar datos reales).
+**Estado (2026-12-30):** decidido por Orlando qué se quiere, y aprobados ese mismo día esta propuesta y el script de base de datos (`0146`). **Construido; apagado en todos los centros.** Lectura de `dpo-residapp` del mismo día: admisible con condiciones (es un borrador; lo valida una persona experta antes de usar datos reales).
 
 ## Para qué
 
-Hoy la planificación de turnos solo la ve Administración. Se quiere que Auxiliar, Enfermería y Medicina sepan en ResidApp cuándo trabajan y con quién.
+Antes de esto, la planificación de turnos solo la veía Administración. Se quiere que Auxiliar, Enfermería y Medicina sepan en ResidApp cuándo trabajan y con quién.
 
 ## Lo que decidió Orlando el 2026-12-30
 
@@ -33,7 +33,7 @@ Hoy la planificación de turnos solo la ve Administración. Se quiere que Auxili
 
 ## Qué hay que tocar
 
-- **Base de datos (pide el visto bueno de Orlando):** un script nuevo para guardar el interruptor de cada centro. La planificación, los equipos y sus miembros ya existen.
+- **Base de datos:** un script nuevo para guardar el interruptor de cada centro. La planificación, los equipos y sus miembros ya existen.
 - **Permisos:** el servidor filtra por la cuenta que ha entrado y por los equipos a los que pertenece ahora; no vale con ocultarlo en la pantalla.
 - **Administración:** avisar, al poner nombre a un equipo o a un turno, de que el personal lo verá.
 - **Documentación:** Manual, Guía de los cuatro perfiles, historias de usuario y, en `docs/privacidad/`, la información al personal.
@@ -41,6 +41,6 @@ Hoy la planificación de turnos solo la ve Administración. Se quiere que Auxili
 
 ## Queda abierto
 
-1. **CJ:** es una función de producto. Orlando decide si se la cuenta antes de construirla.
+1. **CJ:** es una función de producto. Orlando decide cuándo se la cuenta.
 2. **Conservación:** la planificación no tiene fijado cuánto tiempo se guarda, y la base de datos no deja borrarla. Ya es así hoy. Hace falta resolverlo antes de usar datos reales.
 3. **Antes de encenderlo en un centro real:** que una persona experta valide la base legal y la información al personal, y que un abogado laboralista confirme si hay que pedir informe al comité de empresa (Estatuto de los Trabajadores, art. 64.5.f) y qué dice el convenio.

@@ -49,7 +49,8 @@ public sealed partial class DocumentosUsuario(IWebHostEnvironment entorno, IServ
             ],
             // Las cuentas de prueba no son de la aplicación, y el glosario que se manda siempre es el de la Guía, que es más completo. El de la ayuda
             // por escrito dice que no usa IA: aquí confundiría, porque se llama igual que esta herramienta. Cómo se usa lo cuentan las fichas AUX-12 y ENF-33.
-            NoSeEnvian: ["cuentas-prueba", "glosario", "ayuda-de-uso"]),
+            // «Mis turnos» queda fuera hasta que Orlando decida si entra en la ayuda (2026-12-30); cómo se usa lo cuentan las fichas AUX-13, ENF-34 y MED-21.
+            NoSeEnvian: ["cuentas-prueba", "glosario", "ayuda-de-uso", "mis-turnos"]),
         new("flujo", "Flujo de trabajo", "/flujo-de-trabajo.html",
             SeEnvian: ["perfiles", "vistazo", "ejemplo", "centro", "llegada", "dia", "episodio", "urgencia", "familia", "direccion", "estancia", "asistencia", "registro"],
             // La leyenda de los colores de los diagramas, que la IA no ve.
