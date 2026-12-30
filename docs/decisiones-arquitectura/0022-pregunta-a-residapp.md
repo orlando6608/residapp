@@ -84,7 +84,8 @@ Etiquetas:
 
 ### 4. La voz que contesta [Decidido; Condición]
 
-- **Solo una voz del propio aparato.** La página asigna siempre, de forma explícita, una voz con `localService === true` (la que funciona en el aparato, sin mandar el texto a nadie). Nunca deja la voz por defecto del navegador, que puede no ser local. Si no hay ninguna, no ofrece la lectura.
+- **Solo una voz del propio aparato.** La página asigna siempre, de forma explícita, una voz con `localService === true` (la que el navegador marca como del aparato). Nunca deja la voz por defecto del navegador, que puede no ser local. Si no hay ninguna, no ofrece la lectura.
+- **Límite de esa condición** [Corregido el 2026-12-30, decisión de Orlando]. En Chrome para Android la marca sale siempre a `true` y no demuestra nada (leído en el código de Chromium el 2026-12-25): el texto podría pasar por el fabricante de la voz. Aquí se acepta, porque las respuestas no llevan datos de residentes, y la página lo dice. **No vale como garantía para leer datos de salud** (`docs/privacidad/voz-operativa-lectura-dpo.md`, 5.2).
 - **Documentos de CJ:**
   - si se preguntó hablando, la respuesta se lee sola y se puede parar;
   - si se escribió, se lee al pulsar «Escuchar»;

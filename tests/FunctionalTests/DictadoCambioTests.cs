@@ -246,6 +246,10 @@ public class DictadoCambioTests(WebAppFactory factory) : IClassFixture<WebAppFac
         Assert.Contains("id=\"registrar-continuar\"", activa);
         // El bloque va oculto hasta que dictado.js comprueba que el navegador puede grabar: sin JavaScript, el formulario manual no cambia.
         Assert.Matches("<section[^>]*id=\"dictado\"[^>]*hidden", activa);
+        // Si la grabación se para sola, dictado.js pregunta antes de enviar: los dos botones están, ocultos hasta entonces.
+        Assert.Matches("<div[^>]*id=\"dictado-pregunta\"[^>]*hidden", activa);
+        Assert.Matches("<button type=\"button\"[^>]*id=\"dictado-enviar\"[^>]*>Enviar</button>", activa);
+        Assert.Matches("<button type=\"button\"[^>]*id=\"dictado-descartar\"[^>]*>Descartar</button>", activa);
         Assert.DoesNotContain("id=\"dictado\"", desactivada);
         Assert.DoesNotContain("dictado.js", desactivada);
         Assert.DoesNotContain("No digas nombres", desactivada);

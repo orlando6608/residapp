@@ -86,6 +86,35 @@ public class AdministracionPlanificacionTests
     }
 
     [Fact]
+    public async Task LaPlanificacion_DiceQuienesFormanCadaEquipo_SinLosDadosDeBaja()
+    {
+        var w = await CreateWorldAsync();
+        var day = Today.AddDays(2);
+        using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            await connection.ExecuteAsync("UPDATE dbo.cuentas SET nombre_visible = @name WHERE id = @id", new[]
+            {
+                new { name = "Zoe Ficticia", id = w.Nurse1.AccountId.Value }, new { name = "Ana Ficticia", id = w.Nurse2.AccountId.Value },
+            });
+        }
+
+        foreach (var team in new[] { w.TeamA, w.TeamB, w.TeamC })
+        {
+            Assert.True((await w.Service.PlanShiftAsync(Plan(w, team, w.Morning, "Refuerzo (ficticio)", dates: [day]))).Ok);
+        }
+
+        async Task<Dictionary<string, IReadOnlyList<string>>> NamesAsync() => (await ListAsync(w)).ToDictionary(e => e.TeamName, e => e.MemberNames);
+        var before = await NamesAsync();
+        Assert.True((await w.Service.ChangeTeamMemberAsync(new ChangeTeamMemberCommand(w.Admin.ProfileScopeId, w.Admin.CenterId, w.TeamA, w.Nurse1.AccountId, false))).Ok);
+        var after = await NamesAsync();
+
+        Assert.Equal(["Ana Ficticia", "Zoe Ficticia"], before["Equipo A"]);
+        Assert.Equal(["Ana Ficticia"], before["Equipo B"]);
+        Assert.Empty(before["Equipo C"]);
+        Assert.Equal(["Ana Ficticia"], after["Equipo A"]);
+    }
+
+    [Fact]
     public async Task LasFechasYaPlanificadas_SeOmiten_YSiSonTodas_NoHayNadaQueGuardar()
     {
         var w = await CreateWorldAsync();

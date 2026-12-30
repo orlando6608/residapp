@@ -2,6 +2,8 @@
 // Mistral, sin guardar nada) y recibe una SUGERENCIA de áreas, opciones, notas y temperatura. Aquí no se decide nada clínico: la sugerencia solo
 // marca casillas y rellena campos, y la temperatura y cada opción sugerida se revisan una a una («Está bien» o «Quitar») antes de poder pulsar
 // «Continuar» (CJ, 2026-10-25: las notas no bloquean).
+// El audio solo se envía si alguien pulsa «Parar» o «Enviar»: si la grabación se para sola (al llegar al tope, o porque se corta el micrófono),
+// se pregunta antes, porque puede haber recogido voces de la habitación sin nadie dictando (Orlando, 2026-12-30).
 // Sin micrófono, sin JavaScript o ante cualquier fallo, el formulario se rellena a mano como siempre.
 (() => {
   const tarjeta = document.getElementById("dictado");
@@ -25,6 +27,8 @@
   const temperatura = document.getElementById("Temperatura");
   const temperaturaDescartada = document.getElementById("dictado-temperatura-descartada");
   const aviso = document.getElementById("dictado-bloqueo");
+  const pregunta = document.getElementById("dictado-pregunta");
+  const preguntaTexto = document.getElementById("dictado-pregunta-texto");
   const maxSegundos = Number(tarjeta.dataset.maxSegundos) || 120;
 
   // Lo que está pendiente de revisar: las opciones y la temperatura sugeridas (una fila cada una) y las notas sugeridas que nadie ha tocado.
@@ -34,6 +38,8 @@
   let grabadora = null;
   let flujo = null;
   let trozos = [];
+  let paradaPedida = false; // Alguien ha pulsado «Parar».
+  let audioSinEnviar = null; // Lo grabado que espera a «Enviar» o «Descartar». Solo está en la memoria de esta página.
   let inicio = 0;
   let reloj = 0;
   let tope = 0;
@@ -85,10 +91,19 @@
     }
     const tipo = tipoDeAudio();
     trozos = [];
+    paradaPedida = false;
     try {
       grabadora = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
       grabadora.addEventListener("dataavailable", (e) => e.data.size > 0 && trozos.push(e.data));
-      grabadora.addEventListener("stop", () => enviar(new Blob(trozos, { type: grabadora.mimeType || tipo })));
+      grabadora.addEventListener("stop", () => {
+        const audio = new Blob(trozos, { type: grabadora.mimeType || tipo });
+        trozos = [];
+        if (paradaPedida) {
+          enviar(audio);
+        } else {
+          preguntar(audio);
+        }
+      });
       grabadora.start();
     } catch {
       soltarMicro();
@@ -100,20 +115,63 @@
     ponerBoton("grabando");
     decir("Grabando. Cuenta lo que ha pasado y pulsa Parar. No digas nombres.");
     reloj = setInterval(() => { tiempo.textContent = formatoTiempo(Math.floor((Date.now() - inicio) / 1000)); }, 500);
-    tope = setTimeout(() => { if (grabadora?.state === "recording") { parar(`Se ha parado solo a los ${maxSegundos / 60} minutos.`); } }, maxSegundos * 1000);
+    tope = setTimeout(() => { if (grabadora?.state === "recording") { grabadora.stop(); } }, maxSegundos * 1000);
   };
 
-  const parar = (motivo) => {
+  const esperarRespuesta = () => {
+    ponerBoton("procesando");
+    decir("Procesando el dictado…");
+    inicio = Date.now();
+    reloj = setInterval(() => { tiempo.textContent = `${Math.floor((Date.now() - inicio) / 1000)} s`; }, 1000);
+  };
+
+  const parar = () => {
     if (grabadora?.state !== "recording") {
       return;
     }
+    paradaPedida = true;
     soltarMicro();
-    ponerBoton("procesando");
-    decir(motivo ? `${motivo} Procesando el dictado…` : "Procesando el dictado…");
-    inicio = Date.now();
-    reloj = setInterval(() => { tiempo.textContent = `${Math.floor((Date.now() - inicio) / 1000)} s`; }, 1000);
+    esperarRespuesta();
     grabadora.stop();
   };
+
+  // ---- se ha parado sola: preguntar antes de enviar ----
+
+  const preguntar = (audio) => {
+    const alTope = Date.now() - inicio >= maxSegundos * 1000;
+    soltarMicro();
+    ponerBoton("reposo");
+    if (audio.size === 0) {
+      decir("No se ha grabado nada. Vuelve a intentarlo.");
+      return;
+    }
+    audioSinEnviar = audio;
+    decir("");
+    preguntaTexto.textContent = `${alTope ? `Se ha parado solo a los ${maxSegundos / 60} minutos.` : "La grabación se ha parado sola."} Todavía no se ha enviado nada. ¿Envías lo grabado?`;
+    boton.hidden = true;
+    pregunta.hidden = false;
+    preguntaTexto.focus();
+  };
+
+  const responder = (enviarlo) => {
+    const audio = audioSinEnviar;
+    audioSinEnviar = null;
+    if (!audio) {
+      return;
+    }
+    pregunta.hidden = true;
+    boton.hidden = false;
+    boton.focus();
+    if (enviarlo) {
+      esperarRespuesta();
+      enviar(audio);
+    } else {
+      decir("Se ha borrado lo grabado. No se ha enviado nada.");
+    }
+  };
+
+  document.getElementById("dictado-enviar").addEventListener("click", () => responder(true));
+  document.getElementById("dictado-descartar").addEventListener("click", () => responder(false));
 
   // ---- enviar y recibir ----
 

@@ -59,11 +59,14 @@ public interface ISchedulingRepository
 }
 
 /// <summary>ADM-14/15: un turno planificado de un equipo en una fecha, de una unidad del ámbito. Justification es la decisión de
-/// Administración cuando se avisó de un solapamiento (null si no lo hubo). BatchId es la serie: las fechas guardadas en un mismo envío.</summary>
+/// Administración cuando se avisó de un solapamiento (null si no lo hubo). BatchId es la serie: las fechas guardadas en un mismo envío.
+/// MemberNames son los miembros que el equipo tiene hoy, también en una fecha pasada: no dice quién lo formaba ese día.</summary>
 public sealed record ScheduleEntry(
-    Guid ScheduleId, Guid BatchId, UnitId UnitId, string UnitName, Guid TeamId, string TeamName, int TeamMembers, Guid ShiftId, string ShiftName,
+    Guid ScheduleId, Guid BatchId, UnitId UnitId, string UnitName, Guid TeamId, string TeamName, IReadOnlyList<string> MemberNames, Guid ShiftId, string ShiftName,
     TimeOnly Start, TimeOnly End, DateOnly Date, string? Justification)
 {
+    public int TeamMembers => MemberNames.Count;
+
     public bool CrossesMidnight => ResidApp.Domain.Scheduling.Shift.CrossesMidnight(Start, End);
 }
 
