@@ -269,6 +269,32 @@ public sealed class AyudaHabladaTests(WebAppFactory factory) : IClassFixture<Web
         Assert.Empty(mistral.Llamadas);
     }
 
+    /// <summary>El micrófono se ofrece justo donde el servidor contestaría, y un fallo al leerlo deja la ayuda escrita, no una pantalla rota.</summary>
+    [Fact]
+    public async Task ElBoton_LlevaMicrofonoSoloDondeSePuedeHablar()
+    {
+        var mistral = new MistralFalso(() => Texto(Pregunta));
+        var roto = false;
+        var app = App(mistral, mas: builder => builder.ConfigureTestServices(services =>
+            FailMethod<ResidApp.Application.Ports.ICenterModuleRepository>(services, nameof(ResidApp.Application.Ports.ICenterModuleRepository.FindLastAsync), _ => roto)));
+        var (con, _) = await EntrarAsync(app);
+        var (sin, _) = await EntrarAsync(app, ficha: "1");
+
+        void Comprobar(string html, bool habla)
+        {
+            Assert.Contains("id=\"ayuda-boton\"", html);
+            Assert.Equal(habla, html.Contains("id=\"ayuda-voz\""));
+            Assert.Equal(habla, html.Contains("/js/ayuda-hablada.js"));
+            Assert.Equal(habla, html.Contains("No digas nombres de personas. ResidApp no avisa a nadie en caso de emergencia."));
+        }
+
+        Comprobar(await con.GetStringAsync("/Guia"), true);
+        Comprobar(await sin.GetStringAsync("/Guia"), false);
+        roto = true;
+        Comprobar(await con.GetStringAsync("/Guia"), false);
+        Assert.Empty(mistral.Llamadas);
+    }
+
     [Fact]
     public async Task SinLaClaveDelDictado_LaAyudaHabladaSigue()
     {

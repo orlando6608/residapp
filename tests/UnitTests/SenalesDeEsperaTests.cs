@@ -19,7 +19,7 @@ public class SenalesDeEsperaTests
     {
         var waiting = Directory.EnumerateFiles(Path.Combine(Web, "wwwroot", "js"), "*.js").Where(file => Waits.IsMatch(File.ReadAllText(file))).ToList();
 
-        Assert.Equal(["ayuda.js", "dictado.js", "intercambio.js", "passkeys.js", "site.js"], waiting.Select(Path.GetFileName).Order());
+        Assert.Equal(["ayuda-hablada.js", "ayuda.js", "dictado.js", "intercambio.js", "passkeys.js", "site.js"], waiting.Select(Path.GetFileName).Order());
         Assert.All(waiting, file => Assert.Contains("indicarEspera(", File.ReadAllText(file)));
     }
 

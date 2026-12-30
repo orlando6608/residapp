@@ -146,7 +146,7 @@ Un icono sencillo junto al título ayuda a ubicarse sin leer, sobre todo a quien
 | `sin-cambios` | `check-circle` | Sin cambios (cierre cotidiano del Auxiliar) |
 | `registrar-cambio` | `journal-plus` | Registrar cambio |
 | `no-valorable` | `slash-circle` | No valorable |
-| `dictado` | `mic` | Dictar el cambio |
+| `dictado` | `mic` | Hablar: «Dictar el cambio» y «Pregunta a ResidApp» donde se puede preguntar hablando |
 | `areas` | `list-check` | Áreas observadas |
 | `temperatura` | `thermometer-half` | Temperatura |
 | `clasificacion` | `tags` | Clasificación ordinario/prioritario |
@@ -162,6 +162,8 @@ Un icono sencillo junto al título ayuda a ubicarse sin leer, sobre todo a quien
 | `area-ayudas` | `universal-access` | Basal: Ayudas habituales |
 | `barthel` | `clipboard-data` | Índice de Barthel |
 | `ayuda` | `chat-fill` | «Pregunta a ResidApp»: el botón flotante de la ayuda de uso y ocultarlo desde la cabecera |
+| `escuchando` | `soundwave` | «Pregunta a ResidApp» mientras escucha |
+| `voz` | `volume-up` | «Pregunta a ResidApp» mientras lee en voz alta, y «Escuchar» |
 | `centro-nuevo` | `building-add` | «Nuevo centro» (Plataforma) |
 | `cuentas` | `person-lines-fill` | «Cuentas de varios centros» (Plataforma) |
 

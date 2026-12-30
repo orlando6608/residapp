@@ -25,6 +25,27 @@ public sealed class AyudaHabladaController(CenterModuleAccess modulos, IOptions<
     /// <summary>De sobra para los 15 segundos que graba el navegador, y poco para otra cosa.</summary>
     public const int MaxAudioBytes = 512 * 1024;
 
+    /// <summary>
+    /// Si a esta persona se le ofrece el micrófono. Lo pregunta la plantilla en todas las pantallas del perfil, así que un fallo al leerlo no las tumba: queda la ayuda escrita, que
+    /// hace lo mismo y no pierde ningún dato. La comprobación que vale es la de <see cref="Hablar"/>. Sin la clave no se consulta la base.
+    /// </summary>
+    public static async Task<bool> SeOfreceAsync(HttpContext contexto, Guid ambitoId)
+    {
+        if (!contexto.RequestServices.GetRequiredService<IOptions<AyudaVozOptions>>().Value.Lista)
+        {
+            return false;
+        }
+
+        try
+        {
+            return await contexto.RequestServices.GetRequiredService<CenterModuleAccess>().SpokenHelpScopeAsync(ambitoId, contexto.RequestAborted) is not null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting(RateLimitPolicy)]
