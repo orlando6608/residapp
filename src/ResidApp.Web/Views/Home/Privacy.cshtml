@@ -24,7 +24,7 @@
     <li><strong>El responsable de tus datos es el centro (una residencia o un centro de día) que te dio acceso o que cuida de ti o de tu familiar.</strong> ResidApp trabaja por cuenta del centro y solo según sus instrucciones.</li>
     <li>Se tratan datos de salud de las personas residentes. Son datos especialmente protegidos y solo los ve el personal que los necesita para su trabajo.</li>
     <li>Si tienes cuenta, guardamos los datos mínimos para que puedas entrar y para dejar constancia de quién hace qué.</li>
-    <li>Algunas funciones son <strong>opcionales</strong> (hoy, el dictado por voz): solo funcionan en los centros que las han contratado y solo mientras dure lo contratado. Pregunta a tu centro si usa alguna.</li>
+    <li>Algunas funciones son <strong>opcionales</strong> (hoy, la voz: el dictado y preguntar hablando cómo se usa ResidApp): solo funcionan en los centros que las han contratado y solo mientras dure lo contratado. Pregunta a tu centro si usa alguna.</li>
     <li>No hay publicidad, ni analítica, ni cookies de terceros. Las cookies que usamos son las necesarias para que la aplicación funcione (apartado 10).</li>
     @if (conCodigo)
     {
@@ -103,7 +103,7 @@
     <li><strong>Turnos (si tu centro tiene activado «Mis turnos»):</strong> tus compañeros de equipo ven tu nombre, el equipo y sus turnos, y tú ves los suyos, de hoy a cuatro semanas. No se muestran ausencias, motivos ni datos de contacto, y no se guarda cuándo lo consultas. No es el horario oficial ni un registro de jornada.</li>
     <li><strong>Tu firma</strong> en los documentos que firmas dentro de la aplicación (por ejemplo, un informe de derivación).</li>
     <li><strong>Revisiones del basal:</strong> si confirmas que el basal de una persona residente sigue igual, queda anotado con tu cuenta, tu perfil y la fecha, como parte de su documentación clínica.</li>
-    <li>Si tu centro tiene el dictado por voz y lo usas: tu voz (apartado 6).</li>
+    <li>Si tu centro tiene el módulo de voz y dictas o preguntas hablando: tu voz, que ResidApp no guarda (apartado 6).</li>
 </ul>
 <p><strong>Para qué:</strong> que solo entren las personas autorizadas, que cada una vea solo lo que le corresponde y poder demostrar quién consultó o cambió un dato de salud. Este registro sirve para la seguridad y para detectar accesos indebidos. <strong>ResidApp no incluye listas ni clasificaciones de personal por rendimiento.</strong> Las horas de inicio y de fin de las sesiones no sirven para controlar el horario ni la jornada de trabajo, y ResidApp no ofrece ninguna pantalla que las reúna por persona. @Pend("el centro y su delegado de protección de datos confirman esta limitación de uso, y que los criterios de uso de la aplicación por el personal se han informado a sus representantes (LOPDGDD art. 87.3)")</p>
 <p><strong>Cifras del servicio:</strong> con el registro de entradas de todas las cuentas, ResidApp cuenta cuántas entradas correctas y cuántos intentos fallidos hay cada día o cada semana en todo el servicio. De las cuentas del personal cuenta además cuántas están bloqueadas en ese momento (en todo el servicio) y cuántas tienen llave de acceso («passkey») (en total y en cada centro). Estas cifras no muestran nombres de personas, cuentas ni direcciones IP. Las ve el perfil de «Plataforma» de ResidApp para vigilar la seguridad y el funcionamiento del servicio. @Pend("el delegado de protección de datos confirma este uso y desde qué número se enseña cada cifra: con pocas cuentas, puede ser de una sola persona")</p>
@@ -118,6 +118,7 @@
     <li><strong>Atención y cuidados de las personas residentes</strong> (incluidos los datos de salud): es necesario para prestar asistencia sanitaria y social y para cumplir las obligaciones legales de documentación clínica. @Pend("el centro y su delegado confirman la base y la condición del art. 9 del RGPD")</li>
     <li><strong>Familiares:</strong> el servicio que el centro presta a la familia y el interés legítimo del centro en coordinar visitas y citas. @Pend("el delegado de protección de datos confirma cuál aplica")</li>
     <li><strong>Personal:</strong> la relación laboral o de servicios y el interés legítimo del centro en la seguridad de los datos que custodia. @Pend("el delegado de protección de datos confirma")</li>
+    <li><strong>Voz del personal (dictado y preguntar hablando):</strong> el centro fija la base; escribir está siempre como alternativa. @Pend("el delegado de protección de datos confirma cuál es")</li>
     <li><strong>Foto de la persona residente:</strong> el consentimiento de la persona o de su representante (apartado 7).</li>
     @if (conCodigo)
     {
@@ -186,6 +187,19 @@
 </ul>
 <p>Si no hay micrófono, si falla el servicio o si prefieres no usarlo, el formulario normal funciona igual.</p>
 
+<h3 class="h6 mt-3" id="ayuda-hablada">Preguntar hablando cómo se usa ResidApp</h3>
+<p>El mismo módulo permite al personal de Auxiliar y de Enfermería <strong>preguntar de viva voz</strong> cómo se hace algo en la aplicación. Solo funciona si el centro ha aceptado también este uso. @Pend("confirmar su estado al publicar: está en pruebas, solo con datos inventados")</p>
+<ul>
+    <li>Al tocar «Pregunta a ResidApp» se abre el micrófono. <strong>No se envía nada hasta que tocas «Parar y enviar».</strong> Si tocas «Descartar» o «Escribir», cierras, sales de la pantalla o pasan 15 segundos, lo grabado se borra.</li>
+    <li>El audio se envía a <strong>Mistral AI</strong>, a su dirección europea, para pasarlo a texto. No se envían tu nombre, tu cuenta ni tu centro.</li>
+    <li>Con ese texto, ResidApp busca en su Guía, sin inteligencia artificial y sin consultar datos de residentes.</li>
+    <li><strong>ResidApp no guarda ni el audio ni el texto</strong>, ni anota quién ha preguntado. Cuenta las preguntas en la memoria del servidor, solo para limitarlas.</li>
+    <li>No digas nombres ni datos de salud de nadie. Si los dices, o si se oye a otra persona, llegan a Mistral.</li>
+    <li>La respuesta la lee la voz de tu aparato o de tu navegador, que puede enviar ese texto a su fabricante. Solo lee textos de la Guía y avisos fijos.</li>
+    <li>Tu voz no se usa para identificarte. Hablar es voluntario: escribir está siempre.</li>
+    <li>ResidApp no avisa a nadie en caso de emergencia.</li>
+</ul>
+
 <h2 class="h5 mt-4" id="foto">7. Foto de la persona residente</h2>
 <p>La foto sirve para identificar bien a la persona (por ejemplo, en las listas del personal). Es <strong>opcional</strong> y solo se guarda <strong>con el consentimiento por escrito</strong> de la persona residente o de su representante. En ResidApp se anota quién firmó el consentimiento y la fecha; el documento firmado lo guarda el centro.</p>
 <ul>
@@ -211,7 +225,7 @@
     }
     <li class="list-group-item"><strong>Registros de entrega del servicio de correo de Microsoft.</strong> @Pend("plazo sin configurar")</li>
     <li class="list-group-item"><strong>Foto.</strong> Hasta que se cambia, se quita o se da de baja a la persona (apartado 7).</li>
-    <li class="list-group-item"><strong>Audio y texto del dictado.</strong> ResidApp no los guarda. @Pend("lo que conserva Mistral")</li>
+    <li class="list-group-item"><strong>Audio y texto del dictado y de las preguntas habladas.</strong> ResidApp no los guarda. @Pend("lo que conserva Mistral")</li>
     <li class="list-group-item"><strong>Historial de módulos de cada centro</strong> (cuándo se activó, renovó o apagó un módulo, con la fecha y el canal de la petición del centro, un código de referencia y la cuenta de la persona de ResidApp que hizo el cambio). No contiene datos de residentes y no se puede modificar ni borrar desde la aplicación. @Pend("plazo de conservación sin decidir")</li>
     <li class="list-group-item"><strong>Copias de seguridad.</strong> @Pend("plazo sin decidir")</li>
 </ul>
@@ -230,14 +244,14 @@
             <text>Envía los avisos por correo del apartado 5. Interviene solo si el servicio de avisos está encendido y solo para las familias cuya dirección el centro ha confirmado y que no estén de baja.</text>
         }
     </li>
-    <li class="list-group-item"><strong>Mistral AI.</strong> Pasa a texto el dictado y propone la sugerencia del apartado 6. Interviene solo en los centros que tienen activo el módulo de dictado por voz y mientras esté vigente; en los demás no recibe nada.</li>
+    <li class="list-group-item"><strong>Mistral AI.</strong> Pasa a texto el dictado y las preguntas habladas, y propone la sugerencia del dictado (apartado 6). Interviene solo en los centros que tienen activo el módulo de voz y mientras esté vigente; en los demás no recibe nada.</li>
 </ul>
 <p><strong>Transferencias fuera de la Unión Europea.</strong> ResidApp no tiene previsto enviar datos fuera de la UE. @Pend("confirmar la región real de Azure y de Mistral y la garantía aplicable") Microsoft indica, para su servicio de correo, que los datos pueden transitar o procesarse en otras zonas geográficas; por ese servicio pasan la dirección de correo, el texto del mensaje (@(conCodigo ? "sin nombres ni datos de salud; el correo de acceso incluye el código" : "sin nombres ni datos de salud")) y la fecha y la hora del envío.</p>
 <p><strong>Letras de Google en dos páginas de ayuda.</strong> Las páginas «Flujo de trabajo» y «Acceso y sesión» cargan los tipos de letra desde Google. Al abrirlas, tu navegador se conecta con Google y le llega tu dirección IP. @Pend("ResidApp va a servir esas letras desde su propio servidor; quitar este párrafo cuando esté hecho") Los documentos de trabajo del equipo del proyecto (guías de pruebas) también cargan esas letras. El resto de la aplicación no carga nada de terceros.</p>
 
 <h2 class="h5 mt-4" id="cookies">10. Cookies y almacenamiento en tu dispositivo</h2>
 <p>Una <strong>cookie</strong> es un pequeño fichero que el navegador guarda en tu dispositivo. Además, la aplicación guarda en tu navegador tus preferencias y una copia de sus propios ficheros.</p>
-<p><strong>ResidApp no usa cookies de publicidad, ni de análisis, ni de terceros.</strong> Todas las cookies de esta página son técnicas: sin ellas la aplicación no puede funcionar o no sería segura. Por eso no te pedimos que las aceptes. Las únicas preferencias que no son imprescindibles son el tema claro u oscuro y ocultar el botón de ayuda, que se guardan solo cuando tú lo eliges. Las cookies solo se envían al sitio de la aplicación y por conexión cifrada.</p>
+<p><strong>ResidApp no usa cookies de publicidad, ni de análisis, ni de terceros.</strong> Todas las cookies de esta página son técnicas: sin ellas la aplicación no puede funcionar o no sería segura. Por eso no te pedimos que las aceptes. Las únicas preferencias que no son imprescindibles son el tema claro u oscuro y ocultar el botón de ayuda, y las dos de la ayuda hablada (abrirla para escribir y no leer en voz alta), que se guardan solo cuando tú lo eliges. Las cookies solo se envían al sitio de la aplicación y por conexión cifrada.</p>
 
 <h3 class="h6 mt-3">Cookies de la aplicación</h3>
 <ul class="list-group mb-3">
@@ -256,6 +270,7 @@
 <ul class="list-group mb-3">
     <li class="list-group-item"><code>residapp-tema</code> — Recuerda si prefieres tema claro, oscuro o automático. Solo se guarda cuando lo eliges en el menú «Tema» y no lleva datos personales.</li>
     <li class="list-group-item"><code>residapp-ayuda-oculta:…</code> — Recuerda que has ocultado el botón de ayuda en ese navegador. Solo se guarda si lo ocultas y se borra si lo vuelves a mostrar. Lleva un código interno de tu cuenta, sin tu nombre ni tu usuario.</li>
+    <li class="list-group-item"><code>residapp-ayuda-escribir:…</code> y <code>residapp-ayuda-sin-leer:…</code> — Recuerdan que quieres abrir la ayuda para escribir, sin micrófono, o que no lea en voz alta. Solo se guardan si marcas cada casilla y se borran al quitarla. Llevan el mismo código interno de tu cuenta.</li>
     <li class="list-group-item"><code>residapp-pendientes-cj:…</code> — Solo en las guías de pruebas del equipo del proyecto: guarda en ese navegador una copia de lo que se marca, mientras las respuestas se guardan en el servidor de desarrollo (sin datos de residentes). No se usa en el resto de la aplicación.</li>
     <li class="list-group-item"><code>residapp-shell-v11</code> — Una copia de los ficheros de la propia aplicación (estilos, iconos y la página «sin conexión»). No guarda datos personales ni clínicos, y la aplicación no funciona sin conexión.</li>
 </ul>

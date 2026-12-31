@@ -30,6 +30,13 @@ public class AislamientoIaTests
     private const string QuestionDocuments = "ResidApp.Web/Pregunta/DocumentosUsuario.cs";
     private const string QuestionPage = "ResidApp.Web/Controllers/PreguntaResidAppController.cs";
 
+    // La ayuda hablada de Auxiliar y Enfermería (ADR 0025, paso 1).
+    private const string Transcription = "ResidApp.IA/Transcripcion.cs";
+    private const string HelpVoice = "ResidApp.IA/AyudaVoz.cs";
+    private const string HelpVoiceOptions = "ResidApp.IA/AyudaVozOptions.cs";
+    private const string HelpController = "ResidApp.Web/Controllers/AyudaHabladaController.cs";
+    private const string HelpRules = "ResidApp.Web/Pregunta/AyudaHablada.cs";
+
     /// <summary>Lo que es de la página «Pregunta a ResidApp» y lo que es del dictado: la página no usa nada del dictado (lectura del DPO, 15.2, O3 y cautela 2).</summary>
     private static readonly string[] QuestionFiles =
     [
@@ -52,14 +59,18 @@ public class AislamientoIaTests
         // El micrófono de «Pregunta a ResidApp» (ADR 0022, paso 3): su cliente lo crea el registro y solo lo usa la página.
         ["PreguntaVoz"] = [QuestionVoice, Registration, QuestionPage],
         // Sus ajustes (su clave y su modelo), aparte de los del dictado.
-        ["PreguntaVozOptions"] = [QuestionVoiceOptions, QuestionVoice, Registration, QuestionPage],
+        ["PreguntaVozOptions"] = [QuestionVoiceOptions, QuestionVoice, Registration, QuestionPage, HelpVoiceOptions],
+        // La ayuda hablada (ADR 0025, paso 1): su cliente lo crea el registro y solo lo usa su controlador. De los ajustes de la página solo toma la dirección europea y los modelos.
+        ["AyudaVoz"] = [HelpVoice, Registration, HelpController],
+        ["AyudaVozOptions"] = [HelpVoiceOptions, HelpVoice, Registration, HelpController],
+        ["Transcripcion"] = [Transcription, QuestionVoice, HelpVoice],
         // Las respuestas de «Pregunta a ResidApp» a partir de la documentación de uso (ADR 0023): su cliente lo crea el registro, y solo lo usan la página y quien redacta.
         ["PreguntaTexto"] = [QuestionText, Registration, QuestionPage, QuestionAnswerer],
         ["PreguntaTextoOptions"] = [QuestionTextOptions, QuestionText, Registration, QuestionPage],
         ["RespondedorIa"] = [QuestionAnswerer, Registration, QuestionPage],
         ["DocumentosUsuario"] = [QuestionDocuments, QuestionAnswerer, Registration],
         // El envío a Mistral que comparten el adaptador del dictado y los clientes de la página, cada uno con su clave y su dirección.
-        ["MistralEnvio"] = [Sender, Adapter, QuestionVoice, QuestionText],
+        ["MistralEnvio"] = [Sender, Adapter, Transcription, QuestionText],
     };
 
     /// <summary>Quién puede usar el espacio de nombres de la IA fuera de su proyecto. Solo para sus ajustes (<c>IaOptions</c>): los puertos los vigila
@@ -73,6 +84,7 @@ public class AislamientoIaTests
         // El micrófono (ADR 0022, paso 3) y las respuestas (ADR 0023) de «Pregunta a ResidApp»: sus clientes y sus ajustes.
         QuestionPage,
         QuestionAnswerer,
+        HelpController,
         Registration,
     ];
 
@@ -137,6 +149,22 @@ public class AislamientoIaTests
         }
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void LaAyudaHablada_NoUsaNadaDelDictado_NiGuardaElAudio_NiLeeDatosDeResidentes()
+    {
+        // Sin formularios (pasan por disco), sin auditoría ni registros propios y sin ningún repositorio: el paso 1 no lee datos, tampoco los nombres (ADR 0025).
+        var forbidden = new Regex(DictationPieces + @"|\bIFormFile\b|\bEnableBuffering\b|\bRequest\.Form\b|\bReadFormAsync\b|\[FromForm\]|\bILogger\w*|\bI\w+(?:Repository|Directory|Audit)\b|\bPreguntaTexto\b|\bIStructuredGenerator\b");
+        var problems = new[] { HelpController, HelpRules }
+            .SelectMany(file => SourceFiles.Value.Single(source => source.Relative == file).Lines.Where(line => !IsComment(line) && forbidden.IsMatch(line)).Select(line => $"{file}: {line.Trim()}"));
+
+        Assert.Empty(problems);
+
+        // El audio tampoco toca el disco por el camino: ni en el controlador ni en lo que lo envía.
+        var disk = new Regex(@"(?<![\w.])(?:System\.IO\.)?(?:File|FileStream|FileInfo|StreamWriter|Path|Directory)\s*[.(]");
+        Assert.Empty(new[] { HelpController, HelpRules, HelpVoice, Transcription, "ResidApp.IA/MistralEnvio.cs" }
+            .SelectMany(file => SourceFiles.Value.Single(source => source.Relative == file).Lines.Where(line => !IsComment(line) && disk.IsMatch(line)).Select(line => $"{file}: {line.Trim()}")));
     }
 
     [Fact]

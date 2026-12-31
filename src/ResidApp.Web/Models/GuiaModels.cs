@@ -256,6 +256,9 @@ public static partial class GuiaTexto
         return new HtmlString(html);
     }
 
+    /// <summary>El mismo texto sin marcas, para leerlo en voz alta.</summary>
+    public static string Plano(string texto) => Codigo().Replace(Cursiva().Replace(Negrita().Replace(texto, "$1"), "$1"), "$1");
+
     [GeneratedRegex(@"\*\*(.+?)\*\*")]
     private static partial Regex Negrita();
 

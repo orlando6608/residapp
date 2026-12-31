@@ -58,11 +58,13 @@ public class PrivacidadPageTests : IClassFixture<ResidentsFlowTests.WebAppFactor
     {
         var js = Path.Combine(GuiaDerivaTests.Raiz(), "src", "ResidApp.Web", "wwwroot", "js");
         var guardan = Directory.EnumerateFiles(js, "*.js").Where(f => File.ReadAllText(f).Contains("localStorage")).Select(Path.GetFileName).Order();
-        Assert.Equal(["ayuda.js", "tema.js"], guardan);
+        Assert.Equal(["ayuda-hablada.js", "ayuda.js", "tema.js"], guardan);
 
         var html = WebUtility.HtmlDecode(await _factory.CreateClient().GetStringAsync("/Home/Privacy"));
         Assert.Contains("<code>residapp-tema</code>", html);
         Assert.Contains("<code>residapp-ayuda-oculta:…</code>", html);
+        Assert.Contains("<code>residapp-ayuda-escribir:…</code>", html);
+        Assert.Contains("<code>residapp-ayuda-sin-leer:…</code>", html);
         Assert.Contains("Las únicas preferencias que no son imprescindibles son el tema claro u oscuro y ocultar el botón de ayuda", html);
     }
 }

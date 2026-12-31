@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using ResidApp.Shared;
 
@@ -30,6 +31,9 @@ public static class CenterModules
 {
     public const string DictadoVoz = "DICTADO_VOZ";
 
+    /// <summary>La primera versión de la ficha que cubre la ayuda hablada (ADR 0025, apartado 9). Quien aceptó la 1 solo aceptó el dictado del Auxiliar.</summary>
+    public const int SpokenHelpSheetVersion = 2;
+
     /// <summary>Condiciones de privacidad del dictado, por código (su texto vive en la ficha). Son bloqueantes antes de activarlo en un centro real.</summary>
     public const string ConditionAnnexSigned = "ANEXO_FIRMADO";
     public const string ConditionZeroRetention = "RETENCION_CERO_MISTRAL";
@@ -39,11 +43,11 @@ public static class CenterModules
     public static readonly IReadOnlyList<CenterModule> All =
     [
         new CenterModule(
-            DictadoVoz, "Dictado por voz", Dependencies: [], PrivacySheetVersion: "1",
+            DictadoVoz, "Dictado por voz", Dependencies: [], PrivacySheetVersion: "2",
             PrivacySheetPath: "docs/privacidad/ficha-modulo-dictado-voz.md",
             PrivacyConditions: [ConditionAnnexSigned, ConditionZeroRetention, ConditionImpactAssessment, ConditionStaffInformed],
             HasOwnData: false, UsesThirdParty: true,
-            GlobalCut: "Quitar el ajuste IA__Mistral__ApiKey de la Web App (lo hace Plataforma; procedimiento en docs/privacidad/procedimiento-corte-global-dictado.md)."),
+            GlobalCut: "Quitar de la Web App los ajustes IA__Mistral__ApiKey (el dictado) e IA__Ayuda__ApiKey (la ayuda hablada) (lo hace Plataforma; procedimiento en docs/privacidad/procedimiento-corte-global-dictado.md)."),
     ];
 
     public static CenterModule? Find(string? code) => All.FirstOrDefault(m => m.Code == code);
@@ -72,12 +76,21 @@ public static class CenterModuleRules
         return inForce ? ModuleState.Active : module.HasOwnData ? ModuleState.ReadOnly : ModuleState.NotAvailable;
     }
 
+    /// <summary>
+    /// El centro tiene el módulo vigente y aceptó una ficha que cubre la ayuda hablada (ADR 0025). Una versión que falta o no es un número no vale. No cuenta el ajuste de desarrollo
+    /// con todo activo: sin una fila del centro, nadie ha aceptado ninguna ficha.
+    /// </summary>
+    public static bool AllowsSpokenHelp(CenterModuleChange? last, DateOnly today) =>
+        CenterModules.Find(CenterModules.DictadoVoz) is { } module && Resolve(module, last, today) == ModuleState.Active
+        && int.TryParse(last!.SheetVersion, NumberStyles.None, CultureInfo.InvariantCulture, out var version) && version >= CenterModules.SpokenHelpSheetVersion;
+
     /// <summary><see cref="Resolve"/> en un instante, con el día de Madrid de ese instante (para quien no lleva el día, como «Operación técnica» de Plataforma).</summary>
     public static ModuleState ResolveAt(CenterModule module, CenterModuleChange? last, DateTimeOffset now) => Resolve(module, last, TodayInMadrid(now));
 }
 
-/// <summary>Un cambio ya guardado (una fila de <c>modulos_centro</c>), con lo que hace falta para calcular el estado y mostrar vencimientos.</summary>
-public sealed record CenterModuleChange(int Number, bool Enabled, DateOnly? ValidFrom, DateOnly? ValidUntil);
+/// <summary>Un cambio ya guardado (una fila de <c>modulos_centro</c>), con lo que hace falta para calcular el estado y mostrar vencimientos. <paramref name="SheetVersion"/> es la ficha
+/// de privacidad que aceptó el centro.</summary>
+public sealed record CenterModuleChange(int Number, bool Enabled, DateOnly? ValidFrom, DateOnly? ValidUntil, string? SheetVersion = null);
 
 /// <summary>Cómo pidió el centro el cambio (lista cerrada).</summary>
 public enum ModuleRequestChannel

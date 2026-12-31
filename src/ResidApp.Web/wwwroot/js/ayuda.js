@@ -104,11 +104,24 @@
     const fichas = respuesta.querySelectorAll("details").length;
     estado.textContent = [...[...respuesta.querySelectorAll("[data-ayuda-aviso]")].map((aviso) => aviso.textContent), fichas === 0 ? "" : fichas === 1 ? "Hay 1 ficha parecida." : `Hay ${fichas} fichas parecidas.`]
       .filter(Boolean).join(" ");
+    respuesta.dispatchEvent(new Event("ayuda:escrita"));
+  });
+
+  // Al ponerse a hablar (ayuda-hablada.js), lo que se estaba buscando por escrito ya no se enseña: taparía la respuesta hablada.
+  formulario.addEventListener("ayuda:cancelar", () => {
+    enCurso?.abort();
+    terminar();
+    estado.textContent = "";
   });
 
   // ---- abrir y cerrar ----
 
-  panel.addEventListener("shown.bs.offcanvas", () => formulario.querySelector("textarea").focus());
+  // Si se abre escuchando (ayuda-hablada.js), el foco va a su botón: en el recuadro sacaría el teclado del móvil.
+  panel.addEventListener("shown.bs.offcanvas", () => {
+    if (!panel.hasAttribute("data-hablando")) {
+      formulario.querySelector("textarea").focus();
+    }
+  });
   panel.addEventListener("hide.bs.offcanvas", () => {
     enCurso?.abort();
     terminar();

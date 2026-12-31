@@ -190,7 +190,7 @@ ResidApp generaba el informe de derivación con PDFsharp-MigraDoc **6.2.4 (licen
 
 ## 13. Módulos opcionales por centro (ADR 0015, `0098`; decisiones de Orlando del 2026-11-16 y segunda lectura de `dpo-residapp`)
 
-Plataforma enciende y apaga los módulos, solo ella y a petición del centro (sin apagado de emergencia global; para el dictado, el corte global es quitar `IA__Mistral__ApiKey`). El diseño es **admisible con condiciones**: el riesgo pasa al **retraso** entre la petición del centro y el apagado (cada hora es tratar contra una instrucción, RGPD art. 28.3.a), así que el plazo lo fija el anexo y la aplicación guarda cuándo llegó la petición y cuándo se ejecutó. Ficha de privacidad del dictado: `ficha-modulo-dictado-voz.md`. **Hoy no se cumple ninguna de estas condiciones; no se usa con un centro real hasta entonces.**
+Plataforma enciende y apaga los módulos, solo ella y a petición del centro (sin apagado de emergencia global; para el dictado, el corte global es quitar `IA__Mistral__ApiKey` y, para la ayuda hablada, `IA__Ayuda__ApiKey`). El diseño es **admisible con condiciones**: el riesgo pasa al **retraso** entre la petición del centro y el apagado (cada hora es tratar contra una instrucción, RGPD art. 28.3.a), así que el plazo lo fija el anexo y la aplicación guarda cuándo llegó la petición y cuándo se ejecutó. Ficha de privacidad del dictado: `ficha-modulo-dictado-voz.md`. **Hoy no se cumple ninguna de estas condiciones; no se usa con un centro real hasta entonces.**
 
 - **Papeles (los valida el DPO real o un abogado):**
   - Que el anexo de módulos valga como instrucción documentada del centro (art. 28.3.a), con el plazo de apagado fijado y la conciliación con la baja comercial.
@@ -536,6 +536,19 @@ Empieza apagado en todos los centros. **Con datos de prueba sí; en un centro re
 2. Que un abogado laboralista diga si hace falta informe previo de la representación del personal (Estatuto de los Trabajadores, artículo 64.5.f) y qué dice el convenio.
 3. Que se valide y reparta el texto de [turnos-visibles-informacion-al-personal.md](turnos-visibles-informacion-al-personal.md).
 4. Que se decida cuánto se guardan la planificación, los equipos y sus miembros: hoy no se pueden borrar ([expurgo-y-supresion.md](expurgo-y-supresion.md)).
+
+## 36. Preguntar hablando cómo se usa ResidApp (ADR 0025, paso 1; sin script; lecturas de `dpo-residapp` del 2026-12-30, borradores)
+
+Auxiliar y Enfermería dicen una duda de uso; el audio va a Mistral para pasarlo a texto y no se guarda. **Con datos inventados sí; en un centro real no se enciende hasta cerrar estos puntos:**
+
+1. Contrato con Mistral que cubra datos de salud, región, retención cero y sin entrenamiento, para el modelo y la clave de este uso; y un sustituto de `voxtral-mini-2602`, que se retira el 2027-04-30.
+2. Contrato y anexo con el centro, y ficha versión 2 aceptada, con sus cuatro condiciones cumplidas. Las marcas hechas en desarrollo con `PRUEBAS-DEV` no prueban nada.
+3. Que el DPO real fije la base jurídica de la voz del personal y valide la evaluación de impacto, con las voces ajenas, los nombres dichos en el audio, la voz que lee (que otros la oyen y puede no ser la del aparato) y que el micrófono se abre al primer toque, sin confirmación previa (decisión de Orlando, 2026-12-30).
+4. Información al personal, a residentes y representantes, y cartel para visitas y familias.
+5. Criterios escritos para el micrófono en el móvil personal (LOPDGDD, artículo 87.3; falta confirmar si le alcanza) y en tabletas compartidas, donde el navegador recuerda el permiso para todas las cuentas.
+6. Contadores por centro y día y un tope que no se pierda al reiniciar, o que la evaluación de impacto explique por qué no. No hay auditoría por pregunta: ante una brecha no se sabrá qué cuentas enviaron audio.
+7. Que la dirección médica o de enfermería valide las frases habladas, sabiendo que la voz a texto puede fallar y entonces el aviso de urgencia puede no salir.
+8. Suplente para el corte por clave ([procedimiento-corte-global-dictado.md](procedimiento-corte-global-dictado.md)).
 
 ## Cómo se marca como hecho
 

@@ -653,6 +653,58 @@ html:has(.barra-accion) {
   box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.3);
 }
 
+/* Preguntar hablando (ADR 0025): el mismo botón, dentro del panel, con sus estados. Cada uno lleva además su icono y su texto. Amarillo al consultar y rosa en
+   «Callar», por decisión de Orlando (2026-12-30), para que se distingan; el rosa no es el rojo suave de los avisos, reservado a lo urgente. */
+.ayuda-pastilla {
+  --pastilla-fondo: var(--color-help-bg);
+  --pastilla-texto: #FFFFFF;
+  --bs-btn-color: var(--pastilla-texto);
+  --bs-btn-bg: var(--pastilla-fondo);
+  --bs-btn-border-color: var(--pastilla-texto);
+  --bs-btn-hover-color: var(--pastilla-texto);
+  --bs-btn-hover-bg: var(--pastilla-fondo);
+  --bs-btn-hover-border-color: var(--pastilla-texto);
+  --bs-btn-active-color: var(--pastilla-texto);
+  --bs-btn-active-bg: var(--pastilla-fondo);
+  --bs-btn-active-border-color: var(--pastilla-texto);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  border-width: 2px;
+  border-radius: 50rem;
+  font-weight: 600;
+}
+
+.ayuda-pastilla .icono {
+  color: inherit;
+}
+
+.ayuda-pastilla[data-estado="escuchando"] {
+  --pastilla-fondo: var(--bs-info-bg-subtle);
+  --pastilla-texto: var(--bs-info-text-emphasis);
+}
+
+.ayuda-pastilla[data-estado="abriendo"],
+.ayuda-pastilla[data-estado="consultando"] {
+  --pastilla-fondo: var(--bs-warning-bg-subtle);
+  --pastilla-texto: var(--bs-warning-text-emphasis);
+}
+
+.ayuda-pastilla[data-estado="respondiendo"] {
+  --pastilla-fondo: #F7D6E6;
+  --pastilla-texto: #561435;
+}
+
+[data-bs-theme="dark"] .ayuda-pastilla[data-estado="respondiendo"] {
+  --pastilla-fondo: #2B0A1A;
+  --pastilla-texto: #E685B5;
+}
+
+#ayuda-respuesta li[aria-current] {
+  font-weight: 600;
+}
+
 .modal-open .ayuda-boton {
   display: none;
 }

@@ -1300,23 +1300,31 @@
       "palabras": ["pregunta a residapp", "botón de ayuda", "ocultar el botón", "mostrar el botón"],
       "permisos": [],
       "antes": [
-        "Es para preguntar cómo se usa ResidApp, no para consultas clínicas ni sobre un residente."
+        "Es para preguntar cómo se usa ResidApp, no para consultas clínicas ni sobre un residente.",
+        "Para preguntar hablando, tu centro tiene que tener la voz activada y el navegador, poder grabar. Si el botón no lleva un micrófono, solo se puede escribir.",
+        "Al hablar, **no digas nombres de personas ni datos de su salud**. Tu voz se envía a Mistral, una empresa externa, para pasarla a texto; ResidApp no la guarda."
       ],
       "pasos": [
-        { "texto": "Pulsa **Pregunta a ResidApp**, abajo a la derecha, o el enlace del mismo nombre al pie.", "botones": ["Pregunta a ResidApp"] },
-        { "texto": "Escribe tu duda, sin nombres, y pulsa **Preguntar**.", "botones": ["Preguntar"], "campos": ["¿Qué quieres saber hacer?"] },
-        { "texto": "Abre la ficha que se parezca a lo que buscas y sigue sus pasos." },
+        { "texto": "Pulsa **Pregunta a ResidApp**, abajo a la derecha, o el enlace del mismo nombre al pie, que es solo para escribir.", "botones": ["Pregunta a ResidApp"] },
+        { "texto": "Si tu centro tiene la voz, el panel empieza a escuchar: pregunta y toca **Parar y enviar**. Tienes 15 segundos. Con **Descartar** borras lo grabado.", "botones": ["Descartar"], "campos": ["Parar y enviar"] },
+        { "texto": "Para escribir, toca **Escribir** si está escuchando, pon tu duda sin nombres y pulsa **Preguntar**.", "botones": ["Escribir", "Preguntar"], "campos": ["¿Qué quieres saber hacer?"] },
+        { "texto": "Abre la ficha que se parezca a lo que buscas y sigue sus pasos. Si te los lee, usa **Siguiente paso**, **Callar** y **Repítemelo**.", "botones": ["Repítemelo"], "campos": ["Siguiente paso", "Callar"] },
         { "texto": "Para quitar el botón, abre el menú con el nombre de tu perfil y pulsa **Ocultar el botón de ayuda**. En el mismo sitio se vuelve a mostrar.", "botones": ["Ocultar el botón de ayuda"] }
       ],
       "despues": [
-        { "para": "Tú", "texto": "Lo que escribes no se guarda, no se registra en la ficha del residente ni avisa al equipo. Si ocultas el botón, se recuerda en ese navegador y solo para tu cuenta." }
+        { "para": "Tú", "texto": "Lo que escribes o dices no se guarda, no se registra en la ficha del residente ni avisa al equipo. Si ocultas el botón, se recuerda en ese navegador y solo para tu cuenta." }
       ],
       "dudas": [
-        { "p": "«No se ha podido buscar. Vuelve a intentarlo.»", "r": "No significa que no haya ficha. Vuelve a preguntar o abre la Guía." }
+        { "p": "«No se ha podido buscar. Vuelve a intentarlo.»", "r": "No significa que no haya ficha. Vuelve a preguntar o abre la Guía." },
+        { "p": "No quiero que escuche al abrirse, o que lea en voz alta.", "r": "Abajo en el panel, marca **Abrir para escribir, sin encender el micrófono** o **No leer las respuestas en voz alta**. Se recuerda en ese navegador y solo para tu cuenta." },
+        { "p": "«Solo te ayudo a usar ResidApp. Los datos del turno y de los residentes, míralos en la pantalla.»", "r": "Has preguntado por un dato, y esta ayuda no los consulta." },
+        { "p": "«No hay permiso para usar el micrófono.»", "r": "Da el permiso en el navegador o escribe tu duda." },
+        { "p": "«Hoy ya se han hecho todas las preguntas habladas de tu centro. Escribe tu duda.»", "r": "Hay un tope diario por centro. Por escrito sigue funcionando." }
       ],
-      "rutas": ["Ayuda/Index", "Ayuda/Preguntar"],
+      "rutas": ["Ayuda/Index", "Ayuda/Preguntar", "AyudaHablada/Hablar"],
       "mensajes": [
-        "No se ha podido buscar. Vuelve a intentarlo."
+        "No se ha podido buscar. Vuelve a intentarlo.",
+        "Hoy ya se han hecho todas las preguntas habladas de tu centro. Escribe tu duda."
       ],
       "manual": { "id": "ayuda-de-uso", "titulo": "Pregunta a ResidApp: cómo se hace algo (Auxiliar y Enfermería)" }
     },

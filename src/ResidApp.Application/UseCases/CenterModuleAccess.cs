@@ -51,6 +51,24 @@ public sealed class CenterModuleAccess(
         return scope is null ? ModuleState.NotAvailable : await StateAsync(scope.CenterId, moduleCode, ct);
     }
 
+    /// <summary>
+    /// El ámbito activo, comprobado contra la cuenta de la sesión, si su centro puede usar la ayuda hablada (ADR 0025); si no, null. No mira la clave del dictado, porque la ayuda tiene
+    /// la suya y cortar una no apaga la otra, ni el ajuste de desarrollo con todo activo. Si no se puede leer, falla: quien llama no envía nada.
+    /// </summary>
+    public async Task<ActiveProfileScope?> SpokenHelpScopeAsync(Guid profileScopeId, CancellationToken ct = default)
+    {
+        var identity = await session.GetVerifiedIdentityAsync(ct);
+        if (identity is null)
+        {
+            return null;
+        }
+
+        var scope = (await scopes.ListActiveAsync(identity.ExternalSubject, ct)).FirstOrDefault(s => s.ProfileScopeId == profileScopeId);
+        return scope is not null
+            && CenterModuleRules.AllowsSpokenHelp(await modules.FindLastAsync(scope.CenterId, CenterModules.DictadoVoz, ct), CenterModuleRules.TodayInMadrid(clock.GetUtcNow()))
+            ? scope : null;
+    }
+
     /// <summary>Para consultar: no disponible lanza MODULE_NOT_AVAILABLE; activo y solo lectura pasan.</summary>
     public async Task RequireReadableAsync(CenterId verifiedCenterId, string moduleCode, CancellationToken ct = default)
     {

@@ -171,6 +171,16 @@ La ayuda y las consultas no necesitan cambios. Sí los pedirían los contadores,
 
 **Falta** que CJ conteste sobre la A.
 
+**El mismo día, al aceptar el plan y la pantalla de la ayuda hablada,** Orlando decidió varias cosas que cambian el paso 1. Las dos primeras, mientras solo se use en desarrollo:
+
+- **Ningún modelo elige la ficha.** Tampoco se leen los nombres de los residentes, porque servían para no enviar a ese modelo una frase que los llevara. Lo que dicen de esa lista el orden de construcción y «Antes de desplegar…» vale solo si el modelo se añade.
+- **Sin cambios en la base de datos.** Los topes viven en la memoria del servidor y no hay contadores. Antes de un centro real vuelven los contadores, o la evaluación de impacto explica por qué no.
+- **«No era eso» y «¿Qué más?» se aplazan a las consultas de datos.** En la ayuda de uso repetirían lo que ya hacen las tres fichas y el recuadro, donde se corrige lo entendido.
+- **Si se pregunta por un dato,** dice: «Solo te ayudo a usar ResidApp. Los datos del turno y de los residentes, míralos en la pantalla.»
+- **«Consultando» es amarillo y «Callar», rosa,** solo en ese panel.
+
+**Aclaración del apartado 7:** al cerrar el panel se borra la pregunta. La respuesta se queda, como en el ADR 0024, para poder seguir los pasos: en la ayuda de uso son fichas y avisos, sin nada de lo dicho. En las consultas de datos se borran las dos.
+
 ## Orden de construcción
 
 Cada paso es un cambio aparte:
@@ -198,7 +208,7 @@ Que la IA redacte o lea datos de residentes; leer en voz alta datos de salud; ot
 
 ## Antes de desplegar la ayuda hablada en desarrollo
 
-- **CJ acepta por escrito que su voz se use aquí,** informado antes. Lo que aceptó el 2026-12-23 era para «Pregunta a ResidApp», en Documentos de CJ: es otra pantalla, otra clave y otro módulo. Se anota en el registro de actividades. Sin eso, la prueba solo Orlando. *2026-12-30:* Orlando dice que CJ acepta; falta anotar por dónde lo dijo y qué se le explicó antes.
+- **CJ acepta por escrito que su voz se use aquí,** informado antes. Lo que aceptó el 2026-12-23 era para «Pregunta a ResidApp», en Documentos de CJ: es otra pantalla, otra clave y otro módulo. Se anota en el registro de actividades. Sin eso, la prueba solo Orlando. *2026-12-30:* CJ acepta por mensaje, y consta en el registro. Falta darle el aviso con lo que se hace con su voz y que conteste que está de acuerdo.
 - **Solo Orlando y CJ, y solo datos inventados.** Cualquier otra persona necesita su propia aceptación: el módulo se activa solo en el centro de pruebas y para sus cuentas.
 - **Mistral** con su clave propia, la dirección europea, la retención cero y sin entrenamiento, comprobados.
 - **La página de privacidad,** al día, y los avisos de la pantalla: «No digas nombres de personas» y que la voz va a Mistral.

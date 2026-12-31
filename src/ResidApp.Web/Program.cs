@@ -260,6 +260,15 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(AyudaController.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirst(SessionAuthentication.SubjectClaim)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "sin-cuenta",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+    // La ayuda hablada (ADR 0025) cuesta dinero: por cuenta y más corto que la escrita. Además, el tope diario del centro.
+    options.AddPolicy(AyudaHabladaController.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirst(SessionAuthentication.SubjectClaim)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "sin-cuenta",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = int.TryParse(context.RequestServices.GetRequiredService<IConfiguration>()[AyudaHabladaController.PorMinutoClave], out var porMinuto)
+                ? Math.Max(1, porMinuto) : 10,
+            Window = TimeSpan.FromMinutes(1),
+        }));
     // El dictado cuesta dinero y envía audio fuera: se limita por cuenta (la sesión), no por IP, que en una residencia es la misma para todas.
     options.AddPolicy(IaOptions.RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirst(SessionAuthentication.SubjectClaim)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "sin-cuenta",
@@ -308,6 +317,7 @@ builder.Services.AddHostedService<PreguntasGuardadasPurgaWorker>();
 // La ayuda de uso por escrito para Auxiliar y Enfermería (/Ayuda; ADR 0024): sin IA, sobre las mismas fichas y sin guardar nada.
 builder.Services.AddSingleton<BuscadorAyuda>();
 builder.Services.AddSingleton<AyudaDeUso>();
+builder.Services.AddSingleton<AyudaHablada>();
 // Documentos de Plataforma (/Plataforma/Documentos): páginas HTML en Documentos/, se sirven solo a ese perfil (ver DocumentosCatalogo).
 builder.Services.AddSingleton(sp => DocumentosCatalogo.Cargar(Path.Combine(sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "Documentos")));
 
@@ -378,6 +388,20 @@ builder.Services.AddHttpClient<PreguntaVoz>((services, client) =>
 // Sin seguir redirecciones, como el dictado: una 307 o 308 volvería a mandar el audio a otro sitio.
 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<TopeDiarioVoz>();
+// La ayuda hablada de Auxiliar y Enfermería (ADR 0025, paso 1): otro cliente, con su clave (IA__Ayuda__ApiKey) y siempre la dirección europea. Sin esa clave no se ofrece a nadie.
+builder.Services.Configure<AyudaVozOptions>(builder.Configuration.GetSection(AyudaVozOptions.Section));
+builder.Services.AddHttpClient<AyudaVoz>((services, client) =>
+{
+    var options = services.GetRequiredService<IOptions<AyudaVozOptions>>().Value;
+    client.BaseAddress = new Uri(PreguntaVozOptions.Direccion);
+    client.Timeout = TimeSpan.FromSeconds(options.TiempoEsperaSegundos);
+    if (!string.IsNullOrWhiteSpace(options.ApiKey))
+    {
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", options.ApiKey);
+    }
+})
+.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<TopeAyudaHablada>();
 // Las respuestas con IA de «Pregunta a ResidApp» (ADR 0023): otro cliente de la página, con su misma clave y siempre la dirección europea. Las enciende su propio interruptor.
 builder.Services.Configure<PreguntaTextoOptions>(builder.Configuration.GetSection(PreguntaVozOptions.Section));
 builder.Services.AddHttpClient<PreguntaTexto>((services, client) =>

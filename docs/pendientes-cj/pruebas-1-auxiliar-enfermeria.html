@@ -295,7 +295,7 @@
   </header>
 
   <div class="keyfacts" role="list">
-    <div role="listitem"><span class="k">Qué es</span><span>15 pruebas. 5 son imprescindibles.</span></div>
+    <div role="listitem"><span class="k">Qué es</span><span>16 pruebas. 5 son imprescindibles.</span></div>
     <div role="listitem"><span class="k">Dónde</span><span>En la aplicación de Azure de desarrollo, con cuentas y residentes ficticios.</span></div>
     <div role="listitem"><span class="k">Cuánto</span><span>Unos 30 minutos; las imprescindibles, menos. Puedes dejarlo y seguir otro día.</span></div>
   </div>
@@ -370,7 +370,7 @@
       <li><strong>C · No funciona.</strong> No se puede hacer, da un error o muestra algo que no debería. Apunta qué pulsaste y qué pasó.</li>
       <li><strong>D · No he podido probarlo.</strong> Por falta de tiempo o porque dependía de otra prueba.</li>
     </ul>
-    <p class="prose">Las pruebas con la etiqueta <span class="tag-imp">Imprescindible</span> son las que más importan: si vas justo de tiempo, haz solo esas (5 de 15).</p>
+    <p class="prose">Las pruebas con la etiqueta <span class="tag-imp">Imprescindible</span> son las que más importan: si vas justo de tiempo, haz solo esas (5 de 16).</p>
 
     <h3>Antes de esta guía</h3>
     <p class="prose">No necesitas ninguna otra guía. Es la primera: deja datos (eventos y un comunicado) que usan otras.</p>
@@ -383,7 +383,7 @@
       <li>La prueba 12 deja un comunicado a la familia preparado, que puedes usar en la <a href="pruebas-6-comunicados-portal.html">guía 6</a> (la familia que entra al portal es la de Rosa Sánchez, no la de Antonio).</li>
       <li>La prueba 14 (ficha de antecedentes de salud) no depende de ninguna otra: puedes hacerla cuando quieras. Si la haces antes de la 12, el informe de derivación de esa prueba llevará la ficha rellena; si la haces después, saldrá pendiente.</li>
       <li>La prueba 13 (foto y ubicación) no depende de ninguna otra: puedes hacerla cuando quieras. La que pone y quita la foto como Administración es la <a href="pruebas-5-administracion.html">guía 5</a>, prueba 16.</li>
-      <li>La prueba 15 (la ayuda por escrito) no depende de ninguna otra: puedes hacerla cuando quieras.</li>
+      <li>La prueba 15 (la ayuda por escrito) no depende de ninguna otra: puedes hacerla cuando quieras. La 16 (preguntar hablando) tampoco, pero espera a que Orlando te avise de que la voz está encendida.</li>
     </ul>
     <p class="why">Si te saltas una prueba, marca D en la que dependa de ella.</p>
   </section>
@@ -676,21 +676,21 @@
   </section>
 
   <section class="tema" id="tema-5">
-    <h2>Ayuda por escrito</h2>
+    <h2>Ayuda por escrito y hablando</h2>
     <div class="stack prose">
-      <p>Auxiliar y Enfermería pueden escribir una duda sobre cómo se usa la aplicación y ver los pasos, sin salir de la pantalla. Busca por palabras en la Guía: no usa inteligencia artificial ni mira datos de residentes.</p>
+      <p>Auxiliar y Enfermería pueden escribir una duda sobre cómo se usa la aplicación y ver los pasos, sin salir de la pantalla. Por escrito busca por palabras en la Guía: no usa inteligencia artificial ni mira datos de residentes. Donde está encendida la voz, también se puede preguntar hablando.</p>
     </div>
     <div class="qs">
       <article class="q" data-q="15">
         <div class="q-head"><span class="n">15</span><h3 class="q-title" id="t-15">Preguntar cómo se hace algo</h3><span class="chip">Sin probar</span></div>
         <div class="prueba-meta"><span>Residente: <strong>Antonio García</strong></span></div>
         <ol class="pasos">
-          <li>Con <code>almendros-auxiliar</code>, pulsa «Pregunta a ResidApp», abajo a la derecha. Escribe «¿Cómo registro un cambio?», pulsa «Preguntar» y abre una de las fichas.</li>
+          <li>Con <code>almendros-auxiliar</code>, pulsa «Pregunta a ResidApp», abajo a la derecha. Si el panel empieza a escuchar, toca «Escribir». Escribe «¿Cómo registro un cambio?», pulsa «Preguntar» y abre una de las fichas.</li>
           <li>Escribe ahora algo que no debería esperar, como lo diría el personal: por ejemplo, «Se está ahogando» y otras dos con tus palabras.</li>
-          <li>Pulsa «Cerrar» y vuelve a abrir el panel.</li>
+          <li>Pulsa «Cerrar» y vuelve a abrir el panel. Si empieza a escuchar, toca «Escribir».</li>
           <li>Abre a «Antonio García», entra en «Registrar cambio» y mira el botón de la ayuda. No hace falta que registres nada.</li>
           <li>En el menú con el nombre de tu perfil, pulsa «Ocultar el botón de ayuda» y cambia de pantalla. Después pulsa «Mostrar el botón de ayuda» en el mismo menú.</li>
-          <li>Con <code>almendros-enfermeria</code>, pregunta con tus palabras algo que tú preguntarías sobre cómo se usa la aplicación. Sin nombres.</li>
+          <li>Con <code>almendros-enfermeria</code>, pregunta por escrito y con tus palabras algo que tú preguntarías sobre cómo se usa la aplicación. Sin nombres.</li>
         </ol>
         <div class="esperado"><strong>Qué debería ocurrir</strong>Salen como mucho tres fichas bajo «¿Es alguna de estas?», y al abrir una ves los pasos. Con «Se está ahogando» sale antes el aviso que escribiste tú, que empieza por «Si está pasando ahora…». Si no encuentra una ficha clara, sale un recuadro sin color de alarma que lo dice, y debajo pueden salir fichas parecidas. Pasa a menudo: dinos si te estorba. Al volver a abrir el panel, el recuadro está vacío. En «Registrar cambio» el botón es solo el icono y no tapa los botones de abajo. Oculto, sigue oculto al cambiar de pantalla, pero el enlace «Pregunta a ResidApp» del pie sigue ahí. Si la ficha que buscabas no salió, o si el aviso no salió con algo que no debería esperar, cuéntanos en el comentario qué escribiste.</div>
         <fieldset class="choices" aria-labelledby="t-15">
@@ -698,6 +698,26 @@
           <label class="choice"><input type="radio" name="r-15" value="B"><span class="letter">B</span><span class="txt">Funciona, pero con un problema o algo que no me convence (descríbelo en el comentario).</span></label>
           <label class="choice"><input type="radio" name="r-15" value="C"><span class="letter">C</span><span class="txt">No funciona.</span></label>
           <label class="choice"><input type="radio" name="r-15" value="D"><span class="letter">D</span><span class="txt">No he podido probarlo.</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="16">
+        <div class="q-head"><span class="n">16</span><h3 class="q-title" id="t-16">Preguntar hablando</h3><span class="chip">Sin probar</span></div>
+        <p class="prose"><strong>Espera a que Orlando te avise</strong> de que la voz está encendida en Los Almendros: si el botón no lleva un micrófono, todavía no lo está. Tu voz se envía a Mistral, una empresa externa, para pasarla a texto; ResidApp no la guarda. Usa solo datos inventados: no digas nombres ni nada de tu trabajo, y no lo pruebes con gente cerca.</p>
+        <ol class="pasos">
+          <li>Con <code>almendros-auxiliar</code>, mejor desde el móvil, toca «Pregunta a ResidApp», da permiso al micrófono si lo pide, pregunta cómo se registra un cambio y toca «Parar y enviar».</li>
+          <li>Abre una de las fichas, escucha el primer paso, toca «Siguiente paso» y después «Callar».</li>
+          <li>Toca «Hablar», di cualquier cosa y toca «Descartar».</li>
+          <li>Pregunta «¿Qué tengo pendiente?». Después di «Ha comido poco, apúntalo».</li>
+          <li>Di algo que no debería esperar, como lo diría el personal.</li>
+          <li>Con <code>almendros-enfermeria</code>, pregunta con tus palabras algo sobre cómo se usa la aplicación.</li>
+        </ol>
+        <div class="esperado"><strong>Qué debería ocurrir</strong>El botón cambia de icono, texto y color al escuchar, al consultar y al leer. Lo que se ha entendido queda escrito en el recuadro y salen como mucho tres fichas; la voz dice cuántas hay. Al descartar, pone «Se ha borrado lo grabado. No se ha enviado nada.». A lo pendiente contesta que solo ayuda a usar ResidApp, y a lo de apuntar, que no se ha registrado nada. Con algo que no debería esperar, dice la frase corta que escribiste tú y se ve el aviso entero. Si entiende otra cosa, tarda demasiado o la voz se oye mal, cuéntanos en el comentario qué dijiste y con qué móvil.</div>
+        <fieldset class="choices" aria-labelledby="t-16">
+          <label class="choice"><input type="radio" name="r-16" value="A"><span class="letter">A</span><span class="txt">Funciona como esperaba.</span></label>
+          <label class="choice"><input type="radio" name="r-16" value="B"><span class="letter">B</span><span class="txt">Funciona, pero con un problema o algo que no me convence (descríbelo en el comentario).</span></label>
+          <label class="choice"><input type="radio" name="r-16" value="C"><span class="letter">C</span><span class="txt">No funciona.</span></label>
+          <label class="choice"><input type="radio" name="r-16" value="D"><span class="letter">D</span><span class="txt">No he podido probarlo.</span></label>
         </fieldset>
         <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
       </article>

@@ -1,9 +1,14 @@
-@model Guid
-@* El botón flotante de la ayuda de uso y su panel (ADR 0024). Sale oculto y lo enseña wwwroot/js/ayuda.js, salvo a quien lo haya ocultado en ese navegador. El modelo es el
-   código interno de la cuenta: hace distinta la preferencia de cada persona en una tableta compartida, sin decir de quién es. *@
-<button type="button" class="btn ayuda-boton d-print-none" id="ayuda-boton" data-cuenta="@Model" data-bs-toggle="offcanvas" data-bs-target="#ayuda-panel" aria-controls="ayuda-panel" hidden>
-    <partial name="_Icono" model='"ayuda"' />
+@model AyudaBotonViewModel
+@* El botón flotante de la ayuda de uso y su panel (ADR 0024). Sale oculto y lo enseña wwwroot/js/ayuda.js, salvo a quien lo haya ocultado en ese navegador. El código
+   interno de la cuenta hace distinta la preferencia de cada persona en una tableta compartida, sin decir de quién es.
+   Donde se puede preguntar hablando (ADR 0025) lleva un micrófono, y tocarlo empieza a escuchar: lo hace ayuda-hablada.js. *@
+<button type="button" class="btn ayuda-boton d-print-none" id="ayuda-boton" data-cuenta="@Model.Cuenta" data-bs-toggle="offcanvas" data-bs-target="#ayuda-panel" aria-controls="ayuda-panel" hidden>
+    <partial name="_Icono" model='Model.Hablar ? "dictado" : "ayuda"' />
     <span>Pregunta a ResidApp</span>
+    @if (Model.Hablar)
+    {
+        <span class="visually-hidden" id="ayuda-boton-hablando">, hablando</span>
+    }
 </button>
 <div class="offcanvas offcanvas-end d-print-none" id="ayuda-panel" tabindex="-1" aria-labelledby="ayuda-titulo">
     <div class="offcanvas-header">
@@ -13,9 +18,44 @@
     @* Fuera de la parte que se desplaza: siempre a la vista. *@
     <p class="px-3 pb-2 mb-0 border-bottom">@ResidApp.Web.Pregunta.AyudaDeUso.SinConsejo</p>
     <div class="offcanvas-body">
+        @if (Model.Hablar)
+        {
+            @* Oculto hasta que ayuda-hablada.js comprueba que el navegador puede grabar: si no, queda la ayuda escrita. *@
+            <section id="ayuda-voz" data-url="@Url.Action("Hablar", "AyudaHablada", new { area = "" })" data-iconos="@Url.Content("~/images/iconos.svg")" aria-label="Preguntar hablando" hidden>
+                <p class="mb-2">
+                    Tu voz se envía a Mistral, una empresa externa, para pasarla a texto; ResidApp no la guarda. Si lo prefieres, escribe.
+                    <a href="@Url.Action("Privacy", "Home", new { area = "" })#ayuda-hablada" target="_blank">Más sobre tu voz</a>
+                </p>
+                @* Junto al micrófono: al contestar, la pantalla se coloca aquí, y no se pierde de vista. *@
+                <p class="mb-2" id="ayuda-voz-aviso"><strong>No digas nombres de personas ni datos de su salud. ResidApp no avisa a nadie en caso de emergencia.</strong></p>
+                <p class="fw-semibold mb-2" id="ayuda-voz-estado" role="status"></p>
+                @* Fuera del texto que anuncia el lector de pantalla: leería cada segundo. *@
+                <p class="mb-2" id="ayuda-voz-tiempo" aria-hidden="true" hidden></p>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <button type="button" class="btn btn-lg ayuda-pastilla" id="ayuda-voz-boton" data-estado="disponible"><partial name="_Icono" model='"dictado"' /><span>Hablar</span></button>
+                    <button type="button" class="btn btn-outline-secondary btn-lg" id="ayuda-voz-descartar" hidden>Descartar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-lg" id="ayuda-voz-escribir" hidden>Escribir</button>
+                    <button type="button" class="btn btn-outline-secondary btn-lg" id="ayuda-voz-repetir" hidden>Repítemelo</button>
+                </div>
+            </section>
+        }
         <partial name="~/Views/Ayuda/_Formulario.cshtml" />
         <p class="visually-hidden" role="status" id="ayuda-estado"></p>
         <p class="alert alert-danger mt-3 mb-0" id="ayuda-fallo" hidden><span></span> También puedes <a asp-area="" asp-controller="Guia" asp-action="Index" target="_blank">abrir la Guía</a>.</p>
         <div id="ayuda-respuesta"></div>
+        @if (Model.Hablar)
+        {
+            <fieldset class="border-top mt-4 pt-3" id="ayuda-voz-preferencias" hidden>
+                <legend class="h6">En este aparato</legend>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="ayuda-voz-abrir-escribir" />
+                    <label class="form-check-label" for="ayuda-voz-abrir-escribir">Abrir para escribir, sin encender el micrófono</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="ayuda-voz-sin-leer" />
+                    <label class="form-check-label" for="ayuda-voz-sin-leer">No leer las respuestas en voz alta</label>
+                </div>
+            </fieldset>
+        }
     </div>
 </div>

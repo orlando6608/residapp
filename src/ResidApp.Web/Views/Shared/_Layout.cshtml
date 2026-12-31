@@ -41,6 +41,8 @@
         var ayudaLayout = activeScopeLayout is not null && ResidApp.Web.Pregunta.BuscadorAyuda.Perfiles.Contains(activeScopeLayout.Profile);
         var botonAyudaLayout = ayudaLayout && ViewContext.RouteData.Values["controller"] as string != "Ayuda"
             ? ResidApp.Web.Security.SessionAuthentication.AccountCode(Context) : null;
+        // Con el módulo de voz, en ese mismo botón se pregunta hablando (ADR 0025).
+        var hablarLayout = botonAyudaLayout is not null && await ResidApp.Web.Controllers.AyudaHabladaController.SeOfreceAsync(Context, activeScopeLayout!.ProfileScopeId);
     }
     <header>
         <nav class="navbar navbar-expand-md navbar-dark navbar-residapp border-bottom box-shadow mb-3">
@@ -236,7 +238,7 @@
     </footer>
     @if (botonAyudaLayout is { } cuentaAyudaLayout)
     {
-        <partial name="_AyudaBoton" model="cuentaAyudaLayout" />
+        <partial name="_AyudaBoton" model="new ResidApp.Web.Models.AyudaBotonViewModel(cuentaAyudaLayout, hablarLayout)" />
     }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
@@ -244,6 +246,10 @@
     @if (botonAyudaLayout is not null)
     {
         <script src="~/js/ayuda.js" asp-append-version="true"></script>
+        if (hablarLayout)
+        {
+            <script src="~/js/ayuda-hablada.js" asp-append-version="true"></script>
+        }
     }
     <script>
         if ("serviceWorker" in navigator) {

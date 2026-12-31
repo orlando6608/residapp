@@ -91,7 +91,7 @@ public class ModulosCentroTests
               FROM dbo.modulos_centro WHERE centro_id = @center ORDER BY numero
             """, new { center = admin.CenterId.Value })).ToList();
         Assert.Equal(2, rows.Count);
-        Assert.Equal((1, "ACTIVE", "1", string.Join(',', CenterModules.All[0].PrivacyConditions), null, "CORREO", "DICTADO_VOZ-0001", op.AccountId.Value, "PLATAFORMA"), rows[0]);
+        Assert.Equal((1, "ACTIVE", "2", string.Join(',', CenterModules.All[0].PrivacyConditions), null, "CORREO", "DICTADO_VOZ-0001", op.AccountId.Value, "PLATAFORMA"), rows[0]);
         Assert.Equal((2, "DISABLED", null, null, "PETICION_CENTRO", "TELEFONO", "DICTADO_VOZ-0002", op.AccountId.Value, "PLATAFORMA"), rows[1]);
 
         foreach (var action in new[] { "CENTER_MODULE_ENABLE", "CENTER_MODULE_DISABLE" })
