@@ -187,6 +187,8 @@ no llegan los datos de esas cuentas: para un botón concreto, mételo en una pan
   foco, los avisos ante lo clínico, los fallos, ocultar el botón, sin JavaScript y al imprimir. No llama a ningún proveedor ni escribe en la base.
 - `recorrido-ayuda-hablada.js` comprueba en local la ayuda hablada (ADR 0025) con un micrófono falso, la voz del navegador simulada y respuestas inventadas: los
   estados del botón, que cada forma de salir borra lo grabado y suelta el micrófono, los fallos y las preferencias. Su cabecera dice qué necesita.
+- `recorrido-ayuda-hablada-dev.js` hace preguntas de verdad a la ayuda hablada en Azure dev, con voz sintética. Si el centro la tiene apagada, lo dice y no pregunta.
+  Llama de verdad a Mistral: solo con el visto bueno de Orlando.
 - Playwright apaga la caché de «Atrás» de Chrome (bfcache), y si se enciende se le cae la página. En un navegador normal, volver a un formulario
   puede recuperarlo tal como quedó, con su `OperacionId` ya usado (`pageshow` con `persisted`). Para probarlo: `chrome.exe --headless=new
   --remote-debugging-port=…` con un perfil temporal, las cookies de una sesión de Playwright (`Network.setCookies`) y `history.back()` por el protocolo
