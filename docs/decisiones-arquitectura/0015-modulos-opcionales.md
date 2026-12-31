@@ -6,7 +6,7 @@ Estado: **aceptada en lo técnico para los incrementos 1 a 4 y 6** (2026-11-16, 
 influyen en el precio; la **exportación pasa a ser base**; el **dashboard de Plataforma no es un módulo** (es una funcionalidad de Plataforma); si un centro deja de tener un módulo, lo ya
 registrado queda en **solo lectura**; en el entorno de desarrollo se podrán activar todos los módulos. **Cada módulo es una decisión de compra de la Residencia: se define en el contrato (en un anexo de módulos) y supone un pago diferenciado.** Todo lo demás está sin decidir salvo lo marcado como **[Hecho]**.
 Lectura de protección de datos previa, que este ADR recoge: `docs/privacidad/modulos-opcionales-lectura-dpo.md` (borrador del agente `dpo-residapp`; lo valida una persona antes de usarlo con datos reales). Su conclusión es
-que el diseño es **admisible con condiciones**: activar un módulo es una decisión sobre el tratamiento de datos del **centro** (el responsable), y ResidApp, como encargada, solo la ejecuta (RGPD art. 28.3.a y 28.10).
+que el diseño es **admisible con condiciones**: activar un módulo es una decisión sobre el tratamiento de datos del **centro** (el responsable), y ResidApp, como encargada, solo la ejecuta (RGPD art. 28.3.a y 28.10). **Ampliado (2026-12-30) por el [ADR 0025](0025-interfaz-operativa-con-voz.md)**, preguntar hablando y consultar datos para Auxiliar y Enfermería, sin construir: el módulo de voz se amplía, con ficha nueva.
 
 Etiquetas: **[Hecho]** verificado en el repositorio; **[Propuesta]** lo que recomienda este ADR; **[Decidir]** lo fija Orlando, CJ, el DPO real o un abogado; **[A verificar]** no se ha comprobado.
 

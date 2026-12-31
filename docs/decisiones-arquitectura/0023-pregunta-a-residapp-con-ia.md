@@ -1,6 +1,6 @@
 # ADR 0023 — «Pregunta a ResidApp»: que conteste una IA a partir de la documentación de uso
 
-Estado: **aceptada** (2026-12-24, Orlando): que conteste la IA, los documentos que lee, el modelo que redacta, los límites del apartado 7 y la prueba de precisión en local. Construida, y **encendida en Azure dev** desde el 2026-12-25 (abajo, «Condiciones para encender»).
+Estado: **aceptada** (2026-12-24, Orlando): que conteste la IA, los documentos que lee, el modelo que redacta, los límites del apartado 7 y la prueba de precisión en local. Construida, y **encendida en Azure dev** desde el 2026-12-25 (abajo, «Condiciones para encender»). **Ampliado (2026-12-30) por el [ADR 0025](0025-interfaz-operativa-con-voz.md)**, preguntar hablando y consultar datos para Auxiliar y Enfermería, sin construir: un modelo puede elegir la ficha también en los centros con el módulo. Esta página no cambia.
 
 - **Lectura de protección de datos** que recoge: [preguntar-a-residapp-lectura-dpo.md](../privacidad/preguntar-a-residapp-lectura-dpo.md), apartado 17 (lo último, en el 17.10 y el 17.11). Es un borrador del agente `dpo-residapp`, sin validar por una persona.
 - **Cambia el [ADR 0022](0022-pregunta-a-residapp.md)**: sus apartados 1, 2 y 12 (abajo, «Qué cambia del 0022»). Lo demás del 0022 sigue igual.

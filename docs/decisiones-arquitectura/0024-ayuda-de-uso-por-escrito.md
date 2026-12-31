@@ -1,6 +1,6 @@
 # ADR 0024 — Ayuda de uso por escrito para Auxiliar y Enfermería, sin IA
 
-Estado: **aceptada** (2026-12-29, decisión de Orlando; propuesta el mismo día). CJ escribió las frases de los apartados 3 y 5 y dijo qué señales las hacen salir ese mismo día: ya puede llegar a la aplicación, con datos de prueba. **Con residentes de verdad, no hasta que la dirección médica o de enfermería valide los textos** ([antes-de-datos-reales.md](../privacidad/antes-de-datos-reales.md), 34).
+Estado: **aceptada** (2026-12-29, decisión de Orlando; propuesta el mismo día). CJ escribió las frases de los apartados 3 y 5 y dijo qué señales las hacen salir ese mismo día: ya puede llegar a la aplicación, con datos de prueba. **Con residentes de verdad, no hasta que la dirección médica o de enfermería valide los textos** ([antes-de-datos-reales.md](../privacidad/antes-de-datos-reales.md), 34). **Ampliado (2026-12-30) por el [ADR 0025](0025-interfaz-operativa-con-voz.md)**, preguntar hablando y consultar datos para Auxiliar y Enfermería, sin construir: añade la voz a esta ayuda y, después, las consultas de datos.
 
 - **Propuesta de producto de la que sale:** [voz-operativa-propuesta.md](../producto/voz-operativa-propuesta.md), apartados 2.1, 2.3, 3.2, 3.5 y 7.
 - **Lectura de protección de datos:** [voz-operativa-lectura-dpo.md](../privacidad/voz-operativa-lectura-dpo.md), apartado 13, hecha sobre este ADR: admisible con condiciones, ya recogidas aquí. Borrador del agente `dpo-residapp`, sin validar por una persona experta.
