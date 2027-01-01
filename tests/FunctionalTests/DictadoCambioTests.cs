@@ -8,6 +8,7 @@ using Dapper;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -119,7 +120,8 @@ public class DictadoCambioTests(WebAppFactory factory) : IClassFixture<WebAppFac
     private static async Task<string> TokenAsync(HttpClient client, string path) => ExtractValue(await client.GetStringAsync(path), Token);
 
     private static async Task<HttpResponseMessage> DictarAsync(
-        HttpClient client, Guid resident, string? token, string contentType = "audio/webm;codecs=opus", bool withAudio = true)
+        HttpClient client, Guid resident, string? token, string contentType = "audio/webm;codecs=opus", bool withAudio = true,
+        byte[]? bytes = null)
     {
         using var form = new MultipartFormDataContent
         {
@@ -128,7 +130,7 @@ public class DictadoCambioTests(WebAppFactory factory) : IClassFixture<WebAppFac
         };
         if (withAudio)
         {
-            var audio = new ByteArrayContent([1, 2, 3, 4, 5]);
+            var audio = new ByteArrayContent(bytes ?? [1, 2, 3, 4, 5]);
             audio.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
             form.Add(audio, "audio", "dictado.webm");
         }
@@ -446,6 +448,33 @@ public class DictadoCambioTests(WebAppFactory factory) : IClassFixture<WebAppFac
         Assert.Equal(1, await AuditRowsAsync(seed.AuxiliarAccount));
     }
 
+    /// <summary>El audio solo está en la memoria del servidor, también el más largo que se admite: ASP.NET lo pasaría a un fichero temporal a partir de 64 KB.</summary>
+    [Fact]
+    public async Task ConElAudioMasLargoQueSeAdmite_LlegaEntero_YNoSeEscribeNingunFicheroTemporal()
+    {
+        var seed = await SeedAsync();
+        var voice = Voice();
+        using var app = AppWith(voice);
+        var auxiliar = await LoginAsync(app, seed.Auxiliar);
+        var token = await TokenAsync(auxiliar, $"/Auxiliar/RegistrarCambio?residenteId={seed.Resident}");
+
+        // Un temporal de ASP.NET a propósito: dice en qué carpeta los escribe y demuestra que aquí se verían.
+        using var control = new FileBufferingReadStream(new MemoryStream(new byte[2]), memoryThreshold: 1);
+        await control.CopyToAsync(Stream.Null);
+        string[] Temporales() => Directory.GetFiles(Path.GetDirectoryName(control.TempFileName)!, "ASPNETCORE_*.tmp");
+        var antes = Temporales();
+        Assert.Contains(control.TempFileName, antes);
+        string[]? nuevos = null;
+        long recibidos = 0;
+        voice.AlTranscribir = audio => (nuevos, recibidos) = ([.. Temporales().Except(antes)], audio.Length);
+
+        var response = await DictarAsync(auxiliar, seed.Resident, token, bytes: new byte[SuggestDailyChangeFromVoice.MaxAudioBytes]);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(SuggestDailyChangeFromVoice.MaxAudioBytes, recibidos);
+        Assert.Empty(nuevos!);
+    }
+
     [Fact]
     public async Task UnAccesoDenegado_DejaEnElRegistroSuCodigo_LaSesionYElCentro_ConLaAppEntera()
     {
@@ -551,9 +580,12 @@ public class DictadoCambioTests(WebAppFactory factory) : IClassFixture<WebAppFac
 
         public List<string> Calls { get; } = [];
 
+        public Action<Stream>? AlTranscribir { get; set; }
+
         public Task<string> TranscribeAsync(Stream audio, string contentType, string language, CancellationToken cancellationToken)
         {
             Calls.Add("transcribir");
+            AlTranscribir?.Invoke(audio);
             return Fails ? throw new InvalidOperationException("VOICE_DICTATION_UNAVAILABLE: Mistral") : Task.FromResult(Transcript);
         }
 

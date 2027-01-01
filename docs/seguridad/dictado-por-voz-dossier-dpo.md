@@ -38,6 +38,9 @@ modificarlas) que dice *quién* usó el dictado, *en qué unidad*, *sobre qué r
 puede escribirse, el audio no sale. El registro técnico de la aplicación anota el modelo usado, el tamaño del audio, la duración y la cantidad de
 *tokens* (las unidades de texto que cuenta el proveedor para cobrar), pero nunca el contenido.
 
+Mientras se atiende cada dictado, la aplicación tiene el audio solo en la memoria. Hasta el 2027-01-01, uno de más de 64 KB (unos segundos de voz) pasaba en ese rato
+por un fichero temporal del servidor, que se borraba al terminar (comprobado en un ordenador de desarrollo, no en Azure); hasta esa fecha el dictado solo se usó en pruebas, con residentes ficticios y frases inventadas.
+
 ## 3. Quién es el proveedor y dónde procesa
 
 - **Proveedor:** Mistral AI, empresa francesa. La aplicación solo admite proveedores de una **lista autorizada**, que hoy tiene únicamente a Mistral: si alguien
@@ -98,6 +101,7 @@ Cada una se comprueba con una prueba automática, salvo donde se indica.
 | Si la persona consta con ausencia temporal (atención suspendida), el audio no se envía al proveedor ni se anota un uso | `Sugerir_ConElResidenteConAusenciaTemporal_NoAuditaNiLlamaAlProveedor`, `ConLaPantallaAbiertaDeAntesDeLaAusencia_Responde409_SinAuditarNiLlamarAlProveedor_YAlReanudarVuelveAFuncionar` |
 | El uso se anota **antes** de enviar el audio; si falla la anotación, no sale nada | `Sugerir_AuditaAntesDeTranscribir_YDevuelveLaSugerenciaSaneada`, `Sugerir_SiLaAuditoriaFalla_NoSaleNadaHaciaElProveedor` |
 | La fila de auditoría no lleva audio ni texto | `Sugerir_ConUnResidenteAsignado_AuditaUnaVez_YLlamaAlProveedorDespues` |
+| Mientras se atiende el dictado, la aplicación no pasa el audio a un fichero temporal | `ConElAudioMasLargoQueSeAdmite_LlegaEntero_YNoSeEscribeNingunFicheroTemporal` |
 | Ni el audio ni el texto se guardan | Por diseño: la aplicación no tiene dónde guardarlos. No hay una prueba que demuestre una ausencia. |
 | El registro técnico no lleva contenido | `ElRegistro_LlevaModeloDuracionYTokens_PeroNuncaElContenido` |
 | El modelo no puede devolver nada fuera del catálogo del formulario; lo que devuelva se valida en el servidor | `Esquema_TieneCadaAreaConSoloSusOpciones_YNingunaTemperatura`, tres pruebas `Saneado_…` |

@@ -19,14 +19,15 @@ namespace ResidApp.Web.Controllers;
 public sealed partial class AuxiliarController
 {
     /// <summary>El audio más el resto del formulario.</summary>
-    private const long MaxDictationRequestBytes = SuggestDailyChangeFromVoice.MaxAudioBytes + 64 * 1024;
+    private const int MaxDictationRequestBytes = (int)SuggestDailyChangeFromVoice.MaxAudioBytes + 64 * 1024;
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting(IaOptions.RateLimitPolicy)]
     [RequiereModulo(CenterModules.DictadoVoz)]
     [RequestSizeLimit(MaxDictationRequestBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MaxDictationRequestBytes)]
+    // El audio, solo en memoria: sin este umbral, ASP.NET pasa a un fichero temporal lo que supera 64 KB (dpo-residapp, 2027-01-01).
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxDictationRequestBytes, MemoryBufferThreshold = MaxDictationRequestBytes)]
     public async Task<IActionResult> DictarCambio(Guid residenteId, IFormFile? audio, Guid operacionId, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
