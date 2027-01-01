@@ -4,7 +4,7 @@
   "rutina": [
     "Entras con tu cuenta, abres **Mis residentes** y ves solo a los residentes que Administración te ha asignado.",
     "Durante el turno, si observas un cambio en un residente, lo registras como ordinario o prioritario.",
-    "Al terminar el turno, cierras a cada residente: «Sin cambios», «Registrar cambio» o «No valorable». Las tarjetas te dicen quiénes están «Cerrado hoy» y quiénes «Pendiente»."
+    "Al terminar el turno, cierras a cada residente: «Sin cambios», «Registrar cambio» o «No valorable». Las tarjetas te dicen quiénes están «Cerrado hoy» y quiénes «Pendiente». Quien consta con ausencia temporal sale aparte, al final, y no hay que cerrarlo."
   ],
   "dependeDe": ["Administración"],
   "entregaA": ["Enfermería"],
@@ -28,7 +28,7 @@
     {
       "codigo": "AUX-01",
       "pregunta": "¿Cómo veo a mis residentes y qué dicen las etiquetas de cada tarjeta?",
-      "palabras": ["mis residentes", "lista", "tarjeta", "basal vigente", "cerrado hoy", "pendiente"],
+      "palabras": ["mis residentes", "lista", "tarjeta", "basal vigente", "cerrado hoy", "pendiente", "ausencia temporal"],
       "permisos": [],
       "antes": [
         "Que Administración te haya asignado residentes: los asigna en tu perfil de usuario. Solo ves a los asignados que están en tus unidades."
@@ -37,6 +37,7 @@
         { "texto": "Pulsa **Mi panel** (arriba). Se abre **Mis residentes**.", "botones": ["Mi panel", "Mis residentes"] },
         { "texto": "Cada tarjeta muestra la foto (o las iniciales), el nombre y la ubicación: unidad, habitación y plaza." },
         { "texto": "Lee las dos etiquetas: **Basal vigente** o **Basal pendiente**, y **Cierre cotidiano: Cerrado hoy** o **Pendiente**.", "campos": ["Basal vigente", "Basal pendiente", "Cerrado hoy", "Pendiente"] },
+        { "texto": "Quien consta con ausencia temporal sale al final, en **Ausencias temporales** (con cuántas personas son), por orden alfabético, con **Ausencia temporal** y **Cierre cotidiano: no corresponde**. Cuando Administración reanuda su atención vuelve a su sitio; si ese día ya tenía un cierre, sale **Cerrado hoy**.", "campos": ["Ausencias temporales", "Ausencia temporal", "no corresponde"] },
         { "texto": "Pulsa la tarjeta para abrir el **Registro cotidiano** de ese residente (ver AUX-03 a AUX-06)." }
       ],
       "despues": [
@@ -45,14 +46,16 @@
       "dudas": [
         { "p": "«No tienes residentes asignados.»", "r": "Los asigna Administración: pídeselo si deberías tenerlos." },
         { "p": "Un residente que debería salir no sale.", "r": "Solo salen los asignados a ti, activos y en tus unidades. Si no está asignado, o está fuera de tus unidades, no aparece: que lo revise Administración." },
-        { "p": "«El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.»", "r": "Puedes ver al residente, pero no registrar nada sobre él (ni cierre ni cambio) hasta que Administración reanude su atención." },
+        { "p": "Alguien sale al final, en «Ausencias temporales».", "r": "Consta con ausencia temporal: no se cierra su turno ni se registran cambios. Al abrirlo lees «Mientras dura la ausencia no corresponde ningún cierre ni se registran cambios. Si la persona ya ha vuelto, avisa a Administración para que reanude su atención.» Su estado basal se sigue viendo." },
+        { "p": "«No se ha guardado: esta persona consta con ausencia temporal. Si ya ha vuelto, avisa a Administración para que reanude su atención.»", "r": "Tenías su pantalla abierta desde antes de que constara la ausencia. No se ha guardado nada. Si la persona ya ha vuelto, avisa a Administración." },
         { "p": "Trabajo de noche y «Cerrado hoy» vuelve a «Pendiente» pasada la medianoche.", "r": "El «hoy» es el día del centro, de medianoche a medianoche en la hora del centro. Pasada la medianoche empieza otro día y el residente vuelve a salir como «Pendiente» hasta que lo cierres." },
         { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que no tengas residentes asignados. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." }
       ],
       "rutas": ["Auxiliar/Index"],
       "mensajes": [
         "No tienes residentes asignados.",
-        "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.",
+        "Mientras dura la ausencia no corresponde ningún cierre ni se registran cambios. Si la persona ya ha vuelto, avisa a Administración para que reanude su atención.",
+        "No se ha guardado: esta persona consta con ausencia temporal. Si ya ha vuelto, avisa a Administración para que reanude su atención.",
         "No se ha podido completar la operación.",
         "No se puede acceder a esta operación."
       ],
@@ -91,7 +94,7 @@
       "palabras": ["sin cambios", "cierre de turno", "cerrar turno", "confirmar"],
       "permisos": [],
       "antes": [
-        "Que el residente esté asignado a ti (ver AUX-01).",
+        "Que el residente esté asignado a ti y no conste con ausencia temporal (ver AUX-01).",
         "Que durante el turno no hayas observado ningún cambio en él. Si has observado alguno, ver AUX-05 o AUX-06."
       ],
       "pasos": [
@@ -117,7 +120,7 @@
       "palabras": ["no valorable", "motivo", "no se pudo valorar", "cierre"],
       "permisos": [],
       "antes": [
-        "Que el residente esté asignado a ti (ver AUX-01).",
+        "Que el residente esté asignado a ti y no conste con ausencia temporal (ver AUX-01).",
         "Un motivo por el que no pudiste valorarlo en este turno (obligatorio, hasta 500 caracteres)."
       ],
       "pasos": [
@@ -148,7 +151,7 @@
       "palabras": ["registrar cambio", "cambio ordinario", "áreas observadas", "temperatura", "continuar", "confirmar y enviar"],
       "permisos": [],
       "antes": [
-        "Que el residente esté asignado a ti (ver AUX-01).",
+        "Que el residente esté asignado a ti y no conste con ausencia temporal (ver AUX-01).",
         "Haber observado algo en al menos una área, o haber tomado la temperatura. Si el cambio es urgente o grave, ver AUX-06."
       ],
       "pasos": [
@@ -265,7 +268,7 @@
         { "para": "Enfermería", "texto": "Lo que ya enviaste sigue en su bandeja tal como lo registraste. Enfermería lo valora y puede corregir sus propias valoraciones, pero no lo que tú registraste." }
       ],
       "dudas": [
-        { "p": "¿Puedo ver qué ha hecho Enfermería con mi cambio?", "r": "No. Tu perfil solo ve «Cerrado hoy» o «Pendiente» y los avisos al guardar." }
+        { "p": "¿Puedo ver qué ha hecho Enfermería con mi cambio?", "r": "No. Tu perfil solo ve «Cerrado hoy», «Pendiente» o «no corresponde» (ausencia temporal) y los avisos al guardar." }
       ],
       "rutas": ["Auxiliar/Registro", "Auxiliar/ConfirmarCambio"],
       "mensajes": [],

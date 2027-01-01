@@ -67,6 +67,7 @@ Esta clasificación organiza la bandeja de trabajo de Enfermería; no constituye
 - Registrar cambio no puede guardarse sin al menos un área marcada.
 - Un evento prioritario exige documentar el aviso directo antes de confirmar.
 - El Auxiliar solo consulta residentes asignados y solo el basal vigente resumido; no tiene acceso a versiones históricas, borradores, aportaciones, firma ni corrección del basal.
+- A un residente con la atención suspendida por un ingreso no le corresponde cierre: no cuenta como pendiente, no admite ninguna de las tres acciones y no se le crea ningún cierre automático; los anteriores se conservan. El Auxiliar lo ve al final de su lista, en «Ausencias temporales», sin el motivo hospitalario. Cuando Administración reanuda su atención vuelve a su sitio, y si ese día ya tenía un cierre, sigue constando (CJ, 2026-12-30).
 - La autoría, el perfil activo y la fecha/hora del registro siempre provienen del servidor, nunca de datos introducidos libremente.
 
 ## Trazabilidad

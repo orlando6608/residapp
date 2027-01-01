@@ -22,7 +22,7 @@ Adaptación del wireframe legado del Auxiliar a la especificación vigente. El c
 
 ### AUX-01. Pantalla principal - Mis residentes
 
-- **Muestra:** residentes asignados y estado del cierre cotidiano.
+- **Muestra:** residentes asignados y estado del cierre cotidiano; al final, las ausencias temporales, sin cierre ni motivo.
 - **Acciones:** abrir residente o registrar cambio/evento desde Inicio.
 
 ### AUX-02. Registro cotidiano del residente
