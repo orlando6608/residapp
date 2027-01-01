@@ -415,6 +415,37 @@ public class DictadoCambioTests(WebAppFactory factory) : IClassFixture<WebAppFac
         Assert.Equal(0, await AuditRowsAsync(seed.AuxiliarAccount));
     }
 
+    /// <summary>La pantalla se abrió antes de que Administración suspendiera la atención: el audio no sale hacia el proveedor, y el aviso no dice el motivo hospitalario.</summary>
+    [Fact]
+    public async Task ConLaPantallaAbiertaDeAntesDeLaAusencia_Responde409_SinAuditarNiLlamarAlProveedor_YAlReanudarVuelveAFuncionar()
+    {
+        var seed = await SeedAsync();
+        var voice = Voice();
+        using var app = AppWith(voice);
+        var auxiliar = await LoginAsync(app, seed.Auxiliar);
+        var token = await TokenAsync(auxiliar, $"/Auxiliar/RegistrarCambio?residenteId={seed.Resident}");
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.suspensiones_residente (id, residente_id, centro_id, unidad_id, iniciada_por_cuenta_id, iniciada_en)
+            SELECT NEWID(), residente_id, centro_id, unidad_id, modificado_por_cuenta_id, SYSUTCDATETIME()
+              FROM dbo.intervalos_ubicacion_residente WHERE residente_id = @resident AND vigente_hasta IS NULL
+            """, new { resident = seed.Resident });
+
+        var rejected = await DictarAsync(auxiliar, seed.Resident, token);
+
+        Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
+        Assert.Equal("No se ha enviado el audio a transcribir: esta persona consta con ausencia temporal. Si ya ha vuelto, avisa a Administración para que reanude su atención.",
+            JsonNode.Parse(await rejected.Content.ReadAsStringAsync())!["mensaje"]!.GetValue<string>());
+        Assert.Empty(voice.Calls);
+        Assert.Equal(0, await AuditRowsAsync(seed.AuxiliarAccount));
+
+        await connection.ExecuteAsync("""
+            UPDATE dbo.suspensiones_residente SET finalizada_en = SYSUTCDATETIME(), finalizada_por_cuenta_id = iniciada_por_cuenta_id WHERE residente_id = @resident
+            """, new { resident = seed.Resident });
+        Assert.Equal(HttpStatusCode.OK, (await DictarAsync(auxiliar, seed.Resident, token)).StatusCode);
+        Assert.Equal(1, await AuditRowsAsync(seed.AuxiliarAccount));
+    }
+
     [Fact]
     public async Task UnAccesoDenegado_DejaEnElRegistroSuCodigo_LaSesionYElCentro_ConLaAppEntera()
     {

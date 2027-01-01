@@ -237,6 +237,7 @@
         { "p": "«No se encuentra ningún micrófono. Puedes rellenar el formulario a mano.»", "r": "Tu dispositivo no tiene micrófono: rellena el formulario a mano." },
         { "p": "«No hay permiso para usar el micrófono…»", "r": "Da el permiso al micrófono en el navegador, o rellena el formulario a mano." },
         { "p": "«Todavía no se ha enviado nada. ¿Envías lo grabado?»", "r": "La grabación se ha parado sola. Con **Enviar** sigue como siempre; con **Descartar** se borra y no sale de tu dispositivo. Descártala si el micrófono se quedó abierto y pudo recoger a otras personas." },
+        { "p": "«No se ha enviado el audio a transcribir: esta persona consta con ausencia temporal. Si ya ha vuelto, avisa a Administración para que reanude su atención.»", "r": "Tenías «Registrar cambio» abierto desde antes de que constara la ausencia. El audio no ha salido a transcribir y no queda anotado como uso del dictado. Si la persona ya ha vuelto, avisa a Administración." },
         { "p": "«Has usado el dictado muchas veces seguidas. Espera un minuto o rellena el formulario a mano.»", "r": "Hay un límite de 6 dictados por minuto." },
         { "p": "«No se ha entendido nada que se pueda anotar.»", "r": "Vuelve a grabar o rellena el formulario a mano." },
         { "p": "«Se ha entendido … °C, pero solo se puede anotar de 34,0 a 42,0 °C. Compruébala y escríbela a mano.»", "r": "La temperatura no se ha rellenado. Compruébala y escríbela en su campo. No te impide continuar." }
@@ -244,6 +245,7 @@
       "rutas": ["Auxiliar/RegistrarCambio", "Auxiliar/DictarCambio"],
       "mensajes": [
         "No se encuentra ningún micrófono. Puedes rellenar el formulario a mano.",
+        "No se ha enviado el audio a transcribir: esta persona consta con ausencia temporal. Si ya ha vuelto, avisa a Administración para que reanude su atención.",
         "Has usado el dictado muchas veces seguidas. Espera un minuto o rellena el formulario a mano.",
         "No se ha entendido nada que se pueda anotar.",
         "pero solo se puede anotar de 34,0 a 42,0 °C. Compruébala y escríbela a mano."

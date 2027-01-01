@@ -75,6 +75,12 @@ public sealed class SuggestDailyChangeFromVoice(
                 throw new AccessDeniedException();
             }
 
+            // Con la atención suspendida no se puede guardar el cambio (pantalla abierta de antes): el audio no sale ni consta como usado (dpo-residapp, 2027-01-01).
+            if (assigned.AusenciaTemporal)
+            {
+                throw new DomainStateException("RESIDENT_SUSPENDED");
+            }
+
             // El módulo, con el centro del ámbito verificado (no el que dice la cookie), antes de auditar y de que el audio salga: apagado, vencido o sin clave, no sale nada.
             await modules.RequireWritableAsync(scope.CenterId, CenterModules.DictadoVoz, ct);
 

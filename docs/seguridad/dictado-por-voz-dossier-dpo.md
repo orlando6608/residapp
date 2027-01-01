@@ -95,6 +95,7 @@ Cada una se comprueba con una prueba automática, salvo donde se indica.
 | Sin clave del proveedor, el dictado está apagado (la pantalla no lo ofrece y el servidor responde «no existe») | `SinLaClaveDelProveedor_ElDictadoEstaDesactivado_Y404`, `LaPantallaDeRegistrarCambio_OfreceElDictadoSoloConClave_ConElAvisoDeNoDecirNombres` |
 | Solo un proveedor autorizado; otro impide arrancar | `LosProveedoresAutorizados_SoloAdmitenMistral_YSinClaveElDictadoEstaDesactivado` |
 | Solo una auxiliar con ese residente asignado puede usarlo | `Sugerir_ConUnResidenteNoAsignado_EsAccesoDenegado_SinAuditarNiLlamarAlProveedor`, `ConOtroPerfilOUnResidenteNoAsignado_Responde403_SinAuditarNiLlamarAlProveedor` |
+| Si la persona consta con ausencia temporal (atención suspendida), el audio no se envía al proveedor ni se anota un uso | `Sugerir_ConElResidenteConAusenciaTemporal_NoAuditaNiLlamaAlProveedor`, `ConLaPantallaAbiertaDeAntesDeLaAusencia_Responde409_SinAuditarNiLlamarAlProveedor_YAlReanudarVuelveAFuncionar` |
 | El uso se anota **antes** de enviar el audio; si falla la anotación, no sale nada | `Sugerir_AuditaAntesDeTranscribir_YDevuelveLaSugerenciaSaneada`, `Sugerir_SiLaAuditoriaFalla_NoSaleNadaHaciaElProveedor` |
 | La fila de auditoría no lleva audio ni texto | `Sugerir_ConUnResidenteAsignado_AuditaUnaVez_YLlamaAlProveedorDespues` |
 | Ni el audio ni el texto se guardan | Por diseño: la aplicación no tiene dónde guardarlos. No hay una prueba que demuestre una ausencia. |

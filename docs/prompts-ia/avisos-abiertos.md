@@ -123,8 +123,6 @@ usuario cuando encajen:
     CJ lo quiere así (2026-12-19). Igual, desde el 2026-12-21, con una lista abierta desde antes de cerrar tras derivar a Urgencias.
   - «Residente suspendido» sale en el detalle del episodio y en la lista de indicaciones, pero no en las demás listas de Enfermería y Medicina ni en las pantallas de
     seguimiento, de protocolo y de cada formulario: ahí se sabe al intentar guardar (2026-12-15, por lectura).
-  - Con «Registrar cambio» abierto de antes de la suspensión, el Auxiliar aún puede dictar: `SuggestDailyChangeFromVoice` no mira la suspensión, el audio sale hacia el servicio de
-    transcripción y el rechazo llega al confirmar (2027-01-01, por lectura). Propuesta: rechazarlo antes de enviar el audio, consultando antes a `dpo-residapp`.
   - Ninguna escritura clínica vuelve a comprobar la unidad concedida al profesional, la asignación del Auxiliar ni sus permisos.
   - `AuthorizationGuard` no lo llama nadie.
 - **Prueba que admite dos resultados (2026-12-12, `qa-revisor-residapp`):** `EstadoResidenteAlGuardarTests.Un_cambio_registrado_con_la_suspension_a_medias_…` da por bueno que el registro

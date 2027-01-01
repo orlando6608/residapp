@@ -48,6 +48,11 @@ public sealed partial class AuxiliarController
             {
                 ApplicationFailureCode.AccessDenied => StatusCode(StatusCodes.Status403Forbidden, new { mensaje = error.Message }),
                 ApplicationFailureCode.InvalidInput => BadRequest(new { mensaje = error.Message }),
+                // Al Auxiliar no se le dice el motivo hospitalario de una ausencia (CJ, 2026-12-30), como en FailureText.
+                ApplicationFailureCode.Conflict when error.Message == ApplicationResultRunner.ResidentSuspendedMessage => Conflict(new
+                {
+                    mensaje = "No se ha enviado el audio a transcribir: esta persona consta con ausencia temporal. Si ya ha vuelto, avisa a Administración para que reanude su atención.",
+                }),
                 ApplicationFailureCode.Conflict => Conflict(new { mensaje = error.Message }),
                 _ => StatusCode(StatusCodes.Status503ServiceUnavailable,
                     new { mensaje = "El dictado no está disponible ahora. Puedes rellenar el formulario a mano." }),
