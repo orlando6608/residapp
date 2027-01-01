@@ -1,6 +1,6 @@
 # Ayuda hablada para Auxiliar y Enfermería: plan
 
-**Estado (2026-12-30): plan aceptado por Orlando; cambios 1 (el servidor), 2 (la pantalla) y 3 (los documentos) construidos, sin fusionar.** Es el paso 1 del [ADR 0025](../../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), que Orlando aceptó ese día. Si algo no coincide, manda el ADR.
+**Estado (2027-01-01): los cuatro cambios, hechos. Encendida en la web de desarrollo desde ese día, solo en la Residencia Los Almendros.** Lo que falta está en «Resultado en la web de desarrollo». Es el paso 1 del [ADR 0025](../../decisiones-arquitectura/0025-interfaz-operativa-con-voz.md), que Orlando aceptó el 2026-12-30. Si algo no coincide, manda el ADR.
 
 ## Qué podrá hacer la persona
 
@@ -57,6 +57,19 @@ Cada uno es un PR. Se pueden desplegar sin que se note: sin la clave nueva, no a
 2. CJ recibe el aviso corto sobre su voz y contesta que está de acuerdo. Aceptó por mensaje el 2026-12-30, sin haber leído todavía ese aviso.
 3. Plataforma activa el módulo con la ficha 2 en la Residencia Los Almendros, y solo allí. Se enciende para todas sus cuentas de Auxiliar y Enfermería: antes se comprueba que solo son de Orlando y CJ. El formulario obliga a marcar las cuatro condiciones de la ficha y hoy no se cumple ninguna; se usa la referencia de anexo `PRUEBAS-DEV` y se anota que esas marcas no prueban nada.
 4. Claude lo recorre con una voz de ordenador; después, Orlando con su móvil.
+
+## Resultado en la web de desarrollo (2027-01-01)
+
+- **Encendida** con su propia clave de Mistral, que caduca el 2027-06-30, y con el módulo activado con la ficha 2 hasta el 2027-04-30. Orlando confirmó ese día que las cuentas de Auxiliar y Enfermería de ese centro solo las usan él y CJ. CJ recibió el aviso sobre su voz y contestó por escrito que está de acuerdo.
+- **Con voz de ordenador** (`recorrido-ayuda-hablada-dev.js`), cuatro preguntas de Enfermería: las cuatro bien entendidas, con la ficha, el aviso o la frase que tocaban. Tres tardaron unos 0,5 segundos desde «Parar y enviar» y una, 3,1; no se ha mirado por qué.
+- **Con la voz de Orlando,** en su móvil (Samsung con Chrome, sin auricular), siete preguntas con la cuenta de Enfermería. Según él, texto y respuestas bien en todas, suena el pitido, la voz lee sola y ninguna pasó de 3 segundos. En el registro técnico, las siete con respuesta de Mistral, en 0,3 a 1,5 segundos, sin contar el envío desde el móvil. Son pocas para dar por cumplida la meta.
+
+**Falta:**
+
+- **Auricular Bluetooth.** La voz se calla cuando el navegador avisa de que ha cambiado un aparato de sonido (`devicechange`), para que al quitar el auricular no siga por el altavoz. Algunos podrían avisar también al soltar el micrófono, y eso cortaría la lectura.
+- **iPhone con Safari,** por si la voz no suena sola tras la espera.
+- **La prueba 16 de la guía 1,** que hace CJ.
+- **Las 74 dudas ya medidas, dichas por una voz de ordenador,** frente al resultado de escribirlas.
 
 ## Cómo se comprueba
 
