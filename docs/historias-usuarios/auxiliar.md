@@ -18,6 +18,9 @@ Criterios de aceptación:
 - La lista solo muestra residentes con asignación vigente para mi cuenta.
 - El resumen del basal no incluye ninguna acción de edición, ni versiones históricas, ni detalle completo de Barthel.
 - Intentar acceder a un residente no asignado se rechaza, sin revelar si el residente existe.
+- Si Administración ha suspendido su atención por un ingreso, sale al final, en «Ausencias temporales» (con cuántas personas son y por orden alfabético), con «Ausencia temporal» y «Cierre cotidiano: no corresponde», sin el motivo hospitalario (CJ, 2026-12-30).
+- Su registro cotidiano no ofrece ninguna forma de cerrar ni registrar cambios, y me dice que avise a Administración si ya ha vuelto. Si guardo con la pantalla abierta de antes, no se guarda y me lo dice, también sin el motivo.
+- Al reanudarse su atención vuelve a su sitio; si ese día ya tenía un cierre, sale «Cerrado hoy».
 
 Códigos de origen: `AUX-01`, `AUX-13`.
 

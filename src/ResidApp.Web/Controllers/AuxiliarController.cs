@@ -82,7 +82,7 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
         // volver a mostrar la vista con el ModelState — un mensaje flash basta.
         TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
             ? "Cierre registrado: sin cambios."
-            : result.Error!.Message;
+            : FailureText(result.Error!);
         return RedirectToAction(nameof(Index));
     }
 
@@ -121,7 +121,7 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
 
         TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
             ? "Cierre registrado: día marcado como no valorable."
-            : result.Error!.Message;
+            : FailureText(result.Error!);
         return RedirectToAction(nameof(Index));
     }
 
@@ -134,6 +134,11 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
         if (resolved is null)
         {
             return RedirectToAction(nameof(Index));
+        }
+        // Con ausencia temporal no se registra nada: su ficha lo explica y no ofrece ninguna acción.
+        if (resolved.Value.Resident.AusenciaTemporal)
+        {
+            return RedirectToAction(nameof(Registro), new { residenteId });
         }
 
         ViewBag.Resident = resolved.Value.Resident;
@@ -226,7 +231,7 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
 
         TempData[result.Ok ? "Mensaje" : "Error"] = result.Ok
             ? $"Cambio registrado: enviado a la bandeja {(form.Clasificacion == DailyChangeClassification.Prioritario ? "prioritaria" : "ordinaria")} de Enfermería."
-            : result.Error!.Message;
+            : FailureText(result.Error!);
         return RedirectToAction(nameof(Index));
     }
 
@@ -297,6 +302,11 @@ public sealed partial class AuxiliarController(AuxiliarApplicationService servic
         TempData[key] = text;
         return true;
     }
+
+    /// <summary>El rechazo sale en la tarjeta de la lista, donde no se dice el motivo hospitalario de una ausencia (CJ, 2026-12-30): el Auxiliar tiene su propio texto.</summary>
+    private static string FailureText(ApplicationFailure error) => error.Message == ApplicationResultRunner.ResidentSuspendedMessage
+        ? "No se ha guardado: esta persona consta con ausencia temporal. Si ya ha vuelto, avisa a Administración para que reanude su atención."
+        : error.Message;
 
     private async Task<ApplicationResult<bool>?> WasAlreadySavedAsync(Guid operacionId, CancellationToken ct)
     {

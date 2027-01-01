@@ -17,6 +17,10 @@
         <h1 class="h3 mb-1">@Model.Resident.DisplayName</h1>
         <p class="text-muted mb-0">
             @Model.Resident.LocationLabel
+            @if (Model.Resident.AusenciaTemporal)
+            {
+                <span class="badge text-bg-warning align-middle">Ausencia temporal</span>
+            }
             @if (Model.Resident.CerradoHoy)
             {
                 <span class="badge text-bg-success align-middle">Turno ya cerrado hoy</span>
@@ -34,6 +38,12 @@
     <div class="alert alert-danger" role="alert">@error</div>
 }
 
+@if (Model.Resident.AusenciaTemporal)
+{
+    <div class="alert alert-warning" role="status">Mientras dura la ausencia no corresponde ningún cierre ni se registran cambios. Si la persona ya ha vuelto, avisa a Administración para que reanude su atención.</div>
+}
+else
+{
 @* Las tres salidas excluyentes del cierre (registro-cotidiano-auxiliar.md) van juntas, arriba y con el mismo peso:
    destacar una empujaría a elegirla. El basal queda debajo, como consulta. *@
 <div class="row g-3 mb-3">
@@ -79,6 +89,7 @@
         </div>
     </div>
 </div>
+}
 
 <div class="card">
     <div class="card-body">

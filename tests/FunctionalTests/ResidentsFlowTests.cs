@@ -4979,6 +4979,101 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.DoesNotContain("data-foco-aviso", reopened);
     }
 
+    private static async Task SuspenderAsync(HttpClient admin, string residentId)
+    {
+        var page = await admin.GetStringAsync($"/Administracion/Suspender?residenteId={residentId}");
+        Assert.Contains("Residente suspendido: no se puede actuar sobre él hasta que lo reanudes.", await PostFormPageAsync(admin, "/Administracion/Suspender", page, new()
+        {
+            ["Form.ResidenteId"] = residentId, ["Form.OperacionId"] = ExtractValue(page, "Form.OperacionId"), ["Form.ConfirmoCierre"] = "true",
+        }));
+    }
+
+    /// <summary>CJ, 2026-12-30: quien está ingresado sale al final, en «Ausencias temporales», sin decir el motivo, sin contar como pendiente y sin las tres
+    /// salidas del cierre. Al reanudar vuelve a su sitio, y si ese día ya tenía un cierre, sigue constando.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Auxiliar_ConUnResidenteSuspendido_SaleEnAusenciasTemporales_SinMotivoNiAcciones_YVuelveASuSitio(bool cerradoAntes)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var first = await CreateResidentAsync(admin, seed, "A Presente Funcional");
+        var away = await CreateResidentAsync(admin, seed, "B Ausente Funcional");
+        var last = await CreateResidentAsync(admin, seed, "C Presente Funcional");
+        var alsoAway = await CreateResidentAsync(admin, seed, "A Ausente Funcional");
+        var auxiliar = await LoginAsync(await GrantAuxiliarAsync(seed, first, away, last, alsoAway));
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        async Task<string> ListAsync() => WebUtility.HtmlDecode(await auxiliar.GetStringAsync("/Auxiliar"));
+        static int At(string list, string residentId) => list.IndexOf($"residenteId={residentId}", StringComparison.Ordinal);
+        if (cerradoAntes)
+        {
+            var (url, fields) = await CierreDelAuxiliarAsync(auxiliar, "SinCambios", away);
+            (await auxiliar.PostAsync(url, new FormUrlEncodedContent(fields))).EnsureSuccessStatusCode();
+        }
+        Assert.DoesNotContain("Ausencia", await ListAsync());
+
+        await SuspenderAsync(admin, away);
+        await SuspenderAsync(admin, alsoAway);
+        var list = await ListAsync();
+        var record = WebUtility.HtmlDecode(await auxiliar.GetStringAsync($"/Auxiliar/Registro?residenteId={away}"));
+        var change = await auxiliar.GetAsync($"/Auxiliar/RegistrarCambio?residenteId={away}");
+
+        var group = list.IndexOf("Ausencias temporales (2)", StringComparison.Ordinal);
+        Assert.True(At(list, first) < At(list, last) && At(list, last) < group && group < At(list, alsoAway) && At(list, alsoAway) < At(list, away),
+            "Las personas ausentes tienen que ir al final, en su grupo y por orden alfabético.");
+        Assert.Equal(2, Regex.Count(list[..group], "Cierre cotidiano: Pendiente"));
+        Assert.Equal(2, Regex.Count(list[group..], "Ausencia temporal</span>"));
+        Assert.Equal(2, Regex.Count(list[group..], "Cierre cotidiano: no corresponde"));
+        Assert.DoesNotMatch("Pendiente|Cerrado hoy", list[group..]);
+        Assert.Contains("Si la persona ya ha vuelto, avisa a Administración para que reanude su atención.", record);
+        Assert.Contains("Estado basal vigente", record);
+        Assert.DoesNotMatch("Confirmar sin cambios|Auxiliar/RegistrarCambio|Marcar no valorable", record);
+        Assert.Equal(cerradoAntes, record.Contains("Turno ya cerrado hoy", StringComparison.Ordinal));
+        Assert.Equal("/Auxiliar/Registro", change.RequestMessage!.RequestUri!.AbsolutePath);
+        foreach (var page in new[] { list, record })
+        {
+            Assert.DoesNotMatch("(?i)hospital|ingres[oa]|suspendid", page);
+        }
+
+        var adminRecord = await admin.GetStringAsync($"/Administracion/Residente?residenteId={away}");
+        Assert.Contains("Atención reanudada", await PostFormPageAsync(admin, $"/Administracion/Reanudar?residenteId={away}", adminRecord, new()));
+        var back = await ListAsync();
+        Assert.Contains("Ausencias temporales (1)", back);
+        Assert.True(At(back, first) < At(back, away) && At(back, away) < At(back, last) && At(back, last) < At(back, alsoAway), "Al reanudar vuelve a su sitio alfabético.");
+        Assert.Equal(cerradoAntes ? 2 : 3, Regex.Count(back, "Cierre cotidiano: Pendiente"));
+        Assert.Contains("Confirmar sin cambios", await auxiliar.GetStringAsync($"/Auxiliar/Registro?residenteId={away}"));
+        // Ni la suspensión ni la vuelta crean o borran cierres.
+        Assert.Equal(cerradoAntes ? 1 : 0, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.cierres_cotidianos_residente WHERE residente_id IN (@away, @alsoAway)", new { away, alsoAway }));
+    }
+
+    /// <summary>Con la pantalla abierta de antes de la suspensión no se guarda nada, y el aviso, que sale en la lista, no dice el motivo hospitalario (CJ, 2026-12-30).</summary>
+    [Theory]
+    [InlineData("SinCambios")]
+    [InlineData("NoValorable")]
+    [InlineData("Cambio")]
+    public async Task Auxiliar_GuardarConLaPantallaAbiertaDeAntesDeLaAusencia_NoGuarda_YNoDiceElMotivo(string accion)
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var residentId = await CreateResidentAsync(admin, seed, $"Residente Ausente {accion}");
+        var present = await CreateResidentAsync(admin, seed, "Z Presente Funcional");
+        var auxiliar = await LoginAsync(await GrantAuxiliarAsync(seed, residentId, present));
+        var (url, fields) = await CierreDelAuxiliarAsync(auxiliar, accion, residentId);
+        await SuspenderAsync(admin, residentId);
+
+        var landed = WebUtility.HtmlDecode(await (await auxiliar.PostAsync(url, new FormUrlEncodedContent(fields))).Content.ReadAsStringAsync());
+
+        Assert.Contains("No se ha guardado: esta persona consta con ausencia temporal. Si ya ha vuelto, avisa a Administración para que reanude su atención.", landed);
+        Assert.DoesNotMatch("(?i)hospital|ingres[oa]|suspendid", landed);
+        // El aviso, en la tarjeta de la persona ausente, no en la de quien está presente.
+        Assert.InRange(landed.IndexOf("data-foco-aviso", StringComparison.Ordinal),
+            landed.IndexOf("Ausencias temporales (1)", StringComparison.Ordinal), landed.IndexOf($"residenteId={residentId}", StringComparison.Ordinal));
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.cierres_cotidianos_residente WHERE residente_id = @residentId", new { residentId }));
+    }
+
     /// <summary>Un motivo de «no valorable» más largo de 500 caracteres (la caja corta en 500, pero cada salto de línea llega como dos) dice que es largo, no
     /// «Indica un motivo…», y no se registra el cierre.</summary>
     [Fact]
