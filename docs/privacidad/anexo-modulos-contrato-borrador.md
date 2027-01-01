@@ -188,6 +188,7 @@ Lo que sí llega a Mistral sin que ResidApp pueda impedirlo: **si la auxiliar di
 - Sin clave del proveedor el dictado está apagado (pantalla y servidor).
 - Solo proveedor autorizado: otro impide arrancar la aplicación.
 - Solo una auxiliar con ese residente asignado puede usarlo.
+- Si la persona residente consta con la atención suspendida (ausencia temporal), el servidor rechaza el dictado y el audio no se envía al proveedor.
 - El uso se anota **antes** de enviar el audio; si falla la anotación, no sale nada.
 - La anotación no lleva audio ni texto; el registro técnico no lleva contenido.
 - El modelo no puede devolver nada fuera del catálogo del formulario y lo devuelto se valida en el servidor.

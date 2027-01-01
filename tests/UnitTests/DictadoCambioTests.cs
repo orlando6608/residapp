@@ -148,12 +148,12 @@ public class DictadoCambioTests
 
     private static (SuggestDailyChangeFromVoice UseCase, Fakes Fakes) Build(
         SystemProfile profile = SystemProfile.Auxiliar, bool assigned = true, bool signedIn = true, bool auditFails = false,
-        bool moduleOn = true, bool providerKey = true, ResidApp.Domain.Modules.CenterModuleChange? lastChange = null)
+        bool moduleOn = true, bool providerKey = true, ResidApp.Domain.Modules.CenterModuleChange? lastChange = null, bool away = false)
     {
         var fakes = new Fakes { AuditFails = auditFails };
         var modules = new CenterModuleAccess(new FakeModules(lastChange), new FakeModuleSettings(moduleOn, providerKey), new FakeEnvironmentMarker(development: true), null!, null!, TimeProvider.System);
         var scopes = new FakeScopes(signedIn ? [new ActiveProfileScope(ScopeId, AccountId.New(), Center, "Centro", profile)] : []);
-        var residents = new FakeResidents(assigned ? [new AssignedResidentSummary(Resident, "Residente", UnitId.New(), "Unidad", false, false)] : []);
+        var residents = new FakeResidents(assigned ? [new AssignedResidentSummary(Resident, "Residente", UnitId.New(), "Unidad", false, false, AusenciaTemporal: away)] : []);
         return (new SuggestDailyChangeFromVoice(scopes, residents, new FakeSession(signedIn), fakes, fakes, fakes, modules), fakes);
     }
 
@@ -196,6 +196,19 @@ public class DictadoCambioTests
             Assert.Equal(ApplicationFailureCode.AccessDenied, result.Error!.Code);
             Assert.Empty(fakes.Calls);
         }
+    }
+
+    /// <summary>Con la atención suspendida el cambio no se podría guardar: no se anota un uso ni sale audio hacia el proveedor.</summary>
+    [Fact]
+    public async Task Sugerir_ConElResidenteConAusenciaTemporal_NoAuditaNiLlamaAlProveedor()
+    {
+        var (useCase, fakes) = Build(away: true);
+
+        var result = await useCase.ExecuteAsync(Command());
+
+        Assert.False(result.Ok);
+        Assert.Equal(ApplicationFailureCode.Conflict, result.Error!.Code);
+        Assert.Empty(fakes.Calls);
     }
 
     [Fact]
