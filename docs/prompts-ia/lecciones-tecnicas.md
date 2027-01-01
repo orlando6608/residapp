@@ -50,6 +50,7 @@ Repite estos pasos antes de dar un bloque por cerrado:
 
 ## Lecciones técnicas que conviene no redescubrir
 
+- **Un fichero subido puede pasar por el disco (2027-01-01):** si un `IFormFile` supera 64 KB, ASP.NET lo escribe en un temporal (`ASPNETCORE_*.tmp`) y lo borra al terminar la petición. Con datos personales, pon en `[RequestFormLimits]` un `MemoryBufferThreshold` igual al tope de la petición y añade la dirección a `SubidasEnMemoriaTests`.
 - **Una tarea en segundo plano atrapa en cada vuelta todo salvo la cancelación del apagado (2026-12-22).** Con `when (ex is not OperationCanceledException)` se escapa una
   cancelación que no viene del apagado: la lanzan el SDK de correo de Azure (`TaskCanceledException`) si el proveedor responde con error y el último intento se cuelga, y un `HttpClient`
   al agotar su tiempo. Si sale de `ExecuteAsync`, .NET para la aplicación entera (`BackgroundServiceExceptionBehavior.StopHost`, el valor por defecto) y esa vuelta no deja latido. El filtro
