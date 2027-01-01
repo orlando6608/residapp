@@ -15,8 +15,8 @@ namespace ResidApp.Web.Controllers;
 /// </summary>
 public sealed partial class AdministracionController
 {
-    /// <summary>El fichero más el resto del formulario.</summary>
-    private const long MaxExchangeRequestBytes = ExchangeLimits.MaxBytes + 1024 * 1024;
+    /// <summary>El fichero más el resto del formulario. También es el umbral de memoria: sin él, ASP.NET pasa a un fichero temporal lo que supera 64 KB (ADR 0010).</summary>
+    private const int MaxExchangeRequestBytes = ExchangeLimits.MaxBytes + 1024 * 1024;
 
     public IActionResult Importar()
     {
@@ -38,7 +38,7 @@ public sealed partial class AdministracionController
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(MaxExchangeRequestBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MaxExchangeRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxExchangeRequestBytes, MemoryBufferThreshold = MaxExchangeRequestBytes)]
     public async Task<IActionResult> ImportarAnalizar(ExchangeFormModel form, CancellationToken ct)
     {
         var (query, content, refused) = await ReadExchangeFileAsync(form, ct);
@@ -54,7 +54,7 @@ public sealed partial class AdministracionController
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(MaxExchangeRequestBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MaxExchangeRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxExchangeRequestBytes, MemoryBufferThreshold = MaxExchangeRequestBytes)]
     public async Task<IActionResult> ImportarVistaPrevia(ExchangeFormModel form, CancellationToken ct)
     {
         var (query, content, refused) = await ReadExchangeFileAsync(form, ct);
@@ -70,7 +70,7 @@ public sealed partial class AdministracionController
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(MaxExchangeRequestBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MaxExchangeRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxExchangeRequestBytes, MemoryBufferThreshold = MaxExchangeRequestBytes)]
     public async Task<IActionResult> ImportarEjecutar(ExchangeFormModel form, CancellationToken ct)
     {
         var (query, content, refused) = await ReadExchangeFileAsync(form, ct);
@@ -129,7 +129,7 @@ public sealed partial class AdministracionController
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(MaxExchangeRequestBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MaxExchangeRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxExchangeRequestBytes, MemoryBufferThreshold = MaxExchangeRequestBytes)]
     public async Task<IActionResult> ExportarPlantillaAnalizar(ExchangeFormModel form, CancellationToken ct)
     {
         var (query, content, refused) = await ReadExchangeFileAsync(form, ct);
@@ -147,7 +147,7 @@ public sealed partial class AdministracionController
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(MaxExchangeRequestBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MaxExchangeRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxExchangeRequestBytes, MemoryBufferThreshold = MaxExchangeRequestBytes)]
     public async Task<IActionResult> ExportarPlantillaGuardar(ExchangeFormModel form, CancellationToken ct)
     {
         var (query, content, refused) = await ReadExchangeFileAsync(form, ct);

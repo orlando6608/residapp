@@ -152,7 +152,7 @@ requisitos técnicos, ni la licencia de los modelos. Solo se estudiaría si uste
 
 - **Hecho:** el servidor y la pantalla del dictado, probados con un proveedor simulado y, a mano, con Mistral real y audios sintéticos en un ordenador de desarrollo.
 - **Contestado por CJ el 2026-10-25:** el rango válido de temperatura (de 34,0 a 42,0 °C), qué se revisa una a una, y la validación de las 31 frases de prueba.
-- **No hay datos reales** en ningún entorno. La clave de Mistral no está puesta en el entorno de pruebas de Azure.
+- **No hay datos reales** en ningún entorno. La clave de Mistral está puesta desde el 2026-11-17 en el entorno de pruebas de Azure, que solo tiene residentes ficticios.
 
 ## 10. Fuentes (consultadas el 2026-10-23)
 

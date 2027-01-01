@@ -16,8 +16,8 @@ namespace ResidApp.Web.Controllers;
 public sealed class FotoResidenteController(ResidentPhotoApplicationService photos) : Controller
 {
     // Sin el reductor del navegador llega la foto tal cual de la cámara: se acepta una petición grande para responder con un mensaje claro
-    // en vez de un error, pero solo se lee si cabe en ResidentPhoto.MaxBytes.
-    private const long MaxRequestBytes = 20 * 1024 * 1024;
+    // en vez de un error, pero solo se lee si cabe en ResidentPhoto.MaxBytes. Toda en memoria: sin ese umbral, ASP.NET pasa a un fichero temporal lo que supera 64 KB.
+    private const int MaxRequestBytes = 20 * 1024 * 1024;
 
     private const string TooLarge = "La foto tiene que ser una imagen JPEG de 1 MB como máximo. Si la eliges desde el móvil, la app la reduce sola.";
 
@@ -48,7 +48,7 @@ public sealed class FotoResidenteController(ResidentPhotoApplicationService phot
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(MaxRequestBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes, MemoryBufferThreshold = MaxRequestBytes)]
     public async Task<IActionResult> Guardar([Bind(Prefix = "Form")] ResidentPhotoFormModel form, CancellationToken ct)
     {
         var activeScope = ActiveProfileScopeCookie.Read(Request);
