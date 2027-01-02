@@ -27,6 +27,12 @@
     var turno = ViewBag.Turno as AuxiliarTurnoViewModel ?? AuxiliarTurnoViewModel.PorDia;
     // Solo se habla de turnos a quien tiene a alguien en una unidad de residencia: las de Centro de Día cierran por día aunque el centro tenga turnos del día.
     var porTurno = Model.Any(turno.PorTurno);
+    // No se ha podido leer en qué turno está el centro: ni etiqueta de cierre ni acceso al registro; cada tarjeta abre solo el estado basal.
+    var turnoSinLeer = ViewBag.TurnoSinLeer is true;
+}
+@if (turnoSinLeer && Model.Count > 0)
+{
+    <div class="alert alert-warning" role="status">Mientras tanto no se ve quién está cerrado ni se puede cerrar o registrar un cambio. Sí puedes consultar el estado basal: pulsa en cada residente.</div>
 }
 @if (porTurno && turno.EsAnterior)
 {
@@ -90,7 +96,14 @@ else
                         <partial name="_FotoResidente" model="new ResidentPhotoViewModel(resident.ResidentId.Value, resident.DisplayName, resident.PhotoUpdatedAt)" />
                         <div class="flex-grow-1">
                             <h2 class="h5 card-title mb-1" aria-level="@(grupo.Key ? "3" : null)">
-                                <a asp-action="Registro" asp-route-residenteId="@resident.ResidentId.Value" asp-route-turnoId="@(turno.Para(resident)?.ShiftId)" asp-route-turnoFecha="@(turno.Para(resident)?.Date.ToString("yyyy-MM-dd"))" class="stretched-link text-body text-decoration-none">@resident.DisplayName</a>
+                                @if (turnoSinLeer)
+                                {
+                                    <a asp-action="Basal" asp-route-residenteId="@resident.ResidentId.Value" class="stretched-link text-body text-decoration-none">@resident.DisplayName</a>
+                                }
+                                else
+                                {
+                                    <a asp-action="Registro" asp-route-residenteId="@resident.ResidentId.Value" asp-route-turnoId="@(turno.Para(resident)?.ShiftId)" asp-route-turnoFecha="@(turno.Para(resident)?.Date.ToString("yyyy-MM-dd"))" class="stretched-link text-body text-decoration-none">@resident.DisplayName</a>
+                                }
                             </h2>
                             <p class="card-text text-muted mb-2">@resident.LocationLabel</p>
                             <div class="d-flex flex-wrap gap-1">
@@ -101,9 +114,12 @@ else
                                 <span class="badge @(resident.TieneBasalVigente ? "text-bg-success" : "text-bg-warning")">
                                     @(resident.TieneBasalVigente ? "Basal vigente" : "Basal pendiente")
                                 </span>
-                                <span class="badge @(resident.CerradoHoy && !resident.AusenciaTemporal ? "text-bg-success" : "text-bg-light")">
-                                    @turno.Cierre(resident)
-                                </span>
+                                @if (!turnoSinLeer)
+                                {
+                                    <span class="badge @(resident.CerradoHoy && !resident.AusenciaTemporal ? "text-bg-success" : "text-bg-light")">
+                                        @turno.Cierre(resident)
+                                    </span>
+                                }
                             </div>
                         </div>
                         <span class="fs-3 text-body-secondary" aria-hidden="true">›</span>

@@ -118,7 +118,7 @@ Criterios de aceptación:
 - Puedo pasar a cerrar el turno inmediatamente anterior, y solo ese. La pantalla me avisa de que estoy en el turno anterior mientras dura, y lo que registro se apunta a ese turno con la hora real.
 - El turno que elegí viaja con la pantalla: si el reloj pasa a otro turno mientras tanto, la ficha me lo dice, y lo que registro se apunta al turno que tenía delante.
 - Si dejo la pantalla abierta hasta que ese turno ya no se puede cerrar, no se guarda, me lo dice y no pierdo lo que había escrito.
-- Si no se pueden leer los turnos del día, la pantalla lo dice, no enseña quién está cerrado o pendiente y no guarda ningún cierre.
+- Si no se pueden leer los turnos del día, la pantalla lo dice, no enseña quién está cerrado o pendiente y no guarda ningún cierre. Los residentes salen igual y cada uno abre solo su estado basal (Orlando, 2027-01-02).
 - El turno que se guarda es el del centro, no el mío: no dice cuándo trabajo ni es un registro de jornada.
 
 Origen: petición de CJ del 2026-12-19 y decisiones de Orlando del 2027-01-02 ([análisis y propuesta](../producto/turnos-analisis-y-propuesta.md), fase 1).
