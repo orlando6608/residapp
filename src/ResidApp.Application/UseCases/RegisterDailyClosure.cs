@@ -1,12 +1,15 @@
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Auxiliar;
+using ResidApp.Domain.Scheduling;
 using ResidApp.Shared;
 
 namespace ResidApp.Application.UseCases;
 
+/// <summary>Turno: el turno del día que tenía delante quien cierra (script 0148); sin él, el que esté en curso al guardar.</summary>
 public sealed record RegisterDailyClosureCommand(
-    Guid AmbitoPerfilId, CenterId CentroId, ResidentId ResidenteId, DailyClosureType Tipo, string? Motivo, Guid OperacionId);
+    Guid AmbitoPerfilId, CenterId CentroId, ResidentId ResidenteId, DailyClosureType Tipo, string? Motivo, Guid OperacionId,
+    DayShiftOccurrence? Turno = null);
 
 /// <summary>
 /// Traduce AUX-04 (Sin cambios) y AUX-05 (No valorable): las dos primeras de las tres acciones de cierre
@@ -51,7 +54,7 @@ public sealed class RegisterDailyClosure(
 
             var input = new RegisterDailyClosureInput(
                 scope.AccountId, command.CentroId, assigned.UnitId, command.ResidenteId,
-                command.Tipo, command.Motivo, command.OperacionId);
+                command.Tipo, command.Motivo, command.OperacionId, command.Turno);
             return await repository.RegisterAsync(input, ct);
         });
     /// <summary>Para cuando se envía el formulario y el residente ya no está asignado: si ese envío (cierre o cambio) ya se había guardado.

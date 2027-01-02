@@ -1,10 +1,12 @@
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
+using ResidApp.Domain.Scheduling;
 using ResidApp.Shared;
 
 namespace ResidApp.Application.UseCases;
 
-public sealed record ListAssignedResidentsCommand(Guid AmbitoPerfilId, CenterId CentroId);
+/// <summary>Turno: el turno del día cuyo cierre se mira (script 0148); sin él, el cierre cuenta por día.</summary>
+public sealed record ListAssignedResidentsCommand(Guid AmbitoPerfilId, CenterId CentroId, DayShiftOccurrence? Turno = null);
 
 /// <summary>
 /// Traduce AUX-01 "Mis residentes". A diferencia del resto del vertical Residente/Basal, no pasa por
@@ -33,6 +35,6 @@ public sealed class ListAssignedResidents(
                 throw new AccessDeniedException();
             }
 
-            return await directory.ListAsync(command.AmbitoPerfilId, command.CentroId, ct);
+            return await directory.ListAsync(command.AmbitoPerfilId, command.CentroId, command.Turno, ct);
         });
 }

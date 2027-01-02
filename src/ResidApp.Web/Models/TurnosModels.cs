@@ -75,6 +75,9 @@ public sealed record MisTurnosViewModel(SystemProfile Profile, DateOnly From, Da
 /// <summary>El interruptor de «Mis turnos»: State es null si no se ha podido leer (la pantalla lo dice y no ofrece cambiarlo).</summary>
 public sealed record TurnosPersonalViewModel(StaffScheduleState? State);
 
+/// <summary>Los turnos del día (script 0148): State o Shifts son null si no se han podido leer (la pantalla lo dice y no ofrece cambiarlos).</summary>
+public sealed record TurnosDelDiaViewModel(DayShiftsState? State, IReadOnlyList<ShiftInfo>? Shifts);
+
 public sealed record TeamMembersViewModel(TeamInfo Team, IReadOnlyList<EligibleTeamMember>? Eligible);
 
 public static class SchedulingDisplay

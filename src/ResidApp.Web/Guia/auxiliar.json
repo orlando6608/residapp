@@ -4,7 +4,7 @@
   "rutina": [
     "Entras con tu cuenta, abres **Mis residentes** y ves solo a los residentes que Administración te ha asignado.",
     "Durante el turno, si observas un cambio en un residente, lo registras como ordinario o prioritario.",
-    "Al terminar el turno, cierras a cada residente: «Sin cambios», «Registrar cambio» o «No valorable». Las tarjetas te dicen quiénes están «Cerrado hoy» y quiénes «Pendiente». Quien consta con ausencia temporal sale aparte, al final, y no hay que cerrarlo."
+    "Al terminar el turno, cierras a cada residente: «Sin cambios», «Registrar cambio» o «No valorable». Las tarjetas te dicen quiénes están cerrados y quiénes pendientes: hoy o, si tu centro tiene turnos del día, en el turno en curso. Quien consta con ausencia temporal sale aparte, al final, y no hay que cerrarlo."
   ],
   "dependeDe": ["Administración"],
   "entregaA": ["Enfermería"],
@@ -28,7 +28,7 @@
     {
       "codigo": "AUX-01",
       "pregunta": "¿Cómo veo a mis residentes y qué dicen las etiquetas de cada tarjeta?",
-      "palabras": ["mis residentes", "lista", "tarjeta", "basal vigente", "cerrado hoy", "pendiente", "ausencia temporal"],
+      "palabras": ["mis residentes", "lista", "tarjeta", "basal vigente", "cerrado hoy", "pendiente", "ausencia temporal", "turno en curso"],
       "permisos": [],
       "antes": [
         "Que Administración te haya asignado residentes: los asigna en tu perfil de usuario. Solo ves a los asignados que están en tus unidades."
@@ -36,24 +36,26 @@
       "pasos": [
         { "texto": "Pulsa **Mi panel** (arriba). Se abre **Mis residentes**.", "botones": ["Mi panel", "Mis residentes"] },
         { "texto": "Cada tarjeta muestra la foto (o las iniciales), el nombre y la ubicación: unidad, habitación y plaza." },
-        { "texto": "Lee las dos etiquetas: **Basal vigente** o **Basal pendiente**, y **Cierre cotidiano: Cerrado hoy** o **Pendiente**.", "campos": ["Basal vigente", "Basal pendiente", "Cerrado hoy", "Pendiente"] },
-        { "texto": "Quien consta con ausencia temporal sale al final, en **Ausencias temporales** (con cuántas personas son), por orden alfabético, con **Ausencia temporal** y **Cierre cotidiano: no corresponde**. Cuando Administración reanuda su atención vuelve a su sitio; si ese día ya tenía un cierre, sale **Cerrado hoy**.", "campos": ["Ausencias temporales", "Ausencia temporal", "no corresponde"] },
+        { "texto": "Lee las dos etiquetas: **Basal vigente** o **Basal pendiente**, y **Cierre cotidiano: Cerrado hoy** o **Pendiente**. Si tu centro tiene turnos del día, arriba pone **Turno en curso** y la segunda etiqueta lleva el nombre del turno («Turno de …: cerrado» o «pendiente»); en una unidad de Centro de Día sigue siendo **Cierre cotidiano**.", "campos": ["Basal vigente", "Basal pendiente", "Cerrado hoy", "Pendiente", "Turno en curso"] },
+        { "texto": "Quien consta con ausencia temporal sale al final, en **Ausencias temporales** (con cuántas personas son), por orden alfabético, con **Ausencia temporal** y **Cierre cotidiano: no corresponde** (o «Turno de …: no corresponde»). Cuando Administración reanuda su atención vuelve a su sitio; si ese día, o ese turno, ya tenía un cierre, sale como cerrado.", "campos": ["Ausencias temporales", "Ausencia temporal", "no corresponde"] },
         { "texto": "Pulsa la tarjeta para abrir el **Registro cotidiano** de ese residente (ver AUX-03 a AUX-06)." }
       ],
       "despues": [
-        { "para": "Auxiliar", "texto": "Mirar no guarda nada. «Cerrado hoy» sale cuando hay algún cierre de hoy de ese residente, sea «Sin cambios», un cambio o «No valorable». Un residente sin basal vigente se puede abrir y cerrar igual." }
+        { "para": "Auxiliar", "texto": "Mirar no guarda nada. Sale como cerrado cuando hay algún cierre de ese residente hoy o, si tu centro tiene turnos del día, en ese turno, sea «Sin cambios», un cambio o «No valorable», lo haya hecho quien lo haya hecho. Un residente sin basal vigente se puede abrir y cerrar igual." }
       ],
       "dudas": [
         { "p": "«No tienes residentes asignados.»", "r": "Los asigna Administración: pídeselo si deberías tenerlos." },
         { "p": "Un residente que debería salir no sale.", "r": "Solo salen los asignados a ti, activos y en tus unidades. Si no está asignado, o está fuera de tus unidades, no aparece: que lo revise Administración." },
         { "p": "Alguien sale al final, en «Ausencias temporales».", "r": "Consta con ausencia temporal: no se cierra su turno ni se registran cambios. Al abrirlo lees «Mientras dura la ausencia no corresponde ningún cierre ni se registran cambios. Si la persona ya ha vuelto, avisa a Administración para que reanude su atención.» Su estado basal se sigue viendo." },
         { "p": "«No se ha guardado: esta persona consta con ausencia temporal. Si ya ha vuelto, avisa a Administración para que reanude su atención.»", "r": "Tenías su pantalla abierta desde antes de que constara la ausencia. No se ha guardado nada. Si la persona ya ha vuelto, avisa a Administración." },
-        { "p": "Trabajo de noche y «Cerrado hoy» vuelve a «Pendiente» pasada la medianoche.", "r": "El «hoy» es el día del centro, de medianoche a medianoche en la hora del centro. Pasada la medianoche empieza otro día y el residente vuelve a salir como «Pendiente» hasta que lo cierres." },
+        { "p": "Trabajo de noche y «Cerrado hoy» vuelve a «Pendiente» pasada la medianoche.", "r": "Pasa si tu centro no tiene turnos del día, y siempre en una unidad de Centro de Día: el «hoy» es el día del centro, de medianoche a medianoche en la hora del centro, y pasada la medianoche empieza otro. Con turnos del día no pasa: la noche es un solo turno hasta que acaba. Los marca Administración." },
+        { "p": "«No se han podido cargar los turnos del día. Vuelve a intentarlo.» y no sale la lista.", "r": "No se ha podido leer en qué turno está el centro: no significa que no tengas residentes ni que esté todo cerrado. Vuelve a abrir la pantalla." },
         { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que no tengas residentes asignados. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." }
       ],
       "rutas": ["Auxiliar/Index"],
       "mensajes": [
         "No tienes residentes asignados.",
+        "No se han podido cargar los turnos del día. Vuelve a intentarlo.",
         "Mientras dura la ausencia no corresponde ningún cierre ni se registran cambios. Si la persona ya ha vuelto, avisa a Administración para que reanude su atención.",
         "No se ha guardado: esta persona consta con ausencia temporal. Si ya ha vuelto, avisa a Administración para que reanude su atención.",
         "No se ha podido completar la operación.",
@@ -100,14 +102,14 @@
       "pasos": [
         { "texto": "Abre al residente desde **Mis residentes**. Verás tres tarjetas: «Sin cambios», «Registrar cambio» y «No valorable».", "botones": ["Mis residentes"] },
         { "texto": "En la tarjeta **Sin cambios**, pulsa **Confirmar sin cambios**. No hay pantalla de confirmación: se guarda al pulsar.", "botones": ["Confirmar sin cambios"] },
-        { "texto": "Vuelves a **Mis residentes** con el aviso «Cierre registrado: sin cambios.» dentro de la tarjeta de ese residente, que sale como «Cerrado hoy»." }
+        { "texto": "Vuelves a **Mis residentes** con el aviso «Cierre registrado: sin cambios.» dentro de la tarjeta de ese residente, que sale como «Cerrado hoy» (o «Turno de …: cerrado», si tu centro tiene turnos del día)." }
       ],
       "despues": [
         { "para": "Auxiliar", "texto": "«Sin cambios» confirma que la situación habitual se mantiene y **no genera ninguna tarea para Enfermería**. Queda registrado con la fecha y la hora que pone la aplicación." }
       ],
       "dudas": [
         { "p": "Me he equivocado y quería registrar un cambio.", "r": "Un cierre no se puede deshacer (ver AUX-08). Si hay algo que Enfermería debe valorar, registra el cambio (ver AUX-05)." },
-        { "p": "¿Puedo pulsarlo dos veces?", "r": "Pulsar dos veces seguidas el mismo formulario no duplica el registro. Aun así, la aplicación no te impide hacer otro cierre más tarde el mismo día." }
+        { "p": "¿Puedo pulsarlo dos veces?", "r": "Pulsar dos veces seguidas el mismo formulario no duplica el registro. Aun así, la aplicación no te impide hacer otro cierre más tarde el mismo día o en el mismo turno." }
       ],
       "rutas": ["Auxiliar/Registro", "Auxiliar/SinCambios"],
       "mensajes": ["Cierre registrado: sin cambios."],
@@ -127,19 +129,21 @@
         { "texto": "Abre al residente desde **Mis residentes**.", "botones": ["Mis residentes"] },
         { "texto": "En la tarjeta **No valorable**, escribe el «Motivo».", "campos": ["Motivo"] },
         { "texto": "Pulsa **Marcar no valorable**.", "botones": ["Marcar no valorable"] },
-        { "texto": "Vuelves a **Mis residentes** con el aviso «Cierre registrado: día marcado como no valorable.» en la tarjeta del residente." }
+        { "texto": "Vuelves a **Mis residentes** con el aviso «Cierre registrado: día marcado como no valorable.» (o «turno marcado como no valorable», si tu centro tiene turnos del día) en la tarjeta del residente." }
       ],
       "despues": [
         { "para": "Auxiliar", "texto": "Queda registrado el cierre con tu motivo. **No valorable nunca equivale a estabilidad clínica**: dice que no se pudo valorar, no que todo esté bien." }
       ],
       "dudas": [
-        { "p": "«Indica un motivo para marcar el día como no valorable.»", "r": "El motivo es obligatorio: escríbelo y vuelve a pulsar «Marcar no valorable»." },
+        { "p": "«Indica un motivo para marcar el día como no valorable.» (o «el turno»)", "r": "El motivo es obligatorio: escríbelo y vuelve a pulsar «Marcar no valorable»." },
         { "p": "«No se ha registrado: el motivo puede tener como mucho 500 caracteres. Acórtalo y vuelve a intentarlo.»", "r": "El motivo es demasiado largo (más de 500 caracteres; cada salto de línea cuenta como dos) y no se ha registrado el cierre. Acórtalo y vuelve a pulsar «Marcar no valorable»." }
       ],
       "rutas": ["Auxiliar/Registro", "Auxiliar/NoValorable"],
       "mensajes": [
         "Cierre registrado: día marcado como no valorable.",
+        "Cierre registrado: turno marcado como no valorable.",
         "Indica un motivo para marcar el día como no valorable.",
+        "Indica un motivo para marcar el turno como no valorable.",
         "No se ha registrado: el motivo puede tener como mucho 500 caracteres. Acórtalo y vuelve a intentarlo."
       ],
       "manual": { "id": "mis-residentes-auxiliar", "titulo": "Mis residentes" },
@@ -270,7 +274,7 @@
         { "para": "Enfermería", "texto": "Lo que ya enviaste sigue en su bandeja tal como lo registraste. Enfermería lo valora y puede corregir sus propias valoraciones, pero no lo que tú registraste." }
       ],
       "dudas": [
-        { "p": "¿Puedo ver qué ha hecho Enfermería con mi cambio?", "r": "No. Tu perfil solo ve «Cerrado hoy», «Pendiente» o «no corresponde» (ausencia temporal) y los avisos al guardar." }
+        { "p": "¿Puedo ver qué ha hecho Enfermería con mi cambio?", "r": "No. Tu perfil solo ve si ese residente está cerrado, pendiente o si no corresponde cerrarlo (ausencia temporal), y los avisos al guardar." }
       ],
       "rutas": ["Auxiliar/Registro", "Auxiliar/ConfirmarCambio"],
       "mensajes": [],
@@ -441,6 +445,38 @@
         "No se han podido cargar tus turnos. Vuelve a intentarlo."
       ],
       "manual": { "id": "mis-turnos", "titulo": "Mis turnos" }
+    },
+    {
+      "codigo": "AUX-14",
+      "pregunta": "¿Cómo cierro el turno anterior si el mío ya ha acabado?",
+      "palabras": ["turno anterior", "cambio de turno", "turno en curso", "cierre por turno", "se me ha pasado la hora"],
+      "permisos": [],
+      "antes": [
+        "Que tu centro tenga **turnos del día** (los marca Administración). Si en «Mis residentes» no pone «Turno en curso», tu centro cierra una vez al día y no hace falta nada de esto.",
+        "Saber que solo se puede cerrar el turno **inmediatamente anterior** al que está en curso, y que las unidades de Centro de Día cierran siempre por día."
+      ],
+      "pasos": [
+        { "texto": "En **Mis residentes**, mira **Turno en curso** y pulsa **Cerrar el turno anterior**.", "botones": ["Mis residentes", "Cerrar el turno anterior"], "campos": ["Turno en curso"] },
+        { "texto": "Comprueba el aviso «Estás cerrando el turno anterior», con el nombre y el día de ese turno. Las etiquetas de las tarjetas dicen ahora lo que se cerró en él." },
+        { "texto": "Abre al residente y ciérralo o registra el cambio como siempre (ver AUX-03 a AUX-06). El aviso sigue a la vista." },
+        { "texto": "Al terminar, pulsa **Volver al turno en curso**.", "botones": ["Volver al turno en curso"] }
+      ],
+      "despues": [
+        { "para": "Auxiliar", "texto": "Lo que registras se apunta al turno anterior, con la hora real. El turno en curso sigue como estaba: quien entra lo verá pendiente." },
+        { "para": "Enfermería", "texto": "Un cambio le llega igual, con la hora a la que lo registras." }
+      ],
+      "dudas": [
+        { "p": "Tenía al residente abierto cuando ha cambiado el turno.", "r": "Lo que registres se apunta al turno que tenías delante al abrirlo, no al nuevo. Al guardar, la lista te enseña ese turno." },
+        { "p": "«No se ha guardado: el turno ha cambiado desde que abriste la pantalla…»", "r": "La pantalla ha estado abierta demasiado tiempo y ese turno ya no se puede cerrar. En «No valorable» y en «Registrar cambio» lo que habías escrito sigue ahí: si lo confirmas otra vez, se apunta al turno en curso. En «Sin cambios», abre de nuevo al residente." },
+        { "p": "«Ese turno ya no se puede cerrar: solo el que está en curso o el inmediatamente anterior.»", "r": "Ha pasado más de un turno. Si hace falta aclarar algo, díselo a Enfermería según el protocolo de tu centro." }
+      ],
+      "rutas": ["Auxiliar/Index", "Auxiliar/Registro", "Auxiliar/RegistrarCambio", "Auxiliar/ConfirmarCambio"],
+      "mensajes": [
+        "No se ha guardado: el turno ha cambiado desde que abriste la pantalla.",
+        "Ese turno ya no se puede cerrar: solo el que está en curso o el inmediatamente anterior."
+      ],
+      "manual": { "id": "mis-residentes-auxiliar", "titulo": "Mis residentes" },
+      "flujo": { "id": "dia", "titulo": "Un día cualquiera: el cierre de cada turno" }
     }
   ]
 }

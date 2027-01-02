@@ -128,12 +128,17 @@ public static class ApplicationResultRunner
             "Han cambiado las franjas o las citas afectadas desde que las viste: revisa los números y confirma otra vez."),
     };
 
-    /// <summary>«Mis turnos» (script 0146).</summary>
+    /// <summary>«Mis turnos» (script 0146) y los turnos del día (script 0148).</summary>
     private static readonly Dictionary<string, (ApplicationFailureCode Code, string Text)> StaffScheduleFailures = new()
     {
         ["STAFF_SCHEDULE_DISABLED"] = (ApplicationFailureCode.Conflict, "Tu centro no tiene activado «Mis turnos»."),
         ["STAFF_SCHEDULE_REVISION_CONFLICT"] = (ApplicationFailureCode.Conflict, "Alguien ha cambiado esto mientras tanto, o ya estaba así: revisa cómo está ahora."),
         ["STAFF_SCHEDULE_CONFIRMATION_REQUIRED"] = (ApplicationFailureCode.InvalidInput, "Para activarlo tienes que confirmar que el centro ha informado al personal."),
+        ["DAY_SHIFTS_INVALID"] = (ApplicationFailureCode.InvalidInput,
+            "Los turnos del día tienen que estar activos y cubrir las 24 horas sin pisarse: cada uno acaba justo cuando empieza el siguiente. Si el centro cierra por día, no marques ninguno."),
+        ["DAY_SHIFTS_REVISION_CONFLICT"] = (ApplicationFailureCode.Conflict, "Alguien ha cambiado los turnos del día mientras tanto, o ya estaban así: revisa cómo están ahora."),
+        ["DAY_SHIFT_STALE"] = (ApplicationFailureCode.InvalidInput, ApplicationResultRunner.DayShiftStaleMessage),
+        ["SHIFT_IS_DAY_SHIFT"] = (ApplicationFailureCode.InvalidInput, "Este turno es uno de los turnos del día. Cambia antes los turnos del día y después inactívalo."),
     };
 
     /// <summary>Si el fallo lo explica ya la vuelta de Urgencias: las pantallas que avisan de un cambio de otra persona enseñan entonces este texto.</summary>
@@ -360,6 +365,10 @@ public static class ApplicationResultRunner
 
     public const string ResidentSuspendedMessage =
         "El residente está suspendido por un ingreso hospitalario: no se puede actuar sobre él hasta que Administración reanude su atención.";
+
+    /// <summary>El formulario llevaba un turno del día que ya no es ni el que está en curso ni el anterior (script 0148): la pantalla lo reconoce por este texto
+    /// para no perder lo escrito.</summary>
+    public const string DayShiftStaleMessage = "No se ha guardado: el turno ha cambiado desde que abriste la pantalla. Ábrela otra vez y repítelo.";
 
     /// <summary>Anotar, al volver, una indicación de un episodio que cerró la suspensión (CJ, 2026-12-26): la pantalla lo reconoce por este texto.</summary>
     public const string IndicationClosedAtSuspensionMessage =

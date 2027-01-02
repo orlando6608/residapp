@@ -30,7 +30,14 @@
 
 @if (ViewData.ModelState.IsValid)
 {
-    <a asp-action="NuevoTurno" class="btn btn-primary btn-lg mb-3">Nuevo turno</a>
+    <div class="d-grid d-md-flex gap-2 mb-3">
+        <a asp-action="NuevoTurno" class="btn btn-primary btn-lg">Nuevo turno</a>
+        @* Un centro que solo es Centro de Día cierra siempre una vez al día: no tiene turnos del día que marcar. *@
+        @if (!ResidApp.Domain.Platform.CurrentCenterService.IsDayCenter)
+        {
+            <a asp-action="TurnosDelDia" class="btn btn-outline-primary btn-lg">Turnos del día</a>
+        }
+    </div>
 }
 
 @if (ViewData.ModelState.IsValid && Model.Count == 0)

@@ -61,6 +61,7 @@ Criterios de aceptación:
 - Al planificar turnos con fechas múltiples o recurrentes, el sistema muestra los conflictos de solapamiento antes de guardar, pero soy yo quien decide.
 - Planificar un turno no concede acceso por sí solo; el acceso sigue dependiendo de la autorización de seguridad.
 - Decido si el personal del centro ve los turnos de sus equipos («Mis turnos»). Empieza apagado; para encenderlo confirmo que se ha informado al personal y a su representación, y queda en la auditoría quién lo enciende y quién lo apaga (Orlando, 2026-12-30).
+- Marco qué turnos parten el día del centro («Turnos del día»), y con ellos el personal auxiliar cierra una vez por turno. Tienen que estar activos y cubrir las 24 horas sin pisarse; sin ninguno marcado, el centro cierra una vez al día, y las unidades de Centro de Día siempre. La pantalla me avisa de lo que pasa si los cambio a mitad de un turno, no puedo inactivar un turno marcado y queda en la auditoría quién los cambió (Orlando, 2027-01-02).
 
 Códigos de origen: `ADM-04`, `ORG-02`, `ORG-04`.
 
