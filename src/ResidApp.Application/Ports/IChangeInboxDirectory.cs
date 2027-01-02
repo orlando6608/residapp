@@ -250,13 +250,16 @@ public sealed record PendingChangeDetail(
 
     /// <summary>«Pendiente de revisión por Medicina»: la vuelta la anotó Enfermería en un episodio que lleva Medicina, y Medicina no ha escrito nada después. La misma
     /// regla que el aviso del Inicio (IEmergencyReturnRepository.ListNoticesAsync).</summary>
-    public bool ReturnPendingMedicalReview =>
-        EmergencyReturn.Current?.Current is { Profile: SystemProfile.Enfermeria, RecordedAt: var at }
-        && Status is ClinicalEventStatus.EnValoracionMedica or ClinicalEventStatus.ConIndicacionPendiente or ClinicalEventStatus.EnSeguimientoMedico
-        && !EmergencyReturn.Assessments.Any(a => a.Current is not null && a.Entries.Any(e => e.Profile == SystemProfile.Medicina && e.RecordedAt > at))
-        && !(Medical.Assessment is { } assessment && (assessment.Amendments?.LastSavedAt ?? assessment.LastUpdatedAt) > at)
-        && !Medical.Indications.Any(i => i.IssuedAt > at)
-        && !(Medical.FollowUp is { Tracking: var tracking } && (tracking.StartedAt > at || tracking.Actions.Any(a => a.RecordedAt > at)));
+    public bool ReturnPendingMedicalReview => ReturnedFromEmergency && !ReturnReviewedByMedicine
+        && Status is ClinicalEventStatus.EnValoracionMedica or ClinicalEventStatus.ConIndicacionPendiente or ClinicalEventStatus.EnSeguimientoMedico;
+
+    /// <summary>Medicina anotó o corrigió la vuelta, o ha escrito algo después. Entonces ya no se enseña qué puede empezar Enfermería «antes de que Medicina lo revise».</summary>
+    public bool ReturnReviewedByMedicine => EmergencyReturn.Current?.Current is { Profile: var profile, RecordedAt: var at }
+        && (profile == SystemProfile.Medicina
+            || EmergencyReturn.Assessments.Any(a => a.Current is not null && a.Entries.Any(e => e.Profile == SystemProfile.Medicina && e.RecordedAt > at))
+            || (Medical.Assessment is { } assessment && (assessment.Amendments?.LastSavedAt ?? assessment.LastUpdatedAt) > at)
+            || Medical.Indications.Any(i => i.IssuedAt > at)
+            || (Medical.FollowUp is { Tracking: var tracking } && (tracking.StartedAt > at || tracking.Actions.Any(a => a.RecordedAt > at))));
 
     /// <summary>Si Medicina ve el episodio: se lo han escalado o es suyo. Es la regla de las bandejas (ScopedEventsFrom).</summary>
     public bool MedicineSeesEvent => Escalation is not null || Origin == ClinicalEventOrigin.EventoMedicina;

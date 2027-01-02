@@ -135,6 +135,8 @@ public class VueltaUrgenciasPagesTests(WebAppFactory factory) : IClassFixture<We
         Assert.Contains("Es de antes de la derivación a Urgencias", detail);
         Assert.DoesNotContain("Continuar valoración", detail);
         Assert.DoesNotContain(EmergencyReturnDisplay.PendingMedicalReview + "</span>", detail);
+        // Medicina no lo ha revisado (no lleva el episodio): qué puede empezar Enfermería sigue a la vista.
+        Assert.Contains("data-antes-de-revisar", detail);
         Assert.Contains(EmergencyReturnDisplay.Badge, await PageAsync(s.Nurse, "/Enfermeria/Ordinarios"));
 
         // Otra urgencia es un episodio nuevo: el protocolo no se ofrece otra vez.
@@ -203,6 +205,7 @@ public class VueltaUrgenciasPagesTests(WebAppFactory factory) : IClassFixture<We
         var nurseDetail = await s.RegisterAsync(s.Nurse);
         Assert.Contains("Vuelta de Urgencias registrada.", nurseDetail);
         Assert.Contains($">{EmergencyReturnDisplay.PendingMedicalReview}</span>", nurseDetail);
+        Assert.Contains("data-antes-de-revisar", nurseDetail);
         Assert.Contains("Vueltas de Urgencias pendientes de revisión por Medicina", await PageAsync(s.Nurse, "/Enfermeria"));
 
         var home = await PageAsync(s.Doctor, "/Medicina");
@@ -219,6 +222,9 @@ public class VueltaUrgenciasPagesTests(WebAppFactory factory) : IClassFixture<We
         Assert.Contains("Valoración de la vuelta guardada.", valued);
         Assert.Contains("Sin fiebre desde el alta.", valued);
         Assert.DoesNotContain(EmergencyReturnDisplay.PendingMedicalReview + "</span>", valued);
+        // Ya revisado, «Antes de que Medicina lo revise» no sale a ninguno de los dos.
+        Assert.DoesNotContain("data-antes-de-revisar", valued);
+        Assert.DoesNotContain("data-antes-de-revisar", await PageAsync(s.Nurse, $"/Enfermeria/DetalleCambio?eventoId={s.EventId}"));
         Assert.DoesNotContain(ReviewTitle, await PageAsync(s.Doctor, "/Medicina"));
         Assert.DoesNotContain("Vueltas de Urgencias pendientes de revisión por Medicina", await PageAsync(s.Nurse, "/Enfermeria"));
 
