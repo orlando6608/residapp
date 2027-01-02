@@ -1326,7 +1326,7 @@
     <p>
         <strong>Auditoría</strong> lista, del más reciente al más antiguo, lo que se ha hecho en tu ámbito con cuentas, perfiles y
         permisos, estructura (centro, unidades, edificios, plantas, habitaciones y plazas, y en un Centro de Día también cuándo se activó o se desactivó la asistencia o el regreso a casa, incluido el apagado al inactivar la última unidad), restricciones de entrega (quién las abrió, anotó, retiró o borró un nombre, sin ningún nombre de terceros), correcciones de la asistencia de quien ya no asiste (quién abrió <strong>Corregir la asistencia</strong> y cada corrección, con «Por qué», sin lo que había antes ni lo que queda), residentes (alta, corrección de identidad, foto puesta o quitada, traslado, aviso de baja a Enfermería y Medicina y su retirada, baja, reactivación, suspensión y reanudación),
-        familias (familiares, autorizaciones, contactos urgentes, anonimización de un familiar —sin ningún dato de la persona— y comunicados publicados antes de su hora), citas, consultas de Dirección Clínica, turnos y equipos (turnos, equipos y sus miembros, planificación y si el personal ve sus turnos), importación y exportación de datos (cada importación, exportación y plantilla guardada, sin sus datos) y organigrama y cargos (quién cambió qué cargo y cuándo, sin los nombres de las personas). Cada fila dice cuándo, qué acción, quién la hizo y con qué perfil (lo que hizo el equipo de ResidApp sale como <strong>Plataforma</strong>, sin el nombre de la persona), y cuando consta, la cuenta afectada, la
+        familias (familiares, autorizaciones, contactos urgentes, anonimización de un familiar —sin ningún dato de la persona— y comunicados publicados antes de su hora), citas, consultas de Dirección Clínica, turnos y equipos (turnos, turnos del día, equipos y sus miembros, planificación y si el personal ve sus turnos), importación y exportación de datos (cada importación, exportación y plantilla guardada, sin sus datos) y organigrama y cargos (quién cambió qué cargo y cuándo, sin los nombres de las personas). Cada fila dice cuándo, qué acción, quién la hizo y con qué perfil (lo que hizo el equipo de ResidApp sale como <strong>Plataforma</strong>, sin el nombre de la persona), y cuando consta, la cuenta afectada, la
         unidad y el residente. Lo que Plataforma hace a petición del centro (añadir o dar de baja un servicio, crear una unidad) sale además con el servicio y con la <strong>Petición</strong>, su referencia (por ejemplo «RESIDENCIA-0001»), con las acciones «Servicio añadido por petición del centro», «Servicio dado de baja por petición del centro» y, al corregir el tipo de una unidad, «Tipo de servicio de una unidad corregido». Los eventos de una unidad solo salen si la unidad está concedida a tu ámbito.
     </p>
     <p>
@@ -1348,7 +1348,15 @@
         <strong>Turnos</strong> es el catálogo de turnos del centro: cada uno tiene un nombre y unas horas que defines tú. Si la hora de
         fin es igual o anterior a la de inicio (por ejemplo, de 22:00 a 06:00), el turno termina al día siguiente. Las horas no se pueden
         cambiar una vez creado el turno, para no alterar lo ya planificado: si hacen falta otras, crea otro turno e inactiva el anterior.
-        Sí se puede cambiar el nombre, inactivar y reactivar. Nada se borra.
+        Sí se puede cambiar el nombre, inactivar y reactivar (un turno del día hay que desmarcarlo antes de inactivarlo). Nada se borra.
+    </p>
+    <p>
+        Con <strong>Turnos del día</strong>, en <strong>Turnos</strong>, marcas los que parten el día del centro (lo habitual, mañana, tarde y noche) y el personal auxiliar
+        pasa a cerrar a cada residente una vez por turno. Tienen que cubrir las 24 horas sin pisarse; si no, no se guardan. Sin ninguno marcado, el centro cierra una vez al día,
+        y las unidades de Centro de Día cierran siempre una vez al día. ResidApp sabe qué turno es por la hora del centro, no por la planificación: no dice quién trabaja ni
+        cuándo, y no es un registro de jornada. Cámbialos mejor cuando empieza un turno: a mitad de uno, lo que ya se haya cerrado puede volver a salir como pendiente. Lo ya
+        cerrado conserva el turno que tenía, y en <strong>Auditoría</strong> queda quién los cambió y cuándo. Si ResidApp no puede leerlos, dice
+        <strong>No se han podido cargar los turnos del día. Vuelve a intentarlo.</strong> y no deja cambiarlos: no significa que no haya ninguno.
     </p>
     <p>
         <strong>Equipos</strong> son grupos con nombre dentro de una unidad de tu ámbito (por ejemplo, «Equipo A»). Sus miembros son
@@ -2041,19 +2049,29 @@
         <strong>Registrar cambio</strong> y <strong>No valorable</strong> (exige indicar un motivo; nunca se interpreta
         como estabilidad clínica). Si el motivo pasa de 500 caracteres (cada salto de línea cuenta como dos), no se registra y sale
         <strong>No se ha registrado: el motivo puede tener como mucho 500 caracteres. Acórtalo y vuelve a intentarlo.</strong>
-        La tarjeta de "Mis residentes" muestra si el turno de hoy ya está cerrado.
+        La tarjeta de "Mis residentes" muestra si ya está cerrado: hoy («Cierre cotidiano: Cerrado hoy» o «Pendiente») o, si el centro tiene turnos del día, en el turno
+        (por ejemplo, «Turno de mañana: cerrado» o «pendiente»). En una unidad de Centro de Día es siempre por día.
         Al guardar un cierre o un cambio, el aviso de resultado sale dentro de la tarjeta de ese residente y la lista se
         abre a esa altura, para que no tengas que volver a bajar por ella.
     </p>
     <p class="mt-3">
+        <strong>Cierre por turno.</strong> Si Administración ha marcado los turnos del día, arriba de la lista pone <strong>Turno en curso</strong>. Lo que cerró el turno anterior no
+        cuenta para el tuyo, y el turno de noche no vuelve a empezar a medianoche. Si terminas de anotar cuando tu turno ya ha acabado, pulsa
+        <strong>Cerrar el turno anterior</strong>: la lista pasa a enseñar ese turno, con un aviso, y lo que registres desde ahí se apunta a él con la hora real. Solo se puede
+        cerrar el inmediatamente anterior; con <strong>Volver al turno en curso</strong> sales. Lo que registras se apunta siempre al turno que tenías delante al abrir al residente.
+        Si dejas la pantalla abierta hasta que ese turno ya no se puede cerrar, no se guarda y te lo dice: el motivo o el cambio que habías escrito siguen ahí y, si lo confirmas
+        otra vez, se apunta al turno en curso. Si ResidApp no puede leer los turnos del día, dice <strong>No se han podido cargar los turnos del día. Vuelve a intentarlo.</strong> y no
+        enseña la lista: no significa que no tengas residentes ni que esté todo cerrado.
+    </p>
+    <p class="mt-3">
         <strong>Ausencias temporales.</strong> Quien consta con ausencia temporal (Administración ha suspendido su atención) sale al final de la lista, en
         <strong>Ausencias temporales</strong> (con cuántas personas son), por orden alfabético, con las etiquetas <strong>Ausencia temporal</strong> y
-        <strong>Cierre cotidiano: no corresponde</strong>. Su registro cotidiano no ofrece <strong>Confirmar sin cambios</strong>, <strong>Registrar cambio</strong>
+        <strong>Cierre cotidiano: no corresponde</strong> (o «Turno de …: no corresponde»). Su registro cotidiano no ofrece <strong>Confirmar sin cambios</strong>, <strong>Registrar cambio</strong>
         ni <strong>Marcar no valorable</strong>, y dice <strong>Mientras dura la ausencia no corresponde ningún cierre ni se registran cambios. Si la persona ya ha vuelto, avisa a Administración para que reanude su atención.</strong>
         El estado basal se sigue viendo. Si tenías su pantalla abierta de antes y guardas, sale <strong>No se ha guardado: esta persona consta con ausencia temporal. Si ya ha vuelto, avisa a Administración para que reanude su atención.</strong>
         Si desde esa pantalla dictas el cambio, el audio no se envía a transcribir ni queda anotado como uso del dictado, y en el bloque del dictado sale
         <strong>No se ha enviado el audio a transcribir: esta persona consta con ausencia temporal. Si ya ha vuelto, avisa a Administración para que reanude su atención.</strong>
-        Cuando Administración reanuda su atención vuelve a su sitio; si ese día ya tenía un cierre, sale «Cerrado hoy».
+        Cuando Administración reanuda su atención vuelve a su sitio; si ese día, o ese turno, ya tenía un cierre, sale como cerrado.
     </p>
     <p class="mb-0">
         <strong>Registrar cambio</strong> documenta el cambio en una o varias de las diez áreas de observación

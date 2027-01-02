@@ -559,6 +559,16 @@ Enfermería y Medicina resumen el informe del hospital, anotan una valoración b
 3. El procedimiento escrito para entregar una copia al residente o a su representante ([procedimiento-derechos-borrador.md](procedimiento-derechos-borrador.md)).
 4. Decidir cuándo se destruye el texto anulado por residente equivocado: hoy ninguna tabla permite borrarlo ([expurgo-y-supresion.md](expurgo-y-supresion.md)).
 
+## 38. Turnos del día y cierre del Auxiliar por turno (script `0148`; decisiones de Orlando y lectura de `dpo-residapp` del 2027-01-02, borrador)
+
+Administración marca qué turnos parten el día del centro, y cada cierre del personal auxiliar queda apuntado a uno de ellos. El turno guardado es el del centro, no el de la persona: lo dice el reloj, nunca la planificación. **Con datos de prueba sí; en un centro real no se marcan turnos del día hasta cerrar estos puntos:**
+
+1. Que se informe al personal con el texto del apartado 2.3 de la [política de privacidad](politica-privacidad-portal.md) («Cierres del registro cotidiano»), y que el centro lo lleve a su registro de actividades y a su evaluación de impacto. La aplicación no pide ni comprueba que se haya informado (a diferencia de «Mis turnos»): lo comprueba quien autorice marcar los turnos.
+2. Que un abogado laboralista diga si hace falta informe previo de la representación del personal (Estatuto de los Trabajadores, artículo 64.5.f), como en el apartado 35.
+3. Que el DPO real confirme la base jurídica de este dato del personal y su finalidad, que es cerrada: el cuidado de la persona residente y saber quién hizo cada anotación. Usar los cierres para controlar la jornada sería otra finalidad (RGPD, artículo 5.1.b).
+4. Que siga siendo verdad lo que hoy cumple el código: ninguna pantalla, exportación ni función de IA saca cifras de cierres por persona ni por turno (de noche puede haber una sola persona en una unidad) ni cruza los cierres con los equipos o la planificación. Una pantalla nueva que lo haga, incluido el «Relevo» de la fase 2, pasa antes por `dpo-residapp`.
+5. Que se decida cuánto se guardan las dos tablas nuevas ([expurgo-y-supresion.md](expurgo-y-supresion.md)).
+
 ## Cómo se marca como hecho
 
 Cuando una persona valide los borradores y se decidan las mejoras, anótalo aquí con la fecha y quién lo hizo, y quita el recordatorio del traspaso (`docs/prompts-ia/continuar-construccion.md`)

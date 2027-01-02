@@ -80,9 +80,17 @@ public sealed class SqlSchedulingRepository(SqlConnectionFactory connections) : 
             throw new DomainValidationException("SCHEDULING_CHANGE_CONFLICT");
         }
 
-        await connection.ExecuteAsync(new CommandDefinition(
-            "UPDATE dbo.turnos_catalogo SET estado = @StatusCode WHERE id = @Id AND centro_id = @CenterId",
-            new { StatusCode = active ? "ACTIVE" : "INACTIVE", Id = shiftId, CenterId = access.CenterId.Value }, transaction, cancellationToken: ct));
+        try
+        {
+            await connection.ExecuteAsync(new CommandDefinition(
+                "UPDATE dbo.turnos_catalogo SET estado = @StatusCode WHERE id = @Id AND centro_id = @CenterId",
+                new { StatusCode = active ? "ACTIVE" : "INACTIVE", Id = shiftId, CenterId = access.CenterId.Value }, transaction, cancellationToken: ct));
+        }
+        catch (SqlException error) when (error.Number == 51284)
+        {
+            // Es uno de los turnos del día vigentes (script 0148): antes hay que cambiar los turnos del día.
+            throw new DomainValidationException(DayShifts.InUseCode);
+        }
         await SqlProfessionalAccountRepository.AuditAsync(connection, transaction, access, "SHIFT", shiftId,
             active ? "SHIFT_ACTIVATE" : "SHIFT_DEACTIVATE", DateTimeOffset.UtcNow, ct: ct);
         transaction.Commit();

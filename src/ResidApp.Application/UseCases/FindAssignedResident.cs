@@ -1,10 +1,11 @@
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
+using ResidApp.Domain.Scheduling;
 using ResidApp.Shared;
 
 namespace ResidApp.Application.UseCases;
 
-public sealed record FindAssignedResidentCommand(Guid AmbitoPerfilId, CenterId CentroId, ResidentId ResidenteId);
+public sealed record FindAssignedResidentCommand(Guid AmbitoPerfilId, CenterId CentroId, ResidentId ResidenteId, DayShiftOccurrence? Turno = null);
 
 /// <summary>
 /// Traduce la entrada a AUX-02/AUX-03 desde AUX-01: reutiliza ListAssignedResidents y filtra por
@@ -18,7 +19,7 @@ public sealed class FindAssignedResident(ListAssignedResidents listAssignedResid
         FindAssignedResidentCommand command, CancellationToken ct = default)
     {
         var result = await listAssignedResidents.ExecuteAsync(
-            new ListAssignedResidentsCommand(command.AmbitoPerfilId, command.CentroId), ct);
+            new ListAssignedResidentsCommand(command.AmbitoPerfilId, command.CentroId, command.Turno), ct);
         if (!result.Ok)
         {
             return ApplicationResult<AssignedResidentSummary?>.Failed(result.Error!);

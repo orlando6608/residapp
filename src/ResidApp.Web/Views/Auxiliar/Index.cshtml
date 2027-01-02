@@ -21,6 +21,28 @@
     <partial name="_MisTurnosAcceso" model='""' />
 </p>
 
+@* El turno del día que se está cerrando (script 0148). Lo dice el reloj del centro: no es el turno de la persona. Quien termina de anotar cuando el suyo ya ha
+   acabado puede cerrar el inmediatamente anterior, y solo ese. *@
+@{
+    var turno = ViewBag.Turno as AuxiliarTurnoViewModel ?? AuxiliarTurnoViewModel.PorDia;
+    // Solo se habla de turnos a quien tiene a alguien en una unidad de residencia: las de Centro de Día cierran por día aunque el centro tenga turnos del día.
+    var porTurno = Model.Any(turno.PorTurno);
+}
+@if (porTurno && turno.EsAnterior)
+{
+    <div class="alert alert-warning d-flex flex-wrap align-items-center gap-3" role="status">
+        <span>Estás cerrando el turno anterior: <strong>@turno.Nombre</strong>, del @AsistenciaDisplay.LongDate(turno.Turno!.Date, CenterTime.Today). Lo que registres desde aquí se apunta a ese turno, con la hora de ahora.@(Model.All(turno.PorTurno) ? null : " A quien está en una unidad de Centro de Día se le cierra el día, como siempre.")</span>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-lg">Volver al turno en curso (@turno.Contexto.CurrentName)</a>
+    </div>
+}
+else if (porTurno)
+{
+    <p class="d-flex flex-wrap align-items-center gap-3">
+        <span>Turno en curso: <strong>@turno.Nombre</strong>.</span>
+        <a asp-action="Index" asp-route-anterior="true" class="btn btn-outline-secondary btn-lg">Cerrar el turno anterior (@turno.Contexto.PreviousName)</a>
+    </p>
+}
+
 @* El resultado de un cierre sale en la tarjeta de ese residente, para no tener que volver a bajar por la lista; cualquier otro, aquí arriba.
    En los dos sitios se lleva el foco al aviso (site.js). *@
 @{
@@ -68,7 +90,7 @@ else
                         <partial name="_FotoResidente" model="new ResidentPhotoViewModel(resident.ResidentId.Value, resident.DisplayName, resident.PhotoUpdatedAt)" />
                         <div class="flex-grow-1">
                             <h2 class="h5 card-title mb-1" aria-level="@(grupo.Key ? "3" : null)">
-                                <a asp-action="Registro" asp-route-residenteId="@resident.ResidentId.Value" class="stretched-link text-body text-decoration-none">@resident.DisplayName</a>
+                                <a asp-action="Registro" asp-route-residenteId="@resident.ResidentId.Value" asp-route-turnoId="@(turno.Para(resident)?.ShiftId)" asp-route-turnoFecha="@(turno.Para(resident)?.Date.ToString("yyyy-MM-dd"))" class="stretched-link text-body text-decoration-none">@resident.DisplayName</a>
                             </h2>
                             <p class="card-text text-muted mb-2">@resident.LocationLabel</p>
                             <div class="d-flex flex-wrap gap-1">
@@ -80,7 +102,7 @@ else
                                     @(resident.TieneBasalVigente ? "Basal vigente" : "Basal pendiente")
                                 </span>
                                 <span class="badge @(resident.CerradoHoy && !resident.AusenciaTemporal ? "text-bg-success" : "text-bg-light")">
-                                    Cierre cotidiano: @(resident.AusenciaTemporal ? "no corresponde" : resident.CerradoHoy ? "Cerrado hoy" : "Pendiente")
+                                    @turno.Cierre(resident)
                                 </span>
                             </div>
                         </div>

@@ -20,7 +20,7 @@ Criterios de aceptación:
 - Intentar acceder a un residente no asignado se rechaza, sin revelar si el residente existe.
 - Si Administración ha suspendido su atención por un ingreso, sale al final, en «Ausencias temporales» (con cuántas personas son y por orden alfabético), con «Ausencia temporal» y «Cierre cotidiano: no corresponde», sin el motivo hospitalario (CJ, 2026-12-30).
 - Su registro cotidiano no ofrece ninguna forma de cerrar ni registrar cambios, y me dice que avise a Administración si ya ha vuelto. Si guardo con la pantalla abierta de antes, no se guarda y me lo dice, también sin el motivo.
-- Al reanudarse su atención vuelve a su sitio; si ese día ya tenía un cierre, sale «Cerrado hoy».
+- Al reanudarse su atención vuelve a su sitio; si ese día ya tenía un cierre, sale «Cerrado hoy» (con cierre por turno, «Turno de …: cerrado» si fue en el turno que miro).
 
 Códigos de origen: `AUX-01`, `AUX-13`.
 
@@ -107,6 +107,21 @@ Criterios de aceptación:
 - No estar en ningún equipo, no tener nada planificado y no haberse podido leer se dicen de forma distinta.
 
 Origen: decisión de Orlando del 2026-12-30 ([propuesta](../producto/turnos-visibles-al-personal-propuesta.md)).
+
+### 8. Cerrar por turno, y el turno anterior si el mío ya ha acabado
+
+**Como** Auxiliar, **quiero** que el cierre cuente por turno y poder cerrar el turno anterior cuando termino de anotar tarde, **para** que el turno siguiente no vea cerrado lo que cerré yo ni mi cierre acabe en el turno de otro.
+
+Criterios de aceptación:
+- Solo si Administración ha marcado los turnos del día del centro. Sin ellos, y siempre en una unidad de Centro de Día, todo sigue contando por día, con los textos de siempre.
+- «Mis residentes» dice qué turno está en curso, por su nombre, y cada tarjeta dice si esa persona está cerrada o pendiente en ese turno. Lo que cerró el turno anterior no cuenta, y el turno de noche no vuelve a empezar a medianoche.
+- Puedo pasar a cerrar el turno inmediatamente anterior, y solo ese. La pantalla me avisa de que estoy en el turno anterior mientras dura, y lo que registro se apunta a ese turno con la hora real.
+- El turno que elegí viaja con la pantalla: si el reloj pasa a otro turno mientras tanto, la ficha me lo dice, y lo que registro se apunta al turno que tenía delante.
+- Si dejo la pantalla abierta hasta que ese turno ya no se puede cerrar, no se guarda, me lo dice y no pierdo lo que había escrito.
+- Si no se pueden leer los turnos del día, la pantalla lo dice, no enseña quién está cerrado o pendiente y no guarda ningún cierre.
+- El turno que se guarda es el del centro, no el mío: no dice cuándo trabajo ni es un registro de jornada.
+
+Origen: petición de CJ del 2026-12-19 y decisiones de Orlando del 2027-01-02 ([análisis y propuesta](../producto/turnos-analisis-y-propuesta.md), fase 1).
 
 ## Nota de procedencia
 

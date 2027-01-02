@@ -6,6 +6,7 @@
 @{
     ViewData["Title"] = "Registrar cambio";
     var resident = (ResidApp.Application.Ports.AssignedResidentSummary)ViewBag.Resident;
+    var anterior = Model.Anterior ? "true" : null;
     // Dictado por voz = módulo opcional DICTADO_VOZ (ADR 0015): se ofrece solo si el centro del ámbito lo tiene activo y la clave global del proveedor está puesta.
     var activeScope = ResidApp.Web.Security.ActiveProfileScopeCookie.Read(Context.Request);
     var dictadoActivo = activeScope is not null
@@ -15,14 +16,18 @@
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
-        <li class="breadcrumb-item"><a asp-action="Index">Mis residentes</a></li>
-        <li class="breadcrumb-item"><a asp-action="Registro" asp-route-residenteId="@resident.ResidentId.Value">@resident.DisplayName</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index" asp-route-anterior="@anterior">Mis residentes</a></li>
+        <li class="breadcrumb-item"><a asp-action="Registro" asp-route-residenteId="@resident.ResidentId.Value" asp-route-turnoId="@Model.TurnoId" asp-route-turnoFecha="@(Model.TurnoFecha?.ToString("yyyy-MM-dd"))">@resident.DisplayName</a></li>
         <li class="breadcrumb-item active" aria-current="page">Registrar cambio</li>
     </ol>
 </nav>
 
 <h1 class="h3">Registrar cambio — @resident.DisplayName</h1>
 <div asp-validation-summary="All" class="text-danger"></div>
+@if (Model.Anterior)
+{
+    <div class="alert alert-warning" role="status">Estás cerrando el turno anterior, no el que está en curso. El cambio se apunta a ese turno, con la hora de ahora.</div>
+}
 
 @if (TempData["Error"] is string error)
 {
@@ -32,6 +37,9 @@
 <form asp-action="RegistrarCambio" method="post">
     <input type="hidden" asp-for="ResidenteId" />
     <input type="hidden" asp-for="OperacionId" />
+    <input type="hidden" asp-for="TurnoId" />
+    <input type="hidden" name="TurnoFecha" value="@Model.TurnoFecha?.ToString("yyyy-MM-dd")" />
+    <input type="hidden" asp-for="Anterior" />
     @* El aviso directo se escribe en la confirmación; viaja aquí para no perderlo al «Volver a editar». *@
     <input type="hidden" asp-for="AvisoDirecto" />
 
