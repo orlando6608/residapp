@@ -50,7 +50,7 @@
                 {
                     <partial name="_VueltaSustituidas" model='vigente.Entries.SkipLast(1).Select(e => ($"{SystemProfileDisplay.Label(e.Profile)}, {EmergencyReturnDisplay.When(e.RecordedAt)}", EmergencyReturnDisplay.Fields(e.Content!))).ToList()' />
                 }
-                @if (abierto && !Model.ReadOnly)
+                @if (abierto && !Model.ReadOnly && !evento.ReturnReviewedByMedicine)
                 {
                     <partial name="~/Views/VueltaUrgencias/_AntesDeRevisar.cshtml" />
                 }
