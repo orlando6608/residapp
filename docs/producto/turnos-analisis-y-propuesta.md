@@ -182,6 +182,8 @@ Cuadrante por persona, ausencias, fichaje, bandejas personales y acceso según e
 | CJ | Qué debe salir en «Desde el turno anterior» (fase 2) |
 | CJ | Si un «relevo leído» sustituye a la recepción seguimiento a seguimiento (fase 3) |
 | CJ | Si la aplicación debe saber quién es el «responsable de turno» |
+| CJ | Si quien vuelve de un ingreso el mismo día se cierra otra vez en el turno en que vuelve |
+| CJ | Cómo se reparten los residentes entre los Auxiliares de un turno, también los suplentes (para la fase 4) |
 
 Las preguntas a CJ van en un documento suyo, `docs/pendientes-cj/turnos-y-relevo-cj.html`. No se le vuelve a preguntar por los plazos: ya lo contestó (apartado 3).
 

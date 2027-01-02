@@ -1,4 +1,6 @@
 {
   "documento": "pruebas-5-administracion",
-  "notas": {}
+  "notas": {
+    "21": "Prueba nueva, del 2 de enero de 2027: el cierre del Auxiliar por turno. Al acabar, quita la marca de los turnos del día, como dice el último paso; si no, cambian las etiquetas que esperas ver en la guía 1."
+  }
 }
