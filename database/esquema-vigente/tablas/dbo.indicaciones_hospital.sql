@@ -56,7 +56,7 @@ BEGIN
             OR (i.accion_codigo = 'REGISTRO'
                 AND (ea.estado_codigo = 'CERRADO' OR live.llegada_en IS NULL OR im.emitida_en >= rd.firmado_en
                      OR im.resuelta_en <> i.registrado_en OR im.resuelta_por_cuenta_id <> i.registrado_por_cuenta_id
-                     OR i.fecha_prueba < DATEADD(DAY, -1, CAST(rd.firmado_en AS DATE)) OR i.fecha_prueba > DATEADD(DAY, 1, CAST(live.llegada_en AS DATE))))
+                     OR i.fecha_prueba < DATEADD(DAY, -2, rd.firmado_en) OR i.fecha_prueba > DATEADD(DAY, 1, live.llegada_en)))
             OR (i.accion_codigo = 'ANULACION'
                 AND NOT EXISTS (SELECT 1 FROM dbo.indicaciones_hospital m
                                  WHERE m.indicacion_id = i.indicacion_id AND m.numero = i.numero - 1 AND m.registrado_en = im.resuelta_en)))

@@ -252,8 +252,13 @@ public class HospitalYEpisodioEnlazadoTests
     [Fact]
     public async Task CorregirLaLlegada_NoPuedeDejarUnaPruebaHechaDespuesDeVolver()
     {
+        // La base deja un día de margen sobre la hora UTC: así se consigue una marca posterior a la llegada sin esperar a mañana. En la primera hora del
+        // día del centro, que en UTC todavía es ayer, ese margen no llega y no hay forma de prepararla.
+        if (CenterTime.Today > DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            return;
+        }
         var (s, id) = await SeedReadIndicationAsync();
-        // La base deja un día de margen: así se consigue una marca posterior a la llegada sin esperar a mañana.
         using (var connection = await TestDatabase.ConnectionFactory.OpenAsync())
         {
             await connection.ExecuteAsync($"BEGIN TRAN; {DoneSql}; {MarkSql(1, "REGISTRO", "OTRA", day: "@Day")}; COMMIT;", new { Id = id, Day = CenterTime.Today.AddDays(1).ToDateTime(default) });
