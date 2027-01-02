@@ -24,20 +24,20 @@ public class VueltaUrgenciasTests
 {
     private const string Summary = "Curar la herida de la frente cada 48 horas.";
 
-    private sealed record Setup(SeededProfile Nurse, SeededProfile Mate, SeededProfile Doctor, ResidentId Resident, Guid EventId)
+    internal sealed record Setup(SeededProfile Nurse, SeededProfile Mate, SeededProfile Doctor, ResidentId Resident, Guid EventId)
     {
         /// <summary>El perfil que llevaba el protocolo urgente.</summary>
         public required SeededProfile Lead { get; init; }
     }
 
-    private static readonly SqlChangeInboxDirectory Directory = new(TestDatabase.ConnectionFactory);
+    internal static readonly SqlChangeInboxDirectory Directory = new(TestDatabase.ConnectionFactory);
 
-    private static EmergencyReturnApplicationService Returns(SeededProfile who) => new(
+    internal static EmergencyReturnApplicationService Returns(SeededProfile who) => new(
         new SqlProfileScopeDirectoryProvider(TestDatabase.ConnectionFactory), Directory, new Identity(who.ExternalSubject),
         new SqlEmergencyReturnRepository(TestDatabase.ConnectionFactory));
 
     /// <summary>Un episodio con el informe de derivación firmado, llevado por Enfermería o, escalado antes, por Medicina.</summary>
-    private static async Task<Setup> SeedReferredAsync(SystemProfile lead = SystemProfile.Enfermeria, bool indicateBefore = false)
+    internal static async Task<Setup> SeedReferredAsync(SystemProfile lead = SystemProfile.Enfermeria, bool indicateBefore = false)
     {
         var (nurse, mate, eventId) = await SeedOwnEventAsync();
         var doctor = await SeedFixture.AddProfileToCenterAsync(SystemProfile.Medicina, nurse.CenterId, nurse.UnitId);
@@ -62,48 +62,48 @@ public class VueltaUrgenciasTests
         return new Setup(nurse, mate, doctor, resident, eventId) { Lead = doctor };
     }
 
-    private static int Done(ApplicationResult<int> result)
+    internal static int Done(ApplicationResult<int> result)
     {
         Assert.True(result.Ok, result.Error?.Message);
         return result.Value;
     }
 
-    private static void Done(ApplicationResult<bool> result) => Assert.True(result.Ok, result.Error?.Message);
+    internal static void Done(ApplicationResult<bool> result) => Assert.True(result.Ok, result.Error?.Message);
 
-    private static void Fails(ApplicationResult<int> result, ApplicationFailureCode code, string fragment)
+    internal static void Fails(ApplicationResult<int> result, ApplicationFailureCode code, string fragment)
     {
         Assert.False(result.Ok, "Se ha guardado y no debía.");
         Assert.Equal(code, result.Error!.Code);
         Assert.Contains(fragment, result.Error.Message);
     }
 
-    private static async Task<T> ScalarAsync<T>(string sql, object parameters)
+    internal static async Task<T> ScalarAsync<T>(string sql, object parameters)
     {
         using var connection = await TestDatabase.ConnectionFactory.OpenAsync();
         return await connection.ExecuteScalarAsync<T>(sql, parameters) ?? throw new InvalidOperationException("Sin resultado.");
     }
 
-    private static Task<string> StateAsync(Setup s) => ScalarAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @EventId", new { s.EventId });
+    internal static Task<string> StateAsync(Setup s) => ScalarAsync<string>("SELECT estado_codigo FROM dbo.eventos_asistenciales WHERE id = @EventId", new { s.EventId });
 
-    private static Task<int> RevisionAsync(Setup s) => ScalarAsync<int>("SELECT revision FROM dbo.eventos_asistenciales WHERE id = @EventId", new { s.EventId });
+    internal static Task<int> RevisionAsync(Setup s) => ScalarAsync<int>("SELECT revision FROM dbo.eventos_asistenciales WHERE id = @EventId", new { s.EventId });
 
-    private static async Task<EmergencyReturnTarget> TargetAsync(Setup s, SeededProfile who) => new(who.ProfileScopeId, who.CenterId, s.EventId, await RevisionAsync(s));
+    internal static async Task<EmergencyReturnTarget> TargetAsync(Setup s, SeededProfile who) => new(who.ProfileScopeId, who.CenterId, s.EventId, await RevisionAsync(s));
 
-    private static EmergencyReturnInput Input(
+    internal static EmergencyReturnInput Input(
         string? whatToDo = Summary, HospitalReportStatus report = HospitalReportStatus.ConInforme, DateTimeOffset? arrivedAt = null, string? treatment = null) =>
         new(arrivedAt ?? DateTimeOffset.UtcNow, report, whatToDo, treatment, null, null, "Archivador del control de la planta");
 
-    private static readonly ReturnAssessmentInput NoAssessment = new(null, null, null);
+    internal static readonly ReturnAssessmentInput NoAssessment = new(null, null, null);
 
-    private static async Task<int> RegisterAsync(Setup s, SeededProfile who, EmergencyReturnInput? input = null, ReturnAssessmentInput? assessment = null) =>
+    internal static async Task<int> RegisterAsync(Setup s, SeededProfile who, EmergencyReturnInput? input = null, ReturnAssessmentInput? assessment = null) =>
         Done(await Returns(who).RegisterAsync(await TargetAsync(s, who), input ?? Input(), assessment ?? NoAssessment));
 
-    private static async Task<EmergencyReturnDetail> ReturnAsync(Setup s, SeededProfile? who = null) =>
+    internal static async Task<EmergencyReturnDetail> ReturnAsync(Setup s, SeededProfile? who = null) =>
         (await FindAsync(s, who ?? s.Nurse))!.EmergencyReturn;
 
-    private static Task<PendingChangeDetail?> FindAsync(Setup s, SeededProfile who) => Directory.FindAsync(who.ProfileScopeId, who.CenterId, s.EventId);
+    internal static Task<PendingChangeDetail?> FindAsync(Setup s, SeededProfile who) => Directory.FindAsync(who.ProfileScopeId, who.CenterId, s.EventId);
 
-    private static async Task<Guid> AddPendingAsync(Setup s, SeededProfile who, SystemProfile responsible = SystemProfile.Enfermeria, string what = "Conseguir el informe del alta.",
+    internal static async Task<Guid> AddPendingAsync(Setup s, SeededProfile who, SystemProfile responsible = SystemProfile.Enfermeria, string what = "Conseguir el informe del alta.",
         DateOnly? due = null)
     {
         Done(await Returns(who).AddPendingAsync(await TargetAsync(s, who), what, responsible, due ?? CenterTime.Today.AddDays(1), null));
@@ -111,7 +111,7 @@ public class VueltaUrgenciasTests
     }
 
     /// <summary>Cierra el episodio tras la derivación, con su llamada y la actualización relevante.</summary>
-    private static async Task<ApplicationResult<int>> CloseAsync(Setup s)
+    internal static async Task<ApplicationResult<int>> CloseAsync(Setup s)
     {
         var (lead, medicine) = (s.Lead, s.Lead == s.Doctor);
         if (await ScalarAsync<int>("SELECT COUNT(*) FROM dbo.intentos_llamada_familia WHERE evento_id = @EventId", new { s.EventId }) == 0)
@@ -1195,7 +1195,7 @@ public class VueltaUrgenciasTests
         Assert.Single((await ReturnAsync(s)).Returns);
     }
 
-    private sealed class Identity(string externalSubject) : ISessionIdentityProvider
+    internal sealed class Identity(string externalSubject) : ISessionIdentityProvider
     {
         public Task<VerifiedIdentity?> GetVerifiedIdentityAsync(CancellationToken ct = default) =>
             Task.FromResult<VerifiedIdentity?>(new VerifiedIdentity(externalSubject));

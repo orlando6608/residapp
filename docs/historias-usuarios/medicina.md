@@ -40,6 +40,7 @@ Criterios de aceptación:
 - La indicación incluye texto, fecha prevista o criterio, e información adicional, sin selector automático de prioridad.
 - Lectura y realización de la indicación son hitos distintos y ambos quedan visibles hasta su resolución. Si el residente fallece (CJ, 2026-12-17) o el episodio se cierra tras derivar a Urgencias sin haber registrado la vuelta (CJ, 2026-12-19), salen de la lista y quedan solo dentro del episodio.
 - Una indicación no realizada exige registrar una incidencia; nunca desaparece silenciosamente.
+- Si se hizo en el hospital, la veo como «Realizada en el hospital», con cómo consta, el día (o que no se sabe) y quién lo anotó. Lo marca Enfermería (CJ, 2026-12-30; script `0149`).
 
 Códigos de origen: `MED-05`, `MED-06`, `MED-08`.
 
@@ -78,7 +79,7 @@ Criterios de aceptación:
 - Si el residente vuelve, yo o Enfermería registramos la vuelta en el mismo episodio: la hora de llegada, el resumen del informe (o que no lo hay) y una valoración breve, aparte de la anterior. El episodio sigue abierto y regresa a la valoración del perfil que lo llevaba (CJ, 2026-12-30; Orlando, 2027-01-02; script `0147`).
 - Las vueltas que anota Enfermería en los episodios que llevo salen en mi Inicio hasta que escribo mi valoración, doy una indicación, inicio un seguimiento o cierro.
 - Lo que falta por conseguir se anota como pendiente de Enfermería o de Medicina, con una fecha. Sale en el Inicio de ese perfil y, mientras siga abierto, el episodio no se cierra.
-- En un episodio solo cabe una derivación: si después de la vuelta hace falta otra, se registra un evento nuevo sin tener que cerrar el anterior.
+- En un episodio solo cabe una derivación: si después de la vuelta hace falta otra, se registra un evento nuevo desde el mismo episodio, sin tener que cerrarlo. Los dos quedan enlazados. Si el anterior lo llevó Enfermería sin escalarlo, solo sé que existe (CJ, 2026-12-30; script `0149`).
 - Lo anotado en el residente equivocado se anula, también con el episodio cerrado, y su texto deja de verse en toda la aplicación.
 
 Códigos de origen: `MED-05`, `DER-01` a `DER-06` (ver `docs\flujos-clinicos\derivacion-urgencias.md`).

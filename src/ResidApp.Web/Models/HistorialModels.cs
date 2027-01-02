@@ -231,6 +231,8 @@ public static class TimelineDisplay
         TimelineEntry.IndicationIssued => "Indicación de Medicina",
         TimelineEntry.IndicationRead => "Indicación leída",
         TimelineEntry.IndicationResolved r => r.Status == MedicalIndicationStatus.Realizada ? "Indicación realizada" : "Indicación no realizada",
+        TimelineEntry.IndicationDoneInHospital => "Indicación realizada en el hospital",
+        TimelineEntry.HospitalMarkVoided => "Marca «Realizada en el hospital» anulada",
         TimelineEntry.FollowUpStarted f => f.Profile == SystemProfile.Medicina ? "Seguimiento médico iniciado" : "Seguimiento iniciado",
         TimelineEntry.FollowUpActionRecorded a => a.Profile == SystemProfile.Medicina
             ? $"Seguimiento médico: {MedicalFollowUpDisplay.Label(a.Type)}"
@@ -305,6 +307,7 @@ public static class TimelineDisplay
         TimelineEntry.EventRegistered e => ResidentHistoryDisplay.Summary(e.Origin, e.Areas, e.Observation),
         TimelineEntry.NursingAssessmentCorrected or TimelineEntry.MedicalAssessmentCorrected => Fields(entry).Skip(1).Select(f => f.Value).FirstOrDefault(),
         TimelineEntry.IndicationResolved { Incident: { Length: > 0 } incident } => incident,
+        TimelineEntry.IndicationDoneInHospital d => d.Text,
         TimelineEntry.UrgentProtocolEntryRecorded p => p.Text ?? p.Service,
         TimelineEntry.EmergencyReturnRecorded r => EnumDisplay.Label(r.Content.Report),
         TimelineEntry.ReturnAssessmentRecorded r => EmergencyReturnDisplay.Fields(r.Content).Select(f => f.Value).FirstOrDefault(),
@@ -327,6 +330,12 @@ public static class TimelineDisplay
                 fields.Add(e.Origin == ClinicalEventOrigin.CambioAuxiliar
                     ? ("Áreas", string.Join(", ", e.Areas.Select(DailyChangeAreaDisplay.Label)))
                     : ("Observación", e.Observation));
+                fields.AddRange(e.Links.Select(l => ("Episodio enlazado", (string?)(l switch
+                {
+                    { RegisteredAt: null } => EmergencyReturnDisplay.HiddenLink,
+                    { Later: true, RegisteredAt: { } at } => $"Desde este se registró otro el {CenterTime.Local(at):g}",
+                    { RegisteredAt: { } at } => $"Registrado desde el episodio del {CenterTime.Local(at):g}",
+                }))).Distinct());
                 break;
             case TimelineEntry.NursingAssessmentSaved n:
                 fields.Add(("Hallazgos", n.Content.Findings));
@@ -376,6 +385,15 @@ public static class TimelineDisplay
             case TimelineEntry.IndicationResolved r:
                 fields.Add(("Indicación", r.Text));
                 fields.Add(("Incidencia", r.Incident));
+                break;
+            case TimelineEntry.IndicationDoneInHospital d:
+                fields.Add(("Situación", EmergencyReturnState(d)));
+                fields.Add(("Indicación", d.Text));
+                fields.AddRange(EmergencyReturnDisplay.Fields(d.Test));
+                break;
+            case TimelineEntry.HospitalMarkVoided v:
+                fields.Add(("Indicación", v.Text));
+                fields.Add(("Qué se ha anulado", $"La marca que anotó {SystemProfileDisplay.Label(v.RecordedBy)} el {CenterTime.Local(v.RecordedAt):g}"));
                 break;
             case TimelineEntry.FollowUpStarted f:
                 fields.Add(("Fecha prevista o criterio", FollowUpDisplay.Plan(f.DueDate, f.DueTime, f.Criterion)));
@@ -454,6 +472,7 @@ public static class TimelineDisplay
             TimelineEntry.ReturnAssessmentRecorded r => (r.Marks.CorrectedLater, r.Marks.VoidedLater),
             TimelineEntry.ReturnPendingOpened p => (false, p.VoidedLater),
             TimelineEntry.ReturnPendingResolved p => (false, p.VoidedLater),
+            TimelineEntry.IndicationDoneInHospital d => (false, d.VoidedLater),
             _ => (false, false),
         };
         return voided ? "Anulada después" : corrected ? "Sustituida por una corrección posterior" : null;

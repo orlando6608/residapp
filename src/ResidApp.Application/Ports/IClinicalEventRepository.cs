@@ -8,11 +8,12 @@ namespace ResidApp.Application.Ports;
 /// mínimo: solo registrar y guardar, sin bandeja ni valoración todavía (grupos E4/E5, pendientes).
 /// Classification reutiliza DailyChangeClassification (Ordinario/Prioritario): mismo catálogo cerrado que
 /// ya usa AUX-10 para clasificar un cambio, no un catálogo nuevo. Profile es el perfil que lo registra:
-/// Enfermería (ENF-16) o Medicina (MED-18), cuyo evento nace ya en valoración médica.</summary>
+/// Enfermería (ENF-16) o Medicina (MED-18), cuyo evento nace ya en valoración médica. PreviousEventId es el episodio desde el que se registra, por otra urgencia después de
+/// volver (script 0149): quedan enlazados; si ya no tiene una vuelta vigente, no se guarda nada (LINKED_EVENT_NOT_APPLICABLE).</summary>
 public sealed record RegisterClinicalEventInput(
     AccountId AccountId, CenterId CenterId, UnitId UnitId, ResidentId ResidentId,
     string Observation, DailyChangeClassification Classification, string? ClinicalData, Guid OperationId,
-    SystemProfile Profile = SystemProfile.Enfermeria);
+    SystemProfile Profile = SystemProfile.Enfermeria, Guid? PreviousEventId = null);
 
 public sealed record ClinicalEventResult(Guid EventId, DateTimeOffset OccurredAt);
 

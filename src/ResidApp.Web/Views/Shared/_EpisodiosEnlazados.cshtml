@@ -1,0 +1,92 @@
+@using ResidApp.Application.Ports
+@using ResidApp.Domain.Enfermeria
+@using ResidApp.Web.Models
+@model EpisodiosEnlazadosModel
+@* Los episodios enlazados por otra urgencia después de una vuelta (script 0149; CJ, 2026-12-30, 2.4). Lo que queda por hacer en el anterior se enseña aquí, pero no pasa
+   al nuevo. De uno que el perfil no puede ver solo se dice que existe. *@
+@if (!Model.Read.Ok)
+{
+    <div class="alert alert-danger" data-enlaces-sin-leer>No se ha podido cargar si este episodio está enlazado con otro. Vuelve a intentarlo.</div>
+}
+else
+{
+    var enlaces = Model.Read.Value!;
+    if (enlaces.Previous is { } previo)
+    {
+        // Cerrado (por ejemplo, por fallecimiento) ya no hay nada por hacer allí: no se enseña como pendiente.
+        var anteriorCerrado = previo.Visible?.Status == ClinicalEventStatus.Cerrado;
+        <div class="card mb-3 border-start border-4 border-info" data-episodio-anterior>
+            <div class="card-body">
+                @if (previo.Visible is { } anterior)
+                {
+                    <h2 class="h5 card-title">Registrado desde el episodio del @EmergencyReturnDisplay.When(anterior.RegisteredAt)</h2>
+                    <p class="mb-2">
+                        <span class="badge @ClinicalEventStatusDisplay.BadgeClass(anterior.Status, false)">@ClinicalEventStatusDisplay.Label(anterior.Status)</span>
+                        @if (anterior.ReferredAt is { } derivado)
+                        {
+                            <text>Se derivó a Urgencias el @EmergencyReturnDisplay.When(derivado).</text>
+                        }
+                        @(anterior.ReturnedAt is { } volvio ? $"Volvió el {EmergencyReturnDisplay.When(volvio)}." : "El registro de la vuelta se ha anulado.")
+                    </p>
+                    @if (anterior.Unresolved.Count == 0 && anterior.Pendings.Count == 0)
+                    {
+                        <p class="mb-2">No le quedan indicaciones sin cumplir ni pendientes de la vuelta abiertos.</p>
+                    }
+                    else
+                    {
+                        <p class="fw-semibold mb-1">@(anteriorCerrado ? "Quedó sin resolver al cerrar ese episodio" : "Lo que sigue pendiente en ese episodio")</p>
+                        <ul class="mb-2">
+                            @foreach (var indicacion in anterior.Unresolved)
+                            {
+                                <li>
+                                    <span style="white-space: pre-line">Indicación de Medicina: @indicacion.Text</span>
+                                    <span class="text-muted">@(anteriorCerrado ? null : $"· {MedicalIndicationDisplay.Label(indicacion)}") · @FollowUpDisplay.Plan(indicacion.DueDate, indicacion.DueTime, indicacion.Criterion)</span>
+                                </li>
+                            }
+                            @foreach (var pendiente in anterior.Pendings)
+                            {
+                                <li>
+                                    <span style="white-space: pre-line">Pendiente de la vuelta: @pendiente.What</span>
+                                    <span class="text-muted">· le toca a @SystemProfileDisplay.Label(pendiente.Responsible), para el @EmergencyReturnDisplay.Due(pendiente.DueDate, pendiente.DueTime)</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    <p class="text-muted">Nada pasa solo de un episodio a otro: revisa qué sigue haciendo falta y anótalo donde corresponda.</p>
+                    <a asp-controller="@Model.Controller" asp-action="@Model.DetailAction" asp-route-eventoId="@anterior.EventId" class="btn btn-outline-primary">Abrir el episodio anterior</a>
+                }
+                else
+                {
+                    <p class="mb-0">@EmergencyReturnDisplay.HiddenLink</p>
+                }
+            </div>
+        </div>
+    }
+    foreach (var posterior in enlaces.Later)
+    {
+        <div class="card mb-3 border-start border-4 border-info" data-episodio-nuevo>
+            <div class="card-body">
+                @if (posterior.Visible is { } nuevo)
+                {
+                    <h2 class="h5 card-title">Episodio nuevo registrado desde este el @EmergencyReturnDisplay.When(nuevo.RegisteredAt)</h2>
+                    <p class="mb-2">
+                        <span class="badge @ClinicalEventStatusDisplay.BadgeClass(nuevo.Status, false)">@ClinicalEventStatusDisplay.Label(nuevo.Status)</span>
+                        @if (nuevo.ReferredAt is { } derivado)
+                        {
+                            <text>Se derivó otra vez a Urgencias el @EmergencyReturnDisplay.When(derivado).</text>
+                        }
+                    </p>
+                    @if (nuevo.ReferralReason is not null)
+                    {
+                        <p class="mb-2" style="white-space: pre-line"><strong>Motivo de la derivación:</strong> @nuevo.ReferralReason</p>
+                    }
+                    <a asp-controller="@Model.Controller" asp-action="@Model.DetailAction" asp-route-eventoId="@nuevo.EventId" class="btn btn-outline-primary">Abrir el episodio nuevo</a>
+                }
+                else
+                {
+                    <p class="mb-0">@EmergencyReturnDisplay.HiddenLink</p>
+                }
+            </div>
+        </div>
+    }
+}

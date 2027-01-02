@@ -5,7 +5,7 @@ using ResidApp.Web.Pregunta;
 namespace ResidApp.FunctionalTests;
 
 /// <summary>
-/// La vuelta de Urgencias en el mismo episodio (script 0147; CJ, 2026-12-30). El Manual y las fichas de Enfermería y Medicina citan los botones, los avisos y los
+/// La vuelta de Urgencias en el mismo episodio (scripts 0147 y 0149; CJ, 2026-12-30). El Manual y las fichas de Enfermería y Medicina citan los botones, los avisos y los
 /// motivos tal como salen en la pantalla; si uno cambia y el otro no, la documentación contradice a la app.
 /// </summary>
 public class VueltaUrgenciasDocumentacionTests
@@ -21,7 +21,7 @@ public class VueltaUrgenciasDocumentacionTests
         var text = Read(parts);
         var screens = string.Concat(Directory.EnumerateFiles(Path.Combine(GuiaDerivaTests.Raiz(), "src", "ResidApp.Web", "Views", "VueltaUrgencias"), "*.cshtml").Select(File.ReadAllText))
             + Read("Views", "Shared", "_VueltaUrgencias.cshtml") + Read("Views", "Shared", "_AvisosVuelta.cshtml") + Read("Models", "EmergencyReturnModels.cs")
-            + Read("Views", "Medicina", "Conducta.cshtml")
+            + Read("Views", "Medicina", "Conducta.cshtml") + Read("Models", "MedicinaModels.cs")
             + File.ReadAllText(Path.Combine(GuiaDerivaTests.Raiz(), "src", "ResidApp.Domain", "Enfermeria", "EmergencyReturn.cs"));
 
         foreach (var shown in new[]
@@ -30,8 +30,26 @@ public class VueltaUrgenciasDocumentacionTests
                      "Cambios de tratamiento", "Controles y citas", "Qué vigilar en el próximo turno", "Corregir la vuelta", "No se ha podido conseguir",
                      "Todavía no había vuelto", "Residente equivocado", "Era de otro residente", "Registrar una llamada a la familia",
                      "¿Otra urgencia? Registrar un evento nuevo", "Pendientes de la vuelta de Urgencias",
+                     "Realizada en el hospital", "Marca anulada: no consta que se hiciera", "Hay otro episodio enlazado que tu perfil no puede ver.",
+                     "Anular también las valoraciones de la vuelta, los pendientes y las marcas «Realizada en el hospital»",
                      "No se ha podido comprobar si hay vueltas de Urgencias sin revisar o con algo pendiente. Vuelve a intentarlo.",
                  })
+        {
+            Assert.Contains(shown, screens);
+            Assert.Contains(shown, text);
+        }
+    }
+
+    /// <summary>Lo que solo hace Enfermería: su ficha de indicaciones y el Manual citan los botones y los campos de la marca del hospital.</summary>
+    [Theory]
+    [InlineData("Views", "Home", "Manual.cshtml")]
+    [InlineData("Guia", "enfermeria.json")]
+    public void ElManualYLaFichaDeEnfermeria_CitanLaMarcaDelHospitalComoSaleEnLaPantalla(params string[] parts)
+    {
+        var text = Read(parts);
+        var screens = Read("Views", "Enfermeria", "Indicaciones.cshtml") + Read("Views", "Shared", "_ParteMedicaResumen.cshtml") + Read("Models", "EmergencyReturnModels.cs");
+
+        foreach (var shown in new[] { "Se hizo en el hospital", "Anular esta marca", "Cómo consta", "Qué día se hizo (si se sabe)", "Falta el resultado" })
         {
             Assert.Contains(shown, screens);
             Assert.Contains(shown, text);

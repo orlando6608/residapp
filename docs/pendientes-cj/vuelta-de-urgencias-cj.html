@@ -268,19 +268,19 @@
       <a href="index.html">← Documentos para CJ</a>
       <a href="/">Volver a ResidApp</a>
     </nav>
-    <p class="eyebrow">ResidApp · Producto · Casi todo construido</p>
+    <p class="eyebrow">ResidApp · Producto · Construido</p>
     <h1>Cuando un residente vuelve de Urgencias</h1>
     <p class="meta">Estado a 02/01/2027 · Para CJ, responsable de producto</p>
     <p class="lead prose">
-      Ya se puede seguir en el mismo episodio cuando el residente vuelve de Urgencias. Hemos quitado las preguntas que ya están construidas con
-      lo que contestaste. Quedan dos por construir, que no tienes que volver a contestar, y una nueva: si te vale lo que hemos hecho de otra manera.
+      Ya se puede seguir en el mismo episodio cuando el residente vuelve de Urgencias. Está construido todo lo que contestaste, y por eso hemos quitado
+      esas preguntas. Quedan dos, para confirmar si te vale lo que hemos hecho de otra manera.
     </p>
   </header>
 
   <div class="keyfacts" role="list">
-    <div role="listitem"><span class="k">Qué hay que hacer</span><span>Contestar solo la 3.1. La 2.2 y la 2.4 ya las contestaste: están aquí porque falta construirlas.</span></div>
+    <div role="listitem"><span class="k">Qué hay que hacer</span><span>Leer lo que hemos construido y contestar la 3.1 y la 3.2.</span></div>
     <div role="listitem"><span class="k">Mientras tanto</span><span>Puedes probarlo en la aplicación: lo que se describe abajo ya funciona.</span></div>
-    <div role="listitem"><span class="k">Preguntas</span><span>1 pregunta nueva. Unos 3 minutos.</span></div>
+    <div role="listitem"><span class="k">Preguntas</span><span>2 preguntas. Unos 5 minutos.</span></div>
   </div>
 
   <section class="howto" aria-labelledby="como">
@@ -309,6 +309,11 @@
       <p><strong>Antes de que Medicina lo revise.</strong> La pantalla explica a Enfermería lo que contestaste: qué curas y controles puede empezar, que ni
         el resumen ni la etiqueta autorizan a dar un fármaco y cuándo consultar al profesional de guardia.</p>
       <p><strong>Si se anota en el residente equivocado,</strong> se anula y el texto deja de verse en toda la aplicación.</p>
+      <p><strong>La prueba que se hizo en el hospital.</strong> En «Indicaciones», Enfermería tiene ahora «Se hizo en el hospital». Elige cómo consta («Informe del
+        hospital», «Llamada al hospital» u «Otra») y el día, si se sabe. La indicación pasa a decir «Realizada en el hospital», con quién lo anotó y cuándo. Si falta el
+        resultado, una casilla lleva a anotarlo como pendiente.</p>
+      <p><strong>Otra derivación.</strong> Desde el episodio del que volvió se registra uno nuevo, sin cerrar el primero, y quedan enlazados. En el nuevo se ve cuándo se derivó,
+        cuándo volvió y qué sigue pendiente en el anterior; en el anterior, que hay otro y, si se vuelve a derivar, por qué. Nada pasa solo de uno a otro.</p>
     </div>
   </section>
 
@@ -322,46 +327,34 @@
       <p><strong>Si Medicina no ve el episodio,</strong> porque Enfermería no lo ha escalado, no se le puede dejar un pendiente. La pantalla dice que antes hay que escalarlo.</p>
       <p><strong>Si el residente ingresa con el episodio abierto,</strong> lo cierra una persona antes de que Administración pueda registrar el ingreso, como ya pasaba con
         una derivación sin terminar.</p>
+      <p><strong>Una sola marca, en lugar de varios estados.</strong> No hay «Pendiente de confirmar»: si a Enfermería solo se lo han dicho, no marca la prueba y la indicación
+        sigue pendiente. La pantalla lo explica.</p>
+      <p><strong>La marca la pone solo Enfermería,</strong> que es quien cumple las indicaciones. Si elige «Otra», no se le pide que escriba cuál. Si se equivoca, la anula sin dar
+        un motivo: la indicación vuelve a estar pendiente o, si el episodio ya está cerrado, dice que no consta que se hiciera.</p>
+      <p><strong>Si Medicina no ve el episodio anterior,</strong> porque Enfermería no lo escaló, la pantalla solo le dice que existe otro enlazado.</p>
     </div>
   </section>
 
   <nav class="toc" id="indice" aria-label="Temas del documento"></nav>
-
-  <section class="tema" id="tema-2">
-    <h2>Tema 2 · Lo que falta por construir (ya contestado)</h2>
-    <div class="qs">
-      <article class="q" data-q="2.2">
-        <div class="q-head"><span class="n">2.2</span><h3 class="q-title" id="t-2-2">Si Medicina había indicado una prueba y se la han hecho en el hospital, ¿Enfermería la anota como realizada?</h3><span class="chip">Pendiente</span></div>
-        <p class="why">Si el residente vuelve, las indicaciones de antes siguen pendientes, y el episodio no se puede cerrar hasta que Enfermería anote qué ha pasado con cada una. Lo que queremos construir, con lo que contestaste: al anotarla como realizada, marcar «Se hizo en el hospital», con de dónde sale el dato y la fecha, si se sabe. Si no está confirmado, la indicación sigue pendiente. El resultado que falte se anota ya como un pendiente.</p>
-        <fieldset class="choices" aria-labelledby="t-2-2">
-          <label class="choice"><input type="radio" name="r-2-2" value="A"><span class="letter">A</span><span class="txt">Sí, con «Registrar como realizada».</span></label>
-          <label class="choice"><input type="radio" name="r-2-2" value="B"><span class="letter">B</span><span class="txt">No: con «Registrar como no realizada», explicando que se la hicieron en el hospital.</span></label>
-          <label class="choice"><input type="radio" name="r-2-2" value="C"><span class="letter">C</span><span class="txt">Otra cosa (explícala en el comentario).</span></label>
-        </fieldset>
-        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
-      </article>
-      <article class="q" data-q="2.4">
-        <div class="q-head"><span class="n">2.4</span><h3 class="q-title" id="t-2-4">Si empeora y hay que derivarlo otra vez, ¿vale con registrar un episodio nuevo?</h3><span class="chip">Pendiente</span></div>
-        <p class="why">Ya funciona en parte: después de la vuelta, el episodio ofrece registrar uno nuevo, sin cerrar el anterior. Falta que los dos queden enlazados y que cada uno enseñe lo que sigue pendiente en el otro.</p>
-        <fieldset class="choices" aria-labelledby="t-2-4">
-          <label class="choice"><input type="radio" name="r-2-4" value="A"><span class="letter">A</span><span class="txt">Sí, un episodio nuevo.</span></label>
-          <label class="choice"><input type="radio" name="r-2-4" value="B"><span class="letter">B</span><span class="txt">No: debería seguir en el mismo, con un segundo informe.</span></label>
-          <label class="choice"><input type="radio" name="r-2-4" value="C"><span class="letter">C</span><span class="txt">Otra cosa (explícala en el comentario).</span></label>
-        </fieldset>
-        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
-      </article>
-    </div>
-  </section>
 
   <section class="tema" id="tema-3">
     <h2>Tema 3 · Para confirmar</h2>
     <div class="qs">
       <article class="q" data-q="3.1">
         <div class="q-head"><span class="n">3.1</span><h3 class="q-title" id="t-3-1">¿Te vale lo que hemos hecho de otra manera?</h3><span class="chip">Pendiente</span></div>
-        <p class="why">Son los cuatro puntos de «Qué hemos hecho de otra manera». Lo hemos simplificado para que se use de verdad en el turno; si algo se queda corto, dinos qué.</p>
+        <p class="why">Son los cuatro primeros puntos de «Qué hemos hecho de otra manera». Lo hemos simplificado para que se use de verdad en el turno; si algo se queda corto, dinos qué.</p>
         <fieldset class="choices" aria-labelledby="t-3-1">
           <label class="choice"><input type="radio" name="r-3-1" value="A"><span class="letter">A</span><span class="txt">Sí, me vale así.</span></label>
           <label class="choice"><input type="radio" name="r-3-1" value="B"><span class="letter">B</span><span class="txt">No del todo (explica en el comentario qué cambiarías).</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+      <article class="q" data-q="3.2">
+        <div class="q-head"><span class="n">3.2</span><h3 class="q-title" id="t-3-2">¿Y la prueba hecha en el hospital y el episodio enlazado?</h3><span class="chip">Pendiente</span></div>
+        <p class="why">Son los tres últimos puntos. Sobre todo, dinos si te parece bien que Enfermería dé por hecha una prueba que pidió Medicina y que «Otra» baste sin explicar cuál.</p>
+        <fieldset class="choices" aria-labelledby="t-3-2">
+          <label class="choice"><input type="radio" name="r-3-2" value="A"><span class="letter">A</span><span class="txt">Sí, me vale así.</span></label>
+          <label class="choice"><input type="radio" name="r-3-2" value="B"><span class="letter">B</span><span class="txt">No del todo (explica en el comentario qué cambiarías).</span></label>
         </fieldset>
         <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
       </article>

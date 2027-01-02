@@ -374,8 +374,9 @@ public sealed partial class EnfermeriaController(
 
         var baselineResult = await service.ReadCurrentBaselineAsync(
             new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, centroId, detailResult.Value.ResidentId), ct);
+        var links = await emergencyReturns.FindLinkedEventsAsync(activeScope.ProfileScopeId, centroId, eventoId, TransferHistoryCookie.Read(Request), ct);
         return View(new EnfermeriaChangeDetailViewModel(
-            detailResult.Value, baselineResult.Ok ? baselineResult.Value : null, service.CorrectionWindow, !baselineResult.Ok));
+            detailResult.Value, baselineResult.Ok ? baselineResult.Value : null, service.CorrectionWindow, !baselineResult.Ok, links));
     }
 
     /// <summary>ENF-03 "empezar valoración": registra profesional y hora en servidor. Si el evento cambió
@@ -1405,7 +1406,7 @@ public sealed partial class EnfermeriaController(
 
     /// <summary>ENF-16: formulario de alta. Al guardar se continúa en el detalle del evento, desde donde
     /// se empieza su valoración.</summary>
-    public async Task<IActionResult> RegistrarEvento(Guid residenteId, CancellationToken ct)
+    public async Task<IActionResult> RegistrarEvento(Guid residenteId, Guid? episodioAnteriorId, CancellationToken ct)
     {
         var resolved = await ResolveScopeResidentAsync(residenteId, ct);
         if (resolved is null)
@@ -1414,6 +1415,7 @@ public sealed partial class EnfermeriaController(
         }
 
         ViewBag.Resident = resolved.Value.Resident;
+        ViewBag.Origen = await OriginEventAsync(episodioAnteriorId, residenteId, ct);
         return View(new RegistrarEventoFormModel { ResidenteId = residenteId, OperacionId = Guid.NewGuid() });
     }
 
@@ -1435,13 +1437,21 @@ public sealed partial class EnfermeriaController(
         if (!ModelState.IsValid)
         {
             ViewBag.Resident = resolved.Value.Resident;
+            ViewBag.Origen = await OriginEventAsync(form.EpisodioAnteriorId, form.ResidenteId, ct);
             return View(form);
         }
 
         var command = new RegisterClinicalEventCommand(
             resolved.Value.Scope.ProfileScopeId, CenterId.From(resolved.Value.Scope.CenterId), ResidentId.From(form.ResidenteId),
-            form.Observacion, form.Clasificacion, form.DatosClinicosPertinentes, form.OperacionId);
+            form.Observacion, form.Clasificacion, form.DatosClinicosPertinentes, form.OperacionId, EpisodioAnteriorId: form.EpisodioAnteriorId);
         var result = await service.RegisterClinicalEventAsync(command, ct);
+        if (result.Error?.Message == ApplicationResultRunner.LinkedEventNotApplicableMessage)
+        {
+            // Lo escrito se conserva y la pantalla ya no lleva el episodio anterior: guardar otra vez lo registra sin enlace, y lo dice.
+            ModelState.AddModelError(string.Empty, result.Error.Message);
+            ViewBag.Resident = resolved.Value.Resident;
+            return View(form);
+        }
         if (!result.Ok)
         {
             // Reenvío de algo ya guardado tras un cambio de unidad dentro de su ámbito: la unidad entra en la huella de la petición y sale un conflicto
@@ -1473,6 +1483,9 @@ public sealed partial class EnfermeriaController(
         TempData["Error"] = "No se ha guardado: no se ha podido comprobar que el episodio siga entre los tuyos. Puede haberse dado de baja el residente o haber cambiado de unidad.";
         return RedirectToAction(list);
     }
+
+    private async Task<EpisodioDeOrigenModel> OriginEventAsync(Guid? eventoId, Guid residenteId, CancellationToken ct) =>
+        EpisodioDeOrigenModel.From(eventoId, eventoId is { } id ? await FindEventAsync(id, ct) : null, residenteId);
 
     /// <summary>Compartido por Residente y RegistrarEvento: confirma que el residente está en el ámbito
     /// (ENF-17, mismo criterio que la lista). Si no lo está, el llamador redirige a ENF-17 sin distinguir

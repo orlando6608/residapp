@@ -124,3 +124,80 @@ Lo contrastado que **sí** es como dice el plan: tope de 2.000 en los textos cl�
 | 6 | Tipo de centro: base del art. 6, autoridad y Esquema Nacional de Seguridad | Abogado | Antes de datos reales |
 | 7 | Si una residencia es «centro sanitario» a efectos del art. 12 de la Llei 21/2000 (sigue abierto en `expurgo-y-supresion.md`) | Abogado | Antes de datos reales |
 | 8 | Extender más adelante «Qué vigilar en el próximo turno» a las auxiliares: sería un acceso nuevo y necesita otra lectura | Orlando y CJ | Si se pide |
+
+## 11. Entrega 2 (2027-01-02)
+
+**BORRADOR sin validar, como el resto del documento: lo revisa una persona (DPO real o abogado) antes de usarlo con datos reales.** Se ha leído el apartado «Entrega 2» del plan (detallado el 2027-01-02, sin construir) y el código de la rama `feat/vuelta-urgencias-entrega-2`. No se han ejecutado pruebas. Citas del RGPD según `normativa-local/` (texto consolidado, no oficial; comprobación del 2026-12-23).
+
+### 11.1 Veredicto
+
+**Admisible con condiciones.** No hay datos de otra naturaleza, destinatarios nuevos ni texto libre nuevo. Antes de programar hay que cambiar el plan en un punto que, tal como está, fallaría (condición 20) y cerrar las condiciones 21 a 27.
+
+### 11.2 Condiciones
+
+**La marca «Realizada en el hospital»**
+
+20. **Anular la vuelta con el episodio cerrado no puede chocar con las marcas.** La entrega 1 permite anularla así por «Residente equivocado» (`SqlEmergencyReturnRepository.cs`, `WriteAsync`). El punto 7 del plan incluye las marcas en la casilla, pero el punto 6 y la regla nueva de `TR_im_guard` solo dejan volver a «Leída» con el episodio abierto. La base rechazaría la operación entera, también la que oculta el texto de la otra persona. Con el episodio cerrado: se añade la fila de anulación, **no se cambia el estado** y la pantalla deja de decir «Realizada» y dice «Marca anulada: no consta que se hiciera». Con su prueba.
+21. **Poder anular la marca también con el episodio cerrado**, con ese mismo efecto y sin elegir motivo (recomendado; es la misma pieza de la condición 20). Ver 11.3.
+22. La pantalla y la línea temporal miran la **última** fila de la marca. Si tras una anulación se registra «Realizada» o «No realizada» de la forma normal, se ve esa resolución. El paso de `REALIZADA` a `LEIDA` solo vale si la resolución vigente venía de una marca (nunca deshace una realizada normal), vacía quién y cuándo la resolvió (`CK_im_resolucion`) y deja la marca original en `indicaciones_hospital` y en la auditoría.
+23. El servidor y la base comprueban lo que hoy solo dice la pantalla: perfil `ENFERMERIA`, vuelta vigente, indicación anterior a la firma del informe, fuente de la lista y fecha dentro del intervalo. Si no se sabe la fecha, se dice; no se rellena con la de llegada.
+
+**El episodio enlazado**
+
+24. El identificador del episodio anterior llega del navegador: el servidor comprueba que **ese perfil lo ve**, que es del mismo residente y centro y que tiene una vuelta vigente. La clave de la base solo garantiza residente y centro.
+25. El enlace se describe como un hecho: «Registrado desde el episodio del (fecha)». No se presenta como «otra derivación» ni como relación clínica mientras el informe nuevo no esté firmado (el episodio puede no acabar en derivación).
+26. A quien no ve el otro episodio, la misma frase en los dos sentidos y en **todos** los sitios (tarjeta, línea temporal, confirmación): sin fecha, estado, motivo, recuentos ni identificador o enlace oculto en la página. La petición de historial tras un traslado (`0077`) no rellena la tarjeta sin su auditoría.
+27. «Detalle operativo» y «Derivaciones» de Dirección, sin declaración: como mucho que existe y su fecha, sin motivo. El plan no lo dice.
+
+**Documentos**
+
+28. `expurgo-y-supresion.md` y `procedimiento-derechos-borrador.md`: el texto de 11.6, en el mismo cambio que el script.
+
+**Recomendaciones (no son condición)**
+
+- En las tarjetas, de indicaciones sin cumplir y pendientes bastan el número y los plazos; el texto se lee dentro del episodio (como la condición 11). Si se enseña el texto, que salga por la misma consulta que excluye lo anulado por residente equivocado.
+- Al anular la vuelta por «Residente equivocado» sin marcar la casilla, avisar de que quedan indicaciones dadas por hechas con un informe que no era de este residente.
+
+### 11.3 Anular la marca: ¿basta lo del plan?
+
+El motivo «Residente equivocado» **no hace falta**: sirve para que deje de verse un texto, y la marca no tiene texto. La fuente de lista cerrada y la fecha no identifican a la otra persona. El texto de «Falta el resultado» es un pendiente y ya tiene su anulación.
+
+Lo que sí importa es el episodio cerrado, porque el derecho de rectificación (RGPD, art. 16) no termina al cerrarlo y los datos deben ser exactos (art. 5.1.d).
+
+| Opción | Consecuencia práctica |
+|---|---|
+| Solo con el episodio abierto (plan) | Una marca errónea que se descubre después del cierre queda para siempre como «Realizada en el hospital», y alguien puede dar la prueba por hecha. Hoy pasa igual con una «Realizada» normal, que tampoco se puede deshacer. Además, obliga a excluir las marcas al anular la vuelta de un episodio cerrado (condición 20) |
+| También cerrado, sin cambiar el estado (recomendada) | Se corrige lo que se lee sin reabrir ni dejar una indicación pendiente en un episodio cerrado. Coste: las vistas tienen que mostrar «Marca anulada» sobre un estado `REALIZADA`. Los indicadores la siguen contando como realizada |
+| Con motivo «Residente equivocado» | No protege más: no hay nada que ocultar. Añade un paso y una lista |
+| También cerrado, devolviéndola a «Leída» | No: rompe la regla de que no se cierra con indicaciones sin cumplir |
+
+### 11.4 Que el enlace no se pueda anular
+
+**Basta**, con las condiciones 24 y 25. Une dos episodios del mismo residente y centro, no lleva texto y dice desde dónde se registró, que es cierto aunque luego resulten no tener relación. No mete datos de otra persona. Si se anula la vuelta, la tarjeta lo dice y no enseña «volvió el» con la hora anulada. Si el episodio nuevo se registró en un residente equivocado, el problema es el episodio, que hoy no se puede anular (límite ya existente), no el enlace.
+
+### 11.5 ¿Revelan algo de más las tarjetas y la frase?
+
+**Admisible.** Quien ya puede ver el otro episodio no recibe nada nuevo. A quien no, la frase le dice solo que existe otro episodio enlazado del mismo residente (y, por cómo nace el enlace, que hubo antes una vuelta de Urgencias o habrá una derivación posterior). Es lo mínimo útil para atenderle y no dar por hecho que no hay nada más (RGPD, art. 5.1.c).
+
+- **Medicina y un episodio no escalado:** sabe que existe, no qué pasó. La regla de ámbito no se amplía (`SqlChangeInboxDirectory.cs`, `ScopedEventsFrom`).
+- **Traslado de unidad:** los episodios abiertos se van con el residente (`SqlResidentTransferRepository.cs:137`), así que se siguen viendo. Los cerrados se quedan en la unidad anterior: sale la frase, y el contenido solo por la petición de historial, auditada.
+
+### 11.6 Qué añadir en los dos documentos
+
+**`expurgo-y-supresion.md`**, junto al punto de la vuelta del apartado 2.4:
+
+> **Entrega 2 (`0149`).** `indicaciones_hospital` y `episodios_enlazados` son curso clínico, con el mismo plazo que el resto. Se borran antes que las indicaciones y que los episodios a los que apuntan (las marcas, antes que `indicaciones_medicas`; el enlace, antes que cualquiera de sus dos episodios; los dos son del mismo residente, así que caen en la misma purga). Sus disparadores necesitan la rama de constancia del apartado 2.3. Las marcas anuladas se conservan igual.
+
+**`procedimiento-derechos-borrador.md`**:
+
+> En **Acceso**: la copia incluye las marcas «Realizada en el hospital» (fuente, fecha de la prueba, perfil y hora), también las anuladas, y qué episodios están enlazados. El derecho del residente alcanza a todos sus episodios, aunque el profesional que prepara la copia no vea alguno: la completa quien sí lo vea.
+>
+> En **Rectificación**: una marca errónea la anula Enfermería (con el episodio cerrado, solo si se construye la condición 21; si no, se anota la petición y el centro deja una aclaración en su historia). El enlace entre episodios no se anula; si no procede, el centro lo aclara por escrito.
+
+### 11.7 A decidir
+
+| Qué | Quién |
+|---|---|
+| Anular la marca con el episodio cerrado (condición 21, recomendado). La 20 hay que hacerla en cualquier caso | Orlando |
+| Que Enfermería pueda dar por hecha en el hospital una prueba que pidió Medicina, y que «Otra» sin texto baste como fuente: es criterio asistencial, ya contestado en parte (2.2); contárselo a CJ, como ya anota el plan | CJ |
+| Texto de 11.6 sobre aclaraciones del centro fuera de la aplicación | DPO real |

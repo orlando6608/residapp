@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Enfermeria;
 using ResidApp.Domain.Medicina;
@@ -18,9 +19,9 @@ public sealed record MedicinaInicioViewModel(
 
 /// <summary>MED-03: detalle del escalado con su información reunida (solo lectura), el basal vigente del
 /// residente (null si no tiene) y la parte médica (valoración e indicaciones). CorrectionWindow decide si se
-/// ofrece corregir o rectificar la valoración médica (COR-01/COR-02). BaselineUnread: el basal no se pudo leer.</summary>
+/// ofrece corregir o rectificar la valoración médica (COR-01/COR-02). BaselineUnread: el basal no se pudo leer. Links: los episodios enlazados, o por qué no se han leído.</summary>
 public sealed record MedicinaEscaladoViewModel(
-    PendingChangeDetail Event, CurrentBaselineSummary? Baseline, TimeSpan CorrectionWindow, bool BaselineUnread = false);
+    PendingChangeDetail Event, CurrentBaselineSummary? Baseline, TimeSpan CorrectionWindow, bool BaselineUnread, ApplicationResult<LinkedEvents> Links);
 
 /// <summary>MED-05 "valoración médica": hallazgos y exploración, valoración, actuaciones y constantes
 /// opcionales. Revision es la del evento al abrir la pantalla (concurrencia optimista); el dominio
@@ -159,6 +160,20 @@ public static class MedicalFollowUpDisplay
 /// amarillo de aviso con texto oscuro; "No realizada" el rojo, porque tiene incidencia.</summary>
 public static class MedicalIndicationDisplay
 {
+    public const string DoneInHospital = "Realizada en el hospital";
+    public const string HospitalMarkVoided = "Marca anulada: no consta que se hiciera";
+
+    /// <summary>El estado como se enseña: la que se dio por hecha en el hospital lo dice, y la que tiene esa marca anulada en un episodio cerrado no dice que se hizo (0149).</summary>
+    public static string Label(MedicalIndicationSummary indication) => indication.Hospital switch
+    {
+        null => Label(indication.Status),
+        { Void: null } => DoneInHospital,
+        _ => HospitalMarkVoided,
+    };
+
+    public static string BadgeClass(MedicalIndicationSummary indication) =>
+        indication.Hospital is { Void: not null } ? "text-bg-secondary" : BadgeClass(indication.Status);
+
     public static string Label(MedicalIndicationStatus status) => status switch
     {
         MedicalIndicationStatus.PendienteLectura => "Pendiente de lectura",
