@@ -24,7 +24,8 @@
         ReturnNoteKind.Pendiente when vuelta.Pendings.SingleOrDefault(p => p.Id == form.RegistroId)?.Item is { } item => EmergencyReturnDisplay.Fields(item),
         _ => [],
     };
-    var hayMas = !yaAnulada && (vuelta.Assessments.Any(a => !a.WrongResident) || vuelta.Pendings.Any(p => !p.WrongResident));
+    var marcas = form.Clase == ReturnNoteKind.Vuelta ? Model.Event.Medical.Indications.Count(i => i.Hospital is { Void: null }) : 0;
+    var hayMas = !yaAnulada && (marcas > 0 || vuelta.Assessments.Any(a => !a.WrongResident) || vuelta.Pendings.Any(p => !p.WrongResident));
 }
 <partial name="_Cabecera" model="cabecera" />
 
@@ -98,6 +99,10 @@
             @if (form.Clase == ReturnNoteKind.Vuelta)
             {
                 <li>Las valoraciones de la vuelta y los pendientes que no anules se siguen viendo: comprueba si también son de la otra persona.</li>
+            }
+            @if (marcas > 0)
+            {
+                <li data-marcas-hospital>@(marcas == 1 ? "Hay una indicación marcada" : $"Hay {marcas} indicaciones marcadas") como «Realizada en el hospital»: si no se anula también, se sigue dando por hecha con un dato que puede ser de la otra persona.</li>
             }
             <li>Las indicaciones que Medicina ya haya dado a partir de este texto no se anulan solas: revísalas y avisa a quien las esté cumpliendo.</li>
             <li>Avisa a quien lleve la protección de datos en tu centro: se ha anotado información de una persona en la ficha de otra.</li>

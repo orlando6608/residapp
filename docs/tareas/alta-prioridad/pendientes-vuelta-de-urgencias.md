@@ -1,6 +1,6 @@
 # Vuelta de Urgencias en el mismo episodio
 
-**Estado a 2027-01-02: entrega 1 construida (script `0147`, PR #830) y recorrida en Azure dev** con Teresa Gil (ficticia), de Los Olmos, de la caída al cierre con las dos cuentas: queda un episodio cerrado «Prueba manual: caída en el pasillo…» y su comunicación a la familia. La entrega 2 necesita su propio script y el visto bueno de Orlando. `dpo-residapp` lo leyó ese día: admisible con condiciones ([borrador](../../privacidad/vuelta-de-urgencias-lectura-dpo.md)). Las de construir (1 a 15) ya están recogidas aquí.
+**Estado a 2027-01-02: entrega 1 construida (script `0147`, PR #830) y recorrida en Azure dev** con Teresa Gil (ficticia), de Los Olmos, de la caída al cierre con las dos cuentas: queda un episodio cerrado «Prueba manual: caída en el pasillo…» y su comunicación a la familia. El recuadro «Antes de que Medicina lo revise» que seguía saliendo después de la revisión se corrigió el mismo día (PR #831, comprobado en dev; queda un episodio «Prueba manual: segunda vuelta…»). **Entrega 2 construida** (script `0149`, visto bueno de Orlando del 2027-01-02); falta fusionarla y recorrerla en Azure dev. `dpo-residapp` lo leyó ese día: admisible con condiciones ([borrador](../../privacidad/vuelta-de-urgencias-lectura-dpo.md)). Las de construir (1 a 15) ya están recogidas aquí.
 
 Orlando decidió el 2026-12-21 que, si el residente vuelve de Urgencias, se siga en el mismo episodio. CJ contestó el 2026-12-30 las siete preguntas de [`vuelta-de-urgencias-cj`](../../pendientes-cj/vuelta-de-urgencias-cj.html). El 2027-01-02 Orlando pidió valorar si lo que pide CJ es excesivo para esta etapa: lo que tenga fundamento se hace como él propone; lo demás, de la forma más práctica.
 
@@ -67,11 +67,64 @@ CJ matiza en la 1.3 lo que contestó el 2026-12-19 sobre la pauta «sin validar�
 
 ## Entrega 2: prueba del hospital y episodio enlazado
 
-- Marca «Se hizo en el hospital», que se puede anular, con la fuente («Informe del hospital», «Llamada al hospital», «Otra») y la fecha, si se sabe. El estado sigue siendo «Realizada», así que las listas y los indicadores no cambian.
-- «Registrar otro episodio por una nueva derivación» crea el enlace entre los dos. Cada uno enseña el otro, con sus indicaciones y pendientes abiertos, solo si el perfil ya puede verlo; si no, dice que hay otro episodio fuera de su ámbito. El enlace exige el mismo residente y centro. El informe nuevo no copia textos del episodio anterior.
-- Un script propio.
+Construida el 2027-01-02 con el script `0149`, con el visto bueno de Orlando. `dpo-residapp` lo leyó antes: admisible con condiciones ([borrador](../../privacidad/vuelta-de-urgencias-lectura-dpo.md), apartado 11, condiciones 20 a 28). Ya están recogidas aquí.
 
-## Lista 1: sitios que leen el estado
+### «Realizada en el hospital» (CJ, 2.2)
+
+1. **Dónde:** en «Indicaciones» de Enfermería, junto a «Registrar como realizada», un enlace **«Se hizo en el hospital»**. Solo sale si el episodio tiene una vuelta vigente y la indicación es anterior a la firma del informe de derivación. Como hoy, antes hay que confirmar la lectura, y solo lo registra Enfermería.
+2. **Qué se anota:** la fuente («Informe del hospital», «Llamada al hospital» u «Otra», sin texto libre) y la fecha de la prueba, si se sabe: no anterior al día de la derivación ni posterior al día de la llegada.
+3. **La pantalla dice** que solo se marque si consta que es la misma prueba que pidió Medicina. Si solo se lo han dicho y no está confirmado, no se marca: la indicación sigue pendiente. Eso sustituye al estado «Pendiente de confirmar» que propone CJ.
+4. **El resultado es otra cosa:** una casilla «Falta el resultado» lleva, al guardar, a «Anotar un pendiente» (entrega 1), con su perfil y su plazo.
+5. **Qué se ve:** la indicación pasa a «Realizada en el hospital», con la fuente, la fecha, el perfil y la hora, en todas las pantallas donde hoy dice «Realizada» y en la línea temporal. Por dentro el estado sigue siendo `REALIZADA`: las listas, el freno al cierre, los plazos de Calidad y los indicadores de Dirección no cambian.
+6. **Si se marcó por error,** cualquier Enfermería que vea el episodio lo anula, sin motivo que elegir. Queda constancia de la marca y de la anulación.
+   - **Con el episodio abierto,** la indicación **vuelve a estar pendiente** («Leída»), para que nadie la dé por hecha.
+   - **Con el episodio cerrado,** no se reabre nada: la indicación deja de decir «Realizada en el hospital» y dice «Marca anulada: no consta que se hiciera».
+   - Si después se registra como realizada en el centro, se ve eso. Solo vuelve a estar pendiente lo que se dio por hecho con una marca.
+7. **Si se anula la vuelta:** la casilla que ya anula sus valoraciones y pendientes incluye también estas marcas, con el mismo efecto según esté el episodio abierto o cerrado. Como la vuelta la puede anular Medicina, ese es el único caso en que una marca la anula ese perfil. La pantalla avisa si hay marcas. Si no se usa, la marca cuenta como algo hecho después y el episodio se queda donde está.
+8. **El servidor y la base comprueban** el perfil, la vuelta vigente, que la indicación sea anterior a la firma, la fuente y la fecha.
+9. **Si se corrige la llegada** (o se registra otra vuelta tras anular la primera) y queda una indicación marcada con un día posterior, no se guarda y lo dice: hay que revisar la fecha o anular antes esa marca. Si no, constaría una prueba del hospital hecha después de volver.
+
+### Episodio enlazado por otra derivación (CJ, 2.4)
+
+1. **Desde dónde:** el botón que ya existe, «¿Otra urgencia? Registrar un evento nuevo» (decisión de Enfermería y conducta médica), y también en la tarjeta de la vuelta del detalle. Desde ahí, el episodio nuevo nace enlazado con el anterior. No hace falta cerrar el primero. Si se registra desde la ficha del residente, como hoy, nace sin enlace.
+2. **Al registrarlo,** la pantalla dice de qué episodio viene y cuándo volvió. El servidor comprueba que el perfil ve ese episodio, que es del mismo residente y centro y que tiene una vuelta vigente. Si mientras tanto se anuló la vuelta, no se guarda, lo dice y lo escrito sigue en la pantalla, ya sin enlace: si se guarda otra vez, el evento se registra suelto.
+3. **En el episodio nuevo,** la tarjeta «Registrado desde el episodio del…», que no habla de otra derivación hasta que se firme el informe: cuándo se derivó, cuándo volvió, su estado, las indicaciones sin cumplir y los pendientes abiertos, con el enlace para ir a él. Dice que nada pasa solo de uno a otro y que hay que revisar qué sigue haciendo falta. Se enseña el texto y no solo el número de cosas pendientes, como sugería `dpo-residapp`, porque CJ pide ver «lo que sigue pendiente» y quien lo lee ya tiene acceso a ese episodio.
+4. **En el anterior,** la tarjeta «Episodio nuevo»: cuándo se registró, su estado, el motivo de la nueva derivación si ya se firmó, y el enlace.
+5. **Solo se enseña si el perfil ya puede ver el otro episodio,** con la misma regla de las bandejas. Si no, dice «Hay otro episodio enlazado que tu perfil no puede ver», sin fecha, estado, número de pendientes ni enlace. Si no se ha podido leer, lo dice. En las listas de Dirección no se añade nada.
+6. **Un episodio nuevo tiene un solo anterior;** uno anterior puede tener varios nuevos. Si el anterior se cierra mientras se escribe el nuevo, se enlazan igual, y la tarjeta no enseña lo que quedó sin resolver como si siguiera pendiente. El enlace no se cambia ni se borra. El informe de derivación nuevo no copia textos del anterior.
+7. **Si se anula la vuelta** de un episodio que ya tiene otro enlazado, el anterior no regresa al protocolo urgente: ya se ha hecho algo después.
+
+### Base de datos (script `0149`)
+
+| Tabla o regla | Contenido |
+|---|---|
+| `indicaciones_hospital` (nueva) | Cuelga de la indicación: `numero`, acción (registro o anulación), fuente, fecha de la prueba, perfil, cuenta y hora del servidor. Una anulación no lleva fuente ni fecha |
+| `episodios_enlazados` (nueva) | Episodio nuevo (único) y episodio anterior, con el mismo residente y centro en las dos claves ajenas; perfil, cuenta y hora |
+| `indicaciones_medicas` | Un índice único más, para la clave ajena compuesta. Ninguna columna nueva ni datos que mover |
+| `TR_im_guard` | Un paso nuevo: de `REALIZADA` a `LEIDA`, solo con la anulación de la marca guardada en la misma transacción, si lo que la dio por hecha fue esa marca y con el episodio abierto |
+
+Las dos tablas, como las del `0147`: solo se añade, disparador contra cambios y borrados, seguridad por centro, guarda de residente suspendido, `GRANT INSERT` y `DENY` del resto. Una fila de auditoría sin texto por escritura, con códigos nuevos en `ClinicalTraceability`.
+
+### Lista 1 de la entrega 2: sitios que leen estos datos
+
+| Sitio | Qué cambia |
+|---|---|
+| `SqlEmergencyReturnRepository` | Registrar y anular la marca |
+| `QueryIndicationsAsync` | Lee la marca vigente: de ahí salen las cinco vistas con la etiqueta «Realizada» (`Indicaciones` de los dos perfiles, `Cerrar` de los dos, `Escalado` y `_ParteMedicaResumen`) y el historial |
+| Línea temporal | La marca, su anulación y el enlace. La resolución normal no se repite si hay marca |
+| `ClinicalEventCloser`, `ListEventsReadyToClose`, `ProcessMilestoneQueries`, `SqlSupervisionDirectory`, `ReturnPendingMedicalReview` | Sin cambios: leen el estado, que sigue siendo `REALIZADA` o vuelve a `LEIDA` |
+| `SqlEmergencyReturnRepository.VoidAsync` | Las marcas y el enlace, según los puntos 7 de arriba |
+| `SqlClinicalEventRepository.RegisterAsync` y `RegistrarEvento` de los dos perfiles | El episodio anterior, en la misma transacción |
+| `FindLinkedEventsAsync` (detalle) | El episodio enlazado, con la regla de ámbito de quien lo pide. Es una lectura aparte de `FindAsync`, para poder decir que no se ha podido leer sin perder el detalle |
+| Consulta justificada de Dirección e historial tras un traslado | Salen por la línea temporal, con la auditoría que ya tienen |
+| Informe de derivación y su PDF, Portal Familiar, Administración | Nada |
+| Documentos | Los de la entrega 1, más `expurgo-y-supresion.md` y `procedimiento-derechos-borrador.md` |
+
+### Lista 2 de la entrega 2: pruebas que dan por hecho lo de antes
+
+**Ninguna ha cambiado lo que comprueba.** Solo se ha tocado cómo construyen `RegisterClinicalEvent` dos ficheros de pruebas, que ahora recibe también el directorio de eventos. `LaBaseDeDatos_RechazaSaltosDeEstadoYBorrados_DelCicloMedico` exige que la base rechace los saltos de estado de una indicación, y el paso nuevo solo vale con su anulación en la misma transacción.
+
+## Lista 1 (entrega 1): sitios que leen el estado
 
 | Sitio | Qué cambia |
 |---|---|
@@ -93,7 +146,7 @@ CJ matiza en la 1.3 lo que contestó el 2026-12-19 sobre la pauta «sin validar�
 | Pantallas | `_ProtocoloUrgente`, `DetalleCambio`, `Escalado`, `Decision`, `Conducta`, `Valoracion`, `Cerrar` y el Inicio de los dos perfiles; `Derivaciones` y `Episodio` de Dirección |
 | Documentos | `derivacion-urgencias.md`, `valoracion-escalado-enfermeria.md`, `valoracion-conducta-medicina.md`, historias de usuario, Manual, Flujo de trabajo, fichas de la Guía y guías de CJ. En privacidad, `expurgo-y-supresion.md`, `procedimiento-derechos-borrador.md`, `antes-de-datos-reales.md` y `politica-privacidad-portal.md`, y la página `Home/Privacy.cshtml` |
 
-## Lista 2: pruebas que dan por hecho lo de antes
+## Lista 2 (entrega 1): pruebas que dan por hecho lo de antes
 
 Leídas, sin ejecutar: **ninguna tendría que cambiar.** `ProtocoloUrgente_FueraDeAmbitoOConOtroPerfil_…` exige que la base de datos rechace salir del protocolo urgente a mano, y lo seguirá rechazando sin una vuelta guardada en la misma transacción. Las de las listas (`ProtocoloUrgenteMedico_CerradoTrasDerivar_…`, `Indicaciones_TrasDerivarAUrgenciasYCerrar_…`) cierran sin vuelta. `DerivacionSinCerrarDocumentacionTests` fija frases del aviso que no cambian. Si al construirlo alguna falla por su propio contenido, se pregunta antes de tocarla.
 
@@ -103,4 +156,4 @@ Leídas, sin ejecutar: **ninguna tendría que cambiar.** `ProtocoloUrgente_Fuera
 - **Otro ingreso con el episodio abierto después de la vuelta:** lo cierra una persona antes de que Administración pueda registrarlo. Así se cumple `derivacion-urgencias.md` (toda derivación genera una actualización relevante y exige el intento de llamada).
 - **Quién corrige o anula:** lo del punto 8.
 
-**Falta contárselo a CJ:** lo que se ha hecho de forma más práctica (pendientes en vez de tareas, la marca de la prueba del hospital y la llamada en vez de un segundo texto a la familia).
+**Falta que CJ conteste** la 3.1 y la 3.2 de su documento: si le vale lo que se ha hecho de forma más práctica (pendientes en vez de tareas, la llamada en vez de un segundo texto a la familia y una sola marca, que pone Enfermería, para la prueba del hospital).

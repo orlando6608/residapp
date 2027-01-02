@@ -1,0 +1,17 @@
+@using ResidApp.Web.Models
+@model EpisodioDeOrigenModel
+@* Al registrar un evento desde un episodio del que ya volvió de Urgencias (script 0149): quedan enlazados. Va dentro del formulario. *@
+@if (Model.Previous is { } anterior)
+{
+    <input type="hidden" name="EpisodioAnteriorId" value="@anterior.EventId" />
+    <div class="alert alert-info" data-episodio-origen>
+        Lo registras desde el episodio del @EmergencyReturnDisplay.When(anterior.OccurredAt), del que volvió de Urgencias el @EmergencyReturnDisplay.When(anterior.EmergencyReturn.Current!.Current!.Content!.ArrivedAt).
+        Los dos quedan enlazados. No hace falta cerrar el anterior, y nada pasa solo de uno a otro.
+    </div>
+}
+else if (Model.Lost)
+{
+    <div class="alert alert-warning" data-episodio-origen-perdido>
+        No se puede enlazar con el episodio del que venías: se ha anulado su vuelta de Urgencias, ya no está entre los tuyos o no se ha podido leer. Si lo guardas, el evento se registra sin enlace.
+    </div>
+}

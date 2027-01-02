@@ -94,7 +94,7 @@
                 @foreach (var indicacion in sinResolver)
                 {
                     <li class="mb-2">
-                        <span class="badge @MedicalIndicationDisplay.BadgeClass(indicacion.Status)">@MedicalIndicationDisplay.Label(indicacion.Status)</span>
+                        <span class="badge @MedicalIndicationDisplay.BadgeClass(indicacion)">@MedicalIndicationDisplay.Label(indicacion)</span>
                         @if (MedicalIndicationDisplay.IsOverdue(indicacion))
                         {
                             <span class="badge text-bg-danger">Vencida</span>

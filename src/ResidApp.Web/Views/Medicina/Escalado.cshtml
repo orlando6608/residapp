@@ -104,6 +104,7 @@
 {
     <partial name="_VueltaUrgencias" model='new VueltaUrgenciasModel(evento, "Medicina")' />
 }
+<partial name="_EpisodiosEnlazados" model='new EpisodiosEnlazadosModel(Model.Links, "Medicina", "Escalado")' />
 
 <div class="card mb-3">
     <div class="card-body">
@@ -172,7 +173,7 @@
                 @foreach (var indicacion in medico.Indications)
                 {
                     <li class="mb-3">
-                        <span class="badge @MedicalIndicationDisplay.BadgeClass(indicacion.Status)">@MedicalIndicationDisplay.Label(indicacion.Status)</span>
+                        <span class="badge @MedicalIndicationDisplay.BadgeClass(indicacion)">@MedicalIndicationDisplay.Label(indicacion)</span>
                         @if (MedicalIndicationDisplay.IsOverdue(indicacion))
                         {
                             <span class="badge text-bg-danger">Vencida</span>
@@ -185,6 +186,7 @@
                         {
                             <p class="mb-0" style="white-space: pre-line"><strong>Incidencia:</strong> @indicacion.Incident</p>
                         }
+                        <partial name="_MarcaHospital" model="indicacion" />
                     </li>
                 }
             </ul>

@@ -82,7 +82,7 @@ Criterios de aceptación:
 - Si el residente vuelve, registro la vuelta en el mismo episodio, también si lo lleva Medicina: la hora de llegada, el resumen del informe (o que no lo hay) y una valoración breve, aparte de la anterior. El episodio sigue abierto y regresa a la valoración del perfil que lo llevaba (CJ, 2026-12-30; Orlando, 2027-01-02; script `0147`).
 - Lo que falta por conseguir se anota como pendiente de Enfermería o de Medicina, con una fecha. Sale en el Inicio de ese perfil y, mientras siga abierto, el episodio no se cierra.
 - Si el episodio lo lleva Medicina, la vuelta que anoto queda «Pendiente de revisión por Medicina» hasta que Medicina escribe algo. Mientras tanto puedo empezar las curas y los controles de mi competencia; la aplicación no autoriza a dar un fármaco (CJ, 2026-12-30).
-- En un episodio solo cabe una derivación: si después de la vuelta hace falta otra, se registra un evento nuevo sin tener que cerrar el anterior.
+- En un episodio solo cabe una derivación: si después de la vuelta hace falta otra, registro un evento nuevo desde el mismo episodio, sin tener que cerrarlo. Los dos quedan enlazados, y en el nuevo veo qué sigue pendiente en el anterior; nada pasa solo de uno a otro (CJ, 2026-12-30; script `0149`).
 - Lo anotado en el residente equivocado se anula, también con el episodio cerrado, y su texto deja de verse en toda la aplicación.
 
 Códigos de origen: `ENF-06`, `DER-01` a `DER-06` (ver `docs\flujos-clinicos\derivacion-urgencias.md`).
@@ -94,6 +94,7 @@ Códigos de origen: `ENF-06`, `DER-01` a `DER-06` (ver `docs\flujos-clinicos\der
 Criterios de aceptación:
 - Confirmar la lectura de una indicación no la marca automáticamente como realizada.
 - Puedo registrar una indicación como realizada o como no realizada con incidencia.
+- Si el residente ha vuelto de Urgencias, puedo marcar como «Realizada en el hospital» una indicación de antes de derivar, con cómo consta y el día, si se sabe. Solo si consta: si no está confirmado, sigue pendiente. Si me equivoco, anulo la marca y queda constancia (CJ, 2026-12-30; script `0149`).
 - Ambos hitos (lectura y realización) permanecen visibles hasta su resolución; no caducan silenciosamente. Si el residente fallece (CJ, 2026-12-17) o el episodio se cierra tras derivar a Urgencias sin haber registrado la vuelta (CJ, 2026-12-19), salen de la lista y quedan solo dentro del episodio.
 
 Códigos de origen: `ENF-10`.

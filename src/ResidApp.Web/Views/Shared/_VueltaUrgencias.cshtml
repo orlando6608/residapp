@@ -218,6 +218,12 @@
                 <div class="d-grid d-md-flex">
                     <a asp-controller="VueltaUrgencias" asp-action="Pendiente" asp-route-eventoId="@evento.EventId" class="btn btn-outline-primary btn-lg">Anotar un pendiente</a>
                 </div>
+
+                <h3 class="h6 border-top pt-3 mt-3">Si vuelve a haber una urgencia</h3>
+                <p class="text-muted">Este evento ya tuvo su protocolo urgente. Registra uno nuevo desde aquí: queda enlazado con este y no hace falta cerrarlo antes.</p>
+                <div class="d-grid d-md-flex">
+                    <a asp-controller="@Model.Controller" asp-action="RegistrarEvento" asp-route-residenteId="@evento.ResidentId.Value" asp-route-episodioAnteriorId="@evento.EventId" class="btn btn-outline-danger btn-lg">¿Otra urgencia? Registrar un evento nuevo</a>
+                </div>
             }
         </div>
     </div>

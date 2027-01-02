@@ -25,6 +25,10 @@
 <form asp-action="RegistrarEvento" method="post">
     <input type="hidden" asp-for="ResidenteId" />
     <input type="hidden" asp-for="OperacionId" />
+    @if (ViewBag.Origen is EpisodioDeOrigenModel origen)
+    {
+        <partial name="_EpisodioDeOrigen" model="origen" />
+    }
 
     <div class="card mb-3">
         <div class="card-body">

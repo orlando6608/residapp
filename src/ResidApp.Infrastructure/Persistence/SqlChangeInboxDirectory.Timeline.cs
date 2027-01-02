@@ -79,12 +79,26 @@ public sealed partial class SqlChangeInboxDirectory
                  WHERE family.evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
                 """, new { EventIds = SqlIdList.Json(ids) }, cancellationToken: ct))).ToLookup(c => c.EventId);
 
+            // Los enlaces entre episodios (0149). Del otro solo se dice cuándo se registró si también sale en esta línea temporal; si no, únicamente que existe.
+            var registeredAt = events.ToDictionary(e => e.EventId, e => Utc(e.OccurredAt));
+            var links = (await connection.QueryAsync<TimelineLinkRow>(new CommandDefinition("""
+                SELECT link.evento_id AS EventId, link.evento_anterior_id AS OtherEventId, CAST(0 AS BIT) AS Later, link.registrado_en AS LinkedAt
+                  FROM dbo.episodios_enlazados link WHERE link.evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
+                UNION ALL
+                SELECT link.evento_anterior_id, link.evento_id, CAST(1 AS BIT), link.registrado_en
+                  FROM dbo.episodios_enlazados link WHERE link.evento_anterior_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
+                 ORDER BY LinkedAt
+                """, new { EventIds = SqlIdList.Json(ids) }, cancellationToken: ct))).ToLookup(l => l.EventId);
+
             foreach (var e in events)
             {
                 entries.Add(new TimelineEntry.EventRegistered(
                     Utc(e.OccurredAt), e.EventId, EnumCode.ParseCode<SystemProfile>(e.AuthorProfileCode),
                     EnumCode.ParseCode<ClinicalEventOrigin>(e.OriginCode), EnumCode.ParseCode<DailyChangeClassification>(e.ClassificationCode),
-                    e.Observation, areas.GetValueOrDefault(e.EventId, [])));
+                    e.Observation, areas.GetValueOrDefault(e.EventId, []))
+                {
+                    Links = [.. links[e.EventId].Select(l => new TimelineLink(l.Later, registeredAt.TryGetValue(l.OtherEventId, out var at) ? at : null))],
+                });
                 // El perfil que cerró consta en la auditoría del cierre (un escalado puede cerrarlo Medicina o, cumplidas las
                 // indicaciones, Enfermería; el cierre excepcional, Dirección Clínica); sin ella, la deducción de siempre. Un cierre del sistema
                 // (fallecimiento o suspensión) no lleva perfil: no lo hizo ningún profesional sanitario (dpo-residapp, 2026-12-22).
@@ -156,8 +170,15 @@ public sealed partial class SqlChangeInboxDirectory
                 .Select(r => new TimelineEntry.AssessmentRectified(
                     Utc(r.RecordedAt), r.EventId, EnumCode.ParseCode<SystemProfile>(r.ProfileCode), r.Text, r.Reason) { AuthorName = r.AuthorName }));
 
+            var hospitalMarks = (await connection.QueryAsync<TimelineHospitalMarkRow>(new CommandDefinition("""
+                SELECT m.indicacion_id AS IndicationId, m.numero AS Number, m.accion_codigo AS ActionCode, m.fuente_codigo AS SourceCode, m.fecha_prueba AS TestDate,
+                       m.perfil_codigo AS ProfileCode, m.registrado_en AS RecordedAt
+                  FROM dbo.indicaciones_hospital m WHERE m.evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
+                 ORDER BY m.indicacion_id, m.numero
+                """, parameters, cancellationToken: ct))).ToLookup(m => m.IndicationId);
+
             foreach (var i in await connection.QueryAsync<TimelineIndicationRow>(new CommandDefinition("""
-                SELECT evento_id AS EventId, texto AS [Text], fecha_prevista AS DueDate, hora_prevista AS DueTime, criterio AS Criterion,
+                SELECT id AS Id, evento_id AS EventId, texto AS [Text], fecha_prevista AS DueDate, hora_prevista AS DueTime, criterio AS Criterion,
                        informacion_adicional AS AdditionalInformation, emitida_en AS IssuedAt, leida_en AS ReadAt,
                        resuelta_en AS ResolvedAt, estado_codigo AS StatusCode, incidencia AS Incident
                   FROM dbo.indicaciones_medicas WHERE evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
@@ -170,7 +191,10 @@ public sealed partial class SqlChangeInboxDirectory
                 {
                     entries.Add(new TimelineEntry.IndicationRead(Utc(readAt), i.EventId, i.Text));
                 }
-                if (i.ResolvedAt is { } resolvedAt)
+                var marks = hospitalMarks[i.Id].ToList();
+                entries.AddRange(HospitalMarkEntries(i, marks));
+                // Si la dio por hecha una marca del hospital, esa marca ya es su resolución.
+                if (i.ResolvedAt is { } resolvedAt && !marks.Any(m => m.ActionCode == "REGISTRO" && m.RecordedAt == resolvedAt))
                 {
                     entries.Add(new TimelineEntry.IndicationResolved(
                         Utc(resolvedAt), i.EventId, i.Text, EnumCode.ParseCode<MedicalIndicationStatus>(i.StatusCode), i.Incident));
@@ -293,6 +317,16 @@ public sealed partial class SqlChangeInboxDirectory
         ];
     }
 
+    /// <summary>Las marcas «Realizada en el hospital» de una indicación y sus anulaciones (script 0149): cada anulación sigue a la marca que anula.</summary>
+    private static IEnumerable<TimelineEntry> HospitalMarkEntries(TimelineIndicationRow indication, IReadOnlyList<TimelineHospitalMarkRow> marks) =>
+        marks.Select((m, n) => m.ActionCode == "ANULACION"
+            ? (TimelineEntry)new TimelineEntry.HospitalMarkVoided(
+                Utc(m.RecordedAt), indication.EventId, EnumCode.ParseCode<SystemProfile>(m.ProfileCode), indication.Text,
+                EnumCode.ParseCode<SystemProfile>(marks[n - 1].ProfileCode), Utc(marks[n - 1].RecordedAt))
+            : new TimelineEntry.IndicationDoneInHospital(
+                Utc(m.RecordedAt), indication.EventId, EnumCode.ParseCode<SystemProfile>(m.ProfileCode), indication.Text,
+                new HospitalTest(EnumCode.ParseCode<HospitalTestSource>(m.SourceCode!), ToDate(m.TestDate)), VoidedLater: n + 1 < marks.Count));
+
     /// <summary>Seguimiento de Enfermería o médico: su inicio y cada acción. Las tablas son las de 0010 y 0014,
     /// con la misma forma; notesColumn es indicaciones_continuidad o objetivo.</summary>
     private static async Task<IEnumerable<TimelineEntry>> FollowUpEntriesAsync(
@@ -347,8 +381,13 @@ public sealed partial class SqlChangeInboxDirectory
 
     private sealed record TimelineRectificationRow(Guid EventId, string ProfileCode, string Text, string Reason, DateTime RecordedAt, string? AuthorName);
 
+    private sealed record TimelineLinkRow(Guid EventId, Guid OtherEventId, bool Later, DateTime LinkedAt);
+
+    private sealed record TimelineHospitalMarkRow(
+        Guid IndicationId, int Number, string ActionCode, string? SourceCode, DateTime? TestDate, string ProfileCode, DateTime RecordedAt);
+
     private sealed record TimelineIndicationRow(
-        Guid EventId, string Text, DateTime? DueDate, TimeSpan? DueTime, string? Criterion, string? AdditionalInformation, DateTime IssuedAt,
+        Guid Id, Guid EventId, string Text, DateTime? DueDate, TimeSpan? DueTime, string? Criterion, string? AdditionalInformation, DateTime IssuedAt,
         DateTime? ReadAt, DateTime? ResolvedAt, string StatusCode, string? Incident);
 
     private sealed record TimelineFollowUpRow(Guid EventId, DateTime? DueDate, TimeSpan? DueTime, string? Criterion, string? Notes, DateTime StartedAt);

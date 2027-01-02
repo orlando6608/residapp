@@ -53,7 +53,7 @@ public class MedicinaApplicationServiceTests
             new DownloadReferralReport(scopes, changeInbox, session, new SqlReferralReportRepository(TestDatabase.ConnectionFactory)),
             listScopeResidents,
             new FindScopeResident(listScopeResidents),
-            new RegisterClinicalEvent(scopes, residents, session, new SqlClinicalEventRepository(TestDatabase.ConnectionFactory)),
+            new RegisterClinicalEvent(scopes, residents, session, new SqlClinicalEventRepository(TestDatabase.ConnectionFactory), changeInbox),
             new ListClosedEvents(scopes, changeInbox, session),
             new ReadBaselineHistory(
                 new SqlAuthorizationEvidenceProvider(TestDatabase.ConnectionFactory), session,

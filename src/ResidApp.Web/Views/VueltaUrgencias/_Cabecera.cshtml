@@ -11,4 +11,9 @@
 </nav>
 
 <h1 class="h3">@Model.Title — @Model.Event.ResidentDisplayName</h1>
+@if (TempData["Mensaje"] is string mensaje)
+{
+    @* Se llega con un mensaje al marcar una indicación como realizada en el hospital con «Falta el resultado»: sigue en «Anotar un pendiente». *@
+    <div class="alert alert-success" role="status">@mensaje</div>
+}
 <div asp-validation-summary="All" class="text-danger"></div>
