@@ -1380,7 +1380,7 @@
     </div>
     <p class="pista">Las horas son las del ejemplo. Medicina nunca cambia la observación ni la valoración de Enfermería, y Enfermería ve en solo lectura lo que hace Medicina.</p>
     <h3 class="sub">Las salidas de cada decisión</h3>
-    <p class="prose">Con la valoración guardada, Enfermería pasa a la decisión asistencial y Medicina, a la conducta médica. Cada una tiene cuatro salidas.</p>
+    <p class="prose">Con la valoración guardada, Enfermería pasa a la decisión asistencial y Medicina, a la conducta médica. Cada una tiene cuatro salidas. Un episodio admite un solo protocolo urgente: si ya lo tuvo, en su lugar se ofrece registrar un evento nuevo.</p>
     <div class="diagrama">
       <svg viewBox="0 0 1120 350" style="min-width: 1000px" role="img" aria-labelledby="d-salidas-t d-salidas-d">
         <title id="d-salidas-t">Las cuatro salidas de Enfermería y de Medicina</title>
@@ -1447,7 +1447,7 @@
     <div class="diagrama">
       <svg viewBox="0 0 1120 420" style="min-width: 1000px" role="img" aria-labelledby="d-estados-t d-estados-d">
         <title id="d-estados-t">Los estados de un episodio</title>
-        <desc id="d-estados-d">Un cambio del Auxiliar o un evento de Enfermería empieza Pendiente; al empezar la valoración pasa a En valoración y puede pasar a En seguimiento. Desde esos dos estados de Enfermería se escala (Escalado a Medicina), se activa la urgencia (Protocolo urgente activo) o se cierra. El escalado pasa a En valoración médica, donde también empieza un evento propio de Medicina; de ahí a Con indicación pendiente o En seguimiento médico, que se alternan. Desde esos tres estados de Medicina se activa la urgencia de Medicina o se cierra. Los dos protocolos urgentes terminan en Cerrado.</desc>
+        <desc id="d-estados-d">Un cambio del Auxiliar o un evento de Enfermería empieza Pendiente; al empezar la valoración pasa a En valoración y puede pasar a En seguimiento. Desde esos dos estados de Enfermería se escala (Escalado a Medicina), se activa la urgencia (Protocolo urgente activo) o se cierra. El escalado pasa a En valoración médica, donde también empieza un evento propio de Medicina; de ahí a Con indicación pendiente o En seguimiento médico, que se alternan. Desde esos tres estados de Medicina se activa la urgencia de Medicina o se cierra. Cada protocolo urgente termina en Cerrado o, si el residente vuelve de Urgencias y se registra la vuelta, regresa a la valoración de quien llevaba el episodio: el de Enfermería, a En valoración; el de Medicina, a En valoración médica.</desc>
         <defs>
           <marker id="d-estados-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker>
           <marker id="d-estados-pi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="punta info" d="M0,0 L10,5 L0,10 z"/></marker>
@@ -1472,6 +1472,10 @@
         <path class="flecha" d="M817,206 V238" marker-start="url(#d-estados-p)" marker-end="url(#d-estados-p)"/>
         <path class="flecha" d="M722,105 C702,105 702,265 720,265" marker-end="url(#d-estados-p)"/>
         <path class="flecha" d="M932,181 H966" marker-end="url(#d-estados-p)"/>
+        <path class="flecha" d="M500,240 V150 H412 V124" marker-end="url(#d-estados-p)"/>
+        <text class="et nota" x="508" y="172"><tspan x="508" dy="0">vuelve de</tspan><tspan x="508" dy="15">Urgencias</tspan></text>
+        <path class="flecha" d="M1036,150 V108 H914" marker-end="url(#d-estados-p)"/>
+        <text class="et nota" x="1044" y="122"><tspan x="1044" dy="0">vuelve de</tspan><tspan x="1044" dy="15">Urgencias</tspan></text>
         <path class="flecha" d="M337,310 V354" marker-end="url(#d-estados-p)"/>
         <text class="et nota" x="345" y="338">cerrar</text>
         <path class="flecha" d="M570,290 V354" marker-end="url(#d-estados-p)"/>
@@ -1509,11 +1513,11 @@
           <text class="bt det" x="560" y="393.4" text-anchor="middle">sale de las bandejas y pasa al historial, con la decisión sobre el comunicado a la familia</text>
       </svg>
     </div>
-    <p class="pista">Con la valoración guardada, el episodio se puede cerrar desde cualquier estado menos «Pendiente» y «Escalado a Medicina». Si un residente fallece y se le da de baja, o se le suspende por un ingreso hospitalario, sus episodios abiertos se cierran solos, con una anotación. Con cualquier otro motivo, hay que cerrarlos antes de dar la baja: Administración puede avisar a Enfermería y Medicina, que cierran «por baja» los suyos, sin valoración y con un motivo corto.</p>
+    <p class="pista">Con la valoración guardada, el episodio se puede cerrar desde cualquier estado menos «Pendiente» y «Escalado a Medicina», salvo que quede por cumplir una indicación o un pendiente de la vuelta de Urgencias. Si un residente fallece y se le da de baja, o se le suspende por un ingreso hospitalario, sus episodios abiertos se cierran solos, con una anotación. Con cualquier otro motivo, hay que cerrarlos antes de dar la baja: Administración puede avisar a Enfermería y Medicina, que cierran «por baja» los suyos, sin valoración y con un motivo corto.</p>
     <h3 class="sub">Reglas que conviene saber</h3>
     <ul class="lista prose">
       <li><strong>Nadie es dueño del episodio.</strong> Queda registrado quién empieza cada valoración, pero cualquier profesional del mismo perfil y unidad puede continuarla.</li>
-      <li><strong>Medicina no cierra con indicaciones sin cumplir.</strong> El botón está desactivado hasta que Enfermería las lea y registre si se hicieron. Cumplidas, cierra Enfermería desde «Para cerrar» o Medicina. Con el protocolo urgente activo (por ejemplo, tras derivar a Urgencias), Medicina sí puede cerrar.</li>
+      <li><strong>Medicina no cierra con indicaciones sin cumplir.</strong> El botón está desactivado hasta que Enfermería las lea y registre si se hicieron. Cumplidas, cierra Enfermería desde «Para cerrar» o Medicina. Con el protocolo urgente activo (por ejemplo, tras derivar a Urgencias), Medicina sí puede cerrar; si el residente ha vuelto y se ha registrado la vuelta, ya no.</li>
       <li><strong>La valoración se corrige o se rectifica.</strong> Quien la guardó por última vez puede «Corregir valoración» durante 6 horas, con motivo; después, «Añadir rectificación». La original nunca se pierde.</li>
       <li><strong>Relevo de turno.</strong> Un seguimiento se transfiere a un equipo entrante con una nota, y cualquiera de Enfermería de la unidad pulsa «Confirmar recepción». En Medicina, al acabar el turno se elige transferir o conservar.</li>
     </ul>
@@ -1525,7 +1529,7 @@
     <div class="diagrama">
       <svg viewBox="0 0 1120 400" style="min-width: 1000px" role="img" aria-labelledby="d-urgencia-t d-urgencia-d">
         <title id="d-urgencia-t">Protocolo urgente y derivación a Urgencias</title>
-        <desc id="d-urgencia-d">Tres franjas con las horas del ejemplo. Quien activa, Enfermería o Medicina: activa el protocolo en un solo paso (1, a las 03:10), documenta actuaciones, evolución y la llamada al 112 (2), deriva a Urgencias escribiendo el motivo (3), revisa la vista previa con su huella (4), firma y se genera el PDF (5, 03:30), registra el intento de llamada a la familia (6, 03:35) y cierra con un comunicado relevante (7, 08:00). La familia recibe la llamada fuera de la aplicación y, a las 19:00, la novedad relevante, visible 6 meses. Dirección Clínica ve en «Derivaciones a Urgencias» cuándo se activó, si el informe está firmado y cuántas llamadas constan, sin el contenido.</desc>
+        <desc id="d-urgencia-d">Tres franjas con las horas del ejemplo. Quien activa, Enfermería o Medicina: activa el protocolo en un solo paso (1, a las 03:10), documenta actuaciones, evolución y la llamada al 112 (2), deriva a Urgencias escribiendo el motivo (3), revisa la vista previa con su huella (4), firma y se genera el PDF (5, 03:30), registra el intento de llamada a la familia (6, 03:35) y cierra con un comunicado relevante (7, 08:00). La familia recibe la llamada fuera de la aplicación y, a las 19:00, la novedad relevante, visible 6 meses. Dirección Clínica ve en «Derivaciones a Urgencias» cuándo se activó, si el informe está firmado, cuándo volvió el residente y cuántas llamadas constan, sin el contenido.</desc>
         <defs>
           <marker id="d-urgencia-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="punta" d="M0,0 L10,5 L0,10 z"/></marker>
           <marker id="d-urgencia-pi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="punta info" d="M0,0 L10,5 L0,10 z"/></marker>
@@ -1593,8 +1597,9 @@
           <text class="bt tit" x="1033" y="200.7" text-anchor="middle">Novedad</text>
           <text class="bt det" x="1033" y="217.4" text-anchor="middle">relevante: 6 meses</text>
         <rect class="box dir" x="130" y="300" width="686" height="60" rx="8"/>
-          <text class="bt tit" x="473" y="326.7" text-anchor="middle">«Derivaciones a Urgencias»</text>
-          <text class="bt det" x="473" y="343.4" text-anchor="middle">quién activó y cuándo, si el informe está firmado y cuántas llamadas constan; sin el contenido</text>
+          <text class="bt tit" x="473" y="318.7" text-anchor="middle">«Derivaciones a Urgencias»</text>
+          <text class="bt det" x="473" y="335.4" text-anchor="middle">quién activó y cuándo, si el informe está firmado, cuándo volvió</text>
+          <text class="bt det" x="473" y="351.4" text-anchor="middle">y cuántas llamadas constan; sin el contenido</text>
       </svg>
     </div>
     <p class="pista">El protocolo lo lleva el perfil que lo activa, Enfermería o Medicina; el otro lo ve en solo lectura.</p>
@@ -1603,7 +1608,9 @@
       <li><strong>El informe se rellena solo</strong> con la identificación, las alergias e intolerancias a medicamentos, las enfermedades e intervenciones y la medicación habitual de la ficha del residente (o «ficha pendiente» si nadie la ha rellenado), el basal vigente, la observación, las valoraciones, las constantes, las actuaciones y la evolución. Se escribe el motivo y, si se quiere, información adicional y «Comunicaciones».</li>
       <li><strong>La vista previa es obligatoria</strong> y lleva una huella que identifica ese contenido. La firma es electrónica simple: cuenta, fecha, hora y huella. El PDF firmado ya no cambia.</li>
       <li><strong>Para cerrar</strong> hace falta al menos un intento de llamada a la familia, salvo que el residente no tenga contacto urgente, y el comunicado relevante.</li>
-      <li><strong>Firmar no cierra el episodio.</strong> Si pasan más de 24 horas desde la firma y sigue abierto, el Inicio de quien lleva el protocolo lo avisa. Nada se cierra solo.</li>
+      <li><strong>Firmar no cierra el episodio.</strong> Si pasan más de 24 horas desde la firma y sigue abierto sin que conste la vuelta, el Inicio de quien lleva el protocolo lo avisa. Nada se cierra solo.</li>
+      <li><strong>Si vuelve, se sigue en el mismo episodio.</strong> Enfermería o Medicina pulsan «Registrar la vuelta de Urgencias» y anotan la hora de llegada, un resumen de lo que manda el hospital (o que no hay informe) y, si quieren, una valoración breve. El episodio sale del protocolo y sigue abierto, a cargo de quien lo llevaba.</li>
+      <li><strong>Lo que falta se anota como pendiente</strong>, con el perfil al que le toca y para cuándo: por ejemplo, el informe que no ha llegado. Con un pendiente sin resolver, el episodio no se cierra.</li>
     </ul>
   </section>
 

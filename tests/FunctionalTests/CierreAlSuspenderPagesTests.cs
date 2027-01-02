@@ -23,17 +23,17 @@ public class CierreAlSuspenderPagesTests(WebAppFactory factory) : IClassFixture<
     private const string Notice = "Episodios cerrados al suspender por un ingreso hospitalario";
     private const string ClosedBySuspension = "Cerrado por el sistema al suspender la atención del residente por un ingreso hospitalario";
 
-    private sealed record Seed(
+    internal sealed record Seed(
         string Admin, Guid AdminScope, Guid CenterId, Guid UnitId, string Nurse, string Doctor, string Direction, string Dual, Guid DualAdminScope,
         Guid DualNurseScope);
 
-    private static string ExtractValue(string html, string inputName) =>
+    internal static string ExtractValue(string html, string inputName) =>
         Regex.Match(html, $"name=\"{Regex.Escape(inputName)}\"[^>]*value=\"([^\"]*)\"").Groups[1].Value;
 
-    private static async Task<string> BodyAsync(HttpResponseMessage response) =>
+    internal static async Task<string> BodyAsync(HttpResponseMessage response) =>
         WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()).ReplaceLineEndings(" ");
 
-    private static async Task<HttpClient> LoginAsync(WebApplicationFactory<Program> app, string subject)
+    internal static async Task<HttpClient> LoginAsync(WebApplicationFactory<Program> app, string subject)
     {
         var client = app.CreateClient();
         (await SesionTests.PostLoginAsync(client, subject)).EnsureSuccessStatusCode();
@@ -41,21 +41,21 @@ public class CierreAlSuspenderPagesTests(WebAppFactory factory) : IClassFixture<
     }
 
     /// <summary>Envía el formulario de pageUrl a url con su token antiforgery; sigue la redirección y devuelve la página final.</summary>
-    private static async Task<string> PostAsync(HttpClient client, string url, string pageUrl, Dictionary<string, string> fields)
+    internal static async Task<string> PostAsync(HttpClient client, string url, string pageUrl, Dictionary<string, string> fields)
     {
         var page = await client.GetStringAsync(pageUrl);
         fields["__RequestVerificationToken"] = ExtractValue(page, "__RequestVerificationToken");
         return await BodyAsync(await client.PostAsync(url, new FormUrlEncodedContent(fields)));
     }
 
-    private static async Task<T> ScalarAsync<T>(string sql, object parameters)
+    internal static async Task<T> ScalarAsync<T>(string sql, object parameters)
     {
         using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
         return await connection.ExecuteScalarAsync<T>(sql, parameters) ?? throw new InvalidOperationException("Sin resultado.");
     }
 
     /// <summary>Un centro con una unidad y, en ella, Administración, Enfermería, Medicina, Dirección Clínica y una cuenta con Administración y Enfermería.</summary>
-    private static async Task<Seed> SeedAsync()
+    internal static async Task<Seed> SeedAsync()
     {
         var suffix = Guid.NewGuid().ToString("N")[..12];
         var (adminId, nurseId, doctorId, directionId, dualId) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
@@ -95,7 +95,7 @@ public class CierreAlSuspenderPagesTests(WebAppFactory factory) : IClassFixture<
             $"susp-dos-{suffix}", dualAdminScope, dualNurseScope);
     }
 
-    private static async Task<string> CreateResidentAsync(HttpClient admin, Seed seed, string name)
+    internal static async Task<string> CreateResidentAsync(HttpClient admin, Seed seed, string name)
     {
         var page = await admin.GetStringAsync("/Residents/Create");
         var created = await (await admin.PostAsync("/Residents/Create", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -110,7 +110,7 @@ public class CierreAlSuspenderPagesTests(WebAppFactory factory) : IClassFixture<
     }
 
     /// <summary>Un evento propio registrado en la app por Enfermería; devuelve su id.</summary>
-    private static async Task<Guid> RegisterEventAsync(HttpClient nurse, string residentId)
+    internal static async Task<Guid> RegisterEventAsync(HttpClient nurse, string residentId)
     {
         var page = await nurse.GetStringAsync($"/Enfermeria/RegistrarEvento?residenteId={residentId}");
         (await nurse.PostAsync("/Enfermeria/RegistrarEvento", new FormUrlEncodedContent(new Dictionary<string, string>

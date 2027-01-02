@@ -1,0 +1,63 @@
+@using ResidApp.Shared
+@using ResidApp.Web.Models
+@model VueltaPageModel<PendienteVueltaFormModel>
+@{
+    ViewData["Title"] = "Anotar un pendiente";
+    var cabecera = Model.Header("Anotar un pendiente de la vuelta");
+    var perfiles = Model.Event.MedicineSeesEvent ? new[] { SystemProfile.Enfermeria, SystemProfile.Medicina } : new[] { SystemProfile.Enfermeria };
+}
+<partial name="_Cabecera" model="cabecera" />
+
+<p class="text-muted">
+    Algo que falta por conseguir, por ejemplo el informe o el resultado de una prueba. Sale en el Inicio del perfil al que le toca y, mientras siga abierto, el episodio no se puede cerrar.
+    Si lo necesitas para actuar ahora, no esperes: pide la aclaración en este momento.
+</p>
+
+<form asp-action="Pendiente" method="post">
+    <input type="hidden" asp-for="Form.EventoId" />
+    <input type="hidden" asp-for="Form.Revision" />
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="mb-3">
+                <label asp-for="Form.QueFalta" class="form-label"></label>
+                <textarea asp-for="Form.QueFalta" class="form-control" rows="2" aria-describedby="ayuda-que-falta"></textarea>
+                <div id="ayuda-que-falta" class="form-text">@EmergencyReturnDisplay.TextHelp</div>
+                <span asp-validation-for="Form.QueFalta" class="text-danger"></span>
+            </div>
+            <fieldset class="mb-3">
+                <legend class="h6">@Html.DisplayNameFor(m => m.Form.Responsable)</legend>
+                @foreach (var perfil in perfiles)
+                {
+                    var id = $"responsable-{perfil}";
+                    <div class="form-check py-1">
+                        <input type="radio" class="form-check-input" asp-for="Form.Responsable" value="@perfil" id="@id" />
+                        <label class="form-check-label" for="@id">@SystemProfileDisplay.Label(perfil)</label>
+                    </div>
+                }
+                @if (!Model.Event.MedicineSeesEvent)
+                {
+                    <div class="form-text" data-medicina-no-lo-ve>Medicina no ve este episodio. Para dejarle un pendiente, antes hay que escalarlo.</div>
+                }
+                <span asp-validation-for="Form.Responsable" class="text-danger"></span>
+            </fieldset>
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label asp-for="Form.FechaPrevista" class="form-label"></label>
+                    <input asp-for="Form.FechaPrevista" type="date" class="form-control form-control-lg" />
+                    <span asp-validation-for="Form.FechaPrevista" class="text-danger"></span>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label asp-for="Form.HoraPrevista" class="form-label"></label>
+                    <input asp-for="Form.HoraPrevista" type="time" class="form-control form-control-lg" aria-describedby="ayuda-hora" />
+                    <div id="ayuda-hora" class="form-text">Sin hora, vence al día siguiente de la fecha.</div>
+                    <span asp-validation-for="Form.HoraPrevista" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <partial name="_Botones" model='(cabecera, "Anotar el pendiente", "btn-primary")' />
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

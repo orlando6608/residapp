@@ -1,0 +1,6 @@
+@using ResidApp.Web.Models
+@model (VueltaPageHeader Header, string Submit, string ButtonClass)
+<div class="d-grid d-md-flex justify-content-md-end gap-2">
+    <a asp-controller="@Model.Header.Controller" asp-action="@Model.Header.DetailAction" asp-route-eventoId="@Model.Header.Event.EventId" class="btn btn-outline-secondary btn-lg">Volver sin guardar</a>
+    <button type="submit" class="btn @Model.ButtonClass btn-lg">@Model.Submit</button>
+</div>

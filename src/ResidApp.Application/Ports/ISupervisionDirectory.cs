@@ -29,6 +29,7 @@ public enum SupervisionMilestoneKind
     SeguimientoIniciado,
     ProtocoloUrgenteActivado,
     InformeDerivacionFirmado,
+    VueltaDeUrgencias,
 }
 
 public sealed record SupervisionMilestone(SupervisionMilestoneKind Kind, SystemProfile? Profile, DateTimeOffset At);
@@ -39,11 +40,12 @@ public sealed record SupervisionEpisodeDetail(SupervisionEpisode Episode, IReadO
 /// <summary>DIR-12: una derivación en curso, vista por Dirección: un episodio abierto con protocolo urgente, con solo el estado de su proceso.
 /// ReportSignedAt es null mientras no se ha firmado el informe de derivación; FamilyCallAttempts cuenta las llamadas a la familia
 /// registradas (sin quién ni el resultado). Ningún campo de texto clínico ni el contenido del informe: leerlo necesita el permiso clínico
-/// (DIR-06). ResidentSuspended y ResidentDischarged, como en SupervisionEpisode.</summary>
+/// (DIR-06). ResidentSuspended y ResidentDischarged, como en SupervisionEpisode. ReturnedAt, cuándo volvió, si está anotado en el mismo episodio (script 0147).</summary>
 public sealed record SupervisionReferral(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, UnitId UnitId, string UnitName, SystemProfile ProtocolProfile,
     DateTimeOffset ProtocolActivatedAt, SystemProfile? ReportProfile, DateTimeOffset? ReportSignedAt, int FamilyCallAttempts,
-    DateTimeOffset? LastCallAt, DateTimeOffset? ClosedAt = null, bool ResidentSuspended = false, bool ResidentDischarged = false)
+    DateTimeOffset? LastCallAt, DateTimeOffset? ClosedAt = null, bool ResidentSuspended = false, bool ResidentDischarged = false,
+    DateTimeOffset? ReturnedAt = null)
 {
     public bool ReportSigned => ReportSignedAt is not null;
 

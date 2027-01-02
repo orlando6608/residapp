@@ -1,0 +1,8 @@
+@using ResidApp.Web.Models
+@model LlamadaFamiliaModel
+@{
+    ViewData["Title"] = "Registrar una llamada a la familia";
+}
+<partial name="_Cabecera" model='new VueltaPageHeader(Model.Event, Model.Profile!.Value, "Registrar una llamada a la familia")' />
+
+<partial name="_LlamadaFamilia" model="Model" />

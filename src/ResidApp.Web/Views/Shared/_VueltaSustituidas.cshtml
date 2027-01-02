@@ -1,0 +1,12 @@
+@model IReadOnlyList<(string When, IReadOnlyList<(string Label, string? Value)> Fields)>
+@* Lo que se corrigió o se anuló por un dato mal anotado se sigue viendo, plegado y marcado. *@
+<details class="mb-2">
+    <summary>@(Model.Count == 1 ? "Ver lo que se anotó antes" : $"Ver las {Model.Count} versiones anteriores")</summary>
+    @foreach (var (cuando, campos) in Model.Reverse())
+    {
+        <div class="border-start border-3 ps-3 mt-2">
+            <p class="mb-1"><span class="badge text-bg-secondary">Sustituida</span> <span class="text-muted">@cuando</span></p>
+            <partial name="_VueltaCampos" model="campos" />
+        </div>
+    }
+</details>

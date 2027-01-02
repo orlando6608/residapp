@@ -34,7 +34,7 @@ internal sealed record ClinicalEventCloseRule(
 /// (REFERRAL_FAMILY_UPDATE_REQUIRED) y al menos un intento de llamada (REFERRAL_CALL_ATTEMPT_REQUIRED).
 /// Ni Medicina ni Enfermería cierran con indicaciones médicas sin cumplir (sin leer o sin resolver,
 /// MEDICAL_INDICATIONS_PENDING), salvo en protocolo urgente médico: una derivación a Urgencias puede dejar
-/// indicaciones que ya no se cumplirán.
+/// indicaciones que ya no se cumplirán. Tampoco con un pendiente de la vuelta de Urgencias abierto (RETURN_PENDING_OPEN, script 0147).
 /// </summary>
 internal static class ClinicalEventCloser
 {
@@ -95,6 +95,16 @@ internal static class ClinicalEventCloser
                 """, new { input.EventId }, transaction, cancellationToken: ct)))
             {
                 throw new DomainValidationException("MEDICAL_INDICATIONS_PENDING");
+            }
+
+            if (await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
+                SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.vueltas_urgencias_pendientes p
+                                               WHERE p.evento_id = @EventId
+                                                 AND NOT EXISTS (SELECT 1 FROM dbo.vueltas_urgencias_pendientes_resueltos r WHERE r.pendiente_id = p.id))
+                            THEN 1 ELSE 0 END AS BIT)
+                """, new { input.EventId }, transaction, cancellationToken: ct)))
+            {
+                throw new DomainValidationException("RETURN_PENDING_OPEN");
             }
 
             var nursingClosesMedical = rule == ClinicalEventCloseRule.Enfermeria && originState == "CON_INDICACION_PENDIENTE";

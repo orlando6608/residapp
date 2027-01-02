@@ -153,6 +153,9 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
             SELECT 'PROTOCOLO', perfil_codigo, activado_en FROM dbo.protocolos_urgentes WHERE evento_id = @EventId
             UNION ALL
             SELECT 'INFORME', perfil_codigo, firmado_en FROM dbo.informes_derivacion WHERE evento_id = @EventId
+            UNION ALL
+            SELECT 'VUELTA', perfil_codigo, llegada_en FROM dbo.vueltas_urgencias v WHERE v.evento_id = @EventId AND v.accion_codigo <> 'ANULACION'
+               AND NOT EXISTS (SELECT 1 FROM dbo.vueltas_urgencias later WHERE later.registro_id = v.registro_id AND later.numero > v.numero)
             """, parameters, cancellationToken: ct));
         return rows.Select(r => (
             r.Kind switch
@@ -161,6 +164,7 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
                 "INDICACION" => SupervisionMilestoneKind.IndicacionEmitida,
                 "SEGUIMIENTO" => SupervisionMilestoneKind.SeguimientoIniciado,
                 "PROTOCOLO" => SupervisionMilestoneKind.ProtocoloUrgenteActivado,
+                "VUELTA" => SupervisionMilestoneKind.VueltaDeUrgencias,
                 _ => SupervisionMilestoneKind.InformeDerivacionFirmado,
             },
             (SystemProfile?)EnumCode.ParseCode<SystemProfile>(r.ProfileCode), r.At)).ToList();
@@ -277,7 +281,10 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
                    (SELECT COUNT(*) FROM dbo.intentos_llamada_familia call WHERE call.evento_id = ea.id) AS FamilyCallAttempts,
                    (SELECT MAX(call.llamado_en) FROM dbo.intentos_llamada_familia call WHERE call.evento_id = ea.id) AS LastCallAt,
                    ea.cerrado_en AS ClosedAt,
-                   {ResidentMarks}
+                   {ResidentMarks},
+                   (SELECT v.llegada_en FROM dbo.vueltas_urgencias v
+                     WHERE v.evento_id = ea.id AND v.accion_codigo <> 'ANULACION'
+                       AND NOT EXISTS (SELECT 1 FROM dbo.vueltas_urgencias later WHERE later.registro_id = v.registro_id AND later.numero > v.numero)) AS ReturnedAt
             {ScopedEventsFrom}
               JOIN dbo.protocolos_urgentes protocol ON protocol.evento_id = ea.id
               LEFT JOIN dbo.informes_derivacion report ON report.evento_id = ea.id
@@ -291,7 +298,7 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
             EnumCode.ParseCode<SystemProfile>(r.ProtocolProfileCode), Utc(r.ProtocolActivatedAt),
             r.ReportProfileCode is null ? null : EnumCode.ParseCode<SystemProfile>(r.ReportProfileCode),
             r.ReportSignedAt is { } signed ? Utc(signed) : null, r.FamilyCallAttempts, r.LastCallAt is { } last ? Utc(last) : null,
-            r.ClosedAt is { } closed ? Utc(closed) : null, r.ResidentSuspended, r.ResidentDischarged)).ToList();
+            r.ClosedAt is { } closed ? Utc(closed) : null, r.ResidentSuspended, r.ResidentDischarged, r.ReturnedAt is { } returned ? Utc(returned) : null)).ToList();
     }
 
     /// <summary>Segunda defensa del permiso QUALITY_REVIEW (0076): la aplicación ya lo comprueba, y aquí se vuelve a comprobar contra
@@ -501,7 +508,7 @@ public sealed class SqlSupervisionDirectory(SqlConnectionFactory connections) : 
     private sealed record ReferralRow(
         Guid EventId, Guid ResidentId, string ResidentName, Guid UnitId, string UnitName, string ProtocolProfileCode,
         DateTime ProtocolActivatedAt, string? ReportProfileCode, DateTime? ReportSignedAt, int FamilyCallAttempts, DateTime? LastCallAt,
-        DateTime? ClosedAt, bool ResidentSuspended, bool ResidentDischarged);
+        DateTime? ClosedAt, bool ResidentSuspended, bool ResidentDischarged, DateTime? ReturnedAt);
 
     private sealed record StartRow(DateTime? AssessmentStartedAt, DateTime? MedicalStartedAt);
 

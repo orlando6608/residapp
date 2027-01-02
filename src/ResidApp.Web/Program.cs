@@ -122,6 +122,8 @@ builder.Services.AddScoped<IMedicalAssessmentRepository, SqlMedicalAssessmentRep
 builder.Services.AddScoped<IMedicalIndicationRepository, SqlMedicalIndicationRepository>();
 builder.Services.AddScoped<IReferenceRangeRepository, SqlReferenceRangeRepository>();
 builder.Services.AddScoped<IReferralReportRepository, SqlReferralReportRepository>();
+builder.Services.AddScoped<IEmergencyReturnRepository, SqlEmergencyReturnRepository>();
+builder.Services.AddScoped<EmergencyReturnApplicationService>();
 builder.Services.AddScoped<IAssessmentCorrectionRepository, SqlAssessmentCorrectionRepository>();
 // COR-01: ventana de corrección de las valoraciones, global hasta que Administración la configure por centro.
 builder.Services.AddSingleton(new AssessmentCorrectionSettings(TimeSpan.FromHours(

@@ -1,0 +1,21 @@
+@using ResidApp.Web.Models
+@model ValoracionVueltaCampos
+@* La valoración breve de la vuelta (CJ, 2026-12-30, 2.1). Se usa con for="Form.Valoracion". *@
+<div class="mb-3">
+    <label asp-for="EstadoHabitual" class="form-label"></label>
+    <textarea asp-for="EstadoHabitual" class="form-control" rows="2" aria-describedby="ayuda-estado-habitual"></textarea>
+    <div id="ayuda-estado-habitual" class="form-text">@EmergencyReturnDisplay.TextHelp</div>
+    <span asp-validation-for="EstadoHabitual" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Cambios" class="form-label"></label>
+    <textarea asp-for="Cambios" class="form-control" rows="2" aria-describedby="ayuda-cambios"></textarea>
+    <div id="ayuda-cambios" class="form-text">@EmergencyReturnDisplay.TextHelp</div>
+    <span asp-validation-for="Cambios" class="text-danger"></span>
+</div>
+<div>
+    <label asp-for="Vigilancia" class="form-label"></label>
+    <textarea asp-for="Vigilancia" class="form-control" rows="2" aria-describedby="ayuda-vigilancia"></textarea>
+    <div id="ayuda-vigilancia" class="form-text">@EmergencyReturnDisplay.TextHelp</div>
+    <span asp-validation-for="Vigilancia" class="text-danger"></span>
+</div>

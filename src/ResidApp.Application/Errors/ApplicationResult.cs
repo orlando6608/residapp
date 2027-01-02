@@ -136,6 +136,38 @@ public static class ApplicationResultRunner
         ["STAFF_SCHEDULE_CONFIRMATION_REQUIRED"] = (ApplicationFailureCode.InvalidInput, "Para activarlo tienes que confirmar que el centro ha informado al personal."),
     };
 
+    /// <summary>Si el fallo lo explica ya la vuelta de Urgencias: las pantallas que avisan de un cambio de otra persona enseñan entonces este texto.</summary>
+    public static bool IsEmergencyReturnFailure(ApplicationFailure error) => EmergencyReturnFailures.Values.Any(f => f.Text == error.Message);
+
+    /// <summary>Vuelta de Urgencias en el mismo episodio (script 0147).</summary>
+    private static readonly Dictionary<string, (ApplicationFailureCode Code, string Text)> EmergencyReturnFailures = new()
+    {
+        ["EMERGENCY_RETURN_INVALID"] = (ApplicationFailureCode.InvalidInput,
+            "No se ha guardado: faltan la fecha y hora de llegada o qué hay del informe del hospital, o algún texto es más largo de lo que se admite."),
+        ["EMERGENCY_RETURN_SUMMARY_REQUIRED"] = (ApplicationFailureCode.InvalidInput,
+            "No se ha guardado: con informe, resume al menos uno de los cuatro apartados. Si no dice nada nuevo, elige «Sin nuevas indicaciones»."),
+        ["EMERGENCY_RETURN_ARRIVAL_INVALID"] = (ApplicationFailureCode.InvalidInput,
+            "No se ha guardado: la hora de llegada no puede ser futura ni anterior a la firma del informe de derivación."),
+        ["EMERGENCY_RETURN_REASON_REQUIRED"] = (ApplicationFailureCode.InvalidInput, "No se ha anulado: elige el motivo."),
+        ["EMERGENCY_RETURN_NOT_APPLICABLE"] = (ApplicationFailureCode.Conflict,
+            "No se ha guardado: el episodio ha cambiado y ya no admite esto. Abre el episodio y revisa cómo está ahora."),
+        ["RETURN_ASSESSMENT_EMPTY"] = (ApplicationFailureCode.InvalidInput, "No se ha guardado: escribe al menos uno de los tres textos de la valoración."),
+        ["RETURN_ASSESSMENT_ONLY_AUTHOR"] = (ApplicationFailureCode.Conflict,
+            "No se ha guardado: esta valoración solo la corrige quien la escribió. Puedes añadir la tuya."),
+        ["RETURN_PENDING_INVALID"] = (ApplicationFailureCode.InvalidInput,
+            "No se ha guardado: di qué falta (500 caracteres como máximo), a qué perfil le toca y para qué día."),
+        ["RETURN_PENDING_RESULT_INVALID"] = (ApplicationFailureCode.InvalidInput,
+            "No se ha guardado: elige si se ha conseguido; si no, explica por qué en la nota (500 caracteres como máximo)."),
+        ["RETURN_PENDING_NEEDS_ESCALATION"] = (ApplicationFailureCode.Conflict,
+            "No se ha guardado: Medicina no ve este episodio. Para dejarle un pendiente, antes hay que escalarlo."),
+        ["RETURN_PENDING_OPEN"] = (ApplicationFailureCode.Conflict,
+            "No se puede cerrar: queda algún pendiente de la vuelta de Urgencias sin resolver. Resuélvelo o anúlalo en el detalle del episodio."),
+        ["URGENT_PROTOCOL_ALREADY_USED"] = (ApplicationFailureCode.Conflict,
+            "Este episodio ya tuvo un protocolo urgente y no admite otro. Si vuelve a haber una urgencia, registra un episodio nuevo."),
+        ["ASSESSMENT_BEFORE_REFERRAL"] = (ApplicationFailureCode.Conflict,
+            "No se ha guardado: esta valoración es de antes de la derivación y se conserva como estaba. Anota lo de ahora en la valoración de la vuelta."),
+    };
+
     /// <summary>Asistencia del Centro de Día (ADR 0019, script 0115): cada fallo dice qué pasa. Los códigos ATTENDANCE_* son los de la aplicación y los disparadores de la base de datos los traducen el almacén.</summary>
     private static readonly Dictionary<string, (ApplicationFailureCode Code, string Text)> AttendanceFailures = new()
     {
@@ -503,6 +535,11 @@ public static class ApplicationResultRunner
         if (StaffScheduleFailures.TryGetValue(message, out var staffSchedule))
         {
             return new ApplicationFailure(staffSchedule.Code, staffSchedule.Text);
+        }
+
+        if (EmergencyReturnFailures.TryGetValue(message, out var emergencyReturn))
+        {
+            return new ApplicationFailure(emergencyReturn.Code, emergencyReturn.Text);
         }
 
         if (AttendanceFailures.TryGetValue(message, out var attendance))

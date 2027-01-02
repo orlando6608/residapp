@@ -27,6 +27,10 @@
     {
         <span class="badge text-bg-warning">Residente suspendido</span>
     }
+    @if (evento.ReturnedFromEmergency)
+    {
+        <span class="badge text-bg-info">@EmergencyReturnDisplay.Badge</span>
+    }
     · @(esPropio ? "Observado" : "Registrado") por @SystemProfileDisplay.Label(evento.AuthorProfile) el @CenterTime.Local(evento.OccurredAt).ToString("g")
     (@ElapsedTimeDisplay.Since(evento.OccurredAt))
 </p>
@@ -60,9 +64,13 @@
     }
     else if (evento.Status == ClinicalEventStatus.EnValoracion)
     {
-        <a asp-action="Valoracion" asp-route-eventoId="@evento.EventId" class="btn @(evento.Assessment is null ? "btn-primary" : "btn-outline-primary") btn-lg">
-            @(evento.Assessment is null ? "Completar valoración" : "Continuar valoración")
-        </a>
+        @* La valoración de antes de derivar ya no se sobrescribe: lo de ahora va en la valoración de la vuelta. *@
+        @if (!evento.NursingAssessmentBeforeReferral)
+        {
+            <a asp-action="Valoracion" asp-route-eventoId="@evento.EventId" class="btn @(evento.Assessment is null ? "btn-primary" : "btn-outline-primary") btn-lg">
+                @(evento.Assessment is null ? "Completar valoración" : "Continuar valoración")
+            </a>
+        }
         @if (evento.Assessment is not null)
         {
             <a asp-action="Decision" asp-route-eventoId="@evento.EventId" class="btn btn-primary btn-lg">Pasar a decisión asistencial</a>
@@ -152,6 +160,11 @@
     </div>
 </div>
 
+@if (evento.Referral is not null)
+{
+    <partial name="_VueltaUrgencias" model='new VueltaUrgenciasModel(evento, "Enfermeria")' />
+}
+
 <partial name="_BasalDelEvento" model="new InformacionReunidaViewModel(evento, Model.Baseline, Model.BaselineUnread)" />
 
 <div class="card mb-3">
@@ -183,6 +196,10 @@
             else
             {
                 var content = evento.Assessment.Content;
+                @if (evento.ReturnedFromEmergency && evento.NursingAssessmentBeforeReferral)
+                {
+                    <p class="text-muted">Es de antes de la derivación a Urgencias y se conserva como estaba. Lo de ahora va en la valoración de la vuelta.</p>
+                }
                 <partial name="_AvisosConstantes" model="VitalSignReferenceRanges.Evaluate(content.Vitals, evento.ReferenceRanges)" />
                 <p class="text-muted">
                     Último guardado @(evento.Assessment.LastUpdatedByCurrentAccount ? "tuyo" : "de otro profesional")
@@ -205,7 +222,7 @@
                 </dl>
                 var enmiendas = evento.Assessment.Amendments;
                 <partial name="_CorreccionesValoracion" model="new CorreccionesValoracionViewModel(
-                    enmiendas, evento.FromPreviousUnit ? AssessmentAmendmentAction.Ninguna : AssessmentAmendmentDisplay.Action(enmiendas, evento.Status == ClinicalEventStatus.EnValoracion, Model.CorrectionWindow),
+                    enmiendas, evento.FromPreviousUnit ? AssessmentAmendmentAction.Ninguna : AssessmentAmendmentDisplay.Action(enmiendas, evento.Status == ClinicalEventStatus.EnValoracion && !evento.NursingAssessmentBeforeReferral, Model.CorrectionWindow),
                     evento.EventId, enmiendas?.LastSavedAt + Model.CorrectionWindow)" />
             }
         }

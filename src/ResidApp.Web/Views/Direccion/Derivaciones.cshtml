@@ -118,6 +118,8 @@ else
                                     <span class="badge text-bg-warning">Sin firmar</span>
                                 }
                             </dd>
+                            <dt class="col-5 fw-normal text-body-secondary">Vuelta de Urgencias</dt>
+                            <dd class="col-7 mb-1">@Returned(item)</dd>
                             <dt class="col-5 fw-normal text-body-secondary">Llamadas a la familia</dt>
                             <dd class="col-7 mb-0">
                                 @if (item.FamilyCallAttempts == 0)
@@ -141,13 +143,14 @@ else
     </div>
     <div class="table-responsive d-none d-md-block">
         <table class="table table-hover align-middle">
-            <caption class="visually-hidden">Derivaciones en curso: residente, unidad, protocolo urgente, informe de derivación y llamadas a la familia</caption>
+            <caption class="visually-hidden">Derivaciones en curso: residente, unidad, protocolo urgente, informe de derivación, vuelta de Urgencias y llamadas a la familia</caption>
             <thead>
                 <tr>
                     <th scope="col">Residente</th>
                     <th scope="col">Unidad</th>
                     <th scope="col">Protocolo urgente</th>
                     <th scope="col">Informe de derivación</th>
+                    <th scope="col">Vuelta de Urgencias</th>
                     <th scope="col">Llamadas a la familia</th>
                     <th scope="col"></th>
                 </tr>
@@ -189,6 +192,7 @@ else
                                 <span class="badge text-bg-warning">Sin firmar</span>
                             }
                         </td>
+                        <td>@Returned(item)</td>
                         <td>
                             @if (item.FamilyCallAttempts == 0)
                             {
@@ -217,5 +221,8 @@ else
 }
 
 @functions {
+    // Solo cuándo volvió: ni el resumen del informe ni los pendientes (dpo-residapp, 2027-01-02).
+    static string Returned(SupervisionReferral item) => item.ReturnedAt is { } at ? CenterTime.Local(at).ToString("g") : "Sin anotar";
+
     static string ProfileLabel(ResidApp.Shared.SystemProfile profile) => profile == ResidApp.Shared.SystemProfile.Medicina ? "Medicina" : "Enfermería";
 }

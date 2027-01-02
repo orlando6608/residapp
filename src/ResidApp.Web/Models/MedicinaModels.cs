@@ -13,7 +13,8 @@ namespace ResidApp.Web.Models;
 public sealed record MedicinaInicioViewModel(
     int? Escalados, int? Indicaciones, int IndicacionesSinLeer, int IndicacionesConIncidencia, int? Seguimientos, int SeguimientosVencidos,
     int? Protocolos, IReadOnlyList<MilestoneEntry>? Avisos = null, int? Comunicaciones = 0, IReadOnlyList<DischargeNoticeItem>? Bajas = null,
-    IReadOnlyList<UrgentProtocolSummary>? DerivacionesSinCerrar = null, IReadOnlyList<SuspensionClosureNotice>? CierresAlSuspender = null);
+    IReadOnlyList<UrgentProtocolSummary>? DerivacionesSinCerrar = null, IReadOnlyList<SuspensionClosureNotice>? CierresAlSuspender = null,
+    EmergencyReturnNotices? VueltasUrgencias = null);
 
 /// <summary>MED-03: detalle del escalado con su información reunida (solo lectura), el basal vigente del
 /// residente (null si no tiene) y la parte médica (valoración e indicaciones). CorrectionWindow decide si se

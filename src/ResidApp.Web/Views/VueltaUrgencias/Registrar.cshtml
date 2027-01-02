@@ -1,0 +1,30 @@
+@using ResidApp.Web.Models
+@model VueltaPageModel<VueltaFormModel>
+@{
+    ViewData["Title"] = "Registrar la vuelta de Urgencias";
+    var cabecera = Model.Header("Registrar la vuelta de Urgencias");
+}
+<partial name="_Cabecera" model="cabecera" />
+
+<p class="text-muted">
+    El residente vuelve y seguimos en el mismo episodio, a cargo de quien ya lo llevaba. Al guardar sale del protocolo urgente; no se cierra.
+</p>
+<partial name="_AntesDeRevisar" />
+
+<form asp-action="Registrar" method="post">
+    <input type="hidden" asp-for="Form.EventoId" />
+    <input type="hidden" asp-for="Form.Revision" />
+    <partial name="_CamposVuelta" for="Form" />
+    <div class="card mb-3">
+        <div class="card-body">
+            <h2 class="h5 card-title">Valoración de la vuelta (opcional)</h2>
+            <p class="text-muted">Breve. La valoración que ya tenía el episodio se conserva como estaba. Si ahora no puedes, guarda la vuelta y añádela después.</p>
+            <partial name="_CamposValoracion" for="Form.Valoracion" />
+        </div>
+    </div>
+    <partial name="_Botones" model='(cabecera, "Registrar la vuelta", "btn-primary")' />
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

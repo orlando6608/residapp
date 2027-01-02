@@ -64,6 +64,7 @@ Códigos de origen: `DIR-08`, `DIR-09`.
 
 Criterios de aceptación:
 - Puedo consultar un informe de derivación firmado si tengo permiso, pero nunca generarlo ni firmarlo yo.
+- En las derivaciones veo cuándo volvió el residente, sin el resumen del informe ni los pendientes; el contenido solo se lee en la consulta con justificación (script `0147`).
 - Puedo ver la frecuencia y el estado de las publicaciones familiares (pendientes, errores), pero no preparo ni apruebo comunicados nuevos.
 - Puedo publicar un comunicado a la familia antes de su hora, publicar una corrección de uno ya publicado y retirarlo (son las únicas acciones de escritura de esta historia; CJ, 2026-10-10); queda en la auditoría con mi perfil.
 

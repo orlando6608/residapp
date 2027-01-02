@@ -7,7 +7,7 @@ namespace ResidApp.Web.Models;
 public static class FormConflictDisplay
 {
     public static string Message(ApplicationFailure error, string changedMessage) =>
-        error.Message == ApplicationResultRunner.ResidentSuspendedMessage
+        error.Message == ApplicationResultRunner.ResidentSuspendedMessage || ApplicationResultRunner.IsEmergencyReturnFailure(error)
             ? error.Message + " Lo que has escrito sigue aquí para que puedas copiarlo."
             : changedMessage;
 }
