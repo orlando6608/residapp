@@ -1,0 +1,65 @@
+@using ResidApp.Domain.Enfermeria
+@using ResidApp.Web.Models
+@model VueltaFormModel
+@* Lo que se anota de la vuelta (CJ, 2026-12-30, 1.2). Se usa con for="Form". Sin dictado ni IA en estos campos (dpo-residapp, 2027-01-02, condición 13). *@
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="mb-3">
+            <label asp-for="LlegadaEn" class="form-label"></label>
+            <input asp-for="LlegadaEn" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control form-control-lg" style="max-width: 320px;" aria-describedby="ayuda-llegada" />
+            <div id="ayuda-llegada" class="form-text">Cuándo llegó de verdad, aunque lo anotes después. La hora de la anotación se guarda sola.</div>
+            <span asp-validation-for="LlegadaEn" class="text-danger"></span>
+        </div>
+        <fieldset aria-describedby="ayuda-informe">
+            <legend class="h6">@Html.DisplayNameFor(m => m.Informe)</legend>
+            @foreach (var opcion in Enum.GetValues<HospitalReportStatus>())
+            {
+                var id = $"informe-{opcion}";
+                <div class="form-check py-1">
+                    <input type="radio" class="form-check-input" asp-for="Informe" value="@opcion" id="@id" />
+                    <label class="form-check-label" for="@id">@EnumDisplay.Label(opcion)</label>
+                </div>
+            }
+            <span asp-validation-for="Informe" class="text-danger"></span>
+            <div id="ayuda-informe" class="form-text">
+                Con informe, resume al menos uno de los cuatro apartados. Si falta algo, guarda la vuelta igualmente y anota un pendiente para conseguirlo. El informe no se adjunta.
+            </div>
+        </fieldset>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h5 card-title">Resumen de lo que manda el hospital</h2>
+        <div class="mb-3">
+            <label asp-for="QueHacer" class="form-label"></label>
+            <textarea asp-for="QueHacer" class="form-control" rows="3" aria-describedby="ayuda-que-hacer"></textarea>
+            <div id="ayuda-que-hacer" class="form-text">@EmergencyReturnDisplay.TextHelp</div>
+            <span asp-validation-for="QueHacer" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="CambiosTratamiento" class="form-label"></label>
+            <textarea asp-for="CambiosTratamiento" class="form-control" rows="3" aria-describedby="ayuda-cambios-tratamiento"></textarea>
+            <div id="ayuda-cambios-tratamiento" class="form-text">@EmergencyReturnDisplay.TextHelp</div>
+            <span asp-validation-for="CambiosTratamiento" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="ControlesCitas" class="form-label"></label>
+            <textarea asp-for="ControlesCitas" class="form-control" rows="3" aria-describedby="ayuda-controles"></textarea>
+            <div id="ayuda-controles" class="form-text">@EmergencyReturnDisplay.TextHelp</div>
+            <span asp-validation-for="ControlesCitas" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="VolverAConsultar" class="form-label"></label>
+            <textarea asp-for="VolverAConsultar" class="form-control" rows="3" aria-describedby="ayuda-volver"></textarea>
+            <div id="ayuda-volver" class="form-text">@EmergencyReturnDisplay.TextHelp</div>
+            <span asp-validation-for="VolverAConsultar" class="text-danger"></span>
+        </div>
+        <div>
+            <label asp-for="UbicacionInforme" class="form-label"></label>
+            <input asp-for="UbicacionInforme" class="form-control form-control-lg" aria-describedby="ayuda-ubicacion" />
+            <div id="ayuda-ubicacion" class="form-text">@EmergencyReturnDisplay.LocationHelp</div>
+            <span asp-validation-for="UbicacionInforme" class="text-danger"></span>
+        </div>
+    </div>
+</div>

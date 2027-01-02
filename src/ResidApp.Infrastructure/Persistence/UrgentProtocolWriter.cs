@@ -38,6 +38,19 @@ internal static class UrgentProtocolWriter
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
         var occurredAt = DateTimeOffset.UtcNow;
 
+        // Solo cabe un protocolo por episodio. Después de la vuelta de Urgencias, otra derivación es un episodio nuevo (CJ, 2026-12-30, 2.4). Va antes del cambio de
+        // estado porque el trigger lo rechazaría sin explicarlo; si el episodio ha cambiado desde que se abrió, se dice eso, como siempre.
+        if (await connection.ExecuteScalarAsync<bool>(new CommandDefinition($"""
+            SELECT CAST(CASE WHEN EXISTS (
+                SELECT 1 FROM dbo.protocolos_urgentes p WITH (FORCESEEK)
+                  JOIN dbo.eventos_asistenciales ea ON ea.id = p.evento_id
+                 WHERE p.evento_id = @EventId AND p.centro_id = @CenterId AND ea.revision = @ExpectedRevision
+                   AND ea.estado_codigo IN ({rule.FromStatesSql})) THEN 1 ELSE 0 END AS BIT)
+            """, new { input.EventId, CenterId = input.CenterId.Value, input.ExpectedRevision }, transaction, cancellationToken: ct)))
+        {
+            throw new DomainValidationException("URGENT_PROTOCOL_ALREADY_USED");
+        }
+
         var updated = await connection.ExecuteAsync(new CommandDefinition($"""
             UPDATE dbo.eventos_asistenciales SET estado_codigo = '{rule.ProtocolState}', revision = revision + 1
              WHERE id = @EventId AND centro_id = @CenterId AND revision = @ExpectedRevision

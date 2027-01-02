@@ -550,7 +550,16 @@ Auxiliar y Enfermería dicen una duda de uso; el audio va a Mistral para pasarlo
 7. Que la dirección médica o de enfermería valide las frases habladas, sabiendo que la voz a texto puede fallar y entonces el aviso de urgencia puede no salir.
 8. Suplente para el corte por clave ([procedimiento-corte-global-dictado.md](procedimiento-corte-global-dictado.md)).
 
-## 37. Turnos del día y cierre del Auxiliar por turno (script `0148`; decisiones de Orlando y lectura de `dpo-residapp` del 2027-01-02, borrador)
+## 37. Vuelta de Urgencias en el mismo episodio (script `0147`; decisiones de CJ del 2026-12-30 y de Orlando del 2027-01-02; lectura de `dpo-residapp` del 2027-01-02 en `vuelta-de-urgencias-lectura-dpo.md`, borrador)
+
+Enfermería y Medicina resumen el informe del hospital, anotan una valoración breve y lo que falta por conseguir. El informe no se adjunta. **Con datos inventados sí; con datos reales, antes:**
+
+1. Que el DPO real valide la lectura, también la diferencia entre «Dato mal anotado» (lo anterior se sigue viendo) y «Residente equivocado» (el texto deja de leerse en toda la aplicación), y que el tratamiento entre en la evaluación de impacto y en el registro de actividades del centro.
+2. Una instrucción al personal: resumir con sus palabras y sin nombres de terceros, qué hacer si se anota en el residente equivocado y a quién avisar en el centro.
+3. El procedimiento escrito para entregar una copia al residente o a su representante ([procedimiento-derechos-borrador.md](procedimiento-derechos-borrador.md)).
+4. Decidir cuándo se destruye el texto anulado por residente equivocado: hoy ninguna tabla permite borrarlo ([expurgo-y-supresion.md](expurgo-y-supresion.md)).
+
+## 38. Turnos del día y cierre del Auxiliar por turno (script `0148`; decisiones de Orlando y lectura de `dpo-residapp` del 2027-01-02, borrador)
 
 Administración marca qué turnos parten el día del centro, y cada cierre del personal auxiliar queda apuntado a uno de ellos. El turno guardado es el del centro, no el de la persona: lo dice el reloj, nunca la planificación. **Con datos de prueba sí; en un centro real no se marcan turnos del día hasta cerrar estos puntos:**
 

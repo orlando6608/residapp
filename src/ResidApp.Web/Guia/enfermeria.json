@@ -14,7 +14,7 @@
     "Registrar un evento que observas directamente y valorar los que llegan en las bandejas.",
     "Decidir sobre cada evento: cerrar, hacer seguimiento, escalar a Medicina o activar el protocolo urgente.",
     "Leer y registrar el resultado de las indicaciones de Medicina, y cerrar el episodio cuando están cumplidas.",
-    "Derivar a Urgencias y firmar el informe, y registrar las llamadas a la familia.",
+    "Derivar a Urgencias y firmar el informe, registrar la vuelta del residente (ver ENF-35) y registrar las llamadas a la familia.",
     "Preparar y corregir los comunicados a la familia antes de que se publiquen.",
     "Corregir o rectificar tu valoración y consultar el historial y la línea temporal.",
     "Anotar qué cambia para el centro al terminar una cita externa realizada, y retirar la nota si fue un error (ver ENF-24)."
@@ -49,7 +49,8 @@
       ],
       "pasos": [
         { "texto": "Pulsa **Mi panel** (arriba): se abre el **Inicio de Enfermería**.", "botones": ["Mi panel"], "campos": ["Inicio de Enfermería"] },
-        { "texto": "Si el episodio de una derivación a Urgencias lleva más de 24 horas sin cerrar desde que se firmó el informe, arriba, antes del aviso de hitos, ves **Una derivación lleva más de 24 horas sin cerrar** (o «N derivaciones llevan más de 24 horas sin cerrar»). Salen los protocolos urgentes de Enfermería, los mismos de tu tarjeta «Protocolos urgentes»; cada línea trae el residente, la unidad y «Derivación firmada el…», la más antigua primero. Pulsa el nombre del residente para abrir su protocolo y ciérralo cuando corresponda: mientras siga abierto, Administración no puede registrar el ingreso en el hospital. Nada se cierra solo." },
+        { "texto": "Si el episodio de una derivación a Urgencias lleva más de 24 horas sin cerrar desde que se firmó el informe, arriba, antes del aviso de hitos, ves **Una derivación lleva más de 24 horas sin cerrar** (o «N derivaciones llevan más de 24 horas sin cerrar»). Salen los protocolos urgentes de Enfermería, los mismos de tu tarjeta «Protocolos urgentes»; cada línea trae el residente, la unidad y «Derivación firmada el…», la más antigua primero. Pulsa el nombre del residente para abrir su protocolo. Si ha vuelto, registra la vuelta y el aviso se quita (ver ENF-35); si se ha quedado ingresado, ciérralo cuando corresponda: mientras siga abierto, Administración no puede registrar el ingreso en el hospital. Nada se cierra solo." },
+        { "texto": "Si Medicina lleva un evento en el que has registrado la vuelta de Urgencias y todavía no la ha revisado, arriba sale también «Vueltas de Urgencias pendientes de revisión por Medicina». Y si falta algo por conseguir que le toca a Enfermería, «Pendientes de la vuelta de Urgencias» (ver ENF-35)." },
         { "texto": "Si algún hito de tu perfil está a punto de vencer o ya ha pasado de plazo, arriba, antes de las tarjetas, ves un aviso **Hitos fuera de plazo o a punto de vencer** (o «Hitos a punto de vencer»): cada línea trae el residente, el hito y la unidad, con «Vence a las…» o «Plazo pasado desde las…». Pulsa el residente y el hito, que son un solo enlace, para abrir la pantalla donde se hace esa tarea." },
         { "texto": "Si Administración ha avisado de que va a dar de baja a un residente al que te quedan episodios abiertos, arriba sale también el aviso «Bajas que esperan a que cierres episodios» (ver ENF-31)." },
         { "texto": "Si al suspender a un residente por un ingreso hospitalario se cerraron episodios de tus unidades, arriba sale también **Episodios cerrados al suspender por un ingreso hospitalario**, 7 días desde la suspensión y otros 7 desde que se reanuda: cuántos se cerraron y cuántos no se habían llegado a valorar, sin su contenido. El nombre abre su historial, donde se ven cerrados con lo que tenían anotado; cuando dice «ha vuelto», revisa si hace falta registrar un evento nuevo." },
@@ -210,7 +211,7 @@
       ],
       "pasos": [
         { "texto": "En el detalle del evento, pulsa **Pasar a decisión asistencial**.", "botones": ["Pasar a decisión asistencial"] },
-        { "texto": "Elige una de las cuatro salidas: **Cerrar el evento** (ENF-07), **Iniciar seguimiento** (ENF-09), **Escalar a Medicina** (ENF-08) o **Activar protocolo urgente** (ENF-12).", "botones": ["Cerrar el evento", "Iniciar seguimiento", "Escalar a Medicina", "Activar protocolo urgente"] }
+        { "texto": "Elige una de las cuatro salidas: **Cerrar el evento** (ENF-07), **Iniciar seguimiento** (ENF-09), **Escalar a Medicina** (ENF-08) o **Activar protocolo urgente** (ENF-12). Si el evento ya tuvo su protocolo urgente, en su lugar sale **¿Otra urgencia? Registrar un evento nuevo**.", "botones": ["Cerrar el evento", "Iniciar seguimiento", "Escalar a Medicina", "Activar protocolo urgente"] }
       ],
       "despues": [
         { "para": "Enfermería", "texto": "Elegir una salida abre su pantalla; hasta que la confirmes no cambia nada. Con **Volver al detalle** sales sin decidir." },
@@ -236,6 +237,7 @@
       "antes": [
         "Tener la valoración guardada (ver ENF-05).",
         "Si Medicina te dio indicaciones, que estén cumplidas: no se puede cerrar antes (ver ENF-11).",
+        "Si el residente ha vuelto de Urgencias, que no quede ningún pendiente de la vuelta sin resolver (ver ENF-35).",
         "Si Administración va a dar de baja al residente y te ha avisado, puedes cerrarlo sin valoración (ver ENF-31)."
       ],
       "pasos": [
@@ -312,7 +314,7 @@
         { "texto": "En la decisión asistencial, pulsa **Iniciar seguimiento**.", "botones": ["Iniciar seguimiento"] },
         { "texto": "Indica una «Fecha prevista de revisión» (y, si quieres, una «Hora prevista (opcional)»), un «Criterio de revisión» (por ejemplo, la situación que haría revisarlo antes) o ambos, y, si quieres, «Indicaciones de continuidad». Pulsa **Iniciar seguimiento**.", "campos": ["Fecha prevista de revisión", "Hora prevista (opcional)", "Criterio de revisión", "Indicaciones de continuidad"] },
         { "texto": "El evento pasa a la tarjeta **Seguimientos**. Ábrelo y usa **Registrar actuación** (escribe la «Actuación») o **Reprogramar** (nueva fecha, con su hora si quieres, o criterio, y una «Justificación»).", "botones": ["Registrar actuación", "Reprogramar"], "campos": ["Actuación", "Nueva fecha prevista", "Nueva hora prevista (opcional)", "Nuevo criterio", "Justificación"] },
-        { "texto": "Cuando ya no haga falta seguir, pulsa **Resolver**: vuelves a la decisión asistencial, donde cierras el evento o lo escalas.", "botones": ["Resolver"] }
+        { "texto": "Cuando ya no haga falta seguir, pulsa **Resolver**: vuelves a la decisión asistencial, donde cierras el evento o lo escalas. Si después se deriva a Urgencias y vuelve, puedes retomarlo desde la decisión, con un plan nuevo.", "botones": ["Resolver"] }
       ],
       "despues": [
         { "para": "Enfermería", "texto": "La bandeja «Seguimientos» es común a la unidad y muestra la próxima revisión, la última actuación y si hay una transferencia pendiente. Si la fecha prevista pasa, consta como **Pendiente**, pero sigue abierto: nunca se cierra ni se oculta solo. La hora es opcional y orientativa (no garantiza que se haga a esa hora) y necesita una fecha: con hora, pasa a **Pendiente** cuando pasa esa hora (hora del centro); sin hora, al día siguiente de la fecha. Uno que solo tiene criterio no vence. La valoración no se modifica durante el seguimiento." }
@@ -372,7 +374,7 @@
       "permisos": [],
       "antes": [
         "Que Medicina te haya dado una indicación (la ves en la tarjeta **Indicaciones**).",
-        "Saber que ninguna indicación caduca: sigue en la lista hasta que registres su resultado, aunque Medicina cierre el evento. Si el residente se da de baja por fallecimiento, o el evento se cierra por baja, tras derivar a Urgencias o al suspender al residente por un ingreso hospitalario, sale de la lista y queda solo dentro del episodio; con una suspensión anterior a esa regla, que dejó el evento abierto, lleva la marca «Residente suspendido»."
+        "Saber que ninguna indicación caduca: sigue en la lista hasta que registres su resultado, aunque Medicina cierre el evento. Si el residente se da de baja por fallecimiento, o el evento se cierra por baja, tras derivar a Urgencias sin que conste la vuelta o al suspender al residente por un ingreso hospitalario, sale de la lista y queda solo dentro del episodio; con una suspensión anterior a esa regla, que dejó el evento abierto, lleva la marca «Residente suspendido»."
       ],
       "pasos": [
         { "texto": "En el Inicio, abre la tarjeta **Indicaciones**.", "botones": ["Indicaciones"] },
@@ -419,7 +421,7 @@
       "palabras": ["protocolo urgente", "urgencia", "actuación", "evolución", "contacto con un servicio", "112"],
       "permisos": [],
       "antes": [
-        "Tener la valoración guardada y estar en la decisión asistencial (ver ENF-06), o estar resolviendo un seguimiento.",
+        "Tener la valoración guardada y estar en la decisión asistencial (ver ENF-06), o estar resolviendo un seguimiento. Cada evento admite un solo protocolo urgente.",
         "Saber que activarlo es **un solo paso**, para no retrasar la atención: lo demás se documenta cuando puedas."
       ],
       "pasos": [
@@ -464,7 +466,7 @@
         { "texto": "Registra la llamada a la familia: en «Registrar un intento de llamada a la familia» escribe «A quién se llama», elige la «Hora de la llamada» y el «Resultado» (Contactado, No contesta o Número erróneo), y pulsa **Registrar la llamada**.", "botones": ["Registrar la llamada"], "campos": ["Registrar un intento de llamada a la familia", "A quién se llama", "Hora de la llamada", "Resultado", "No contesta", "Número erróneo"] }
       ],
       "despues": [
-        { "para": "Enfermería", "texto": "El PDF firmado no se puede modificar. El evento sigue en el protocolo. Para cerrarlo hace falta al menos un intento de llamada (salvo que Administración haya anotado que el residente no tiene contacto urgente) y preparar la comunicación a la familia (ver ENF-07). Si pasan más de 24 horas desde la firma y el evento sigue abierto, tu Inicio te lo avisa." },
+        { "para": "Enfermería", "texto": "El PDF firmado no se puede modificar. El evento sigue en el protocolo. Para cerrarlo hace falta al menos un intento de llamada (salvo que Administración haya anotado que el residente no tiene contacto urgente) y preparar la comunicación a la familia (ver ENF-07). Si pasan más de 24 horas desde la firma y el evento sigue abierto sin que conste la vuelta, tu Inicio te lo avisa. Si el residente vuelve, se registra en el mismo evento (ver ENF-35)." },
         { "para": "Medicina", "texto": "Ve el informe y puede descargar el PDF desde el protocolo o el detalle del evento." }
       ],
       "dudas": [
@@ -536,7 +538,7 @@
       "palabras": ["corregir", "rectificar", "rectificación", "error", "motivo de la corrección", "6 horas"],
       "permisos": [],
       "antes": [
-        "Haber sido **tú** quien guardó la valoración por última vez, y que el evento ya haya avanzado (mientras esté en valoración, se sigue editando con normalidad).",
+        "Haber sido **tú** quien guardó la valoración por última vez, y que el evento ya haya avanzado (mientras esté en valoración, se sigue editando con normalidad). También vale para la valoración anterior a una derivación a Urgencias cuando el residente ha vuelto: lo de ahora se anota en la valoración de la vuelta (ver ENF-35).",
         "Dentro de las **6 horas** siguientes a ese último guardado se **corrige**; pasadas, se **rectifica**. Este plazo de 6 horas es el que trae ResidApp y puede cambiar: consulta el protocolo de tu centro."
       ],
       "pasos": [
@@ -1357,6 +1359,48 @@
         "No se han podido cargar tus turnos. Vuelve a intentarlo."
       ],
       "manual": { "id": "mis-turnos", "titulo": "Mis turnos" }
+    },
+    {
+      "codigo": "ENF-35",
+      "pregunta": "¿Cómo sigo con un residente que vuelve de Urgencias?",
+      "palabras": ["vuelta de urgencias", "regreso del hospital", "informe del hospital", "pendiente"],
+      "permisos": [],
+      "antes": [
+        "Que el **informe de derivación** esté firmado. No hace falta que el protocolo lo activaras tú ni tu perfil.",
+        "Saber que la llegada se puede guardar aunque falte todo lo demás. Si Medicina no ve el evento, porque no se le ha escalado, la vuelta la registras tú."
+      ],
+      "pasos": [
+        { "texto": "En el protocolo urgente o en el detalle del evento, pulsa **Registrar la vuelta de Urgencias**.", "botones": ["Registrar la vuelta de Urgencias"] },
+        { "texto": "Escribe la «Fecha y hora de llegada» (cuándo llegó de verdad, aunque lo anotes después) y elige qué hay del «Informe del hospital»: **Con informe**, **Sin informe**, **Informe incompleto o ilegible** o **Sin nuevas indicaciones**.", "campos": ["Fecha y hora de llegada", "Informe del hospital"] },
+        { "texto": "Con informe, resume con tus palabras al menos uno de los cuatro apartados: «Qué hay que hacer y cuándo», «Cambios de tratamiento», «Controles y citas» y «Cuándo volver a consultar». Si quieres, anota «Dónde está el informe original». El informe no se adjunta.", "campos": ["Qué hay que hacer y cuándo", "Cambios de tratamiento", "Controles y citas", "Cuándo volver a consultar", "Dónde está el informe original"] },
+        { "texto": "Si puedes, rellena ya la «Valoración de la vuelta»; si no, después, con **Valorar la vuelta**. Pulsa **Registrar la vuelta**.", "botones": ["Registrar la vuelta", "Valorar la vuelta"], "campos": ["Valoración de la vuelta", "Cómo está respecto a su estado habitual", "Qué ha cambiado desde la derivación", "Qué vigilar en el próximo turno"] },
+        { "texto": "Si falta algo (el informe, el resultado de una prueba), pulsa **Anotar un pendiente**: qué falta, a quién le toca y para qué día. Cuando se sepa, pulsa **Resolver** y elige **Conseguido** o **No se ha podido conseguir**.", "botones": ["Anotar un pendiente", "Resolver"], "campos": ["Qué falta", "A quién le toca", "Para qué día"] },
+        { "texto": "Si se quedó en avisar a la familia a la vuelta, llama sin esperar al cierre y anótalo con **Registrar una llamada a la familia**.", "botones": ["Registrar una llamada a la familia"] }
+      ],
+      "despues": [
+        { "para": "Enfermería", "texto": "Verás «Vuelta de Urgencias registrada. El episodio sigue abierto.». El evento sale de «Protocolos urgentes» y vuelve a la valoración del perfil que lo llevaba, con la etiqueta «Ha vuelto de Urgencias». La valoración anterior se conserva y ya no se sigue escribiendo. Los pendientes de Enfermería salen en tu Inicio hasta que se resuelven." },
+        { "para": "Medicina", "texto": "Si el evento lo lleva Medicina, le sale en su Inicio «Vueltas de Urgencias por revisar», y a ti, «Vueltas de Urgencias pendientes de revisión por Medicina», hasta que Medicina escribe su valoración, da una indicación, inicia un seguimiento o cierra." }
+      ],
+      "dudas": [
+        { "p": "¿Qué puedo empezar antes de que Medicina lo revise?", "r": "Las curas y los controles de tu competencia, si lo que pide el hospital está claro, encaja con cómo está ahora el residente y el protocolo del centro lo permite. Ni el resumen ni la etiqueta «Pendiente de revisión por Medicina» autorizan a dar un fármaco: comprueba la prescripción vigente, qué cambia respecto a la pauta anterior y la última dosis. Si hay una contradicción, falta una orden o su situación ha cambiado, consulta al profesional de guardia antes de actuar." },
+        { "p": "«No se ha guardado: la hora de llegada no puede ser futura ni anterior a la firma del informe de derivación.»", "r": "Revisa la fecha y la hora: lo que has escrito sigue a la vista." },
+        { "p": "«No se ha guardado: con informe, resume al menos uno de los cuatro apartados. Si no dice nada nuevo, elige «Sin nuevas indicaciones».»", "r": "Escribe al menos un apartado, o cambia la opción del informe." },
+        { "p": "¿Quién corrige lo que está mal anotado?", "r": "El registro de la vuelta, cualquier profesional de Enfermería o Medicina que vea el evento, con «Corregir la vuelta». Una valoración, solo quien la escribió. Un pendiente no se corrige: se anula y se anota otro. Lo anterior se sigue viendo." },
+        { "p": "Lo he anotado en el residente equivocado.", "r": "Pulsa «Anular la vuelta», «Anular esta valoración» o «Anular» (en un pendiente) y elige «Residente equivocado»: el texto deja de verse en toda la aplicación, también con el evento cerrado, y no se puede deshacer. Si ya lo habías anulado por otro motivo, usa «Era de otro residente». Las indicaciones ya dadas no se anulan solas. Avisa a quien lleve la protección de datos en tu centro." },
+        { "p": "Todavía no había vuelto.", "r": "Pulsa «Anular la vuelta» y elige «Todavía no había vuelto». Si nadie ha hecho nada después, el evento regresa al protocolo urgente; si no, se queda como está y puedes registrar la vuelta más adelante." },
+        { "p": "No me deja cerrar el evento: queda un pendiente de la vuelta de Urgencias.", "r": "Resuélvelo o, si está mal anotado, anúlalo en el detalle del evento. Después podrás cerrar (ver ENF-07)." },
+        { "p": "Vuelve a ponerse mal y ya no sale «Activar protocolo urgente».", "r": "Cada evento admite un solo protocolo urgente. Registra un evento nuevo y activa en él el protocolo (ver ENF-12): no hace falta cerrar antes este." },
+        { "p": "¿Le llega a la familia lo que anoto aquí?", "r": "No. El texto para la familia se prepara al cerrar (ver ENF-07)." }
+      ],
+      "rutas": ["Enfermeria/Protocolo", "Enfermeria/DetalleCambio", "VueltaUrgencias/Registrar", "VueltaUrgencias/Corregir", "VueltaUrgencias/Valorar", "VueltaUrgencias/Pendiente", "VueltaUrgencias/Resolver", "VueltaUrgencias/Anular", "VueltaUrgencias/Llamada"],
+      "mensajes": [
+        "Vuelta de Urgencias registrada. El episodio sigue abierto.",
+        "No se ha guardado: la hora de llegada no puede ser futura ni anterior a la firma del informe de derivación.",
+        "No se ha guardado: con informe, resume al menos uno de los cuatro apartados. Si no dice nada nuevo, elige «Sin nuevas indicaciones».",
+        "No se ha podido comprobar si hay vueltas de Urgencias sin revisar o con algo pendiente. Vuelve a intentarlo."
+      ],
+      "manual": { "id": "vuelta-urgencias", "titulo": "Vuelta de Urgencias" },
+      "flujo": { "id": "urgencia", "titulo": "Si es urgente: protocolo y derivación" }
     }
   ]
 }

@@ -6,6 +6,17 @@ using ResidApp.Shared;
 
 namespace ResidApp.Application.Ports;
 
+/// <summary>Las tres clases de anotación de la vuelta de Urgencias que se pueden anular.</summary>
+public enum ReturnNoteKind
+{
+    Vuelta,
+    Valoracion,
+    Pendiente,
+}
+
+/// <summary>Qué fue de una anotación de la vuelta: si es una corrección, y si después se corrigió (entonces está «Sustituida») o se anuló.</summary>
+public sealed record ReturnNoteMarks(bool Correction, bool CorrectedLater, bool VoidedLater);
+
 /// <summary>
 /// HIS-02 (ENF-04, MED-03, MED-24): un hito de la línea temporal del residente, con su texto. Solo lectura. At es
 /// cuándo se registró; EventId, el evento al que pertenece (null en los hitos del residente: basal y ubicación);
@@ -70,6 +81,25 @@ public abstract record TimelineEntry(DateTimeOffset At, Guid? EventId, SystemPro
 
     public sealed record ReferralSigned(DateTimeOffset At, Guid? EventId, SystemProfile? Profile, string Reason)
         : TimelineEntry(At, EventId, Profile);
+
+    /// <summary>La vuelta de Urgencias anotada en el episodio, o una corrección de lo anotado (script 0147).</summary>
+    public sealed record EmergencyReturnRecorded(DateTimeOffset At, Guid? EventId, SystemProfile? Profile, EmergencyReturn Content, ReturnNoteMarks Marks)
+        : TimelineEntry(At, EventId, Profile);
+
+    public sealed record ReturnAssessmentRecorded(DateTimeOffset At, Guid? EventId, SystemProfile? Profile, ReturnAssessment Content, ReturnNoteMarks Marks)
+        : TimelineEntry(At, EventId, Profile);
+
+    public sealed record ReturnPendingOpened(DateTimeOffset At, Guid? EventId, SystemProfile? Profile, ReturnPendingItem Item, bool VoidedLater)
+        : TimelineEntry(At, EventId, Profile);
+
+    public sealed record ReturnPendingResolved(
+        DateTimeOffset At, Guid? EventId, SystemProfile? Profile, string What, ReturnPendingOutcome Outcome, string? Note, bool VoidedLater)
+        : TimelineEntry(At, EventId, Profile);
+
+    /// <summary>La anulación de una anotación de la vuelta: qué era, quién la hizo y cuándo. Con «Residente equivocado» es lo único que queda a la vista.</summary>
+    public sealed record ReturnNoteVoided(
+        DateTimeOffset At, Guid? EventId, SystemProfile? Profile, ReturnNoteKind Kind, EmergencyReturnAmendmentReason? Reason, SystemProfile RecordedBy,
+        DateTimeOffset RecordedAt) : TimelineEntry(At, EventId, Profile);
 
     public sealed record FamilyCallAttempted(
         DateTimeOffset At, Guid? EventId, SystemProfile? Profile, string Contact, DateTimeOffset CalledAt, FamilyCallResult Result,

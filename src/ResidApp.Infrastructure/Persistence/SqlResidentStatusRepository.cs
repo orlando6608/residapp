@@ -327,7 +327,7 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
             }
 
             // CJ (2026-12-17): no se suspende con la derivación a Urgencias sin terminar, y esta nace siempre de un protocolo urgente, que solo termina
-            // al cerrar el episodio. Activarlo no bloquea la ficha del residente: UPDLOCK sobre todos los episodios abiertos hace esperar a una o a otro.
+            // al cerrar el episodio. Tampoco después de la vuelta: ese episodio lo cierra una persona (Orlando, 2027-01-02; script 0147). Activarlo no bloquea la ficha del residente: UPDLOCK sobre todos los episodios abiertos hace esperar a una o a otro.
             // Se bloquean por su clave (PK_ea), como los bloquea cualquier escritura de un episodio: primero la fila y luego sus índices. Buscados y
             // bloqueados por IX_ea_residente, la suspensión, que además los cierra (0142), y la activación se bloqueaban en orden contrario y una de las dos
             // fallaba (interbloqueo). Ningún episodio nuevo se cuela entre las dos lecturas: registrarlo bloquea antes la ficha (ResidentRegistrationLock).
@@ -335,9 +335,10 @@ public sealed class SqlResidentStatusRepository(SqlConnectionFactory connections
                 "SELECT id FROM dbo.eventos_asistenciales WITH (FORCESEEK) WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO'",
                 p, transaction, cancellationToken: ct))).ToList();
             if (open.Count > 0 && await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
-                    SELECT COUNT(CASE WHEN estado_codigo IN ('PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO') THEN 1 END)
-                      FROM dbo.eventos_asistenciales WITH (UPDLOCK, ROWLOCK, FORCESEEK)
-                     WHERE id IN @Open
+                    SELECT COUNT(CASE WHEN estado_codigo IN ('PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO') OR d.evento_id IS NOT NULL THEN 1 END)
+                      FROM dbo.eventos_asistenciales ea WITH (UPDLOCK, ROWLOCK, FORCESEEK)
+                      LEFT JOIN dbo.informes_derivacion d ON d.evento_id = ea.id
+                     WHERE ea.id IN @Open
                     """, new { Open = open }, transaction, cancellationToken: ct)) > 0)
             {
                 throw new DomainValidationException("RESIDENT_SUSPEND_UNFINISHED_REFERRAL");

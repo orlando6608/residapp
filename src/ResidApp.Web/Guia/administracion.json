@@ -780,7 +780,7 @@
       "permisos": [],
       "antes": [
         "Que se trate de un ingreso hospitalario **prolongado**: si deja el centro, es una baja (ver ADM-24).",
-        "Que no tenga sin cerrar un episodio con protocolo urgente o derivación a Urgencias: si lo tiene, antes lo cierra Enfermería o Medicina. Los demás episodios abiertos no lo impiden, pero **la suspensión los cierra sola**, sin una valoración de cierre y sin comunicado a la familia, y no se pueden reabrir.",
+        "Que no tenga sin cerrar un episodio con protocolo urgente o derivación a Urgencias, aunque ya haya vuelto: si lo tiene, antes lo cierra Enfermería o Medicina. Los demás episodios abiertos no lo impiden, pero **la suspensión los cierra sola**, sin una valoración de cierre y sin comunicado a la familia, y no se pueden reabrir.",
         "Opcional: el hospital, para la nota."
       ],
       "pasos": [

@@ -28,7 +28,9 @@ public class AtajosDeLecturaTests
     // funcional (CierreAlSuspenderPagesTests).
     // 2026-12-26: +1 (pregunta anual del basal, script 0145): los basales por confirmar del Inicio de Enfermería; la vista dice «No se ha podido comprobar…» y la
     // lectura fallando tiene su prueba funcional (PreguntaAnualBasalPagesTests), también en la pantalla del basal, que entonces no ofrece contestar.
-    private const int NullShortcuts = 102;
+    // 2027-01-02: +2 (vuelta de Urgencias, script 0147): los avisos de la vuelta en el Inicio de Enfermería y de Medicina; la vista dice «No se ha podido comprobar…» y la
+    // lectura fallando tiene su prueba funcional (VueltaUrgenciasPagesTests).
+    private const int NullShortcuts = 104;
 
     private static readonly Regex EmptyList = new(@"\.Value\s*\?\?\s*(\[\]|new\b|Array\.Empty|Enumerable\.Empty)", RegexOptions.Compiled);
     private static readonly Regex NullOnFailure = new(@"\bOk\s*\?\s*[\w.!?]+\.Value[\w.!]*\s*:\s*null\b", RegexOptions.Compiled);

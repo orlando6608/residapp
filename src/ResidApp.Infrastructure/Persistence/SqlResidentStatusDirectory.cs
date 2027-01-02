@@ -95,9 +95,10 @@ public sealed class SqlResidentStatusDirectory(SqlConnectionFactory connections)
         // El mismo criterio que SqlResidentStatusRepository.SuspendAsync, que lo vuelve a comprobar al guardar.
         return await connection.QuerySingleAsync<SuspensionPreview>(new CommandDefinition("""
             SELECT COUNT(*) AS OpenEvents,
-                   CAST(COUNT(CASE WHEN estado_codigo IN ('PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO') THEN 1 END) AS BIT) AS UnfinishedReferral
-              FROM dbo.eventos_asistenciales WITH (FORCESEEK)
-             WHERE residente_id = @ResidentId AND centro_id = @CenterId AND estado_codigo <> 'CERRADO'
+                   CAST(COUNT(CASE WHEN ea.estado_codigo IN ('PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO') OR d.evento_id IS NOT NULL THEN 1 END) AS BIT) AS UnfinishedReferral
+              FROM dbo.eventos_asistenciales ea WITH (FORCESEEK)
+              LEFT JOIN dbo.informes_derivacion d ON d.evento_id = ea.id
+             WHERE ea.residente_id = @ResidentId AND ea.centro_id = @CenterId AND ea.estado_codigo <> 'CERRADO'
             """, new { CenterId = centerId.Value, ResidentId = residentId.Value }, cancellationToken: ct));
     }
 

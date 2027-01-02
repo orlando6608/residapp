@@ -27,6 +27,10 @@
     {
         <span class="badge text-bg-warning">Residente suspendido</span>
     }
+    @if (evento.ReturnedFromEmergency)
+    {
+        <span class="badge text-bg-info">@EmergencyReturnDisplay.Badge</span>
+    }
     @if (escalado is null)
     {
         <span>· evento propio de Medicina, observado el @CenterTime.Local(evento.OccurredAt).ToString("g") (@ElapsedTimeDisplay.Since(evento.OccurredAt))</span>
@@ -65,8 +69,9 @@
             <button type="submit" class="btn btn-primary btn-lg w-100">Iniciar valoración médica</button>
         </form>
     }
-    else if (evento.Status == ClinicalEventStatus.EnValoracionMedica)
+    else if (evento.Status == ClinicalEventStatus.EnValoracionMedica && !evento.MedicalAssessmentBeforeReferral)
     {
+        @* La valoración de antes de derivar ya no se sobrescribe: lo de ahora va en la valoración de la vuelta. *@
         <a asp-action="Valoracion" asp-route-eventoId="@evento.EventId" class="btn @(medico.Assessment is null ? "btn-primary" : "btn-outline-primary") btn-lg">
             @(medico.Assessment is null ? "Completar valoración médica" : "Continuar valoración médica")
         </a>
@@ -95,6 +100,11 @@
     </div>
 }
 
+@if (evento.Referral is not null)
+{
+    <partial name="_VueltaUrgencias" model='new VueltaUrgenciasModel(evento, "Medicina")' />
+}
+
 <div class="card mb-3">
     <div class="card-body">
         <h2 class="h5 card-title">Valoración médica</h2>
@@ -121,6 +131,10 @@
             else
             {
                 var content = medico.Assessment.Content;
+                @if (evento.ReturnedFromEmergency && evento.MedicalAssessmentBeforeReferral)
+                {
+                    <p class="text-muted">Es de antes de la derivación a Urgencias y se conserva como estaba. Lo de ahora va en la valoración de la vuelta.</p>
+                }
                 <p class="text-muted">
                     Último guardado @(medico.Assessment.LastUpdatedByCurrentAccount ? "tuyo" : "de otro profesional")
                     el @CenterTime.Local(medico.Assessment.LastUpdatedAt).ToString("g").
@@ -142,7 +156,7 @@
                 </dl>
                 var enmiendas = medico.Assessment.Amendments;
                 <partial name="_CorreccionesValoracion" model="new CorreccionesValoracionViewModel(
-                    enmiendas, evento.FromPreviousUnit ? AssessmentAmendmentAction.Ninguna : AssessmentAmendmentDisplay.Action(enmiendas, evento.Status == ClinicalEventStatus.EnValoracionMedica, Model.CorrectionWindow),
+                    enmiendas, evento.FromPreviousUnit ? AssessmentAmendmentAction.Ninguna : AssessmentAmendmentDisplay.Action(enmiendas, evento.Status == ClinicalEventStatus.EnValoracionMedica && !evento.MedicalAssessmentBeforeReferral, Model.CorrectionWindow),
                     evento.EventId, enmiendas?.LastSavedAt + Model.CorrectionWindow)" />
             }
         }

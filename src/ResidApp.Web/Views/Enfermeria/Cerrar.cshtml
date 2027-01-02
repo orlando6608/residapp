@@ -13,6 +13,7 @@
     var valoracionMedica = evento.Medical.Assessment;
     var (volver, volverTexto) = evento.Status == ClinicalEventStatus.ProtocoloUrgente ? ("Protocolo", "Protocolo urgente")
         : trasIndicaciones ? ("DetalleCambio", "Detalle del evento") : ("Decision", "Decisión asistencial");
+    var conPendientes = evento.EmergencyReturn.OpenPendings.Count > 0;
 }
 
 <nav aria-label="breadcrumb">
@@ -30,6 +31,10 @@
 
 <h1 class="h3">Cerrar el evento — @evento.ResidentDisplayName</h1>
 <div asp-validation-summary="All" class="text-danger"></div>
+@if (conPendientes)
+{
+    <partial name="_CierreConPendientes" model="evento" />
+}
 
 @if (trasIndicaciones && valoracionMedica is { } medica)
 {
@@ -128,6 +133,11 @@ else
     </div>
 }
 
+@if (evento.EmergencyReturn.Any)
+{
+    <partial name="_VueltaUrgencias" model='new VueltaUrgenciasModel(evento, "Enfermeria", ReadOnly: true)' />
+}
+
 <form asp-action="Cerrar" method="post">
     <input type="hidden" asp-for="Form.EventoId" />
     <input type="hidden" asp-for="Form.Revision" />
@@ -137,7 +147,7 @@ else
 
     <div class="d-grid d-md-flex justify-content-md-end gap-2">
         <a asp-action="@volver" asp-route-eventoId="@evento.EventId" class="btn btn-outline-secondary btn-lg">Volver sin cerrar</a>
-        <button type="submit" class="btn btn-primary btn-lg">Cerrar evento</button>
+        <button type="submit" class="btn btn-primary btn-lg" disabled="@conPendientes" aria-describedby="@(conPendientes ? "aviso-pendientes-vuelta" : null)">Cerrar evento</button>
     </div>
 </form>
 

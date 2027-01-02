@@ -27,7 +27,14 @@
         {
             <p class="mt-2 mb-0">
                 Todavía no consta ningún intento de llamada a la familia y hace falta al menos uno para cerrar.
-                <a asp-action="Protocolo" asp-route-eventoId="@Model.EventoId">Registrarlo en el protocolo</a>.
+                @if (derivacion.Return?.Any == true)
+                {
+                    <a asp-controller="VueltaUrgencias" asp-action="Llamada" asp-route-eventoId="@Model.EventoId">Registrar la llamada</a>@:.
+                }
+                else
+                {
+                    <a asp-action="Protocolo" asp-route-eventoId="@Model.EventoId">Registrarlo en el protocolo</a>@:.
+                }
             </p>
         }
         else if (sinContactar)

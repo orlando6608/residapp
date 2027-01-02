@@ -1,0 +1,237 @@
+@using ResidApp.Application.Ports
+@using ResidApp.Domain.Enfermeria
+@using ResidApp.Shared
+@using ResidApp.Web.Models
+@model VueltaUrgenciasModel
+@* La vuelta de Urgencias en el mismo episodio (script 0147): el registro, las valoraciones y los pendientes, con lo sustituido y lo anulado. Lo usan el detalle de los
+   dos perfiles y, en solo lectura, el cierre. De lo anulado por residente equivocado solo llega que se anuló: su texto ni se lee. *@
+@{
+    var evento = Model.Event;
+    var vuelta = evento.EmergencyReturn;
+    var vigente = vuelta.Current;
+    var abierto = evento.Status != ClinicalEventStatus.Cerrado;
+    var anuladas = vuelta.Returns.Where(r => r.Void is not null).ToList();
+}
+
+@if (evento.CanRegisterReturn && !Model.ReadOnly)
+{
+    <div class="card mb-3 border-start border-4 border-primary">
+        <div class="card-body">
+            <h2 class="h5 card-title">¿Ha vuelto de Urgencias?</h2>
+            <p class="text-muted">Anota a qué hora llegó y qué manda el hospital. Se sigue en este mismo evento.</p>
+            <div class="d-grid d-md-flex">
+                <a asp-controller="VueltaUrgencias" asp-action="Registrar" asp-route-eventoId="@evento.EventId" class="btn btn-primary btn-lg">Registrar la vuelta de Urgencias</a>
+            </div>
+        </div>
+    </div>
+}
+
+@if (vuelta.Any)
+{
+    <div class="card mb-3 border-start border-4 border-primary" id="vuelta-urgencias">
+        <div class="card-body">
+            <h2 class="h5 card-title">Vuelta de Urgencias</h2>
+            @if (vigente is not null)
+            {
+                var actual = vigente.Current!;
+                <p class="mb-2">
+                    Anotada por @EmergencyReturnDisplay.Who(actual.Profile, actual.ByCurrentAccount) el @EmergencyReturnDisplay.When(actual.RecordedAt).
+                    @if (vigente.Entries.Count > 1)
+                    {
+                        <span class="badge text-bg-secondary">Corregida</span>
+                    }
+                    @if (evento.ReturnPendingMedicalReview)
+                    {
+                        <span class="badge text-bg-warning">@EmergencyReturnDisplay.PendingMedicalReview</span>
+                    }
+                </p>
+                <partial name="_VueltaCampos" model="EmergencyReturnDisplay.Fields(actual.Content!)" />
+                @if (vigente.Entries.Count > 1)
+                {
+                    <partial name="_VueltaSustituidas" model='vigente.Entries.SkipLast(1).Select(e => ($"{SystemProfileDisplay.Label(e.Profile)}, {EmergencyReturnDisplay.When(e.RecordedAt)}", EmergencyReturnDisplay.Fields(e.Content!))).ToList()' />
+                }
+                @if (abierto && !Model.ReadOnly)
+                {
+                    <partial name="~/Views/VueltaUrgencias/_AntesDeRevisar.cshtml" />
+                }
+                <div class="d-flex flex-wrap gap-2">
+                    @if (Model.CanWrite)
+                    {
+                        <a asp-controller="VueltaUrgencias" asp-action="Corregir" asp-route-eventoId="@evento.EventId" asp-route-registroId="@vigente.RecordId" class="btn btn-outline-primary">Corregir la vuelta</a>
+                    }
+                    @if (Model.CanVoid)
+                    {
+                        <a asp-controller="VueltaUrgencias" asp-action="Anular" asp-route-eventoId="@evento.EventId" asp-route-clase="@ReturnNoteKind.Vuelta" asp-route-registroId="@vigente.RecordId" class="btn btn-outline-danger">Anular la vuelta</a>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="mb-2">Ahora mismo no consta ninguna vuelta.</p>
+            }
+            @foreach (var anulada in anuladas)
+            {
+                <partial name="_VueltaAnulada" model="(ReturnNoteKind.Vuelta, anulada.Void!.Reason, anulada.Void.Profile, anulada.Void.RecordedAt)" />
+                @if (!anulada.WrongResident)
+                {
+                    <partial name="_VueltaSustituidas" model='anulada.Entries.SkipLast(1).Select(e => ($"Anulada. {SystemProfileDisplay.Label(e.Profile)}, {EmergencyReturnDisplay.When(e.RecordedAt)}", EmergencyReturnDisplay.Fields(e.Content!))).ToList()' />
+                    @if (Model.CanVoid)
+                    {
+                        <a asp-controller="VueltaUrgencias" asp-action="Anular" asp-route-eventoId="@evento.EventId" asp-route-clase="@ReturnNoteKind.Vuelta" asp-route-registroId="@anulada.RecordId" class="btn btn-outline-danger mb-2">Era de otro residente</a>
+                    }
+                }
+            }
+
+            <h3 class="h6 border-top pt-3 mt-3">Valoraciones de la vuelta</h3>
+            @if (vuelta.Assessments.Count == 0)
+            {
+                <p class="text-muted">Todavía no hay ninguna.</p>
+            }
+            @foreach (var valoracion in vuelta.Assessments)
+            {
+                <div class="mb-3">
+                    @if (valoracion.Current is { } actual)
+                    {
+                        <p class="mb-1">
+                            De @EmergencyReturnDisplay.Who(actual.Profile, actual.ByCurrentAccount), el @EmergencyReturnDisplay.When(actual.RecordedAt).
+                            @if (valoracion.Entries.Count > 1)
+                            {
+                                <span class="badge text-bg-secondary">Corregida</span>
+                            }
+                        </p>
+                        <partial name="_VueltaCampos" model="EmergencyReturnDisplay.Fields(actual.Content!)" />
+                        @if (valoracion.Entries.Count > 1)
+                        {
+                            <partial name="_VueltaSustituidas" model='valoracion.Entries.SkipLast(1).Select(e => ($"{SystemProfileDisplay.Label(e.Profile)}, {EmergencyReturnDisplay.When(e.RecordedAt)}", EmergencyReturnDisplay.Fields(e.Content!))).ToList()' />
+                        }
+                        <div class="d-flex flex-wrap gap-2">
+                            @if (Model.CanWrite && valoracion.AuthoredByCurrentAccount)
+                            {
+                                <a asp-controller="VueltaUrgencias" asp-action="Valorar" asp-route-eventoId="@evento.EventId" asp-route-registroId="@valoracion.RecordId" class="btn btn-outline-primary">Corregir esta valoración</a>
+                            }
+                            @if (Model.CanVoid)
+                            {
+                                <a asp-controller="VueltaUrgencias" asp-action="Anular" asp-route-eventoId="@evento.EventId" asp-route-clase="@ReturnNoteKind.Valoracion" asp-route-registroId="@valoracion.RecordId" class="btn btn-outline-danger">Anular esta valoración</a>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <partial name="_VueltaAnulada" model="(ReturnNoteKind.Valoracion, valoracion.Void!.Reason, valoracion.Void.Profile, valoracion.Void.RecordedAt)" />
+                        @if (!valoracion.WrongResident)
+                        {
+                            <partial name="_VueltaSustituidas" model='valoracion.Entries.SkipLast(1).Select(e => ($"Anulada. {SystemProfileDisplay.Label(e.Profile)}, {EmergencyReturnDisplay.When(e.RecordedAt)}", EmergencyReturnDisplay.Fields(e.Content!))).ToList()' />
+                            @if (Model.CanVoid)
+                            {
+                                <a asp-controller="VueltaUrgencias" asp-action="Anular" asp-route-eventoId="@evento.EventId" asp-route-clase="@ReturnNoteKind.Valoracion" asp-route-registroId="@valoracion.RecordId" class="btn btn-outline-danger mb-2">Era de otro residente</a>
+                            }
+                        }
+                    }
+                </div>
+            }
+            @if (Model.CanWrite && vigente is not null)
+            {
+                <div class="d-grid d-md-flex mb-3">
+                    <a asp-controller="VueltaUrgencias" asp-action="Valorar" asp-route-eventoId="@evento.EventId" class="btn btn-primary btn-lg">Valorar la vuelta</a>
+                </div>
+            }
+
+            <h3 class="h6 border-top pt-3 mt-3">Pendientes de la vuelta</h3>
+            @if (vuelta.Pendings.Count == 0)
+            {
+                <p class="text-muted">No hay nada anotado que falte por conseguir.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled">
+                    @foreach (var pendiente in vuelta.Pendings)
+                    {
+                        <li class="mb-3">
+                            @if (pendiente.Item is { } item)
+                            {
+                                <p class="mb-1">
+                                    @if (pendiente.Void is not null)
+                                    {
+                                        <span class="badge text-bg-secondary">Anulado</span>
+                                    }
+                                    else if (pendiente.Result is { } resultado)
+                                    {
+                                        <span class="badge @(resultado.Outcome == ReturnPendingOutcome.Conseguido ? "text-bg-success" : "text-bg-secondary")">@EnumDisplay.Label(resultado.Outcome)</span>
+                                    }
+                                    else if (!abierto)
+                                    {
+                                        @* Solo pasa si el episodio lo cerró el sistema (fallecimiento): nunca parece conseguido ni algo por hacer (dpo-residapp, apartado 8). *@
+                                        <span class="badge text-bg-secondary">Sin resolver al cerrar</span>
+                                    }
+                                    else if (FollowUpDisplay.IsOverdue(item.DueDate, item.DueTime))
+                                    {
+                                        <span class="badge text-bg-danger">Vencido</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-warning">Pendiente</span>
+                                    }
+                                    Le toca a <strong>@SystemProfileDisplay.Label(item.Responsible)</strong>, para el @EmergencyReturnDisplay.Due(item.DueDate, item.DueTime)
+                                </p>
+                                <p class="mb-1" style="white-space: pre-line">@item.What</p>
+                                @if (pendiente.Result is { } cierre)
+                                {
+                                    <p class="text-muted mb-1">
+                                        @EnumDisplay.Label(cierre.Outcome), anotado por @EmergencyReturnDisplay.Who(cierre.Profile, cierre.ByCurrentAccount) el @EmergencyReturnDisplay.When(cierre.RecordedAt).
+                                    </p>
+                                    @if (cierre.Note is not null)
+                                    {
+                                        <p class="mb-1" style="white-space: pre-line">Nota: @cierre.Note</p>
+                                    }
+                                }
+                            }
+                            @if (pendiente.Void is { } anulacion)
+                            {
+                                <partial name="_VueltaAnulada" model="(ReturnNoteKind.Pendiente, anulacion.Reason, anulacion.Profile, anulacion.RecordedAt)" />
+                                @if (!pendiente.WrongResident)
+                                {
+                                    @if (Model.CanVoid)
+                                    {
+                                        <a asp-controller="VueltaUrgencias" asp-action="Anular" asp-route-eventoId="@evento.EventId" asp-route-clase="@ReturnNoteKind.Pendiente" asp-route-registroId="@pendiente.Id" class="btn btn-outline-danger mb-2">Era de otro residente</a>
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                <div class="d-flex flex-wrap gap-2">
+                                    @if (Model.CanWrite && pendiente.IsOpen)
+                                    {
+                                        <a asp-controller="VueltaUrgencias" asp-action="Resolver" asp-route-eventoId="@evento.EventId" asp-route-pendienteId="@pendiente.Id" class="btn btn-primary">Resolver</a>
+                                    }
+                                    @if (Model.CanVoid)
+                                    {
+                                        <a asp-controller="VueltaUrgencias" asp-action="Anular" asp-route-eventoId="@evento.EventId" asp-route-clase="@ReturnNoteKind.Pendiente" asp-route-registroId="@pendiente.Id" class="btn btn-outline-danger">Anular</a>
+                                    }
+                                </div>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            @if (Model.CanWrite && vigente is not null)
+            {
+                <div class="d-grid d-md-flex">
+                    <a asp-controller="VueltaUrgencias" asp-action="Pendiente" asp-route-eventoId="@evento.EventId" class="btn btn-outline-primary btn-lg">Anotar un pendiente</a>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@if (evento.CanRecordCallOutsideProtocol && !Model.ReadOnly)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h2 class="h5 card-title">Avisar a la familia</h2>
+            <p class="text-muted">Si se quedó en avisar a la vuelta, llama sin esperar a cerrar el evento y anótalo aquí. El texto escrito para la familia se prepara al cerrar.</p>
+            <div class="d-grid d-md-flex">
+                <a asp-controller="VueltaUrgencias" asp-action="Llamada" asp-route-eventoId="@evento.EventId" class="btn btn-outline-primary btn-lg">Registrar una llamada a la familia</a>
+            </div>
+        </div>
+    </div>
+}

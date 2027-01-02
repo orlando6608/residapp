@@ -69,7 +69,7 @@ BEGIN
 END;
 GO
 
--- Mismas reglas que en 0139, más el cierre al suspender.
+-- Mismas reglas que en 0142, más la vuelta de Urgencias y su anulación.
 CREATE TRIGGER dbo.TR_ea_transition_guard ON dbo.eventos_asistenciales AFTER UPDATE AS
 BEGIN
     SET NOCOUNT ON;
@@ -98,6 +98,7 @@ BEGIN
                                            OR (i.cierre_sistema_codigo = 'SUSPENSION'
                                                AND d.estado_codigo NOT IN ('PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO')
                                                AND i.comunicacion_familiar_codigo = 'NO_COMUNICAR'
+                                               AND NOT EXISTS (SELECT 1 FROM dbo.informes_derivacion rd WITH (FORCESEEK) WHERE rd.evento_id = i.id)
                                                AND EXISTS (SELECT 1 FROM dbo.suspensiones_residente s WITH (FORCESEEK)
                                                             WHERE s.residente_id = i.residente_id AND s.centro_id = i.centro_id AND s.finalizada_en IS NULL
                                                               AND s.transaccion_id = CURRENT_TRANSACTION_ID()
@@ -119,6 +120,10 @@ BEGIN
            OR (d.valoracion_medica_iniciada_por_cuenta_id IS NOT NULL
                AND (i.valoracion_medica_iniciada_por_cuenta_id <> d.valoracion_medica_iniciada_por_cuenta_id
                     OR i.valoracion_medica_iniciada_en <> d.valoracion_medica_iniciada_en))
+           OR (i.estado_codigo IN ('PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO') AND i.estado_codigo <> d.estado_codigo
+               AND EXISTS (SELECT 1 FROM dbo.informes_derivacion rd WITH (FORCESEEK) WHERE rd.evento_id = i.id)
+               AND NOT EXISTS (SELECT 1 FROM dbo.vueltas_urgencias vu WITH (FORCESEEK)
+                                WHERE vu.evento_id = i.id AND vu.accion_codigo = 'ANULACION' AND vu.transaccion_id = CURRENT_TRANSACTION_ID()))
            OR NOT (sc.SystemClosure = 1
                    OR (i.unidad_id <> d.unidad_id AND i.estado_codigo = d.estado_codigo)
                    OR (d.estado_codigo IN ('PENDIENTE', 'EN_VALORACION') AND i.estado_codigo = 'EN_VALORACION')
@@ -128,7 +133,13 @@ BEGIN
                    OR (d.estado_codigo IN ('ESCALADO_MEDICINA', 'EN_VALORACION_MEDICA') AND i.estado_codigo = 'EN_VALORACION_MEDICA')
                    OR (d.estado_codigo IN ('EN_VALORACION_MEDICA', 'CON_INDICACION_PENDIENTE', 'EN_SEGUIMIENTO_MEDICO')
                        AND i.estado_codigo IN ('CON_INDICACION_PENDIENTE', 'EN_SEGUIMIENTO_MEDICO', 'PROTOCOLO_URGENTE_MEDICO', 'CERRADO'))
-                   OR (d.estado_codigo = 'PROTOCOLO_URGENTE_MEDICO' AND i.estado_codigo IN ('PROTOCOLO_URGENTE_MEDICO', 'CERRADO'))))
+                   OR (d.estado_codigo = 'PROTOCOLO_URGENTE_MEDICO' AND i.estado_codigo IN ('PROTOCOLO_URGENTE_MEDICO', 'CERRADO'))
+                   OR (((d.estado_codigo = 'PROTOCOLO_URGENTE' AND i.estado_codigo = 'EN_VALORACION')
+                        OR (d.estado_codigo = 'PROTOCOLO_URGENTE_MEDICO' AND i.estado_codigo = 'EN_VALORACION_MEDICA'))
+                       AND EXISTS (SELECT 1 FROM dbo.vueltas_urgencias vu WITH (FORCESEEK)
+                                    WHERE vu.evento_id = i.id AND vu.accion_codigo = 'REGISTRO' AND vu.transaccion_id = CURRENT_TRANSACTION_ID()))
+                   OR (d.estado_codigo = 'ESCALADO_MEDICINA' AND i.estado_codigo = 'ESCALADO_MEDICINA'
+                       AND EXISTS (SELECT 1 FROM dbo.informes_derivacion rd WITH (FORCESEEK) WHERE rd.evento_id = i.id))))
         THROW 50310, 'CLINICAL_EVENT_TRANSITION_INVALID', 1;
 END;
 GO

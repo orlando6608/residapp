@@ -138,7 +138,7 @@ public sealed record EnfermeriaInicioViewModel(
     int? Indicaciones, int IndicacionesSinLeer, int? Protocolos, int? Escalados, IReadOnlyList<MilestoneEntry>? Avisos = null,
     int? ParaCerrar = 0, IReadOnlyList<DischargeNoticeItem>? Bajas = null,
     IReadOnlyList<UrgentProtocolSummary>? DerivacionesSinCerrar = null, IReadOnlyList<SuspensionClosureNotice>? CierresAlSuspender = null,
-    IReadOnlyList<BaselineReviewDue>? BasalesPorConfirmar = null);
+    IReadOnlyList<BaselineReviewDue>? BasalesPorConfirmar = null, EmergencyReturnNotices? VueltasUrgencias = null);
 
 /// <summary>La cifra de una ficha de los inicios clínicos, con su texto en singular y en plural. Value a null es que no se ha podido leer;
 /// Urgent la pinta en rojo cuando pasa de cero.</summary>

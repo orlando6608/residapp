@@ -89,6 +89,10 @@ else if (Model.Items.Count > 0)
                         </h2>
                         <p class="mb-1">
                             <span class="badge @ClinicalEventStatusDisplay.BadgeClass(item.Status, prioritario: false)">@ClinicalEventStatusDisplay.Label(item.Status)</span>
+                            @if (item.ReturnedFromEmergency)
+                            {
+                                <span class="badge text-bg-info">@EmergencyReturnDisplay.Badge</span>
+                            }
                             <span class="text-body-secondary small">hace @ElapsedTimeDisplay.Since(item.OccurredAt) · @(item.UnitName ?? "Sin unidad")</span>
                         </p>
                         <p class="mb-1">@(item.Origin == ClinicalEventOrigin.EventoEnfermeria ? $"Evento observado por Enfermería: {EventExcerpt(item.Observation)}" : string.Join(", ", item.Areas.Select(DailyChangeAreaDisplay.Label)))</p>
@@ -123,7 +127,13 @@ else if (Model.Items.Count > 0)
                         <td>@SystemProfileDisplay.Label(item.AuthorProfile)</td>
                         <td>@CenterTime.Local(item.OccurredAt).ToString("g")</td>
                         <td>@ElapsedTimeDisplay.Since(item.OccurredAt)</td>
-                        <td><span class="badge @ClinicalEventStatusDisplay.BadgeClass(item.Status, prioritario: false)">@ClinicalEventStatusDisplay.Label(item.Status)</span></td>
+                        <td>
+                            <span class="badge @ClinicalEventStatusDisplay.BadgeClass(item.Status, prioritario: false)">@ClinicalEventStatusDisplay.Label(item.Status)</span>
+                            @if (item.ReturnedFromEmergency)
+                            {
+                                <span class="badge text-bg-info">@EmergencyReturnDisplay.Badge</span>
+                            }
+                        </td>
                         <td>
                             <a asp-action="DetalleCambio" asp-route-eventoId="@item.EventId" class="btn btn-outline-primary btn-sm">Ver detalle</a>
                         </td>

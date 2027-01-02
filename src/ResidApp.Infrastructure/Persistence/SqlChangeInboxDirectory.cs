@@ -206,7 +206,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                    COALESCE(closure.registrado_por_perfil, clinical.registrado_por_perfil) AS AuthorProfileCode,
                    ea.recibido_en AS OccurredAt, closure.motivo_prioritario_codigo AS PriorityReasonCode,
                    closure.aviso_directo_documentado AS DirectNoticeNotes, clinical.observacion AS Observation,
-                   ea.estado_codigo AS StatusCode
+                   ea.estado_codigo AS StatusCode, {ReturnedFromEmergencySql} AS ReturnedFromEmergency
             {ScopedEventsFrom}
                AND ea.clasificacion_codigo = @ClassificationCode
                AND ea.estado_codigo IN ('PENDIENTE', 'EN_VALORACION')
@@ -232,8 +232,11 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             UnitId.From(e.UnitId), e.UnitName, areasByClosureId.GetValueOrDefault(e.EventId, []), e.Observation,
             EnumCode.ParseCode<SystemProfile>(e.AuthorProfileCode), new DateTimeOffset(e.OccurredAt, TimeSpan.Zero),
             e.PriorityReasonCode is null ? null : EnumCode.ParseCode<DailyChangePriorityReason>(e.PriorityReasonCode),
-            e.DirectNoticeNotes, EnumCode.ParseCode<ClinicalEventStatus>(e.StatusCode), ServiceOf(e.UnitServiceCode))).ToList();
+            e.DirectNoticeNotes, EnumCode.ParseCode<ClinicalEventStatus>(e.StatusCode), ServiceOf(e.UnitServiceCode), e.ReturnedFromEmergency)).ToList();
     }
+
+    /// <summary>«Ha vuelto de Urgencias» en las bandejas: el episodio tiene una vuelta vigente (script 0147).</summary>
+    private static readonly string ReturnedFromEmergencySql = $"CAST(CASE WHEN {EmergencyReturnQuery.LiveReturnExists("ea.id")} THEN 1 ELSE 0 END AS BIT)";
 
     public async Task<PendingChangeDetail?> FindAsync(
         Guid profileScopeId, CenterId centerId, Guid eventId, CancellationToken ct = default, Guid? transferDeclarationId = null)
@@ -560,7 +563,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         return new ReferralDetail(
             EnumCode.ParseCode<SystemProfile>(report.ProfileCode), report.Reason, report.SignedByCurrentAccount,
             new DateTimeOffset(report.SignedAt, TimeSpan.Zero), report.ContentHash, attempts,
-            emergencyContacts.Contacts, report.Communications, emergencyContacts.NoContactReason);
+            emergencyContacts.Contacts, report.Communications, emergencyContacts.NoContactReason,
+            (await EmergencyReturnQuery.FindAsync(connection, profileScopeId, [eventId], ct)).GetValueOrDefault(eventId, EmergencyReturnDetail.None));
     }
 
     private sealed record ReferralRow(
@@ -792,7 +796,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                AND EXISTS (SELECT 1 FROM dbo.indicaciones_medicas i WHERE i.evento_id = ea.id)
                AND NOT {ResidentDeceasedCondition}
                AND ISNULL(ea.cierre_sistema_codigo, '') NOT IN ('POR_BAJA', 'SUSPENSION')
-               AND NOT (ea.estado_codigo = 'CERRADO' AND EXISTS (SELECT 1 FROM dbo.informes_derivacion d WHERE d.evento_id = ea.id))
+               AND NOT (ea.estado_codigo = 'CERRADO' AND EXISTS (SELECT 1 FROM dbo.informes_derivacion d WHERE d.evento_id = ea.id)
+                        AND NOT {EmergencyReturnQuery.LiveReturnExists("ea.id")})
             """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value }, cancellationToken: ct))).ToDictionary(e => e.EventId);
         if (scoped.Count == 0)
         {
@@ -865,11 +870,12 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                    v.frecuencia_respiratoria_rpm AS RespiratoryRateRpm, v.saturacion_o2_pct AS OxygenSaturationPct,
                    v.soporte_respiratorio_codigo AS RespiratorySupportCode, v.flujo_o2_lpm AS OxygenFlowLpm, v.glucemia_mg_dl AS GlucoseMgDl,
                    v.otra_constante_nombre AS OtherName, v.otra_constante_valor AS OtherValue, v.otra_constante_unidad AS OtherUnit,
-                   scoped.StatusCode
+                   scoped.StatusCode, scoped.ReturnedFromEmergency
               FROM (SELECT ea.id AS EventId, ea.residente_id AS ResidentId, resident.nombre_visible AS ResidentDisplayName,
                            unit.nombre_visible AS UnitName, unit.tipo_de_servicio AS UnitServiceCode, escalation.motivo AS Reason,
                            CASE WHEN ea.origen_codigo = 'EVENTO_MEDICINA' THEN clinical.observacion END AS Observation,
-                           COALESCE(escalation.escalado_en, ea.recibido_en) AS ReceivedAt, ea.estado_codigo AS StatusCode
+                           COALESCE(escalation.escalado_en, ea.recibido_en) AS ReceivedAt, ea.estado_codigo AS StatusCode,
+                           {ReturnedFromEmergencySql} AS ReturnedFromEmergency
                     {ScopedEventsFrom}
                        AND ea.estado_codigo IN ('ESCALADO_MEDICINA', 'EN_VALORACION_MEDICA')) scoped
               LEFT JOIN dbo.valoraciones_enfermeria v ON v.evento_id = scoped.EventId AND v.estado_codigo = 'CERRADA'
@@ -882,7 +888,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                 r.TemperatureCelsius, r.SystolicMmHg, r.DiastolicMmHg, r.HeartRateBpm, r.RespiratoryRateRpm, r.OxygenSaturationPct,
                 r.RespiratorySupportCode is null ? null : EnumCode.ParseCode<RespiratorySupportCode>(r.RespiratorySupportCode),
                 r.OxygenFlowLpm, r.GlucoseMgDl, r.OtherName, r.OtherValue, r.OtherUnit),
-            r.Actions, EnumCode.ParseCode<ClinicalEventStatus>(r.StatusCode), ServiceOf(r.UnitServiceCode)))
+            r.Actions, EnumCode.ParseCode<ClinicalEventStatus>(r.StatusCode), ServiceOf(r.UnitServiceCode), r.ReturnedFromEmergency))
             .OrderBy(e => e.ReceivedAt)
             .ToList();
     }
@@ -918,7 +924,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
         Guid EventId, Guid ResidentId, string ResidentDisplayName, string? UnitName, string? UnitServiceCode, string? Reason, string? Observation, DateTime ReceivedAt,
         string? Actions, decimal? TemperatureCelsius, short? SystolicMmHg, short? DiastolicMmHg, short? HeartRateBpm,
         short? RespiratoryRateRpm, short? OxygenSaturationPct, string? RespiratorySupportCode, decimal? OxygenFlowLpm,
-        short? GlucoseMgDl, string? OtherName, string? OtherValue, string? OtherUnit, string StatusCode);
+        short? GlucoseMgDl, string? OtherName, string? OtherValue, string? OtherUnit, string StatusCode, bool ReturnedFromEmergency);
 
     /// <summary>ENF-08: seguimientos abiertos del ámbito. El plan vigente es el de la última reprogramación,
     /// si la hay; primero los que tienen fecha (de la más próxima o vencida a la más lejana), después los que
@@ -1080,7 +1086,7 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
     private sealed record EventRow(
         Guid EventId, string OriginCode, Guid ResidentId, string ResidentDisplayName, Guid UnitId, string? UnitName, string? UnitServiceCode,
         string AuthorProfileCode, DateTime OccurredAt, string? PriorityReasonCode, string? DirectNoticeNotes, string? Observation,
-        string StatusCode);
+        string StatusCode, bool ReturnedFromEmergency);
 
     private sealed record EventDetailRow(
         Guid EventId, string OriginCode, Guid ResidentId, string ResidentDisplayName, Guid UnitId, string? UnitName, string ClassificationCode,

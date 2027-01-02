@@ -134,6 +134,7 @@ public static class SupervisionDisplay
         SupervisionMilestoneKind.SeguimientoIniciado => "Seguimiento iniciado",
         SupervisionMilestoneKind.ProtocoloUrgenteActivado => "Protocolo urgente activado",
         SupervisionMilestoneKind.InformeDerivacionFirmado => "Informe de derivación firmado",
+        SupervisionMilestoneKind.VueltaDeUrgencias => "Vuelta de Urgencias",
         _ => kind.ToString(),
     };
 

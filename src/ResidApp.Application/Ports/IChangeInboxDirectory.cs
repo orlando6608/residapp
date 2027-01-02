@@ -19,7 +19,8 @@ public sealed record PendingChangeAreaSummary(
 public sealed record PendingChangeSummary(
     Guid EventId, ClinicalEventOrigin Origin, ResidentId ResidentId, string ResidentDisplayName, UnitId UnitId, string? UnitName,
     IReadOnlyList<DailyChangeAreaCode> Areas, string? Observation, SystemProfile AuthorProfile, DateTimeOffset OccurredAt,
-    DailyChangePriorityReason? PriorityReason, string? DirectNoticeNotes, ClinicalEventStatus Status, CenterServiceType? UnitService = null);
+    DailyChangePriorityReason? PriorityReason, string? DirectNoticeNotes, ClinicalEventStatus Status, CenterServiceType? UnitService = null,
+    bool ReturnedFromEmergency = false);
 
 /// <summary>ENF-05: borrador de la valoración de Enfermería, con quién lo tocó por última vez (solo si fue la
 /// cuenta del ámbito que consulta; el nombre de otros profesionales no se expone).</summary>
@@ -121,7 +122,8 @@ public sealed record ClinicalEventEscalation(string Reason, bool EscalatedByCurr
 /// hora del escalado o, en un evento propio, la de su registro.</summary>
 public sealed record EscalationSummary(
     Guid EventId, ResidentId ResidentId, string ResidentDisplayName, string? UnitName, string? Reason, string? Observation,
-    DateTimeOffset ReceivedAt, VitalSigns? Vitals, string? Actions, ClinicalEventStatus Status, CenterServiceType? UnitService = null);
+    DateTimeOffset ReceivedAt, VitalSigns? Vitals, string? Actions, ClinicalEventStatus Status, CenterServiceType? UnitService = null,
+    bool ReturnedFromEmergency = false);
 
 /// <summary>MED-05: borrador de la valoración médica (o ya cerrada), con quién la tocó por última vez (solo
 /// si fue la cuenta del ámbito que consulta).</summary>
@@ -177,11 +179,12 @@ public sealed record FamilyCallAttemptSummary(
 /// <summary>ENF-12/MED-14: el informe de derivación firmado de un evento: qué perfil derivó, con qué motivo,
 /// quién y cuándo firmó, la huella del contenido firmado y los intentos de llamada a la familia, del más
 /// antiguo al más reciente. El PDF se descarga aparte (IReferralReportRepository). EmergencyContacts son los contactos
-/// urgentes vigentes del residente (0022, 0044), para registrar la llamada; no forman parte del informe (DER-04).</summary>
+/// urgentes vigentes del residente (0022, 0044), para registrar la llamada; no forman parte del informe (DER-04). Return es lo anotado sobre la vuelta
+/// de Urgencias (script 0147).</summary>
 public sealed record ReferralDetail(
     SystemProfile Profile, string Reason, bool SignedByCurrentAccount, DateTimeOffset SignedAt, string ContentHash,
     IReadOnlyList<FamilyCallAttemptSummary> CallAttempts, IReadOnlyList<EmergencyContactSummary> EmergencyContacts, string? Communications = null,
-    string? NoContactReason = null);
+    string? NoContactReason = null, EmergencyReturnDetail? Return = null);
 
 /// <summary>DER-03: identificación del residente y del centro para el informe de derivación.</summary>
 public sealed record ResidentIdentification(
@@ -229,8 +232,42 @@ public sealed record PendingChangeDetail(
     ReferralDetail? Referral, ClinicalEventContext? Context = null, bool FromPreviousUnit = false, bool ResidentSuspended = false,
     bool ResidentDeceased = false, bool MedicineCanReceiveEscalation = true)
 {
-    /// <summary>Cerrado tras derivar a Urgencias: las indicaciones que quedaron sin cumplir ya no salen en las listas (CJ, 2026-12-19).</summary>
-    public bool ClosedAfterReferral => Status == ClinicalEventStatus.Cerrado && Referral is not null;
+    /// <summary>Cerrado tras derivar a Urgencias sin haber vuelto: las indicaciones que quedaron sin cumplir ya no salen en las listas (CJ, 2026-12-19).</summary>
+    public bool ClosedAfterReferral => Status == ClinicalEventStatus.Cerrado && Referral is not null && !ReturnedFromEmergency;
+
+    /// <summary>Lo anotado sobre la vuelta de Urgencias; vacío si no se ha derivado.</summary>
+    public EmergencyReturnDetail EmergencyReturn => Referral?.Return ?? EmergencyReturnDetail.None;
+
+    /// <summary>«Ha vuelto de Urgencias»: tiene una vuelta vigente.</summary>
+    public bool ReturnedFromEmergency => EmergencyReturn.Current is not null;
+
+    /// <summary>Con el informe firmado y el episodio abierto, si no hay ya una vuelta vigente. También si se anuló la anterior y el episodio no regresó al protocolo.</summary>
+    public bool CanRegisterReturn => Referral is not null && !ReturnedFromEmergency && Status != ClinicalEventStatus.Cerrado && !ResidentSuspended;
+
+    /// <summary>Derivado y fuera ya del protocolo urgente: la llamada a la familia la anota cualquiera de los dos perfiles (CJ, 2026-12-30, 2.3).</summary>
+    public bool CanRecordCallOutsideProtocol => Referral is not null && !ResidentSuspended
+        && Status is not (ClinicalEventStatus.Pendiente or ClinicalEventStatus.ProtocoloUrgente or ClinicalEventStatus.ProtocoloUrgenteMedico or ClinicalEventStatus.Cerrado);
+
+    /// <summary>«Pendiente de revisión por Medicina»: la vuelta la anotó Enfermería en un episodio que lleva Medicina, y Medicina no ha escrito nada después. La misma
+    /// regla que el aviso del Inicio (IEmergencyReturnRepository.ListNoticesAsync).</summary>
+    public bool ReturnPendingMedicalReview =>
+        EmergencyReturn.Current?.Current is { Profile: SystemProfile.Enfermeria, RecordedAt: var at }
+        && Status is ClinicalEventStatus.EnValoracionMedica or ClinicalEventStatus.ConIndicacionPendiente or ClinicalEventStatus.EnSeguimientoMedico
+        && !EmergencyReturn.Assessments.Any(a => a.Current is not null && a.Entries.Any(e => e.Profile == SystemProfile.Medicina && e.RecordedAt > at))
+        && !(Medical.Assessment is { } assessment && (assessment.Amendments?.LastSavedAt ?? assessment.LastUpdatedAt) > at)
+        && !Medical.Indications.Any(i => i.IssuedAt > at)
+        && !(Medical.FollowUp is { Tracking: var tracking } && (tracking.StartedAt > at || tracking.Actions.Any(a => a.RecordedAt > at)));
+
+    /// <summary>Si Medicina ve el episodio: se lo han escalado o es suyo. Es la regla de las bandejas (ScopedEventsFrom).</summary>
+    public bool MedicineSeesEvent => Escalation is not null || Origin == ClinicalEventOrigin.EventoMedicina;
+
+    /// <summary>La valoración de Enfermería es anterior a la derivación: después de la vuelta se ve, pero ya no se sobrescribe (CJ, 2026-12-30, 2.1).</summary>
+    public bool NursingAssessmentBeforeReferral => BeforeReferral(Assessment?.Amendments?.LastSavedAt ?? Assessment?.LastUpdatedAt);
+
+    /// <summary>Lo mismo con la valoración médica.</summary>
+    public bool MedicalAssessmentBeforeReferral => BeforeReferral(Medical.Assessment?.Amendments?.LastSavedAt ?? Medical.Assessment?.LastUpdatedAt);
+
+    private bool BeforeReferral(DateTimeOffset? savedAt) => Referral is { } referral && savedAt < referral.SignedAt;
 }
 
 /// <summary>HIS-03: basal y ubicación vigentes cuando se creó el evento (dbo.eventos_contexto). La versión del

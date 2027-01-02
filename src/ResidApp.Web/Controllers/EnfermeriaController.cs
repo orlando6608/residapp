@@ -29,7 +29,7 @@ public sealed partial class EnfermeriaController(
     TransferHistoryAccess transferHistory, ResidentTransferApplicationService transfers, ListActiveScopeUnits listUnits,
     ListActiveScopeLocations listLocations, ListActiveScopePermissions listPermissions, ReadDraftCancelledNotice draftCancelledNotice, ReturnHomeApplicationService returnHome,
     ResidentBaselineApplicationService baselineService, DischargeClosures dischargeClosures, ListSuspensionClosures suspensionClosures,
-    ReviewBaselineYearly baselineReviews, TimeProvider clock) : Controller
+    ReviewBaselineYearly baselineReviews, EmergencyReturnApplicationService emergencyReturns, TimeProvider clock) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -55,6 +55,7 @@ public sealed partial class EnfermeriaController(
         var bajas = await dischargeClosures.ListAsync(activeScope.ProfileScopeId, centroId, ct);
         var suspensiones = await suspensionClosures.ExecuteAsync(activeScope.ProfileScopeId, centroId, clock.GetUtcNow(), ct);
         var basales = await baselineReviews.ListAsync(activeScope.ProfileScopeId, centroId, clock.GetUtcNow(), ct);
+        var vueltas = await emergencyReturns.ListNoticesAsync(activeScope.ProfileScopeId, centroId, ct);
         return View(new EnfermeriaInicioViewModel(
             ordinarios.Ok ? ordinarios.Value!.Count : null, prioritarios.Ok ? prioritarios.Value!.Count : null,
             seguimientos.Ok ? seguimientos.Value!.Count : null,
@@ -66,7 +67,8 @@ public sealed partial class EnfermeriaController(
             escalados.Ok ? escalados.Value!.Count : null, avisos.Ok ? avisos.Value : null, paraCerrar.Ok ? paraCerrar.Value!.Count : null,
             bajas.Ok ? bajas.Value : null,
             protocolos.Ok ? DerivacionesSinCerrarModel.Overdue(protocolos.Value!, clock.GetUtcNow()) : null,
-            suspensiones.Ok ? suspensiones.Value : null, basales.Ok ? basales.Value : null));
+            suspensiones.Ok ? suspensiones.Value : null, basales.Ok ? basales.Value : null,
+            vueltas.Ok ? vueltas.Value : null));
     }
 
     /// <summary>CJ, 4.2: episodios con las indicaciones de Medicina ya cumplidas, que cierra Enfermería.</summary>
@@ -409,7 +411,7 @@ public sealed partial class EnfermeriaController(
         {
             return RedirectToAction(nameof(Index));
         }
-        if (detail.Status != ClinicalEventStatus.EnValoracion)
+        if (detail.Status != ClinicalEventStatus.EnValoracion || detail.NursingAssessmentBeforeReferral)
         {
             return RedirectToAction(nameof(DetalleCambio), new { eventoId });
         }
@@ -569,7 +571,7 @@ public sealed partial class EnfermeriaController(
 
     private AssessmentAmendmentAction AmendmentAction(PendingChangeDetail detail) =>
         AssessmentAmendmentDisplay.Action(
-            detail.Assessment?.Amendments, detail.Status == ClinicalEventStatus.EnValoracion, service.CorrectionWindow);
+            detail.Assessment?.Amendments, detail.Status == ClinicalEventStatus.EnValoracion && !detail.NursingAssessmentBeforeReferral, service.CorrectionWindow);
 
     /// <summary>ENF-06 "decisión asistencial": las cuatro salidas, desde una valoración ya guardada o desde un
     /// seguimiento que se resuelve. Cerrar e iniciar seguimiento están disponibles; escalado y protocolo
@@ -618,6 +620,11 @@ public sealed partial class EnfermeriaController(
         if (!CanDecide(detail))
         {
             return RedirectToAction(nameof(DetalleCambio), new { eventoId });
+        }
+        if (detail.UrgentProtocol is not null)
+        {
+            // La decisión asistencial explica que este evento ya tuvo el suyo y ofrece registrar otro.
+            return RedirectToAction(nameof(Decision), new { eventoId });
         }
 
         return View(new ActivarProtocoloViewModel(

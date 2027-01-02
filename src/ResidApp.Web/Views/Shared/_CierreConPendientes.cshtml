@@ -1,0 +1,10 @@
+@model ResidApp.Application.Ports.PendingChangeDetail
+@* Con un pendiente de la vuelta de Urgencias abierto el episodio no se cierra, igual que con una indicación sin cumplir (script 0147). *@
+@{
+    var detalle = ViewContext.RouteData.Values["controller"] as string == "Medicina" ? "Escalado" : "DetalleCambio";
+}
+<div id="aviso-pendientes-vuelta" class="alert alert-warning" role="alert">
+    No se puede cerrar el evento: @(Model.EmergencyReturn.OpenPendings.Count == 1 ? "queda un pendiente" : $"quedan {Model.EmergencyReturn.OpenPendings.Count} pendientes")
+    de la vuelta de Urgencias sin resolver. En el <a asp-action="@detalle" asp-route-eventoId="@Model.EventId" asp-fragment="vuelta-urgencias" class="alert-link">detalle del evento</a>
+    puedes resolver o anular lo que quede.
+</div>

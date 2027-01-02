@@ -57,6 +57,8 @@ public sealed class SqlNursingAssessmentRepository(SqlConnectionFactory connecti
             throw await ClinicalEventConflict.ExplainAsync(connection, transaction, input.EventId, ct);
         }
 
+        await AssessmentBeforeReferral.ForbidAsync(connection, transaction, "dbo.valoraciones_enfermeria_versiones", input.EventId, ct);
+
         var content = input.Content;
         var vitals = content.Vitals;
         await connection.ExecuteAsync(new CommandDefinition("""
@@ -116,7 +118,8 @@ public sealed class SqlNursingAssessmentRepository(SqlConnectionFactory connecti
     }
 
     /// <summary>ENF-07B: pasa el evento de EN_VALORACION a EN_SEGUIMIENTO con su plan. La valoración sigue en
-    /// borrador (se cierra al cerrar el evento), pero tiene que estar guardada.</summary>
+    /// borrador (se cierra al cerrar el evento), pero tiene que estar guardada. Solo cabe un seguimiento por evento: si ya lo hubo antes de
+    /// derivar a Urgencias, se retoma con el plan nuevo como una reprogramación.</summary>
     public async Task<int> StartFollowUpAsync(StartFollowUpInput input, CancellationToken ct = default)
     {
         using var connection = await connections.OpenAsync(ct);
@@ -130,6 +133,14 @@ public sealed class SqlNursingAssessmentRepository(SqlConnectionFactory connecti
         if (updated != 1)
         {
             throw await ClinicalEventConflict.ExplainAsync(connection, transaction, input.EventId, ct);
+        }
+
+        if (await FollowUpResumption.TryAsync(connection, transaction, "dbo.seguimientos", "dbo.seguimiento_acciones", input.EventId, input.Plan,
+            input.ContinuityNotes ?? FollowUpResumption.DefaultText, input.AccountId, occurredAt, ct))
+        {
+            var resumed = await AuditAsync(connection, transaction, input.AccountId, input.CenterId, input.EventId, "FOLLOW_UP_RESCHEDULE", occurredAt, ct);
+            transaction.Commit();
+            return resumed;
         }
 
         var inserted = await connection.ExecuteAsync(new CommandDefinition("""

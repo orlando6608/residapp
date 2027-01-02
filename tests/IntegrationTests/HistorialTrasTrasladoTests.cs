@@ -88,6 +88,22 @@ public class HistorialTrasTrasladoTests
         SeededProfile who, ResidentId residentId, string? reason = Reason, SystemProfile profile = SystemProfile.Enfermeria, TransferHistoryPurpose? purpose = null) =>
         BuildAccess(who.ExternalSubject).DeclareAsync(new DeclareTransferHistoryCommand(who.ProfileScopeId, who.CenterId, residentId, reason, profile, purpose));
 
+    /// <summary>Traslada al residente a una unidad nueva de la Administración y devuelve una Enfermería de esa unidad.</summary>
+    internal static async Task<SeededProfile> TransferToNewUnitAsync(SeededProfile admin, ResidentId residentId)
+    {
+        var destination = await AdministracionResidentesTests.AddUnitAsync(admin.CenterId);
+        await GrantUnitAsync(admin, destination);
+        await TransferAsync(admin, residentId, admin.UnitId, destination);
+        return await SeedFixture.AddProfileToCenterAsync(SystemProfile.Enfermeria, admin.CenterId, destination);
+    }
+
+    internal static async Task<Guid> DeclareHistoryAsync(SeededProfile who, ResidentId residentId)
+    {
+        var declared = await DeclareAsync(who, residentId, purpose: TransferHistoryPurpose.ContinuidadAsistencial);
+        Assert.True(declared.Ok, declared.Error?.Message);
+        return declared.Value;
+    }
+
     private static Task<IReadOnlyList<ClosedEventSummary>> ClosedAsync(SeededProfile who, ResidentId residentId, Guid? declarationId = null) =>
         Directory.ListClosedEventsAsync(who.ProfileScopeId, who.CenterId, residentId, transferDeclarationId: declarationId);
 

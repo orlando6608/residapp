@@ -45,7 +45,7 @@ public sealed partial class DocumentosUsuario(IWebHostEnvironment entorno, IServ
                 "turnos-equipos-administracion", "organigrama-cargos", "datos-centro-administracion", "plataforma-centros", "plataforma-panel", "plataforma-modulos", "plataforma-documentos",
                 "firmar-basal", "consulta-direccion", "supervision-direccion", "indicadores-direccion", "calidad-direccion", "mis-residentes-auxiliar", "residentes-enfermeria",
                 "ficha-antecedentes", "registrar-evento-enfermeria", "bandejas-enfermeria", "seguimientos-enfermeria", "escalado-medicina", "evento-propio-medicina", "valoracion-medica",
-                "seguimientos-medicina", "protocolo-urgente", "derivacion-urgencias", "historial", "correccion", "rangos-referencia", "portal-familiar", "proximamente",
+                "seguimientos-medicina", "protocolo-urgente", "derivacion-urgencias", "vuelta-urgencias", "historial", "correccion", "rangos-referencia", "portal-familiar", "proximamente",
             ],
             // Las cuentas de prueba no son de la aplicación, y el glosario que se manda siempre es el de la Guía, que es más completo. El de la ayuda
             // por escrito dice que no usa IA: aquí confundiría, porque se llama igual que esta herramienta. Cómo se usa lo cuentan las fichas AUX-12 y ENF-33.
