@@ -1483,21 +1483,23 @@
       "pasos": [
         { "texto": "En el inicio, abre **Turnos**. Los turnos son del centro.", "botones": ["Turnos"] },
         { "texto": "Pulsa **Nuevo turno**, escribe el «Nombre», la «Hora de inicio» y la «Hora de fin» y pulsa **Crear turno**.", "botones": ["Nuevo turno", "Crear turno"], "campos": ["Nombre", "Hora de inicio", "Hora de fin"] },
-        { "texto": "Para renombrarlo, **Cambiar nombre**, escribe el nombre y **Guardar nombre**. Para retirarlo de uso, **Inactivar** (o **Reactivar**).", "botones": ["Cambiar nombre", "Guardar nombre", "Inactivar", "Reactivar"] }
+        { "texto": "Para renombrarlo, **Cambiar nombre**, escribe el nombre y **Guardar nombre**. Para retirarlo de uso, **Inactivar** (o **Reactivar**). Un turno del día no se puede inactivar: antes hay que desmarcarlo (ver ADM-61).", "botones": ["Cambiar nombre", "Guardar nombre", "Inactivar", "Reactivar"] }
       ],
       "despues": [
         { "para": "Administración", "texto": "El turno queda disponible para planificar (ver ADM-43). Planificar un turno no da acceso a residentes. Al inactivarlo verás «Turno inactivado: ya no se podrá planificar.» y, al reactivarlo, «Turno reactivado.»." }
       ],
       "dudas": [
         { "p": "«Ya existe un turno con ese nombre en el centro.»", "r": "Usa otro nombre; al renombrar, «Ya existe otro turno con ese nombre en el centro.»" },
-        { "p": "«Escribe el nombre del turno.», «Indica la hora de inicio.» o «Indica la hora de fin.»", "r": "Completa el nombre y las dos horas." }
+        { "p": "«Escribe el nombre del turno.», «Indica la hora de inicio.» o «Indica la hora de fin.»", "r": "Completa el nombre y las dos horas." },
+        { "p": "«Este turno es uno de los turnos del día. Cambia antes los turnos del día y después inactívalo.»", "r": "El personal auxiliar cierra por ese turno. Cambia primero los turnos del día (ver ADM-61)." }
       ],
       "rutas": ["Administracion/Turnos", "Administracion/NuevoTurno", "Administracion/NombreTurno", "Administracion/EstadoTurno"],
       "mensajes": [
         "Turno creado. Sus horas no se pueden cambiar después: si hacen falta otras, crea otro turno.",
         "Nombre guardado.",
         "Ya existe un turno con ese nombre en el centro.",
-        "Escribe el nombre del turno."
+        "Escribe el nombre del turno.",
+        "Este turno es uno de los turnos del día. Cambia antes los turnos del día y después inactívalo."
       ],
       "manual": { "id": "turnos-equipos-administracion", "titulo": "Turnos, equipos y planificación" }
     },
@@ -2225,6 +2227,41 @@
       "mensajes": [
         "No se ha podido cargar si está activado. Vuelve a intentarlo.",
         "Alguien ha cambiado esto mientras tanto, o ya estaba así: revisa cómo está ahora."
+      ],
+      "manual": { "id": "turnos-equipos-administracion", "titulo": "Turnos, equipos y planificación" }
+    },
+    {
+      "codigo": "ADM-61",
+      "pregunta": "¿Cómo marco los turnos del día, para que el personal auxiliar cierre por turno?",
+      "palabras": ["turnos del día", "cierre por turno", "cerrar por turno", "mañana", "tarde", "noche", "24 horas"],
+      "permisos": [],
+      "antes": [
+        "Que el centro tenga creados y activos los turnos que parten el día, por ejemplo mañana, tarde y noche (ver ADM-41). Tienen que **cubrir las 24 horas sin pisarse**: cada uno acaba justo cuando empieza el siguiente.",
+        "Saber que no dice quién trabaja ni cuándo, y que no es un registro de jornada: ResidApp sabe qué turno es por la hora del centro, no por la planificación.",
+        "Saber que un centro que solo es Centro de Día no tiene esta opción: cierra siempre una vez al día."
+      ],
+      "pasos": [
+        { "texto": "En el inicio, abre **Turnos**.", "botones": ["Turnos"] },
+        { "texto": "Pulsa **Turnos del día**. Arriba dice si el centro cierra ahora por turno o una vez al día.", "botones": ["Turnos del día"] },
+        { "texto": "Marca los turnos que parten el día y pulsa **Guardar turnos del día**. Mejor justo cuando empieza un turno: a mitad de un turno, lo que ya se haya cerrado puede volver a salir como pendiente.", "botones": ["Guardar turnos del día"] },
+        { "texto": "Para volver a cerrar una vez al día, desmárcalos todos y guarda." }
+      ],
+      "despues": [
+        { "para": "Auxiliar", "texto": "Cierra a cada residente una vez por turno: el turno de tarde ya no ve cerrado lo que cerró el de mañana, y el de noche no vuelve a empezar a medianoche. Puede cerrar también el turno inmediatamente anterior (ver AUX-14). En las unidades de Centro de Día sigue cerrando una vez al día." },
+        { "para": "Administración", "texto": "En **Auditoría** queda quién los cambió y cuándo, como «Turnos del día cambiados». Lo ya cerrado conserva el turno que tenía." }
+      ],
+      "dudas": [
+        { "p": "«Los turnos del día tienen que estar activos y cubrir las 24 horas sin pisarse…»", "r": "Queda un hueco, se pisan dos turnos o uno está inactivo. Revisa las horas: como no se pueden cambiar, puede hacer falta crear otro turno (ver ADM-41)." },
+        { "p": "«Alguien ha cambiado los turnos del día mientras tanto, o ya estaban así: revisa cómo están ahora.»", "r": "Otra persona de Administración los cambió antes, o has guardado sin cambiar nada. La pantalla ya enseña cómo están." },
+        { "p": "«No se han podido cargar los turnos del día. Vuelve a intentarlo.»", "r": "No se ha podido leer: no significa que no haya ninguno marcado. Vuelve a abrir la pantalla." }
+      ],
+      "rutas": ["Administracion/TurnosDelDia"],
+      "mensajes": [
+        "Guardado: el personal auxiliar cierra ahora una vez por turno.",
+        "Guardado: el centro cierra ahora una vez al día.",
+        "Los turnos del día tienen que estar activos y cubrir las 24 horas sin pisarse",
+        "Alguien ha cambiado los turnos del día mientras tanto, o ya estaban así: revisa cómo están ahora.",
+        "No se han podido cargar los turnos del día. Vuelve a intentarlo."
       ],
       "manual": { "id": "turnos-equipos-administracion", "titulo": "Turnos, equipos y planificación" }
     }

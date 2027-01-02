@@ -1,6 +1,6 @@
 # Turnos de trabajo: análisis y propuesta
 
-**Estado (2027-01-02):** análisis y propuesta. Orlando decidió ese día tres cosas: el cierre del Auxiliar pasa a ser **por turno**, es **Administración quien marca los turnos del día** de su centro, y el Auxiliar puede cerrar también el turno inmediatamente anterior. También dio el visto bueno al cambio en la base de datos de la primera fase, que se construye en una rama aparte: **hasta que se fusione, no hay nada construido**. Las fases 2 a 4 no tienen decisión.
+**Estado (2027-01-02):** análisis y propuesta. Orlando decidió ese día tres cosas: el cierre del Auxiliar pasa a ser **por turno**, es **Administración quien marca los turnos del día** de su centro, y el Auxiliar puede cerrar también el turno inmediatamente anterior. También dio el visto bueno al cambio en la base de datos de la primera fase, que **está construida** (script `0148`; apartado 6, «Cómo ha quedado»). Las fases 2 a 4 no tienen decisión. Los apartados 1 a 5 describen la aplicación de antes de esa fase.
 
 **Origen.** Orlando pidió valorar si lo que ResidApp maneja sobre los turnos es suficiente y coherente con el trabajo de cada perfil, si el turno pesa en la comunicación entre perfiles (su sospecha) y cuál es la mejor forma de llevar los turnos según la práctica real en Cataluña y en el resto de España.
 
@@ -98,7 +98,7 @@ Sí, pero no por donde se ha construido.
 5. **No es un fichaje.** Sin cifras por persona ni por el turno de una sola persona, y sin guardar duraciones.
 6. **ResidApp no regula la organización del centro:** no impone cuántos turnos hay ni sus horas. El centro dice cuáles son.
 
-### Fase 1 (decidida): turnos del día y cierre del Auxiliar por turno
+### Fase 1 (construida el 2027-01-02): turnos del día y cierre del Auxiliar por turno
 
 - En «Turnos», Administración marca cuáles de los turnos de su catálogo son **los turnos del día**. Tienen que cubrir las 24 horas sin pisarse. Si no marca ninguno, el centro sigue cerrando por día, como hoy.
 - El cierre del Auxiliar cuenta **por turno**: la tarde no ve cerrado lo de la mañana, y la noche no se reinicia a las 00:00. La pantalla dice el nombre del turno, no la hora.
@@ -143,6 +143,15 @@ Sí, pero no por donde se ha construido.
 - No se cruzan los cierres con los equipos ni con la planificación.
 - Se le dice al personal, con una frase nueva en la información de privacidad.
 - Queda para la persona experta: si cerrar por turno obliga a informar antes a la representación del personal, la base jurídica de los datos del personal y los plazos de conservación.
+
+**Cómo ha quedado (2027-01-02).** Como está diseñado, con estas precisiones que salieron al construirlo y al revisarlo:
+
+- **El turno elegido viaja con la pantalla.** Si el reloj pasa a otro turno entre la lista, la ficha y el formulario, lo que se registra se apunta al turno que la persona tenía delante, y la ficha dice que es el anterior.
+- **No se pierde lo escrito.** Si la pantalla se queda abierta hasta que ese turno ya no se puede cerrar, no se guarda y se avisa; el motivo de «No valorable» y el cambio siguen escritos y, al confirmarlos otra vez, se apuntan al turno en curso.
+- **A quien solo tiene residentes de Centro de Día no se le habla de turnos**, y un centro que solo es Centro de Día no puede marcarlos.
+- **Lo cerrado por día antes de marcar los turnos no cuenta para el turno en curso**, y si se quitan, lo cerrado hoy vuelve a contar por día.
+- **Recién marcados los turnos se ofrece cerrar el anterior**, aunque entonces todavía no fuera un turno del día.
+- **Si no se pueden leer los turnos del día, no se enseña la lista** de residentes, tampoco sus fichas: se pierde la consulta del basal hasta que se vuelva a leer. Es lo más prudente, pero se puede afinar.
 
 **Documentos que se tocan al construir.** La Guía, el Manual, las guías de pruebas de CJ, el flujo clínico y la historia de usuario; y, por protección de datos, la política de privacidad y su pantalla, `docs/privacidad/antes-de-datos-reales.md` y `docs/privacidad/expurgo-y-supresion.md`.
 

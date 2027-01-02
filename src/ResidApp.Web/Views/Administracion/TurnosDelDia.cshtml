@@ -71,7 +71,7 @@ else
                     var id = $"turno-{shift.ShiftId:N}";
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" name="marcados" value="@shift.ShiftId" id="@id" checked="@marcados.Contains(shift.ShiftId)" />
-                        <label class="form-check-label" for="@id">@shift.Name (@SchedulingDisplay.Hours(shift))</label>
+                        <label class="form-check-label" for="@id">@shift.Name: @SchedulingDisplay.Hours(shift)</label>
                     </div>
                 }
             </fieldset>
