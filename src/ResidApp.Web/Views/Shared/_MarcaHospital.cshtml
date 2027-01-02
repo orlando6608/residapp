@@ -1,0 +1,20 @@
+@using ResidApp.Application.Ports
+@using ResidApp.Web.Models
+@model MedicalIndicationSummary
+@* La marca «Realizada en el hospital» de una indicación (script 0149): cómo consta, qué día y quién la anotó. Anulada con el episodio cerrado, lo dice. Si la indicación
+   se resolvió de la forma normal, no pinta nada. *@
+@if (Model.Hospital is { } marca)
+{
+    <p class="text-muted mb-0" data-marca-hospital>
+        @if (marca.Void is { } anulacion)
+        {
+            <text>Se marcó como realizada en el hospital. Marca anulada por @EmergencyReturnDisplay.Who(anulacion.Profile, anulacion.ByCurrentAccount) el @EmergencyReturnDisplay.When(anulacion.RecordedAt).</text>
+        }
+        else
+        {
+            <text>Consta por: @EnumDisplay.Label(marca.Test.Source).
+            @(marca.Test.Date is { } dia ? $"Se hizo el {dia:dd/MM/yyyy}." : $"{EmergencyReturnDisplay.TestDateUnknown}.")
+            Anotado por @EmergencyReturnDisplay.Who(marca.Profile, marca.ByCurrentAccount) el @EmergencyReturnDisplay.When(marca.RecordedAt).</text>
+        }
+    </p>
+}

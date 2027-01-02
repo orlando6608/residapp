@@ -61,6 +61,31 @@ public class EmergencyReturnTests
     }
 
     [Fact]
+    public void PruebaDelHospital_ExigeComoConsta_YElDiaEsOpcional()
+    {
+        Rejects("HOSPITAL_MARK_SOURCE_REQUIRED", () => _ = new HospitalTest(null, null));
+        Rejects("HOSPITAL_MARK_SOURCE_REQUIRED", () => _ = new HospitalTest((HospitalTestSource)99, null));
+
+        var unknownDay = new HospitalTest(HospitalTestSource.LlamadaAlHospital, null);
+        unknownDay.RequireDateWithin(Signed, Now);
+        Assert.Null(unknownDay.Date);
+    }
+
+    [Fact]
+    public void PruebaDelHospital_ElDiaVaDelDeLaDerivacionAlDeLaLlegada_ConLaHoraDelCentro()
+    {
+        // Las 23:30 del día 2 en UTC son las 00:30 del día 3 en el centro: cuenta el día del centro.
+        var signed = new DateTimeOffset(2027, 1, 2, 23, 30, 0, TimeSpan.Zero);
+        var arrived = new DateTimeOffset(2027, 1, 5, 23, 30, 0, TimeSpan.Zero);
+        void Check(int day) => new HospitalTest(HospitalTestSource.Otra, new DateOnly(2027, 1, day)).RequireDateWithin(signed, arrived);
+
+        Check(3);
+        Check(6);
+        Rejects("HOSPITAL_MARK_DATE_INVALID", () => Check(2));
+        Rejects("HOSPITAL_MARK_DATE_INVALID", () => Check(7));
+    }
+
+    [Fact]
     public void Valoracion_ExigeUnoDeLosTresTextos_ConSuLimite()
     {
         Rejects("RETURN_ASSESSMENT_EMPTY", () => _ = new ReturnAssessment(null, "  ", ""));

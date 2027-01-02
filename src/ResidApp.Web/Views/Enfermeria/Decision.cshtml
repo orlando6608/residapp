@@ -88,7 +88,7 @@
         else
         {
             @* Solo cabe un protocolo por episodio: después de la vuelta, otra derivación es un episodio nuevo (CJ, 2026-12-30, 2.4). *@
-            <a asp-action="RegistrarEvento" asp-route-residenteId="@Model.ResidentId.Value" class="card text-decoration-none h-100 border-danger" data-protocolo-ya-usado>
+            <a asp-action="RegistrarEvento" asp-route-residenteId="@Model.ResidentId.Value" asp-route-episodioAnteriorId="@(Model.ReturnedFromEmergency ? Model.EventId : null)" class="card text-decoration-none h-100 border-danger" data-protocolo-ya-usado>
                 <div class="card-body">
                     <h2 class="h5 card-title d-flex align-items-center gap-2"><partial name="_Icono" model='"protocolos"' />¿Otra urgencia? Registrar un evento nuevo</h2>
                     <p class="card-text text-muted mb-0">Este evento ya tuvo su protocolo urgente y no admite otro. Registra un evento nuevo y activa en él el protocolo: no hace falta cerrar este antes.</p>

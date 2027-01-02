@@ -37,7 +37,7 @@ public class EnfermeriaApplicationServiceTests
             listScopeResidents,
             new FindScopeResident(listScopeResidents),
             new ReadCurrentBaseline(evidenceProvider, session, baselines),
-            new RegisterClinicalEvent(scopes, directory, session, events),
+            new RegisterClinicalEvent(scopes, directory, session, events, changeInbox),
             new ListPendingChanges(scopes, changeInbox, session),
             new FindPendingChangeDetail(scopes, changeInbox, session),
             new StartNursingAssessment(scopes, changeInbox, session, assessments),

@@ -144,7 +144,12 @@ public static class ApplicationResultRunner
     /// <summary>Si el fallo lo explica ya la vuelta de Urgencias: las pantallas que avisan de un cambio de otra persona enseñan entonces este texto.</summary>
     public static bool IsEmergencyReturnFailure(ApplicationFailure error) => EmergencyReturnFailures.Values.Any(f => f.Text == error.Message);
 
-    /// <summary>Vuelta de Urgencias en el mismo episodio (script 0147).</summary>
+    /// <summary>El episodio del que se venía ya no admite el enlace: la pantalla lo reconoce por este texto, conserva lo escrito y deja guardarlo sin enlace.</summary>
+    public const string LinkedEventNotApplicableMessage =
+        "No se ha guardado: ya no se puede enlazar con el episodio del que venías, porque se ha anulado su vuelta de Urgencias o ya no está entre los tuyos. "
+        + "Lo que has escrito sigue aquí. Si lo guardas ahora, el evento se registra sin enlace.";
+
+    /// <summary>Vuelta de Urgencias en el mismo episodio (scripts 0147 y 0149).</summary>
     private static readonly Dictionary<string, (ApplicationFailureCode Code, string Text)> EmergencyReturnFailures = new()
     {
         ["EMERGENCY_RETURN_INVALID"] = (ApplicationFailureCode.InvalidInput,
@@ -153,6 +158,8 @@ public static class ApplicationResultRunner
             "No se ha guardado: con informe, resume al menos uno de los cuatro apartados. Si no dice nada nuevo, elige «Sin nuevas indicaciones»."),
         ["EMERGENCY_RETURN_ARRIVAL_INVALID"] = (ApplicationFailureCode.InvalidInput,
             "No se ha guardado: la hora de llegada no puede ser futura ni anterior a la firma del informe de derivación."),
+        ["EMERGENCY_RETURN_ARRIVAL_BEFORE_TEST"] = (ApplicationFailureCode.InvalidInput,
+            "No se ha guardado: hay una indicación marcada como realizada en el hospital un día posterior a esa llegada. Revisa la fecha o anula antes esa marca."),
         ["EMERGENCY_RETURN_REASON_REQUIRED"] = (ApplicationFailureCode.InvalidInput, "No se ha anulado: elige el motivo."),
         ["EMERGENCY_RETURN_NOT_APPLICABLE"] = (ApplicationFailureCode.Conflict,
             "No se ha guardado: el episodio ha cambiado y ya no admite esto. Abre el episodio y revisa cómo está ahora."),
@@ -171,6 +178,12 @@ public static class ApplicationResultRunner
             "Este episodio ya tuvo un protocolo urgente y no admite otro. Si vuelve a haber una urgencia, registra un episodio nuevo."),
         ["ASSESSMENT_BEFORE_REFERRAL"] = (ApplicationFailureCode.Conflict,
             "No se ha guardado: esta valoración es de antes de la derivación y se conserva como estaba. Anota lo de ahora en la valoración de la vuelta."),
+        ["HOSPITAL_MARK_SOURCE_REQUIRED"] = (ApplicationFailureCode.InvalidInput, "No se ha guardado: elige cómo consta que se hizo."),
+        ["HOSPITAL_MARK_DATE_INVALID"] = (ApplicationFailureCode.InvalidInput,
+            "No se ha guardado: el día de la prueba no puede ser anterior al de la derivación ni posterior al de la llegada. Si no lo sabes, déjalo en blanco."),
+        ["HOSPITAL_MARK_NOT_APPLICABLE"] = (ApplicationFailureCode.Conflict,
+            "No se ha guardado: la indicación ha cambiado y ya no admite esto. Revisa en el detalle cómo está ahora."),
+        ["LINKED_EVENT_NOT_APPLICABLE"] = (ApplicationFailureCode.Conflict, LinkedEventNotApplicableMessage),
     };
 
     /// <summary>Asistencia del Centro de Día (ADR 0019, script 0115): cada fallo dice qué pasa. Los códigos ATTENDANCE_* son los de la aplicación y los disparadores de la base de datos los traducen el almacén.</summary>

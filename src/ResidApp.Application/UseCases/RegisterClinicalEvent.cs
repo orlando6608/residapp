@@ -8,7 +8,7 @@ namespace ResidApp.Application.UseCases;
 public sealed record RegisterClinicalEventCommand(
     Guid AmbitoPerfilId, CenterId CentroId, ResidentId ResidenteId,
     string Observacion, DailyChangeClassification Clasificacion, string? DatosClinicosPertinentes, Guid OperacionId,
-    SystemProfile Perfil = SystemProfile.Enfermeria);
+    SystemProfile Perfil = SystemProfile.Enfermeria, Guid? EpisodioAnteriorId = null);
 
 /// <summary>
 /// Traduce ENF-16 "Registrar un evento observado por Enfermería", en su alcance mínimo: solo registrar y
@@ -16,11 +16,12 @@ public sealed record RegisterClinicalEventCommand(
 /// ninguna de las cuales es esta) ni exige un permiso propio: mismo criterio que RegisterDailyClosure
 /// (Auxiliar) — "puedo registrar sobre este residente" es exactamente "aparece en mi lista de residentes
 /// del ámbito" (IEnfermeriaResidentDirectory), sin permiso adicional. Medicina registra el suyo (MED-18)
-/// pidiendo su perfil, con el mismo criterio; su evento nace ya en valoración médica.
+/// pidiendo su perfil, con el mismo criterio; su evento nace ya en valoración médica. Con EpisodioAnteriorId queda enlazado con el episodio desde el que se registra (script
+/// 0149): el identificador llega del navegador, así que se comprueba que ese perfil lo ve, que es del mismo residente y que tiene una vuelta de Urgencias vigente.
 /// </summary>
 public sealed class RegisterClinicalEvent(
     IProfileScopeDirectoryProvider scopes, IEnfermeriaResidentDirectory directory,
-    ISessionIdentityProvider session, IClinicalEventRepository repository)
+    ISessionIdentityProvider session, IClinicalEventRepository repository, IChangeInboxDirectory events)
 {
     public Task<ApplicationResult<ClinicalEventResult>> ExecuteAsync(
         RegisterClinicalEventCommand command, CancellationToken ct = default) =>
@@ -39,9 +40,21 @@ public sealed class RegisterClinicalEvent(
                 throw new AccessDeniedException();
             }
 
+            // La misma respuesta si no lo ve, es de otro residente o ya no tiene la vuelta: no se dice cuál (dpo-residapp, 2027-01-02, condición 24).
+            if (command.EpisodioAnteriorId is { } previousId)
+            {
+                var previous = await events.FindAsync(command.AmbitoPerfilId, command.CentroId, previousId, ct);
+                // Si este envío ya se guardó, su respuesta es la de entonces aunque la vuelta se haya anulado después: no se dice que no se ha guardado.
+                if ((previous is not { ReturnedFromEmergency: true } || previous.ResidentId != command.ResidenteId)
+                    && !await repository.WasRegisteredAsync(scope.AccountId, command.CentroId, command.OperacionId, ct))
+                {
+                    throw new DomainValidationException("LINKED_EVENT_NOT_APPLICABLE");
+                }
+            }
+
             var input = new RegisterClinicalEventInput(
                 scope.AccountId, command.CentroId, resident.UnitId, command.ResidenteId,
-                command.Observacion, command.Clasificacion, command.DatosClinicosPertinentes, command.OperacionId, command.Perfil);
+                command.Observacion, command.Clasificacion, command.DatosClinicosPertinentes, command.OperacionId, command.Perfil, command.EpisodioAnteriorId);
             return await repository.RegisterAsync(input, ct);
         });
 

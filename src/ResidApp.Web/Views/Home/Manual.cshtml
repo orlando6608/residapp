@@ -2275,6 +2275,10 @@
         también en la bandeja que corresponda a su clasificación (ver la siguiente sección), identificado
         como "Evento observado por Enfermería", sin aparentar que lo registró Auxiliar.
     </p>
+    <p>
+        Si vienes de un evento del que el residente ya volvió de Urgencias, con <strong>¿Otra urgencia? Registrar un evento nuevo</strong>, la pantalla dice
+        de qué episodio viene y los dos quedan enlazados (ver <a href="#vuelta-urgencias">«Vuelta de Urgencias»</a>). También en Medicina.
+    </p>
     <p class="mb-0">
         Si al guardar el residente ya no está entre los tuyos (también en Medicina), vuelves a
         <strong>Residentes</strong> con un aviso: <strong>Este registro ya estaba guardado</strong> si ese envío
@@ -2349,7 +2353,7 @@
         el protocolo urgente. Están disponibles las cuatro: <strong>cerrar</strong>, <strong>iniciar
         seguimiento</strong>, <strong>escalar a Medicina</strong> y <strong>activar protocolo urgente</strong>
         (ver "Protocolo urgente"). Si el evento ya tuvo su protocolo urgente, en lugar de activarlo sale
-        <strong>¿Otra urgencia? Registrar un evento nuevo</strong>. Si ninguna cuenta de Medicina de la aplicación tiene al residente,
+        <strong>¿Otra urgencia? Registrar un evento nuevo</strong> (si ya ha vuelto de Urgencias, el nuevo queda enlazado con este). Si ninguna cuenta de Medicina de la aplicación tiene al residente,
         <strong>Escalar a Medicina</strong> sale apagada y la tarjeta explica qué hacer (ver "Escalar a Medicina y
         escalados recibidos"). Al cerrar revisas el resumen de la valoración y decides de forma
         explícita si se comunica a la familia: <strong>No comunicar</strong> o <strong>Preparar
@@ -2574,7 +2578,7 @@
         disponibles <strong>registrar indicaciones a Enfermería</strong>, <strong>cerrar el evento</strong> e
         <strong>iniciar seguimiento médico</strong> (ver la sección siguiente) y <strong>activar protocolo
         urgente</strong> (ver "Protocolo urgente"). Si el evento ya tuvo su protocolo urgente, en lugar de activarlo sale
-        <strong>¿Otra urgencia? Registrar un evento nuevo</strong>. Una indicación lleva el texto,
+        <strong>¿Otra urgencia? Registrar un evento nuevo</strong> (si ya ha vuelto de Urgencias, el nuevo queda enlazado con este). Una indicación lleva el texto,
         una fecha prevista (con una hora orientativa opcional), un criterio (o ambos) y, si hace falta, información adicional. No hay prioridad
         automática. El evento pasa a "Con indicación pendiente" y sale de la bandeja de escalados; puedes
         añadir más indicaciones o cerrarlo desde la conducta. En el formulario de una indicación,
@@ -2603,7 +2607,7 @@
     <p>
         La tarjeta <strong>Indicaciones</strong> del inicio de Medicina muestra las indicaciones emitidas, con
         cuántas siguen sin leer o tienen incidencia, y la lista indica en cada una si está pendiente de
-        lectura, leída, realizada o no realizada (con la incidencia), y si está vencida (ha pasado su hora prevista, o el día de su fecha si no tiene hora,
+        lectura, leída, realizada (o <strong>Realizada en el hospital</strong>) o no realizada (con la incidencia), y si está vencida (ha pasado su hora prevista, o el día de su fecha si no tiene hora,
         sin realizar). De los eventos que ya cerraste, marcados como "Evento cerrado", siguen las que
         Enfermería aún no ha resuelto y las que registró como no realizadas después del cierre. Si el residente se
         da de baja por fallecimiento, sus indicaciones salen de la lista y de la cifra del inicio y quedan solo dentro del
@@ -2615,7 +2619,8 @@
         Con el perfil <strong>Enfermería</strong>, la tarjeta <strong>Indicaciones</strong> del inicio abre las
         indicaciones de Medicina pendientes de tus unidades. Primero pulsas <strong>Confirmar lectura</strong>;
         después, <strong>Registrar como realizada</strong> o, si no ha podido hacerse, describes la incidencia y
-        pulsas <strong>Registrar como no realizada</strong>. Confirmar la lectura nunca la marca como realizada,
+        pulsas <strong>Registrar como no realizada</strong>. Si el residente ha vuelto de Urgencias y la indicación es de antes de derivar, sale además
+        <strong>Se hizo en el hospital</strong> (ver <a href="#vuelta-urgencias">«Vuelta de Urgencias»</a>). Confirmar la lectura nunca la marca como realizada,
         y ninguna indicación caduca: sigue en la lista hasta registrar su resultado, aunque Medicina ya haya
         cerrado el evento. Hay cuatro excepciones, en las que salen de la lista y quedan solo dentro del episodio: si el
         residente se da de baja por fallecimiento (si se reactiva, vuelven), si el evento se cierra por baja, si se
@@ -2806,7 +2811,8 @@
         <strong>Antes de que Medicina lo revise</strong>, Enfermería puede empezar las curas y los controles de su competencia, si lo que pide el hospital está claro, encaja con
         cómo está ahora el residente y el protocolo del centro lo permite. Ni el resumen ni la etiqueta «Pendiente de revisión por Medicina» autorizan a dar un fármaco: comprueba
         la prescripción vigente, qué cambia respecto a la pauta anterior y la última dosis. Si hay una contradicción, falta una orden o su situación ha cambiado, consulta al
-        profesional de guardia antes de actuar.
+        profesional de guardia antes de actuar. El recuadro con este texto se quita cuando Medicina ya ha revisado la vuelta: la ha anotado o corregido, o ha escrito algo
+        después.
     </p>
     <p>
         <strong>Valorar la vuelta.</strong> Es una valoración breve y aparte, con tres textos: «Cómo está respecto a su estado habitual», «Qué ha cambiado desde la derivación» y
@@ -2823,9 +2829,21 @@
     <p>
         <strong>Avisos en el Inicio.</strong> Si Enfermería registra la vuelta en un evento que lleva Medicina, a Medicina le sale <strong>Vueltas de Urgencias por revisar</strong>
         y a Enfermería, <strong>Vueltas de Urgencias pendientes de revisión por Medicina</strong>. El aviso se quita cuando Medicina escribe su valoración, da una indicación,
-        inicia un seguimiento o cierra. Cada perfil ve también <strong>Pendientes de la vuelta de Urgencias</strong>, con los suyos y la marca «Vencido» en los que han pasado de
+        inicia un seguimiento, corrige la vuelta o cierra. Cada perfil ve también <strong>Pendientes de la vuelta de Urgencias</strong>, con los suyos y la marca «Vencido» en los que han pasado de
         plazo. Si no se pueden leer, pone
         «No se ha podido comprobar si hay vueltas de Urgencias sin revisar o con algo pendiente. Vuelve a intentarlo.»: no significa que no haya ninguna.
+    </p>
+    <p>
+        <strong>Indicaciones que se hicieron en el hospital.</strong> En <strong>Indicaciones</strong> de Enfermería, una indicación ya leída y de antes de la derivación lleva, junto a
+        <strong>Registrar como realizada</strong>, el botón <strong>Se hizo en el hospital</strong>. Se anota «Cómo consta» (<strong>Informe del hospital</strong>, <strong>Llamada al
+        hospital</strong> u <strong>Otra</strong>) y «Qué día se hizo (si se sabe)», entre el día de la derivación y el de la llegada. Márcala solo si consta que en el hospital se hizo
+        lo mismo que pidió Medicina: si te lo han dicho y no está confirmado, no la marques y sigue pendiente. Si falta el resultado, marca <strong>Falta el resultado</strong> y al
+        guardar pasas a <strong>Anotar un pendiente</strong>. La indicación dice <strong>Realizada en el hospital</strong>, con cómo consta, el día, quién lo anotó y cuándo, y ya no
+        frena el cierre.
+    </p>
+    <p>
+        Si se marcó por error, cualquier profesional de Enfermería que vea el evento pulsa <strong>Anular esta marca</strong> en el detalle, sin elegir motivo. Con el evento abierto,
+        la indicación vuelve a estar pendiente. Con el evento cerrado no se reabre nada y la indicación dice <strong>Marca anulada: no consta que se hiciera</strong>.
     </p>
     <p>
         <strong>La familia.</strong> Después de la vuelta, los dos perfiles pueden anotar llamadas con <strong>Registrar una llamada a la familia</strong>, en el detalle del evento.
@@ -2839,19 +2857,32 @@
     <ul>
         <li>
             <strong>Todavía no había vuelto</strong>, para el registro de la vuelta. Si después nadie ha hecho nada más, el evento regresa al protocolo urgente; si ya se ha hecho
-            algo, se queda como está y se puede volver a registrar la vuelta.
+            algo, se queda como está y se puede volver a registrar la vuelta. Cuenta como algo hecho una indicación marcada como «Realizada en el hospital» que no anules a la vez y,
+            siempre, otro evento registrado desde este.
         </li>
         <li><strong>Dato mal anotado</strong>, para un pendiente.</li>
         <li>
             <strong>Residente equivocado</strong>, para cualquiera de los tres y también con el evento cerrado. El texto deja de verse en toda la aplicación y solo queda
-            «Anotación anulada: residente equivocado», con el perfil y la hora. No se puede deshacer. Al anular la vuelta puedes anular a la vez sus valoraciones y sus
-            pendientes. Si algo ya se anuló por otro motivo, el botón <strong>Era de otro residente</strong> hace lo mismo. Las indicaciones que Medicina ya haya dado no se anulan
+            «Anotación anulada: residente equivocado», con el perfil y la hora. No se puede deshacer. Si algo ya se anuló por otro motivo, el botón <strong>Era de otro residente</strong> hace lo mismo. Las indicaciones que Medicina ya haya dado no se anulan
             solas: revísalas, y avisa a quien lleve la protección de datos en tu centro.
         </li>
     </ul>
+    <p>
+        Al anular la vuelta, por cualquiera de los dos motivos, la casilla
+        <strong>Anular también las valoraciones de la vuelta, los pendientes y las marcas «Realizada en el hospital»</strong> lo anula todo a la vez. Si la quitas, comprueba si eso
+        también está mal anotado.
+    </p>
+    <p>
+        <strong>Si hay otra urgencia.</strong> Un evento admite un solo protocolo urgente y un solo informe de derivación. Con la vuelta registrada, pulsa
+        <strong>¿Otra urgencia? Registrar un evento nuevo</strong> (en la tarjeta <strong>Vuelta de Urgencias</strong> del detalle, en la decisión asistencial o en la conducta
+        médica) y activa el protocolo en el evento nuevo. Los dos quedan enlazados, sin necesidad de cerrar el anterior. El detalle del nuevo dice «Registrado desde el episodio
+        del…», con lo que sigue pendiente allí, y el del anterior, «Episodio nuevo registrado desde este el…». Nada pasa solo de uno a otro. Si tu perfil no puede ver el otro, solo
+        dice «Hay otro episodio enlazado que tu perfil no puede ver.». Si no se ha podido leer, pone «No se ha podido cargar si este episodio está enlazado con otro. Vuelve a
+        intentarlo.»: no significa que no lo haya. Si mientras escribes se anula la vuelta del anterior, no se guarda, lo escrito sigue a la vista y puedes guardarlo sin enlace.
+        Desde la ficha del residente, el evento se registra siempre sin enlace.
+    </p>
     <p class="mb-0">
-        <strong>Si hay otra urgencia o un ingreso.</strong> Un evento admite un solo protocolo urgente y un solo informe de derivación: para otra urgencia, registra un evento
-        nuevo y activa en él el protocolo, sin necesidad de cerrar antes este. Si el residente se queda ingresado, Administración no puede registrar el ingreso hasta que
+        <strong>Si hay un ingreso.</strong> Si el residente se queda ingresado, Administración no puede registrar el ingreso hasta que
         Enfermería o Medicina cierren el evento, aunque conste la vuelta.
     </p>
 </section>
@@ -2889,7 +2920,8 @@
         guardada de las valoraciones de Enfermería y de Medicina con sus correcciones y rectificaciones, el
         escalado, las indicaciones y su lectura o
         realización, las acciones de seguimiento, el protocolo urgente con sus contactos, el informe de
-        derivación firmado (con su PDF), la vuelta de Urgencias con sus valoraciones y sus pendientes, las llamadas a la familia, la comunicación preparada, cada
+        derivación firmado (con su PDF), la vuelta de Urgencias con sus valoraciones y sus pendientes, las indicaciones que se hicieron en el hospital, el
+        enlace con otro episodio, las llamadas a la familia, la comunicación preparada, cada
         corrección suya antes de publicarse (solo con el texto vigente) y el cierre. También
         recoge las versiones del basal y los cambios de ubicación. Cada paso indica el perfil que lo hizo, y
         <strong>Ver evento</strong> abre su detalle. Solo se carga cuando la pides. Como en el resto del

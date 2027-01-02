@@ -8,7 +8,7 @@ using ResidApp.Shared;
 namespace ResidApp.Infrastructure.Persistence;
 
 /// <summary>
-/// Vuelta de Urgencias en el mismo episodio (script 0147). Cada escritura bloquea el episodio, comprueba su revisión, añade sus filas y avanza la revisión en 1, en ese
+/// Vuelta de Urgencias en el mismo episodio (scripts 0147 y 0149). Cada escritura bloquea el episodio, comprueba su revisión, añade sus filas y avanza la revisión en 1, en ese
 /// orden: TR_ea_transition_guard solo deja salir del protocolo urgente, o volver a él, si la fila que lo explica ya está guardada en la misma transacción.
 /// </summary>
 public sealed class SqlEmergencyReturnRepository(SqlConnectionFactory connections) : IEmergencyReturnRepository
@@ -20,6 +20,7 @@ public sealed class SqlEmergencyReturnRepository(SqlConnectionFactory connection
         WriteAsync(write, null, async w =>
         {
             content.RequireArrivalWithin(w.SignedAt, w.OccurredAt);
+            await w.RequireMarkedTestsNotAfterAsync(content.ArrivedAt);
             if (await w.HasLiveReturnAsync())
             {
                 throw NotApplicable();
@@ -41,6 +42,7 @@ public sealed class SqlEmergencyReturnRepository(SqlConnectionFactory connection
         WriteAsync(write, null, async w =>
         {
             content.RequireArrivalWithin(w.SignedAt, w.OccurredAt);
+            await w.RequireMarkedTestsNotAfterAsync(content.ArrivedAt);
             await w.InsertReturnAsync(content, recordId, (await w.LastAsync("dbo.vueltas_urgencias", recordId)).Number + 1);
             return w.Status;
         }, ct);
@@ -57,8 +59,13 @@ public sealed class SqlEmergencyReturnRepository(SqlConnectionFactory connection
             var withVoided = includeRest && reason == EmergencyReturnAmendmentReason.ResidenteEquivocado;
             var assessments = await w.AssessmentsAsync(withVoided);
             var pendings = await w.PendingsAsync(withVoided);
+            var marks = await w.LiveHospitalMarksAsync();
             if (includeRest)
             {
+                foreach (var indication in marks)
+                {
+                    await w.VoidHospitalMarkAsync(indication);
+                }
                 foreach (var assessment in assessments)
                 {
                     await w.VoidChainAsync("dbo.vueltas_urgencias_valoraciones", "RETURN_ASSESSMENT", "RETURN_ASSESSMENT_VOID", assessment, reason);
@@ -70,8 +77,9 @@ public sealed class SqlEmergencyReturnRepository(SqlConnectionFactory connection
             }
             // Nadie ha hecho nada después: el episodio sigue donde lo dejó el registro de la vuelta y no queda nada anotado. Entonces regresa al protocolo urgente, con
             // su aviso de la derivación sin cerrar. Si no, se queda donde está y se puede volver a registrar la vuelta. Una llamada a la familia o una indicación
-            // cumplida no cuentan: no dependen de que haya vuelto y siguen valiendo en el protocolo.
-            return includeRest || (assessments.Count == 0 && pendings.Count == 0)
+            // cumplida aquí no cuentan: no dependen de que haya vuelto y siguen valiendo en el protocolo. Una dada por hecha en el hospital, sí, y un episodio nuevo
+            // registrado desde este, siempre: ese no se anula.
+            return !await w.HasLinkedEventAsync() && (includeRest || (assessments.Count == 0 && pendings.Count == 0 && marks.Count == 0))
                 ? (w.ProtocolProfile, w.Status) switch
                 {
                     ("ENFERMERIA", "EN_VALORACION") => "PROTOCOLO_URGENTE",
@@ -134,6 +142,21 @@ public sealed class SqlEmergencyReturnRepository(SqlConnectionFactory connection
             return w.Status;
         }, ct);
 
+    public Task<int> MarkDoneInHospitalAsync(EmergencyReturnWrite write, Guid indicationId, HospitalTest content, CancellationToken ct = default) =>
+        WriteAsync(write, null, async w =>
+        {
+            content.RequireDateWithin(w.SignedAt, await w.LiveArrivalAsync() ?? throw NotApplicable());
+            await w.MarkDoneInHospitalAsync(indicationId, content);
+            return w.Status;
+        }, ct);
+
+    public Task<int> VoidHospitalMarkAsync(EmergencyReturnWrite write, Guid indicationId, CancellationToken ct = default) =>
+        WriteAsync(write, null, async w =>
+        {
+            await w.VoidHospitalMarkAsync(indicationId);
+            return w.Status;
+        }, ct, alsoClosed: true);
+
     public async Task<EmergencyReturnNotices> ListNoticesAsync(Guid profileScopeId, CenterId centerId, CancellationToken ct = default)
     {
         using var connection = await connections.OpenAsync(ct);
@@ -193,10 +216,12 @@ public sealed class SqlEmergencyReturnRepository(SqlConnectionFactory connection
 
     private static DomainValidationException NotApplicable() => new("EMERGENCY_RETURN_NOT_APPLICABLE");
 
-    /// <summary>voidReason es el motivo si se está anulando: por residente equivocado se puede también con el episodio cerrado, y entonces el episodio no cambia. apply
-    /// escribe y devuelve el estado en que queda el episodio.</summary>
+    private static DomainValidationException MarkNotApplicable() => new("HOSPITAL_MARK_NOT_APPLICABLE");
+
+    /// <summary>voidReason es el motivo si se está anulando: por residente equivocado se puede también con el episodio cerrado (alsoClosed, lo mismo sin motivo), y entonces el
+    /// episodio no cambia. apply escribe y devuelve el estado en que queda el episodio.</summary>
     private async Task<int> WriteAsync(
-        EmergencyReturnWrite write, EmergencyReturnAmendmentReason? voidReason, Func<Writing, Task<string>> apply, CancellationToken ct)
+        EmergencyReturnWrite write, EmergencyReturnAmendmentReason? voidReason, Func<Writing, Task<string>> apply, CancellationToken ct, bool alsoClosed = false)
     {
         using var connection = await connections.OpenAsync(ct);
         using var transaction = (SqlTransaction)connection.BeginTransaction(IsolationLevel.ReadCommitted);
@@ -211,7 +236,7 @@ public sealed class SqlEmergencyReturnRepository(SqlConnectionFactory connection
              WHERE ea.id = @EventId AND ea.centro_id = @CenterId
             """, new { write.EventId, CenterId = write.CenterId.Value }, transaction, cancellationToken: ct));
         if (row is null || row.Revision != write.ExpectedRevision
-            || (row.StatusCode == Closed && voidReason != EmergencyReturnAmendmentReason.ResidenteEquivocado))
+            || (row.StatusCode == Closed && !alsoClosed && voidReason != EmergencyReturnAmendmentReason.ResidenteEquivocado))
         {
             throw await ClinicalEventConflict.ExplainAsync(connection, transaction, write.EventId, ct);
         }
@@ -254,6 +279,105 @@ public sealed class SqlEmergencyReturnRepository(SqlConnectionFactory connection
         public Task<bool> HasLiveReturnAsync() => connection.ExecuteScalarAsync<bool>(new CommandDefinition(
             $"SELECT CAST(CASE WHEN {EmergencyReturnQuery.LiveReturnExists("@EventId")} THEN 1 ELSE 0 END AS BIT)",
             new { write.EventId }, transaction, cancellationToken: ct));
+
+        /// <summary>La hora de llegada de la vuelta vigente, con su última corrección; null si no hay ninguna.</summary>
+        public async Task<DateTimeOffset?> LiveArrivalAsync()
+        {
+            var arrivedAt = await connection.ExecuteScalarAsync<DateTime?>(new CommandDefinition("""
+                SELECT TOP (1) v.llegada_en FROM dbo.vueltas_urgencias v
+                 WHERE v.evento_id = @EventId
+                   AND NOT EXISTS (SELECT 1 FROM dbo.vueltas_urgencias x WHERE x.registro_id = v.registro_id AND x.accion_codigo = 'ANULACION')
+                 ORDER BY v.numero DESC
+                """, new { write.EventId }, transaction, cancellationToken: ct));
+            return arrivedAt is { } at ? new DateTimeOffset(at, TimeSpan.Zero) : null;
+        }
+
+        /// <summary>Al registrar o corregir la llegada: ninguna indicación puede seguir marcada como hecha en el hospital un día posterior (script 0149).</summary>
+        public async Task RequireMarkedTestsNotAfterAsync(DateTimeOffset arrivedAt)
+        {
+            var lastDay = await connection.ExecuteScalarAsync<DateTime?>(new CommandDefinition("""
+                SELECT MAX(m.fecha_prueba) FROM dbo.indicaciones_hospital m
+                 WHERE m.evento_id = @EventId AND m.accion_codigo = 'REGISTRO'
+                   AND NOT EXISTS (SELECT 1 FROM dbo.indicaciones_hospital x WHERE x.indicacion_id = m.indicacion_id AND x.numero > m.numero)
+                """, new { write.EventId }, transaction, cancellationToken: ct));
+            if (lastDay > CenterTime.Local(arrivedAt).Date)
+            {
+                throw new DomainValidationException("EMERGENCY_RETURN_ARRIVAL_BEFORE_TEST");
+            }
+        }
+
+        /// <summary>Si ya se ha registrado otro episodio desde este (script 0149).</summary>
+        public Task<bool> HasLinkedEventAsync() => connection.ExecuteScalarAsync<bool>(new CommandDefinition(
+            "SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.episodios_enlazados WHERE evento_anterior_id = @EventId) THEN 1 ELSE 0 END AS BIT)",
+            new { write.EventId }, transaction, cancellationToken: ct));
+
+        /// <summary>Las indicaciones de este episodio cuya última anotación del hospital es una marca sin anular.</summary>
+        public async Task<IReadOnlyList<Guid>> LiveHospitalMarksAsync() => [.. await connection.QueryAsync<Guid>(new CommandDefinition("""
+            SELECT m.indicacion_id FROM dbo.indicaciones_hospital m
+             WHERE m.evento_id = @EventId AND m.accion_codigo = 'REGISTRO'
+               AND NOT EXISTS (SELECT 1 FROM dbo.indicaciones_hospital x WHERE x.indicacion_id = m.indicacion_id AND x.numero > m.numero)
+            """, new { write.EventId }, transaction, cancellationToken: ct))];
+
+        /// <summary>Primero la indicación y después la marca: TR_ih_guard exige que sea esta marca la que la dio por hecha, con la misma cuenta y hora.</summary>
+        public async Task MarkDoneInHospitalAsync(Guid indicationId, HospitalTest content)
+        {
+            var updated = await connection.ExecuteAsync(new CommandDefinition("""
+                UPDATE dbo.indicaciones_medicas
+                   SET estado_codigo = 'REALIZADA', revision = revision + 1, resuelta_por_cuenta_id = @AccountId, resuelta_en = @OccurredAt
+                 WHERE id = @IndicationId AND evento_id = @EventId AND estado_codigo = 'LEIDA' AND emitida_en < @SignedAt
+                """, new { AccountId = write.AccountId.Value, OccurredAt = occurredAt, IndicationId = indicationId, write.EventId, SignedAt = signedAt.UtcDateTime },
+                transaction, cancellationToken: ct));
+            if (updated != 1)
+            {
+                throw MarkNotApplicable();
+            }
+
+            await connection.ExecuteAsync(new CommandDefinition("""
+                INSERT INTO dbo.indicaciones_hospital
+                    (id, indicacion_id, numero, accion_codigo, fuente_codigo, fecha_prueba, evento_id, residente_id, centro_id, perfil_codigo, registrado_por_cuenta_id, registrado_en)
+                SELECT @Id, i.id, (SELECT ISNULL(MAX(m.numero), 0) + 1 FROM dbo.indicaciones_hospital m WHERE m.indicacion_id = i.id), 'REGISTRO', @SourceCode, @TestDate,
+                       i.evento_id, i.residente_id, i.centro_id, @ProfileCode, @AccountId, @OccurredAt
+                  FROM dbo.indicaciones_medicas i
+                 WHERE i.id = @IndicationId
+                """, new
+            {
+                Id = Guid.NewGuid(), SourceCode = content.Source.ToCode(), TestDate = content.Date, ProfileCode = write.Profile.ToCode(),
+                AccountId = write.AccountId.Value, OccurredAt = occurredAt, IndicationId = indicationId,
+            }, transaction, cancellationToken: ct));
+            Audits.Add(("MEDICAL_INDICATION", indicationId, "HOSPITAL_MARK_REGISTER"));
+        }
+
+        /// <summary>Anula la marca que dio por hecha la indicación. Con el episodio abierto la devuelve a «Leída», después de guardar la anulación: TR_im_guard solo lo admite
+        /// así. Cerrado, se queda como está: no se reabre nada ni queda una indicación sin cumplir (dpo-residapp, 2027-01-02, condiciones 20 y 21).</summary>
+        public async Task VoidHospitalMarkAsync(Guid indicationId)
+        {
+            var inserted = await connection.ExecuteAsync(new CommandDefinition("""
+                INSERT INTO dbo.indicaciones_hospital
+                    (id, indicacion_id, numero, accion_codigo, evento_id, residente_id, centro_id, perfil_codigo, registrado_por_cuenta_id, registrado_en)
+                SELECT @Id, i.id, m.numero + 1, 'ANULACION', i.evento_id, i.residente_id, i.centro_id, @ProfileCode, @AccountId, @OccurredAt
+                  FROM dbo.indicaciones_medicas i
+                  JOIN dbo.indicaciones_hospital m ON m.indicacion_id = i.id AND m.accion_codigo = 'REGISTRO' AND m.registrado_en = i.resuelta_en
+                 WHERE i.id = @IndicationId AND i.evento_id = @EventId
+                   AND NOT EXISTS (SELECT 1 FROM dbo.indicaciones_hospital x WHERE x.indicacion_id = i.id AND x.numero > m.numero)
+                """, new
+            {
+                Id = Guid.NewGuid(), ProfileCode = write.Profile.ToCode(), AccountId = write.AccountId.Value, OccurredAt = occurredAt, IndicationId = indicationId, write.EventId,
+            }, transaction, cancellationToken: ct));
+            if (inserted != 1)
+            {
+                throw MarkNotApplicable();
+            }
+
+            if (Status != Closed)
+            {
+                await connection.ExecuteAsync(new CommandDefinition("""
+                    UPDATE dbo.indicaciones_medicas
+                       SET estado_codigo = 'LEIDA', revision = revision + 1, resuelta_por_cuenta_id = NULL, resuelta_en = NULL
+                     WHERE id = @IndicationId AND estado_codigo = 'REALIZADA'
+                    """, new { IndicationId = indicationId }, transaction, cancellationToken: ct));
+            }
+            Audits.Add(("MEDICAL_INDICATION", indicationId, "HOSPITAL_MARK_VOID"));
+        }
 
         public async Task RequireLiveReturnAsync()
         {

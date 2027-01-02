@@ -74,11 +74,24 @@ public sealed record OpenReturnPending(
 /// <summary>Los avisos del Inicio sobre la vuelta de Urgencias; los pendientes, por orden de vencimiento.</summary>
 public sealed record EmergencyReturnNotices(IReadOnlyList<UnreviewedReturn> Unreviewed, IReadOnlyList<OpenReturnPending> Pendings);
 
+/// <summary>El otro episodio de un enlace (script 0149), con lo que hace falta para decidir si se abre. ReturnedAt es null si se anuló la vuelta. Unresolved y Pendings solo
+/// se rellenan en el anterior: lo que queda por hacer allí, que no pasa solo al nuevo.</summary>
+public sealed record LinkedEventSummary(
+    Guid EventId, DateTimeOffset RegisteredAt, ClinicalEventStatus Status, DateTimeOffset? ReferredAt, string? ReferralReason, DateTimeOffset? ReturnedAt,
+    IReadOnlyList<MedicalIndicationSummary> Unresolved, IReadOnlyList<ReturnPendingItem> Pendings);
+
+/// <summary>Un enlace visto desde un episodio. Visible es null si el perfil no puede ver el otro: entonces solo se sabe que existe, sin fecha, estado ni identificador
+/// (dpo-residapp, 2027-01-02, condición 26).</summary>
+public sealed record LinkedEvent(LinkedEventSummary? Visible);
+
+/// <summary>El episodio desde el que se registró este, si lo hay, y los que se han registrado desde él, del más antiguo al más reciente.</summary>
+public sealed record LinkedEvents(LinkedEvent? Previous, IReadOnlyList<LinkedEvent> Later);
+
 /// <summary>Quién escribe, sobre qué episodio y con qué revisión lo vio.</summary>
 public sealed record EmergencyReturnWrite(AccountId AccountId, SystemProfile Profile, CenterId CenterId, Guid EventId, int ExpectedRevision);
 
 /// <summary>
-/// Vuelta de Urgencias en el mismo episodio (script 0147). Cada operación bloquea el episodio, exige su revisión y la avanza en 1, y deja una fila de auditoría
+/// Vuelta de Urgencias en el mismo episodio (scripts 0147 y 0149). Cada operación bloquea el episodio, exige su revisión y la avanza en 1, y deja una fila de auditoría
 /// sin texto por cada cosa escrita, todo en la misma transacción. Nada se cambia ni se borra: corregir y anular añaden filas. Con el episodio cerrado, o
 /// sobre algo ya anulado por otro motivo, solo se puede anular por residente equivocado, y el episodio no cambia. Devuelven la revisión del episodio.
 /// </summary>
@@ -92,7 +105,8 @@ public interface IEmergencyReturnRepository
 
     Task<int> CorrectAsync(EmergencyReturnWrite write, Guid recordId, EmergencyReturn content, CancellationToken ct = default);
 
-    /// <summary>Con includeRest anula también las valoraciones y los pendientes vigentes. Si después nadie ha hecho nada, el episodio regresa al protocolo urgente.</summary>
+    /// <summary>Con includeRest anula también las valoraciones, los pendientes y las marcas «Realizada en el hospital» vigentes. Si después nadie ha hecho nada, el episodio
+    /// regresa al protocolo urgente, salvo que ya tenga otro enlazado.</summary>
     Task<int> VoidAsync(EmergencyReturnWrite write, Guid recordId, EmergencyReturnAmendmentReason reason, bool includeRest, CancellationToken ct = default);
 
     Task<int> AddAssessmentAsync(EmergencyReturnWrite write, ReturnAssessment content, CancellationToken ct = default);
@@ -108,4 +122,11 @@ public interface IEmergencyReturnRepository
     Task<int> ResolvePendingAsync(EmergencyReturnWrite write, Guid pendingId, ReturnPendingResult result, CancellationToken ct = default);
 
     Task<int> VoidPendingAsync(EmergencyReturnWrite write, Guid pendingId, EmergencyReturnAmendmentReason reason, CancellationToken ct = default);
+
+    /// <summary>Da por hecha en el hospital una indicación ya leída y anterior a la derivación: pasa a realizada y queda la marca con su fuente. Solo Enfermería.</summary>
+    Task<int> MarkDoneInHospitalAsync(EmergencyReturnWrite write, Guid indicationId, HospitalTest content, CancellationToken ct = default);
+
+    /// <summary>Anula la marca vigente. Con el episodio abierto la indicación vuelve a estar pendiente («Leída»); cerrado, no cambia nada más, y la pantalla dice que no
+    /// consta que se hiciera. Solo Enfermería; quien anula la vuelta entera la anula con includeRest.</summary>
+    Task<int> VoidHospitalMarkAsync(EmergencyReturnWrite write, Guid indicationId, CancellationToken ct = default);
 }

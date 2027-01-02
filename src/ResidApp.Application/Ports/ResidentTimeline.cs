@@ -17,6 +17,9 @@ public enum ReturnNoteKind
 /// <summary>Qué fue de una anotación de la vuelta: si es una corrección, y si después se corrigió (entonces está «Sustituida») o se anuló.</summary>
 public sealed record ReturnNoteMarks(bool Correction, bool CorrectedLater, bool VoidedLater);
 
+/// <summary>Otro episodio enlazado con este: Later, si se registró desde este; si no, es el anterior. RegisteredAt es null si quien consulta no puede verlo.</summary>
+public sealed record TimelineLink(bool Later, DateTimeOffset? RegisteredAt);
+
 /// <summary>
 /// HIS-02 (ENF-04, MED-03, MED-24): un hito de la línea temporal del residente, con su texto. Solo lectura. At es
 /// cuándo se registró; EventId, el evento al que pertenece (null en los hitos del residente: basal y ubicación);
@@ -33,7 +36,11 @@ public abstract record TimelineEntry(DateTimeOffset At, Guid? EventId, SystemPro
 
     public sealed record EventRegistered(
         DateTimeOffset At, Guid? EventId, SystemProfile? Profile, ClinicalEventOrigin Origin, DailyChangeClassification Classification,
-        string? Observation, IReadOnlyList<DailyChangeAreaCode> Areas) : TimelineEntry(At, EventId, Profile);
+        string? Observation, IReadOnlyList<DailyChangeAreaCode> Areas) : TimelineEntry(At, EventId, Profile)
+    {
+        /// <summary>Los episodios enlazados con este (script 0149); vacío si no los hay.</summary>
+        public IReadOnlyList<TimelineLink> Links { get; init; } = [];
+    }
 
     public sealed record NursingAssessmentSaved(DateTimeOffset At, Guid? EventId, NursingAssessmentContent Content)
         : TimelineEntry(At, EventId, SystemProfile.Enfermeria);
@@ -62,6 +69,14 @@ public abstract record TimelineEntry(DateTimeOffset At, Guid? EventId, SystemPro
 
     public sealed record IndicationResolved(DateTimeOffset At, Guid? EventId, string Text, MedicalIndicationStatus Status, string? Incident)
         : TimelineEntry(At, EventId, SystemProfile.Enfermeria);
+
+    /// <summary>Una indicación dada por hecha en el hospital (script 0149). Sustituye a su IndicationResolved: es la misma resolución, con su fuente.</summary>
+    public sealed record IndicationDoneInHospital(
+        DateTimeOffset At, Guid? EventId, SystemProfile? Profile, string Text, HospitalTest Test, bool VoidedLater) : TimelineEntry(At, EventId, Profile);
+
+    /// <summary>La anulación de esa marca: quién la anotó y cuándo.</summary>
+    public sealed record HospitalMarkVoided(
+        DateTimeOffset At, Guid? EventId, SystemProfile? Profile, string Text, SystemProfile RecordedBy, DateTimeOffset RecordedAt) : TimelineEntry(At, EventId, Profile);
 
     /// <summary>Seguimiento de Enfermería (Notes = indicaciones de continuidad) o médico (Notes = objetivo).</summary>
     public sealed record FollowUpStarted(
