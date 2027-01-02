@@ -9,6 +9,9 @@ usuario cuando encajen:
   única función de IA aprobada (el ADR 0022 aprobó otra), que los modelos son «latest» (son fijos desde el 2026-12-23), que no se sugiere temperatura (sí, de 34,0 a 42,0 °C) y que la clave de Mistral
   no está en Azure dev (sí está, y Orlando lo probó allí). Además le falta la activación por centro (ADR 0015), cita una prueba con un nombre que ya no existe y llama a CJ «la responsable». Lo de la
   validación de las frases y el riesgo de omisiones ya está corregido.
+- **La guía 2 de CJ se ha quedado corta con la vuelta de Urgencias (2027-01-02; importancia baja):** las pruebas 6 y 7 de `pruebas-2-medicina-indicaciones.html` dicen que, tras derivar, se
+  puede cerrar con indicaciones sin cumplir y que entonces salen de la lista. Desde ese día solo pasa si no consta la vuelta; con la vuelta registrada, frenan el cierre. Además, ninguna guía de
+  pruebas tiene pasos para la vuelta de Urgencias. Propuesta: corregir esas dos pruebas y añadir una nueva. Cambiar lo que se le pide a CJ sube el `data-version`: lo decide Orlando.
 - **La línea temporal no dice qué pasó con una comunicación a la familia después de publicarse (2026-12-25; visto en el código, sin reproducir; importancia baja):** desde ese día dice si se corrigió
   antes de publicarse, pero no que Administración o Dirección Clínica la publicaran antes de su hora, publicaran una corrección o la retiraran (`comunicaciones_familiares_publicacion_anticipada`,
   `_correctoras` y `_retiradas`): Enfermería y Medicina pueden creer que la familia sigue viendo ese texto. «Comunicaciones» y el detalle del evento tampoco lo dicen: enseñan «Publicada el…»
