@@ -139,6 +139,43 @@ public sealed class RlsCentroTests
     }
 
     [Fact]
+    public async Task Los_turnos_del_dia_solo_se_ven_y_se_escriben_en_su_centro()
+    {
+        // Script 0148: el cambio y los turnos marcados en él. Cada centro tiene un turno de 24 horas en su catálogo.
+        var a = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var b = await SeedFixture.CreateProfileAsync(SystemProfile.Administracion);
+        var versions = new Dictionary<SeededProfile, Guid> { [a] = Guid.NewGuid(), [b] = Guid.NewGuid() };
+        using (var admin = await TestDatabase.ConnectionFactory.OpenAsync())
+        {
+            foreach (var center in new[] { a, b })
+            {
+                await admin.ExecuteAsync("""
+                    INSERT INTO dbo.turnos_catalogo (id, centro_id, nombre_visible, hora_inicio, hora_fin, estado, creado_en, creado_por_cuenta_id)
+                    VALUES (NEWID(), @c, N'Día entero', '08:00', '08:00', 'ACTIVE', SYSUTCDATETIME(), @a)
+                    """, new { c = center.CenterId.Value, a = center.AccountId.Value });
+            }
+        }
+
+        Task<int> InsertAsync(SqlConnection connection, SeededProfile center) => connection.ExecuteAsync("""
+            INSERT INTO dbo.turnos_del_dia_centro (id, centro_id, numero, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+            VALUES (@v, @c, 1, @a, 'ADMINISTRACION', SYSUTCDATETIME());
+            INSERT INTO dbo.turnos_del_dia_centro_turnos (version_id, centro_id, turno_id) SELECT @v, centro_id, id FROM dbo.turnos_catalogo WHERE centro_id = @c;
+            """, new { v = versions[center], c = center.CenterId.Value, a = center.AccountId.Value });
+        static Task<int> CountAsync(SqlConnection connection, SeededProfile center) => connection.ExecuteScalarAsync<int>("""
+            SELECT (SELECT COUNT(*) FROM dbo.turnos_del_dia_centro WHERE centro_id = @c) + (SELECT COUNT(*) FROM dbo.turnos_del_dia_centro_turnos WHERE centro_id = @c)
+            """, new { c = center.CenterId.Value });
+
+        using var asA = await OpenLimitedAsync(ScopeOf(a));
+        await InsertAsync(asA, a);
+        Assert.Equal(2, await CountAsync(asA, a));
+        await Assert.ThrowsAsync<SqlException>(() => InsertAsync(asA, b));
+
+        using var asB = await OpenLimitedAsync(ScopeOf(b));
+        Assert.Equal(0, await CountAsync(asB, a));
+        Assert.Equal(0, await CountAsync(asB, b));
+    }
+
+    [Fact]
     public async Task La_politica_tambien_cubre_los_familiares()
     {
         var a = await SeedCenterWithResidentAsync();

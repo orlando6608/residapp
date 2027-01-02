@@ -81,6 +81,7 @@ builder.Services.AddScoped<IExternalAppointmentFamilySettings, SqlExternalAppoin
 builder.Services.AddScoped<IFamilyExternalAppointments, SqlFamilyExternalAppointments>();
 builder.Services.AddScoped<IAttendanceStore, SqlAttendanceRepository>();
 builder.Services.AddScoped<IStaffScheduleStore, SqlStaffScheduleRepository>();
+builder.Services.AddScoped<IDayShiftStore, SqlDayShiftRepository>();
 builder.Services.AddScoped<IAttendanceRectificationStore, SqlAttendanceRectificationRepository>();
 builder.Services.AddScoped<IReturnHomeStore, SqlReturnHomeRepository>();
 builder.Services.AddScoped<IResidentFamilyRepository, SqlResidentFamilyRepository>();
@@ -555,6 +556,7 @@ builder.Services.AddScoped<ExternalAppointmentsApplicationService>();
 builder.Services.AddScoped<ExternalAppointmentFamilySettingsApplicationService>();
 builder.Services.AddScoped<AttendanceApplicationService>();
 builder.Services.AddScoped<StaffScheduleApplicationService>();
+builder.Services.AddScoped<DayShiftsApplicationService>();
 builder.Services.AddScoped<AttendanceRectificationApplicationService>();
 builder.Services.AddScoped<ReturnHomeApplicationService>();
 builder.Services.AddScoped<ResidApp.Web.Security.AttendanceReadOnlyProbe>();

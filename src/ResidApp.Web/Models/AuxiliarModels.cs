@@ -1,9 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using ResidApp.Application.Ports;
+using ResidApp.Application.UseCases;
 using ResidApp.Domain.Auxiliar;
 using ResidApp.Domain.Baseline;
 using ResidApp.Domain.Baseline.Answers;
+using ResidApp.Domain.Platform;
+using ResidApp.Domain.Scheduling;
 
 namespace ResidApp.Web.Models;
 
@@ -13,10 +16,50 @@ public sealed record AuxiliarResidentDetailViewModel(AssignedResidentSummary Res
 
 /// <summary>AUX-02: igual que AuxiliarResidentDetailViewModel, más un OperacionId propio por cada una de
 /// las dos acciones de cierre ya construidas (grupo A2) — cada formulario necesita el suyo para que un
-/// reenvío accidental no duplique el cierre.</summary>
+/// reenvío accidental no duplique el cierre. Turno: el turno del día que se está cerrando.</summary>
 public sealed record AuxiliarRegistroViewModel(
     AssignedResidentSummary Resident, CurrentBaselineSummary? Baseline, Guid SinCambiosOperacionId, Guid NoValorableOperacionId,
-    bool BaselineUnread = false);
+    AuxiliarTurnoViewModel Turno, bool BaselineUnread = false);
+
+/// <summary>El turno del día que mira un Auxiliar (script 0148): el que está en curso o, si lo pidió, el inmediatamente anterior. Sin turnos del día, Turno es null y
+/// el cierre cuenta por día, como en una unidad de Centro de Día. No es el turno de la persona: lo dice el reloj del centro.</summary>
+public sealed record AuxiliarTurnoViewModel(DayShiftContext Contexto, bool Anterior)
+{
+    public static readonly AuxiliarTurnoViewModel PorDia = new(DayShiftContext.ByDay, false);
+
+    public bool EsAnterior => Anterior && Contexto.Previous is not null;
+
+    public DayShiftOccurrence? Turno => EsAnterior ? Contexto.Previous : Contexto.Current;
+
+    public string? Nombre => EsAnterior ? Contexto.PreviousName : Contexto.CurrentName;
+
+    /// <summary>El cierre de ese residente cuenta por turno: el centro tiene turnos del día y su unidad es de residencia.</summary>
+    public bool PorTurno(AssignedResidentSummary resident) => Turno is not null && resident.Service != CenterServiceType.CentroDeDia;
+
+    /// <summary>La etiqueta de cierre de la tarjeta de un residente: por turno o, si no le toca, por día, como siempre.</summary>
+    public string Cierre(AssignedResidentSummary resident) => PorTurno(resident)
+        ? $"{Rotulo(Nombre!)}: {(resident.AusenciaTemporal ? "no corresponde" : resident.CerradoHoy ? "cerrado" : "pendiente")}"
+        : $"Cierre cotidiano: {(resident.AusenciaTemporal ? "no corresponde" : resident.CerradoHoy ? "Cerrado hoy" : "Pendiente")}";
+
+    /// <summary>«Turno de mañana», a partir del nombre que le puso el centro («Mañana»). Si ya empieza por «Turno» va tal cual, y una sigla («M1») no se pasa a minúsculas.</summary>
+    public static string Rotulo(string nombre) => nombre.StartsWith("Turno", StringComparison.OrdinalIgnoreCase)
+        ? nombre
+        : $"Turno de {(nombre.Length > 1 && char.IsUpper(nombre[0]) && char.IsLower(nombre[1]) ? char.ToLowerInvariant(nombre[0]) + nombre[1..] : nombre)}";
+
+    /// <summary>El turno que llevan el enlace y los campos ocultos de ese residente: el que se mira si su cierre cuenta por turno, y ninguno si cuenta por día.</summary>
+    public DayShiftOccurrence? Para(AssignedResidentSummary resident) => PorTurno(resident) ? Turno : null;
+
+    /// <summary>El turno que se eligió en la lista y que viaja en el enlace: el que está en curso (también si no viaja ninguno) o el inmediatamente anterior.
+    /// Null si ya no es ninguno de los dos: ese turno no se puede cerrar.</summary>
+    public static AuxiliarTurnoViewModel? Elegido(DayShiftContext contexto, DayShiftOccurrence? elegido) =>
+        elegido is null || elegido == contexto.Current ? new AuxiliarTurnoViewModel(contexto, false)
+        : elegido == contexto.Previous ? new AuxiliarTurnoViewModel(contexto, true)
+        : null;
+
+    /// <summary>El turno que lleva un formulario en sus campos ocultos; null si no lleva ninguno (el centro cierra por día).</summary>
+    public static DayShiftOccurrence? De(Guid? turnoId, DateOnly? turnoFecha) =>
+        turnoId is { } id && turnoFecha is { } fecha ? new DayShiftOccurrence(id, fecha) : null;
+}
 
 /// <summary>AUX-05 "No valorable": el único campo del formulario es el motivo, obligatorio.</summary>
 public sealed class NoValorableFormModel
@@ -31,6 +74,11 @@ public sealed class NoValorableFormModel
     [StringLength(500)]
     [Display(Name = "Motivo")]
     public string Motivo { get; set; } = string.Empty;
+
+    /// <summary>El turno del día que se está cerrando (script 0148), tal como estaba al abrir la pantalla; vacíos si el cierre cuenta por día.</summary>
+    public Guid? TurnoId { get; set; }
+
+    public DateOnly? TurnoFecha { get; set; }
 }
 
 /// <summary>AUX-06 a AUX-12 "Registrar cambio": una sola clase de formulario reutilizada en los dos pasos
@@ -68,6 +116,14 @@ public sealed class RegistrarCambioFormModel
     [Display(Name = "Aviso directo documentado")]
     [StringLength(1000)]
     public string? AvisoDirecto { get; set; }
+
+    /// <summary>El turno del día que se está cerrando (script 0148), tal como estaba al abrir el formulario; vacíos si el cierre cuenta por día.</summary>
+    public Guid? TurnoId { get; set; }
+
+    public DateOnly? TurnoFecha { get; set; }
+
+    /// <summary>Se abrió para cerrar el turno anterior: las dos pantallas lo recuerdan mientras se rellena y se confirma.</summary>
+    public bool Anterior { get; set; }
 }
 
 public static class DailyChangePriorityReasonDisplay

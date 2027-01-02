@@ -1,0 +1,85 @@
+@using ResidApp.Web.Models
+@model TurnosDelDiaViewModel
+@{
+    ViewData["Title"] = "Turnos del día";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">Administración</a></li>
+        <li class="breadcrumb-item"><a asp-action="Turnos">Turnos</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Turnos del día</li>
+    </ol>
+</nav>
+
+<h1 class="h3 d-flex align-items-center gap-2"><partial name="_Icono" model='"turnos"' />Turnos del día</h1>
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <div class="alert alert-success" role="status">@mensaje</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<p>
+    Los turnos del día son los que parten el día del centro; lo habitual es mañana, tarde y noche. Si los marcas, el personal auxiliar cierra a cada residente
+    <strong>una vez por turno</strong> en lugar de una vez al día: el turno de tarde ya no ve cerrado lo que cerró el de mañana, y el de noche no vuelve a empezar a medianoche.
+</p>
+<p>
+    Tienen que cubrir las 24 horas sin pisarse: cada uno acaba justo cuando empieza el siguiente. Si no marcas ninguno, el centro cierra una vez al día.
+    Las unidades de Centro de Día cierran siempre una vez al día.
+</p>
+<p>
+    ResidApp sabe qué turno es por la hora, no por la planificación: esto no dice quién trabaja ni cuándo, y no es un registro de jornada.
+</p>
+
+@if (ResidApp.Domain.Platform.CurrentCenterService.IsDayCenter)
+{
+    <div class="alert alert-info" role="note">Este centro solo tiene Centro de Día, que cierra siempre una vez al día: no hay turnos del día que marcar.</div>
+}
+else if (Model.State is not { } state || Model.Shifts is not { } shifts)
+{
+    <div class="alert alert-danger" role="alert">No se han podido cargar los turnos del día. Vuelve a intentarlo.</div>
+}
+else
+{
+    var activos = shifts.Where(s => s.Active).ToList();
+    var marcados = state.Shifts.Select(s => s.ShiftId).ToHashSet();
+    if (state.Shifts.Count > 0)
+    {
+        <div class="alert alert-info" role="status"><strong>Ahora el cierre va por turno:</strong> @string.Join(", ", state.Shifts.Select(s => $"{s.Name} ({s.Start:HH\\:mm} – {s.End:HH\\:mm})")).</div>
+    }
+    else
+    {
+        <div class="alert alert-secondary" role="status"><strong>Ahora el centro cierra una vez al día.</strong></div>
+    }
+
+    if (activos.Count == 0)
+    {
+        <p class="estado-vacio">El centro no tiene turnos activos.<br />Créalos en <a asp-action="Turnos">Turnos del centro</a>.</p>
+    }
+    else
+    {
+        <form method="post" asp-action="TurnosDelDia">
+            <input type="hidden" name="version" value="@state.Number" />
+            <fieldset class="mb-3">
+                <legend class="h5">Marca los turnos del día</legend>
+                @foreach (var shift in activos)
+                {
+                    var id = $"turno-{shift.ShiftId:N}";
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="marcados" value="@shift.ShiftId" id="@id" checked="@marcados.Contains(shift.ShiftId)" />
+                        <label class="form-check-label" for="@id">@shift.Name (@SchedulingDisplay.Hours(shift))</label>
+                    </div>
+                }
+            </fieldset>
+            <div class="alert alert-warning" role="note">
+                Si los cambias a mitad de un turno, lo que ya se haya cerrado en el turno en curso puede volver a salir como pendiente. Mejor cámbialos justo cuando empieza un turno.
+            </div>
+            <p class="form-text">Queda guardado quién los cambia y cuándo. Lo ya cerrado no cambia: cada cierre conserva el turno que tenía.</p>
+            <button type="submit" class="btn btn-primary btn-lg">Guardar turnos del día</button>
+        </form>
+    }
+}

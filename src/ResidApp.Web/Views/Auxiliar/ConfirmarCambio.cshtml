@@ -6,6 +6,7 @@
     ViewData["Title"] = "Confirmar cambio";
     var resident = (ResidApp.Application.Ports.AssignedResidentSummary)ViewBag.Resident;
     var esPrioritario = Model.Clasificacion == DailyChangeClassification.Prioritario;
+    var anterior = Model.Anterior ? "true" : null;
 
     var opcionesPorArea = Model.AreaOpciones
         .Select(entrada => entrada.Split(':', 2))
@@ -20,13 +21,21 @@
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
-        <li class="breadcrumb-item"><a asp-action="Index">Mis residentes</a></li>
-        <li class="breadcrumb-item"><a asp-action="Registro" asp-route-residenteId="@resident.ResidentId.Value">@resident.DisplayName</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index" asp-route-anterior="@anterior">Mis residentes</a></li>
+        <li class="breadcrumb-item"><a asp-action="Registro" asp-route-residenteId="@resident.ResidentId.Value" asp-route-turnoId="@Model.TurnoId" asp-route-turnoFecha="@(Model.TurnoFecha?.ToString("yyyy-MM-dd"))">@resident.DisplayName</a></li>
         <li class="breadcrumb-item active" aria-current="page">Confirmar cambio</li>
     </ol>
 </nav>
 
 <h1 class="h3">Confirmar cambio — @resident.DisplayName</h1>
+@if (ViewData["TurnoCaducado"] is string caducado)
+{
+    <div class="alert alert-danger" role="alert" tabindex="-1" data-foco-aviso>@caducado</div>
+}
+@if (Model.Anterior)
+{
+    <div class="alert alert-warning" role="status">Estás cerrando el turno anterior, no el que está en curso. El cambio se apunta a ese turno, con la hora de ahora.</div>
+}
 
 @if (!areasConContenido.Any())
 {
@@ -75,6 +84,9 @@
 <form asp-action="ConfirmarCambio" method="post">
     <input type="hidden" asp-for="ResidenteId" />
     <input type="hidden" asp-for="OperacionId" />
+    <input type="hidden" asp-for="TurnoId" />
+    <input type="hidden" name="TurnoFecha" value="@Model.TurnoFecha?.ToString("yyyy-MM-dd")" />
+    <input type="hidden" asp-for="Anterior" />
     @* Invariante en ambos sentidos: con la cultura del servidor (es-ES), "37.8" se leería como 378. *@
     <input type="hidden" name="Temperatura" value="@Model.Temperatura?.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
     <input type="hidden" name="__Invariant" value="Temperatura" />

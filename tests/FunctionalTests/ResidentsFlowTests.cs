@@ -5959,6 +5959,326 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("Tu centro no tiene activado «Mis turnos».", await ReadAsync(nurse, "/MisTurnos"));
     }
 
+    /// <summary>Script 0148: Administración marca los turnos del día y el cierre del Auxiliar pasa a contar por turno; quien termina de anotar con su turno ya acabado
+    /// puede cerrar el inmediatamente anterior. Los turnos se colocan según la hora a la que corre la prueba (el que empezó a la hora en punto de ahora se llama
+    /// «Mañana»; el siguiente, «Tarde», y el anterior, «Noche»), para que valga a cualquier hora.</summary>
+    [Fact]
+    public async Task TurnosDelDia_AdministracionLosMarca_ElAuxiliarCierraPorTurno_TambienElAnterior_YSiNoSePuedenLeerLoDice_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var first = await CreateResidentAsync(admin, seed, "A Turno Funcional");
+        var second = await CreateResidentAsync(admin, seed, "B Turno Funcional");
+        var auxiliarSubject = await GrantAuxiliarAsync(seed, first, second);
+        var auxiliar = await LoginAsync(auxiliarSubject);
+        async Task<string> ReadAsync(HttpClient client, string url) => WebUtility.HtmlDecode(await (await client.GetAsync(url)).Content.ReadAsStringAsync());
+        async Task<HttpClient> FailingAsync<T>(string method, string subject) where T : class
+        {
+            var client = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services => FailMethod<T>(services, method))).CreateClient();
+            (await SesionTests.PostLoginAsync(client, subject)).EnsureSuccessStatusCode();
+            return client;
+        }
+
+        const string unreadText = "No se han podido cargar los turnos del día. Vuelve a intentarlo.";
+        const string settingUrl = "/Administracion/TurnosDelDia";
+
+        // Sin turnos del día todo sigue por día, y la pantalla de Administración lo dice. Solo Administración llega a ella.
+        var byDay = await ReadAsync(auxiliar, "/Auxiliar");
+        Assert.Equal(2, Regex.Count(byDay, "Cierre cotidiano: Pendiente"));
+        Assert.DoesNotContain("Turno en curso", byDay);
+        Assert.DoesNotContain("turnoId=", byDay);
+        Assert.Contains($"href=\"{settingUrl}\"", await ReadAsync(admin, "/Administracion/Turnos"));
+        var empty = await ReadAsync(admin, settingUrl);
+        Assert.Contains("Ahora el centro cierra una vez al día.", empty);
+        Assert.Contains("El centro no tiene turnos activos.", empty);
+        Assert.DoesNotContain("Marca los turnos del día", await ReadAsync(auxiliar, settingUrl));
+
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var hour = CenterTime.Now.Hour;
+        TimeSpan At(int offset) => TimeSpan.FromHours((hour + offset) % 24);
+        var (morning, afternoon, night) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        foreach (var (id, name, start, end) in new[] { (morning, "Mañana", At(0), At(8)), (afternoon, "Tarde", At(8), At(16)), (night, "Noche", At(16), At(0)) })
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.turnos_catalogo (id, centro_id, nombre_visible, hora_inicio, hora_fin, estado, creado_en, creado_por_cuenta_id)
+                VALUES (@id, @CenterId, @name, @start, @end, 'ACTIVE', SYSUTCDATETIME(), (SELECT id FROM dbo.cuentas WHERE sujeto_externo = @ExternalSubject))
+                """, new { id, seed.CenterId, name, start, end, seed.ExternalSubject });
+        }
+
+        async Task<string> MarkAsync(params Guid[] marked)
+        {
+            var page = await admin.GetStringAsync(settingUrl);
+            var form = new List<KeyValuePair<string, string>>
+            {
+                new("__RequestVerificationToken", ExtractValue(page, "__RequestVerificationToken")), new("version", ExtractValue(page, "version")),
+            };
+            form.AddRange(marked.Select(id => new KeyValuePair<string, string>("marcados", id.ToString())));
+            return WebUtility.HtmlDecode(await (await admin.PostAsync(settingUrl, new FormUrlEncodedContent(form))).Content.ReadAsStringAsync());
+        }
+
+        // Dos de los tres dejan un hueco: no se guarda. Con los tres, el cierre pasa a ir por turno.
+        var gap = await MarkAsync(morning, afternoon);
+        Assert.Contains("Los turnos del día tienen que estar activos y cubrir las 24 horas sin pisarse", gap);
+        Assert.Contains("Ahora el centro cierra una vez al día.", gap);
+        var marked = await MarkAsync(morning, afternoon, night);
+        Assert.Contains("Guardado: el personal auxiliar cierra ahora una vez por turno.", marked);
+        Assert.Contains("Ahora el cierre va por turno:", marked);
+        Assert.Equal(3, Regex.Count(marked, "name=\"marcados\"[^>]* checked"));
+
+        // Un turno del día no se inactiva desde «Turnos del centro»: antes hay que cambiar los turnos del día.
+        var catalog = await admin.GetStringAsync("/Administracion/Turnos");
+        Assert.Contains("Este turno es uno de los turnos del día.", await PostFormPageAsync(
+            admin, "/Administracion/EstadoTurno", catalog, new() { ["turnoId"] = night.ToString(), ["activo"] = "false" }));
+
+        // El Auxiliar ve en qué turno está, y cada residente, pendiente en ese turno.
+        var list = await ReadAsync(auxiliar, "/Auxiliar");
+        Assert.Contains("Turno en curso: <strong>Mañana</strong>.", list);
+        Assert.Contains("Cerrar el turno anterior (Noche)", list);
+        Assert.Equal(2, Regex.Count(list, "Turno de mañana: pendiente"));
+        Assert.DoesNotContain("Cierre cotidiano:", list);
+        // El turno elegido viaja en el enlace: la ficha no cambia de turno sin decirlo aunque el reloj pase a otro entre la lista y la ficha.
+        string LinkTo(string page, string screen, string resident) => Regex.Match(page, $@"/Auxiliar/{screen}\?residenteId={resident}[^""]*").Value;
+        Assert.StartsWith($"/Auxiliar/Registro?residenteId={first}&turnoId={morning}&turnoFecha=", LinkTo(list, "Registro", first));
+
+        // Cierra a la primera persona: queda cerrada en el turno en curso y la otra sigue pendiente.
+        var record = await ReadAsync(auxiliar, $"/Auxiliar/Registro?residenteId={first}");
+        Assert.Equal(morning.ToString(), ExtractValue(record, "turnoId"));
+        Assert.DoesNotContain("Estás cerrando el turno anterior", record);
+        var closed = await PostFormPageAsync(auxiliar, "/Auxiliar/SinCambios", record, new()
+        {
+            ["residenteId"] = first, ["operacionId"] = ExtractValue(record, "operacionId"), ["turnoId"] = ExtractValue(record, "turnoId"), ["turnoFecha"] = ExtractValue(record, "turnoFecha"),
+        });
+        Assert.Contains("Cierre registrado: sin cambios.", closed);
+        Assert.Equal(1, Regex.Count(closed, "Turno de mañana: cerrado"));
+        Assert.Equal(1, Regex.Count(closed, "Turno de mañana: pendiente"));
+        Assert.Contains("Turno de mañana ya cerrado", await ReadAsync(auxiliar, $"/Auxiliar/Registro?residenteId={first}"));
+
+        // El turno anterior es otro: en él nadie está cerrado, y lo que se registre desde ahí se apunta a ese turno.
+        var previous = await ReadAsync(auxiliar, "/Auxiliar?anterior=true");
+        Assert.Contains("Estás cerrando el turno anterior: <strong>Noche</strong>", previous);
+        Assert.Contains("Volver al turno en curso (Mañana)", previous);
+        Assert.Equal(2, Regex.Count(previous, "Turno de noche: pendiente"));
+        Assert.StartsWith($"/Auxiliar/Registro?residenteId={second}&turnoId={night}&turnoFecha=", LinkTo(previous, "Registro", second));
+        var late = await ReadAsync(auxiliar, LinkTo(previous, "Registro", second));
+        Assert.Contains("Estás cerrando el turno anterior: <strong>Noche</strong>", late);
+        Assert.Equal(night.ToString(), ExtractValue(late, "TurnoId"));
+        var lateClosed = await PostFormPageAsync(auxiliar, "/Auxiliar/NoValorable", late, new()
+        {
+            ["ResidenteId"] = second, ["OperacionId"] = ExtractValue(late, "OperacionId"), ["Motivo"] = "Dormía (prueba funcional).",
+            ["TurnoId"] = ExtractValue(late, "TurnoId"), ["TurnoFecha"] = ExtractValue(late, "TurnoFecha"),
+        });
+        // La lista vuelve enseñando el turno anterior, para que la tarjeta no diga «pendiente» debajo de «Cierre registrado».
+        Assert.Contains("Cierre registrado: turno marcado como no valorable.", lateClosed);
+        Assert.Contains("Estás cerrando el turno anterior", lateClosed);
+        Assert.Equal(1, Regex.Count(lateClosed, "Turno de noche: cerrado"));
+
+        // Un cambio del turno anterior: las dos pantallas lo recuerdan y el cambio queda apuntado a ese turno.
+        var changeLink = LinkTo(await ReadAsync(auxiliar, LinkTo(previous, "Registro", first)), "RegistrarCambio", first);
+        Assert.StartsWith($"/Auxiliar/RegistrarCambio?residenteId={first}&turnoId={night}&turnoFecha=", changeLink);
+        var change = await ReadAsync(auxiliar, changeLink);
+        Assert.Contains("Estás cerrando el turno anterior, no el que está en curso.", change);
+        var changeFields = new Dictionary<string, string>
+        {
+            ["ResidenteId"] = first, ["OperacionId"] = ExtractValue(change, "OperacionId"), ["Temperatura"] = "38.5", ["__Invariant"] = "Temperatura", ["Clasificacion"] = "Ordinario",
+            ["TurnoId"] = ExtractValue(change, "TurnoId"), ["TurnoFecha"] = ExtractValue(change, "TurnoFecha"), ["Anterior"] = ExtractValue(change, "Anterior"),
+        };
+        var confirm = await PostFormPageAsync(auxiliar, "/Auxiliar/RegistrarCambio", change, new(changeFields));
+        Assert.Contains("Confirmar cambio", confirm);
+        Assert.Contains("Estás cerrando el turno anterior, no el que está en curso.", confirm);
+        Assert.Equal(night.ToString(), ExtractValue(confirm, "TurnoId"));
+        var sent = await PostFormPageAsync(auxiliar, "/Auxiliar/ConfirmarCambio", confirm, new(changeFields));
+        Assert.Contains("Cambio registrado: enviado a la bandeja ordinaria de Enfermería.", sent);
+        Assert.Equal(2, Regex.Count(sent, "Turno de noche: cerrado"));
+        Assert.Equal(night, await connection.ExecuteScalarAsync<Guid?>(
+            "SELECT turno_id FROM dbo.cierres_cotidianos_residente WHERE residente_id = @first AND tipo_codigo = 'CAMBIO_ENVIADO'", new { first }));
+
+        // En el turno en curso, la segunda persona sigue pendiente.
+        var current = await ReadAsync(auxiliar, "/Auxiliar");
+        Assert.Equal(1, Regex.Count(current, "Turno de mañana: cerrado"));
+        Assert.Equal(1, Regex.Count(current, "Turno de mañana: pendiente"));
+
+        // Una pantalla que se quedó abierta más de un turno ya no vale: lo dice y no guarda nada.
+        var closures = await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.cierres_cotidianos_residente WHERE centro_id = @CenterId", new { seed.CenterId });
+        var stale = await PostFormPageAsync(auxiliar, "/Auxiliar/SinCambios", record, new()
+        {
+            ["residenteId"] = second, ["operacionId"] = Guid.NewGuid().ToString(), ["turnoId"] = afternoon.ToString(), ["turnoFecha"] = ExtractValue(record, "turnoFecha"),
+        });
+        Assert.Contains("No se ha guardado: el turno ha cambiado desde que abriste la pantalla.", stale);
+        Task<int> ClosuresAsync() => connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.cierres_cotidianos_residente WHERE centro_id = @CenterId", new { seed.CenterId });
+        Assert.Equal(closures, await ClosuresAsync());
+
+        // Un enlace a ese turno, que ya no es ni el que está en curso ni el anterior, vuelve a la lista y lo dice.
+        var today = ExtractValue(record, "turnoFecha");
+        foreach (var screen in new[] { "Registro", "RegistrarCambio" })
+        {
+            var gone = await auxiliar.GetAsync($"/Auxiliar/{screen}?residenteId={second}&turnoId={afternoon}&turnoFecha={today}");
+            Assert.Equal("/Auxiliar", gone.RequestMessage!.RequestUri!.AbsolutePath);
+            Assert.Contains("Ese turno ya no se puede cerrar", WebUtility.HtmlDecode(await gone.Content.ReadAsStringAsync()));
+        }
+
+        // «No valorable» con el turno caducado no pierde el motivo: la ficha vuelve a salir, en el turno en curso, con el motivo escrito. Sin motivo, lo pide.
+        var staleReason = await PostFormPageAsync(auxiliar, "/Auxiliar/NoValorable", record, new()
+        {
+            ["ResidenteId"] = second, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = "No estaba (prueba funcional).", ["TurnoId"] = afternoon.ToString(), ["TurnoFecha"] = today,
+        });
+        Assert.Contains("El motivo sigue escrito: si lo marcas otra vez, se apunta al turno en curso.", staleReason);
+        Assert.Contains(">No estaba (prueba funcional).</textarea>", staleReason);
+        Assert.Equal(morning.ToString(), ExtractValue(staleReason, "TurnoId"));
+        Assert.Contains("Indica un motivo para marcar el turno como no valorable.", await PostFormPageAsync(auxiliar, "/Auxiliar/NoValorable", record, new()
+        {
+            ["ResidenteId"] = second, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = "", ["TurnoId"] = morning.ToString(), ["TurnoFecha"] = today,
+        }));
+
+        // «Registrar cambio» tampoco pierde lo escrito: la confirmación vuelve a salir apuntada al turno en curso, y basta confirmarla otra vez.
+        var staleFields = new Dictionary<string, string>(changeFields)
+        {
+            ["ResidenteId"] = second, ["OperacionId"] = Guid.NewGuid().ToString(), ["TurnoId"] = afternoon.ToString(), ["TurnoFecha"] = today,
+            ["AreaTexto[ESTADO_CONCIENCIA]"] = "Más dormida de lo habitual (prueba funcional).",
+        };
+        var kept = await PostFormPageAsync(auxiliar, "/Auxiliar/ConfirmarCambio", confirm, new(staleFields));
+        Assert.Contains("Lo que has escrito sigue aquí: si lo confirmas otra vez, se apunta al turno en curso (Mañana).", kept);
+        Assert.Contains("Más dormida de lo habitual (prueba funcional).", kept);
+        Assert.DoesNotContain("Estás cerrando el turno anterior", kept);
+        Assert.Equal(morning.ToString(), ExtractValue(kept, "TurnoId"));
+        Assert.Equal(today, ExtractValue(kept, "TurnoFecha"));
+        Assert.Equal(closures, await ClosuresAsync());
+        staleFields["TurnoId"] = ExtractValue(kept, "TurnoId");
+        staleFields["Anterior"] = ExtractValue(kept, "Anterior");
+        Assert.Contains("Cambio registrado: enviado a la bandeja ordinaria de Enfermería.", await PostFormPageAsync(auxiliar, "/Auxiliar/ConfirmarCambio", kept, new(staleFields)));
+        Assert.Equal(morning, await connection.ExecuteScalarAsync<Guid?>(
+            "SELECT turno_id FROM dbo.cierres_cotidianos_residente WHERE residente_id = @second AND tipo_codigo = 'CAMBIO_ENVIADO'", new { second }));
+
+        // Solo Administración cambia los turnos del día, también si el formulario se envía a mano.
+        await PostFormPageAsync(auxiliar, settingUrl, record, new() { ["version"] = "1" });
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>("SELECT MAX(numero) FROM dbo.turnos_del_dia_centro WHERE centro_id = @CenterId", new { seed.CenterId }));
+
+        // Si no se pueden leer los turnos del día, «Mis residentes» lo dice: ni cerrado ni pendiente, ni «no tienes residentes», y no se llega a ningún cierre.
+        var unread = await FailingAsync<IDayShiftStore>(nameof(IDayShiftStore.ReadAsync), auxiliarSubject);
+        var unreadList = await ReadAsync(unread, "/Auxiliar");
+        Assert.Contains(unreadText, unreadList);
+        Assert.DoesNotMatch("(?i): pendiente|: cerrado|Cierre cotidiano|Turno en curso|No tienes residentes", unreadList);
+        Assert.DoesNotContain(first, unreadList);
+        foreach (var screen in new[] { "Registro", "RegistrarCambio" })
+        {
+            var bounced = await unread.GetAsync($"/Auxiliar/{screen}?residenteId={first}");
+            Assert.Equal("/Auxiliar", bounced.RequestMessage!.RequestUri!.AbsolutePath);
+            Assert.DoesNotMatch("Confirmar sin cambios|Marcar no valorable", await bounced.Content.ReadAsStringAsync());
+        }
+
+        // Administración tampoco puede cambiarlos sin leerlos: ni los turnos del día ni el catálogo.
+        foreach (var unreadAdmin in new[]
+        {
+            await FailingAsync<IDayShiftStore>(nameof(IDayShiftStore.ReadAsync), seed.ExternalSubject),
+            await FailingAsync<ISchedulingDirectory>(nameof(ISchedulingDirectory.ListShiftsAsync), seed.ExternalSubject),
+        })
+        {
+            var unreadSetting = await ReadAsync(unreadAdmin, settingUrl);
+            Assert.Contains(unreadText, unreadSetting);
+            Assert.DoesNotMatch("name=\"marcados\"|Ahora el centro cierra|Ahora el cierre va por turno|El centro no tiene turnos activos", unreadSetting);
+        }
+
+        // Al quitarlos todos el centro vuelve a cerrar por día: lo cerrado hoy cuenta, fuera del turno que fuera.
+        Assert.Contains("Guardado: el centro cierra ahora una vez al día.", await MarkAsync());
+        var backByDay = await ReadAsync(auxiliar, "/Auxiliar");
+        Assert.Equal(2, Regex.Count(backByDay, "Cierre cotidiano: Cerrado hoy"));
+        Assert.DoesNotContain("Turno en curso", backByDay);
+        Assert.Contains("Turno ya cerrado hoy", await ReadAsync(auxiliar, $"/Auxiliar/Registro?residenteId={second}"));
+    }
+
+    /// <summary>Las unidades de Centro de Día cierran por día aunque el centro tenga turnos del día (script 0148): a quien solo tiene residentes de Centro de Día no se
+    /// le habla de turnos, y a quien los tiene de los dos tipos, solo para los de residencia.</summary>
+    [Fact]
+    public async Task TurnosDelDia_ConUnidadesDeCentroDeDia_SoloSeHablaDeTurnoParaLasDeResidencia_ConLaAppEntera()
+    {
+        var seed = await SeedAsync();
+        using var connection = await new SqlConnectionFactory(WebAppFactory.TestConnectionString).OpenAsync();
+        var day = seed with { UnitId = Guid.NewGuid() };
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.servicios_centro_constancia
+                (id, centro_id, servicio_codigo, numero, vigente, motivo_codigo, referencia_solicitud, canal_codigo, solicitud_recibida_en, cambiado_por_cuenta_id, cambiado_por_perfil, cambiado_en)
+            SELECT NEWID(), centro_id, N'CENTRO_DE_DIA', 1, 1, N'PETICION_CENTRO', N'CENTRO_DE_DIA-0001', N'CORREO', DATEADD(MINUTE, -5, SYSUTCDATETIME()), cuenta_id, N'PLATAFORMA', SYSUTCDATETIME()
+              FROM dbo.ambitos_perfil WHERE id = @profileScopeId;
+            INSERT INTO dbo.servicios_centro (centro_id, servicio_codigo) VALUES (@centerId, N'CENTRO_DE_DIA');
+            INSERT INTO dbo.unidades (id, centro_id, codigo, nombre_visible, estado, creado_en, tipo_de_servicio)
+            VALUES (@unitId, @centerId, @code, N'Sala de día (ficticia)', 'ACTIVE', SYSUTCDATETIME(), N'CENTRO_DE_DIA');
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            SELECT NEWID(), id, centro_id, @unitId, SYSUTCDATETIME(), cuenta_id FROM dbo.ambitos_perfil WHERE id = @profileScopeId
+            """, new { centerId = day.CenterId, unitId = day.UnitId, code = $"FUNC-DIA-{day.UnitId:N}"[..30], profileScopeId = day.ProfileScopeId });
+        var admin = await LoginAsync(seed.ExternalSubject);
+        var resident = await CreateResidentAsync(admin, seed, "A Residencia Turno");
+        var dayResident = await CreateResidentAsync(admin, day, "B Dia Turno");
+        async Task<string> ReadAsync(HttpClient client, string url) => WebUtility.HtmlDecode(await (await client.GetAsync(url)).Content.ReadAsStringAsync());
+
+        var hour = CenterTime.Now.Hour;
+        TimeSpan At(int offset) => TimeSpan.FromHours((hour + offset) % 24);
+        (Guid Id, string Name, TimeSpan Start, TimeSpan End)[] shifts = [(Guid.NewGuid(), "Mañana", At(0), At(8)), (Guid.NewGuid(), "Tarde", At(8), At(16)), (Guid.NewGuid(), "Noche", At(16), At(0))];
+        foreach (var (id, name, start, end) in shifts)
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO dbo.turnos_catalogo (id, centro_id, nombre_visible, hora_inicio, hora_fin, estado, creado_en, creado_por_cuenta_id)
+                VALUES (@id, @CenterId, @name, @start, @end, 'ACTIVE', SYSUTCDATETIME(), (SELECT id FROM dbo.cuentas WHERE sujeto_externo = @ExternalSubject))
+                """, new { id, seed.CenterId, name, start, end, seed.ExternalSubject });
+        }
+        const string settingUrl = "/Administracion/TurnosDelDia";
+        var setting = await admin.GetStringAsync(settingUrl);
+        var form = new List<KeyValuePair<string, string>>
+        {
+            new("__RequestVerificationToken", ExtractValue(setting, "__RequestVerificationToken")), new("version", ExtractValue(setting, "version")),
+        };
+        form.AddRange(shifts.Select(shift => new KeyValuePair<string, string>("marcados", shift.Id.ToString())));
+        // Con los dos servicios, el aviso de guardado dice lo que pasa en cada uno.
+        Assert.Contains(
+            "Guardado: el personal auxiliar cierra ahora una vez por turno. Las unidades de Centro de Día siguen cerrando una vez al día.",
+            WebUtility.HtmlDecode(await (await admin.PostAsync(settingUrl, new FormUrlEncodedContent(form))).Content.ReadAsStringAsync()));
+
+        // Solo Centro de Día: ni «Turno en curso» ni «turno anterior», aunque se pida a mano; la tarjeta y la ficha siguen por día y el cierre no lleva turno.
+        var dayOnly = await LoginAsync(await GrantAuxiliarAsync(day, dayResident));
+        foreach (var url in new[] { "/Auxiliar", "/Auxiliar?anterior=true" })
+        {
+            var page = await ReadAsync(dayOnly, url);
+            Assert.Contains("Cierre cotidiano: Pendiente", page);
+            Assert.DoesNotMatch("Turno en curso|turno anterior|Turno de |turnoId=", page);
+        }
+        var dayRecord = await ReadAsync(dayOnly, $"/Auxiliar/Registro?residenteId={dayResident}");
+        Assert.DoesNotMatch("name=\"turnoId\"|name=\"TurnoId\"|turnoId=|turno anterior", dayRecord);
+        var dayClosed = await PostFormPageAsync(dayOnly, "/Auxiliar/SinCambios", dayRecord, new() { ["residenteId"] = dayResident, ["operacionId"] = ExtractValue(dayRecord, "operacionId") });
+        Assert.Contains("Cierre cotidiano: Cerrado hoy", dayClosed);
+        Assert.Null(await connection.ExecuteScalarAsync<Guid?>("SELECT turno_id FROM dbo.cierres_cotidianos_residente WHERE residente_id = @dayResident", new { dayResident }));
+
+        // De los dos tipos: se habla de turno, la persona de residencia va por turno y la de Centro de Día sigue por día, ya cerrada hoy mire el turno que mire.
+        var bothSubject = await GrantAuxiliarAsync(seed, resident, dayResident);
+        await connection.ExecuteAsync("""
+            INSERT INTO dbo.ambitos_perfil_unidad (id, ambito_perfil_id, centro_id, unidad_id, concedido_en, concedido_por_cuenta_id)
+            SELECT NEWID(), scope.id, scope.centro_id, @unitId, SYSUTCDATETIME(), scope.cuenta_id
+              FROM dbo.ambitos_perfil scope JOIN dbo.cuentas account ON account.id = scope.cuenta_id
+             WHERE account.sujeto_externo = @bothSubject
+            """, new { unitId = day.UnitId, bothSubject });
+        var both = await LoginAsync(bothSubject);
+        var mixed = await ReadAsync(both, "/Auxiliar");
+        Assert.Contains("Turno en curso: <strong>Mañana</strong>.", mixed);
+        Assert.Contains("Turno de mañana: pendiente", mixed);
+        Assert.Contains("Cierre cotidiano: Cerrado hoy", mixed);
+        Assert.Contains($"/Auxiliar/Registro?residenteId={resident}&turnoId={shifts[0].Id}", mixed);
+        Assert.Contains($"/Auxiliar/Registro?residenteId={dayResident}\"", mixed);
+        var mixedPrevious = await ReadAsync(both, "/Auxiliar?anterior=true");
+        Assert.Contains("A quien está en una unidad de Centro de Día se le cierra el día, como siempre.", mixedPrevious);
+        Assert.Contains("Turno de noche: pendiente", mixedPrevious);
+        Assert.Contains("Cierre cotidiano: Cerrado hoy", mixedPrevious);
+
+        // Un cambio en la unidad de Centro de Día tampoco lleva turno, aunque el formulario lo mande.
+        var dayChange = await ReadAsync(both, $"/Auxiliar/RegistrarCambio?residenteId={dayResident}");
+        var current = await ReadAsync(both, $"/Auxiliar/Registro?residenteId={resident}");
+        var fields = new Dictionary<string, string>
+        {
+            ["ResidenteId"] = dayResident, ["OperacionId"] = ExtractValue(dayChange, "OperacionId"), ["Temperatura"] = "38.5", ["__Invariant"] = "Temperatura", ["Clasificacion"] = "Ordinario",
+            ["TurnoId"] = ExtractValue(current, "turnoId"), ["TurnoFecha"] = ExtractValue(current, "turnoFecha"),
+        };
+        var dayConfirm = await PostFormPageAsync(both, "/Auxiliar/RegistrarCambio", dayChange, new(fields));
+        Assert.Contains("Cambio registrado: enviado a la bandeja ordinaria de Enfermería.", await PostFormPageAsync(both, "/Auxiliar/ConfirmarCambio", dayConfirm, new(fields)));
+        Assert.Equal(0, await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM dbo.cierres_cotidianos_residente WHERE residente_id = @dayResident AND turno_id IS NOT NULL", new { dayResident }));
+    }
+
     [Theory]
     [InlineData("Auxiliar")]
     [InlineData("Medicina")]

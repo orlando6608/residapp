@@ -1,12 +1,17 @@
 @model ResidApp.Web.Models.AuxiliarRegistroViewModel
 @{
     ViewData["Title"] = "Registro cotidiano";
+    // El turno del día que se está cerrando (script 0148); en una unidad de Centro de Día o sin turnos del día, el cierre cuenta por día.
+    var porTurno = Model.Turno.PorTurno(Model.Resident);
+    var anterior = porTurno && Model.Turno.EsAnterior ? "true" : null;
+    // El turno viaja en el enlace y en los campos ocultos: lo que se registre desde esta ficha se apunta al turno que enseña, aunque el reloj pase a otro mientras tanto.
+    var elegido = Model.Turno.Para(Model.Resident);
 }
 
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
-        <li class="breadcrumb-item"><a asp-action="Index">Mis residentes</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index" asp-route-anterior="@anterior">Mis residentes</a></li>
         <li class="breadcrumb-item active" aria-current="page">Registro cotidiano</li>
     </ol>
 </nav>
@@ -23,7 +28,7 @@
             }
             @if (Model.Resident.CerradoHoy)
             {
-                <span class="badge text-bg-success align-middle">Turno ya cerrado hoy</span>
+                <span class="badge text-bg-success align-middle">@(porTurno ? $"{AuxiliarTurnoViewModel.Rotulo(Model.Turno.Nombre!)} ya cerrado" : "Turno ya cerrado hoy")</span>
             }
         </p>
     </div>
@@ -36,6 +41,11 @@
 @if (TempData["Error"] is string error)
 {
     <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@if (anterior is not null)
+{
+    <div class="alert alert-warning" role="status">Estás cerrando el turno anterior: <strong>@Model.Turno.Nombre</strong>, del @AsistenciaDisplay.LongDate(Model.Turno.Turno!.Date, CenterTime.Today). Lo que registres aquí se apunta a ese turno, con la hora de ahora.</div>
 }
 
 @if (Model.Resident.AusenciaTemporal)
@@ -55,6 +65,11 @@ else
                 <form asp-action="SinCambios" method="post" class="mt-auto">
                     <input type="hidden" name="residenteId" value="@Model.Resident.ResidentId.Value" />
                     <input type="hidden" name="operacionId" value="@Model.SinCambiosOperacionId" />
+                    @if (porTurno)
+                    {
+                        <input type="hidden" name="turnoId" value="@Model.Turno.Turno!.ShiftId" />
+                        <input type="hidden" name="turnoFecha" value="@Model.Turno.Turno.Date.ToString("yyyy-MM-dd")" />
+                    }
                     <button type="submit" class="btn btn-success btn-lg w-100">Confirmar sin cambios</button>
                 </form>
             </div>
@@ -65,7 +80,7 @@ else
             <div class="card-body d-flex flex-column">
                 <h2 class="h5 card-title d-flex align-items-center gap-2"><partial name="_Icono" model='"registrar-cambio"' />Registrar cambio</h2>
                 <p class="text-muted">Documenta cambios observados en una o varias áreas y clasifícalos como ordinarios o prioritarios.</p>
-                <a asp-action="RegistrarCambio" asp-route-residenteId="@Model.Resident.ResidentId.Value" class="btn btn-primary btn-lg w-100 mt-auto">
+                <a asp-action="RegistrarCambio" asp-route-residenteId="@Model.Resident.ResidentId.Value" asp-route-turnoId="@(elegido?.ShiftId)" asp-route-turnoFecha="@(elegido?.Date.ToString("yyyy-MM-dd"))" class="btn btn-primary btn-lg w-100 mt-auto">
                     Registrar cambio
                 </a>
             </div>
@@ -79,9 +94,14 @@ else
                 <form asp-controller="Auxiliar" asp-action="NoValorable" method="post" class="mt-auto">
                     <input type="hidden" name="OperacionId" value="@Model.NoValorableOperacionId" />
                     <input type="hidden" name="ResidenteId" value="@Model.Resident.ResidentId.Value" />
+                    @if (porTurno)
+                    {
+                        <input type="hidden" name="TurnoId" value="@Model.Turno.Turno!.ShiftId" />
+                        <input type="hidden" name="TurnoFecha" value="@Model.Turno.Turno.Date.ToString("yyyy-MM-dd")" />
+                    }
                     <div class="mb-3">
                         <label for="Motivo" class="form-label">Motivo</label>
-                        <textarea name="Motivo" id="Motivo" class="form-control" rows="2" required maxlength="500"></textarea>
+                        <textarea name="Motivo" id="Motivo" class="form-control" rows="2" required maxlength="500">@(TempData["Motivo"] as string)</textarea>
                     </div>
                     <button type="submit" class="btn btn-warning btn-lg w-100">Marcar no valorable</button>
                 </form>

@@ -2,6 +2,7 @@ using Dapper;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Platform;
 using ResidApp.Domain.Residents;
+using ResidApp.Domain.Scheduling;
 using ResidApp.Shared;
 
 namespace ResidApp.Infrastructure.Persistence;
@@ -15,10 +16,16 @@ namespace ResidApp.Infrastructure.Persistence;
 /// </summary>
 public sealed class SqlAssignedResidentDirectory(SqlConnectionFactory connections) : IAssignedResidentDirectory
 {
+    public Task<IReadOnlyList<AssignedResidentSummary>> ListAsync(Guid profileScopeId, CenterId centerId, CancellationToken ct = default) =>
+        ListAsync(profileScopeId, centerId, null, ct);
+
     public async Task<IReadOnlyList<AssignedResidentSummary>> ListAsync(
-        Guid profileScopeId, CenterId centerId, CancellationToken ct = default)
+        Guid profileScopeId, CenterId centerId, DayShiftOccurrence? shift, CancellationToken ct = default)
     {
         // «Hoy» es el día del centro: el cierre cotidiano cuenta entre su medianoche y la siguiente, no entre las de UTC.
+        // Con un turno del día (script 0148), en las unidades de residencia cuenta el cierre apuntado a ese turno, lo haya registrado quien lo haya registrado:
+        // el de noche no se reinicia a medianoche y la tarde no ve cerrado lo de la mañana. Un cierre se apunta a su turno mientras está en curso o lo está el
+        // siguiente, así que cabe entre el día en que empezó y los dos siguientes: la cota deja usar el índice por fecha.
         var today = CenterTime.Today;
         var todayStart = CenterTime.StartOfDayUtc(today, CenterTime.Zone);
         var tomorrowStart = CenterTime.StartOfDayUtc(today.AddDays(1), CenterTime.Zone);
@@ -50,12 +57,21 @@ public sealed class SqlAssignedResidentDirectory(SqlConnectionFactory connection
                   SELECT TOP 1 cc.id
                     FROM dbo.cierres_cotidianos_residente cc
                    WHERE cc.residente_id = resident.id AND cc.centro_id = profile.centro_id
-                     AND cc.ocurrido_en >= @TodayStart AND cc.ocurrido_en < @TomorrowStart
+                     AND ((@ShiftId IS NOT NULL AND unit.tipo_de_servicio <> 'CENTRO_DE_DIA'
+                           AND cc.turno_id = @ShiftId AND cc.turno_fecha = @ShiftDate AND cc.ocurrido_en >= @ShiftFrom AND cc.ocurrido_en < @ShiftTo)
+                       OR ((@ShiftId IS NULL OR unit.tipo_de_servicio = 'CENTRO_DE_DIA')
+                           AND cc.ocurrido_en >= @TodayStart AND cc.ocurrido_en < @TomorrowStart))
               ) closure_today
              WHERE profile.id = @ProfileScopeId AND profile.centro_id = @CenterId
                AND profile.perfil_codigo = 'AUXILIAR' AND profile.estado = 'ACTIVE' AND profile.revocado_en IS NULL
              ORDER BY resident.nombre_visible
-            """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value, TodayStart = todayStart, TomorrowStart = tomorrowStart }, cancellationToken: ct));
+            """, new
+            {
+                ProfileScopeId = profileScopeId, CenterId = centerId.Value, TodayStart = todayStart, TomorrowStart = tomorrowStart,
+                ShiftId = shift?.ShiftId, ShiftDate = shift?.Date.ToDateTime(TimeOnly.MinValue),
+                ShiftFrom = shift is null ? (DateTime?)null : CenterTime.StartOfDayUtc(shift.Date, CenterTime.Zone),
+                ShiftTo = shift is null ? (DateTime?)null : CenterTime.StartOfDayUtc(shift.Date.AddDays(3), CenterTime.Zone),
+            }, cancellationToken: ct));
 
         return rows
             .Select(row => new AssignedResidentSummary(

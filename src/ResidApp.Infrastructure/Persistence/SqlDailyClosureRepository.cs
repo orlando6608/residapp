@@ -6,6 +6,8 @@ using Dapper;
 using Microsoft.Data.SqlClient;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Auxiliar;
+using ResidApp.Domain.Platform;
+using ResidApp.Domain.Scheduling;
 using ResidApp.Shared;
 
 namespace ResidApp.Infrastructure.Persistence;
@@ -40,6 +42,7 @@ public sealed class SqlDailyClosureRepository(SqlConnectionFactory connections) 
             var occurredAt = DateTimeOffset.UtcNow;
             var closureId = Guid.NewGuid();
             var result = new DailyClosureResult(closureId, occurredAt);
+            var shift = await ResolveShiftAsync(connection, transaction, input.CenterId.Value, input.UnitId.Value, input.Shift, occurredAt, ct);
 
             await connection.ExecuteAsync(new CommandDefinition("""
                 INSERT INTO dbo.operaciones_idempotencia (id, cuenta_id, centro_id, accion_codigo, operacion_id, hash_solicitud, estado, creado_en)
@@ -53,12 +56,13 @@ public sealed class SqlDailyClosureRepository(SqlConnectionFactory connections) 
             await connection.ExecuteAsync(new CommandDefinition("""
                 INSERT INTO dbo.cierres_cotidianos_residente
                     (id, residente_id, centro_id, unidad_id, tipo_codigo, motivo_no_valorable,
-                     registrado_por_cuenta_id, registrado_por_perfil, ocurrido_en)
-                VALUES (@ClosureId, @ResidentId, @CenterId, @UnitId, @TypeCode, @Reason, @AccountId, 'AUXILIAR', @OccurredAt)
+                     registrado_por_cuenta_id, registrado_por_perfil, ocurrido_en, turno_id, turno_fecha)
+                VALUES (@ClosureId, @ResidentId, @CenterId, @UnitId, @TypeCode, @Reason, @AccountId, 'AUXILIAR', @OccurredAt, @ShiftId, @ShiftDate)
                 """, new
             {
                 ClosureId = closureId, ResidentId = input.ResidentId.Value, CenterId = input.CenterId.Value, UnitId = input.UnitId.Value,
                 TypeCode = input.Type.ToCode(), input.Reason, AccountId = input.AccountId.Value, OccurredAt = occurredAt,
+                ShiftId = shift?.ShiftId, ShiftDate = shift?.Date.ToDateTime(TimeOnly.MinValue),
             }, transaction, cancellationToken: ct));
 
             await connection.ExecuteAsync(new CommandDefinition("""
@@ -120,6 +124,7 @@ public sealed class SqlDailyClosureRepository(SqlConnectionFactory connections) 
             var occurredAt = DateTimeOffset.UtcNow;
             var closureId = Guid.NewGuid();
             var result = new DailyClosureResult(closureId, occurredAt);
+            var shift = await ResolveShiftAsync(connection, transaction, input.CenterId.Value, input.UnitId.Value, input.Shift, occurredAt, ct);
 
             await connection.ExecuteAsync(new CommandDefinition("""
                 INSERT INTO dbo.operaciones_idempotencia (id, cuenta_id, centro_id, accion_codigo, operacion_id, hash_solicitud, estado, creado_en)
@@ -134,16 +139,17 @@ public sealed class SqlDailyClosureRepository(SqlConnectionFactory connections) 
                 INSERT INTO dbo.cierres_cotidianos_residente
                     (id, residente_id, centro_id, unidad_id, tipo_codigo, motivo_no_valorable,
                      temperatura_celsius, clasificacion_codigo, motivo_prioritario_codigo, aviso_directo_documentado,
-                     registrado_por_cuenta_id, registrado_por_perfil, ocurrido_en)
+                     registrado_por_cuenta_id, registrado_por_perfil, ocurrido_en, turno_id, turno_fecha)
                 VALUES (@ClosureId, @ResidentId, @CenterId, @UnitId, 'CAMBIO_ENVIADO', NULL,
                      @Temperature, @ClassificationCode, @PriorityReasonCode, @DirectNoticeNotes,
-                     @AccountId, 'AUXILIAR', @OccurredAt)
+                     @AccountId, 'AUXILIAR', @OccurredAt, @ShiftId, @ShiftDate)
                 """, new
             {
                 ClosureId = closureId, ResidentId = input.ResidentId.Value, CenterId = input.CenterId.Value, UnitId = input.UnitId.Value,
                 Temperature = input.TemperatureCelsius, ClassificationCode = input.Classification.ToCode(),
                 PriorityReasonCode = input.PriorityReason?.ToCode(), input.DirectNoticeNotes,
                 AccountId = input.AccountId.Value, OccurredAt = occurredAt,
+                ShiftId = shift?.ShiftId, ShiftDate = shift?.Date.ToDateTime(TimeOnly.MinValue),
             }, transaction, cancellationToken: ct));
 
             // El cambio entra en las bandejas de Enfermería como evento asistencial pendiente (mismo id).
@@ -234,6 +240,23 @@ public sealed class SqlDailyClosureRepository(SqlConnectionFactory connections) 
                 AccountId = accountId.Value, CenterId = centerId.Value, OperationId = operationId,
                 SinCambios = SinCambiosAction, NoValorable = NoValorableAction, CambioEnviado = CambioEnviadoAction,
             }, cancellationToken: ct)) > 0;
+    }
+
+    /// <summary>El turno del día al que se apunta el cierre (script 0148), leído dentro de la misma transacción: el que tenía delante quien cierra si sigue siendo el
+    /// que está en curso o el inmediatamente anterior, y si no lo indicó, el que está en curso. Una unidad de Centro de Día y un centro sin turnos del día cierran
+    /// por día: ninguno. No es el turno de la persona ni dice cuándo trabaja.</summary>
+    private static async Task<DayShiftOccurrence?> ResolveShiftAsync(
+        SqlConnection connection, SqlTransaction transaction, Guid centerId, Guid unitId, DayShiftOccurrence? chosen, DateTimeOffset occurredAt, CancellationToken ct)
+    {
+        var service = await connection.ExecuteScalarAsync<string?>(new CommandDefinition(
+            "SELECT tipo_de_servicio FROM dbo.unidades WHERE id = @unitId AND centro_id = @centerId", new { unitId, centerId }, transaction, cancellationToken: ct));
+        if (service == CenterServiceType.CentroDeDia.ToCode())
+        {
+            return null;
+        }
+
+        var shifts = (await SqlDayShiftRepository.ReadAsync(connection, transaction, centerId, lockRow: false, ct)).Shifts;
+        return DayShifts.Resolve(shifts, CenterTime.Local(occurredAt).DateTime, chosen);
     }
 
     private static string ActionCodeOf(DailyClosureType type) =>

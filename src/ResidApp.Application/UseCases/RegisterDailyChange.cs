@@ -1,6 +1,7 @@
 using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Domain.Auxiliar;
+using ResidApp.Domain.Scheduling;
 using ResidApp.Shared;
 
 namespace ResidApp.Application.UseCases;
@@ -12,7 +13,7 @@ public sealed record RegisterDailyChangeCommand(
     Guid AmbitoPerfilId, CenterId CentroId, ResidentId ResidenteId,
     IReadOnlyList<RegisterDailyChangeAreaCommand> Areas, decimal? TemperaturaCelsius,
     DailyChangeClassification Clasificacion, DailyChangePriorityReason? MotivoPrioritario,
-    string? AvisoDirecto, Guid OperacionId);
+    string? AvisoDirecto, Guid OperacionId, DayShiftOccurrence? Turno = null);
 
 /// <summary>
 /// Traduce AUX-06 a AUX-12 "Registrar cambio": la tercera acción de cierre cotidiano, mutuamente
@@ -93,7 +94,7 @@ public sealed class RegisterDailyChange(
             var input = new RegisterDailyChangeInput(
                 scope.AccountId, command.CentroId, assigned.UnitId, command.ResidenteId,
                 command.Areas.Select(a => new DailyChangeAreaInput(a.AreaCode, a.Opciones, a.Texto)).ToList(),
-                command.TemperaturaCelsius, command.Clasificacion, motivoPrioritario, avisoDirecto, command.OperacionId);
+                command.TemperaturaCelsius, command.Clasificacion, motivoPrioritario, avisoDirecto, command.OperacionId, command.Turno);
             return await repository.RegisterChangeAsync(input, ct);
         });
 }
