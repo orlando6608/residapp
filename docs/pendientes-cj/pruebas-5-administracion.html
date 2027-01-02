@@ -295,7 +295,7 @@
   </header>
 
   <div class="keyfacts" role="list">
-    <div role="listitem"><span class="k">Qué es</span><span>20 pruebas. 3 son imprescindibles.</span></div>
+    <div role="listitem"><span class="k">Qué es</span><span>21 pruebas. 3 son imprescindibles.</span></div>
     <div role="listitem"><span class="k">Dónde</span><span>En la aplicación de Azure de desarrollo, con cuentas y residentes ficticios.</span></div>
     <div role="listitem"><span class="k">Cuánto</span><span>Unos 50 minutos; las imprescindibles, menos. Puedes dejarlo y seguir otro día.</span></div>
   </div>
@@ -335,6 +335,7 @@
       <p><strong>Qué cambió el 19/11/2026.</strong> <strong>Prueba 11 (dar de baja):</strong> la baja cancela también las <strong>citas externas</strong> abiertas del residente (pruebas, consultas y tratamientos fuera del centro), de hoy en adelante. Si las hay, la pantalla de la baja lo avisa aparte, con el número, antes de confirmar. En tu centro no hay citas externas de prueba, así que normalmente no saldrá ese aviso: solo comprueba que el texto de la prueba se entiende. No hace falta repetir la prueba si ya la hiciste.</p>
       <p><strong>Qué cambió el 22/12/2026.</strong> <strong>Prueba 12 (suspender por ingreso hospitalario):</strong> como elegimos con tus respuestas de diciembre, al suspender se cierran solos los episodios abiertos del residente, sin una valoración de cierre y sin comunicado a la familia. Para verlo, la prueba empieza ahora registrando un evento como Enfermería. Repítela aunque ya la hubieras hecho.</p>
       <p><strong>Qué cambió el 30/12/2026.</strong> <strong>Prueba 20 (que el personal vea sus turnos):</strong> es nueva. Las demás no cambian y lo que contestaste sigue valiendo.</p>
+      <p><strong>Qué cambió el 02/01/2027.</strong> <strong>Prueba 21 (marcar los turnos del día y cerrar por turno):</strong> es nueva. Las demás no cambian y lo que contestaste sigue valiendo.</p>
     </div>
 
     <h3>Cuentas de prueba de esta guía</h3>
@@ -366,7 +367,7 @@
       <li><strong>C · No funciona.</strong> No se puede hacer, da un error o muestra algo que no debería. Apunta qué pulsaste y qué pasó.</li>
       <li><strong>D · No he podido probarlo.</strong> Por falta de tiempo o porque dependía de otra prueba.</li>
     </ul>
-    <p class="prose">Las pruebas con la etiqueta <span class="tag-imp">Imprescindible</span> son las que más importan: si vas justo de tiempo, haz solo esas (3 de 20).</p>
+    <p class="prose">Las pruebas con la etiqueta <span class="tag-imp">Imprescindible</span> son las que más importan: si vas justo de tiempo, haz solo esas (3 de 21).</p>
 
     <h3>Antes de esta guía</h3>
     <p class="prose">No necesitas ninguna otra guía.</p>
@@ -379,6 +380,7 @@
       <li>La prueba 15 (auditoría) va al final para ver todo lo que hiciste.</li>
       <li>La prueba 19 (anonimizar a un familiar) usa el residente «CJ …» de la prueba 1 y un familiar nuevo que se crea en ella; deja una fila más en la auditoría.</li>
       <li>La prueba 20 (que el personal vea sus turnos) necesita un turno creado, como el de la prueba 13.</li>
+      <li>La prueba 21 (marcar los turnos del día) necesita a «Carmen López» asignada al Auxiliar, como la deja la prueba 8. Hazla un día en que no hagas la <a href="pruebas-1-auxiliar-enfermeria.html">guía 1</a> y quita la marca al acabar.</li>
       <li>La prueba 16 (foto de identificación) pone la foto al residente «CJ …» de la prueba 1 y mira ella misma su auditoría. Si la haces antes de la 15, la verás también allí.</li>
     </ul>
     <p class="why">Si te saltas una prueba, marca D en la que dependa de ella.</p>
@@ -805,6 +807,33 @@
           <label class="choice"><input type="radio" name="r-20" value="B"><span class="letter">B</span><span class="txt">Funciona, pero con un problema o algo que no me convence (descríbelo en el comentario).</span></label>
           <label class="choice"><input type="radio" name="r-20" value="C"><span class="letter">C</span><span class="txt">No funciona.</span></label>
           <label class="choice"><input type="radio" name="r-20" value="D"><span class="letter">D</span><span class="txt">No he podido probarlo.</span></label>
+        </fieldset>
+        <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
+      </article>
+    </div>
+  </section>
+
+  <section class="tema" id="tema-11">
+    <h2>El cierre del Auxiliar, por turno</h2>
+    <div class="stack prose">
+      <p>Pediste que el Auxiliar cierre por turno y no por día. Ya se puede: Administración marca qué turnos parten el día del centro (<strong>turnos del día</strong>) y, desde entonces, cada residente se cierra una vez en cada turno. Viene sin marcar. <strong>Al acabar hay que quitar la marca</strong>: si no, en la <a href="pruebas-1-auxiliar-enfermeria.html">guía 1</a> verás «Turno de …» donde pone «Cerrado hoy».</p>
+    </div>
+    <div class="qs">
+      <article class="q" data-q="21">
+        <div class="q-head"><span class="n">21</span><h3 class="q-title" id="t-21">Marcar los turnos del día y cerrar por turno</h3><span class="chip">Sin probar</span></div>
+        <ol class="pasos">
+          <li>Con <code>almendros-administracion</code>, abre «Turnos» y, con «Nuevo turno», crea los que te falten para tener tres que cubran el día entero: por ejemplo «Mañana» de 07:00 a 14:00, «Tarde» de 14:00 a 21:00 y «Noche» de 21:00 a 07:00.</li>
+          <li>Pulsa «Turnos del día», marca solo dos de los tres y pulsa «Guardar turnos del día». <em>Verás:</em> que no lo guarda y te dice que tienen que cubrir las 24 horas sin pisarse. Marca los tres y guarda.</li>
+          <li>Entra con <code>almendros-auxiliar</code> y abre «Mis residentes». <em>Verás:</em> «Turno en curso», con el nombre del que toca a esta hora, y cada tarjeta con «Turno de …: pendiente». Abre a «Carmen López» y pulsa «Confirmar sin cambios».</li>
+          <li>Pulsa «Cerrar el turno anterior (…)». <em>Verás:</em> un aviso de que estás cerrando el turno anterior, y a «Carmen López» pendiente otra vez, porque en ese turno nadie la cerró. Pulsa «Volver al turno en curso (…)».</li>
+          <li><strong>No te saltes este paso.</strong> Con <code>almendros-administracion</code>, vuelve a «Turnos del día», desmarca los tres y guarda. <em>Verás:</em> «Guardado: el centro cierra ahora una vez al día.»</li>
+        </ol>
+        <div class="esperado"><strong>Qué debería ocurrir</strong>El turno lo dice la hora del centro, no la planificación ni quién trabaja. Cerrar a alguien en un turno no lo cierra en el siguiente, y quien acaba tarde solo puede cerrar el inmediatamente anterior. Al quitar la marca, las tarjetas vuelven a «Pendiente» y «Cerrado hoy»; «Carmen López» saldrá como «Cerrado hoy» hasta mañana, así que no hagas esta prueba el mismo día que los cierres de la guía 1. <strong>Para CJ:</strong> en el comentario, di si los nombres y los avisos se entienden en mitad de un turno. Lo que falta por decidir sobre el relevo está en <a href="turnos-y-relevo-cj.html">«Los turnos y el relevo»</a>.</div>
+        <fieldset class="choices" aria-labelledby="t-21">
+          <label class="choice"><input type="radio" name="r-21" value="A"><span class="letter">A</span><span class="txt">Funciona como esperaba.</span></label>
+          <label class="choice"><input type="radio" name="r-21" value="B"><span class="letter">B</span><span class="txt">Funciona, pero con un problema o algo que no me convence (descríbelo en el comentario).</span></label>
+          <label class="choice"><input type="radio" name="r-21" value="C"><span class="letter">C</span><span class="txt">No funciona.</span></label>
+          <label class="choice"><input type="radio" name="r-21" value="D"><span class="letter">D</span><span class="txt">No he podido probarlo.</span></label>
         </fieldset>
         <label class="field">Comentario (opcional)<textarea data-field="texto" rows="2"></textarea></label>
       </article>
