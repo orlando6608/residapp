@@ -1,6 +1,6 @@
 # Vuelta de Urgencias en el mismo episodio
 
-**Estado a 2027-01-02: entrega 1 construida (script `0147`), sin recorrer en Azure dev.** La entrega 2 necesita su propio script y el visto bueno de Orlando. `dpo-residapp` lo leyó ese día: admisible con condiciones ([borrador](../../privacidad/vuelta-de-urgencias-lectura-dpo.md)). Las de construir (1 a 15) ya están recogidas aquí.
+**Estado a 2027-01-02: entrega 1 construida (script `0147`, PR #830) y recorrida en Azure dev** con Teresa Gil (ficticia), de Los Olmos, de la caída al cierre con las dos cuentas: queda un episodio cerrado «Prueba manual: caída en el pasillo…» y su comunicación a la familia. La entrega 2 necesita su propio script y el visto bueno de Orlando. `dpo-residapp` lo leyó ese día: admisible con condiciones ([borrador](../../privacidad/vuelta-de-urgencias-lectura-dpo.md)). Las de construir (1 a 15) ya están recogidas aquí.
 
 Orlando decidió el 2026-12-21 que, si el residente vuelve de Urgencias, se siga en el mismo episodio. CJ contestó el 2026-12-30 las siete preguntas de [`vuelta-de-urgencias-cj`](../../pendientes-cj/vuelta-de-urgencias-cj.html). El 2027-01-02 Orlando pidió valorar si lo que pide CJ es excesivo para esta etapa: lo que tenga fundamento se hace como él propone; lo demás, de la forma más práctica.
 
