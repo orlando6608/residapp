@@ -5979,6 +5979,17 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
             return client;
         }
 
+        async Task<HttpClient> BothFailingAsync()
+        {
+            var client = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            {
+                FailMethod<IDayShiftStore>(services, nameof(IDayShiftStore.ReadAsync));
+                FailMethod<IAssignedResidentDirectory>(services, nameof(IAssignedResidentDirectory.ListAsync));
+            })).CreateClient();
+            (await SesionTests.PostLoginAsync(client, auxiliarSubject)).EnsureSuccessStatusCode();
+            return client;
+        }
+
         const string unreadText = "No se han podido cargar los turnos del día. Vuelve a intentarlo.";
         const string settingUrl = "/Administracion/TurnosDelDia";
 
@@ -6162,11 +6173,24 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Equal(1, await connection.ExecuteScalarAsync<int>("SELECT MAX(numero) FROM dbo.turnos_del_dia_centro WHERE centro_id = @CenterId", new { seed.CenterId }));
 
         // Si no se pueden leer los turnos del día, «Mis residentes» lo dice: ni cerrado ni pendiente, ni «no tienes residentes», y no se llega a ningún cierre.
+        // Los residentes sí salen, y cada uno abre solo su estado basal (Orlando, 2027-01-02).
         var unread = await FailingAsync<IDayShiftStore>(nameof(IDayShiftStore.ReadAsync), auxiliarSubject);
         var unreadList = await ReadAsync(unread, "/Auxiliar");
         Assert.Contains(unreadText, unreadList);
         Assert.DoesNotMatch("(?i): pendiente|: cerrado|Cierre cotidiano|Turno en curso|No tienes residentes", unreadList);
-        Assert.DoesNotContain(first, unreadList);
+        Assert.DoesNotContain("/Auxiliar/Registro", unreadList);
+        foreach (var resident in new[] { first, second })
+        {
+            Assert.Contains($"href=\"/Auxiliar/Basal?residenteId={resident}\"", unreadList);
+            var basal = await unread.GetAsync($"/Auxiliar/Basal?residenteId={resident}");
+            Assert.Equal("/Auxiliar/Basal", basal.RequestMessage!.RequestUri!.AbsolutePath);
+        }
+        Assert.Contains("Mientras tanto no se ve quién está cerrado ni se puede cerrar o registrar un cambio.", unreadList);
+        Assert.DoesNotContain("Mientras tanto no se ve", await ReadAsync(auxiliar, "/Auxiliar"));
+        // Si además falla la lista, no se ofrece nada ni se dice que no haya residentes.
+        var nothing = await ReadAsync(await BothFailingAsync(), "/Auxiliar");
+        Assert.Contains(unreadText, nothing);
+        Assert.DoesNotMatch("No tienes residentes|Mientras tanto no se ve|/Auxiliar/Basal", nothing);
         foreach (var screen in new[] { "Registro", "RegistrarCambio" })
         {
             var bounced = await unread.GetAsync($"/Auxiliar/{screen}?residenteId={first}");

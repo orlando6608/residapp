@@ -29,17 +29,21 @@ public sealed partial class AuxiliarController(
             return RedirectToAction("Select", "ProfileScope", new { returnUrl = Url.Action(nameof(Index)) });
         }
 
-        // Sin saber en qué turno del día está el centro no se puede decir qué está cerrado y qué pendiente: la pantalla lo dice y no enseña la lista.
         var context = await dayShifts.ContextAsync(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), ct);
-        if (!context.Ok)
+        if (context.Error?.Code == ApplicationFailureCode.AccessDenied)
         {
-            ModelState.AddModelError(string.Empty, context.Error!.Code == ApplicationFailureCode.AccessDenied
-                ? context.Error.Message
-                : "No se han podido cargar los turnos del día. Vuelve a intentarlo.");
+            ModelState.AddModelError(string.Empty, context.Error.Message);
             return View(Array.Empty<AssignedResidentSummary>());
         }
+        // Sin saber en qué turno del día está el centro no se puede decir qué está cerrado y qué pendiente, ni cerrar: la pantalla lo dice y la lista solo lleva al
+        // estado basal, que no depende del turno (Orlando, 2027-01-02).
+        ViewBag.TurnoSinLeer = !context.Ok;
+        if (!context.Ok)
+        {
+            ModelState.AddModelError(string.Empty, "No se han podido cargar los turnos del día. Vuelve a intentarlo.");
+        }
 
-        var turno = new AuxiliarTurnoViewModel(context.Value!, anterior);
+        var turno = context.Ok ? new AuxiliarTurnoViewModel(context.Value!, anterior) : AuxiliarTurnoViewModel.PorDia;
         ViewBag.Turno = turno;
         var command = new ListAssignedResidentsCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), turno.Turno);
         var result = await service.ListAssignedResidentsAsync(command, ct);

@@ -151,7 +151,7 @@ Sí, pero no por donde se ha construido.
 - **A quien solo tiene residentes de Centro de Día no se le habla de turnos**, y un centro que solo es Centro de Día no puede marcarlos.
 - **Lo cerrado por día antes de marcar los turnos no cuenta para el turno en curso**, y si se quitan, lo cerrado hoy vuelve a contar por día.
 - **Recién marcados los turnos se ofrece cerrar el anterior**, aunque entonces todavía no fuera un turno del día.
-- **Si no se pueden leer los turnos del día, no se enseña la lista** de residentes, tampoco sus fichas: se pierde la consulta del basal hasta que se vuelva a leer. Es lo más prudente, pero se puede afinar.
+- **Si no se pueden leer los turnos del día, la lista sale sin cierres:** los residentes siguen ahí y cada uno abre solo su estado basal, sin decir si está cerrado o pendiente y sin poder cerrar ni registrar cambios (decisión de Orlando del 2027-01-02; al principio se ocultaba la lista entera).
 
 **Documentos que se tocan al construir.** La Guía, el Manual, las guías de pruebas de CJ, el flujo clínico y la historia de usuario; y, por protección de datos, la política de privacidad y su pantalla, `docs/privacidad/antes-de-datos-reales.md` y `docs/privacidad/expurgo-y-supresion.md`.
 
