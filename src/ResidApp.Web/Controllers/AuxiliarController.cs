@@ -134,12 +134,18 @@ public sealed partial class AuxiliarController(
         {
             return await NotSavedNoticeAsync(form.OperacionId, ct);
         }
-        // El turno caducó con la pantalla abierta: el motivo no se pierde. La ficha se abre otra vez, ya en el turno en curso, con el motivo escrito.
-        if (result.Error?.Message == ApplicationResultRunner.DayShiftStaleMessage)
+        // El turno caducó con la pantalla abierta: el motivo no se pierde. La ficha vuelve a salir, ya en el turno en curso, con el motivo escrito. Sin redirigir: el motivo
+        // puede ser un dato de salud y no va a la cookie de TempData, desde la que además podría salir en la ficha de otra persona.
+        if (result.Error?.Message == ApplicationResultRunner.DayShiftStaleMessage && await ContextoAsync(ct) is { } contexto)
         {
-            TempData["Error"] = "No se ha guardado: el turno ha cambiado desde que abriste la pantalla. El motivo sigue escrito: si lo marcas otra vez, se apunta al turno en curso.";
-            TempData["Motivo"] = form.Motivo;
-            return RedirectToAction(nameof(Registro), new { residenteId = form.ResidenteId });
+            var enCurso = new AuxiliarTurnoViewModel(contexto, false);
+            if (await LoadResidentDetailAsync(form.ResidenteId, ct, enCurso.Turno) is { Resident.AusenciaTemporal: false } detail)
+            {
+                ViewData["TurnoCaducado"] = "No se ha guardado: el turno ha cambiado desde que abriste la pantalla. El motivo sigue escrito: si lo marcas otra vez, se apunta "
+                    + (enCurso.Para(detail.Resident) is null ? "al día de hoy." : "al turno en curso.");
+                return View(nameof(Registro), new AuxiliarRegistroViewModel(
+                    detail.Resident, detail.Baseline, Guid.NewGuid(), Guid.NewGuid(), enCurso, detail.BaselineUnread, form.Motivo));
+            }
         }
         TempData["Fila"] = form.ResidenteId.ToString("N");
         if (await NoticeConflictAsync(result.Error, form.OperacionId, ct))

@@ -19,7 +19,7 @@ public sealed record AuxiliarResidentDetailViewModel(AssignedResidentSummary Res
 /// reenvío accidental no duplique el cierre. Turno: el turno del día que se está cerrando.</summary>
 public sealed record AuxiliarRegistroViewModel(
     AssignedResidentSummary Resident, CurrentBaselineSummary? Baseline, Guid SinCambiosOperacionId, Guid NoValorableOperacionId,
-    AuxiliarTurnoViewModel Turno, bool BaselineUnread = false);
+    AuxiliarTurnoViewModel Turno, bool BaselineUnread = false, string? Motivo = null);
 
 /// <summary>El turno del día que mira un Auxiliar (script 0148): el que está en curso o, si lo pidió, el inmediatamente anterior. Sin turnos del día, Turno es null y
 /// el cierre cuenta por día, como en una unidad de Centro de Día. No es el turno de la persona: lo dice el reloj del centro.</summary>

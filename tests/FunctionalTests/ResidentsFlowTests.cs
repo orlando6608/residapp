@@ -6124,6 +6124,15 @@ public class ResidentsFlowTests : IClassFixture<ResidentsFlowTests.WebAppFactory
         Assert.Contains("El motivo sigue escrito: si lo marcas otra vez, se apunta al turno en curso.", staleReason);
         Assert.Contains(">No estaba (prueba funcional).</textarea>", staleReason);
         Assert.Equal(morning.ToString(), ExtractValue(staleReason, "TurnoId"));
+        // El motivo puede ser un dato de salud: la ficha sale en la propia respuesta, sin redirigir con él en una cookie, y no aparece en la ficha de otra persona.
+        var staleResponse = await auxiliar.PostAsync("/Auxiliar/NoValorable", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = ExtractValue(record, "__RequestVerificationToken"), ["ResidenteId"] = second, ["OperacionId"] = Guid.NewGuid().ToString(),
+            ["Motivo"] = "No estaba (prueba funcional).", ["TurnoId"] = afternoon.ToString(), ["TurnoFecha"] = today,
+        }));
+        Assert.Equal("/Auxiliar/NoValorable", staleResponse.RequestMessage!.RequestUri!.AbsolutePath);
+        Assert.False(staleResponse.Headers.TryGetValues("Set-Cookie", out var cookies) && cookies.Any(c => c.Contains("TempData") && !c.Contains("expires=Thu, 01 Jan 1970")));
+        Assert.DoesNotContain("No estaba (prueba funcional).", await ReadAsync(auxiliar, $"/Auxiliar/Registro?residenteId={first}"));
         Assert.Contains("Indica un motivo para marcar el turno como no valorable.", await PostFormPageAsync(auxiliar, "/Auxiliar/NoValorable", record, new()
         {
             ["ResidenteId"] = second, ["OperacionId"] = Guid.NewGuid().ToString(), ["Motivo"] = "", ["TurnoId"] = morning.ToString(), ["TurnoFecha"] = today,
