@@ -22,6 +22,22 @@ ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_centro_del_a
 ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_centro_del_ambito]([centro_id])) ON dbo.turnos_catalogo AFTER UPDATE;
 ALTER SECURITY POLICY seg.pol_centro ADD FILTER PREDICATE ([seg].[fn_centro_del_ambito]([centro_id])) ON dbo.turnos_catalogo;
 GO
+
+-- Un turno marcado como turno del día en el cambio vigente no se inactiva: antes hay que cambiar los turnos del día.
+-- READCOMMITTEDLOCK: espera a quien esté marcando los turnos del día a la vez, para no dejar marcado un turno inactivo.
+CREATE TRIGGER dbo.TR_shifts_dia_guard ON dbo.turnos_catalogo AFTER UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+          JOIN deleted d ON d.id = i.id
+          JOIN dbo.turnos_del_dia_centro_turnos marked WITH (READCOMMITTEDLOCK) ON marked.turno_id = i.id AND marked.centro_id = i.centro_id
+          JOIN dbo.turnos_del_dia_centro ver WITH (READCOMMITTEDLOCK) ON ver.id = marked.version_id
+         WHERE d.estado = 'ACTIVE' AND i.estado <> 'ACTIVE'
+           AND NOT EXISTS (SELECT 1 FROM dbo.turnos_del_dia_centro newer WITH (READCOMMITTEDLOCK) WHERE newer.centro_id = ver.centro_id AND newer.numero > ver.numero))
+        THROW 51284, 'SHIFT_IS_DAY_SHIFT', 1;
+END;
+GO
 CREATE TRIGGER dbo.TR_shifts_guard ON dbo.turnos_catalogo AFTER UPDATE AS
 BEGIN
     SET NOCOUNT ON;
