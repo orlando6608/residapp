@@ -1,0 +1,24 @@
+@using ResidApp.Web.Models
+@model VueltaPageModel<VueltaFormModel>
+@{
+    ViewData["Title"] = "Corregir la vuelta de Urgencias";
+    var cabecera = Model.Header("Corregir la vuelta de Urgencias");
+}
+<partial name="_Cabecera" model="cabecera" />
+
+<p class="text-muted">
+    Para un dato mal anotado. Lo anterior no se borra: se sigue viendo como «Sustituida». Si lo anotaste en el residente equivocado o todavía no había vuelto, no lo corrijas:
+    <a asp-action="Anular" asp-route-eventoId="@Model.Event.EventId" asp-route-clase="@ResidApp.Application.Ports.ReturnNoteKind.Vuelta" asp-route-registroId="@Model.Form.RegistroId">anúlalo</a>.
+</p>
+
+<form asp-action="Corregir" method="post">
+    <input type="hidden" asp-for="Form.EventoId" />
+    <input type="hidden" asp-for="Form.Revision" />
+    <input type="hidden" asp-for="Form.RegistroId" />
+    <partial name="_CamposVuelta" for="Form" />
+    <partial name="_Botones" model='(cabecera, "Guardar la corrección", "btn-primary")' />
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

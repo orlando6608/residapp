@@ -86,75 +86,22 @@
 
 @if (evento.Referral is not null)
 {
-    var llamada = Model.Call;
-    var horaLlamada = (llamada.LlamadoEn ?? ahora)?.ToString("yyyy-MM-ddTHH:mm");
-    var contactosUrgentes = evento.Referral.EmergencyContacts;
-    // Precargado con el primer contacto designado (editable: se puede llamar a otra persona); se guarda como texto.
-    var aQuien = llamada.Contacto ?? (contactosUrgentes.Count == 0 ? null : EmergencyContactDisplay.WhoIsCalled(contactosUrgentes[0]));
-
     <partial name="_DerivacionResumen" model="evento" />
 
-    <form asp-action="IntentoLlamada" method="post" class="card mb-3">
-        <div class="card-body">
-            <input type="hidden" name="Call.EventoId" value="@evento.EventId" />
-            <input type="hidden" name="Call.Revision" value="@llamada.Revision" />
-            <h2 class="h5 card-title">Registrar un intento de llamada a la familia</h2>
-            @if (evento.Referral.NoContactReason is not null && contactosUrgentes.Count == 0)
-            {
-                <p class="text-muted">El residente no tiene contacto urgente: no hace falta registrar un intento de llamada. Puedes registrar una llamada si llamas a otra persona.</p>
-            }
-            else
-            {
-                <p class="text-muted">Toda derivación exige documentar el intento de llamada al contacto familiar. Hazlo cuando puedas: la atención va primero.</p>
-            }
-            <ul class="list-unstyled">
-                @if (contactosUrgentes.Count == 0)
-                {
-                    @if (evento.Referral.NoContactReason is { } sinContacto)
-                    {
-                        <li>Sin contacto urgente: <span style="white-space: pre-line">@sinContacto</span></li>
-                    }
-                    else
-                    {
-                        <li class="text-muted">No hay contacto urgente designado (lo designa Administración).</li>
-                    }
-                }
-                @foreach (var contactoUrgente in contactosUrgentes)
-                {
-                    <li>
-                        Contacto urgente: <strong>@contactoUrgente.DisplayName</strong> (@contactoUrgente.Relationship) ·
-                        <a href="@EmergencyContactDisplay.TelHref(contactoUrgente.Phone)">@contactoUrgente.Phone</a>
-                    </li>
-                }
-            </ul>
-            <div class="row g-3 mb-3">
-                <div class="col-12 col-md-7 col-lg-5">
-                    <label for="llamada-contacto" class="form-label">A quién se llama</label>
-                    <input id="llamada-contacto" name="Call.Contacto" class="form-control form-control-lg" maxlength="@FamilyCallAttempt.MaxContactLength"
-                           value="@aQuien" placeholder="Por ejemplo, su hija, contacto de referencia" />
+    @if (evento.CanRegisterReturn)
+    {
+        <div class="card mb-3 border-start border-4 border-primary">
+            <div class="card-body">
+                <h2 class="h5 card-title">¿Ha vuelto de Urgencias?</h2>
+                <p class="text-muted">Anota a qué hora llegó y qué manda el hospital. Se sigue en este mismo evento, que sale del protocolo urgente y queda abierto.</p>
+                <div class="d-grid d-md-flex">
+                    <a asp-controller="VueltaUrgencias" asp-action="Registrar" asp-route-eventoId="@evento.EventId" class="btn btn-primary btn-lg">Registrar la vuelta de Urgencias</a>
                 </div>
-                <div class="col-12 col-md-5 col-lg-4">
-                    <label for="llamada-hora" class="form-label">Hora de la llamada</label>
-                    <input id="llamada-hora" name="Call.LlamadoEn" type="datetime-local" class="form-control form-control-lg" value="@horaLlamada" />
-                </div>
-                <div class="col-12 col-lg-3">
-                    <label for="llamada-resultado" class="form-label">Resultado</label>
-                    <select id="llamada-resultado" name="Call.Resultado" class="form-select form-select-lg">
-                        <option value="">Elige…</option>
-                        @foreach (var resultado in Enum.GetValues<FamilyCallResult>())
-                        {
-                            <option value="@resultado" selected="@(llamada.Resultado == resultado)">@ReferralDisplay.Label(resultado)</option>
-                        }
-                    </select>
-                </div>
-            </div>
-            <label for="llamada-nota" class="form-label">Nota (opcional)</label>
-            <textarea id="llamada-nota" name="Call.Nota" class="form-control mb-3" rows="2">@llamada.Nota</textarea>
-            <div class="d-grid d-md-flex justify-content-md-end">
-                <button type="submit" class="btn btn-primary btn-lg">Registrar la llamada</button>
             </div>
         </div>
-    </form>
+    }
+
+    <partial name="_LlamadaFamilia" model="new LlamadaFamiliaModel(evento, null, Model.Call)" />
 }
 
 <div class="row g-3 mb-3">

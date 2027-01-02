@@ -238,6 +238,14 @@ public static class TimelineDisplay
         TimelineEntry.UrgentProtocolActivated => "Protocolo urgente activado",
         TimelineEntry.UrgentProtocolEntryRecorded p => $"Protocolo urgente: {UrgentProtocolDisplay.Label(p.Type)}",
         TimelineEntry.ReferralSigned => "Informe de derivación a Urgencias firmado",
+        TimelineEntry.EmergencyReturnRecorded r => r.Marks.Correction ? "Vuelta de Urgencias corregida" : "Vuelta de Urgencias registrada",
+        TimelineEntry.ReturnAssessmentRecorded r => r.Marks.Correction ? "Valoración de la vuelta de Urgencias corregida" : "Valoración de la vuelta de Urgencias",
+        TimelineEntry.ReturnPendingOpened => "Pendiente de la vuelta de Urgencias",
+        TimelineEntry.ReturnPendingResolved r => r.Outcome == ReturnPendingOutcome.Conseguido
+            ? "Pendiente de la vuelta conseguido"
+            : "Pendiente de la vuelta que no se ha podido conseguir",
+        TimelineEntry.ReturnNoteVoided { Reason: EmergencyReturnAmendmentReason.ResidenteEquivocado } => EmergencyReturnDisplay.WrongResident,
+        TimelineEntry.ReturnNoteVoided v => $"{EmergencyReturnDisplay.Label(v.Kind)}: se ha anulado",
         TimelineEntry.FamilyCallAttempted => "Llamada a la familia",
         TimelineEntry.FamilyCommunicationPrepared => "Comunicación familiar preparada",
         TimelineEntry.FamilyCommunicationCorrected => "Comunicación familiar corregida",
@@ -264,6 +272,10 @@ public static class TimelineDisplay
         if (entry is TimelineEntry.FamilyCommunicationPrepared { Text: null } or TimelineEntry.FamilyCommunicationCorrected { Text: null })
         {
             return ["Corregida después"];
+        }
+        if (EmergencyReturnState(entry) is { } state)
+        {
+            return [state];
         }
         if (entry is not (TimelineEntry.NursingAssessmentSaved or TimelineEntry.MedicalAssessmentSaved
             or TimelineEntry.NursingAssessmentCorrected or TimelineEntry.MedicalAssessmentCorrected))
@@ -294,6 +306,10 @@ public static class TimelineDisplay
         TimelineEntry.NursingAssessmentCorrected or TimelineEntry.MedicalAssessmentCorrected => Fields(entry).Skip(1).Select(f => f.Value).FirstOrDefault(),
         TimelineEntry.IndicationResolved { Incident: { Length: > 0 } incident } => incident,
         TimelineEntry.UrgentProtocolEntryRecorded p => p.Text ?? p.Service,
+        TimelineEntry.EmergencyReturnRecorded r => EnumDisplay.Label(r.Content.Report),
+        TimelineEntry.ReturnAssessmentRecorded r => EmergencyReturnDisplay.Fields(r.Content).Select(f => f.Value).FirstOrDefault(),
+        TimelineEntry.ReturnPendingOpened p => p.Item.What,
+        TimelineEntry.ReturnPendingResolved p => p.What,
         TimelineEntry.FamilyCallAttempted c => ReferralDisplay.Label(c.Result),
         TimelineEntry.FamilyCommunicationPrepared c => c.Text,
         TimelineEntry.FamilyCommunicationCorrected c => c.Text,
@@ -381,6 +397,28 @@ public static class TimelineDisplay
             case TimelineEntry.ReferralSigned r:
                 fields.Add(("Motivo", r.Reason));
                 break;
+            case TimelineEntry.EmergencyReturnRecorded r:
+                fields.Add(("Situación", EmergencyReturnState(r)));
+                fields.AddRange(EmergencyReturnDisplay.Fields(r.Content));
+                break;
+            case TimelineEntry.ReturnAssessmentRecorded r:
+                fields.Add(("Situación", EmergencyReturnState(r)));
+                fields.AddRange(EmergencyReturnDisplay.Fields(r.Content));
+                break;
+            case TimelineEntry.ReturnPendingOpened p:
+                fields.Add(("Situación", EmergencyReturnState(p)));
+                fields.AddRange(EmergencyReturnDisplay.Fields(p.Item));
+                break;
+            case TimelineEntry.ReturnPendingResolved p:
+                fields.Add(("Situación", EmergencyReturnState(p)));
+                fields.Add(("Qué faltaba", p.What));
+                fields.Add(("Nota", p.Note));
+                break;
+            case TimelineEntry.ReturnNoteVoided v:
+                fields.Add(("Qué se ha anulado",
+                    $"{EmergencyReturnDisplay.Label(v.Kind)}, que anotó {SystemProfileDisplay.Label(v.RecordedBy)} el {CenterTime.Local(v.RecordedAt):g}"));
+                fields.Add(("Motivo", v.Reason is { } reason ? EnumDisplay.Label(reason) : null));
+                break;
             case TimelineEntry.FamilyCallAttempted c:
                 fields.Add(("A quién", c.Contact));
                 fields.Add(("Hora de la llamada", CenterTime.Local(c.CalledAt).ToString("g")));
@@ -405,6 +443,20 @@ public static class TimelineDisplay
                 break;
         }
         return fields.Where(f => !string.IsNullOrWhiteSpace(f.Value)).Select(f => (f.Label, f.Value!)).ToList();
+    }
+
+    /// <summary>Qué fue después de una anotación de la vuelta de Urgencias: lo sustituido y lo anulado se sigue viendo, y tiene que decirlo. Null si sigue valiendo.</summary>
+    private static string? EmergencyReturnState(TimelineEntry entry)
+    {
+        var (corrected, voided) = entry switch
+        {
+            TimelineEntry.EmergencyReturnRecorded r => (r.Marks.CorrectedLater, r.Marks.VoidedLater),
+            TimelineEntry.ReturnAssessmentRecorded r => (r.Marks.CorrectedLater, r.Marks.VoidedLater),
+            TimelineEntry.ReturnPendingOpened p => (false, p.VoidedLater),
+            TimelineEntry.ReturnPendingResolved p => (false, p.VoidedLater),
+            _ => (false, false),
+        };
+        return voided ? "Anulada después" : corrected ? "Sustituida por una corrección posterior" : null;
     }
 
     private static IEnumerable<(string Label, string? Value)> FamilyCommunicationFields(FamilyCommunicationType type, string? text) => text is null

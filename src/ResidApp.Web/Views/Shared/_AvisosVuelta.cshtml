@@ -1,0 +1,55 @@
+@using ResidApp.Web.Models
+@model AvisosVueltaModel
+@* Vuelta de Urgencias (CJ, 2026-12-30, 1.1 y 1.2; script 0147): las vueltas que Medicina no ha revisado y lo que falta por conseguir del perfil. Solo el residente, el plazo y
+   el enlace: el texto se lee dentro del episodio (dpo-residapp, 2027-01-02, condición 11). *@
+@{
+    var deMedicina = Model.Controller == "Medicina";
+    var detalle = deMedicina ? "Escalado" : "DetalleCambio";
+}
+@if (Model.Items is null)
+{
+    <p class="alert alert-warning mt-3" data-avisos-vuelta-sin-leer>No se ha podido comprobar si hay vueltas de Urgencias sin revisar o con algo pendiente. Vuelve a intentarlo.</p>
+}
+else
+{
+    @if (Model.Items.Unreviewed.Count > 0)
+    {
+        <section class="alert alert-warning mt-3" aria-labelledby="avisos-vuelta-titulo">
+            <h2 class="h6" id="avisos-vuelta-titulo">@(deMedicina ? "Vueltas de Urgencias por revisar" : "Vueltas de Urgencias pendientes de revisión por Medicina")</h2>
+            <p class="mb-2">
+                @(deMedicina
+                    ? "Las anotó Enfermería en episodios que llevas tú. El aviso se quita cuando escribes tu valoración, das una indicación, inicias un seguimiento o cierras."
+                    : "Medicina lleva estos episodios y todavía no ha revisado la vuelta. Si algo no puede esperar, consulta al profesional de guardia.")
+            </p>
+            <ul class="list-unstyled mb-0">
+                @foreach (var item in Model.Items.Unreviewed)
+                {
+                    <li class="py-1">
+                        <a href="@Url.Action(detalle, Model.Controller, new { eventoId = item.EventId })">@item.ResidentDisplayName</a>@(item.UnitName is null ? "" : $" · {item.UnitName}")
+                        · <strong>Volvió el @EmergencyReturnDisplay.When(item.ArrivedAt)</strong>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+    @if (Model.Items.Pendings.Count > 0)
+    {
+        <section class="alert alert-warning mt-3" aria-labelledby="pendientes-vuelta-titulo">
+            <h2 class="h6" id="pendientes-vuelta-titulo">Pendientes de la vuelta de Urgencias</h2>
+            <p class="mb-2">Algo que falta por conseguir y le toca a @(deMedicina ? "Medicina" : "Enfermería"). Mientras siga pendiente, el episodio no se puede cerrar.</p>
+            <ul class="list-unstyled mb-0">
+                @foreach (var item in Model.Items.Pendings)
+                {
+                    <li class="py-1">
+                        <a href="@Url.Action(detalle, Model.Controller, new { eventoId = item.EventId })">@item.ResidentDisplayName</a>@(item.UnitName is null ? "" : $" · {item.UnitName}")
+                        · <strong>para el @EmergencyReturnDisplay.Due(item.DueDate, item.DueTime)</strong>
+                        @if (FollowUpDisplay.IsOverdue(item.DueDate, item.DueTime))
+                        {
+                            <span class="badge text-bg-danger">Vencido</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+}

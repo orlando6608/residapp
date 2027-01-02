@@ -1,0 +1,31 @@
+@using ResidApp.Web.Models
+@model VueltaPageModel<ValoracionVueltaFormModel>
+@{
+    var corrige = Model.Form.RegistroId is not null;
+    var titulo = corrige ? "Corregir la valoración de la vuelta" : "Valorar la vuelta de Urgencias";
+    ViewData["Title"] = titulo;
+    var cabecera = Model.Header(titulo);
+}
+<partial name="_Cabecera" model="cabecera" />
+
+<p class="text-muted">
+    @(corrige
+        ? "Lo anterior no se borra: se sigue viendo como «Sustituida». Una valoración solo la corrige quien la escribió."
+        : "Breve y aparte: la valoración que ya tenía el episodio se conserva como estaba. Rellena al menos uno de los tres textos.")
+</p>
+
+<form asp-action="Valorar" method="post">
+    <input type="hidden" asp-for="Form.EventoId" />
+    <input type="hidden" asp-for="Form.Revision" />
+    <input type="hidden" asp-for="Form.RegistroId" />
+    <div class="card mb-3">
+        <div class="card-body">
+            <partial name="_CamposValoracion" for="Form.Valoracion" />
+        </div>
+    </div>
+    <partial name="_Botones" model='(cabecera, corrige ? "Guardar la corrección" : "Guardar la valoración", "btn-primary")' />
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

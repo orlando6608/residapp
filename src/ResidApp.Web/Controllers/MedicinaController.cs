@@ -24,7 +24,7 @@ public sealed partial class MedicinaController(
     ListMilestoneWarnings milestoneWarnings, ListPendingFamilyCommunications listFamilyCommunications,
     CorrectFamilyCommunication correctFamilyCommunication, TransferHistoryAccess transferHistory, HealthBackgroundApplicationService healthBackground,
     ReadDraftCancelledNotice draftCancelledNotice, ListActiveScopeUnits listUnits, DischargeClosures dischargeClosures, ListSuspensionClosures suspensionClosures,
-    TimeProvider clock) : Controller
+    EmergencyReturnApplicationService emergencyReturns, TimeProvider clock) : Controller
 {
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -43,6 +43,7 @@ public sealed partial class MedicinaController(
         var comunicaciones = await listFamilyCommunications.ExecuteAsync(new ListPendingFamilyCommunicationsCommand(activeScope.ProfileScopeId, centroId), ct);
         var bajas = await dischargeClosures.ListAsync(activeScope.ProfileScopeId, centroId, ct);
         var suspensiones = await suspensionClosures.ExecuteAsync(activeScope.ProfileScopeId, centroId, clock.GetUtcNow(), ct);
+        var vueltas = await emergencyReturns.ListNoticesAsync(activeScope.ProfileScopeId, centroId, ct);
         if (!escalados.Ok)
         {
             ModelState.AddModelError(string.Empty, escalados.Error!.Message);
@@ -58,7 +59,7 @@ public sealed partial class MedicinaController(
             comunicaciones.Ok ? comunicaciones.Value!.Count(c => !FamilyCommunicationSchedule.IsPublished(c.ScheduledAt, c.PublishedEarlyAt, DateTimeOffset.UtcNow)) : null,
             bajas.Ok ? bajas.Value : null,
             protocolos.Ok ? DerivacionesSinCerrarModel.Overdue(protocolos.Value!, clock.GetUtcNow()) : null,
-            suspensiones.Ok ? suspensiones.Value : null));
+            suspensiones.Ok ? suspensiones.Value : null, vueltas.Ok ? vueltas.Value : null));
     }
 
     /// <summary>Comunicaciones familiares de los eventos del ámbito de Medicina (los que le escalaron o ella observó), con la hora a la que se
@@ -240,7 +241,7 @@ public sealed partial class MedicinaController(
         {
             return RedirectToAction(nameof(Escalados));
         }
-        if (detail.Status != ClinicalEventStatus.EnValoracionMedica)
+        if (detail.Status != ClinicalEventStatus.EnValoracionMedica || detail.MedicalAssessmentBeforeReferral)
         {
             return RedirectToAction(nameof(Escalado), new { eventoId });
         }
@@ -407,7 +408,8 @@ public sealed partial class MedicinaController(
 
     private AssessmentAmendmentAction AmendmentAction(PendingChangeDetail detail) =>
         AssessmentAmendmentDisplay.Action(
-            detail.Medical.Assessment?.Amendments, detail.Status == ClinicalEventStatus.EnValoracionMedica, service.CorrectionWindow);
+            detail.Medical.Assessment?.Amendments, detail.Status == ClinicalEventStatus.EnValoracionMedica && !detail.MedicalAssessmentBeforeReferral,
+            service.CorrectionWindow);
 
     /// <summary>MED-06 "conducta médica": las cuatro salidas, desde una valoración médica guardada, con
     /// indicaciones ya emitidas o al resolver un seguimiento médico. Están disponibles "registrar
@@ -452,6 +454,11 @@ public sealed partial class MedicinaController(
         if (!CanDecide(detail))
         {
             return RedirectToAction(nameof(Escalado), new { eventoId });
+        }
+        if (detail.UrgentProtocol is not null)
+        {
+            // La conducta explica que este evento ya tuvo el suyo y ofrece registrar otro.
+            return RedirectToAction(nameof(Conducta), new { eventoId });
         }
 
         return View(new ActivarProtocoloViewModel(
@@ -721,9 +728,9 @@ public sealed partial class MedicinaController(
     }
 
 
-    /// <summary>Un solo seguimiento médico por evento: se inicia desde la conducta si todavía no lo tuvo.</summary>
+    /// <summary>Un solo seguimiento médico por evento: se inicia desde la conducta si todavía no lo tuvo; si lo tuvo antes de derivar a Urgencias, se retoma.</summary>
     private static bool CanStartFollowUp(PendingChangeDetail detail) =>
-        CanDecide(detail) && detail.Medical.FollowUp is null;
+        CanDecide(detail) && (detail.Medical.FollowUp is null || (detail.Referral is not null && detail.Status != ClinicalEventStatus.EnSeguimientoMedico));
 
     /// <summary>MED-10: formulario para iniciar el seguimiento médico desde la conducta.</summary>
     public async Task<IActionResult> IniciarSeguimiento(Guid eventoId, CancellationToken ct)

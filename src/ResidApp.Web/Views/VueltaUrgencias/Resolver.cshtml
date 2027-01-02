@@ -1,0 +1,50 @@
+@using ResidApp.Domain.Enfermeria
+@using ResidApp.Web.Models
+@model VueltaPageModel<ResolverPendienteFormModel>
+@{
+    ViewData["Title"] = "Resolver un pendiente";
+    var cabecera = Model.Header("Resolver un pendiente de la vuelta");
+    var pendiente = Model.Event.EmergencyReturn.Pendings.SingleOrDefault(p => p.Id == Model.Form.PendienteId)?.Item;
+}
+<partial name="_Cabecera" model="cabecera" />
+
+<form asp-action="Resolver" method="post">
+    <input type="hidden" asp-for="Form.EventoId" />
+    <input type="hidden" asp-for="Form.Revision" />
+    <input type="hidden" asp-for="Form.PendienteId" />
+    <div class="card mb-3">
+        <div class="card-body">
+            @if (pendiente is not null)
+            {
+                <dl class="row">
+                    @foreach (var (etiqueta, texto) in EmergencyReturnDisplay.Fields(pendiente))
+                    {
+                        <dt class="col-sm-3">@etiqueta</dt>
+                        <dd class="col-sm-9" style="white-space: pre-line">@texto</dd>
+                    }
+                </dl>
+            }
+            <fieldset class="mb-3">
+                <legend class="h6">@Html.DisplayNameFor(m => m.Form.Resultado)</legend>
+                @foreach (var resultado in new[] { ReturnPendingOutcome.Conseguido, ReturnPendingOutcome.NoConseguido })
+                {
+                    var id = $"resultado-{resultado}";
+                    <div class="form-check py-1">
+                        <input type="radio" class="form-check-input" asp-for="Form.Resultado" value="@resultado" id="@id" />
+                        <label class="form-check-label" for="@id">@EnumDisplay.Label(resultado)</label>
+                    </div>
+                }
+                <span asp-validation-for="Form.Resultado" class="text-danger"></span>
+            </fieldset>
+            <label asp-for="Form.Nota" class="form-label"></label>
+            <textarea asp-for="Form.Nota" class="form-control" rows="2" aria-describedby="ayuda-nota"></textarea>
+            <div id="ayuda-nota" class="form-text">Obligatoria si no se ha podido conseguir: explica por qué. @EmergencyReturnDisplay.TextHelp</div>
+            <span asp-validation-for="Form.Nota" class="text-danger"></span>
+        </div>
+    </div>
+    <partial name="_Botones" model='(cabecera, "Guardar", "btn-primary")' />
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

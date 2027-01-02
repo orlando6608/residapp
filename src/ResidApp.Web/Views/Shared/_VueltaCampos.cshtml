@@ -1,0 +1,8 @@
+@model IReadOnlyList<(string Label, string? Value)>
+<dl class="row mb-2">
+    @foreach (var (etiqueta, texto) in Model)
+    {
+        <dt class="col-sm-4">@etiqueta</dt>
+        <dd class="col-sm-8" style="white-space: pre-line">@texto</dd>
+    }
+</dl>

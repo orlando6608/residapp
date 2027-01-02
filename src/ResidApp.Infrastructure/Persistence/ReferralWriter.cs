@@ -108,7 +108,8 @@ internal static class ReferralWriter
         }
     }
 
-    /// <summary>Sin informe firmado no hay llamada que registrar (REFERRAL_REPORT_REQUIRED).</summary>
+    /// <summary>Sin informe firmado no hay llamada que registrar (REFERRAL_REPORT_REQUIRED). Después de la vuelta de Urgencias el episodio ya no está en el
+    /// protocolo y la puede anotar cualquiera de los dos perfiles (CJ, 2026-12-30, 2.3); mientras siga en el protocolo, solo el que lo lleva.</summary>
     public static async Task<int> RecordCallAttemptAsync(
         SqlConnectionFactory connections, UrgentProtocolRule rule, RecordFamilyCallAttemptInput input, CancellationToken ct)
     {
@@ -119,7 +120,10 @@ internal static class ReferralWriter
 
         var updated = await connection.ExecuteAsync(new CommandDefinition($"""
             UPDATE dbo.eventos_asistenciales SET revision = revision + 1
-             WHERE id = @EventId AND centro_id = @CenterId AND revision = @ExpectedRevision AND estado_codigo = '{rule.ProtocolState}'
+             WHERE id = @EventId AND centro_id = @CenterId AND revision = @ExpectedRevision
+               AND (estado_codigo = '{rule.ProtocolState}'
+                    OR (estado_codigo NOT IN ('PENDIENTE', 'PROTOCOLO_URGENTE', 'PROTOCOLO_URGENTE_MEDICO', 'CERRADO')
+                        AND EXISTS (SELECT 1 FROM dbo.informes_derivacion d WHERE d.evento_id = @EventId)))
             """, new { input.EventId, CenterId = input.CenterId.Value, input.ExpectedRevision }, transaction, cancellationToken: ct));
         if (updated != 1)
         {

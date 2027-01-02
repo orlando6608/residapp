@@ -1,0 +1,118 @@
+@using ResidApp.Application.Ports
+@using ResidApp.Domain.Enfermeria
+@using ResidApp.Web.Models
+@model VueltaPageModel<AnularVueltaFormModel>
+@{
+    var form = Model.Form;
+    var vuelta = Model.Event.EmergencyReturn;
+    var titulo = form.Clase switch
+    {
+        ReturnNoteKind.Vuelta => "Anular el registro de la vuelta",
+        ReturnNoteKind.Valoracion => "Anular una valoración de la vuelta",
+        _ => "Anular un pendiente de la vuelta",
+    };
+    ViewData["Title"] = titulo;
+    var cabecera = Model.Header(titulo);
+    var cerrado = Model.Event.Status == ClinicalEventStatus.Cerrado;
+    var yaAnulada = vuelta.VoidReason(form.Clase, form.RegistroId) is not null;
+    var soloEquivocado = yaAnulada || cerrado || Model.Event.ResidentSuspended;
+    var motivos = AnularVueltaFormModel.Reasons(form.Clase, soloEquivocado);
+    var campos = form.Clase switch
+    {
+        ReturnNoteKind.Vuelta when vuelta.Returns.SingleOrDefault(r => r.RecordId == form.RegistroId)?.LastContent is { } registro => EmergencyReturnDisplay.Fields(registro),
+        ReturnNoteKind.Valoracion when vuelta.Assessments.SingleOrDefault(a => a.RecordId == form.RegistroId)?.LastContent is { } valoracion => EmergencyReturnDisplay.Fields(valoracion),
+        ReturnNoteKind.Pendiente when vuelta.Pendings.SingleOrDefault(p => p.Id == form.RegistroId)?.Item is { } item => EmergencyReturnDisplay.Fields(item),
+        _ => [],
+    };
+    var hayMas = !yaAnulada && (vuelta.Assessments.Any(a => !a.WrongResident) || vuelta.Pendings.Any(p => !p.WrongResident));
+}
+<partial name="_Cabecera" model="cabecera" />
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h5 card-title">Lo que se va a anular</h2>
+        <dl class="row mb-0">
+            @foreach (var (etiqueta, texto) in campos)
+            {
+                <dt class="col-sm-3">@etiqueta</dt>
+                <dd class="col-sm-9" style="white-space: pre-line">@texto</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<form asp-action="Anular" method="post">
+    <input type="hidden" asp-for="Form.EventoId" />
+    <input type="hidden" asp-for="Form.Revision" />
+    <input type="hidden" asp-for="Form.Clase" />
+    <input type="hidden" asp-for="Form.RegistroId" />
+    <div class="card mb-3">
+        <div class="card-body">
+            <fieldset>
+                <legend class="h6">@Html.DisplayNameFor(m => m.Form.Motivo)</legend>
+                @foreach (var motivo in motivos)
+                {
+                    var id = $"motivo-{motivo}";
+                    <div class="form-check py-1">
+                        <input type="radio" class="form-check-input" asp-for="Form.Motivo" value="@motivo" id="@id" />
+                        <label class="form-check-label" for="@id">@EnumDisplay.Label(motivo)</label>
+                    </div>
+                }
+                <span asp-validation-for="Form.Motivo" class="text-danger"></span>
+            </fieldset>
+            @if (yaAnulada)
+            {
+                <p class="form-text mb-0">Ya se anuló por otro motivo y su texto se sigue viendo. Solo se puede anular por residente equivocado, para que deje de verse. El episodio se queda como está.</p>
+            }
+            else if (cerrado)
+            {
+                <p class="form-text mb-0">El episodio está cerrado: solo se puede anular por residente equivocado, y sigue cerrado.</p>
+            }
+            else if (soloEquivocado)
+            {
+                <p class="form-text mb-0">La atención del residente está suspendida: solo se puede anular por residente equivocado.</p>
+            }
+            else if (form.Clase == ReturnNoteKind.Valoracion)
+            {
+                <p class="form-text mb-0">Si solo hay un dato mal anotado, no la anules: la corrige quien la escribió.</p>
+            }
+            else if (form.Clase == ReturnNoteKind.Pendiente)
+            {
+                <p class="form-text mb-0">Un pendiente no se corrige: si está mal anotado, anúlalo y anota otro.</p>
+            }
+            @if (form.Clase == ReturnNoteKind.Vuelta && hayMas)
+            {
+                <div class="form-check mt-3">
+                    <input class="form-check-input" asp-for="Form.AnularResto" />
+                    <label class="form-check-label" asp-for="Form.AnularResto"></label>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="alert alert-warning" data-residente-equivocado>
+        <p class="mb-2">
+            <strong>Si eliges «Residente equivocado»,</strong> el texto deja de verse en toda la aplicación y solo queda que se anuló, con el perfil y la hora. No se puede deshacer.
+        </p>
+        <ul class="mb-0">
+            @if (form.Clase == ReturnNoteKind.Vuelta)
+            {
+                <li>Las valoraciones de la vuelta y los pendientes que no anules se siguen viendo: comprueba si también son de la otra persona.</li>
+            }
+            <li>Las indicaciones que Medicina ya haya dado a partir de este texto no se anulan solas: revísalas y avisa a quien las esté cumpliendo.</li>
+            <li>Avisa a quien lleve la protección de datos en tu centro: se ha anotado información de una persona en la ficha de otra.</li>
+            <li>Si el que ha vuelto es otro residente, registra la vuelta en su episodio.</li>
+        </ul>
+    </div>
+    @if (form.Clase == ReturnNoteKind.Vuelta && !soloEquivocado)
+    {
+        <p class="text-muted">
+            Si después de registrar la vuelta nadie ha hecho nada más, el episodio regresa al protocolo urgente. Si ya se ha hecho algo, se queda como está y podrás volver a registrar la vuelta.
+        </p>
+    }
+    <partial name="_Botones" model='(cabecera, "Anular", "btn-danger")' />
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

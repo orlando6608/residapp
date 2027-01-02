@@ -1,0 +1,14 @@
+@using ResidApp.Web.Models
+@model VueltaPageHeader
+@* Cabecera común de las pantallas de la vuelta de Urgencias: se abren desde el detalle del episodio y vuelven a él. *@
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Inicio</a></li>
+        <li class="breadcrumb-item"><a asp-controller="@Model.Controller" asp-action="Index">@SystemProfileDisplay.Label(Model.Profile)</a></li>
+        <li class="breadcrumb-item"><a asp-controller="@Model.Controller" asp-action="@Model.DetailAction" asp-route-eventoId="@Model.Event.EventId">Detalle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Title</li>
+    </ol>
+</nav>
+
+<h1 class="h3">@Model.Title — @Model.Event.ResidentDisplayName</h1>
+<div asp-validation-summary="All" class="text-danger"></div>

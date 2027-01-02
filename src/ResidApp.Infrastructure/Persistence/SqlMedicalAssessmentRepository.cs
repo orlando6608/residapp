@@ -56,6 +56,8 @@ public sealed class SqlMedicalAssessmentRepository(SqlConnectionFactory connecti
             throw await ClinicalEventConflict.ExplainAsync(connection, transaction, input.EventId, ct);
         }
 
+        await AssessmentBeforeReferral.ForbidAsync(connection, transaction, "dbo.valoraciones_medicas_versiones", input.EventId, ct);
+
         var content = input.Content;
         var vitals = content.Vitals;
         await connection.ExecuteAsync(new CommandDefinition("""
@@ -160,8 +162,9 @@ public sealed class SqlMedicalAssessmentRepository(SqlConnectionFactory connecti
     }
 
     /// <summary>MED-10: pasa el evento de EN_VALORACION_MEDICA o CON_INDICACION_PENDIENTE a
-    /// EN_SEGUIMIENTO_MEDICO con su plan y objetivo. Un solo seguimiento médico por evento. La valoración
-    /// médica sigue en borrador (se cierra al cerrar el evento), pero tiene que estar guardada.</summary>
+    /// EN_SEGUIMIENTO_MEDICO con su plan y objetivo. Un solo seguimiento médico por evento: si ya lo hubo antes de derivar a
+    /// Urgencias, se retoma con el plan nuevo como una reprogramación. La valoración médica sigue en borrador (se cierra al cerrar
+    /// el evento), pero tiene que estar guardada.</summary>
     public async Task<int> StartFollowUpAsync(StartMedicalFollowUpInput input, CancellationToken ct = default)
     {
         using var connection = await connections.OpenAsync(ct);
@@ -184,6 +187,14 @@ public sealed class SqlMedicalAssessmentRepository(SqlConnectionFactory connecti
             """, new { input.EventId }, transaction, cancellationToken: ct));
         if (alreadyStarted)
         {
+            if (await FollowUpResumption.TryAsync(connection, transaction, "dbo.seguimientos_medicos", "dbo.seguimiento_medico_acciones", input.EventId,
+                input.FollowUp.Plan, $"{FollowUpResumption.DefaultText} Objetivo: {input.FollowUp.Objective}", input.AccountId, occurredAt, ct))
+            {
+                var resumed = await ClinicalEventAudit.RecordAsync(connection, transaction, input.AccountId, "MEDICINA", input.CenterId,
+                    input.EventId, "CLINICAL_EVENT", input.EventId, "MEDICAL_FOLLOW_UP_RESCHEDULE", occurredAt, ct);
+                transaction.Commit();
+                return resumed;
+            }
             throw new DomainValidationException("MEDICAL_FOLLOW_UP_ALREADY_STARTED");
         }
 

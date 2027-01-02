@@ -1,0 +1,16 @@
+@using ResidApp.Application.Ports
+@using ResidApp.Domain.Enfermeria
+@using ResidApp.Shared
+@using ResidApp.Web.Models
+@model (ReturnNoteKind Kind, EmergencyReturnAmendmentReason? Reason, SystemProfile Profile, DateTimeOffset At)
+<p class="text-muted mb-2">
+    @if (Model.Reason == EmergencyReturnAmendmentReason.ResidenteEquivocado)
+    {
+        <text>@EmergencyReturnDisplay.WrongResident (@EmergencyReturnDisplay.Label(Model.Kind).ToLower()).</text>
+    }
+    else
+    {
+        <text>@EmergencyReturnDisplay.Label(Model.Kind): se ha anulado. Motivo: @(Model.Reason is { } motivo ? EnumDisplay.Label(motivo) : "sin indicar").</text>
+    }
+    @SystemProfileDisplay.Label(Model.Profile), @EmergencyReturnDisplay.When(Model.At).
+</p>

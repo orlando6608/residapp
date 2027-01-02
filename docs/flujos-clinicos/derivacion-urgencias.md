@@ -20,6 +20,20 @@ Este fichero documenta solo el módulo de derivación en sí. No repite cómo se
 4. El profesional firma el informe.
 5. Se genera un PDF firmado, vinculado de forma trazable al evento clínico que originó la derivación, y queda accesible desde el Historial del residente.
 
+## Cuando el residente vuelve
+
+Si el residente vuelve de Urgencias, se sigue en el mismo episodio (Orlando, 2026-12-21; CJ, 2026-12-30; script `0147`):
+
+1. Enfermería o Medicina, en un episodio que ya ven, registran la vuelta: la hora de llegada, qué hay del informe del hospital (con informe, sin informe, incompleto o ilegible, o sin nuevas indicaciones), un resumen en cuatro apartados («Qué hay que hacer y cuándo», «Cambios de tratamiento», «Controles y citas» y «Cuándo volver a consultar») y dónde está el original, que no se adjunta. Con informe hay que resumir al menos un apartado; la llegada se puede guardar aunque falte todo lo demás.
+2. El episodio sale del protocolo urgente y vuelve a la valoración del perfil que lo llevaba, con la etiqueta «Ha vuelto de Urgencias». Desde ahí se indica, se sigue, se escala o se cierra como siempre. Si ya hubo un seguimiento, se retoma el mismo con un plan nuevo.
+3. La valoración de la vuelta es breve y va aparte: cómo está respecto a su estado habitual, qué ha cambiado desde la derivación y qué vigilar en el próximo turno. La valoración anterior a la derivación se conserva y ya no se sigue escribiendo; su autor puede corregirla o rectificarla con un motivo, como cualquier otra.
+4. Lo que falta por conseguir (por ejemplo, el informe) se anota como pendiente, con el perfil al que le toca (Enfermería o Medicina, nunca una persona) y para cuándo. Termina con «Conseguido» o «No se ha podido conseguir», que exige explicar por qué.
+5. Si la vuelta la anota Enfermería en un episodio que lleva Medicina, queda «Pendiente de revisión por Medicina» hasta que Medicina escribe su valoración, da una indicación, inicia un seguimiento o cierra. Sale en el Inicio de los dos perfiles.
+
+**Antes de que Medicina lo revise,** Enfermería puede empezar las curas y los controles de su competencia, si lo que pide el hospital está claro, encaja con cómo está el residente y el protocolo del centro lo permite. Ni el resumen ni la etiqueta autorizan a dar un fármaco. Si hay una contradicción, falta una orden o su situación ha cambiado, se consulta al profesional de guardia antes de actuar (CJ, 2026-12-30, 1.3).
+
+**Correcciones y anulaciones.** Nada se borra. El registro de la vuelta lo corrige cualquier profesional de Enfermería o Medicina que vea el episodio; una valoración, solo su autor; un pendiente mal anotado se anula y se anota otro. Lo anotado en el residente equivocado se anula, también con el episodio cerrado: su texto deja de verse en toda la aplicación y solo queda que se anuló, con el perfil y la hora. Vale también para lo que ya se había anulado por otro motivo. Si se anula la vuelta y nadie ha hecho nada después (una llamada a la familia o una indicación de antes que se cumple no cuentan), el episodio regresa al protocolo urgente; si ya se ha hecho algo, se queda donde está y se puede volver a registrar.
+
 ## Contenido del informe
 
 El informe de derivación reúne: identificación del residente y del centro, la ficha de antecedentes de salud (alergias e intolerancias a medicamentos, enfermedades e intervenciones y medicación habitual, cada una en su sección; si un apartado no está rellenado, el informe dice que está pendiente y que eso no equivale a «sin alergias», «sin enfermedades» ni «no toma medicación»; la medicación va como copia informativa de la receta o de la hoja de tratamiento oficial del centro), el basal relevante, la puntuación de Barthel, cognición y comunicación documentadas, el motivo y la observación de origen, las valoraciones registradas, las constantes, la oxigenoterapia si procede, las actuaciones realizadas, la evolución, y el profesional firmante. El profesional escribe el motivo de la derivación (qué ha sucedido y por qué se deriva), obligatorio, y, opcionales, información adicional para Urgencias y un apartado «Comunicaciones» propio del informe, para anotar los contactos de esa derivación (por ejemplo, «Contacto telefónico con SEM a las 18 h. Avisamos a la familia del traslado a Urgencias»).
@@ -30,9 +44,12 @@ El informe de derivación reúne: identificación del residente y del centro, la
 - Los servicios contactados y las horas de contacto se conservan en la trazabilidad interna del sistema, pero no se añaden de forma automática al informe que se entrega externamente. Solo viaja con el informe lo que el profesional escribe en el apartado «Comunicaciones» (decisión de CJ, 2026-10-06); ese apartado no se rellena solo con los contactos del protocolo ni con el campo «Comunicaciones» de la valoración.
 - El comportamiento del módulo es idéntico se active desde Enfermería o desde Medicina: mismas pantallas, mismo contenido, misma vista previa obligatoria.
 - Toda derivación genera una actualización relevante para la familia y exige documentar el intento de llamada al contacto familiar designado, sin que esa documentación retrase la atención al residente.
-- Mientras la derivación está sin terminar no se puede suspender al residente por ingreso hospitalario: primero se cierra el episodio (CJ, 2026-12-17). Se aplica a todo episodio abierto con protocolo urgente activo, de Enfermería o de Medicina, aunque todavía no tenga informe. La pantalla del protocolo se lo recuerda a quien tiene que cerrarlo.
-- Firmar el informe no cierra el episodio: sigue en protocolo urgente hasta que lo cierra el perfil que lo lleva. Si pasan más de 24 horas desde la firma sin cerrarlo, su Inicio (de Enfermería o de Medicina) lo avisa, con un enlace al protocolo. Nada se cierra solo, porque el cierre exige preparar la actualización relevante y documentar el intento de llamada (CJ, 2026-12-19; decidido por Orlando el 2026-12-20).
-- Al cerrar el episodio, las indicaciones de Medicina que quedaron sin cumplir salen de las listas de Enfermería y Medicina y quedan solo dentro del episodio, como en un fallecimiento (CJ, 2026-12-19). Mientras sigue abierto, siguen en las listas.
+- Mientras la derivación está sin terminar no se puede suspender al residente por ingreso hospitalario: primero se cierra el episodio (CJ, 2026-12-17). Se aplica a todo episodio abierto con protocolo urgente activo, de Enfermería o de Medicina, aunque todavía no tenga informe, y también al que sigue abierto después de la vuelta (Orlando, 2027-01-02). La pantalla del protocolo se lo recuerda a quien tiene que cerrarlo.
+- Firmar el informe no cierra el episodio: sigue en protocolo urgente hasta que se registra la vuelta del residente o lo cierra el perfil que lo lleva. Si pasan más de 24 horas desde la firma sin cerrarlo, su Inicio (de Enfermería o de Medicina) lo avisa, con un enlace al protocolo. Nada se cierra solo, porque el cierre exige preparar la actualización relevante y documentar el intento de llamada (CJ, 2026-12-19; decidido por Orlando el 2026-12-20).
+- Al cerrar el episodio, las indicaciones de Medicina que quedaron sin cumplir salen de las listas de Enfermería y Medicina y quedan solo dentro del episodio, como en un fallecimiento (CJ, 2026-12-19). Mientras sigue abierto, siguen en las listas. Con la vuelta registrada no salen: se cumplen como siempre y, sin cumplir, frenan el cierre.
+- Con un pendiente de la vuelta sin resolver, el episodio no se cierra.
+- Después de la vuelta, Enfermería y Medicina pueden anotar llamadas a la familia sin esperar al cierre. El texto escrito para la familia se prepara al cerrar, uno por episodio.
+- Solo cabe un protocolo urgente, y por tanto una derivación, por episodio. Si después de la vuelta hace falta derivar otra vez, se registra un episodio nuevo, sin necesidad de cerrar el anterior (CJ, 2026-12-30, 2.4). El enlace entre los dos episodios todavía no está construido.
 
 ## Trazabilidad
 
@@ -44,6 +61,7 @@ El informe de derivación reúne: identificación del residente y del centro, la
 | Trazabilidad interna de contactos y horas; apartado «Comunicaciones» escrito por el profesional | `DER-04` | ENF-12, MED-14 |
 | Firma y PDF vinculado al evento | `DER-05` | ENF-12, MED-14 |
 | Actualización relevante e intento de llamada | `DER-06` | ENF-14, MED-16 |
+| Vuelta de Urgencias en el mismo episodio | Decisión de Orlando (2026-12-21) y respuestas de CJ (2026-12-30) | Sin wireframe; detalle del episodio y «Registrar la vuelta de Urgencias» |
 
 ## Nota de procedencia
 

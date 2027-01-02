@@ -172,7 +172,9 @@ public sealed class SqlAssessmentCorrectionRepository(SqlConnectionFactory conne
                    last.guardado_por_cuenta_id AS AuthorAccountId, last.guardado_en AS LastSavedAt,
                    (SELECT COUNT(*) FROM {rule.CorrectionsTable} c WHERE c.valoracion_id = v.id) AS Corrections,
                    (SELECT COUNT(*) FROM dbo.valoraciones_rectificaciones r
-                     WHERE r.evento_id = ea.id AND r.perfil_codigo = @ProfileCode) AS Rectifications
+                     WHERE r.evento_id = ea.id AND r.perfil_codigo = @ProfileCode) AS Rectifications,
+                   CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.informes_derivacion d WHERE d.evento_id = ea.id AND d.firmado_en > last.guardado_en)
+                        THEN 1 ELSE 0 END AS BIT) AS BeforeReferral
               FROM {rule.AssessmentTable} v WITH (UPDLOCK, HOLDLOCK)
               JOIN dbo.eventos_asistenciales ea ON ea.id = v.evento_id
              CROSS APPLY (SELECT TOP 1 x.guardado_por_cuenta_id, x.guardado_en
@@ -181,7 +183,8 @@ public sealed class SqlAssessmentCorrectionRepository(SqlConnectionFactory conne
                            ORDER BY x.revision_evento DESC) last
              WHERE v.evento_id = @EventId AND ea.centro_id = @CenterId
             """, new { EventId = eventId, CenterId = centerId.Value, rule.ProfileCode }, transaction, cancellationToken: ct));
-        if (row is null || row.EventStatus == rule.EditingStatus)
+        // En valoración se guarda de forma normal, salvo que la valoración sea anterior a una derivación a Urgencias: después de la vuelta ya no se sobrescribe.
+        if (row is null || (row.EventStatus == rule.EditingStatus && !row.BeforeReferral))
         {
             throw new DomainValidationException("ASSESSMENT_CORRECTION_NOT_AVAILABLE");
         }
@@ -207,7 +210,7 @@ public sealed class SqlAssessmentCorrectionRepository(SqlConnectionFactory conne
     }
 
     private sealed record AssessmentRow(
-        Guid AssessmentId, string EventStatus, Guid AuthorAccountId, DateTime LastSavedAt, int Corrections, int Rectifications);
+        Guid AssessmentId, string EventStatus, Guid AuthorAccountId, DateTime LastSavedAt, int Corrections, int Rectifications, bool BeforeReferral);
 
     private sealed record AssessmentState(
         Guid AssessmentId, Guid AuthorAccountId, DateTimeOffset LastSavedAt, int Corrections, int Rectifications);

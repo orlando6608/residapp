@@ -215,12 +215,20 @@ public sealed partial class SqlChangeInboxDirectory
                 Utc(r.SignedAt), r.EventId, EnumCode.ParseCode<SystemProfile>(r.ProfileCode), r.Reason) { AuthorName = r.AuthorName }));
             entries.AddRange((await connection.QueryAsync<TimelineCallRow>(new CommandDefinition("""
                 SELECT evento_id AS EventId, contacto AS Contact, llamado_en AS CalledAt, resultado_codigo AS ResultCode, nota AS Note,
-                       registrado_en AS RecordedAt
+                       registrado_en AS RecordedAt,
+                       (SELECT TOP (1) call_audit.perfil_activo FROM dbo.eventos_auditoria call_audit
+                         WHERE call_audit.recurso_id = dbo.intentos_llamada_familia.id AND call_audit.accion_codigo = 'FAMILY_CALL_ATTEMPT') AS ProfileCode
                   FROM dbo.intentos_llamada_familia WHERE evento_id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
                 """, parameters, cancellationToken: ct)))
+                // Después de la vuelta la puede anotar el otro perfil: consta en su auditoría; sin ella, el que derivó.
                 .Select(c => new TimelineEntry.FamilyCallAttempted(
-                    Utc(c.RecordedAt), c.EventId, referrals.TryGetValue(c.EventId, out var r) ? EnumCode.ParseCode<SystemProfile>(r.ProfileCode) : null,
+                    Utc(c.RecordedAt), c.EventId, c.ProfileCode is not null ? EnumCode.ParseCode<SystemProfile>(c.ProfileCode)
+                        : referrals.TryGetValue(c.EventId, out var r) ? EnumCode.ParseCode<SystemProfile>(r.ProfileCode) : null,
                     c.Contact, Utc(c.CalledAt), EnumCode.ParseCode<FamilyCallResult>(c.ResultCode), c.Note)));
+            foreach (var (eventId, emergencyReturn) in await EmergencyReturnQuery.FindAsync(connection, profileScopeId, [.. referrals.Keys], ct))
+            {
+                entries.AddRange(EmergencyReturnEntries(eventId, emergencyReturn));
+            }
         }
 
         var residentParameters = new { ResidentId = residentId.Value, CenterId = centerId.Value };
@@ -245,6 +253,44 @@ public sealed partial class SqlChangeInboxDirectory
         return entries
             .Select(e => e.EventId is { } eventId && previousUnitIds.Contains(eventId) ? e with { FromPreviousUnit = true } : e)
             .OrderByDescending(e => e.At).ToList();
+    }
+
+    /// <summary>La vuelta de Urgencias (script 0147): cada anotación con su texto, si se corrigió o se anuló después, y cada anulación. De lo anulado por residente
+    /// equivocado solo sale la anulación, que dice qué era y quién lo anotó: el texto no llega hasta aquí.</summary>
+    private static IEnumerable<TimelineEntry> EmergencyReturnEntries(Guid eventId, EmergencyReturnDetail detail)
+    {
+        IEnumerable<TimelineEntry> Chain<TContent>(
+            ReturnChain<TContent> chain, ReturnNoteKind kind, Func<ReturnEntry<TContent>, TContent, ReturnNoteMarks, TimelineEntry> recorded) where TContent : class
+        {
+            for (var i = 0; i < chain.Entries.Count; i++)
+            {
+                var entry = chain.Entries[i];
+                if (entry.Voided)
+                {
+                    yield return new TimelineEntry.ReturnNoteVoided(
+                        entry.RecordedAt, eventId, entry.Profile, kind, entry.Reason, chain.Entries[0].Profile, chain.Entries[0].RecordedAt);
+                }
+                else if (entry.Content is { } content)
+                {
+                    yield return recorded(entry, content, new ReturnNoteMarks(
+                        Correction: i > 0, CorrectedLater: i + 1 < chain.Entries.Count && !chain.Entries[i + 1].Voided, VoidedLater: chain.Void is not null));
+                }
+            }
+        }
+
+        return
+        [
+            .. detail.Returns.SelectMany(c => Chain(c, ReturnNoteKind.Vuelta, (e, content, marks) =>
+                new TimelineEntry.EmergencyReturnRecorded(e.RecordedAt, eventId, e.Profile, content, marks))),
+            .. detail.Assessments.SelectMany(c => Chain(c, ReturnNoteKind.Valoracion, (e, content, marks) =>
+                new TimelineEntry.ReturnAssessmentRecorded(e.RecordedAt, eventId, e.Profile, content, marks))),
+            .. detail.Pendings.Where(p => p.Item is not null).Select(p => new TimelineEntry.ReturnPendingOpened(
+                p.RecordedAt, eventId, p.Profile, p.Item!, VoidedLater: p.Void is not null)),
+            .. detail.Pendings.Where(p => p is { Item: not null, Result: not null }).Select(p => new TimelineEntry.ReturnPendingResolved(
+                p.Result!.RecordedAt, eventId, p.Result.Profile, p.Item!.What, p.Result.Outcome, p.Result.Note, VoidedLater: p.Void is not null)),
+            .. detail.Pendings.Where(p => p.Void is not null).Select(p => new TimelineEntry.ReturnNoteVoided(
+                p.Void!.RecordedAt, eventId, p.Void.Profile, ReturnNoteKind.Pendiente, p.Void.Reason, p.Profile, p.RecordedAt)),
+        ];
     }
 
     /// <summary>Seguimiento de Enfermería o médico: su inicio y cada acción. Las tablas son las de 0010 y 0014,
@@ -319,7 +365,8 @@ public sealed partial class SqlChangeInboxDirectory
 
     private sealed record TimelineFamilyCorrectionRow(Guid EventId, int Number, string TypeCode, string Text, DateTime CorrectedAt, string? ProfileCode);
 
-    private sealed record TimelineCallRow(Guid EventId, string Contact, DateTime CalledAt, string ResultCode, string? Note, DateTime RecordedAt);
+    private sealed record TimelineCallRow(
+        Guid EventId, string Contact, DateTime CalledAt, string ResultCode, string? Note, DateTime RecordedAt, string? ProfileCode);
 
     private sealed record TimelineBaselineRow(DateTime SignedAt, string ProfileCode, int VersionNumber, string ReasonCode, int BarthelTotal);
 

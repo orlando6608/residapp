@@ -13,6 +13,7 @@
         .Where(i => i.Status is MedicalIndicationStatus.PendienteLectura or MedicalIndicationStatus.Leida).ToList();
     var conIncidencia = evento.Medical.Indications.Where(i => i.Status == MedicalIndicationStatus.NoRealizada).ToList();
     // CJ, 4.2: con indicaciones sin cumplir no se cierra (salvo en protocolo urgente: una derivación a Urgencias puede dejarlas sin sentido).
+    var conPendientes = evento.EmergencyReturn.OpenPendings.Count > 0;
     var bloqueado = sinResolver.Count > 0 && evento.Status != ClinicalEventStatus.ProtocoloUrgenteMedico;
 }
 
@@ -29,6 +30,10 @@
 <h1 class="h3">Cerrar el evento — @evento.ResidentDisplayName</h1>
 <p class="text-muted">El evento pasa a Historial.</p>
 <div asp-validation-summary="All" class="text-danger"></div>
+@if (conPendientes)
+{
+    <partial name="_CierreConPendientes" model="evento" />
+}
 @if (bloqueado)
 {
     <div id="aviso-cierre-bloqueado" class="alert alert-warning" role="alert">
@@ -116,6 +121,11 @@
     </div>
 </div>
 
+@if (evento.EmergencyReturn.Any)
+{
+    <partial name="_VueltaUrgencias" model='new VueltaUrgenciasModel(evento, "Medicina", ReadOnly: true)' />
+}
+
 <form asp-action="Cerrar" method="post">
     <input type="hidden" asp-for="Form.EventoId" />
     <input type="hidden" asp-for="Form.Revision" />
@@ -125,7 +135,7 @@
 
     <div class="d-grid d-md-flex justify-content-md-end gap-2">
         <a asp-action="@volver" asp-route-eventoId="@evento.EventId" class="btn btn-outline-secondary btn-lg">Volver sin cerrar</a>
-        <button type="submit" class="btn btn-primary btn-lg" disabled="@bloqueado" aria-describedby="@(bloqueado ? "aviso-cierre-bloqueado" : null)">Cerrar evento</button>
+        <button type="submit" class="btn btn-primary btn-lg" disabled="@(bloqueado || conPendientes)" aria-describedby="@(bloqueado ? "aviso-cierre-bloqueado" : conPendientes ? "aviso-pendientes-vuelta" : null)">Cerrar evento</button>
     </div>
 </form>
 
