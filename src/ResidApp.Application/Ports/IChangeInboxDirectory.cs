@@ -136,7 +136,13 @@ public sealed record MedicalAssessmentDraft(
 public sealed record MedicalIndicationSummary(
     Guid Id, string Text, DateOnly? DueDate, string? Criterion, string? AdditionalInformation, bool IssuedByCurrentAccount,
     DateTimeOffset IssuedAt, MedicalIndicationStatus Status, int Revision, DateTimeOffset? ReadAt, DateTimeOffset? ResolvedAt,
-    string? Incident, TimeOnly? DueTime = null);
+    string? Incident, TimeOnly? DueTime = null, HospitalMark? Hospital = null, bool CanMarkDoneInHospital = false);
+
+/// <summary>La marca «Realizada en el hospital» (script 0149) que dio por hecha una indicación; una indicación realizada de la forma normal no la tiene. Void: se anuló con el
+/// episodio ya cerrado, así que la indicación sigue figurando como realizada por dentro y la pantalla dice que no consta que se hiciera.</summary>
+public sealed record HospitalMark(HospitalTest Test, SystemProfile Profile, bool ByCurrentAccount, DateTimeOffset RecordedAt, HospitalMarkVoid? Void);
+
+public sealed record HospitalMarkVoid(SystemProfile Profile, bool ByCurrentAccount, DateTimeOffset RecordedAt);
 
 /// <summary>MED-10 a MED-12: el seguimiento médico de un evento, con su objetivo. Tracking reutiliza el
 /// seguimiento de Enfermería (plan vigente, acciones y transferencia pendiente); no tiene indicaciones de
@@ -304,6 +310,11 @@ public interface IChangeInboxDirectory : IMilestoneFactDirectory
     /// <summary>Con transferDeclarationId (la petición vigente del historial tras un traslado, script 0077) devuelve también un episodio cerrado de la
     /// unidad anterior del residente, con FromPreviousUnit; sin ella, o si ya no vale, solo los del ámbito. Los casos de uso que escriben no la pasan.</summary>
     Task<PendingChangeDetail?> FindAsync(
+        Guid profileScopeId, CenterId centerId, Guid eventId, CancellationToken ct = default, Guid? transferDeclarationId = null);
+
+    /// <summary>Los episodios enlazados con uno que el ámbito ve (script 0149); vacío si no lo ve. El otro lleva sus datos solo si el ámbito también lo ve, con la misma regla de
+    /// las bandejas. transferDeclarationId solo vale para el episodio por el que se pregunta: no abre el otro, porque eso exige su propia lectura auditada.</summary>
+    Task<LinkedEvents> FindLinkedEventsAsync(
         Guid profileScopeId, CenterId centerId, Guid eventId, CancellationToken ct = default, Guid? transferDeclarationId = null);
 
     Task<IReadOnlyList<PendingFamilyCommunicationSummary>> ListPendingFamilyCommunicationsAsync(

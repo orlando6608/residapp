@@ -23,9 +23,10 @@ public sealed record ReturnAssessmentInput(string? EstadoHabitual, string? Cambi
 }
 
 /// <summary>
-/// Vuelta de Urgencias en el mismo episodio (script 0147; plan aprobado por Orlando el 2027-01-02). La registran, la corrigen y la anulan Enfermería y Medicina en
+/// Vuelta de Urgencias en el mismo episodio (scripts 0147 y 0149; plan aprobado por Orlando el 2027-01-02). La registran, la corrigen y la anulan Enfermería y Medicina en
 /// los episodios que ya ven en su ámbito, que es la regla de las bandejas: Medicina, solo los escalados o los suyos. Nadie más. Una valoración de la vuelta solo la
-/// corrige quien la escribió; la anulación por residente equivocado, cualquiera de los dos perfiles y también con el episodio cerrado.
+/// corrige quien la escribió; la anulación por residente equivocado, cualquiera de los dos perfiles y también con el episodio cerrado. La marca «Realizada en el hospital»
+/// de una indicación la pone y la quita Enfermería, como el resto de resoluciones de una indicación.
 /// </summary>
 public sealed class EmergencyReturnApplicationService(
     IProfileScopeDirectoryProvider scopes, IChangeInboxDirectory directory, ISessionIdentityProvider session, IEmergencyReturnRepository repository)
@@ -38,6 +39,18 @@ public sealed class EmergencyReturnApplicationService(
             var scope = (await scopes.ListActiveAsync(identity.ExternalSubject, ct)).FirstOrDefault(s => s.ProfileScopeId == profileScopeId && s.CenterId == centerId);
             return scope is not null && ReferralScope.Clinical.Contains(scope.Profile)
                 ? await repository.ListNoticesAsync(profileScopeId, centerId, ct)
+                : throw new AccessDeniedException();
+        });
+
+    /// <summary>Los episodios enlazados con uno del ámbito (script 0149). La consulta aplica la regla de las bandejas a los dos lados.</summary>
+    public Task<ApplicationResult<LinkedEvents>> FindLinkedEventsAsync(
+        Guid profileScopeId, CenterId centerId, Guid eventId, Guid? transferDeclarationId = null, CancellationToken ct = default) =>
+        ApplicationResultRunner.RunAsync(async () =>
+        {
+            var identity = await session.GetVerifiedIdentityAsync(ct) ?? throw new AccessDeniedException();
+            var scope = (await scopes.ListActiveAsync(identity.ExternalSubject, ct)).FirstOrDefault(s => s.ProfileScopeId == profileScopeId && s.CenterId == centerId);
+            return scope is not null && ReferralScope.Clinical.Contains(scope.Profile)
+                ? await directory.FindLinkedEventsAsync(profileScopeId, centerId, eventId, ct, transferDeclarationId)
                 : throw new AccessDeniedException();
         });
 
@@ -78,11 +91,20 @@ public sealed class EmergencyReturnApplicationService(
         WriteAsync(target, write => repository.VoidPendingAsync(write, pendingId, Require(reason, EmergencyReturnAmendmentReason.ResidenteEquivocado,
             EmergencyReturnAmendmentReason.DatoMalAnotado), ct), ct);
 
-    private Task<ApplicationResult<int>> WriteAsync(EmergencyReturnTarget target, Func<EmergencyReturnWrite, Task<int>> write, CancellationToken ct) =>
+    public Task<ApplicationResult<int>> MarkDoneInHospitalAsync(
+        EmergencyReturnTarget target, Guid indicationId, HospitalTestSource? source, DateOnly? date, CancellationToken ct = default) =>
+        WriteAsync(target, write => repository.MarkDoneInHospitalAsync(write, indicationId, new HospitalTest(source, date), ct), ct, SystemProfile.Enfermeria);
+
+    public Task<ApplicationResult<int>> VoidHospitalMarkAsync(EmergencyReturnTarget target, Guid indicationId, CancellationToken ct = default) =>
+        WriteAsync(target, write => repository.VoidHospitalMarkAsync(write, indicationId, ct), ct, SystemProfile.Enfermeria);
+
+    /// <summary>only: el único perfil que puede; sin él, los dos.</summary>
+    private Task<ApplicationResult<int>> WriteAsync(
+        EmergencyReturnTarget target, Func<EmergencyReturnWrite, Task<int>> write, CancellationToken ct, SystemProfile? only = null) =>
         ApplicationResultRunner.RunAsync(async () =>
         {
             var (scope, _, _) = await ReferralScope.RequireAsync(
-                scopes, session, directory, ReferralScope.Clinical, target.AmbitoPerfilId, target.CentroId, target.EventoId, ct);
+                scopes, session, directory, only is { } profile ? [profile] : ReferralScope.Clinical, target.AmbitoPerfilId, target.CentroId, target.EventoId, ct);
             return await write(new EmergencyReturnWrite(scope.AccountId, scope.Profile, target.CentroId, target.EventoId, target.Revision));
         });
 

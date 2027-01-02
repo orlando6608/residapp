@@ -1,0 +1,62 @@
+@using ResidApp.Domain.Enfermeria
+@using ResidApp.Web.Models
+@model VueltaPageModel<RealizadaEnHospitalFormModel>
+@{
+    ViewData["Title"] = "Se hizo en el hospital";
+    var cabecera = Model.Header("Se hizo en el hospital");
+    var indicacion = Model.Event.Medical.Indications.SingleOrDefault(i => i.Id == Model.Form.IndicacionId);
+}
+<partial name="_Cabecera" model="cabecera" />
+
+@if (indicacion is not null)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h2 class="h5 card-title">Indicación de Medicina</h2>
+            <p class="mb-1" style="white-space: pre-line">@indicacion.Text</p>
+            <p class="text-muted mb-0">@FollowUpDisplay.Plan(indicacion.DueDate, indicacion.DueTime, indicacion.Criterion) · emitida el @EmergencyReturnDisplay.When(indicacion.IssuedAt)</p>
+        </div>
+    </div>
+}
+
+<div class="alert alert-warning">
+    Márcala solo si consta que en el hospital se hizo lo mismo que pidió Medicina. Si te lo han dicho y no está confirmado, no la marques: sigue pendiente.
+</div>
+
+<form asp-action="RealizadaEnHospital" method="post">
+    <input type="hidden" asp-for="Form.EventoId" />
+    <input type="hidden" asp-for="Form.Revision" />
+    <input type="hidden" asp-for="Form.IndicacionId" />
+    <div class="card mb-3">
+        <div class="card-body">
+            <fieldset class="mb-3">
+                <legend class="h6">@Html.DisplayNameFor(m => m.Form.Fuente)</legend>
+                @foreach (var fuente in Enum.GetValues<HospitalTestSource>())
+                {
+                    var id = $"fuente-{fuente}";
+                    <div class="form-check py-1">
+                        <input type="radio" class="form-check-input" asp-for="Form.Fuente" value="@fuente" id="@id" />
+                        <label class="form-check-label" for="@id">@EnumDisplay.Label(fuente)</label>
+                    </div>
+                }
+                <span asp-validation-for="Form.Fuente" class="text-danger"></span>
+            </fieldset>
+            <div class="mb-3">
+                <label asp-for="Form.FechaPrueba" class="form-label"></label>
+                <input asp-for="Form.FechaPrueba" type="date" class="form-control form-control-lg" aria-describedby="ayuda-fecha-prueba" />
+                <div id="ayuda-fecha-prueba" class="form-text">Entre el día de la derivación y el de la llegada. Si no lo sabes, déjalo en blanco: se verá que no se sabe.</div>
+                <span asp-validation-for="Form.FechaPrueba" class="text-danger"></span>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" asp-for="Form.FaltaResultado" aria-describedby="ayuda-falta-resultado" />
+                <label class="form-check-label" asp-for="Form.FaltaResultado"></label>
+                <div id="ayuda-falta-resultado" class="form-text">Que se hiciera no es tener el resultado. Al guardar te llevamos a anotar un pendiente para conseguirlo.</div>
+            </div>
+        </div>
+    </div>
+    <partial name="_Botones" model='(cabecera, "Marcar como realizada en el hospital", "btn-primary")' />
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

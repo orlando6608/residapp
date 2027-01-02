@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ResidApp.Application.Errors;
 using ResidApp.Application.Ports;
 using ResidApp.Application.UseCases;
 using ResidApp.Domain.Enfermeria;
@@ -6,12 +7,16 @@ using ResidApp.Shared;
 
 namespace ResidApp.Web.Models;
 
-/// <summary>Textos de la vuelta de Urgencias (script 0147), comunes al detalle, la línea temporal y los formularios.</summary>
+/// <summary>Textos de la vuelta de Urgencias (scripts 0147 y 0149), comunes al detalle, la línea temporal y los formularios.</summary>
 public static class EmergencyReturnDisplay
 {
     public const string Badge = "Ha vuelto de Urgencias";
     public const string PendingMedicalReview = "Pendiente de revisión por Medicina";
     public const string WrongResident = "Anotación anulada: residente equivocado";
+
+    /// <summary>Lo único que se dice de un episodio enlazado que el perfil no puede ver: ni fecha, ni estado, ni enlace (dpo-residapp, 2027-01-02, condición 26).</summary>
+    public const string HiddenLink = "Hay otro episodio enlazado que tu perfil no puede ver.";
+    public const string TestDateUnknown = "No se sabe qué día se hizo";
 
     /// <summary>La ayuda que va junto a cada texto (dpo-residapp, 2027-01-02, condición 8).</summary>
     public const string TextHelp =
@@ -42,6 +47,9 @@ public static class EmergencyReturnDisplay
     public static IReadOnlyList<(string Label, string? Value)> Fields(ReturnPendingItem item) => Written(
         ("Qué falta", item.What), ("Le toca a", SystemProfileDisplay.Label(item.Responsible)), ("Para cuándo", Due(item.DueDate, item.DueTime)));
 
+    public static IReadOnlyList<(string Label, string? Value)> Fields(HospitalTest test) => Written(
+        ("Cómo consta", EnumDisplay.Label(test.Source)), ("Qué día se hizo", test.Date is { } date ? $"{date:dd/MM/yyyy}" : TestDateUnknown));
+
     public static string Due(DateOnly date, TimeOnly? time) => time is { } at ? $"{date:dd/MM/yyyy} a las {at:HH:mm}" : $"{date:dd/MM/yyyy}";
 
     private static IReadOnlyList<(string Label, string? Value)> Written(params (string Label, string? Value)[] fields) => [.. fields.Where(f => f.Value is not null)];
@@ -55,6 +63,19 @@ public sealed record VueltaUrgenciasModel(PendingChangeDetail Event, string Cont
     public bool CanWrite => !ReadOnly && !Event.FromPreviousUnit && Event.Status != ClinicalEventStatus.Cerrado && !Event.ResidentSuspended;
 
     public bool CanVoid => !ReadOnly && !Event.FromPreviousUnit;
+}
+
+/// <summary>Parcial _EpisodiosEnlazados (script 0149). Read lleva el fallo si no se han podido leer: la vista lo dice, no calla que puede haber otro episodio.</summary>
+public sealed record EpisodiosEnlazadosModel(ApplicationResult<LinkedEvents> Read, string Controller, string DetailAction);
+
+/// <summary>Parcial _EpisodioDeOrigen, al registrar un evento: el episodio desde el que se registra, o Lost si se venía de uno y no se puede enlazar.</summary>
+public sealed record EpisodioDeOrigenModel(PendingChangeDetail? Previous, bool Lost)
+{
+    /// <summary>Solo se enlaza con uno que el perfil ve, del mismo residente y con una vuelta vigente. El servidor lo comprueba otra vez al guardar.</summary>
+    public static EpisodioDeOrigenModel From(Guid? asked, PendingChangeDetail? found, Guid residenteId) =>
+        asked is null ? new(null, false)
+        : found is { ReturnedFromEmergency: true } && found.ResidentId.Value == residenteId ? new(found, false)
+        : new(null, true);
 }
 
 /// <summary>Los avisos de la vuelta de Urgencias en el Inicio de Enfermería o de Medicina: Items a null es que no se han podido leer (la vista lo dice, no lo
@@ -188,7 +209,31 @@ public sealed class ResolverPendienteFormModel : VueltaFormBase
     public string? Nota { get; set; }
 }
 
-/// <summary>Anular una anotación de la vuelta. AnularResto solo cuenta al anular el registro de la vuelta: también las valoraciones y los pendientes.</summary>
+/// <summary>Una indicación de Medicina que se hizo en el hospital (script 0149).</summary>
+public sealed class RealizadaEnHospitalFormModel : VueltaFormBase
+{
+    [Required]
+    public Guid IndicacionId { get; set; }
+
+    [Required(ErrorMessage = "Elige cómo consta que se hizo.")]
+    [Display(Name = "Cómo consta")]
+    public HospitalTestSource? Fuente { get; set; }
+
+    [Display(Name = "Qué día se hizo (si se sabe)")]
+    public DateOnly? FechaPrueba { get; set; }
+
+    [Display(Name = "Falta el resultado")]
+    public bool FaltaResultado { get; set; }
+}
+
+public sealed class AnularRealizadaFormModel : VueltaFormBase
+{
+    [Required]
+    public Guid IndicacionId { get; set; }
+}
+
+/// <summary>Anular una anotación de la vuelta. AnularResto solo cuenta al anular el registro de la vuelta: también las valoraciones, los pendientes y las marcas del
+/// hospital.</summary>
 public sealed class AnularVueltaFormModel : VueltaFormBase
 {
     [Required]
@@ -201,7 +246,7 @@ public sealed class AnularVueltaFormModel : VueltaFormBase
     [Display(Name = "Motivo")]
     public EmergencyReturnAmendmentReason? Motivo { get; set; }
 
-    [Display(Name = "Anular también las valoraciones de la vuelta y los pendientes")]
+    [Display(Name = "Anular también las valoraciones de la vuelta, los pendientes y las marcas «Realizada en el hospital»")]
     public bool AnularResto { get; set; }
 
     /// <summary>Los motivos que admite cada clase. Con el episodio cerrado, solo residente equivocado.</summary>

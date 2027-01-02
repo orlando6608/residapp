@@ -10,6 +10,7 @@ public static class ClinicalTraceabilityDisplay
     private static readonly Dictionary<string, string> Actions = new()
     {
         ["CLINICAL_EVENT_REGISTER"] = "Evento registrado",
+        ["CLINICAL_EVENT_LINK"] = "Evento enlazado con el episodio anterior",
         ["CLINICAL_EVENT_ESCALATE"] = "Evento escalado a Medicina",
         ["CLINICAL_EVENT_CLOSE"] = "Evento cerrado",
         ["CLINICAL_EVENT_CLOSE_EXCEPTIONAL"] = "Evento cerrado por Dirección con indicaciones sin cumplir",
@@ -60,6 +61,8 @@ public static class ClinicalTraceabilityDisplay
         ["RETURN_PENDING_OPEN"] = "Pendiente de la vuelta de Urgencias anotado",
         ["RETURN_PENDING_RESOLVE"] = "Pendiente de la vuelta de Urgencias resuelto",
         ["RETURN_PENDING_VOID"] = "Pendiente de la vuelta de Urgencias anulado",
+        ["HOSPITAL_MARK_REGISTER"] = "Indicación marcada como realizada en el hospital",
+        ["HOSPITAL_MARK_VOID"] = "Marca «Realizada en el hospital» anulada",
         ["FAMILY_CALL_ATTEMPT"] = "Llamada a la familia registrada",
         ["FAMILY_COMMUNICATION_PREPARE"] = "Comunicación a la familia preparada",
         ["FAMILY_COMMUNICATION_CORRECT"] = "Comunicación a la familia corregida",

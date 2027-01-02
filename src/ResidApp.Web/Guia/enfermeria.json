@@ -127,13 +127,15 @@
       ],
       "dudas": [
         { "p": "«Indica qué observas.»", "r": "Falta la observación: es obligatoria." },
+        { "p": "La pantalla dice de qué episodio vengo.", "r": "Has pulsado «¿Otra urgencia?» en un episodio del que el residente ya volvió. Los dos quedan enlazados: el detalle dirá «Registrado desde el episodio del…», con lo que sigue pendiente allí. Nada pasa solo de uno a otro. Desde la ficha del residente se registra sin enlace." },
+        { "p": "«No se puede enlazar con el episodio del que venías»", "r": "Se ha anulado su vuelta de Urgencias, ya no está entre los tuyos o no se ha podido leer. Si lo guardas, el evento se registra sin enlace." },
         { "p": "Me equivoqué en la observación.", "r": "No se puede editar. Aclara lo que haga falta en tu valoración (ENF-05); si ya la guardaste, se corrige o se rectifica (ENF-15)." },
         { "p": "«Este registro ya estaba guardado: no hace falta repetirlo. Si después has cambiado algo en el formulario, ese cambio no se ha guardado.»", "r": "Sale en verde en **Residentes**: ese envío ya se había guardado y el residente ya no está entre los tuyos. No lo repitas." },
         { "p": "«No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.»", "r": "Sale en rojo y no se ha guardado nada." },
         { "p": "«No se ha podido comprobar si ha quedado guardado. Antes de repetirlo, confirma si ya consta.»", "r": "No se sabe si se guardó. No lo vuelvas a registrar sin comprobar antes que no consta." }
       ],
       "rutas": ["Enfermeria/Residente", "Enfermeria/RegistrarEvento"],
-      "mensajes": ["Indica qué observas.", "Evento registrado. Ya puedes empezar su valoración.", "Este registro ya estaba guardado: no hace falta repetirlo. Si después has cambiado algo en el formulario, ese cambio no se ha guardado.", "No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.", "No se ha podido comprobar si ha quedado guardado. Antes de repetirlo, confirma si ya consta."],
+      "mensajes": ["Indica qué observas.", "Evento registrado. Ya puedes empezar su valoración.", "No se puede enlazar con el episodio del que venías", "No se ha guardado: ya no se puede enlazar con el episodio del que venías, porque se ha anulado su vuelta de Urgencias o ya no está entre los tuyos.", "Este registro ya estaba guardado: no hace falta repetirlo. Si después has cambiado algo en el formulario, ese cambio no se ha guardado.", "No se ha guardado: no se ha podido comprobar que el residente siga entre los tuyos. Puede haberse dado de baja o haber cambiado de unidad.", "No se ha podido comprobar si ha quedado guardado. Antes de repetirlo, confirma si ya consta."],
       "manual": { "id": "registrar-evento-enfermeria", "titulo": "Registrar evento" },
       "flujo": { "id": "episodio", "titulo": "Cuando algo cambia: el episodio" }
     },
@@ -211,7 +213,7 @@
       ],
       "pasos": [
         { "texto": "En el detalle del evento, pulsa **Pasar a decisión asistencial**.", "botones": ["Pasar a decisión asistencial"] },
-        { "texto": "Elige una de las cuatro salidas: **Cerrar el evento** (ENF-07), **Iniciar seguimiento** (ENF-09), **Escalar a Medicina** (ENF-08) o **Activar protocolo urgente** (ENF-12). Si el evento ya tuvo su protocolo urgente, en su lugar sale **¿Otra urgencia? Registrar un evento nuevo**.", "botones": ["Cerrar el evento", "Iniciar seguimiento", "Escalar a Medicina", "Activar protocolo urgente"] }
+        { "texto": "Elige una de las cuatro salidas: **Cerrar el evento** (ENF-07), **Iniciar seguimiento** (ENF-09), **Escalar a Medicina** (ENF-08) o **Activar protocolo urgente** (ENF-12). Si el evento ya tuvo su protocolo urgente, en su lugar sale **¿Otra urgencia? Registrar un evento nuevo** (si ya ha vuelto de Urgencias, el nuevo queda enlazado con este).", "botones": ["Cerrar el evento", "Iniciar seguimiento", "Escalar a Medicina", "Activar protocolo urgente"] }
       ],
       "despues": [
         { "para": "Enfermería", "texto": "Elegir una salida abre su pantalla; hasta que la confirmes no cambia nada. Con **Volver al detalle** sales sin decidir." },
@@ -381,14 +383,18 @@
         { "texto": "Pulsa **Confirmar lectura**. Esto nunca la marca como realizada.", "botones": ["Confirmar lectura"] },
         { "texto": "Cuando la hayas cumplido, pulsa **Registrar como realizada**.", "botones": ["Registrar como realizada"] },
         { "texto": "Si no ha podido hacerse, describe la incidencia en «Si no ha podido realizarse, describe la incidencia» y pulsa **Registrar como no realizada**.", "botones": ["Registrar como no realizada"], "campos": ["Si no ha podido realizarse, describe la incidencia"] },
+        { "texto": "Si el residente ha vuelto de Urgencias y la indicación, ya leída, es de antes de derivar, sale también **Se hizo en el hospital**. Úsalo solo si consta que allí se hizo lo mismo que pidió Medicina: elige «Cómo consta» (informe del hospital, llamada al hospital u otra), escribe «Qué día se hizo (si se sabe)», marca «Falta el resultado» si aún no lo tienes y pulsa **Marcar como realizada en el hospital**.", "botones": ["Se hizo en el hospital", "Marcar como realizada en el hospital"], "campos": ["Cómo consta", "Qué día se hizo (si se sabe)", "Falta el resultado"] },
         { "texto": "Cuando registres la última, la app te lleva al detalle con el botón **Cerrar episodio** (también está en la tarjeta **Para cerrar**). Ver ENF-07 para cerrar.", "botones": ["Cerrar episodio", "Para cerrar"] }
       ],
       "despues": [
-        { "para": "Enfermería", "texto": "Verás «Lectura confirmada…», «Indicación registrada como realizada.» o «Indicación registrada como no realizada, con su incidencia.»." },
+        { "para": "Enfermería", "texto": "Verás «Lectura confirmada…», «Indicación registrada como realizada.» o «Indicación registrada como no realizada, con su incidencia.». Con la marca del hospital, la indicación dice «Realizada en el hospital» y, si falta el resultado, pasas a anotarlo como pendiente (ver ENF-35)." },
         { "para": "Medicina", "texto": "Ve el estado de cada indicación (leída, realizada, no realizada con su incidencia). No puede cerrar el evento hasta que cumplas todas, salvo en protocolo urgente." }
       ],
       "dudas": [
         { "p": "«Para registrarla como no realizada, describe la incidencia.»", "r": "La incidencia es obligatoria para marcarla como no realizada." },
+        { "p": "Me han dicho que se hizo en el hospital, pero no está confirmado.", "r": "No la marques: sigue pendiente hasta que conste." },
+        { "p": "No sale «Se hizo en el hospital».", "r": "Solo sale si has confirmado la lectura, la indicación es de antes de la derivación, consta la vuelta de Urgencias (ver ENF-35) y el evento sigue abierto." },
+        { "p": "He marcado por error que se hizo en el hospital.", "r": "En el detalle del evento, pulsa «Anular esta marca» y confirma con «Anular la marca». Con el evento abierto, la indicación vuelve a estar pendiente. Cerrado, no se reabre y dice «Marca anulada: no consta que se hiciera»." },
         { "p": "«Esta indicación ha cambiado desde que abriste la bandeja…»", "r": "Otro profesional (u otra pestaña tuya) la actualizó. Mira su estado actual en la lista." },
         { "p": "«No se ha guardado: mientras lo registrabas, el residente se ha dado de baja o ha cambiado de unidad…»", "r": "El residente cambió de unidad justo al pulsar y no se ha guardado nada. Comprueba su situación y vuelve a registrarlo solo si sigue en una de tus unidades." },
         { "p": "«No se ha guardado: esta indicación ya no está en tu lista. Puede que el residente haya cambiado de unidad.»", "r": "Tenías la lista abierta de antes y no se ha guardado nada. Si lo han trasladado a una unidad que no es de las tuyas, la indicación la ve ahora la Enfermería de esa unidad." },
@@ -397,12 +403,14 @@
         { "p": "«No hay indicaciones pendientes.»", "r": "No tienes ninguna por leer ni por registrar." },
         { "p": "«No se ha podido completar la operación.» y no sale la lista.", "r": "No se ha podido leer: no significa que no haya indicaciones ni episodios para cerrar. Vuelve a abrir la pantalla. Si pone «No se puede acceder a esta operación.», tu perfil activo no tiene acceso a esa lista: si deberías tenerlo, pídeselo a Administración." }
       ],
-      "rutas": ["Enfermeria/Index", "Enfermeria/Indicaciones", "Enfermeria/ProgresoIndicacion", "Enfermeria/ParaCerrar", "Enfermeria/DetalleCambio"],
+      "rutas": ["Enfermeria/Index", "Enfermeria/Indicaciones", "Enfermeria/ProgresoIndicacion", "Enfermeria/ParaCerrar", "Enfermeria/DetalleCambio", "VueltaUrgencias/RealizadaEnHospital", "VueltaUrgencias/AnularRealizada"],
       "mensajes": [
         "Lectura confirmada. Registra el resultado cuando la hayas realizado o si no ha podido hacerse.",
         "Indicación registrada como realizada.",
         "Indicación registrada como no realizada, con su incidencia.",
         "Para registrarla como no realizada, describe la incidencia.",
+        "Indicación marcada como realizada en el hospital.",
+        "Marca «Realizada en el hospital» anulada.",
         "Esta indicación ha cambiado desde que abriste la bandeja",
         "No se ha guardado: mientras lo registrabas, el residente se ha dado de baja o ha cambiado de unidad. Comprueba su situación antes de volver a registrarlo.",
         "No se ha guardado: esta indicación ya no está en tu lista. Puede que el residente haya cambiado de unidad.",
@@ -1375,24 +1383,26 @@
         { "texto": "Con informe, resume con tus palabras al menos uno de los cuatro apartados: «Qué hay que hacer y cuándo», «Cambios de tratamiento», «Controles y citas» y «Cuándo volver a consultar». Si quieres, anota «Dónde está el informe original». El informe no se adjunta.", "campos": ["Qué hay que hacer y cuándo", "Cambios de tratamiento", "Controles y citas", "Cuándo volver a consultar", "Dónde está el informe original"] },
         { "texto": "Si puedes, rellena ya la «Valoración de la vuelta»; si no, después, con **Valorar la vuelta**. Pulsa **Registrar la vuelta**.", "botones": ["Registrar la vuelta", "Valorar la vuelta"], "campos": ["Valoración de la vuelta", "Cómo está respecto a su estado habitual", "Qué ha cambiado desde la derivación", "Qué vigilar en el próximo turno"] },
         { "texto": "Si falta algo (el informe, el resultado de una prueba), pulsa **Anotar un pendiente**: qué falta, a quién le toca y para qué día. Cuando se sepa, pulsa **Resolver** y elige **Conseguido** o **No se ha podido conseguir**.", "botones": ["Anotar un pendiente", "Resolver"], "campos": ["Qué falta", "A quién le toca", "Para qué día"] },
-        { "texto": "Si se quedó en avisar a la familia a la vuelta, llama sin esperar al cierre y anótalo con **Registrar una llamada a la familia**.", "botones": ["Registrar una llamada a la familia"] }
+        { "texto": "Si se quedó en avisar a la familia a la vuelta, llama sin esperar al cierre y anótalo con **Registrar una llamada a la familia**.", "botones": ["Registrar una llamada a la familia"] },
+        { "texto": "Mira en **Indicaciones** las de antes de derivar. Si consta que alguna se hizo en el hospital, márcala con **Se hizo en el hospital** (ver ENF-11).", "botones": ["Indicaciones", "Se hizo en el hospital"] }
       ],
       "despues": [
         { "para": "Enfermería", "texto": "Verás «Vuelta de Urgencias registrada. El episodio sigue abierto.». El evento sale de «Protocolos urgentes» y vuelve a la valoración del perfil que lo llevaba, con la etiqueta «Ha vuelto de Urgencias». La valoración anterior se conserva y ya no se sigue escribiendo. Los pendientes de Enfermería salen en tu Inicio hasta que se resuelven." },
-        { "para": "Medicina", "texto": "Si el evento lo lleva Medicina, le sale en su Inicio «Vueltas de Urgencias por revisar», y a ti, «Vueltas de Urgencias pendientes de revisión por Medicina», hasta que Medicina escribe su valoración, da una indicación, inicia un seguimiento o cierra." }
+        { "para": "Medicina", "texto": "Si el evento lo lleva Medicina, le sale en su Inicio «Vueltas de Urgencias por revisar», y a ti, «Vueltas de Urgencias pendientes de revisión por Medicina», hasta que Medicina escribe su valoración, da una indicación, inicia un seguimiento, corrige la vuelta o cierra." }
       ],
       "dudas": [
         { "p": "¿Qué puedo empezar antes de que Medicina lo revise?", "r": "Las curas y los controles de tu competencia, si lo que pide el hospital está claro, encaja con cómo está ahora el residente y el protocolo del centro lo permite. Ni el resumen ni la etiqueta «Pendiente de revisión por Medicina» autorizan a dar un fármaco: comprueba la prescripción vigente, qué cambia respecto a la pauta anterior y la última dosis. Si hay una contradicción, falta una orden o su situación ha cambiado, consulta al profesional de guardia antes de actuar." },
         { "p": "«No se ha guardado: la hora de llegada no puede ser futura ni anterior a la firma del informe de derivación.»", "r": "Revisa la fecha y la hora: lo que has escrito sigue a la vista." },
         { "p": "«No se ha guardado: con informe, resume al menos uno de los cuatro apartados. Si no dice nada nuevo, elige «Sin nuevas indicaciones».»", "r": "Escribe al menos un apartado, o cambia la opción del informe." },
         { "p": "¿Quién corrige lo que está mal anotado?", "r": "El registro de la vuelta, cualquier profesional de Enfermería o Medicina que vea el evento, con «Corregir la vuelta». Una valoración, solo quien la escribió. Un pendiente no se corrige: se anula y se anota otro. Lo anterior se sigue viendo." },
-        { "p": "Lo he anotado en el residente equivocado.", "r": "Pulsa «Anular la vuelta», «Anular esta valoración» o «Anular» (en un pendiente) y elige «Residente equivocado»: el texto deja de verse en toda la aplicación, también con el evento cerrado, y no se puede deshacer. Si ya lo habías anulado por otro motivo, usa «Era de otro residente». Las indicaciones ya dadas no se anulan solas. Avisa a quien lleve la protección de datos en tu centro." },
-        { "p": "Todavía no había vuelto.", "r": "Pulsa «Anular la vuelta» y elige «Todavía no había vuelto». Si nadie ha hecho nada después, el evento regresa al protocolo urgente; si no, se queda como está y puedes registrar la vuelta más adelante." },
+        { "p": "Lo he anotado en el residente equivocado.", "r": "Pulsa «Anular la vuelta», «Anular esta valoración» o «Anular» (en un pendiente) y elige «Residente equivocado»: el texto deja de verse en toda la aplicación, también con el evento cerrado, y no se puede deshacer. Si ya lo habías anulado por otro motivo, usa «Era de otro residente». Las indicaciones ya dadas no se anulan solas. Avisa a quien lleve la protección de datos en tu centro. Al anular la vuelta, la casilla «Anular también las valoraciones de la vuelta, los pendientes y las marcas «Realizada en el hospital»» lo anula todo a la vez." },
+        { "p": "Todavía no había vuelto.", "r": "Pulsa «Anular la vuelta» y elige «Todavía no había vuelto». Si nadie ha hecho nada después, el evento regresa al protocolo urgente; si no, se queda como está y puedes registrar la vuelta más adelante. Cuenta como algo hecho una indicación «Realizada en el hospital» que no anules a la vez y, siempre, otro evento registrado desde este." },
         { "p": "No me deja cerrar el evento: queda un pendiente de la vuelta de Urgencias.", "r": "Resuélvelo o, si está mal anotado, anúlalo en el detalle del evento. Después podrás cerrar (ver ENF-07)." },
-        { "p": "Vuelve a ponerse mal y ya no sale «Activar protocolo urgente».", "r": "Cada evento admite un solo protocolo urgente. Registra un evento nuevo y activa en él el protocolo (ver ENF-12): no hace falta cerrar antes este." },
+        { "p": "Vuelve a ponerse mal y ya no sale «Activar protocolo urgente».", "r": "Cada evento admite un solo protocolo urgente. En la tarjeta «Vuelta de Urgencias» del detalle, pulsa «¿Otra urgencia? Registrar un evento nuevo» y activa el protocolo en el nuevo (ver ENF-12). Los dos quedan enlazados y no hace falta cerrar antes este." },
+        { "p": "«Hay otro episodio enlazado que tu perfil no puede ver.»", "r": "El otro evento existe, pero no está entre los que puedes ver. Si necesitas saber qué pasó, pregunta a quien lo lleva." },
         { "p": "¿Le llega a la familia lo que anoto aquí?", "r": "No. El texto para la familia se prepara al cerrar (ver ENF-07)." }
       ],
-      "rutas": ["Enfermeria/Protocolo", "Enfermeria/DetalleCambio", "VueltaUrgencias/Registrar", "VueltaUrgencias/Corregir", "VueltaUrgencias/Valorar", "VueltaUrgencias/Pendiente", "VueltaUrgencias/Resolver", "VueltaUrgencias/Anular", "VueltaUrgencias/Llamada"],
+      "rutas": ["Enfermeria/Protocolo", "Enfermeria/DetalleCambio", "Enfermeria/Indicaciones", "VueltaUrgencias/Registrar", "VueltaUrgencias/Corregir", "VueltaUrgencias/Valorar", "VueltaUrgencias/Pendiente", "VueltaUrgencias/Resolver", "VueltaUrgencias/Anular", "VueltaUrgencias/Llamada"],
       "mensajes": [
         "Vuelta de Urgencias registrada. El episodio sigue abierto.",
         "No se ha guardado: la hora de llegada no puede ser futura ni anterior a la firma del informe de derivación.",

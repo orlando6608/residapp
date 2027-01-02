@@ -205,7 +205,9 @@ public sealed partial class MedicinaController(
 
         var baseline = await service.ReadCurrentBaselineAsync(
             new ReadCurrentBaselineCommand(activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), detail.ResidentId), ct);
-        return View(new MedicinaEscaladoViewModel(detail, baseline.Ok ? baseline.Value : null, service.CorrectionWindow, !baseline.Ok));
+        var links = await emergencyReturns.FindLinkedEventsAsync(
+            activeScope.ProfileScopeId, CenterId.From(activeScope.CenterId), eventoId, TransferHistoryCookie.Read(Request), ct);
+        return View(new MedicinaEscaladoViewModel(detail, baseline.Ok ? baseline.Value : null, service.CorrectionWindow, !baseline.Ok, links));
     }
 
     /// <summary>MED-04 "iniciar valoración médica": registra profesional y hora en servidor. Si el evento
@@ -1161,7 +1163,7 @@ public sealed partial class MedicinaController(
 
     /// <summary>MED-18: evento propio de Medicina. Al guardar nace ya en valoración médica, iniciada por quien
     /// lo registra, y se continúa en el formulario de valoración.</summary>
-    public async Task<IActionResult> RegistrarEvento(Guid residenteId, CancellationToken ct)
+    public async Task<IActionResult> RegistrarEvento(Guid residenteId, Guid? episodioAnteriorId, CancellationToken ct)
     {
         var resolved = await ResolveScopeResidentAsync(residenteId, ct);
         if (resolved is null)
@@ -1170,6 +1172,7 @@ public sealed partial class MedicinaController(
         }
 
         ViewBag.Resident = resolved.Value.Resident;
+        ViewBag.Origen = await OriginEventAsync(episodioAnteriorId, residenteId, ct);
         return View(new RegistrarEventoFormModel { ResidenteId = residenteId, OperacionId = Guid.NewGuid() });
     }
 
@@ -1191,13 +1194,21 @@ public sealed partial class MedicinaController(
         if (!ModelState.IsValid)
         {
             ViewBag.Resident = resolved.Value.Resident;
+            ViewBag.Origen = await OriginEventAsync(form.EpisodioAnteriorId, form.ResidenteId, ct);
             return View(form);
         }
 
         var command = new RegisterClinicalEventCommand(
             resolved.Value.Scope.ProfileScopeId, CenterId.From(resolved.Value.Scope.CenterId), ResidentId.From(form.ResidenteId),
-            form.Observacion, form.Clasificacion, form.DatosClinicosPertinentes, form.OperacionId, SystemProfile.Medicina);
+            form.Observacion, form.Clasificacion, form.DatosClinicosPertinentes, form.OperacionId, SystemProfile.Medicina, form.EpisodioAnteriorId);
         var result = await service.RegisterClinicalEventAsync(command, ct);
+        if (result.Error?.Message == ApplicationResultRunner.LinkedEventNotApplicableMessage)
+        {
+            // Lo escrito se conserva y la pantalla ya no lleva el episodio anterior: guardar otra vez lo registra sin enlace, y lo dice.
+            ModelState.AddModelError(string.Empty, result.Error.Message);
+            ViewBag.Resident = resolved.Value.Resident;
+            return View(form);
+        }
         if (!result.Ok)
         {
             // Reenvío de algo ya guardado tras un cambio de unidad dentro de su ámbito: la unidad entra en la huella de la petición y sale un conflicto
@@ -1229,6 +1240,9 @@ public sealed partial class MedicinaController(
 
     private const string CorrectionConflictMessage =
         "La valoración ha cambiado desde que abriste el formulario (otra pestaña o pulsación tuya). Lo que has escrito sigue aquí: vuelve al detalle para ver la versión actual.";
+
+    private async Task<EpisodioDeOrigenModel> OriginEventAsync(Guid? eventoId, Guid residenteId, CancellationToken ct) =>
+        EpisodioDeOrigenModel.From(eventoId, eventoId is { } id ? await FindEventAsync(id, ct) : null, residenteId);
 
     private async Task<PendingChangeDetail?> FindEventAsync(Guid eventoId, CancellationToken ct, Guid? transferDeclarationId = null)
     {

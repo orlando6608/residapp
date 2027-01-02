@@ -82,6 +82,10 @@ public sealed class SqlClinicalEventRepository(SqlConnectionFactory connections)
             }, transaction, cancellationToken: ct));
             await EventContextSnapshot.CaptureAsync(
                 connection, transaction, eventId, input.ResidentId.Value, input.CenterId.Value, occurredAt, ct);
+            if (input.PreviousEventId is { } previousEventId)
+            {
+                await LinkAsync(connection, transaction, input, previousEventId, eventId, occurredAt, ct);
+            }
 
             await connection.ExecuteAsync(new CommandDefinition("""
                 INSERT INTO dbo.eventos_auditoria
@@ -118,6 +122,32 @@ public sealed class SqlClinicalEventRepository(SqlConnectionFactory connections)
             }
             throw;
         }
+    }
+
+    /// <summary>Enlaza el episodio nuevo con el anterior (script 0149). El anterior se bloquea en su propia consulta, para que quien esté anulando su vuelta termine antes de
+    /// mirar si sigue vigente (con READ_COMMITTED_SNAPSHOT cada consulta ve lo confirmado al empezar ella).</summary>
+    private static async Task LinkAsync(
+        SqlConnection connection, SqlTransaction transaction, RegisterClinicalEventInput input, Guid previousEventId, Guid eventId, DateTimeOffset occurredAt, CancellationToken ct)
+    {
+        await connection.ExecuteScalarAsync<int?>(new CommandDefinition(
+            "SELECT 1 FROM dbo.eventos_asistenciales WITH (UPDLOCK, HOLDLOCK) WHERE id = @PreviousEventId AND centro_id = @CenterId",
+            new { PreviousEventId = previousEventId, CenterId = input.CenterId.Value }, transaction, cancellationToken: ct));
+        var linked = await connection.ExecuteAsync(new CommandDefinition($"""
+            INSERT INTO dbo.episodios_enlazados (evento_id, evento_anterior_id, residente_id, centro_id, perfil_codigo, registrado_por_cuenta_id, registrado_en)
+            SELECT @EventId, ea.id, ea.residente_id, ea.centro_id, @ProfileCode, @AccountId, @OccurredAt
+              FROM dbo.eventos_asistenciales ea
+             WHERE ea.id = @PreviousEventId AND ea.residente_id = @ResidentId AND ea.centro_id = @CenterId AND {EmergencyReturnQuery.LiveReturnExists("ea.id")}
+            """, new
+        {
+            EventId = eventId, PreviousEventId = previousEventId, ResidentId = input.ResidentId.Value, CenterId = input.CenterId.Value,
+            ProfileCode = input.Profile.ToCode(), AccountId = input.AccountId.Value, OccurredAt = occurredAt,
+        }, transaction, cancellationToken: ct));
+        if (linked != 1)
+        {
+            throw new DomainValidationException("LINKED_EVENT_NOT_APPLICABLE");
+        }
+        await ClinicalEventAudit.RecordAsync(
+            connection, transaction, input.AccountId, input.Profile.ToCode(), input.CenterId, eventId, "CLINICAL_EVENT", eventId, "CLINICAL_EVENT_LINK", occurredAt, ct);
     }
 
     // Sin hash: tras un traslado la unidad ya no es la del registro, y aquí solo se pregunta si esa pulsación llegó a guardar.
@@ -161,11 +191,13 @@ file static class RequestHash
 {
     public static string Of(RegisterClinicalEventInput input)
     {
-        var canonical = JsonSerializer.Serialize(new object?[]
-        {
+        object?[] fields =
+        [
             input.AccountId.Value, input.CenterId.Value, input.UnitId.Value, input.ResidentId.Value,
             input.Observation, input.Classification.ToCode(), input.ClinicalData, input.OperationId, input.Profile.ToCode(),
-        });
+        ];
+        // Solo si lo hay: sin enlace, la huella es la misma que antes de que existiera.
+        var canonical = JsonSerializer.Serialize(input.PreviousEventId is { } previousEventId ? [.. fields, previousEventId] : fields);
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }
 }

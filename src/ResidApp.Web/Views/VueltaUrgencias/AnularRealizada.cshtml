@@ -1,0 +1,44 @@
+@using ResidApp.Domain.Enfermeria
+@using ResidApp.Web.Models
+@model VueltaPageModel<AnularRealizadaFormModel>
+@{
+    ViewData["Title"] = "Anular la marca «Realizada en el hospital»";
+    var cabecera = Model.Header("Anular la marca «Realizada en el hospital»");
+    var indicacion = Model.Event.Medical.Indications.SingleOrDefault(i => i.Id == Model.Form.IndicacionId);
+    var cerrado = Model.Event.Status == ClinicalEventStatus.Cerrado;
+}
+<partial name="_Cabecera" model="cabecera" />
+
+@if (indicacion is not null)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <h2 class="h5 card-title">Indicación de Medicina</h2>
+            <p class="mb-1" style="white-space: pre-line">@indicacion.Text</p>
+            <partial name="_MarcaHospital" model="indicacion" />
+        </div>
+    </div>
+}
+
+<div class="alert alert-warning">
+    @if (cerrado)
+    {
+        <text>El episodio sigue cerrado y la indicación no vuelve a quedar pendiente: dirá «@MedicalIndicationDisplay.HospitalMarkVoided». Si todavía hace falta, avisa a Medicina.</text>
+    }
+    else
+    {
+        <text>La indicación vuelve a estar pendiente en «Indicaciones», para que nadie la dé por hecha.</text>
+    }
+    Queda constancia de la marca y de que se anuló.
+</div>
+
+<form asp-action="AnularRealizada" method="post">
+    <input type="hidden" asp-for="Form.EventoId" />
+    <input type="hidden" asp-for="Form.Revision" />
+    <input type="hidden" asp-for="Form.IndicacionId" />
+    <partial name="_Botones" model='(cabecera, "Anular la marca", "btn-danger")' />
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

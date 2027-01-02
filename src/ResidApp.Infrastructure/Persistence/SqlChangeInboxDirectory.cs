@@ -402,6 +402,62 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             row.MedicineCanReceiveEscalation);
     }
 
+    public async Task<LinkedEvents> FindLinkedEventsAsync(
+        Guid profileScopeId, CenterId centerId, Guid eventId, CancellationToken ct = default, Guid? transferDeclarationId = null)
+    {
+        using var connection = await connections.OpenAsync(ct);
+
+        var links = (await connection.QueryAsync<LinkRow>(new CommandDefinition($"""
+            WITH asked AS (
+                SELECT ea.id AS EventId {ScopedEventsFrom} AND ea.id = @EventId
+                UNION
+                SELECT ea.id AS EventId {TransferHistoryScopedEventsFrom(requireDeclaration: true)} AND ea.id = @EventId
+            )
+            SELECT link.evento_anterior_id AS OtherEventId, CAST(0 AS BIT) AS Later, link.registrado_en AS LinkedAt
+              FROM dbo.episodios_enlazados link JOIN asked ON asked.EventId = link.evento_id
+            UNION ALL
+            SELECT link.evento_id, CAST(1 AS BIT), link.registrado_en
+              FROM dbo.episodios_enlazados link JOIN asked ON asked.EventId = link.evento_anterior_id
+             ORDER BY LinkedAt
+            """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value, EventId = eventId, DeclarationId = transferDeclarationId }, cancellationToken: ct))).ToList();
+        if (links.Count == 0)
+        {
+            return new LinkedEvents(null, []);
+        }
+
+        var visible = (await connection.QueryAsync<LinkedEventRow>(new CommandDefinition($"""
+            SELECT ea.id AS EventId, ea.recibido_en AS RegisteredAt, ea.estado_codigo AS StatusCode,
+                   (SELECT d.firmado_en FROM dbo.informes_derivacion d WHERE d.evento_id = ea.id) AS ReferredAt,
+                   (SELECT d.motivo FROM dbo.informes_derivacion d WHERE d.evento_id = ea.id) AS ReferralReason
+            {ScopedEventsFrom}
+               AND ea.id IN (SELECT CAST(value AS UNIQUEIDENTIFIER) FROM OPENJSON(@EventIds))
+            """, new { ProfileScopeId = profileScopeId, CenterId = centerId.Value, EventIds = SqlIdList.Json([.. links.Select(l => l.OtherEventId)]) },
+            cancellationToken: ct))).ToDictionary(e => e.EventId);
+
+        // Lo que queda por hacer, solo del anterior: del nuevo se ve entrando en él.
+        EmergencyReturnDetail? previousReturn = null;
+        IReadOnlyList<MedicalIndicationSummary> unresolved = [];
+        if (links.SingleOrDefault(l => !l.Later) is { } previous && visible.ContainsKey(previous.OtherEventId))
+        {
+            previousReturn = (await EmergencyReturnQuery.FindAsync(connection, profileScopeId, [previous.OtherEventId], ct)).GetValueOrDefault(previous.OtherEventId);
+            unresolved = [.. (await QueryIndicationsAsync(connection, profileScopeId,
+                "WHERE i.evento_id = @EventId AND i.estado_codigo IN ('PENDIENTE_LECTURA', 'LEIDA')",
+                new { ProfileScopeId = profileScopeId, EventId = previous.OtherEventId }, ct)).Select(i => i.Summary)];
+        }
+
+        LinkedEvent Link(LinkRow link) => new(!visible.TryGetValue(link.OtherEventId, out var e) ? null : new LinkedEventSummary(
+            e.EventId, new DateTimeOffset(e.RegisteredAt, TimeSpan.Zero), EnumCode.ParseCode<ClinicalEventStatus>(e.StatusCode),
+            e.ReferredAt is { } referredAt ? new DateTimeOffset(referredAt, TimeSpan.Zero) : null, e.ReferralReason,
+            link.Later ? null : previousReturn?.Current?.Current?.Content?.ArrivedAt, link.Later ? [] : unresolved,
+            link.Later ? [] : [.. (previousReturn?.OpenPendings ?? []).Select(p => p.Item).OfType<ReturnPendingItem>()]));
+
+        return new LinkedEvents(links.Where(l => !l.Later).Select(Link).SingleOrDefault(), [.. links.Where(l => l.Later).Select(Link)]);
+    }
+
+    private sealed record LinkRow(Guid OtherEventId, bool Later, DateTime LinkedAt);
+
+    private sealed record LinkedEventRow(Guid EventId, DateTime RegisteredAt, string StatusCode, DateTime? ReferredAt, string? ReferralReason);
+
     public Task<IReadOnlyList<ClosedEventSummary>> ListClosedEventsAsync(
         Guid profileScopeId, CenterId centerId, ResidentId residentId, CancellationToken ct = default, Guid? transferDeclarationId = null) =>
         ListClosedEventsAsync(ScopedEventsFrom, profileScopeId, centerId, residentId, ct, transferDeclarationId);
@@ -826,9 +882,20 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
                    i.informacion_adicional AS AdditionalInformation,
                    CAST(CASE WHEN i.emitida_por_cuenta_id = profile.cuenta_id THEN 1 ELSE 0 END AS BIT) AS IssuedByCurrentAccount,
                    i.emitida_en AS IssuedAt, i.estado_codigo AS StatusCode, i.revision AS Revision, i.leida_en AS ReadAt,
-                   i.resuelta_en AS ResolvedAt, i.incidencia AS Incident
+                   i.resuelta_en AS ResolvedAt, i.incidencia AS Incident,
+                   mark.fuente_codigo AS MarkSourceCode, mark.fecha_prueba AS MarkTestDate, mark.perfil_codigo AS MarkProfileCode, mark.registrado_en AS MarkedAt,
+                   CAST(CASE WHEN mark.registrado_por_cuenta_id = profile.cuenta_id THEN 1 ELSE 0 END AS BIT) AS MarkedByCurrentAccount,
+                   void_mark.perfil_codigo AS VoidProfileCode, void_mark.registrado_en AS VoidedAt,
+                   CAST(CASE WHEN void_mark.registrado_por_cuenta_id = profile.cuenta_id THEN 1 ELSE 0 END AS BIT) AS VoidedByCurrentAccount,
+                   CAST(CASE WHEN i.estado_codigo = 'LEIDA' AND {EmergencyReturnQuery.LiveReturnExists("i.evento_id")}
+                              AND EXISTS (SELECT 1 FROM dbo.informes_derivacion d WHERE d.evento_id = i.evento_id AND i.emitida_en < d.firmado_en)
+                              AND EXISTS (SELECT 1 FROM dbo.eventos_asistenciales open_event WHERE open_event.id = i.evento_id AND open_event.estado_codigo <> 'CERRADO')
+                        THEN 1 ELSE 0 END AS BIT) AS CanMarkDoneInHospital
               FROM dbo.indicaciones_medicas i
               JOIN dbo.ambitos_perfil profile ON profile.id = @ProfileScopeId
+              -- Solo la marca que dio por hecha la indicación; si se resolvió de otra forma, manda esa resolución (script 0149).
+              LEFT JOIN dbo.indicaciones_hospital mark ON mark.indicacion_id = i.id AND mark.accion_codigo = 'REGISTRO' AND mark.registrado_en = i.resuelta_en
+              LEFT JOIN dbo.indicaciones_hospital void_mark ON void_mark.indicacion_id = mark.indicacion_id AND void_mark.numero = mark.numero + 1
              {where}
              ORDER BY i.emitida_en ASC
             """, parameters, cancellationToken: ct));
@@ -836,7 +903,12 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
             r.Id, r.Text, r.DueDate is null ? null : DateOnly.FromDateTime(r.DueDate.Value), r.Criterion, r.AdditionalInformation,
             r.IssuedByCurrentAccount, new DateTimeOffset(r.IssuedAt, TimeSpan.Zero), EnumCode.ParseCode<MedicalIndicationStatus>(r.StatusCode),
             r.Revision, r.ReadAt is null ? null : new DateTimeOffset(r.ReadAt.Value, TimeSpan.Zero),
-            r.ResolvedAt is null ? null : new DateTimeOffset(r.ResolvedAt.Value, TimeSpan.Zero), r.Incident, TimeOf(r.DueTime)))).ToList();
+            r.ResolvedAt is null ? null : new DateTimeOffset(r.ResolvedAt.Value, TimeSpan.Zero), r.Incident, TimeOf(r.DueTime),
+            r.MarkedAt is not { } markedAt ? null : new HospitalMark(
+                new HospitalTest(EnumCode.ParseCode<HospitalTestSource>(r.MarkSourceCode!), ToDate(r.MarkTestDate)), EnumCode.ParseCode<SystemProfile>(r.MarkProfileCode!),
+                r.MarkedByCurrentAccount, Utc(markedAt),
+                r.VoidedAt is { } voidedAt ? new HospitalMarkVoid(EnumCode.ParseCode<SystemProfile>(r.VoidProfileCode!), r.VoidedByCurrentAccount, Utc(voidedAt)) : null),
+            r.CanMarkDoneInHospital))).ToList();
     }
 
     private sealed record IndicationEventRow(
@@ -846,7 +918,8 @@ public sealed partial class SqlChangeInboxDirectory(SqlConnectionFactory connect
     private sealed record IndicationRow(
         Guid Id, Guid EventId, string Text, DateTime? DueDate, TimeSpan? DueTime, string? Criterion, string? AdditionalInformation,
         bool IssuedByCurrentAccount, DateTime IssuedAt, string StatusCode, int Revision, DateTime? ReadAt, DateTime? ResolvedAt,
-        string? Incident);
+        string? Incident, string? MarkSourceCode, DateTime? MarkTestDate, string? MarkProfileCode, DateTime? MarkedAt, bool MarkedByCurrentAccount,
+        string? VoidProfileCode, DateTime? VoidedAt, bool VoidedByCurrentAccount, bool CanMarkDoneInHospital);
 
     private sealed record MedicalAssessmentRow(
         string? Findings, string? Assessment, string? Actions,

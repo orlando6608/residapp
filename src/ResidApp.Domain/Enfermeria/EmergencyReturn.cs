@@ -28,6 +28,14 @@ public enum ReturnPendingOutcome
     [Code("ANULADO")] [Display(Name = "Anulado")] Anulado,
 }
 
+/// <summary>Cómo consta que una prueba indicada por Medicina se hizo en el hospital (CJ, 2026-12-30, 2.2). De una lista, sin texto libre.</summary>
+public enum HospitalTestSource
+{
+    [Code("INFORME_DEL_HOSPITAL")] [Display(Name = "Informe del hospital")] InformeDelHospital,
+    [Code("LLAMADA_AL_HOSPITAL")] [Display(Name = "Llamada al hospital")] LlamadaAlHospital,
+    [Code("OTRA")] [Display(Name = "Otra")] Otra,
+}
+
 /// <summary>
 /// La vuelta de Urgencias en el mismo episodio (Orlando, 2026-12-21; CJ, 2026-12-30, 1.1 y 1.2): a qué hora llegó, qué hay del informe del hospital, su resumen
 /// en cuatro apartados y dónde está el original, que no se adjunta. La llegada se puede guardar aunque falte todo lo demás; solo «Con informe» exige resumir algo.
@@ -81,6 +89,34 @@ public sealed record EmergencyReturn
         if (ArrivedAt > now + UrgentProtocolEntry.ClockTolerance || ArrivedAt.AddMinutes(1) <= referralSignedAt)
         {
             throw new DomainValidationException("EMERGENCY_RETURN_ARRIVAL_INVALID");
+        }
+    }
+}
+
+/// <summary>Una indicación de Medicina que se hizo en el hospital: cómo consta y, si se sabe, qué día. Sin día conocido se dice; nunca se rellena con el de la llegada.</summary>
+public sealed record HospitalTest
+{
+    public HospitalTestSource Source { get; }
+    public DateOnly? Date { get; }
+
+    public HospitalTest(HospitalTestSource? source, DateOnly? date)
+    {
+        if (source is not { } value || !Enum.IsDefined(value))
+        {
+            throw new DomainValidationException("HOSPITAL_MARK_SOURCE_REQUIRED");
+        }
+
+        Source = value;
+        Date = date;
+    }
+
+    /// <summary>La prueba se hizo mientras estuvo fuera: entre el día en que se firmó la derivación y el de la llegada, los dos incluidos, con la hora del centro.</summary>
+    public void RequireDateWithin(DateTimeOffset referralSignedAt, DateTimeOffset arrivedAt)
+    {
+        if (Date is { } date
+            && (date < DateOnly.FromDateTime(CenterTime.Local(referralSignedAt).DateTime) || date > DateOnly.FromDateTime(CenterTime.Local(arrivedAt).DateTime)))
+        {
+            throw new DomainValidationException("HOSPITAL_MARK_DATE_INVALID");
         }
     }
 }

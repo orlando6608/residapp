@@ -10,7 +10,7 @@ using ResidApp.Web.Security;
 namespace ResidApp.Web.Controllers;
 
 /// <summary>
-/// Vuelta de Urgencias en el mismo episodio (script 0147; docs/tareas/alta-prioridad/pendientes-vuelta-de-urgencias.md). Pantallas comunes a Enfermería y Medicina, que
+/// Vuelta de Urgencias en el mismo episodio (scripts 0147 y 0149; docs/tareas/alta-prioridad/pendientes-vuelta-de-urgencias.md). Pantallas comunes a Enfermería y Medicina, que
 /// se abren desde el detalle del episodio y vuelven a él. Traduce a EmergencyReturnApplicationService; quién puede y qué admite el episodio no se decide aquí.
 /// </summary>
 public sealed class VueltaUrgenciasController(
@@ -104,6 +104,33 @@ public sealed class VueltaUrgenciasController(
             _ => returns.VoidPendingAsync(target, form.RegistroId, form.Motivo, ct),
         }, $"{EmergencyReturnDisplay.Label(form.Clase)}: se ha anulado.", ct);
 
+    /// <summary>Dar por hecha en el hospital una indicación de Medicina de antes de derivar. Se abre desde «Indicaciones» de Enfermería.</summary>
+    [HttpGet]
+    public Task<IActionResult> RealizadaEnHospital(Guid eventoId, Guid indicacionId, CancellationToken ct) => OpenAsync(
+        eventoId, e => e.Medical.Indications.Any(i => i.Id == indicacionId && i.CanMarkDoneInHospital),
+        e => new RealizadaEnHospitalFormModel { EventoId = e.EventId, Revision = e.Revision, IndicacionId = indicacionId }, ct, SystemProfile.Enfermeria);
+
+    /// <summary>Con «Falta el resultado», al guardar sigue en «Anotar un pendiente»: que se hiciera no es que se tenga el resultado.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> RealizadaEnHospital([Bind(Prefix = "Form")] RealizadaEnHospitalFormModel form, CancellationToken ct) => SaveAsync(
+        form, target => returns.MarkDoneInHospitalAsync(target, form.IndicacionId, form.Fuente, form.FechaPrueba, ct),
+        form.FaltaResultado
+            ? "Indicación marcada como realizada en el hospital. Anota ahora el pendiente para conseguir el resultado."
+            : "Indicación marcada como realizada en el hospital.",
+        ct, writesTime: form.FechaPrueba is not null, next: form.FaltaResultado ? nameof(Pendiente) : null);
+
+    /// <summary>Quitar esa marca. También con el episodio cerrado, que no se reabre.</summary>
+    [HttpGet]
+    public Task<IActionResult> AnularRealizada(Guid eventoId, Guid indicacionId, CancellationToken ct) => OpenAsync(
+        eventoId, e => e.Medical.Indications.Any(i => i.Id == indicacionId && i.Hospital is { Void: null }),
+        e => new AnularRealizadaFormModel { EventoId = e.EventId, Revision = e.Revision, IndicacionId = indicacionId }, ct, SystemProfile.Enfermeria);
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> AnularRealizada([Bind(Prefix = "Form")] AnularRealizadaFormModel form, CancellationToken ct) => SaveAsync(
+        form, target => returns.VoidHospitalMarkAsync(target, form.IndicacionId, ct), "Marca «Realizada en el hospital» anulada.", ct);
+
     /// <summary>La llamada a la familia fuera del protocolo urgente (CJ, 2026-12-30, 2.3): la anotan los dos perfiles. En el protocolo está su propio formulario.</summary>
     [HttpGet]
     public async Task<IActionResult> Llamada(Guid eventoId, CancellationToken ct)
@@ -155,20 +182,21 @@ public sealed class VueltaUrgenciasController(
     }
 
     private async Task<IActionResult> OpenAsync<TForm>(
-        Guid eventoId, Func<PendingChangeDetail, bool> available, Func<PendingChangeDetail, TForm> form, CancellationToken ct)
+        Guid eventoId, Func<PendingChangeDetail, bool> available, Func<PendingChangeDetail, TForm> form, CancellationToken ct, SystemProfile? only = null)
     {
         if (await LoadAsync(eventoId, ct) is not { } loaded)
         {
             return RedirectToAction("Index", "Home");
         }
-        return available(loaded.Event)
+        return (only is null || only == loaded.Scope.Profile) && available(loaded.Event)
             ? View(new VueltaPageModel<TForm>(loaded.Event, loaded.Scope.Profile, form(loaded.Event)))
             : NotAvailable(loaded.Scope.Profile, eventoId);
     }
 
-    /// <summary>Guarda y vuelve al detalle. Si no se ha podido, enseña otra vez la pantalla con lo escrito y el motivo.</summary>
+    /// <summary>Guarda y vuelve al detalle o, con next, sigue en esa pantalla del mismo episodio. Si no se ha podido, enseña otra vez la pantalla con lo escrito y el motivo.</summary>
     private async Task<IActionResult> SaveAsync<TForm>(
-        TForm form, Func<EmergencyReturnTarget, Task<ApplicationResult<int>>> write, string saved, CancellationToken ct, bool writesTime = false)
+        TForm form, Func<EmergencyReturnTarget, Task<ApplicationResult<int>>> write, string saved, CancellationToken ct, bool writesTime = false,
+        string? next = null)
         where TForm : VueltaFormBase
     {
         if (await LoadAsync(form.EventoId, ct) is not { } loaded)
@@ -186,7 +214,7 @@ public sealed class VueltaUrgenciasController(
             if (result.Ok)
             {
                 TempData["Mensaje"] = saved;
-                return BackToEvent(loaded.Scope.Profile, form.EventoId);
+                return next is null ? BackToEvent(loaded.Scope.Profile, form.EventoId) : RedirectToAction(next, new { form.EventoId });
             }
             ModelState.AddModelError(string.Empty, Explain(result.Error!));
         }

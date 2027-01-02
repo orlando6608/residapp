@@ -146,9 +146,10 @@ public sealed record CardFigure(int? Value, string One, string Many, bool Urgent
 
 /// <summary>ENF-04: detalle de un cambio recibido más el resumen del basal vigente del residente (null si
 /// todavía no tiene ninguno firmado), igual que EnfermeriaResidentDetailViewModel. CorrectionWindow decide si
-/// se ofrece corregir o rectificar la valoración (COR-01/COR-02). BaselineUnread: el basal no se pudo leer, que no es lo mismo que no tenerlo.</summary>
+/// se ofrece corregir o rectificar la valoración (COR-01/COR-02). BaselineUnread: el basal no se pudo leer, que no es lo mismo que no tenerlo. Links: los episodios
+/// enlazados, o por qué no se han leído.</summary>
 public sealed record EnfermeriaChangeDetailViewModel(
-    PendingChangeDetail Change, CurrentBaselineSummary? Baseline, TimeSpan CorrectionWindow, bool BaselineUnread = false);
+    PendingChangeDetail Change, CurrentBaselineSummary? Baseline, TimeSpan CorrectionWindow, bool BaselineUnread, ApplicationResult<LinkedEvents> Links);
 
 /// <summary>ENF-02/ENF-03 "antigüedad": tiempo transcurrido desde el registro, en la unidad más grande que
 /// tenga sentido (días, horas o minutos) — no hace falta más precisión para ordenar visualmente una
@@ -200,6 +201,9 @@ public sealed class RegistrarEventoFormModel
 
     [Required]
     public Guid OperacionId { get; set; }
+
+    /// <summary>El episodio desde el que se registra, por otra urgencia después de volver (script 0149); null desde la ficha del residente.</summary>
+    public Guid? EpisodioAnteriorId { get; set; }
 
     [Required(ErrorMessage = "Indica qué observas.")]
     [StringLength(2000)]

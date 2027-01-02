@@ -22,17 +22,20 @@ Este fichero documenta solo el módulo de derivación en sí. No repite cómo se
 
 ## Cuando el residente vuelve
 
-Si el residente vuelve de Urgencias, se sigue en el mismo episodio (Orlando, 2026-12-21; CJ, 2026-12-30; script `0147`):
+Si el residente vuelve de Urgencias, se sigue en el mismo episodio (Orlando, 2026-12-21; CJ, 2026-12-30; scripts `0147` y `0149`):
 
 1. Enfermería o Medicina, en un episodio que ya ven, registran la vuelta: la hora de llegada, qué hay del informe del hospital (con informe, sin informe, incompleto o ilegible, o sin nuevas indicaciones), un resumen en cuatro apartados («Qué hay que hacer y cuándo», «Cambios de tratamiento», «Controles y citas» y «Cuándo volver a consultar») y dónde está el original, que no se adjunta. Con informe hay que resumir al menos un apartado; la llegada se puede guardar aunque falte todo lo demás.
 2. El episodio sale del protocolo urgente y vuelve a la valoración del perfil que lo llevaba, con la etiqueta «Ha vuelto de Urgencias». Desde ahí se indica, se sigue, se escala o se cierra como siempre. Si ya hubo un seguimiento, se retoma el mismo con un plan nuevo.
 3. La valoración de la vuelta es breve y va aparte: cómo está respecto a su estado habitual, qué ha cambiado desde la derivación y qué vigilar en el próximo turno. La valoración anterior a la derivación se conserva y ya no se sigue escribiendo; su autor puede corregirla o rectificarla con un motivo, como cualquier otra.
 4. Lo que falta por conseguir (por ejemplo, el informe) se anota como pendiente, con el perfil al que le toca (Enfermería o Medicina, nunca una persona) y para cuándo. Termina con «Conseguido» o «No se ha podido conseguir», que exige explicar por qué.
 5. Si la vuelta la anota Enfermería en un episodio que lleva Medicina, queda «Pendiente de revisión por Medicina» hasta que Medicina escribe su valoración, da una indicación, inicia un seguimiento o cierra. Sale en el Inicio de los dos perfiles.
+6. Las indicaciones de Medicina de antes de derivar siguen pendientes. Si consta que alguna se hizo en el hospital, Enfermería la marca como «Realizada en el hospital», con cómo consta (informe del hospital, llamada al hospital u otra) y el día, si se sabe. Si solo se lo han dicho y no está confirmado, no la marca: sigue pendiente. El resultado que falte es un pendiente aparte (CJ, 2026-12-30, 2.2).
+
+**Otra urgencia después de la vuelta.** En un episodio cabe una sola derivación, así que se registra un evento nuevo desde el mismo episodio, sin cerrarlo (CJ, 2026-12-30, 2.4). Los dos quedan enlazados: en el nuevo se ve qué sigue pendiente en el anterior, y en el anterior, que hay otro. Nada pasa solo de uno a otro. A quien no puede ver el otro episodio se le dice únicamente que existe. Un evento registrado desde la ficha del residente nace sin enlace.
 
 **Antes de que Medicina lo revise,** Enfermería puede empezar las curas y los controles de su competencia, si lo que pide el hospital está claro, encaja con cómo está el residente y el protocolo del centro lo permite. Ni el resumen ni la etiqueta autorizan a dar un fármaco. Si hay una contradicción, falta una orden o su situación ha cambiado, se consulta al profesional de guardia antes de actuar (CJ, 2026-12-30, 1.3).
 
-**Correcciones y anulaciones.** Nada se borra. El registro de la vuelta lo corrige cualquier profesional de Enfermería o Medicina que vea el episodio; una valoración, solo su autor; un pendiente mal anotado se anula y se anota otro. Lo anotado en el residente equivocado se anula, también con el episodio cerrado: su texto deja de verse en toda la aplicación y solo queda que se anuló, con el perfil y la hora. Vale también para lo que ya se había anulado por otro motivo. Si se anula la vuelta y nadie ha hecho nada después (una llamada a la familia o una indicación de antes que se cumple no cuentan), el episodio regresa al protocolo urgente; si ya se ha hecho algo, se queda donde está y se puede volver a registrar.
+**Correcciones y anulaciones.** Nada se borra. El registro de la vuelta lo corrige cualquier profesional de Enfermería o Medicina que vea el episodio; una valoración, solo su autor; un pendiente mal anotado se anula y se anota otro. Lo anotado en el residente equivocado se anula, también con el episodio cerrado: su texto deja de verse en toda la aplicación y solo queda que se anuló, con el perfil y la hora. Vale también para lo que ya se había anulado por otro motivo. La marca «Realizada en el hospital» la anula Enfermería, sin motivo: con el episodio abierto, la indicación vuelve a estar pendiente; cerrado, no se reabre y la indicación dice «Marca anulada: no consta que se hiciera». Si se anula la vuelta y nadie ha hecho nada después (una llamada a la familia o una indicación de antes que se cumple no cuentan), el episodio regresa al protocolo urgente; si ya se ha hecho algo, o ya se ha registrado otro evento desde él, se queda donde está y se puede volver a registrar.
 
 ## Contenido del informe
 
@@ -49,7 +52,7 @@ El informe de derivación reúne: identificación del residente y del centro, la
 - Al cerrar el episodio, las indicaciones de Medicina que quedaron sin cumplir salen de las listas de Enfermería y Medicina y quedan solo dentro del episodio, como en un fallecimiento (CJ, 2026-12-19). Mientras sigue abierto, siguen en las listas. Con la vuelta registrada no salen: se cumplen como siempre y, sin cumplir, frenan el cierre.
 - Con un pendiente de la vuelta sin resolver, el episodio no se cierra.
 - Después de la vuelta, Enfermería y Medicina pueden anotar llamadas a la familia sin esperar al cierre. El texto escrito para la familia se prepara al cerrar, uno por episodio.
-- Solo cabe un protocolo urgente, y por tanto una derivación, por episodio. Si después de la vuelta hace falta derivar otra vez, se registra un episodio nuevo, sin necesidad de cerrar el anterior (CJ, 2026-12-30, 2.4). El enlace entre los dos episodios todavía no está construido.
+- Solo cabe un protocolo urgente, y por tanto una derivación, por episodio. Si después de la vuelta hace falta derivar otra vez, se registra un episodio nuevo, sin necesidad de cerrar el anterior (CJ, 2026-12-30, 2.4). Si se registra desde el primero, los dos quedan enlazados.
 
 ## Trazabilidad
 

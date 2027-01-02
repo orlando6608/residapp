@@ -33,13 +33,14 @@ CREATE TABLE dbo.indicaciones_medicas (
 GO
 CREATE NONCLUSTERED INDEX IX_im_bandeja ON dbo.indicaciones_medicas (centro_id, estado_codigo, emitida_en);
 CREATE NONCLUSTERED INDEX IX_im_evento ON dbo.indicaciones_medicas (evento_id);
+CREATE UNIQUE NONCLUSTERED INDEX UX_im_episodio ON dbo.indicaciones_medicas (id, evento_id, residente_id, centro_id);
 GO
 ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_centro_del_ambito]([centro_id])) ON dbo.indicaciones_medicas AFTER INSERT;
 ALTER SECURITY POLICY seg.pol_centro ADD BLOCK PREDICATE ([seg].[fn_centro_del_ambito]([centro_id])) ON dbo.indicaciones_medicas AFTER UPDATE;
 ALTER SECURITY POLICY seg.pol_centro ADD FILTER PREDICATE ([seg].[fn_centro_del_ambito]([centro_id])) ON dbo.indicaciones_medicas;
 GO
 
--- Igual que en 0012, con la hora prevista entre lo que no puede cambiar.
+-- Igual que en 0106, más la vuelta a LEIDA al anular la marca del hospital con el episodio abierto.
 CREATE TRIGGER dbo.TR_im_guard ON dbo.indicaciones_medicas AFTER UPDATE AS
 BEGIN
     SET NOCOUNT ON;
@@ -54,7 +55,13 @@ BEGIN
            OR i.revision <> d.revision + 1
            OR (d.leida_por_cuenta_id IS NOT NULL AND (i.leida_por_cuenta_id <> d.leida_por_cuenta_id OR i.leida_en <> d.leida_en))
            OR NOT ((d.estado_codigo = 'PENDIENTE_LECTURA' AND i.estado_codigo = 'LEIDA')
-                   OR (d.estado_codigo = 'LEIDA' AND i.estado_codigo IN ('REALIZADA', 'NO_REALIZADA'))))
+                   OR (d.estado_codigo = 'LEIDA' AND i.estado_codigo IN ('REALIZADA', 'NO_REALIZADA'))
+                   OR (d.estado_codigo = 'REALIZADA' AND i.estado_codigo = 'LEIDA'
+                       AND EXISTS (SELECT 1 FROM dbo.indicaciones_hospital a
+                                     JOIN dbo.indicaciones_hospital m ON m.indicacion_id = a.indicacion_id AND m.numero = a.numero - 1
+                                     JOIN dbo.eventos_asistenciales ea ON ea.id = a.evento_id
+                                    WHERE a.indicacion_id = i.id AND a.accion_codigo = 'ANULACION' AND a.transaccion_id = CURRENT_TRANSACTION_ID()
+                                      AND m.registrado_en = d.resuelta_en AND ea.estado_codigo <> 'CERRADO'))))
         THROW 50333, 'MEDICAL_INDICATION_TRANSITION_INVALID', 1;
 END;
 GO
